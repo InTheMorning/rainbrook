@@ -46,7 +46,7 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   artwork download. The visual checks of ADR 0028 are open.
 - ADR 0031 puts the publication date of an episode below the album. It adds a **Support links** button between
   AirPlay and a larger **Boost** button. `TrackActions` gives the states of the two buttons from one display state.
-  The visual checks of ADR 0031 are open.
+  The operator completed the visual checks of ADR 0031 on an iPhone on 2026-11-26.
 - The last row of Settings shows the version line of musicindex ADR 0083 R-VERSION-4. The SwiftPM plugin
   `BuildValuesPlugin` gives the git revision and the build time. The Xcode project has no such module, so an Xcode
   build shows only the version. The visual check is open

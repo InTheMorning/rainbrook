@@ -152,6 +152,8 @@ These rules apply while this decision is current.
 A person must examine these items on an iPhone, after the relay and the publisher deploy their changes. Report each
 item as open until a person completes that check.
 
+The operator completed each item on an iPhone with build `e42763d` on 2026-11-26.
+
 - While an episode plays, the date shows below the album, for example "Nov 12, 2026". While a song plays, no date
   line shows.
 - The button row shows AirPlay, **Support links** and **Boost**, in that sequence. The **Boost** button is the

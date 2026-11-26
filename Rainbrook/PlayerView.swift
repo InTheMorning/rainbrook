@@ -13,6 +13,8 @@ struct PlayerView: View {
     @State private var hasSelectedStation = StationStore().selected != nil
     @State private var showingSettings = false
     @State private var showingBoost = false
+    /// ADR 0031 rule 14: the links of the moment that the sheet opened, or nil while the sheet is closed.
+    @State private var shownSupportLinks: SupportLinksSelection?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     init(player: RadioPlayer) {
@@ -90,6 +92,15 @@ struct PlayerView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+                // ADR 0031 rules 6 to 8: the date below the album, with no label. No line when there is no date.
+                if let date = trackInfo.lines.dateText() {
+                    Text(date)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .accessibilityLabel(trackInfo.lines.dateAccessibilityLabel() ?? date)
+                        .accessibilityIdentifier("publicationDate")
+                }
                 // ADR 0014 §Player screen: no status line while the stream plays.
                 if let status = model.status {
                     Text(status)
@@ -122,19 +133,34 @@ struct PlayerView: View {
             .accessibilityLabel(model.control == .stop ? "Stop" : "Play")
             .accessibilityIdentifier("playbackButton")
 
+            // ADR 0031 rules 10 to 13: AirPlay, Support links and Boost. Boost is the largest button.
             HStack(spacing: 32) {
                 AudioRoutePicker()
                     .frame(width: 44, height: 44)
                     .accessibilityLabel("Audio output")
                 Button {
-                    showingBoost = true
+                    shownSupportLinks = SupportLinksSelection(links: trackInfo.boost.actions.supportLinks)
                 } label: {
-                    Label("Boost", systemImage: "bolt.heart")
+                    Label("Support links", systemImage: "link")
                         .labelStyle(.iconOnly)
                         .font(.title2)
                         .frame(width: 44, height: 44)
                 }
-                .disabled(trackInfo.boost.manualTarget == nil)
+                // ADR 0031 rule 12: the button stays in the row when it is not active.
+                .disabled(!trackInfo.boost.actions.isSupportLinksActive)
+                .accessibilityIdentifier("supportLinksButton")
+                .sheet(item: $shownSupportLinks) { selection in
+                    SupportLinksSheet(links: selection.links)
+                }
+                Button {
+                    showingBoost = true
+                } label: {
+                    Label("Boost", systemImage: "bolt.heart")
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: 34))
+                        .frame(width: 60, height: 60)
+                }
+                .disabled(!trackInfo.boost.actions.isBoostActive)
                 .accessibilityIdentifier("boostButton")
                 // ADR 0013 §Manual boost: the sheet keeps the track of the moment that it opened.
                 .sheet(isPresented: $showingBoost) {
@@ -143,6 +169,54 @@ struct PlayerView: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// ADR 0031 rule 14: the links that the sheet keeps while it is open.
+private struct SupportLinksSelection: Identifiable {
+    let id = UUID()
+    let links: [TrackDisplay.SupportLink]
+}
+
+/// ADR 0031 rules 14 to 16: one row for each link. A tap opens the link in the default browser.
+private struct SupportLinksSheet: View {
+    let links: [TrackDisplay.SupportLink]
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List(Array(links.enumerated()), id: \.offset) { _, link in
+                Button {
+                    openURL(link.url)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(link.shownText)
+                                .foregroundStyle(.primary)
+                            // ADR 0031 rule 15: a row with a label also shows the host name.
+                            if link.label != nil, let host = link.url.host {
+                                Text(host)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .navigationTitle("Support links")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

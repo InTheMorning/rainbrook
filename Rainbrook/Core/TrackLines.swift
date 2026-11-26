@@ -15,13 +15,32 @@ public struct TrackLines: Equatable, Sendable {
     public let artwork: TrackDisplay.Artwork?
     /// The track album. ADR 0019: it comes only from the relay track.
     public let album: String?
+    /// ADR 0031 rule 3: the publication day. It comes only from the relay track.
+    public let date: TrackDisplay.PublicationDay?
+
+    /// The accessibility label of the date line (ADR 0031 rule 8, musicindex glossary row "Publication date").
+    public static let dateAccessibilityName = "Publication date"
 
     /// Initialize display lines.
-    public init(title: String, artist: String?, artwork: TrackDisplay.Artwork?, album: String? = nil) {
+    public init(
+        title: String, artist: String?, artwork: TrackDisplay.Artwork?, album: String? = nil,
+        date: TrackDisplay.PublicationDay? = nil
+    ) {
         self.title = title
         self.artist = artist
         self.artwork = artwork
         self.album = album
+        self.date = date
+    }
+
+    /// ADR 0031 rules 6 and 7: the text of the date line, or nil when the track has no date.
+    public func dateText(locale: Locale = .current) -> String? {
+        date?.shownText(locale: locale)
+    }
+
+    /// ADR 0031 rule 8: the accessibility label of the date line, or nil when the track has no date.
+    public func dateAccessibilityLabel(locale: Locale = .current) -> String? {
+        dateText(locale: locale).map { "\(Self.dateAccessibilityName), \($0)" }
     }
 
     /// Select a track to display.
@@ -32,7 +51,10 @@ public struct TrackLines: Equatable, Sendable {
             // ADR 0019: give the line the album of the relay track as it stands.
             let title = relayTrack.title.isEmpty ? defaultTitle : relayTrack.title
             let artist = relayTrack.artist.isEmpty ? nil : relayTrack.artist
-            return TrackLines(title: title, artist: artist, artwork: relayTrack.artwork, album: relayTrack.album)
+            return TrackLines(
+                title: title, artist: artist, artwork: relayTrack.artwork, album: relayTrack.album,
+                date: relayTrack.pubDate
+            )
         } else if let icyTrack = icy {
             // Use ICY track with no artwork and no album. ADR 0019: the ICY title has no album.
             return TrackLines(title: icyTrack.title, artist: icyTrack.artist, artwork: nil, album: nil)

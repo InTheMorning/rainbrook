@@ -462,4 +462,49 @@ final class TrackDisplayTests: XCTestCase {
         let data = Data(#"{"track": {"artist": "A", "title": "T", "artwork": null}}"#.utf8)
         XCTAssertEqual(try TrackDisplay.decode(data)?.funding, [])
     }
+
+    // MARK: - ADR 0031 rule 1: pubDate
+
+    private func decodePubDate(_ json: String) throws -> TrackDisplay? {
+        let data = Data(#"{"track": {"artist": "A", "title": "T", "artwork": null, "pubDate": "#.utf8 + Data(json.utf8)
+            + Data("}}".utf8))
+        return try TrackDisplay.decode(data)
+    }
+
+    func testDecodesPubDate() throws {
+        let track = try decodePubDate(#""2026-11-12""#)
+        XCTAssertEqual(track?.pubDate, TrackDisplay.PublicationDay(year: 2026, month: 11, day: 12))
+    }
+
+    func testPubDateThatIsNotADayGivesNoDateAndKeepsTheState() throws {
+        for value in [#""2026-02-30""#, #""2026-11-12T00:00:00Z""#, "20261112", #""2026-1-12""#, #""""#, "null",
+                      #""２０２６-11-12""#] {
+            let track = try decodePubDate(value)
+            XCTAssertNotNil(track, value)
+            XCTAssertEqual(track?.title, "T", value)
+            XCTAssertNil(track?.pubDate, value)
+        }
+    }
+
+    func testPubDateAcceptsALeapDay() throws {
+        XCTAssertNotNil(try decodePubDate(#""2024-02-29""#)?.pubDate)
+        XCTAssertNil(try decodePubDate(#""2100-02-29""#)?.pubDate)
+    }
+
+    func testTrackWithNoPubDateKeyHasNoDate() throws {
+        let data = Data(#"{"track": {"artist": "A", "title": "T", "artwork": null}}"#.utf8)
+        XCTAssertNil(try TrackDisplay.decode(data)?.pubDate)
+    }
+
+    // MARK: - ADR 0031 rule 7: the date format
+
+    func testDateFormatGivesTheSameDayInEachTimeZone() throws {
+        let day = try XCTUnwrap(TrackDisplay.PublicationDay(text: "2026-11-12"))
+        let saved = NSTimeZone.default
+        defer { NSTimeZone.default = saved }
+        for zone in ["Pacific/Kiritimati", "Pacific/Pago_Pago"] {
+            NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: zone))
+            XCTAssertEqual(day.shownText(locale: Locale(identifier: "en_US")), "Nov 12, 2026", zone)
+        }
+    }
 }

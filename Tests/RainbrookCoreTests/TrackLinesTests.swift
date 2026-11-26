@@ -98,4 +98,32 @@ final class TrackLinesTests: XCTestCase {
 
         XCTAssertNil(result.album)
     }
+
+    // MARK: - ADR 0031: the date line
+
+    func testSelectGivesTheDateTextOfTheRelayTrack() {
+        let relay = TrackDisplay(
+            artist: "A", title: "T", artwork: nil, pubDate: TrackDisplay.PublicationDay(year: 2026, month: 11, day: 12)
+        )
+
+        let result = TrackLines.select(relay: relay, icy: nil)
+
+        XCTAssertEqual(result.dateText(locale: Locale(identifier: "en_US")), "Nov 12, 2026")
+        XCTAssertEqual(
+            result.dateAccessibilityLabel(locale: Locale(identifier: "en_US")), "Publication date, Nov 12, 2026"
+        )
+    }
+
+    func testTrackWithNoDateGivesNoDateText() {
+        let result = TrackLines.select(relay: TrackDisplay(artist: "A", title: "T", artwork: nil), icy: nil)
+
+        XCTAssertNil(result.dateText())
+        XCTAssertNil(result.dateAccessibilityLabel())
+    }
+
+    func testICYTrackHasNoDate() {
+        let result = TrackLines.select(relay: nil, icy: IcyTrack(artist: "A", title: "T"))
+
+        XCTAssertNil(result.date)
+    }
 }

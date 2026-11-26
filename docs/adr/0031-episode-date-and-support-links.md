@@ -1,6 +1,6 @@
 # ADR 0031: The episode date and the support links
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-11-26
 - Bar: crosses repositories. Publisher ADR 0042 and ADR 0043 send the keys `pubDate` and `funding`, and they wait for
   this record to know where the app shows them. Without this record, an agent can put the date on the album line, or
@@ -112,17 +112,17 @@
   button stays open.
 - Rule 2 ignores the case of the scheme, the same as the relay. Thus the app keeps each link that
   the relay accepts.
-- `TrackDisplay` decodes `funding`, and `TrackActions` gives the button states. A missing key gives no links, so
-  this code is safe before the relay change. The date, the button and the sheet wait for the relay change. The
-  deployment order is the relay, then the publisher, then Rainbrook
-  (publisher ADR 0042 §The Deployment Order, ADR 0043 §The Deployment Order).
+- The relay and the publisher send `pubDate` and `funding` on 2026-11-26. A missing key gives no date and no links,
+  so the app also works with a relay that does not send them.
 
 ## Invariants
 
 These rules apply while this decision is current.
 
-- Rules 1 to 7 and 12. `TrackDisplayTests` and the tests of the date format and of the player screen model enforce
-  them.
+- Rules 1 to 7 and 12. `TrackDisplayTests` (`testDecodesPubDate`,
+  `testPubDateThatIsNotADayGivesNoDateAndKeepsTheState`, `testDateFormatGivesTheSameDayInEachTimeZone` and the
+  funding tests) and `TrackLinesTests` (`testSelectGivesTheDateTextOfTheRelayTrack`, `testICYTrackHasNoDate`)
+  enforce them.
 - Rules 17 and 18. `PlayerScreenModelTests` enforces them:
   `testRoutesWithNoFundingGiveBoostOnAndSupportLinksOff`,
   `testFundingWithNoPayableRoutesGivesSupportLinksOnAndBoostOff`, `testTrackChangeChangesBothStatesInOneValue`,

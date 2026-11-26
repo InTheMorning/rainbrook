@@ -56,6 +56,64 @@ public struct TrackDisplay: Equatable, Sendable {
         }
     }
 
+    /// ADR 0031 rule 1: the publication day of an episode (relay key `pubDate`). A calendar day with no time.
+    public struct PublicationDay: Equatable, Sendable {
+        public let year: Int
+        public let month: Int
+        public let day: Int
+
+        /// Gives nil when the day does not exist in the Gregorian calendar.
+        public init?(year: Int, month: Int, day: Int) {
+            guard (1...9999).contains(year), (1...12).contains(month), day >= 1,
+                  day <= Self.dayCount(year: year, month: month) else {
+                return nil
+            }
+            self.year = year
+            self.month = month
+            self.day = day
+        }
+
+        /// ADR 0031 rule 1: only the form `YYYY-MM-DD` gives a day.
+        public init?(text: String) {
+            let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+            guard text.count == 10, parts.count == 3,
+                  parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+                  parts.allSatisfy({ $0.allSatisfy { ("0"..."9").contains($0) } }),
+                  let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else {
+                return nil
+            }
+            self.init(year: year, month: month, day: day)
+        }
+
+        /// ADR 0031 rule 7: the medium date style of `locale`, in the Gregorian calendar in UTC.
+        /// The shown day is thus the same in each time zone, for example "Nov 12, 2026".
+        public func shownText(locale: Locale = .current) -> String {
+            var calendar = Calendar(identifier: .gregorian)
+            let utc = TimeZone(identifier: "UTC")!
+            calendar.timeZone = utc
+            let date = calendar.date(from: DateComponents(year: year, month: month, day: day))!
+            let formatter = DateFormatter()
+            formatter.calendar = calendar
+            formatter.timeZone = utc
+            formatter.locale = locale
+            formatter.dateStyle = .medium
+            formatter.timeStyle = .none
+            return formatter.string(from: date)
+        }
+
+        private static func dayCount(year: Int, month: Int) -> Int {
+            switch month {
+            case 2:
+                let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+                return leap ? 29 : 28
+            case 4, 6, 9, 11:
+                return 30
+            default:
+                return 31
+            }
+        }
+    }
+
     public let artist: String
     public let title: String
     public let artwork: Artwork?
@@ -68,10 +126,13 @@ public struct TrackDisplay: Equatable, Sendable {
     public let playId: String?
     /// ADR 0031: the funding links of the track, at most 3. Empty when the relay sends none.
     public let funding: [SupportLink]
+    /// ADR 0031: the publication day of an episode. Nil when the relay sends none.
+    public let pubDate: PublicationDay?
 
     public init(
         artist: String, title: String, artwork: Artwork?, value: ValueIdentity? = nil, album: String? = nil,
-        songLine: String? = nil, playId: String? = nil, funding: [SupportLink] = []
+        songLine: String? = nil, playId: String? = nil, funding: [SupportLink] = [],
+        pubDate: PublicationDay? = nil
     ) {
         self.artist = artist
         self.title = title
@@ -81,6 +142,7 @@ public struct TrackDisplay: Equatable, Sendable {
         self.songLine = songLine
         self.playId = playId
         self.funding = funding
+        self.pubDate = pubDate
     }
 
     /// Decodes a relay display state. Gives nil for {"track": null}.
@@ -203,9 +265,13 @@ public struct TrackDisplay: Equatable, Sendable {
             funding = entries.prefix(3).compactMap(SupportLink.decode)
         }
 
+        // ADR 0031 rule 1: a string with the form `YYYY-MM-DD` of a day that exists gives the date.
+        // Each other value gives nil. The date decode does not throw.
+        let pubDate = (track["pubDate"] as? String).flatMap { PublicationDay(text: $0) }
+
         return TrackDisplay(
             artist: artist, title: title, artwork: artwork, value: value, album: album, songLine: songLine,
-            playId: playId, funding: funding
+            playId: playId, funding: funding, pubDate: pubDate
         )
     }
 }

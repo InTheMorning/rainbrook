@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import RainbrookCore
 
@@ -49,5 +50,88 @@ final class PlayerScreenModelTests: XCTestCase {
     func testPlayingIgnoresWaitingForNetwork() {
         let model = PlayerScreenModel(state: .playing, hasSavedStream: true, waitingForNetwork: true)
         XCTAssertNil(model.status)
+    }
+
+    // MARK: - ADR 0031 §The button states
+
+    private func payablePayload(blockGuid: String, payable: Bool = true) -> LiveValuePayload {
+        let destinations = payable
+            ? #"[{ "type": "lnaddress", "address": "name@merchant.io", "split": 100 }]"#
+            : "[]"
+        let json = """
+        {
+            "title": "Song",
+            "eventGuid": "event-guid",
+            "blockGuid": "\(blockGuid)",
+            "value": { "destinations": \(destinations) }
+        }
+        """
+        return try! LiveValuePayload.decode(Data(json.utf8))!
+    }
+
+    private func track(blockGuid: String, funding: [TrackDisplay.SupportLink] = []) -> TrackDisplay {
+        TrackDisplay(
+            artist: "Artist", title: "Song", artwork: nil,
+            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: blockGuid),
+            funding: funding
+        )
+    }
+
+    private let link = TrackDisplay.SupportLink(url: URL(string: "https://host.example/support")!, label: "Support")
+
+    func testRoutesWithNoFundingGiveBoostOnAndSupportLinksOff() {
+        var pairing = BoostPairing()
+        pairing.receive(payablePayload(blockGuid: "block-a"))
+
+        let actions = TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing)
+
+        XCTAssertTrue(actions.isBoostActive)
+        XCTAssertFalse(actions.isSupportLinksActive)
+    }
+
+    func testFundingWithNoPayableRoutesGivesSupportLinksOnAndBoostOff() {
+        var pairing = BoostPairing()
+        pairing.receive(payablePayload(blockGuid: "block-b", payable: false))
+
+        let actions = TrackActions(
+            track: track(blockGuid: "block-b", funding: [link]), valueEnded: false, pairing: pairing
+        )
+
+        XCTAssertFalse(actions.isBoostActive)
+        XCTAssertTrue(actions.isSupportLinksActive)
+        XCTAssertEqual(actions.supportLinks, [link])
+    }
+
+    func testTrackChangeChangesBothStatesInOneValue() {
+        // The pairing gets the value block of the second track after the first track.
+        var pairing = BoostPairing()
+        pairing.receive(payablePayload(blockGuid: "block-a"))
+        let first = TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing)
+
+        pairing.receive(payablePayload(blockGuid: "block-b", payable: false))
+        let second = TrackActions(
+            track: track(blockGuid: "block-b", funding: [link]), valueEnded: false, pairing: pairing
+        )
+
+        XCTAssertEqual([first.isBoostActive, first.isSupportLinksActive], [true, false])
+        XCTAssertEqual([second.isBoostActive, second.isSupportLinksActive], [false, true])
+        XCTAssertEqual(second.boostTarget, nil)
+    }
+
+    func testEndedValueBlockTurnsOffBothButtons() {
+        var pairing = BoostPairing()
+        pairing.receive(payablePayload(blockGuid: "block-a"))
+
+        let actions = TrackActions(
+            track: track(blockGuid: "block-a", funding: [link]), valueEnded: true, pairing: pairing
+        )
+
+        XCTAssertFalse(actions.isBoostActive)
+        XCTAssertFalse(actions.isSupportLinksActive)
+    }
+
+    func testNoTrackGivesBothButtonsOff() {
+        XCTAssertFalse(TrackActions.none.isBoostActive)
+        XCTAssertFalse(TrackActions.none.isSupportLinksActive)
     }
 }

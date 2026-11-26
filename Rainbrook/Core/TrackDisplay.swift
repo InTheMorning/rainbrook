@@ -22,6 +22,40 @@ public struct TrackDisplay: Equatable, Sendable {
         }
     }
 
+    /// ADR 0031 rule 2: one funding link of the track (relay key `funding`).
+    public struct SupportLink: Equatable, Sendable {
+        public let url: URL
+        /// Nil when the entry has no label text.
+        public let label: String?
+
+        public init(url: URL, label: String? = nil) {
+            self.url = url
+            self.label = label
+        }
+
+        /// ADR 0031 rule 15: the label, or the host name when there is no label.
+        public var shownText: String {
+            label ?? url.host ?? url.absoluteString
+        }
+
+        /// ADR 0031 rule 2: an `http` or `https` URL with a host gives a link. Each other entry gives nil.
+        static func decode(_ entry: Any) -> SupportLink? {
+            guard let dict = entry as? [String: Any],
+                  let urlString = dict["url"] as? String,
+                  let url = URL(string: urlString),
+                  let scheme = url.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https",
+                  let host = url.host, !host.isEmpty else {
+                return nil
+            }
+            var label: String?
+            if let text = dict["label"] as? String, !text.isEmpty {
+                label = text
+            }
+            return SupportLink(url: url, label: label)
+        }
+    }
+
     public let artist: String
     public let title: String
     public let artwork: Artwork?
@@ -32,10 +66,12 @@ public struct TrackDisplay: Equatable, Sendable {
     public let songLine: String?
     /// ADR 0030: the identity of the played segment (relay key `playId`). Nil when the relay sends none.
     public let playId: String?
+    /// ADR 0031: the funding links of the track, at most 3. Empty when the relay sends none.
+    public let funding: [SupportLink]
 
     public init(
         artist: String, title: String, artwork: Artwork?, value: ValueIdentity? = nil, album: String? = nil,
-        songLine: String? = nil, playId: String? = nil
+        songLine: String? = nil, playId: String? = nil, funding: [SupportLink] = []
     ) {
         self.artist = artist
         self.title = title
@@ -44,6 +80,7 @@ public struct TrackDisplay: Equatable, Sendable {
         self.album = album
         self.songLine = songLine
         self.playId = playId
+        self.funding = funding
     }
 
     /// Decodes a relay display state. Gives nil for {"track": null}.
@@ -159,9 +196,16 @@ public struct TrackDisplay: Equatable, Sendable {
             playId = nil
         }
 
+        // ADR 0031 rule 2: the first 3 entries of an array give the links. The decode keeps each valid entry
+        // and ignores each other entry. Any other value gives no links. The funding decode does not throw.
+        var funding: [SupportLink] = []
+        if let entries = track["funding"] as? [Any] {
+            funding = entries.prefix(3).compactMap(SupportLink.decode)
+        }
+
         return TrackDisplay(
             artist: artist, title: title, artwork: artwork, value: value, album: album, songLine: songLine,
-            playId: playId
+            playId: playId, funding: funding
         )
     }
 }

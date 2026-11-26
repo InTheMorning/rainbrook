@@ -419,4 +419,47 @@ final class TrackDisplayTests: XCTestCase {
             XCTAssertEqual(track?.title, "T", body)
         }
     }
+
+    // MARK: - ADR 0031 rule 2: funding
+
+    private func decodeFunding(_ funding: String) throws -> TrackDisplay? {
+        let json = #"{"track": {"artist": "A", "title": "T", "artwork": null, "funding": "# + funding + "}}"
+        return try TrackDisplay.decode(Data(json.utf8))
+    }
+
+    func testDecodesFundingLinks() throws {
+        let track = try decodeFunding("""
+        [{"url": "https://host.example/support", "label": "Support the show"}, {"url": "HTTP://other.example/tip"}]
+        """)
+
+        XCTAssertEqual(track?.funding.count, 2)
+        XCTAssertEqual(track?.funding.first?.label, "Support the show")
+        XCTAssertEqual(track?.funding.first?.shownText, "Support the show")
+        XCTAssertNil(track?.funding.last?.label)
+        XCTAssertEqual(track?.funding.last?.shownText, "other.example")
+    }
+
+    func testFundingIgnoresEntriesThatAreNotValidAndKeepsTheState() throws {
+        let track = try decodeFunding("""
+        [{"url": "ftp://host.example/a"}, {"url": "https:///support"}, "text",
+         {"url": "https://host.example/fourth"}]
+        """)
+
+        XCTAssertNotNil(track)
+        XCTAssertEqual(track?.title, "T")
+        XCTAssertEqual(track?.funding, [], "The three entries are not valid, and the fourth is after the third.")
+    }
+
+    func testFundingThatIsNotAnArrayGivesNoLinks() throws {
+        for value in ["null", "{}", "\"https://host.example\"", "[]"] {
+            let track = try decodeFunding(value)
+            XCTAssertNotNil(track, "The value \(value) must not make the state invalid")
+            XCTAssertEqual(track?.funding, [])
+        }
+    }
+
+    func testTrackWithNoFundingKeyHasNoLinks() throws {
+        let data = Data(#"{"track": {"artist": "A", "title": "T", "artwork": null}}"#.utf8)
+        XCTAssertEqual(try TrackDisplay.decode(data)?.funding, [])
+    }
 }

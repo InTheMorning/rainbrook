@@ -10,6 +10,10 @@
 - Operator choice, 2026-11-26: the date is a line below the album, with no label (option "Date A" of the mockups).
 - Operator choice, 2026-11-26: the links open from a button in the button row. That button is not larger than the
   **Boost** button. The **Boost** button gets a larger size than before.
+- Operator choice, 2026-11-26: **Support links** and **Boost** agree for the current track. When a segment has only
+  funding links or only value routes, the other button stays visible but is not active. The orchestrator session
+  relayed this choice. The source is `research_notes/music-feeds/funding-and-podroll.md` §Funding And Boost Stay In
+  Step (musicindex-research commit `d9dd4cb`).
 - Class: situational. Supersede this record when the display track gets the date or the links from a different
   source. Also supersede it when the player screen changes its track lines or its button row.
 - Related:
@@ -79,6 +83,18 @@
     below it, the host name. A row with no label shows the host name only.
 16. A tap on a row opens the URL in the default browser of the iPhone. The app does not load the URL itself.
 
+### The button states
+
+17. The states of **Boost** and **Support links** come from one display state. That state is the relay track that
+    ICY sync selected, with its value block. `TrackActions` in `RainbrookCore` holds this rule.
+18. **Boost** is active only when ADR 0013 §Manual boost gives a payable payload for that track. **Support links**
+    is active only when that track has one link or more and its value block did not end (ADR 0028). Thus one
+    button can be active while the other is not.
+19. `BoostModel` publishes the two states in one value. A track change thus changes the two buttons in the same
+    update.
+20. The links come only from the `funding` key of that display state. The app makes no feed request for links. A
+    later source of links must give them to the same display state, or a new record must change this rule.
+
 ## Options
 
 - **The date on the album line ("Date B").** The screen keeps three lines, and the lock screen can show the date.
@@ -96,7 +112,9 @@
   button stays open.
 - Rule 2 ignores the case of the scheme, the same as the relay. Thus the app keeps each link that
   the relay accepts.
-- The code waits for the relay change. The deployment order is the relay, then the publisher, then Rainbrook
+- `TrackDisplay` decodes `funding`, and `TrackActions` gives the button states. A missing key gives no links, so
+  this code is safe before the relay change. The date, the button and the sheet wait for the relay change. The
+  deployment order is the relay, then the publisher, then Rainbrook
   (publisher ADR 0042 §The Deployment Order, ADR 0043 §The Deployment Order).
 
 ## Invariants
@@ -105,6 +123,12 @@ These rules apply while this decision is current.
 
 - Rules 1 to 7 and 12. `TrackDisplayTests` and the tests of the date format and of the player screen model enforce
   them.
+- Rules 17 and 18. `PlayerScreenModelTests` enforces them:
+  `testRoutesWithNoFundingGiveBoostOnAndSupportLinksOff`,
+  `testFundingWithNoPayableRoutesGivesSupportLinksOnAndBoostOff`, `testTrackChangeChangesBothStatesInOneValue`,
+  `testEndedValueBlockTurnsOffBothButtons` and `testNoTrackGivesBothButtonsOff`.
+- Rules 19 and 20. Manual check: examine `BoostModel.updateActions` and make sure that only `TrackDisplay.decode`
+  sets `funding`. A test cannot examine the iOS app target on Linux.
 - Rules 10, 11, 13, 15 and 16 describe the view. Manual check: open the app on an iPhone while an episode with links
   plays. A test cannot examine the SwiftUI view tree on Linux.
 

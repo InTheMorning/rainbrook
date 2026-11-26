@@ -89,8 +89,8 @@ final class TrackInfoModel: ObservableObject {
                 self?.objectWillChange.send()
             }
             .store(in: &subscriptions)
-        // The player screen reads the manual boost target. The settings sheet reads the history.
-        boost.$manualTarget
+        // The player screen reads the button states (ADR 0031). The settings sheet reads the history.
+        boost.$actions
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
             }

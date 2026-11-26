@@ -29,3 +29,30 @@ public struct PlayerScreenModel: Equatable, Sendable {
         }
     }
 }
+
+/// ADR 0031 §The button states: the states of **Boost** and **Support links** for one display state.
+/// The two states come from the same track, so they agree for each track and change in the same update.
+public struct TrackActions: Equatable, Sendable {
+    /// The track that a manual boost can pay now, or nil. ADR 0013 §Manual boost owns the pairing rule.
+    public let boostTarget: TrackDisplay?
+    /// The links that the **Support links** sheet shows. Empty when the button is not active.
+    public let supportLinks: [TrackDisplay.SupportLink]
+
+    public var isBoostActive: Bool { boostTarget != nil }
+    public var isSupportLinksActive: Bool { !supportLinks.isEmpty }
+
+    /// No track: the two buttons are not active.
+    public static let none = TrackActions(track: nil, valueEnded: false, pairing: BoostPairing())
+
+    /// `track` is the relay track that ICY sync selected. `valueEnded` is true when its value block ended (ADR 0028).
+    /// Then the lines show the station identity, so neither button is active for the track.
+    public init(track: TrackDisplay?, valueEnded: Bool, pairing: BoostPairing) {
+        guard let track else {
+            boostTarget = nil
+            supportLinks = []
+            return
+        }
+        boostTarget = pairing.manualPayload(for: track, valueEnded: valueEnded) == nil ? nil : track
+        supportLinks = valueEnded ? [] : track.funding
+    }
+}

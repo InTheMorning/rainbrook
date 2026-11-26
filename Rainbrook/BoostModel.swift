@@ -15,9 +15,12 @@ import RainbrookCore
 final class BoostModel: ObservableObject {
     /// The result of the last boost, for the Wallet section.
     @Published private(set) var status: String?
+    /// ADR 0031 §The button states: the states of **Boost** and **Support links** for the current track.
+    /// One published value holds the two states, so the two buttons change in the same update.
+    @Published private(set) var actions = TrackActions.none
     /// The relay track that a manual boost can pay now, or nil.
     /// It is the current track when the pairing gives a payable payload for it (ADR 0013 §Manual boost).
-    @Published private(set) var manualTarget: TrackDisplay?
+    var manualTarget: TrackDisplay? { actions.boostTarget }
     /// The boost history, newest first (ADR 0013 §The history).
     @Published private(set) var history: [BoostHistoryEntry] = []
     /// The ids of the history entries with a retry that runs (ADR 0016 §The retry).
@@ -99,7 +102,7 @@ final class BoostModel: ObservableObject {
         let completed = trigger.selectedTrack(track, at: time)
         currentTrack = track
         currentValueEnded = valueEnded
-        updateManualTarget()
+        updateActions()
         if let completed {
             boost(completed)
         }
@@ -108,7 +111,7 @@ final class BoostModel: ObservableObject {
     /// Keeps a live value payload for the pairing.
     func payload(_ payload: LiveValuePayload) {
         pairing.receive(payload)
-        updateManualTarget()
+        updateActions()
     }
 
     /// ADR 0017 §The fallback: a change to the alternate stream ends the trigger session only.
@@ -122,18 +125,15 @@ final class BoostModel: ObservableObject {
         trigger.endSession()
         pairing.clear()
         paidBlocks.removeAll()
-        updateManualTarget()
+        updateActions()
     }
 
-    /// Sets `manualTarget` to the current track when the pairing gives a payable payload for it.
+    /// Sets `actions` from the current track and the pairing (ADR 0031 §The button states).
     /// The value changes only when it is different, so the views do not update without a change.
-    private func updateManualTarget() {
-        var target: TrackDisplay?
-        if let currentTrack, pairing.manualPayload(for: currentTrack, valueEnded: currentValueEnded) != nil {
-            target = currentTrack
-        }
-        if target != manualTarget {
-            manualTarget = target
+    private func updateActions() {
+        let next = TrackActions(track: currentTrack, valueEnded: currentValueEnded, pairing: pairing)
+        if next != actions {
+            actions = next
         }
     }
 

@@ -6,6 +6,7 @@
 - Revised: 2026-11-25. The chime file is `chime.wav`, an original sound. It replaces `forcdchime.wav`. Operator choice.
 - Class: situational. Supersede this record when the primary screen changes, or when a setting moves into or out of the settings sheet.
 - Changed by: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md)
+- Changed by: [ADR 0031](0031-episode-date-and-support-links.md)
 - Supersedes: [ADR 0010](../archive/adr/0010-player-screen-without-extra-buffer.md)
 - Related:
   - [ADR 0008](0008-relay-display-metadata.md) owns the rules for the track data, the artwork and the relay connection.

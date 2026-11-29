@@ -47,6 +47,9 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0032 rule 3: the source of a query form address. Nil before the probe ends, and for the relay form.
     private var source: LiveSourceSelection?
     private var probeTask: Task<Void, Never>?
+    /// ADR 0032 rule 12: the newest ICY text that arrived before the probe ended.
+    /// It goes to the boost trigger only when the probe selects the relay.
+    private var icyTextBeforeSource: String?
     /// ADR 0032 rule 10: the last Socket.IO state. A repeated payload with the same state gives no apply.
     private var lastSocketTrack: TrackDisplay?
     /// The value is yes when the display client stopped on a 404 or a 409. The client stays until playback stops or the event changes.
@@ -289,6 +292,11 @@ final class TrackInfoModel: ObservableObject {
             self.probeTask = nil
             self.source = selection
             PlaybackDiagnostics.record("Live value source: \(selection == .socketIO ? "Socket.IO" : "relay")")
+            // ADR 0032 rule 12: a Socket.IO source gives no ICY text to the boost trigger.
+            if selection == .relay, let text = self.icyTextBeforeSource {
+                self.boost.icyText(text, track: self.sync.relayTrack)
+            }
+            self.icyTextBeforeSource = nil
             guard self.playbackActive else { return }
             self.startRelay()
         }
@@ -304,6 +312,7 @@ final class TrackInfoModel: ObservableObject {
         probeTask?.cancel()
         probeTask = nil
         source = nil
+        icyTextBeforeSource = nil
         lastSocketTrack = nil
         updatesTask?.cancel()
         updatesTask = nil
@@ -657,6 +666,12 @@ final class TrackInfoModel: ObservableObject {
         sync.receiveIcyText(text, titleAlone: icyText.titleAlone, segmentFrame: icyText.segmentFrame)
         // ADR 0032 rules 9 and 12: a Socket.IO source holds no state for ICY, and it gives no ICY text to the trigger.
         guard !isSocketSource else {
+            updateLines()
+            return
+        }
+        // ADR 0032 rule 12: before the probe selects the source, the boost trigger gets no ICY text.
+        if event?.form == .eventQuery, source == nil {
+            icyTextBeforeSource = text
             updateLines()
             return
         }

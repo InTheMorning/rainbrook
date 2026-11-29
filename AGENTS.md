@@ -18,8 +18,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 
 - `docs/adr/README.md` is the index of the current decisions of this app. `docs/archive/adr/` holds the superseded
   decisions.
-- The app reads relay events and ICY titles (`Rainbrook/Core/LiveValue.swift`, `TrackDisplay.swift`,
-  `IcyTitle.swift`). It reads no feed and no file tags.
+- The app reads relay events, curiohoster Socket.IO events and ICY titles (`Rainbrook/Core/LiveValue.swift`,
+  `TrackDisplay.swift`, `SocketIOEventClient.swift`, `IcyTitle.swift`). It reads no feed and no file tags.
 - The app reads the relay `fee` as a JSON boolean (`LiveValue.swift:148`).
 - ADR 0007 and ADR 0014 have open visual acceptance criteria.
 - ADR 0029 has open items. A person must run `scripts/generate-app-intents-metadata.sh` on a Mac, because the
@@ -47,6 +47,10 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - ADR 0031 puts the publication date of an episode below the album. It adds a **Support links** button between
   AirPlay and a larger **Boost** button. `TrackActions` gives the states of the two buttons from one display state.
   The operator completed the visual checks of ADR 0031 on an iPhone on 2026-11-26.
+- An address of the form `/event?event_id=ID` can name a musicindex relay or curiohoster. The app reads the relay
+  display route first, and an answer that is not JSON selects Socket.IO (ADR 0032). A Socket.IO state shows after
+  the buffered audio delay, with no ICY hold, and it starts no auto-boost. Auto-boost on Socket.IO and the visual
+  checks of ADR 0032 are open.
 - The last row of Settings shows the version line of musicindex ADR 0083 R-VERSION-4. The SwiftPM plugin
   `BuildValuesPlugin` gives the git revision and the build time. The Xcode project has no such module, so an Xcode
   build shows only the version. The visual check is open

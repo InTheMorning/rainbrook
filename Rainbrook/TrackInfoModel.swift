@@ -25,6 +25,8 @@ final class TrackInfoModel: ObservableObject {
     private struct PendingApply {
         let id: UInt64
         let track: TrackDisplay?
+        /// ADR 0032 rule 11: the Socket.IO payload of the state. It goes to the boost model when the state applies.
+        let value: EventStreamUpdate?
         let task: Task<Void, Never>
     }
 
@@ -33,19 +35,26 @@ final class TrackInfoModel: ObservableObject {
     private let monitor: NetworkPathMonitor
     private let opener: any LineStreamOpening
     private let fetcher: any SnapshotFetching
+    private let polling: any PollingHTTP
 
     private var event: RelayEvent?
     private var playbackActive = false
     private var relayTrack: TrackDisplay?
     /// ADR 0011: the display states and the ICY text of this playback session.
     private var sync = IcySync()
-    private var client: EventStreamClient?
+    /// The display client of the relay, or the Socket.IO client that gives the display and the value (ADR 0032).
+    private var client: (any LiveUpdateClient)?
+    /// ADR 0032 rule 3: the source of a query form address. Nil before the probe ends, and for the relay form.
+    private var source: LiveSourceSelection?
+    private var probeTask: Task<Void, Never>?
+    /// ADR 0032 rule 10: the last Socket.IO state. A repeated payload with the same state gives no apply.
+    private var lastSocketTrack: TrackDisplay?
     /// The value is yes when the display client stopped on a 404 or a 409. The client stays until playback stops or the event changes.
     private var relayStopped = false
     private var updatesTask: Task<Void, Never>?
     /// ADR 0013 and ADR 0018: the live value client. It runs while the display client runs.
     /// Auto-boost and the manual boost use its payloads, so the Auto-boost setting does not control it.
-    private var valueClient: EventStreamClient?
+    private var valueClient: (any LiveUpdateClient)?
     private var valueUpdatesTask: Task<Void, Never>?
     private var pathTask: Task<Void, Never>?
     private var artworkTask: Task<Void, Never>?
@@ -72,7 +81,8 @@ final class TrackInfoModel: ObservableObject {
         loader: ArtworkLoader = ArtworkLoader(),
         monitor: NetworkPathMonitor = NetworkPathMonitor(),
         opener: any LineStreamOpening = URLSessionLineStreamOpener(),
-        fetcher: any SnapshotFetching = URLSessionSnapshotFetcher()
+        fetcher: any SnapshotFetching = URLSessionSnapshotFetcher(),
+        polling: any PollingHTTP = URLSessionSnapshotFetcher()
     ) {
         self.boost = BoostModel()
         self.player = player
@@ -80,6 +90,7 @@ final class TrackInfoModel: ObservableObject {
         self.monitor = monitor
         self.opener = opener
         self.fetcher = fetcher
+        self.polling = polling
         // ADR 0017 §The station: the live value address of the selected station gives the event.
         self.event = StationStore().selected?.event
 
@@ -123,6 +134,7 @@ final class TrackInfoModel: ObservableObject {
     deinit {
         updatesTask?.cancel()
         valueUpdatesTask?.cancel()
+        probeTask?.cancel()
         pathTask?.cancel()
         artworkTask?.cancel()
         stationImageTask?.cancel()
@@ -151,7 +163,8 @@ final class TrackInfoModel: ObservableObject {
     /// Task stations-task-003: applies the event of the selected station. `RelayEventChange` holds the rule.
     private func applyEvent(_ newEvent: RelayEvent?) {
         let change = RelayEventChange.decide(
-            current: event, new: newEvent, playbackActive: playbackActive, clientExists: client != nil
+            current: event, new: newEvent, playbackActive: playbackActive,
+            clientExists: client != nil || probeTask != nil
         )
         if change.clearsRelay {
             event = newEvent
@@ -192,6 +205,8 @@ final class TrackInfoModel: ObservableObject {
     private func alternateStreamStarted() {
         sync.resetIcy()
         setRelayTrack(nil)
+        // ADR 0032 rule 10: the next repeated payload shows the Socket.IO state again.
+        lastSocketTrack = nil
         boost.streamChanged()
     }
 
@@ -200,17 +215,28 @@ final class TrackInfoModel: ObservableObject {
     /// A client that stopped on a relay error stays until playback stops or the event changes.
     /// So a change between `connecting` and `playing` does not send the same request again.
     private func startRelay() {
-        guard client == nil, let event else { return }
-        let client = EventStreamClient(
-            snapshotURL: event.displayURL,
-            streamURL: event.displayEventsURL,
-            eventName: "display",
-            // ADR 0018 §The replay on connect and ADR 0030 §The list: the replay count is IcySync.capacity.
-            // GET /display has no seq on 2026-10-06, so this replay does not occur at this time.
-            replayCount: IcySync.capacity,
-            opener: opener,
-            fetcher: fetcher
-        )
+        guard client == nil, probeTask == nil, let event else { return }
+        // ADR 0032 rule 3: a query form address needs the probe before the first client.
+        if event.form == .eventQuery, source == nil {
+            probeSource(event)
+            return
+        }
+        let client: any LiveUpdateClient
+        if isSocketSource {
+            // ADR 0032 rule 7: the Socket.IO client replaces the two relay clients.
+            client = SocketIOEventClient(pollingURL: event.socketIOPollingURL, http: polling)
+        } else {
+            client = EventStreamClient(
+                snapshotURL: event.displayURL,
+                streamURL: event.displayEventsURL,
+                eventName: "display",
+                // ADR 0018 §The replay on connect and ADR 0030 §The list: the replay count is IcySync.capacity.
+                // GET /display has no seq on 2026-10-06, so this replay does not occur at this time.
+                replayCount: IcySync.capacity,
+                opener: opener,
+                fetcher: fetcher
+            )
+        }
         self.client = client
         relayStopped = false
 
@@ -218,7 +244,11 @@ final class TrackInfoModel: ObservableObject {
             let updates = await client.start()
             for await update in updates {
                 guard let self, self.client === client else { return }
-                self.handle(update)
+                if self.isSocketSource {
+                    self.handleSocket(update)
+                } else {
+                    self.handle(update)
+                }
             }
         }
 
@@ -243,7 +273,38 @@ final class TrackInfoModel: ObservableObject {
         updateValueClient()
     }
 
+    /// ADR 0032 rule 3: reads the relay display route one time, and selects the source from the answer.
+    /// Then it starts the client of that source if playback continues.
+    private func probeSource(_ event: RelayEvent) {
+        let fetcher = self.fetcher
+        probeTask = Task { [weak self] in
+            let selection: LiveSourceSelection
+            do {
+                let response = try await fetcher.fetch(event.displayURL)
+                selection = LiveSourceSelection.decide(status: response.status, body: response.body)
+            } catch {
+                selection = LiveSourceSelection.decide(status: nil, body: nil)
+            }
+            guard !Task.isCancelled, let self, self.event == event else { return }
+            self.probeTask = nil
+            self.source = selection
+            PlaybackDiagnostics.record("Live value source: \(selection == .socketIO ? "Socket.IO" : "relay")")
+            guard self.playbackActive else { return }
+            self.startRelay()
+        }
+    }
+
+    /// ADR 0032: true when the Socket.IO client gives the display and the value.
+    private var isSocketSource: Bool {
+        source == .socketIO
+    }
+
     private func stopRelay() {
+        // ADR 0032 rule 4: the selection holds until playback stops or the event changes.
+        probeTask?.cancel()
+        probeTask = nil
+        source = nil
+        lastSocketTrack = nil
         updatesTask?.cancel()
         updatesTask = nil
         pathTask?.cancel()
@@ -345,7 +406,8 @@ final class TrackInfoModel: ObservableObject {
 
     /// Starts or stops the live value client. It runs while the display client runs.
     private func updateValueClient() {
-        let shouldRun = client != nil && !relayStopped
+        // ADR 0032 rule 7: a Socket.IO source has no second value client.
+        let shouldRun = client != nil && !relayStopped && !isSocketSource
         if shouldRun {
             startValueClient()
         } else {
@@ -411,6 +473,59 @@ final class TrackInfoModel: ObservableObject {
         boost.payload(payload)
     }
 
+    // MARK: - Socket.IO source
+
+    /// ADR 0032: one Socket.IO update gives the value payload to the boost model and a display state to the screen.
+    private func handleSocket(_ update: EventStreamUpdate) {
+        switch update {
+        case .event(let streamed):
+            // ADR 0032 rule 8: a payload with no state keeps the shown state.
+            // ADR 0032 rule 7: its value goes to the value path of ADR 0013 without a change.
+            guard let track = RemoteValueDisplay.track(fromPayload: Data(streamed.data.utf8)) else {
+                handleValue(update)
+                return
+            }
+            // ADR 0032 rule 10: curiohoster sends the same payload again each few seconds.
+            // ADR 0032 rule 11: while a state waits, a repeat does not go to the boost model.
+            if let last = lastSocketTrack, Self.isSameState(last, track) {
+                if pending.isEmpty {
+                    handleValue(update)
+                }
+                return
+            }
+            let first = lastSocketTrack == nil
+            lastSocketTrack = track
+            if first {
+                // ADR 0032 rule 9: the first state of the session shows immediately.
+                cancelPendingApplies()
+                handleValue(update)
+                setRelayTrack(track)
+            } else {
+                // ADR 0032 rule 9: no ICY hold. The state waits for the buffered audio.
+                // ADR 0032 rule 11: the payload waits with its state, so a dead block cannot disable the boost of
+                // the shown state.
+                schedule(track, value: update, after: DisplayTiming.delay(bufferedAhead: player.bufferedAheadSeconds()))
+            }
+        case .status(let status):
+            if status != relayStatus {
+                PlaybackDiagnostics.record("Socket.IO client: \(Self.statusText(status))")
+            }
+            relayStatus = status
+        case .snapshot, .replay:
+            // The Socket.IO client gives no snapshot and no replay.
+            break
+        }
+    }
+
+    /// ADR 0032 rule 10: two states with a value identity are the same when the identities agree.
+    /// Two states with no value identity are the same when all fields agree.
+    private static func isSameState(_ lhs: TrackDisplay, _ rhs: TrackDisplay) -> Bool {
+        if let left = lhs.value, let right = rhs.value {
+            return left == right
+        }
+        return lhs == rhs
+    }
+
     /// ADR 0028: keeps the station identity of the newest dead block payload.
     /// It loads the station image when the image changes, or when no image is loaded and no load runs.
     private func stationChanged(_ identity: StationIdentity?) {
@@ -459,7 +574,7 @@ final class TrackInfoModel: ObservableObject {
     // MARK: - Delayed applies
 
     /// Applies a streamed display state after the delay. Each apply is a task that sleeps.
-    private func schedule(_ track: TrackDisplay?, after delay: Duration) {
+    private func schedule(_ track: TrackDisplay?, value: EventStreamUpdate? = nil, after delay: Duration) {
         nextApplyID &+= 1
         let id = nextApplyID
         let task = Task { [weak self] in
@@ -470,17 +585,21 @@ final class TrackInfoModel: ObservableObject {
             }
             self?.firePendingApply(id)
         }
-        pending.append(PendingApply(id: id, track: track, task: task))
+        pending.append(PendingApply(id: id, track: track, value: value, task: task))
     }
 
     /// Applies one pending state. The states that arrived before it are older, so they are canceled.
     private func firePendingApply(_ id: UInt64) {
         guard let index = pending.firstIndex(where: { $0.id == id }) else { return }
         let track = pending[index].track
+        let value = pending[index].value
         for older in pending[..<index] {
             older.task.cancel()
         }
         pending.removeSubrange(...index)
+        if let value {
+            handleValue(value)
+        }
         setRelayTrack(track)
     }
 
@@ -536,6 +655,11 @@ final class TrackInfoModel: ObservableObject {
         // ADR 0027: the sync tries the ID3 title alone when the text gives no match.
         // ADR 0030: a segment frame with a play ID releases the held state with the same play ID.
         sync.receiveIcyText(text, titleAlone: icyText.titleAlone, segmentFrame: icyText.segmentFrame)
+        // ADR 0032 rules 9 and 12: a Socket.IO source holds no state for ICY, and it gives no ICY text to the trigger.
+        guard !isSocketSource else {
+            updateLines()
+            return
+        }
         // ADR 0016 §The switch back: give the relay track that the sync selects for this text.
         boost.icyText(text, track: sync.relayTrack)
         if firstIcyText {
@@ -549,14 +673,25 @@ final class TrackInfoModel: ObservableObject {
         // ADR 0013 §The trigger: give each change of the selected relay track to the boost model.
         // Before the first ICY text, that is the relay track of the screen, so the Boost button has a target.
         // The trigger starts no candidate before the first ICY text, so this starts no auto-boost.
-        let selected = sync.track(withoutIcy: relayTrack)
+        // ADR 0032 rule 9: a Socket.IO source holds no state for ICY.
+        // ADR 0032 rule 11: a Socket.IO state with no value identity gives the boost model no track,
+        // so the title pairing of ADR 0026 cannot select an older block.
+        let selected = isSocketSource
+            ? relayTrack.flatMap { $0.value == nil ? nil : $0 }
+            : sync.track(withoutIcy: relayTrack)
         // ADR 0028: a track whose value block ended is a jingle or the time between songs.
         // The Boost button is gray, and the station lines show.
         let valueEnded = sync.valueEnded(selected)
         boost.selectedTrack(selected, valueEnded: valueEnded)
         recordRelayTrack(selected, valueEnded: valueEnded)
-        let newLines = (sync.hasIcy ? sync.lines : TrackLines.select(relay: relayTrack, icy: nil))
-            .withStation(station, valueEnded: valueEnded)
+        let baseLines: TrackLines
+        if isSocketSource {
+            // ADR 0032 rule 9: before the first state, the ICY title shows.
+            baseLines = TrackLines.select(relay: relayTrack, icy: sync.icyTrack)
+        } else {
+            baseLines = sync.hasIcy ? sync.lines : TrackLines.select(relay: relayTrack, icy: nil)
+        }
+        let newLines = baseLines.withStation(station, valueEnded: valueEnded)
         guard newLines != lines else { return }
         let artworkChanged = newLines.artwork != lines.artwork
         lines = newLines

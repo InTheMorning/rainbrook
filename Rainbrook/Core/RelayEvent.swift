@@ -3,6 +3,7 @@ import Foundation
 /// A parsed and validated relay event URI.
 /// ADR 0008 names the fields that this type must validate and store.
 public struct RelayEvent: Equatable, Sendable {
+    public enum Form: Equatable, Sendable { case liveItems, eventQuery }
     public enum ParseError: Error, Equatable, LocalizedError {
         case scheme, path, eventID
 
@@ -20,6 +21,7 @@ public struct RelayEvent: Equatable, Sendable {
 
     public let origin: URL
     public let eventID: String
+    public let form: Form
 
     public init(uri: String) throws {
         let trimmed = uri.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -28,7 +30,7 @@ public struct RelayEvent: Equatable, Sendable {
             throw ParseError.scheme
         }
 
-        var pathAndID: (path: String, eventID: String)?
+        var pathAndID: (path: String, eventID: String, form: Form)?
 
         // Try /v1/liveitems/<id> form first
         let path = components.path
@@ -37,7 +39,7 @@ public struct RelayEvent: Equatable, Sendable {
             if normalized.hasPrefix("/v1/liveitems/") {
                 let idPart = String(normalized.dropFirst("/v1/liveitems/".count))
                 if !idPart.isEmpty && components.query == nil {
-                    pathAndID = ("/v1/liveitems/", idPart)
+                    pathAndID = ("/v1/liveitems/", idPart, .liveItems)
                 }
             }
         }
@@ -48,12 +50,12 @@ public struct RelayEvent: Equatable, Sendable {
                 let queryItems = components.queryItems ?? []
                 if let eventItem = queryItems.first(where: { $0.name == "event_id" }),
                    let eventValue = eventItem.value, !eventValue.isEmpty {
-                    pathAndID = ("/event", eventValue)
+                    pathAndID = ("/event", eventValue, .eventQuery)
                 }
             }
         }
 
-        guard let (_, idString) = pathAndID, let host = components.host, !host.isEmpty else {
+        guard let (_, idString, form) = pathAndID, let host = components.host, !host.isEmpty else {
             throw ParseError.path
         }
 
@@ -77,10 +79,22 @@ public struct RelayEvent: Equatable, Sendable {
 
         self.origin = originURL
         self.eventID = idString
+        self.form = form
     }
 
     public var displayURL: URL {
         origin.appending(path: "/v1/liveitems/\(eventID)/display")
+    }
+
+    /// ADR 0032 rule 5: gives the Engine.IO polling URL for a query-form address.
+    public var socketIOPollingURL: URL {
+        var components = URLComponents(url: origin.appending(path: "/socket.io/"), resolvingAgainstBaseURL: false)!
+        components.queryItems = [
+            URLQueryItem(name: "EIO", value: "4"),
+            URLQueryItem(name: "transport", value: "polling"),
+            URLQueryItem(name: "event_id", value: eventID)
+        ]
+        return components.url!
     }
 
     public var displayEventsURL: URL {

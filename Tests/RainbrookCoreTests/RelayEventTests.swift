@@ -8,6 +8,7 @@ final class RelayEventTests: XCTestCase {
         let event = try RelayEvent(uri: uri)
         XCTAssertEqual(event.origin, URL(string: "https://api.musicindex.org")!)
         XCTAssertEqual(event.eventID, "DFnUwDM1mzcljaF4pI9Q6w")
+        XCTAssertEqual(event.form, .liveItems)
     }
 
     func testParsesFirstFormWithTrailingSlash() throws {
@@ -15,13 +16,19 @@ final class RelayEventTests: XCTestCase {
         let event = try RelayEvent(uri: uri)
         XCTAssertEqual(event.origin, URL(string: "https://api.musicindex.org")!)
         XCTAssertEqual(event.eventID, "DFnUwDM1mzcljaF4pI9Q6w")
+        XCTAssertEqual(event.form, .liveItems)
     }
 
     func testParsesSecondFormWithQueryParameter() throws {
-        let uri = "https://api.musicindex.org/event?event_id=DFnUwDM1mzcljaF4pI9Q6w"
+        let uri = "https://curiohoster.com/event?event_id=1873a383-d918-44e1-b6ff-c3598189dab6"
         let event = try RelayEvent(uri: uri)
-        XCTAssertEqual(event.origin, URL(string: "https://api.musicindex.org")!)
-        XCTAssertEqual(event.eventID, "DFnUwDM1mzcljaF4pI9Q6w")
+        XCTAssertEqual(event.origin, URL(string: "https://curiohoster.com")!)
+        XCTAssertEqual(event.eventID, "1873a383-d918-44e1-b6ff-c3598189dab6")
+        XCTAssertEqual(event.form, .eventQuery)
+        XCTAssertEqual(
+            event.socketIOPollingURL,
+            URL(string: "https://curiohoster.com/socket.io/?EIO=4&transport=polling&event_id=1873a383-d918-44e1-b6ff-c3598189dab6")
+        )
     }
 
     func testKeepsPort() throws {

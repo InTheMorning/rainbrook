@@ -34,3 +34,4 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0029](0029-the-app-name-is-rainbrook.md) | The app name is Rainbrook | accepted. The App Intents metadata and the visual acceptance criteria are open. |
 | [ADR 0030](0030-the-hls-segment-frame-releases-the-display-state.md) | The HLS segment frame releases the display state | accepted. The visual acceptance criteria are open. |
 | [ADR 0031](0031-episode-date-and-support-links.md) | The episode date and the support links | accepted. The visual checks passed on 2026-11-26. |
+| [ADR 0032](0032-curiohoster-socket-io-live-value.md) | The curiohoster Socket.IO live value | accepted. Auto-boost on Socket.IO is open. The visual acceptance criteria are open. |

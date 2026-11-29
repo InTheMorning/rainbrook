@@ -1,0 +1,134 @@
+# ADR 0032: The curiohoster Socket.IO live value
+
+- Status: accepted
+- Date: 2026-11-26
+- Bar: opposite choice by mistake. The musicindex relay and curiohoster use the same address form
+  `https://HOST/event?event_id=ID`. Without this record, an agent can send each such address to Socket.IO. Then the
+  relay display features stop. An agent can also send each such address to the relay routes, as the app did before.
+- Operator choice, 2026-11-26: for an address of the form `/event?event_id=ID`, the app reads the relay display route
+  first. Only an answer that is not JSON selects Socket.IO ("Probe, then fall back").
+- Class: situational. Supersede this record when the app gets a second Socket.IO server with a different contract.
+  Also supersede it when the relay stops to serve its display route.
+- Source: the advisory proposal of 2026-10-06 (`docs/proposals/curiohoster-live-value-support.md`, deleted in the
+  commit of this record). This record replaces it. The proposal held each state until the ICY title named it. Rule
+  9 replaces that point.
+- Evidence:
+  - `~/build/musicindex-research/reports/curiohoster-architecture.md` §3.1 and §3.2: the handshake query gives the
+    event, and the server sends the stored value at each connect.
+  - `~/build/musicindex-research/sources/captures/2026-11-26-homegrown-hits-live-item/`: Homegrown Hits 160, live.
+    The ICY `StreamTitle` stayed "Homegrown Hits: HITSGIVING \*LIVE\* https://homegrownhits.xyz" for each song.
+    curiohoster sent the current `remoteValue` again approximately each 5 seconds. The block types were `music`,
+    `chapter` and `podcast`.
+  - A request on 2026-11-27 at 01:40 UTC: curiohoster gave HTTP 404 with an HTML body for
+    `/v1/liveitems/ID/display`, `/metadata` and `/events`.
+- Related: [ADR 0008](0008-relay-display-metadata.md) (relay display), [ADR 0011](0011-icy-sync-of-the-relay-display.md)
+  (ICY sync), [ADR 0013](0013-boosts.md) (boosts), [ADR 0015](0015-artwork-from-url-and-animated-gif.md) (URL
+  artwork), [ADR 0017](0017-stations-with-alternate-stream.md) (stations), [ADR 0018](0018-instant-snapshots-and-replay-on-connect.md)
+  (value snapshot).
+
+## Context
+
+A live item can name its live value source with `podcast:liveValue protocol="socket.io"`. curiohoster serves the
+value only through Socket.IO, on the namespace `/event`, with the event `remoteValue`. One payload gives the display
+text and the value block. The app read only the musicindex relay, which gives a display state on `/display` and the
+value payload on `/events`, with SSE.
+
+## Decision
+
+### The source
+
+1. `RelayEvent` records the form of its address: the relay form `/v1/liveitems/ID` or the query form
+   `/event?event_id=ID`.
+2. The relay form always uses the relay routes of ADR 0008 and ADR 0018.
+3. For the query form, the app sends `GET /v1/liveitems/ID/display` before it starts a client. An answer with a JSON
+   body, with any status, selects the relay. An answer with a body that is not JSON selects Socket.IO. A transport
+   error selects the relay, and the relay client then does its backoff of ADR 0008.
+4. The selection holds until playback stops or the event changes.
+
+### The Socket.IO client
+
+5. The client uses the Engine.IO version 4 polling transport with `URLSession`. The app adds no library.
+   1. `GET ORIGIN/socket.io/?EIO=4&transport=polling&event_id=ID`. The open packet `0{...}` gives `sid`,
+      `pingInterval` and `pingTimeout`.
+   2. `POST` the packet `40/event,` to the same URL with `&sid=SID`.
+   3. Send `GET` polls in sequence with `&sid=SID`. Split each answer at the record separator `0x1E`.
+   4. Answer each ping packet `2` with a `POST` of the pong packet `3`.
+   5. Give each `42/event,["remoteValue",{...}]` payload to the app as one event. Ignore all other event names.
+6. These conditions end the connection:
+   - A poll gets no answer in `pingInterval + pingTimeout` seconds.
+   - The server sends a close packet `1`, a namespace disconnect `41/event,` or a connect error `44/event,`.
+   - A request gets an HTTP status other than 200, or a transport error.
+
+   The client connects
+   again after the backoff of `EventStreamClient.backoffSeconds`. A live connection sets the backoff to its start. A
+   network change connects again immediately.
+7. The client gives the same updates as `EventStreamClient`. Thus the value path of ADR 0013 and ADR 0018
+   (`LiveValuePayload.decode`, `BoostPairing`) does not change. The client replaces the two relay clients for this
+   source. It does not run in addition to them.
+
+### The display state
+
+8. A payload gives a display state as follows:
+   - An empty payload `{}`, or a payload with no `title`, gives no state. The screen keeps its state.
+   - A `music` payload gives title `title`, artist `line[1]`, album `line[0]`, URL artwork `image` (ADR 0015) and the
+     value identity `eventGuid` and `blockGuid`. A missing `line` item gives an empty artist or no album.
+   - Each other type, such as `chapter` or `podcast`, gives title `title`, an empty artist, URL artwork `image` and
+     the value identity. Its `line` is free text, for example "Text - click to edit", so the app does not show it.
+   - A state has no `songLine`, `playId`, `funding` or `pubDate`.
+9. The app does not hold a Socket.IO state for an ICY match. The ICY title of a curiohoster show can name the show
+   and not the song. The app shows each new state after the delay of the buffered audio (`DisplayTiming`), as for a
+   relay stream with no ICY title. The first state of a playback session shows immediately, as a relay snapshot does
+   (ADR 0008), because curiohoster sends the stored value at connect. Before the first state, the screen shows the
+   ICY title.
+10. A payload with the same value identity as the last state gives no new apply. curiohoster sends the same payload
+    again each few seconds.
+
+### The boost
+
+11. The manual boost pays the block of the shown state through the pairing of ADR 0013. The state and the payload
+    have the same `blockGuid`.
+    - A state with no value identity gives the boost model no track. Thus the title pairing of ADR 0026 cannot select
+      an older block with the same title.
+    - The payload of a new state goes to the boost model when the state shows, not when it arrives. Thus a dead block
+      (ADR 0028) cannot stop the boost of the shown state during the display delay. While a state waits, a repeat of
+      its payload does not go to the boost model.
+12. A Socket.IO source gives no ICY text to the boost trigger, so it starts no auto-boost. The trigger of ADR 0013
+    needs an ICY text for each song, and a curiohoster show does not give one.
+
+## Consequences
+
+- The app shows and pays a curiohoster show with no musicindex relay.
+- A station address of the query form costs one more request at each playback start.
+- The shown state can come early or late by the difference between the broadcast delay of the host and the buffer of
+  the app. The app has no signal that places a block on the audio of the listener.
+- Each listener adds polls on curiohoster.
+
+## Open Items
+
+- Auto-boost on a Socket.IO source. It needs a song signal other than the ICY title, for example the change of
+  `blockGuid` after the display delay. A new record decides it.
+- The WebSocket transport. The open packet of 2026-11-27 offered the upgrade. The polling transport is sufficient for
+  one payload each few seconds.
+
+## Acceptance Criteria
+
+### Mechanical
+
+- The Engine.IO codec splits a polling answer with more than one packet, reads the open packet, and finds the ping,
+  the close, the namespace connect, the disconnect, the connect error and the `remoteValue` event (Core tests with
+  fixed packets).
+- The Socket.IO client sends the handshake, the namespace connect and the pong, gives each `remoteValue` payload as
+  an event, and connects again after the backoff (Core tests with a fake poller).
+- `RelayEvent` gives the form of each address (Core tests).
+- The source selection gives the relay for a JSON body with status 200 or 404, and Socket.IO for an HTML 404 (Core
+  tests).
+- The display state from a `music`, a `chapter`, a `podcast` and an empty payload of the 2026-11-26 capture follows
+  rule 8 (Core tests).
+- `scripts/check.sh` passes.
+
+### Visual
+
+- A station with the curiohoster address of a live show shows the song, the artist, the album and the image of each
+  `music` block, at approximately the time that the song plays.
+- A manual boost on such a station pays the recipients of the shown block.
+- A station with a relay address of the query form shows the relay display, as before this record.

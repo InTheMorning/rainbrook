@@ -782,6 +782,46 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "00000000000000000000017E";
 		};
+		"000000000000000000000180" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/EngineIOPacket.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000181" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000180";
+		};
+		"000000000000000000000182" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/LiveSourceSelection.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000183" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000182";
+		};
+		"000000000000000000000184" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/RemoteValueDisplay.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000185" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000184";
+		};
+		"000000000000000000000186" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/SocketIOEventClient.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000187" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000186";
+		};
 		"000000000000000000000122" = {
 			"isa" = "XCRemoteSwiftPackageReference";
 			"repositoryURL" = "https://github.com/21-DOT-DEV/swift-secp256k1";
@@ -914,6 +954,10 @@
 				"00000000000000000000017A",
 				"00000000000000000000017C",
 				"00000000000000000000017E",
+				"000000000000000000000180",
+				"000000000000000000000182",
+				"000000000000000000000184",
+				"000000000000000000000186",
 			);
 			"path" = "Rainbrook";
 			"sourceTree" = "<group>";
@@ -1012,6 +1056,10 @@
 				"00000000000000000000017B",
 				"00000000000000000000017D",
 				"00000000000000000000017F",
+				"000000000000000000000181",
+				"000000000000000000000183",
+				"000000000000000000000185",
+				"000000000000000000000187",
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};

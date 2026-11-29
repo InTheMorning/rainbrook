@@ -340,6 +340,7 @@ final class TrackInfoModel: ObservableObject {
             } catch {
                 return
             }
+            prefetchArtwork(track)
             sync.receive(track)
             if sync.hasIcy {
                 // ADR 0011: the ICY text releases the state. No timed apply.
@@ -357,6 +358,7 @@ final class TrackInfoModel: ObservableObject {
             }
             // ADR 0028 rule 13: with ICY, the stream title does not change at a jingle. So the value end waits
             // for the display delay. Without ICY, the timed apply of the state gives the delay.
+            prefetchArtwork(track)
             let delay = DisplayTiming.delay(bufferedAhead: player.bufferedAheadSeconds())
             let held = sync.receive(track, holdValueEnd: sync.hasIcy)
             if sync.hasIcy {
@@ -377,6 +379,7 @@ final class TrackInfoModel: ObservableObject {
             } catch {
                 return
             }
+            prefetchArtwork(track)
             sync.receive(track)
             if sync.hasIcy {
                 // ADR 0011: the ICY text releases the state.
@@ -746,6 +749,17 @@ final class TrackInfoModel: ObservableObject {
                 }
                 attempt += 1
             }
+        }
+    }
+
+    /// ADR 0033 §The early download: downloads the artwork of a relay display state into the cache when the state
+    /// arrives. The relay can remove the image before the audio gets to the state (relay ADR 0011 §The Retention Rule).
+    /// The result goes only into the cache. The screen load of ADR 0022 then gets it from the cache.
+    private func prefetchArtwork(_ track: TrackDisplay?) {
+        guard let artwork = track?.artwork, let event else { return }
+        PlaybackDiagnostics.record("Artwork early download: \(Self.artworkKind(artwork))")
+        Task { [loader] in
+            _ = await loader.image(for: artwork, event: event)
         }
     }
 

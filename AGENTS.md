@@ -51,6 +51,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   display route first, and an answer that is not JSON selects Socket.IO (ADR 0032). A Socket.IO state shows after
   the buffered audio delay, with no ICY hold, and it starts no auto-boost. Auto-boost on Socket.IO and the visual
   checks of ADR 0032 are open.
+- The app downloads the artwork of each relay display state when the state arrives, because the relay can remove
+  the image before the audio gets to the state (ADR 0033). The loader runs one download for each image. The visual
+  checks of ADR 0033 are open.
 - The last row of Settings shows the version line of musicindex ADR 0083 R-VERSION-4. The SwiftPM plugin
   `BuildValuesPlugin` gives the git revision and the build time. The Xcode project has no such module, so an Xcode
   build shows only the version. The visual check is open

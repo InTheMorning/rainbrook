@@ -8,28 +8,31 @@ import RainbrookCore
 
 /// Downloads and decodes track artwork off the main thread.
 /// ADR 0008 §Artwork and ADR 0015 name these rules.
+/// ADR 0033 §The shared load: one download for each image, also when the early download and the screen ask together.
 actor ArtworkLoader {
     private static let requestTimeout: TimeInterval = 20
     private static let chunkSize = 65_536
 
     private let session: URLSession
-    private var cache: LRUCache<String, UIImage>
+    private let loads: CachedLoads<String, UIImage>
 
     init(session: URLSession = .shared, capacity: Int = 8) {
         self.session = session
-        self.cache = LRUCache(capacity: capacity)
+        self.loads = CachedLoads(capacity: capacity)
     }
 
     /// Gives the decoded image for the track artwork.
-    /// The image comes from the cache, or from a new download and decode.
+    /// The image comes from the cache, from the download that runs for it, or from a new download and decode.
     /// Gives nil when a step fails.
     func image(for artwork: TrackDisplay.Artwork, event: RelayEvent) async -> UIImage? {
-        let key = ArtworkPolicy.cacheKey(for: artwork)
-        if let cachedImage = cache.value(for: key) {
-            return cachedImage
-        }
-
         let url = sourceURL(for: artwork, event: event)
+        return await loads.value(for: ArtworkPolicy.cacheKey(for: artwork)) { [self] in
+            await self.downloadImage(from: url, artwork: artwork)
+        }
+    }
+
+    /// Downloads, examines and decodes one image. Gives nil when a step fails.
+    private func downloadImage(from url: URL, artwork: TrackDisplay.Artwork) async -> UIImage? {
         let clock = ContinuousClock()
         let start = clock.now
         guard let data = await download(from: url, maximumBytes: ArtworkPolicy.maximumBytes(for: artwork)) else {
@@ -47,11 +50,6 @@ actor ArtworkLoader {
             "Artwork download: \(Self.kilobytes(data.count)) in \(Self.seconds(downloaded - start)), "
                 + "decode \(image == nil ? "failed" : "ok") in \(Self.seconds(clock.now - downloaded))"
         )
-        guard let image else {
-            return nil
-        }
-
-        cache.insert(image, for: key)
         return image
     }
 
@@ -79,7 +77,7 @@ actor ArtworkLoader {
 
     /// Reads the response body as a byte stream.
     /// Gives nil when the status is not 200, or when the body has more bytes than the limit.
-    /// Each path cancels the data task. A canceled caller also cancels the data task.
+    /// Each path cancels the data task. A canceled task also cancels the data task.
     private func download(from url: URL, maximumBytes: Int) async -> Data? {
         var request = URLRequest(url: url)
         request.timeoutInterval = Self.requestTimeout

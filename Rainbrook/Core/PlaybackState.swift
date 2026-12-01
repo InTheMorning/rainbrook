@@ -5,11 +5,11 @@ public enum PlaybackState: Equatable, Sendable {
     case interrupted
     case failed(String)
 
-    public var title: String {
+    /// The status text of the player screen, or nil when the screen shows no status for the state.
+    /// ADR 0014 §Player screen: the Play button, the pulse and the Stop button show the other states.
+    public var statusText: String? {
         switch self {
-        case .stopped: return "Ready to play"
-        case .connecting: return "Connecting"
-        case .playing: return "Playing live"
+        case .stopped, .connecting, .playing: return nil
         case .interrupted: return "Playback interrupted"
         case .failed: return "Cannot play the stream"
         }

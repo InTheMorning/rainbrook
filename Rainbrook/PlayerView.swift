@@ -128,9 +128,12 @@ struct PlayerView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 80, height: 80)
+                    // ADR 0014 §Player screen: an opacity pulse while the app connects. The pulse moves no item.
+                    .symbolEffect(.pulse, options: .repeating, isActive: model.isConnecting)
             }
             .disabled(!model.isControlEnabled)
             .accessibilityLabel(model.control == .stop ? "Stop" : "Play")
+            .accessibilityValue(model.isConnecting ? "Connecting" : "")
             .accessibilityIdentifier("playbackButton")
 
             // ADR 0031 rules 10 to 13: AirPlay, Support links and Boost. Boost is the largest button.

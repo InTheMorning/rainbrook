@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-10-07
+- Revised: 2026-12-01. The screen does not show the "Connecting" status text. The Stop button pulses. Operator choice.
 - Class: situational. Supersede this record when the player changes its stall, restart or chime rules.
 - Related:
   - [ADR 0017](0017-stations-with-alternate-stream.md) §The fallback: this record replaces its failure rule for a stream that played.
@@ -49,7 +50,7 @@ The app has a `NetworkPathMonitor`, but only the relay clients use it.
 ### The status
 
 - During a drop with no network path, the player screen shows "Waiting for the network".
-- During a drop with a network path, it shows "Connecting", as now.
+- During a drop with a network path, it shows no status text. The **Stop** button pulses ([ADR 0014](0014-player-screen-with-boost-button.md) §Decision).
 
 ### Not changed
 

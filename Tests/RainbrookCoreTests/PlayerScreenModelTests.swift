@@ -30,9 +30,14 @@ final class PlayerScreenModelTests: XCTestCase {
         XCTAssertTrue(model.isControlEnabled)
     }
 
-    func testSavedStreamShowsStateTitle() {
+    /// ADR 0014 §Player screen: no status while the app is stopped with a station, or plays.
+    func testStoppedAndPlayingWithSavedStreamShowNoStatus() {
         XCTAssertNil(PlayerScreenModel(state: .playing, hasSavedStream: true).status)
-        XCTAssertEqual(PlayerScreenModel(state: .stopped, hasSavedStream: true).status, "Ready to play")
+        XCTAssertNil(PlayerScreenModel(state: .stopped, hasSavedStream: true).status)
+    }
+
+    func testInterruptedShowsStatus() {
+        XCTAssertEqual(PlayerScreenModel(state: .interrupted, hasSavedStream: true).status, "Playback interrupted")
     }
 
     /// ADR 0021 §The status.
@@ -42,9 +47,21 @@ final class PlayerScreenModelTests: XCTestCase {
         XCTAssertEqual(model.control, .stop)
     }
 
-    func testDropWithPathShowsConnecting() {
+    /// ADR 0014 §Player screen: the control pulses in place of a status text.
+    func testConnectingWithPathShowsNoStatusAndPulses() {
         let model = PlayerScreenModel(state: .connecting, hasSavedStream: true, waitingForNetwork: false)
-        XCTAssertEqual(model.status, "Connecting")
+        XCTAssertNil(model.status)
+        XCTAssertTrue(model.isConnecting)
+    }
+
+    func testConnectingWithNoPathDoesNotPulse() {
+        XCTAssertFalse(PlayerScreenModel(state: .connecting, hasSavedStream: true, waitingForNetwork: true).isConnecting)
+    }
+
+    func testOtherStatesDoNotPulse() {
+        for state in [PlaybackState.stopped, .playing, .interrupted, .failed("Error")] {
+            XCTAssertFalse(PlayerScreenModel(state: state, hasSavedStream: true).isConnecting)
+        }
     }
 
     func testPlayingIgnoresWaitingForNetwork() {

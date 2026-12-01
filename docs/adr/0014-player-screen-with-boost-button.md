@@ -3,6 +3,7 @@
 - Status: accepted. The visual acceptance criteria are open.
 - Date: 2026-10-06
 - Revised: 2026-11-22. The field **Track info** has the shown word **Live value address** (musicindex `docs/glossary.md` at `b6cdb6a`). The orchestrator session relayed the operator choice.
+- Revised: 2026-12-01. The **Stop** button pulses while the app connects. The screen does not show the "Connecting" or the "Ready to play" status text. Operator choice.
 - Revised: 2026-11-25. The chime file is `chime.wav`, an original sound. It replaces `forcdchime.wav`. Operator choice.
 - Class: situational. Supersede this record when the primary screen changes, or when a setting moves into or out of the settings sheet.
 - Changed by: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md)
@@ -25,7 +26,8 @@ The primary screen is a standard music player screen. It shows only these items:
 - The track artwork, or the artwork placeholder.
 - The track title, or "CitizenRadio" when there is no track.
 - The artist, if there is one.
-- One status line. It does not show while the stream plays, because the **Stop** button shows that state. It shows while the app connects, waits for the network, is interrupted or fails. Amended 2026-10-07.
+- One status line. It does not show while the stream plays, because the **Stop** button shows that state. It does not show while the app is stopped with a selected station, because the **Play** button shows that state. It shows while the app waits for the network, is interrupted or fails, and when no station is selected. Amended 2026-12-01.
+- While the app connects with a network path, no status line shows. The opacity of the **Stop** button pulses. The pulse moves no item on the screen. VoiceOver reads "Connecting" as the value of the button. Amended 2026-12-01.
 - One Play or Stop button.
 - The AirPlay route button.
 - A **Boost** button. It is active only when the track that the listener hears has a payable payload (ADR 0013 §Manual boost). It opens the boost sheet.

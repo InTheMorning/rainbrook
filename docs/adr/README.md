@@ -37,4 +37,4 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0034](0034-the-playback-queue.md) | The playback queue | accepted. No code exists. The visual acceptance criteria are open. |
 | [ADR 0035](0035-transport-seek-and-the-hls-window.md) | Transport, seek and the HLS window | accepted. The HLS station has code. The on-demand transport has no code. The visual acceptance criteria are open. |
 | [ADR 0036](0036-boosts.md) | Boosts | accepted. It supersedes ADR 0013 and ADR 0016. The on-demand rules and the overrides have no code. The visual acceptance criteria are open. |
-| [ADR 0037](0037-the-musicindex-browser.md) | The musicindex browser | accepted. No code exists. The stream URL of a live item waits for stophammer. |
+| [ADR 0037](0037-the-musicindex-browser.md) | The musicindex browser | accepted. No code exists. The stream of a live item comes from stophammer ADR 0120. |

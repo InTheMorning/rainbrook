@@ -1,6 +1,6 @@
 # ADR 0037: The musicindex browser
 
-- Status: accepted. No code exists. The request to stophammer is open (§Open requests).
+- Status: accepted. No code exists. The live node gives the stream of a live item after the next stophammer deploy.
 - Date: 2026-12-02
 - Operator choice, 2026-12-02: the operator accepted this record after the review of the same day.
 - Bar: crosses repositories. The browser reads the stophammer HTTP API, which stophammer ADR 0045 §5 owns. It shows
@@ -36,8 +36,8 @@ URL of HitIt and musicindex-lib is `https://api.musicindex.org`. `docs/API.md` o
 
 A list uses a cursor. The node limits requests for each IP address and answers 429 above the limit.
 
-A live item row has no stream URL. `docs/API.md` says: "The enclosure of a live item is its stream, and it is not
-given in `content_link`."
+A live item row had no stream URL. On the request of this record, stophammer ADR 0120 (commit `3a0891b`) adds the
+stream to each live item row.
 
 ## Decision
 
@@ -143,8 +143,8 @@ address for a track, so the app reads each track with `GET /v1/feeds/{guid}/trac
 
 ### A live item
 
-1. The app plays the stream URL that stophammer gives (§Open requests). Until stophammer gives it, a live item shows
-   in the Live tab, but it has no **Play**.
+1. The app plays the stream of the row. Stophammer ADR 0120 owns the fields `enclosure_url`, `enclosure_type` and
+   `alternate_enclosures`. A row with a null `enclosure_url` shows in the Live tab, but it has no **Play**.
 2. The transport follows the stream: an HLS stream has the window of ADR 0035, and an Icecast stream has **Stop**.
 3. The live dot and **Live now** show only while the row is in `view=now`. A station never shows them (ADR 0035
    §The HLS window item 9).
@@ -172,8 +172,8 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 
 ### Open requests
 
-1. Stophammer: the stream URL of a live item on each live item row. Sent on 2026-12-02. The answer gives the field
-   names and the stophammer ADR that owns them. This record then cites that ADR.
+1. Stophammer: the stream of a live item on each live item row. Done in stophammer commit `3a0891b` (ADR 0120). The
+   live node gives the fields after the next stophammer deploy.
 2. The website session: the glossary entry for **Follow** and **Following**. Done in musicindex commit `0ccdec8`.
 
 ## Alternatives considered
@@ -191,7 +191,8 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 
 ## Consequences
 
-- The browser cannot play a live item before stophammer gives its stream URL.
+- The browser cannot play a live item before the live node runs stophammer ADR 0120, or when the feed gives no
+  enclosure.
 - A follow on one phone does not show on another phone.
 - A live item that starts while the app is closed shows only when the listener opens the Live tab.
 - The Live tab reads three views each 60 s while it shows, with more pages when a view has more than 200 rows.
@@ -212,6 +213,7 @@ No code exists. The change that adds the browser adds these tests.
   checks that a row of a feed that is not followed is not in a section. A test checks that an ended row leaves 7 days
   after its `scheduled_end`, and 7 days after its `scheduled_start` when it has no end.
 - The model gives the live dot only for a row of `view=now`. A test checks a `pending` and an `ended` row.
+- The model gives **Play** for a live item row only with an `enclosure_url`. A test checks a row with a null value.
 - The list reader follows the cursor past a page with no followed row, and stops at 10 pages. A test checks both.
 - The context model has the resolved tracks with an `enclosure_url`, in feed order. A test checks an entry with no
   `remote_track_guid` and a track with no audio.

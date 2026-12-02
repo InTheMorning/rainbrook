@@ -36,11 +36,13 @@ struct PlayerView: View {
                 if verticalSizeClass == .compact {
                     HStack(spacing: 32) {
                         Artwork(image: trackInfo.image)
+                            .layoutPriority(1)
                         controls
                     }
                 } else {
                     VStack(spacing: 32) {
                         Artwork(image: trackInfo.image)
+                            .layoutPriority(1)
                         controls
                     }
                 }
@@ -117,6 +119,8 @@ struct PlayerView: View {
                         .accessibilityIdentifier("alternateStream")
                 }
             }
+            // The text fills the space above the buttons, so a change in its line count moves no button.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
             Button {
                 switch model.control {
@@ -171,7 +175,7 @@ struct PlayerView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

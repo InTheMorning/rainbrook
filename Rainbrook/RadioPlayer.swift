@@ -15,6 +15,10 @@ private struct PlaybackStream: Sendable {
     let bandwidth: Int?
     /// 0 for a selected variant. Else the maximum of the quality.
     let peakBitRate: Double
+    /// ADR 0035 §Pause and Stop: true when the station URL gave a playlist. Else the stream is Icecast.
+    let isHLS: Bool
+    /// ADR 0035 §The HLS window item 2: the target duration of the media playlist, or nil when the read failed.
+    let targetDuration: Double?
 }
 
 @MainActor
@@ -35,6 +39,22 @@ final class RadioPlayer: ObservableObject {
     @Published private(set) var usingAlternateStream = false
     /// ADR 0021 §The status: true during a drop while the network path is not satisfied.
     @Published private(set) var waitingForNetwork = false
+    /// ADR 0035 §The sources: the source of the stream that plays. It sets the main control and the lock screen.
+    @Published private(set) var transport = TransportModel(source: .icecastStation) {
+        didSet { updateRemoteCommands() }
+    }
+    /// ADR 0035 §The HLS window: the seek range of the item, or nil when the item has no window.
+    @Published private(set) var window: HLSWindow?
+    /// The play position of the item in seconds, or nil when the item has no window.
+    @Published private(set) var position: Double?
+    /// ADR 0035 and ADR 0036: the clock of the audio. A pause stops it, and a seek moves it.
+    /// `audioClockChanges` sends each new value after the change.
+    private(set) var audioClock = AudioClock() {
+        didSet { audioClockChanges.send(audioClock) }
+    }
+    let audioClockChanges = PassthroughSubject<AudioClock, Never>()
+    /// The audio time now. The display states and the relay payloads wait on this time.
+    var audioTime: Double { audioClock.time(at: Self.uptime) }
 
     private let audioSession = AVAudioSession.sharedInstance()
     private var player: AVPlayer?
@@ -95,6 +115,21 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0021 §The stall budget: a stall that lasts this time with a satisfied path also gets a new item.
     /// AVPlayer can stop loading a live HLS item after a network change, with no item failure.
     private static let stalledItemSeconds = 4
+    /// ADR 0035 §Pause and Stop item 2: true while the HLS item is paused. The item and its position stay.
+    /// The playback request stays, so a pause is not a Stop. The item callbacks do nothing during a pause.
+    private var paused = false
+    /// ADR 0035 §A seek is not a stall.
+    private var seekWait = SeekWait()
+    /// The target of a seek that did not end yet, or nil.
+    private var seekTarget: Double?
+    /// Identifies the last seek. An older seek that ends does not clear the target of a newer seek.
+    private var seekToken: UUID?
+    /// The task that examines the wait again when the seek grace ends.
+    private var seekRecheck: Task<Void, Never>?
+    /// The task that reads the window and the position each second while an item exists.
+    private var windowTask: Task<Void, Never>?
+    /// Changes at each Play after a pause, and at each pause. A session activation for an earlier Play does nothing.
+    private var resumeID = UUID()
 
     private init() {
         updateOutput()
@@ -105,7 +140,7 @@ final class RadioPlayer: ObservableObject {
 
     func playFromControls() {
         do {
-            try play()
+            try playOrResume()
         } catch {
             fail(error.localizedDescription)
         }
@@ -114,7 +149,7 @@ final class RadioPlayer: ObservableObject {
     func playAndWait() async throws {
         try Task.checkCancellation()
         do {
-            try play()
+            try playOrResume()
         } catch {
             fail(error.localizedDescription)
             throw error
@@ -170,6 +205,209 @@ final class RadioPlayer: ObservableObject {
         updateNowPlaying()
     }
 
+    /// ADR 0035 §Pause and Stop: Play after a pause continues the same station. Else it starts the selected station.
+    private func playOrResume() throws {
+        if paused, let station = StationStore().selected, station.id == activeStationID, station.stream == activeURL {
+            resume()
+            return
+        }
+        try play()
+    }
+
+    /// ADR 0035 §Pause and Stop item 2: keeps the HLS item and its position. An Icecast stream stops (item 1).
+    func pause() {
+        guard transport.hasWindow else {
+            stop()
+            return
+        }
+        guard request.wantsPlayback, !paused, state == .playing || state == .connecting else { return }
+        guard let player else {
+            // The item does not exist yet, so there is no position to keep.
+            stop()
+            return
+        }
+        paused = true
+        resumeID = UUID()
+        audioClock.pause(at: Self.uptime)
+        // ADR 0035 §Pause and Stop item 3: a pause is not a connection, so no time limit, no drop and no chime.
+        connectionTimeout?.cancel()
+        connectionTimeout = nil
+        endDrop()
+        seekWait.audioPlayed()
+        seekRecheck?.cancel()
+        seekRecheck = nil
+        player.pause()
+        state = .paused
+        logPosition("Pause")
+        updateWindow()
+        updateNowPlaying()
+    }
+
+    /// ADR 0035 §The HLS window item 10: continues the paused item, or makes a new item when the position
+    /// is no longer in the window.
+    /// The audio clock starts again when the audio plays (`refreshPlayback`), not at the press of Play.
+    private func resume() {
+        paused = false
+        guard let player, let item = player.currentItem else {
+            newItemAfterPause()
+            return
+        }
+        // The item keeps its window current during the pause (`canUseNetworkResourcesForLiveStreamingWhilePaused`).
+        updateWindow()
+        let current = seekTarget ?? item.currentTime().seconds
+        // With no target duration there is no window. Then the raw seek range tells if the position left it.
+        let rawStart = item.seekableTimeRanges.last?.timeRangeValue.start.seconds
+        let left = window.map { !$0.contains(current) } ?? rawStart.map { current < $0 } ?? false
+        if item.status == .failed || left {
+            newItemAfterPause()
+            return
+        }
+        // ADR 0035 §A seek is not a stall: the wait for audio after a pause is the same as the wait after a seek.
+        if hasPlayed {
+            seekWait.seekStarted(at: Self.uptime)
+        } else {
+            startConnectionTimeout()
+        }
+        state = .connecting
+        logPosition("Resume")
+        updateNowPlaying()
+        activateSessionThen { [weak self] in
+            self?.player?.play()
+        }
+    }
+
+    /// ADR 0035 §The HLS window item 10: a new item for the same stream, with the offset of ADR 0020 (item 4).
+    /// ADR 0036 §The trigger item 6: the new position drops the boost candidate.
+    private func newItemAfterPause() {
+        guard streams.indices.contains(streamIndex) else {
+            stop()
+            playFromControls()
+            return
+        }
+        PlaybackDiagnostics.record("New item after pause")
+        audioClock.positionLost()
+        endDrop()
+        hasPlayed = false
+        releaseItem()
+        state = .connecting
+        updateNowPlaying()
+        startConnectionTimeout()
+        let expectedID = sessionID
+        activateSessionThen { [weak self] in
+            guard let self, self.sessionID == expectedID, self.streams.indices.contains(self.streamIndex) else { return }
+            self.startPlayer(stream: self.streams[self.streamIndex], expectedID: expectedID)
+        }
+    }
+
+    /// Activates the audio session, because an interruption during the pause can make it inactive.
+    /// A pause, a Stop or a new Play before the activation ends makes `action` and the error do nothing.
+    private func activateSessionThen(_ action: @escaping @MainActor () -> Void) {
+        let expectedResume = resumeID
+        let expectedPlayback = playbackID
+        let queue = sessionQueue
+        Task { @MainActor [weak self] in
+            do {
+                try await Self.activateSession(on: queue)
+            } catch {
+                guard let self, self.resumeID == expectedResume, self.playbackID == expectedPlayback,
+                      !self.paused else { return }
+                self.fail(error.localizedDescription)
+                return
+            }
+            guard let self, self.resumeID == expectedResume, self.playbackID == expectedPlayback,
+                  !self.paused, self.request.wantsPlayback else { return }
+            self.sessionActive = true
+            self.updateChime()
+            action()
+        }
+    }
+
+    /// ADR 0035 §The HLS window items 5 and 6: moves the position in the window.
+    func seek(to target: Double) {
+        guard let player, let window, request.wantsPlayback else { return }
+        let clamped = window.clamp(target)
+        // ADR 0035 §A seek is not a stall. A seek during a pause waits for the next Play.
+        if hasPlayed, !paused {
+            seekWait.seekStarted(at: Self.uptime)
+        }
+        PlaybackDiagnostics.record(String(format: "Seek: %.1f s behind live", window.distanceBehind(clamped)))
+        // ADR 0035 and ADR 0036: the waiting display states and payloads move with the audio.
+        // A seek that did not end yet has its target as the position, so a second seek measures from that target.
+        let current = seekTarget ?? player.currentItem?.currentTime().seconds ?? clamped
+        audioClock.jump(by: current.isFinite ? clamped - current : 0)
+        seekTarget = clamped
+        let token = UUID()
+        seekToken = token
+        // A zero tolerance puts the audio at the target, so the clock moves by the true distance.
+        player.seek(to: CMTime(seconds: clamped, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) {
+            [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.seekToken == token else { return }
+                self.seekTarget = nil
+            }
+        }
+        position = clamped
+    }
+
+    /// ADR 0035 §The HLS window item 5: **Back 15 s**.
+    func goBack() {
+        guard let window, let position else { return }
+        seek(to: window.backPosition(from: position))
+    }
+
+    /// ADR 0035 §The HLS window item 7: **Go live** moves to the effective offset behind the live edge.
+    func goLive() {
+        guard let window else { return }
+        seek(to: window.goLivePosition)
+    }
+
+    /// A monotonic time in seconds for `SeekWait`.
+    private static var uptime: Double { ProcessInfo.processInfo.systemUptime }
+
+    /// ADR 0035 §The HLS window item 1: reads the last seek range and the position of the item.
+    private func updateWindow() {
+        guard transport.hasWindow, streams.indices.contains(streamIndex),
+              let target = streams[streamIndex].targetDuration,
+              let item = player?.currentItem, item.duration.isIndefinite,
+              let range = item.seekableTimeRanges.last?.timeRangeValue else {
+            if window != nil { window = nil }
+            if position != nil { position = nil }
+            return
+        }
+        let start = range.start.seconds
+        let newWindow = HLSWindow(
+            start: start,
+            liveEdge: start + range.duration.seconds,
+            targetDuration: target,
+            bufferSetting: Double(HLSBufferSetting().buffer.seconds)
+        )
+        let current = seekTarget ?? item.currentTime().seconds
+        if window != newWindow { window = newWindow }
+        let newPosition: Double? = newWindow == nil || !current.isFinite ? nil : current
+        if position != newPosition { position = newPosition }
+    }
+
+    /// ADR 0035 §A seek is not a stall: true when a seek excuses the wait. Then the state is `.connecting`
+    /// with no drop, so no chime plays. When the grace ends, the wait is examined again as a stall.
+    private func excusedBySeek(expectedID: UUID) -> Bool {
+        let now = Self.uptime
+        guard dropTask == nil, seekWait.excusesWait(at: now), let remaining = seekWait.remaining(at: now) else {
+            return false
+        }
+        state = .connecting
+        updateNowPlaying()
+        seekRecheck?.cancel()
+        seekRecheck = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000) + 10_000_000)
+            } catch {
+                return
+            }
+            self?.refreshPlayback(expectedID: expectedID)
+        }
+        return true
+    }
+
     private func play() throws {
         guard let station = StationStore().selected else {
             throw PlaybackError(message: "Open Rainbrook and add a station first.")
@@ -219,6 +457,7 @@ final class RadioPlayer: ObservableObject {
                 PlaybackDiagnostics.record("Variant: stream \(index), \(result)")
             }
             self.streams = resolved
+            self.transport = TransportModel(source: first.isHLS ? .hlsStation : .icecastStation)
             self.sessionActive = true
             self.updateChime()
             self.startPlayer(stream: first, expectedID: expectedID)
@@ -243,9 +482,21 @@ final class RadioPlayer: ObservableObject {
                     let text = await readMasterText(url, session: session)
                     let variants = text.map { HLSMasterPlaylist.variants(in: $0, baseURL: url) } ?? []
                     if let variant = HLSMasterPlaylist.select(quality, from: variants) {
-                        return (index, PlaybackStream(url: variant.url, bandwidth: variant.bandwidth, peakBitRate: 0))
+                        // ADR 0035 §The HLS window item 2: the target duration is in the media playlist.
+                        let media = await readMasterText(variant.url, session: session)
+                        let target = media.flatMap(HLSMediaPlaylist.targetDuration(in:)).map(Double.init)
+                        return (index, PlaybackStream(
+                            url: variant.url, bandwidth: variant.bandwidth, peakBitRate: 0,
+                            isHLS: true, targetDuration: target
+                        ))
                     }
-                    return (index, PlaybackStream(url: url, bandwidth: nil, peakBitRate: quality.peakBitRate))
+                    // A playlist with no variants can be the media playlist.
+                    let target = text.flatMap(HLSMediaPlaylist.targetDuration(in:)).map(Double.init)
+                    return (index, PlaybackStream(
+                        url: url, bandwidth: nil, peakBitRate: quality.peakBitRate,
+                        // A failed read of an .m3u8 address is still HLS. The window then waits for no target duration.
+                        isHLS: text != nil || url.pathExtension.lowercased() == "m3u8", targetDuration: target
+                    ))
                 }
             }
             var resolved: [(Int, PlaybackStream)] = []
@@ -311,6 +562,9 @@ final class RadioPlayer: ObservableObject {
         // ADR 0020 §The HLS live offset: AVPlayer loads this much audio ahead. Without it, iOS selects
         // a smaller amount, and the cushion does not fill.
         item.preferredForwardBufferDuration = Double(HLSBufferSetting().buffer.seconds)
+        // ADR 0035 §The HLS window item 10: the item reads the live playlist during a pause, so the window
+        // and the distance stay current, and Play can find a position that left the window.
+        item.canUseNetworkResourcesForLiveStreamingWhilePaused = stream.isHLS
         let newPlayer = AVPlayer(playerItem: item)
         newPlayer.automaticallyWaitsToMinimizeStalling = true
         player = newPlayer
@@ -339,6 +593,18 @@ final class RadioPlayer: ObservableObject {
         updateOutput()
         updateNowPlaying()
         PlaybackDiagnostics.record("New item: stream \(streamIndex), played \(hasPlayed), drop \(dropSeconds ?? -1) s")
+        windowTask?.cancel()
+        windowTask = Task { @MainActor [weak self] in
+            while true {
+                guard let self, self.sessionID == expectedID else { return }
+                self.updateWindow()
+                do {
+                    try await Task.sleep(nanoseconds: 1_000_000_000)
+                } catch {
+                    return
+                }
+            }
+        }
         newPlayer.play()
     }
 
@@ -366,7 +632,7 @@ final class RadioPlayer: ObservableObject {
     }
 
     private func refreshPlayback(expectedID: UUID) {
-        guard sessionID == expectedID, request.wantsPlayback, let player else { return }
+        guard sessionID == expectedID, request.wantsPlayback, !paused, let player else { return }
         logPosition("Status change")
         if player.currentItem?.status == .failed {
             let error = player.currentItem?.error as NSError?
@@ -380,12 +646,18 @@ final class RadioPlayer: ObservableObject {
             return
         }
         if player.timeControlStatus == .playing {
+            // ADR 0035 §Pause and Stop: the clock stays stopped from the pause until the audio plays again.
+            audioClock.resume(at: Self.uptime)
             hasPlayed = true
+            seekWait.audioPlayed()
+            seekRecheck?.cancel()
+            seekRecheck = nil
             endDrop()
             state = .playing
             connectionTimeout?.cancel()
             connectionTimeout = nil
         } else if hasPlayed {
+            if excusedBySeek(expectedID: expectedID) { return }
             startDrop(newItem: false)
             return
         } else {
@@ -417,7 +689,8 @@ final class RadioPlayer: ObservableObject {
             NotificationCenter.default.publisher(for: name, object: item)
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] notification in
-                    guard let self, self.sessionID == expectedID, self.request.wantsPlayback else { return }
+                    // ADR 0035 §The HLS window item 10: a failure during a pause waits for the next Play.
+                    guard let self, self.sessionID == expectedID, self.request.wantsPlayback, !self.paused else { return }
                     let error = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
                     PlaybackDiagnostics.record("Item end: \(notification.name.rawValue), \(error?.domain ?? "none") \(error?.code ?? 0)")
                     // ADR 0021 §The stall budget: in the played phase, an item failure or an end of the stream is a drop.
@@ -432,10 +705,15 @@ final class RadioPlayer: ObservableObject {
         NotificationCenter.default.publisher(for: AVPlayerItem.playbackStalledNotification, object: item)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                guard let self, self.sessionID == expectedID, self.request.wantsPlayback else { return }
+                guard let self, self.sessionID == expectedID, self.request.wantsPlayback, !self.paused else { return }
                 self.logPosition("Stall")
                 // ADR 0021 §The stall budget: in the played phase, a stall is a drop.
+                // ADR 0035 §A seek is not a stall: for 20 s after a seek, it is not a drop.
                 if self.hasPlayed {
+                    if self.excusedBySeek(expectedID: expectedID) {
+                        self.player?.play()
+                        return
+                    }
                     self.startDrop(newItem: false)
                     self.player?.play()
                     return
@@ -480,7 +758,12 @@ final class RadioPlayer: ObservableObject {
                 guard let self else { return }
                 let reason = (notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? NSNumber)?.uintValue
                 if reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
-                    self.stop()
+                    // ADR 0035 §Pause and Stop: an HLS stream pauses and keeps its position. Icecast stops.
+                    if self.state == .playing || self.state == .connecting {
+                        self.pause()
+                    } else if !self.paused {
+                        self.stop()
+                    }
                 }
                 self.updateOutput()
             }
@@ -511,6 +794,12 @@ final class RadioPlayer: ObservableObject {
         switch type {
         case .began:
             guard request.wantsPlayback else { return }
+            // ADR 0035 §Pause and Stop item 2: a pause keeps the item. Play activates the session again.
+            if paused {
+                sessionActive = false
+                updateChime()
+                return
+            }
             interruptedOutputIDs = currentOutputIDs
             request.interruptionBegan()
             releasePlayer()
@@ -549,6 +838,7 @@ final class RadioPlayer: ObservableObject {
             return
         }
         streamIndex = nextIndex
+        transport = TransportModel(source: streams[nextIndex].isHLS ? .hlsStation : .icecastStation)
         // ADR 0021 §Two phases: a fallback starts a new start phase.
         endDrop()
         hasPlayed = false
@@ -564,6 +854,9 @@ final class RadioPlayer: ObservableObject {
     /// Releases the player, the item and the station of the session.
     private func releasePlayer() {
         playbackID = UUID()
+        paused = false
+        resumeID = UUID()
+        audioClock.resume(at: Self.uptime)
         // ADR 0021 §Two phases: Stop, a new Play and an interruption end the played phase.
         endDrop()
         hasPlayed = false
@@ -579,6 +872,15 @@ final class RadioPlayer: ObservableObject {
         sessionID = UUID()
         connectionTimeout?.cancel()
         connectionTimeout = nil
+        seekRecheck?.cancel()
+        seekRecheck = nil
+        seekWait = SeekWait()
+        seekTarget = nil
+        seekToken = nil
+        windowTask?.cancel()
+        windowTask = nil
+        window = nil
+        position = nil
         itemObservation?.invalidate()
         itemObservation = nil
         playbackObservation?.invalidate()
@@ -780,38 +1082,57 @@ final class RadioPlayer: ObservableObject {
 
     private func installRemoteCommands() {
         let center = MPRemoteCommandCenter.shared()
-        center.playCommand.isEnabled = true
-        center.pauseCommand.isEnabled = true
-        center.stopCommand.isEnabled = true
-        center.togglePlayPauseCommand.isEnabled = true
         center.nextTrackCommand.isEnabled = false
         center.previousTrackCommand.isEnabled = false
         center.changePlaybackPositionCommand.isEnabled = false
+        center.skipForwardCommand.isEnabled = false
+        center.skipBackwardCommand.preferredIntervals = [NSNumber(value: TransportModel.skipBackwardSeconds)]
 
         let playTarget = center.playCommand.addTarget { [weak self] _ in
             Task { @MainActor [weak self] in self?.playFromControls() }
             return .success
         }
         remoteTargets.append((center.playCommand, playTarget))
-        for command in [center.pauseCommand, center.stopCommand] {
-            let target = command.addTarget { [weak self] _ in
-                Task { @MainActor [weak self] in self?.stop() }
-                return .success
-            }
-            remoteTargets.append((command, target))
+        // ADR 0035 §The lock screen: pause keeps an HLS item. For Icecast, pause stops the stream, as before.
+        let pauseTarget = center.pauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in self?.pause() }
+            return .success
         }
+        remoteTargets.append((center.pauseCommand, pauseTarget))
+        let stopTarget = center.stopCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in self?.stop() }
+            return .success
+        }
+        remoteTargets.append((center.stopCommand, stopTarget))
         let toggleTarget = center.togglePlayPauseCommand.addTarget { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                if self.state.canStop {
-                    self.stop()
-                } else {
-                    self.playFromControls()
+                switch self.transport.mainControl(for: self.state) {
+                case .play: self.playFromControls()
+                case .pause: self.pause()
+                case .stop: self.stop()
                 }
             }
             return .success
         }
         remoteTargets.append((center.togglePlayPauseCommand, toggleTarget))
+        let backTarget = center.skipBackwardCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in self?.goBack() }
+            return .success
+        }
+        remoteTargets.append((center.skipBackwardCommand, backTarget))
+        updateRemoteCommands()
+    }
+
+    /// ADR 0035 §The lock screen: enables only the commands of the source that plays.
+    private func updateRemoteCommands() {
+        let center = MPRemoteCommandCenter.shared()
+        let commands = transport.lockCommands
+        center.playCommand.isEnabled = commands.contains(.play)
+        center.pauseCommand.isEnabled = commands.contains(.pause)
+        center.stopCommand.isEnabled = commands.contains(.stop)
+        center.togglePlayPauseCommand.isEnabled = commands.contains(.togglePlayPause)
+        center.skipBackwardCommand.isEnabled = commands.contains(.skipBackward)
     }
 }
 #endif

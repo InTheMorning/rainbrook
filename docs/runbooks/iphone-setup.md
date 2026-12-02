@@ -305,6 +305,15 @@ Complete these checks before normal use of the automation.
 | On Icecast, turn flight mode on for 10 seconds, then off. | No chime for 3 seconds, then the chime. Playback continues with no error (ADR 0021). |
 | Turn flight mode on for 2 minutes, then off. | The screen shows "Waiting for the network". Playback continues after flight mode is off (ADR 0021). |
 | Stop the stream on the server while the iPhone has a network. | After about 60 seconds, the alternate stream plays, or the error shows (ADR 0021). |
+| On the HLS station, play for 1 minute, then tap **Back 15 s** five times. | The audio goes back each time. The screen shows "1:05 behind live" or near it, and **Go live** (ADR 0035 §The HLS window). |
+| On the HLS station behind live, tap **Go live**. | The audio continues near the live edge with no stall and no chime. **Go live** and the distance line go away. |
+| On the HLS station, drag the seek bar to the left and release it. | The audio continues from the new position. No chime plays during the wait (ADR 0035 §A seek is not a stall). |
+| On the HLS station, tap **Pause** for 30 seconds, then tap **Play**. | The audio continues from the paused position. The distance grows by about 30 seconds. |
+| On the HLS station, tap **Pause** for 3 minutes, then tap **Play**. | The audio starts again near the live edge. The playback log shows "New item after pause" (ADR 0035 §The HLS window item 10). |
+| On the HLS station, lock the screen and look at the controls. | The lock screen shows play or pause and skip back 15 seconds. It shows no stop and no next track. |
+| On the Icecast station, look at the player screen and the lock screen. | The player shows **Stop**, no seek bar and no **Back 15 s**. The lock screen pause stops the stream. |
+| On the HLS station, tap **Back 15 s** during a V4V track, then wait for the next track. | **Boost**, the title and the artwork change when the listener hears the next track, not 15 seconds before (ADR 0036 §Manual boost). |
+| On the HLS station, tap **Pause** near the end of a V4V track for 1 minute, then tap **Play**. | The title and **Boost** do not change during the pause. They change when the listener hears the next track. |
 
 Also test the locked automation after you restart and unlock the iPhone.
 Record the actual behavior after force-quitting the app, because iOS can prevent background launches.

@@ -300,6 +300,32 @@ final class StationIdentityTests: XCTestCase {
         XCTAssertEqual(pairing.manualPayload(for: rods, valueEnded: false)?.blockGuid, "rods-block")
     }
 
+    /// ADR 0035 §The HLS window, third review of 2026-12-02: a seek back from the jingle into the song gives the
+    /// manual target again. A seek moves the position, so the dead block stops until its audio plays again.
+    func testASeekEndsTheHeardDeadBlock() throws {
+        var pairing = BoostPairing()
+        pairing.receive(try payload(anniPayloadJSON))
+        pairing.receive(try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage)))
+        XCTAssertTrue(pairing.deadBlockIsHeard)
+        pairing.positionJumped()
+        XCTAssertFalse(pairing.deadBlockIsHeard)
+        XCTAssertEqual(pairing.manualPayload(for: anni(block: "anni-block"), valueEnded: false)?.blockGuid, "anni-block")
+    }
+
+    /// ADR 0035 §The HLS window item 10, third review of 2026-12-02: a new item after a pause plays at the start
+    /// offset. A waiting payload gets its live time, and the heard payload stays.
+    func testANewItemAfterAPauseGivesEachWaitingPayloadItsLiveTime() throws {
+        var pairing = BoostPairing()
+        pairing.receive(try payload(anniPayloadJSON))
+        pairing.receive(try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage)), audioAt: 80, liveAt: 130)
+        XCTAssertEqual(pairing.nextAudioTime, 80)
+        pairing.positionLost()
+        XCTAssertEqual(pairing.nextAudioTime, 130)
+        XCTAssertEqual(pairing.manualPayload(for: anni(block: "anni-block"), valueEnded: false)?.blockGuid, "anni-block")
+        pairing.hear(at: 130)
+        XCTAssertTrue(pairing.deadBlockIsHeard)
+    }
+
     /// ADR 0036 §Manual boost, review of 2026-12-02: a repeat of a waiting payload, as from a snapshot after a
     /// reconnect, keeps the first audio time. It does not apply at once, and it does not move the time later.
     func testARepeatOfAWaitingDeadBlockKeepsItsFirstTime() throws {

@@ -832,6 +832,66 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "000000000000000000000188";
 		};
+		"000000000000000000000190" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/HLSWindow.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000191" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000190";
+		};
+		"000000000000000000000192" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/HLSMediaPlaylist.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000193" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000192";
+		};
+		"000000000000000000000194" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/PlayTimeText.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000195" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000194";
+		};
+		"000000000000000000000196" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/SeekWait.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000197" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000196";
+		};
+		"000000000000000000000198" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/TransportModel.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000199" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000198";
+		};
+		"000000000000000000000200" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/AudioClock.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000201" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000200";
+		};
 		"000000000000000000000122" = {
 			"isa" = "XCRemoteSwiftPackageReference";
 			"repositoryURL" = "https://github.com/21-DOT-DEV/swift-secp256k1";
@@ -969,6 +1029,12 @@
 				"000000000000000000000184",
 				"000000000000000000000186",
 				"000000000000000000000188",
+				"000000000000000000000190",
+				"000000000000000000000192",
+				"000000000000000000000194",
+				"000000000000000000000196",
+				"000000000000000000000198",
+				"000000000000000000000200",
 			);
 			"path" = "Rainbrook";
 			"sourceTree" = "<group>";
@@ -1072,6 +1138,12 @@
 				"000000000000000000000185",
 				"000000000000000000000187",
 				"000000000000000000000189",
+				"000000000000000000000191",
+				"000000000000000000000193",
+				"000000000000000000000195",
+				"000000000000000000000197",
+				"000000000000000000000199",
+				"000000000000000000000201",
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};

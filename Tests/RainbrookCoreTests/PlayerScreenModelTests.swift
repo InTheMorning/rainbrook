@@ -59,7 +59,7 @@ final class PlayerScreenModelTests: XCTestCase {
     }
 
     func testOtherStatesDoNotPulse() {
-        for state in [PlaybackState.stopped, .playing, .interrupted, .failed("Error")] {
+        for state in [PlaybackState.stopped, .playing, .paused, .interrupted, .failed("Error")] {
             XCTAssertFalse(PlayerScreenModel(state: state, hasSavedStream: true).isConnecting)
         }
     }
@@ -67,6 +67,68 @@ final class PlayerScreenModelTests: XCTestCase {
     func testPlayingIgnoresWaitingForNetwork() {
         let model = PlayerScreenModel(state: .playing, hasSavedStream: true, waitingForNetwork: true)
         XCTAssertNil(model.status)
+    }
+
+    // MARK: - ADR 0035 §Pause and Stop and §The HLS window
+
+    private let hls = TransportModel(source: .hlsStation)
+    /// The station of 2026-12-02: a window of 120 s, a target duration of 4 s and a buffer of 30 s.
+    private let window = HLSWindow(start: 1000, liveEdge: 1120, targetDuration: 4, bufferSetting: 30)!
+
+    func testHLSStationShowsPauseWhilePlayingAndPlayWhilePaused() {
+        XCTAssertEqual(PlayerScreenModel(state: .playing, hasSavedStream: true, transport: hls).control, .pause)
+        XCTAssertEqual(PlayerScreenModel(state: .connecting, hasSavedStream: true, transport: hls).control, .pause)
+        let paused = PlayerScreenModel(state: .paused, hasSavedStream: true, transport: hls)
+        XCTAssertEqual(paused.control, .play)
+        XCTAssertTrue(paused.isControlEnabled)
+        XCTAssertNil(paused.status)
+    }
+
+    func testIcecastStationKeepsStop() {
+        let model = PlayerScreenModel(state: .playing, hasSavedStream: true, transport: TransportModel(source: .icecastStation))
+        XCTAssertEqual(model.control, .stop)
+        XCTAssertNil(model.windowRow)
+    }
+
+    func testIcecastStationShowsNoWindowRowWithAWindow() {
+        let model = PlayerScreenModel(
+            state: .playing, hasSavedStream: true, transport: TransportModel(source: .icecastStation),
+            window: window, position: 1090
+        )
+        XCTAssertNil(model.windowRow)
+    }
+
+    /// ADR 0035 §The HLS window item 1: no seek range gives no seek bar, no Back 15 s and no Go live.
+    func testHLSStationWithNoSeekRangeShowsNoWindowRow() {
+        XCTAssertNil(PlayerScreenModel(state: .playing, hasSavedStream: true, transport: hls).windowRow)
+    }
+
+    func testStoppedHLSStationShowsNoWindowRow() {
+        let model = PlayerScreenModel(state: .stopped, hasSavedStream: true, transport: hls, window: window, position: 1090)
+        XCTAssertNil(model.windowRow)
+    }
+
+    /// ADR 0035 §The HLS window item 8: at the Go live position, no distance and no Go live.
+    func testWindowRowAtTheOffsetShowsNoDistance() {
+        let row = PlayerScreenModel(state: .playing, hasSavedStream: true, transport: hls, window: window, position: 1090).windowRow
+        XCTAssertNotNil(row)
+        XCTAssertNil(row?.behindLive)
+        XCTAssertFalse(row?.showsGoLive ?? true)
+    }
+
+    /// ADR 0035 §The HLS window item 8: the threshold is the offset of 30 s plus two target durations, 38 s.
+    func testWindowRowBehindTheThresholdShowsDistanceAndGoLive() {
+        let row = PlayerScreenModel(state: .paused, hasSavedStream: true, transport: hls, window: window, position: 1055).windowRow
+        XCTAssertEqual(row?.behindLive, "1:05 behind live")
+        XCTAssertEqual(row?.spokenBehindLive, "1 minute 5 seconds behind live")
+        XCTAssertTrue(row?.showsGoLive ?? false)
+    }
+
+    /// ADR 0035 §The HLS window item 10: during a pause the position can leave the window. The bar stays at the start.
+    func testPausedPositionBeforeTheWindowKeepsTheBarAtTheStart() {
+        let row = PlayerScreenModel(state: .paused, hasSavedStream: true, transport: hls, window: window, position: 900).windowRow
+        XCTAssertEqual(row?.barPosition, 1000)
+        XCTAssertEqual(row?.behindLive, "3:40 behind live")
     }
 
     // MARK: - ADR 0031 §The button states

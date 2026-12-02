@@ -24,16 +24,19 @@ public struct BoostPairing: Equatable, Sendable {
     private struct WaitingPayload: Equatable, Sendable {
         let blockGuid: String
         let isDeadBlock: Bool
-        let audioAt: Double
+        var audioAt: Double
+        /// The monotonic time of arrival plus the delay. A new item after a pause uses it (`positionLost`).
+        let liveAt: Double
     }
 
     public init() {}
 
     /// Adds a payload as the newest. A payload with an equal blockGuid replaces the older one.
-    /// `audioAt` is the monotonic time in seconds when the audio of the payload plays. With nil, it plays now.
+    /// `audioAt` is the audio time in seconds when the audio of the payload plays. With nil, it plays now.
+    /// `liveAt` is the monotonic time of arrival plus the delay. With nil, it is `audioAt`.
     /// ADR 0036 §Manual boost: a repeat of the last payload keeps its place. A payload after a different payload is a
     /// new occurrence, also with the same blockGuid, as at the next jingle or in a replay after a snapshot.
-    public mutating func receive(_ payload: LiveValuePayload, audioAt: Double? = nil) {
+    public mutating func receive(_ payload: LiveValuePayload, audioAt: Double? = nil, liveAt: Double? = nil) {
         payloads.removeAll { $0.blockGuid == payload.blockGuid }
         payloads.insert(payload, at: 0)
         if payloads.count > Self.capacity {
@@ -50,7 +53,12 @@ public struct BoostPairing: Equatable, Sendable {
         if last == payload.blockGuid {
             return
         }
-        waiting.append(WaitingPayload(blockGuid: payload.blockGuid, isDeadBlock: payload.isDeadBlock, audioAt: audioAt))
+        waiting.append(WaitingPayload(
+            blockGuid: payload.blockGuid,
+            isDeadBlock: payload.isDeadBlock,
+            audioAt: audioAt,
+            liveAt: liveAt ?? audioAt
+        ))
     }
 
     /// The audio of each waiting payload with a time at or before `now` plays.
@@ -61,6 +69,21 @@ public struct BoostPairing: Equatable, Sendable {
         heardNewest = waiting[last].blockGuid
         heardIsDeadBlock = waiting[last].isDeadBlock
         waiting.removeSubrange(...last)
+    }
+
+    /// ADR 0035 §The HLS window: a seek moves the position, so the app does not know which payload plays.
+    /// The dead block stops only when its audio plays again, because a disabled Boost before the dead block is
+    /// incorrect. A seek forward moves the audio clock, so `hear(at:)` finds each payload that the seek passed.
+    public mutating func positionJumped() {
+        heardIsDeadBlock = false
+    }
+
+    /// ADR 0035 §The HLS window item 10: a new item after a pause plays at the start offset, as at the first Play.
+    /// Each waiting payload gets its live time. The heard payload stays, because each waiting payload is newer.
+    public mutating func positionLost() {
+        for index in waiting.indices {
+            waiting[index].audioAt = waiting[index].liveAt
+        }
     }
 
     /// The earliest time when the audio of a waiting payload plays, or nil.

@@ -38,6 +38,9 @@ final class BoostModel: ObservableObject {
     private let historyStore: any BoostHistoryStoring
 
     private var trigger = BoostTrigger()
+    /// ADR 0036 §The minimum play time: the time of the audio. The default is the monotonic clock of the phone.
+    /// `TrackInfoModel` sets the audio clock of the player, so a pause stops the count.
+    var audioTime: @MainActor () -> Double = { ProcessInfo.processInfo.systemUptime }
     private var pairing = BoostPairing()
     /// ADR 0012 §The limits: the blocks of this session that the app paid or started to pay.
     private var paidBlocks = Set<String>()
@@ -84,10 +87,10 @@ final class BoostModel: ObservableObject {
     // MARK: - Inputs
 
     /// Gives an ICY text and its relay track to the trigger. A completed track starts a boost.
-    /// ADR 0036 §The minimum play time: the time is the phone monotonic clock.
+    /// ADR 0036 §The minimum play time: the time is the audio time, which stops during a pause.
     /// So the trigger can give the play time of the candidate that the text completes.
     func icyText(_ text: String, track: TrackDisplay?) {
-        let time = ProcessInfo.processInfo.systemUptime
+        let time = audioTime()
         guard let completed = trigger.receiveIcyText(text, track: track, at: time) else { return }
         boost(completed)
     }
@@ -98,7 +101,7 @@ final class BoostModel: ObservableObject {
     /// `valueEnded` is true when the value block of the track ended (ADR 0028). Then no manual target exists.
     /// The trigger gets the track with no change, so an auto-boost of the song that ended stays.
     func selectedTrack(_ track: TrackDisplay?, valueEnded: Bool = false) {
-        let time = ProcessInfo.processInfo.systemUptime
+        let time = audioTime()
         let completed = trigger.selectedTrack(track, at: time)
         currentTrack = track
         currentValueEnded = valueEnded
@@ -109,9 +112,10 @@ final class BoostModel: ObservableObject {
     }
 
     /// Keeps a live value payload for the pairing.
-    /// `audioAt` is the monotonic time when its audio plays, or nil when it plays now (ADR 0036 §Manual boost).
-    func payload(_ payload: LiveValuePayload, audioAt: Double? = nil) {
-        pairing.receive(payload, audioAt: audioAt)
+    /// `audioAt` is the audio time when its audio plays, or nil when it plays now (ADR 0036 §Manual boost).
+    /// `liveAt` is the monotonic time of arrival plus the delay.
+    func payload(_ payload: LiveValuePayload, audioAt: Double? = nil, liveAt: Double? = nil) {
+        pairing.receive(payload, audioAt: audioAt, liveAt: liveAt)
         updateActions()
     }
 
@@ -123,6 +127,22 @@ final class BoostModel: ObservableObject {
 
     /// The earliest time when the audio of a waiting payload plays, or nil.
     var nextAudioTime: Double? { pairing.nextAudioTime }
+
+    /// ADR 0036 §The trigger item 6: a seek in the HLS window, or a new item after a long pause, drops the candidate.
+    /// The payloads, the paid blocks and the history stay. The heard dead block stops (BoostPairing.positionJumped).
+    func positionJumped() {
+        trigger.endSession()
+        pairing.positionJumped()
+        updateActions()
+    }
+
+    /// ADR 0035 §The HLS window item 10: a new item after a pause. Each waiting payload gets its live time.
+    /// ADR 0036 §The trigger item 6: the candidate drops. The heard payload, the paid blocks and the history stay.
+    func positionLost() {
+        trigger.endSession()
+        pairing.positionLost()
+        updateActions()
+    }
 
     /// ADR 0017 §The fallback: a change to the alternate stream ends the trigger session only.
     /// The trigger drops its candidate. The pairing, the paid blocks and the history stay.

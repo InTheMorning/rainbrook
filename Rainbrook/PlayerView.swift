@@ -15,6 +15,8 @@ struct PlayerView: View {
     @State private var showingBoost = false
     /// ADR 0031 rule 14: the links of the moment that the sheet opened, or nil while the sheet is closed.
     @State private var shownSupportLinks: SupportLinksSelection?
+    /// ADR 0035 §The HLS window item 6: the bar position during a drag. The seek occurs when the listener releases the bar.
+    @State private var seekDraft: Double?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     init(player: RadioPlayer) {
@@ -26,7 +28,10 @@ struct PlayerView: View {
         PlayerScreenModel(
             state: player.state,
             hasSavedStream: hasSelectedStation,
-            waitingForNetwork: player.waitingForNetwork
+            waitingForNetwork: player.waitingForNetwork,
+            transport: player.transport,
+            window: player.window,
+            position: player.position
         )
     }
 
@@ -122,23 +127,61 @@ struct PlayerView: View {
             // The text fills the space above the buttons, so a change in its line count moves no button.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
-            Button {
-                switch model.control {
-                case .play: player.playFromControls()
-                case .stop: player.stop()
-                }
-            } label: {
-                Image(systemName: model.control == .stop ? "stop.circle.fill" : "play.circle.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 80, height: 80)
-                    // ADR 0014 §Player screen: an opacity pulse while the app connects. The pulse moves no item.
-                    .symbolEffect(.pulse, options: .repeating, isActive: model.isConnecting)
+            // ADR 0035 §The player screen item 4: an HLS station keeps the row of the window while it is stopped.
+            // A source with no window has no row, and the main control stays at the bottom of the text space.
+            if player.transport.hasWindow {
+                windowRow(model.windowRow)
             }
-            .disabled(!model.isControlEnabled)
-            .accessibilityLabel(model.control == .stop ? "Stop" : "Play")
-            .accessibilityValue(model.isConnecting ? "Connecting" : "")
-            .accessibilityIdentifier("playbackButton")
+
+            HStack(spacing: 32) {
+                // ADR 0035 §The player screen item 4: a control that the source does not have is not shown,
+                // and no other control moves into its position.
+                Button {
+                    player.goBack()
+                } label: {
+                    Image(systemName: "gobackward.15")
+                        .font(.title2)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Back 15 seconds")
+                .accessibilityIdentifier("backButton")
+                .opacity(model.windowRow == nil ? 0 : 1)
+                .disabled(model.windowRow == nil)
+                .accessibilityHidden(model.windowRow == nil)
+
+                Button {
+                    switch model.control {
+                    case .play: player.playFromControls()
+                    case .pause: player.pause()
+                    case .stop: player.stop()
+                    }
+                } label: {
+                    Image(systemName: Self.controlSymbol(model.control))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 80, height: 80)
+                        // ADR 0014 §Player screen: an opacity pulse while the app connects. The pulse moves no item.
+                        .symbolEffect(.pulse, options: .repeating, isActive: model.isConnecting)
+                }
+                .disabled(!model.isControlEnabled)
+                .accessibilityLabel(Self.controlLabel(model.control))
+                .accessibilityValue(model.isConnecting ? "Connecting" : "")
+                .accessibilityIdentifier("playbackButton")
+
+                // ADR 0035 §The HLS window item 8: **Go live** shows only behind the threshold.
+                Button {
+                    player.goLive()
+                } label: {
+                    Image(systemName: "forward.end")
+                        .font(.title2)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Go live")
+                .accessibilityIdentifier("goLiveButton")
+                .opacity(model.windowRow?.showsGoLive == true ? 1 : 0)
+                .disabled(model.windowRow?.showsGoLive != true)
+                .accessibilityHidden(model.windowRow?.showsGoLive != true)
+            }
 
             // ADR 0031 rules 10 to 13: AirPlay, Support links and Boost. Boost is the largest button.
             HStack(spacing: 32) {
@@ -176,6 +219,67 @@ struct PlayerView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private static func controlSymbol(_ control: PlayerScreenModel.Control) -> String {
+        switch control {
+        case .play: return "play.circle.fill"
+        case .pause: return "pause.circle.fill"
+        case .stop: return "stop.circle.fill"
+        }
+    }
+
+    private static func controlLabel(_ control: PlayerScreenModel.Control) -> String {
+        switch control {
+        case .play: return "Play"
+        case .pause: return "Pause"
+        case .stop: return "Stop"
+        }
+    }
+
+    /// ADR 0035 §The HLS window: the seek bar and the distance line. With no row, the space stays and shows nothing.
+    private func windowRow(_ row: PlayerScreenModel.WindowRow?) -> some View {
+        VStack(spacing: 4) {
+            if let row, row.window.latestPosition > row.window.start {
+                Slider(
+                    value: Binding(
+                        // The window moves during a drag, so the draft stays in the window.
+                        get: { row.window.clamp(seekDraft ?? row.barPosition) },
+                        set: { seekDraft = $0 }
+                    ),
+                    in: row.window.start...row.window.latestPosition
+                ) { editing in
+                    // Item 6: the seek occurs when the listener releases the bar.
+                    if !editing, let draft = seekDraft {
+                        player.seek(to: draft)
+                        seekDraft = nil
+                    }
+                }
+                .frame(minHeight: 44)
+                .accessibilityLabel("Position")
+                .accessibilityValue(
+                    PlayTimeText.spoken(seconds: row.window.distanceBehind(row.position)) + " behind live"
+                )
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: player.seek(to: row.position + HLSWindow.backSeconds)
+                    case .decrement: player.goBack()
+                    @unknown default: break
+                    }
+                }
+                .accessibilityIdentifier("seekBar")
+                // A new item removes the bar. A draft of the item before it must not move the new item.
+                .onDisappear { seekDraft = nil }
+            } else {
+                Color.clear.frame(height: 44)
+            }
+            Text(row?.behindLive ?? " ")
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(row?.spokenBehindLive ?? "")
+                .accessibilityHidden(row?.behindLive == nil)
+                .accessibilityIdentifier("behindLive")
+        }
     }
 }
 

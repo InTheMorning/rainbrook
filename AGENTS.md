@@ -56,9 +56,12 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   checks of ADR 0033 are open.
 - ADR 0034 (the playback queue), ADR 0035 (transport, seek and the HLS window) and ADR 0036 (Boosts) are accepted.
   ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. No code exists for the queue, the
-  transport, the on-demand auto-boost or the overrides. The browser that fills the queue needs its own ADR, which is
-  not written. The glossary rows for the new shown words of these three ADRs are not requested yet
-  (musicindex ADR 0087 R-WORD-13).
+  on-demand transport, the on-demand auto-boost or the overrides.
+- An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
+  window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
+  ([device checks](docs/runbooks/iphone-setup.md#device-checks)). The browser that fills the queue needs its own ADR, which is
+  not written. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
+  words (musicindex ADR 0087 R-WORD-13).
 - The manual **Boost** button follows the audio that the listener hears. A dead block payload from the relay stops it
   only after the display delay (ADR 0036 §Manual boost). The phone check of that delay on HLS is open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).

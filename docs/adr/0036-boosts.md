@@ -419,7 +419,8 @@ The Auto-boost screen and the player show new words. The group and switch words 
 override words are **Overrides**, **Use the default**, **A different amount** and **Never auto-boost**. The glossary
 meaning of "Auto-boost" says "at the end of a track". The boost moment of §Auto-boost of an on-demand item also
 includes Next and a seek, so the request also asks for a change of that meaning. Each word needs a glossary row, or an entry in "Shown
-Words With No Row", before it ships (musicindex ADR 0087 R-WORD-13). The request to the website session is open.
+Words With No Row", before it ships (musicindex ADR 0087 R-WORD-13). musicindex commit `78d20a0` changes the meaning of "Auto-boost" and puts the other words in "Shown Words With
+No Row" ([request](../reviews/2026-12-02-shown-words-of-adr-0034-to-0036.md)).
 
 ## Alternatives considered
 

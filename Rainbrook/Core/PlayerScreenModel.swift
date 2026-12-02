@@ -1,7 +1,36 @@
 public struct PlayerScreenModel: Equatable, Sendable {
     public enum Control: Equatable, Sendable {
         case play
+        case pause
         case stop
+    }
+
+    /// ADR 0035 §The HLS window: the seek bar, **Back 15 s**, **Go live** and the distance line.
+    public struct WindowRow: Equatable, Sendable {
+        public let window: HLSWindow
+        /// The play position. During a pause it can be before the start of the window (item 10).
+        public let position: Double
+        /// Item 8: for example "1:05 behind live". Nil at a distance that does not show **Go live**.
+        public let behindLive: String?
+        /// The VoiceOver text of `behindLive`, for example "1 minute 5 seconds behind live".
+        public let spokenBehindLive: String?
+
+        public var showsGoLive: Bool { behindLive != nil }
+        /// The position of the seek bar, in `window.start...window.latestPosition`.
+        public var barPosition: Double { window.clamp(position) }
+
+        public init(window: HLSWindow, position: Double) {
+            self.window = window
+            self.position = position
+            if window.showsGoLive(at: position) {
+                let distance = window.distanceBehind(position)
+                behindLive = PlayTimeText.behindLive(seconds: distance)
+                spokenBehindLive = PlayTimeText.spoken(seconds: distance) + " behind live"
+            } else {
+                behindLive = nil
+                spokenBehindLive = nil
+            }
+        }
     }
 
     /// ADR 0021 §The status: the status during a drop with no network path.
@@ -13,11 +42,26 @@ public struct PlayerScreenModel: Equatable, Sendable {
     public let isControlEnabled: Bool
     /// ADR 0014 §Player screen: true while the app connects with a network path. The control pulses. No status text shows.
     public let isConnecting: Bool
+    /// ADR 0035 §The HLS window item 1: nil when the source has no window, or the item has no seek range.
+    public let windowRow: WindowRow?
 
     /// waitingForNetwork: true during a drop with no satisfied path.
-    public init(state: PlaybackState, hasSavedStream: Bool, waitingForNetwork: Bool = false) {
-        control = state.canStop ? .stop : .play
-        isControlEnabled = control == .stop || hasSavedStream
+    /// transport: the source that plays. ADR 0035 §Pause and Stop gives its main control.
+    /// window and position: the seek range and the play position of the item, or nil.
+    public init(
+        state: PlaybackState,
+        hasSavedStream: Bool,
+        waitingForNetwork: Bool = false,
+        transport: TransportModel = TransportModel(source: .icecastStation),
+        window: HLSWindow? = nil,
+        position: Double? = nil
+    ) {
+        switch transport.mainControl(for: state) {
+        case .play: control = .play
+        case .pause: control = .pause
+        case .stop: control = .stop
+        }
+        isControlEnabled = control != .play || hasSavedStream
         isConnecting = state == .connecting && !waitingForNetwork
         if let message = state.errorMessage {
             status = message
@@ -27,6 +71,11 @@ public struct PlayerScreenModel: Equatable, Sendable {
             status = Self.waitingForNetworkStatus
         } else {
             status = state.statusText
+        }
+        if transport.hasWindow, state.canStop, state != .interrupted, let window, let position, position.isFinite {
+            windowRow = WindowRow(window: window, position: position)
+        } else {
+            windowRow = nil
         }
     }
 }

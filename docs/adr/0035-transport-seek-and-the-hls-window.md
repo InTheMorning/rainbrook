@@ -1,6 +1,7 @@
 # ADR 0035: Transport, seek and the HLS window
 
-- Status: accepted. No code exists yet. The visual acceptance criteria are open.
+- Status: accepted. The station sources have code for §The HLS window, §Pause and Stop, §A seek is not a stall and
+  §The lock screen. The other sources have no code. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
   the stall rules and the auto-boost moment.
@@ -10,6 +11,9 @@
 - Changes: [ADR 0020](0020-stream-quality-and-hls-live-offset.md) §The HLS live offset item 2. **Go live** also
   moves playback to the configured offset.
 - Changes: [ADR 0021](0021-stalls-on-a-bad-network.md) §The stall budget. A wait after a seek is not a stall.
+- Revised: 2026-12-02. §The HLS window items 8 and 9: the distance line shows with **Go live** only, and a station
+  shows no live dot. The first text gave a station the dot of a live item. §The lock screen: the Icecast row names
+  the pause command that it already described.
 - Operator choice, 2026-12-02: the operator approved the transport, the seek and the HLS window concepts of the
   playback mockup in this session (the private artifact "Rainbrook browser layout", boards 6 to 10).
 - Class: situational. Supersede this record when a source gets different controls, or when the HLS window of the
@@ -106,9 +110,12 @@ An episode has songs when musicindex gives a minimum of one value time split wit
 6. A drag on the bar moves the position in the window when the listener releases the bar.
 7. **Go live** moves the position to the effective offset behind the live edge. It does not move to the edge, so
    the buffer of ADR 0020 stays.
-8. The player shows the distance behind the live edge, for example "1:05 behind live". It shows **Go live** when
-   the distance is more than the effective offset plus two target durations.
-9. At the effective offset, the player shows a live dot and the words **Live now** (musicindex ADR 0045 R-LIVE-1).
+8. When the distance behind the live edge is more than the effective offset plus two target durations, the player
+   shows the distance, for example "1:05 behind live", and **Go live**. At a smaller distance, it shows no distance
+   and no **Go live**.
+9. A station shows no live dot and no **Live now**. The glossary row "Live now" names a `podcast:liveItem`, and red
+   is only for a live item that is live now (musicindex ADR 0067 items 39 to 48). A live item shows the dot and
+   **Live now** at the effective offset (musicindex ADR 0045 R-LIVE-1).
 10. **Pause** keeps the position. The live edge continues to move, so the distance grows. When the position is no
     longer in the window, the next **Play** makes a new item with the setting of ADR 0020 (item 4).
 
@@ -131,6 +138,12 @@ An episode has songs when musicindex gives a minimum of one value time split wit
 2. When the sync holds no state for that text, the player shows the lines of the ICY text.
 3. Inference: the display states that the relay sent for the window can be released already. The display can then
    show the ICY text lines after a seek back. A device test must confirm this.
+4. The waiting display states, value ends and relay payloads wait on an audio clock, not on the phone clock. A pause
+   stops the audio clock until the audio plays again. A seek moves it by the distance of the seek.
+5. A new item after a pause (§The HLS window item 10) plays at the start offset, as at the first **Play**. Each
+   waiting time then changes to its time of arrival plus its delay.
+6. After a seek, the app does not know which relay payload plays. A heard dead block of ADR 0036 §Manual boost stops
+   until its audio plays again, because a disabled Boost during a song is incorrect.
 
 ### The lock screen
 
@@ -141,7 +154,7 @@ The app enables only the commands of the source that plays. Each command keeps i
 | A track | play, pause, toggle play pause, next track, previous track, change playback position |
 | An episode with songs | play, pause, toggle play pause, next track and previous track (songs), change playback position |
 | An episode with no songs | play, pause, toggle play pause, skip backward 15 s, skip forward 30 s, change playback position |
-| An Icecast station | play, stop, toggle play pause. Pause stops the stream, as today. |
+| An Icecast station | play, pause, stop, toggle play pause. Pause stops the stream, as today. |
 | An HLS station or live item | play, pause, toggle play pause, skip backward 15 s |
 
 For an on-demand item, Now Playing gives the elapsed time, the duration and the rate, and
@@ -168,8 +181,10 @@ For an on-demand item, Now Playing gives the elapsed time, the duration and the 
 
 The player shows these new words: **Previous**, **Next**, **Pause**, **Back 15 s**, **Forward 30 s**, **Go live**,
 "behind live", **Songs** and **Song**. Each word needs a glossary row, or an entry in "Shown Words With No Row",
-before it ships (musicindex ADR 0087 R-WORD-13). The glossary has no "Song" row on 2026-12-02. The request to the
-website session is open.
+before it ships (musicindex ADR 0087 R-WORD-13). The glossary has no "Song" row on 2026-12-02. musicindex commit `78d20a0` adds the row "Song, Songs" and puts the controls in "Shown Words With No
+Row" ([request](../reviews/2026-12-02-shown-words-of-adr-0034-to-0036.md)). musicindex commit `1ff7d96` puts "Go
+live" and "behind live" in "Shown Words With No Row". They give the position in the HLS window, not a
+`podcast:liveItem` (operator choice, 2026-12-02).
 
 ### Open points
 
@@ -204,8 +219,9 @@ website session is open.
 
 ## Invariants
 
-These rules apply while this decision is current. No code exists, so no test exists yet. The change that adds
-`TransportModel` adds `TransportModelTests` for these rules:
+These rules apply while this decision is current. `TransportModelTests`, `HLSWindowTests`, `SeekWaitTests` and
+`PlayerScreenModelTests` test the rules of the station sources. The change that adds an on-demand source adds its
+tests to `TransportModelTests`:
 
 - The controls and the lock screen commands of each source.
 - The 3 s rule of **Previous** for a track and for a song.
@@ -241,4 +257,5 @@ A person must examine these items on an iPhone. Report each item as open until a
 - On the HLS station, **Back 15 s** goes back, and the player shows the time behind live. **Go live** comes back to
   the offset with no stall.
 - A seek on HLS does not play the chime.
-- The live dot and **Live now** show at the offset, in light mode and in dark mode.
+- On a live item, the live dot and **Live now** show at the offset, in light mode and in dark mode. A station shows
+  no live dot.

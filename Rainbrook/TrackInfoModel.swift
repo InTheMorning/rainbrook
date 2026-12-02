@@ -27,7 +27,10 @@ final class TrackInfoModel: ObservableObject {
         let track: TrackDisplay?
         /// ADR 0032 rule 11: the Socket.IO payload of the state. It goes to the boost model when the state applies.
         let value: EventStreamUpdate?
-        let task: Task<Void, Never>
+        /// The audio time when the state applies.
+        var dueAt: Double
+        /// The monotonic time of arrival plus the delay. A new item after a pause uses it (ADR 0035 item 10).
+        let liveDueAt: Double
     }
 
     private let player: RadioPlayer
@@ -74,10 +77,16 @@ final class TrackInfoModel: ObservableObject {
     private var recordedValueEnded = false
     private var valueStatus: EventStreamStatus?
     private var pending: [PendingApply] = []
-    /// ADR 0028 rule 13: the tasks of the held value ends, by key.
-    private var valueEndTasks: [String: Task<Void, Never>] = [:]
-    /// ADR 0036 §Manual boost: the task that waits for the audio of the next relay payload.
-    private var hearTask: Task<Void, Never>?
+    /// ADR 0028 rule 13: the held value ends and their audio times, by key.
+    /// `liveDueAt` is the monotonic time of arrival plus the delay (ADR 0035 §The HLS window item 10).
+    private var valueEnds: [String: (held: IcySync.HeldValueEnd, dueAt: Double, liveDueAt: Double)] = [:]
+    /// The one task that waits for the earliest audio time: a display state, a value end or a relay payload
+    /// (ADR 0036 §Manual boost).
+    private var timerTask: Task<Void, Never>?
+    /// The jump count of the last audio clock. A change drops the boost candidate (ADR 0036 §The trigger item 6).
+    private var audioJumpCount = 0
+    /// The lost count of the last audio clock. A change moves each waiting time to its live time.
+    private var audioLostCount = 0
     private var nextApplyID: UInt64 = 0
     private var subscriptions = Set<AnyCancellable>()
 
@@ -98,6 +107,9 @@ final class TrackInfoModel: ObservableObject {
         self.polling = polling
         // ADR 0017 §The station: the live value address of the selected station gives the event.
         self.event = StationStore().selected?.event
+        // The clock sends only changes, so the counts start from the current clock.
+        self.audioJumpCount = player.audioClock.jumpCount
+        self.audioLostCount = player.audioClock.lostCount
 
         // The settings sheet shows the boost result. Send a change of this model when the result changes.
         boost.$status
@@ -128,6 +140,13 @@ final class TrackInfoModel: ObservableObject {
                 self?.icyTextChanged(text)
             }
             .store(in: &subscriptions)
+        // ADR 0035 and ADR 0036: a pause stops the waiting times, and a seek moves them.
+        boost.audioTime = { [weak player] in player?.audioTime ?? ProcessInfo.processInfo.systemUptime }
+        player.audioClockChanges
+            .sink { [weak self] clock in
+                self?.audioClockChanged(clock)
+            }
+            .store(in: &subscriptions)
         player.$usingAlternateStream
             .sink { [weak self] usingAlternate in
                 guard usingAlternate else { return }
@@ -143,9 +162,7 @@ final class TrackInfoModel: ObservableObject {
         pathTask?.cancel()
         artworkTask?.cancel()
         stationImageTask?.cancel()
-        for apply in pending {
-            apply.task.cancel()
-        }
+        timerTask?.cancel()
         if let client {
             Task { await client.stop() }
         }
@@ -190,7 +207,8 @@ final class TrackInfoModel: ObservableObject {
     // MARK: - Playback and relay client
 
     private func playbackChanged(_ state: PlaybackState) {
-        playbackActive = state == .connecting || state == .playing
+        // ADR 0035 §Pause and Stop: a pause keeps the item, so it also keeps the relay session and the boost session.
+        playbackActive = state == .connecting || state == .playing || state == .paused
         if playbackActive {
             // Task stations-task-003: use the event of the station that starts, not the event of the station before.
             applyEvent(StationStore().selected?.event)
@@ -457,8 +475,6 @@ final class TrackInfoModel: ObservableObject {
     private func stopValueClient() {
         valueUpdatesTask?.cancel()
         valueUpdatesTask = nil
-        hearTask?.cancel()
-        hearTask = nil
         if let valueClient {
             Task { await valueClient.stop() }
         }
@@ -499,28 +515,8 @@ final class TrackInfoModel: ObservableObject {
         if payload.isDeadBlock {
             PlaybackDiagnostics.record("Dead block held: \(String(format: "%.1f", seconds)) s")
         }
-        boost.payload(payload, audioAt: ProcessInfo.processInfo.systemUptime + seconds)
-        scheduleHearing()
-    }
-
-    /// ADR 0036 §Manual boost: wakes at the audio time of the next waiting payload.
-    private func scheduleHearing() {
-        hearTask?.cancel()
-        hearTask = nil
-        guard let next = boost.nextAudioTime else { return }
-        let wait = max(0, next - ProcessInfo.processInfo.systemUptime)
-        hearTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .seconds(wait))
-            } catch {
-                return
-            }
-            // A task can end its sleep, and then get the cancel before it runs on the main actor.
-            guard !Task.isCancelled, let self else { return }
-            self.hearTask = nil
-            self.boost.hearPayloads(at: ProcessInfo.processInfo.systemUptime)
-            self.scheduleHearing()
-        }
+        boost.payload(payload, audioAt: player.audioTime + seconds, liveAt: Self.uptime + seconds)
+        armTimer()
     }
 
     // MARK: - Socket.IO source
@@ -623,29 +619,24 @@ final class TrackInfoModel: ObservableObject {
 
     // MARK: - Delayed applies
 
-    /// Applies a streamed display state after the delay. Each apply is a task that sleeps.
+    /// Applies a streamed display state after the delay. The delay counts on the audio clock.
     private func schedule(_ track: TrackDisplay?, value: EventStreamUpdate? = nil, after delay: Duration) {
         nextApplyID &+= 1
-        let id = nextApplyID
-        let task = Task { [weak self] in
-            do {
-                try await Task.sleep(for: delay)
-            } catch {
-                return
-            }
-            self?.firePendingApply(id)
-        }
-        pending.append(PendingApply(id: id, track: track, value: value, task: task))
+        pending.append(PendingApply(
+            id: nextApplyID,
+            track: track,
+            value: value,
+            dueAt: player.audioTime + delay.seconds,
+            liveDueAt: Self.uptime + delay.seconds
+        ))
+        armTimer()
     }
 
-    /// Applies one pending state. The states that arrived before it are older, so they are canceled.
+    /// Applies one pending state. The states that arrived before it are older, so they are removed.
     private func firePendingApply(_ id: UInt64) {
         guard let index = pending.firstIndex(where: { $0.id == id }) else { return }
         let track = pending[index].track
         let value = pending[index].value
-        for older in pending[..<index] {
-            older.task.cancel()
-        }
         pending.removeSubrange(...index)
         if let value {
             handleValue(value)
@@ -654,33 +645,80 @@ final class TrackInfoModel: ObservableObject {
     }
 
     private func cancelPendingApplies() {
-        for apply in pending {
-            apply.task.cancel()
-        }
         pending.removeAll()
-        for task in valueEndTasks.values {
-            task.cancel()
-        }
-        valueEndTasks.removeAll()
+        valueEnds.removeAll()
+        armTimer()
     }
 
-    /// ADR 0028 rule 13: applies a held value end after the delay.
+    /// ADR 0028 rule 13: applies a held value end after the delay, on the audio clock.
     private func scheduleValueEnd(_ held: IcySync.HeldValueEnd, after delay: Duration) {
-        let seconds = Double(delay.components.seconds) + Double(delay.components.attoseconds) / 1e18
-        PlaybackDiagnostics.record("Value end held: \(String(format: "%.1f", seconds)) s")
-        valueEndTasks[held.key]?.cancel()
-        valueEndTasks[held.key] = Task { [weak self] in
+        PlaybackDiagnostics.record("Value end held: \(String(format: "%.1f", delay.seconds)) s")
+        valueEnds[held.key] = (held, player.audioTime + delay.seconds, Self.uptime + delay.seconds)
+        armTimer()
+    }
+
+    // MARK: - The audio clock
+
+    /// ADR 0035 §Pause and Stop and §The HLS window: a pause or a seek changes the audio clock.
+    private func audioClockChanged(_ clock: AudioClock) {
+        if clock.lostCount != audioLostCount {
+            audioLostCount = clock.lostCount
+            // ADR 0035 §The HLS window item 10: the new item plays at the start offset, so the clock has no offset.
+            // Each waiting time changes to its live time.
+            for index in pending.indices {
+                pending[index].dueAt = pending[index].liveDueAt
+            }
+            valueEnds = valueEnds.mapValues { ($0.held, $0.liveDueAt, $0.liveDueAt) }
+            audioJumpCount = clock.jumpCount
+            boost.positionLost()
+        } else if clock.jumpCount != audioJumpCount {
+            audioJumpCount = clock.jumpCount
+            boost.positionJumped()
+        }
+        armTimer()
+    }
+
+    /// The monotonic time in seconds. The audio clock has this time when it has no offset.
+    private static var uptime: Double { ProcessInfo.processInfo.systemUptime }
+
+    /// Starts one task that wakes at the earliest audio time. During a pause, the audio time stops,
+    /// so no task runs. Each change of the audio clock or of the waiting items starts the task again.
+    private func armTimer() {
+        timerTask?.cancel()
+        timerTask = nil
+        guard !player.audioClock.isPaused else { return }
+        let deadlines = pending.map(\.dueAt) + valueEnds.values.map(\.dueAt) + [boost.nextAudioTime].compactMap { $0 }
+        guard let earliest = deadlines.min() else { return }
+        let wait = max(0, earliest - player.audioTime)
+        timerTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: delay)
+                try await Task.sleep(for: .seconds(wait))
             } catch {
                 return
             }
-            self?.releaseValueEnd(held)
+            // A task can end its sleep, and then get the cancel before it runs on the main actor.
+            guard !Task.isCancelled, let self else { return }
+            self.timerTask = nil
+            self.fireDueItems()
         }
     }
 
+    /// Applies each item with an audio time that passed, then waits for the next item.
+    private func fireDueItems() {
+        let now = player.audioTime
+        // The newest due state applies. The states before it are older, so they are removed.
+        if let last = pending.lastIndex(where: { $0.dueAt <= now }) {
+            firePendingApply(pending[last].id)
+        }
+        for entry in valueEnds.values where entry.dueAt <= now {
+            releaseValueEnd(entry.held)
+        }
+        boost.hearPayloads(at: now)
+        armTimer()
+    }
+
     private func releaseValueEnd(_ held: IcySync.HeldValueEnd) {
-        valueEndTasks[held.key] = nil
+        valueEnds[held.key] = nil
         guard sync.releaseValueEnd(held) else { return }
         updateLines()
     }
@@ -868,6 +906,15 @@ final class TrackInfoModel: ObservableObject {
             album: lines.album,
             image: image?.images?.first ?? image
         )
+    }
+}
+#endif
+
+#if os(iOS)
+private extension Duration {
+    /// The duration as seconds.
+    var seconds: Double {
+        Double(components.seconds) + Double(components.attoseconds) / 1e18
     }
 }
 #endif

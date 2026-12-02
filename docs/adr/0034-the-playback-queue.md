@@ -79,7 +79,8 @@ the same items and the same position. Playback does not start by itself.
 
 The queue shows these words: **Up Next**, **Playing from**, **Play Next**, **Add to Queue**, **Clear**,
 **History** and **Then play the station**. Each word needs a glossary row, or an entry in "Shown Words With No Row",
-before it ships (musicindex ADR 0087 R-WORD-13). The request to the website session is open.
+before it ships (musicindex ADR 0087 R-WORD-13). musicindex commit `78d20a0` puts these words in "Shown Words With No Row"
+([request](../reviews/2026-12-02-shown-words-of-adr-0034-to-0036.md)).
 
 ### The shared interface rules
 

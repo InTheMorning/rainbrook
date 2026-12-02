@@ -59,8 +59,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   on-demand transport, the on-demand auto-boost or the overrides.
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
-  ([device checks](docs/runbooks/iphone-setup.md#device-checks)). The browser that fills the queue needs its own ADR, which is
-  not written. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
+  ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0037 (the musicindex browser) is accepted. It
+  has no code, and the stream URL of a live item waits for stophammer. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
   words (musicindex ADR 0087 R-WORD-13).
 - The manual **Boost** button follows the audio that the listener hears. A dead block payload from the relay stops it
   only after the display delay (ADR 0036 §Manual boost). The phone check of that delay on HLS is open

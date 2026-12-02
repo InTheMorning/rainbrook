@@ -13,7 +13,7 @@
   - [ADR 0035](0035-transport-seek-and-the-hls-window.md): Previous, Next and seek for each source.
   - [ADR 0036](0036-boosts.md): the auto-boost of a track that the queue plays.
   - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen.
-  - The browser that fills the queue (the tabs and the subscription store) needs its own ADR. It is not written.
+  - [ADR 0037](0037-the-musicindex-browser.md): the browser that fills the queue, and the sources of a context.
 
 ## Context
 
@@ -109,7 +109,7 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
   gives the transport of each source.
 - A station session no longer ends the queue. A listener can check a live item and come back to the album.
 - The queue file grows to a maximum of the context, **Up Next** and 50 history items.
-- The browser ADR must give the sources of a context. Until it exists, no screen can fill the queue.
+- [ADR 0037](0037-the-musicindex-browser.md) §The sources of a context gives the sources of a context.
 
 ## Invariants
 

@@ -1,7 +1,7 @@
 # Auto-boost task 007: Boost settings
 
 - Plan: [auto-boost phase plan](../plans/auto-boost-plan.md), wave A. Model: Sonnet.
-- Decision: [ADR 0013](../adr/0013-boosts.md) §Settings.
+- Decision: [ADR 0013](../archive/adr/0013-boosts.md) §Settings.
 - Depends on: tasks 001 to 006.
 
 ## Goal
@@ -10,7 +10,7 @@ Replace the preset boost amounts with an exact amount. Add the boost message, th
 
 ## Files to inspect
 
-- `docs/adr/0013-boosts.md` §Settings
+- `docs/archive/adr/0013-boosts.md` §Settings
 - `CitizenRadio/Core/BoostSettings.swift`, `CitizenRadio/Core/StreamSettingsDraft.swift` and their tests
 - `CitizenRadio/SettingsView.swift`, `CitizenRadio/WalletSettingsView.swift`
 - `docs/reviews/relay-display-review-checklist.md` §4 (no sheet on a Section)
@@ -108,7 +108,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - docs/tasks/auto-boost-task-007-boost-settings.md
-- docs/adr/0013-boosts.md §Settings
+- docs/archive/adr/0013-boosts.md §Settings
 - the files listed in "Files to inspect"
 
 Goal:

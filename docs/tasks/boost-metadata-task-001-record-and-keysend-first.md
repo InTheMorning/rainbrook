@@ -9,7 +9,7 @@ Add `podcast`, `uuid` and the `auto` action to the boost record. Pay a lightning
 
 ## Files to inspect
 
-- `docs/adr/0023-boost-metadata-for-each-recipient.md`, `docs/adr/0013-boosts.md` §The payment, `docs/adr/0016-boost-switch-back-play-time-and-retry.md` §The retry
+- `docs/adr/0023-boost-metadata-for-each-recipient.md`, `docs/archive/adr/0013-boosts.md` §The payment, `docs/archive/adr/0016-boost-switch-back-play-time-and-retry.md` §The retry
 - `CitizenRadio/Core/BoostRecord.swift`, `CitizenRadio/Core/LiveValue.swift`, `CitizenRadio/Core/LightningAddress.swift`
 - `CitizenRadio/Core/BoostPayer.swift`, `CitizenRadio/Core/BoostHistory.swift` (`BoostRetryPayment`, `BoostPartResult`, `BoostHistoryText`)
 - `CitizenRadio/BoostModel.swift` (`pay`, the retry path), `CitizenRadio/BoostHistoryView.swift` (the part rows)

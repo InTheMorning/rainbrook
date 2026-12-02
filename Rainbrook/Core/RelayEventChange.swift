@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The app reads the event when playback starts and when the settings sheet closes.
 /// A different event stops the clients and clears the display states, the relay track and the boost session
-/// (ADR 0013 §The trigger). An equal event changes nothing, so the second read starts no second client.
+/// (ADR 0036 §The trigger). An equal event changes nothing, so the second read starts no second client.
 public struct RelayEventChange: Equatable, Sendable {
     /// True when the clients stop, and the display states, the relay track and the boost session clear.
     public let clearsRelay: Bool

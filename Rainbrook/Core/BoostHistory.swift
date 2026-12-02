@@ -2,7 +2,7 @@ import Foundation
 
 /// The result of one payment of a boost part.
 ///
-/// ADR 0013 §The history names the three results.
+/// ADR 0036 §The history names the three results.
 public enum BoostPaymentResult: String, Codable, Equatable, Sendable {
     case confirmed, failed, unknown
 
@@ -21,7 +21,7 @@ public enum BoostPaymentResult: String, Codable, Equatable, Sendable {
     }
 }
 
-/// The reason of one failed part. ADR 0016 §The failure reason.
+/// The reason of one failed part. ADR 0036 §The failure reason.
 public enum BoostFailure: Codable, Equatable, Sendable {
     /// The wallet sent an error. The message has a maximum of 200 characters.
     case walletError(code: String, message: String)
@@ -38,7 +38,7 @@ public enum BoostFailure: Codable, Equatable, Sendable {
     public static let maximumMessageLength = 200
 
     /// True for walletError, notSent and lightningAddress.
-    /// ADR 0016 §The retry names the retryable reasons.
+    /// ADR 0036 §The retry names the retryable reasons.
     public var isRetryable: Bool {
         switch self {
         case .walletError, .notSent, .lightningAddress:
@@ -66,14 +66,14 @@ public enum BoostFailure: Codable, Equatable, Sendable {
     }
 }
 
-/// The data to send one part again. ADR 0016 §The retry.
+/// The data to send one part again. ADR 0036 §The retry.
 public enum BoostRetryPayment: Codable, Equatable, Sendable {
     /// A keysend part. A retry sends the same TLV records.
     case keysend(pubkey: String, amountMsat: Int64, tlvRecords: [TLVRecord])
     /// A lightning address part. A retry does the keysend-first steps of ADR 0023 §A lightning address part again.
     ///
     /// `tlvRecords` holds the boost record. A keysend sends it again. `payerName` is the LUD-18 name of the invoice.
-    /// The two keys are optional, because the history file of ADR 0016 does not have them.
+    /// The two keys are optional, because an older history file does not have them.
     /// With no `tlvRecords`, the retry gets only a new invoice.
     case lightningAddress(
         name: String, host: String, amountMsat: Int64, comment: String,
@@ -111,7 +111,7 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
     public var isRetryable: Bool { result == .failed && retry != nil }
 
     /// Removes a failure from a part that did not fail.
-    /// Removes the retry data from a part that is not retryable (ADR 0016 §The retry).
+    /// Removes the retry data from a part that is not retryable (ADR 0036 §The retry).
     /// A keysend part always gets the path keysend (ADR 0023).
     public init(
         name: String?, kind: Kind, sats: Int, result: BoostPaymentResult,
@@ -130,8 +130,8 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
     }
 
     /// Decodes a part result. The keys `failure`, `retry` and `attempts` are optional,
-    /// because the history file of ADR 0013 does not have them. A missing `attempts` gives 1.
-    /// The key `path` is optional, because the history file of ADR 0016 does not have it (ADR 0023).
+    /// because an older history file does not have them. A missing `attempts` gives 1.
+    /// The key `path` is optional, because an older history file does not have it (ADR 0023).
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -149,7 +149,7 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
 
 /// One entry of the boost history.
 ///
-/// ADR 0013 §The history names the stored fields.
+/// ADR 0036 §The history names the stored fields.
 public struct BoostHistoryEntry: Codable, Equatable, Sendable, Identifiable {
     /// Auto marks a boost that the trigger sent. Manual marks a boost that the listener sent.
     public enum Kind: String, Codable, Sendable { case auto, manual }
@@ -203,7 +203,7 @@ public struct BoostHistoryEntry: Codable, Equatable, Sendable, Identifiable {
 
 /// The last 200 boosts, newest first.
 ///
-/// ADR 0013 §The history owns this list and its file store.
+/// ADR 0036 §The history owns this list and its file store.
 public struct BoostHistory: Equatable, Sendable {
     /// The maximum number of entries that the history keeps.
     public static let capacity = 200
@@ -256,7 +256,7 @@ public protocol BoostHistoryStoring: Sendable {
     func update(_ entry: BoostHistoryEntry) async -> BoostHistory
 }
 
-/// Stores the boost history in a file. ADR 0013 §The history names this store.
+/// Stores the boost history in a file. ADR 0036 §The history names this store.
 ///
 /// The app keeps the file in its Application Support folder, off the main actor (ADR 0006).
 public actor BoostHistoryFileStore: BoostHistoryStoring {
@@ -355,7 +355,7 @@ public enum BoostHistoryText {
     }
 
     /// The text of the failure reason of one part. Nil when the part has no failure.
-    /// ADR 0016 §The failure reason names the reasons.
+    /// ADR 0036 §The failure reason names the reasons.
     public static func reason(for part: BoostPartResult) -> String? {
         switch part.failure {
         case nil:

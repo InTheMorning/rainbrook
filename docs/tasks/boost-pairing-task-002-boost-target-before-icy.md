@@ -1,6 +1,6 @@
 # Boost pairing task 002: The boost target before the first ICY text
 
-- Decision: [ADR 0013](../adr/0013-boosts.md) (the manual boost and the trigger) and
+- Decision: [ADR 0013](../archive/adr/0013-boosts.md) (the manual boost and the trigger) and
   [ADR 0026](../adr/0026-dead-block-title-and-artist-title-payload.md) (the dead block).
 - Operator choice (2026-11-24, relayed by the orchestrator session): before the first ICY text, the boost model gets
   the relay track that the screen shows. This is a defect correction. It needs no new ADR.

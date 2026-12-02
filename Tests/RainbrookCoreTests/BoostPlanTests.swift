@@ -101,7 +101,7 @@ final class BoostPlanTests: XCTestCase {
         )
     }
 
-    // MARK: - The minimum play time (ADR 0016 §The minimum play time)
+    // MARK: - The minimum play time (ADR 0036 §The minimum play time)
 
     func testPlayedSecondsBelowTheMinimumGivesTooShort() {
         XCTAssertEqual(

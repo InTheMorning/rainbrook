@@ -15,10 +15,8 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0007](0007-nwc-wallet-configuration.md) | NWC wallet configuration | accepted. The visual acceptance criteria are open. |
 | [ADR 0008](0008-relay-display-metadata.md) | Track metadata and artwork from the relay | accepted |
 | [ADR 0011](0011-icy-sync-of-the-relay-display.md) | ICY sync of the relay display | accepted |
-| [ADR 0013](0013-boosts.md) | Boosts | accepted |
 | [ADR 0014](0014-player-screen-with-boost-button.md) | Player screen with the Boost button | accepted. The visual acceptance criteria are open. |
 | [ADR 0015](0015-artwork-from-url-and-animated-gif.md) | Artwork from a URL and animated GIF images | accepted |
-| [ADR 0016](0016-boost-switch-back-play-time-and-retry.md) | Boost switch back, minimum play time and retry | accepted |
 | [ADR 0017](0017-stations-with-alternate-stream.md) | Stations with an alternate stream | accepted |
 | [ADR 0018](0018-instant-snapshots-and-replay-on-connect.md) | Instant snapshots and replay on connect | accepted |
 | [ADR 0019](0019-album-in-the-display.md) | The album in the display | accepted |
@@ -36,3 +34,6 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0031](0031-episode-date-and-support-links.md) | The episode date and the support links | accepted. The visual checks passed on 2026-11-26. |
 | [ADR 0032](0032-curiohoster-socket-io-live-value.md) | The curiohoster Socket.IO live value | accepted. Auto-boost on Socket.IO is open. The visual acceptance criteria are open. |
 | [ADR 0033](0033-early-artwork-download.md) | The early artwork download | accepted. The visual acceptance criteria are open. |
+| [ADR 0034](0034-the-playback-queue.md) | The playback queue | accepted. No code exists. The visual acceptance criteria are open. |
+| [ADR 0035](0035-transport-seek-and-the-hls-window.md) | Transport, seek and the HLS window | accepted. No code exists. The visual acceptance criteria are open. |
+| [ADR 0036](0036-boosts.md) | Boosts | accepted. It supersedes ADR 0013 and ADR 0016. The on-demand rules and the overrides have no code. The visual acceptance criteria are open. |

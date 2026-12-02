@@ -92,6 +92,8 @@ final class JingleReplayTests: XCTestCase {
         /// ADR 0028 rule 13: true for a stream state of the event stream after the first ICY text, as in the app.
         var holdValueEnds = false
         var held: [IcySync.HeldValueEnd] = []
+        /// ADR 0036 §Manual boost: the clock of the audio. Each `play()` moves it one step.
+        var clock = 0.0
 
         mutating func icy(_ text: String) {
             sync.receiveIcyText(text)
@@ -106,6 +108,8 @@ final class JingleReplayTests: XCTestCase {
         /// The display delay ends: the audio of the held states plays. Gives the count of value ends that applied.
         @discardableResult
         mutating func play() -> Int {
+            clock += 1
+            pairing.hear(at: clock)
             defer { held.removeAll() }
             return held.filter { sync.releaseValueEnd($0) }.count
         }
@@ -115,7 +119,8 @@ final class JingleReplayTests: XCTestCase {
             if let identity = StationIdentity(payload) {
                 station = identity
             }
-            pairing.receive(payload)
+            // ADR 0036 §Manual boost: with the hold of the app, the payload waits for the next play.
+            pairing.receive(payload, audioAt: holdValueEnds ? clock + 1 : nil)
         }
 
         var valueEnded: Bool { sync.valueEnded(sync.relayTrack) }
@@ -194,6 +199,8 @@ final class JingleReplayTests: XCTestCase {
         XCTAssertFalse(model.valueEnded)
         XCTAssertEqual(model.lines.title, "Copenhagen Time")
         XCTAssertEqual(model.lines.artwork, .url(try XCTUnwrap(URL(string: mattArtwork))))
+        // ADR 0036 §Manual boost, operator decision of 2026-12-02: the listener still hears the song, so Boost pays it.
+        XCTAssertEqual(model.manualBlock, "c0ba21f0-2e8a-4f60-b568-7a15b46ecf9d")
 
         // The display delay ends: the jingle plays.
         XCTAssertEqual(model.play(), 1)
@@ -206,6 +213,18 @@ final class JingleReplayTests: XCTestCase {
         try model.display(denimDisplay(block: "931e065a-718d-4e67-82d8-52e4ffda5fa5"))
         XCTAssertFalse(model.valueEnded)
         XCTAssertEqual(model.lines.title, "Hermetic Drifter")
+    }
+
+    /// ADR 0036 §Manual boost, review of 2026-12-02: the dead block payload alone, with no display state.
+    /// So no value end occurs, and only the audio of the dead block stops the manual boost.
+    func testTheDeadBlockAloneStopsTheManualBoostWhenItsAudioPlays() throws {
+        var model = try songWithValue()
+        try model.value(deadBlock("c796dff4-eb8b-465a-8b39-f737a7b27ed2", .reservedHost))
+        model.icy("Matt Finlay - Copenhagen Time")
+        XCTAssertEqual(model.manualBlock, "c0ba21f0-2e8a-4f60-b568-7a15b46ecf9d")
+        XCTAssertEqual(model.play(), 0)
+        XCTAssertFalse(model.valueEnded)
+        XCTAssertNil(model.manualBlock)
     }
 
     /// ADR 0028 rule 13: a different stream title before the end of the delay cancels the held value end.

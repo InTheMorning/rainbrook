@@ -1,8 +1,8 @@
-> Archived: superseded by [ADR 0013](../../adr/0013-boosts.md) on 2026-10-06.
+> Archived: superseded by [ADR 0013](0013-boosts.md) on 2026-10-06.
 
 # ADR 0012: Auto-boost
 
-- Status: superseded by [ADR 0013](../../adr/0013-boosts.md)
+- Status: superseded by [ADR 0013](0013-boosts.md)
 - Date: 2026-10-06
 - Class: situational. Supersede this record when the app pays by a different trigger, by a different method, or from a different value source.
 - Plan: [auto-boost phase plan](../../plans/auto-boost-plan.md)

@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-10-07
+- Changed by: [ADR 0035](0035-transport-seek-and-the-hls-window.md)
 - Class: situational. Supersede this record when the stream variants, the quality choices or the buffer rule change.
 - Related:
   - [ADR 0017](0017-stations-with-alternate-stream.md): the fallback after a stall of 20 seconds does not change.

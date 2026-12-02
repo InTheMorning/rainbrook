@@ -169,7 +169,7 @@ struct PlayerView: View {
                 }
                 .disabled(!trackInfo.boost.actions.isBoostActive)
                 .accessibilityIdentifier("boostButton")
-                // ADR 0013 §Manual boost: the sheet keeps the track of the moment that it opened.
+                // ADR 0036 §Manual boost: the sheet keeps the track of the moment that it opened.
                 .sheet(isPresented: $showingBoost) {
                     BoostSheet(boost: trackInfo.boost)
                 }

@@ -15,10 +15,11 @@
   1, 2 and 4.
 - Changes: [ADR 0014](0014-player-screen-with-boost-button.md) §Decision items 1 and 2, and the Now Playing text of
   §Core logic.
-- Changes: [ADR 0013](0013-boosts.md) §Manual boost: a track whose value block ended has no manual target.
+- Changes: [ADR 0013](../archive/adr/0013-boosts.md) §Manual boost: a track whose value block ended has no manual target.
 - Changes: [ADR 0022](0022-playback-log-and-artwork-retry.md) §The playback log item 2, and §The artwork retry items
   1 and 3.
 - Changed by: [ADR 0030](0030-the-hls-segment-frame-releases-the-display-state.md)
+- Changed by: [ADR 0036](0036-boosts.md)
 - Operator choice, 2026-11-24, relayed by the orchestrator session: during a jingle the app shows the dead block title
   and image. The other option was the art and the title of the last live item.
 - Class: situational. Supersede this record when the publisher changes the dead block, or when the app gets the
@@ -80,7 +81,7 @@
    and while the newest live value payload is the dead block. `BoostPairing.manualPayload(for:valueEnded:)` holds the
    rule. The dead block payload can arrive before the display state with no value block, or with no such state. The
    trigger and the auto-boost use the pairing with no change, so the auto-boost of the song that ended stays as
-   ADR 0013 states.
+   ADR 0036 states.
 8. Each other relay track or ICY track keeps its own title and artist. The app cannot tell a jingle with its own tags
    from a song with no value block. A song that starts with no value block shows its own lines.
 

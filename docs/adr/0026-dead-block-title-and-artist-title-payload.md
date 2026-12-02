@@ -4,7 +4,7 @@
 - Date: 2026-11-24
 - Bar: crosses repositories. Publisher ADR 0029 changes two inputs of the boost rules of this app: the title of the
   dead block and the title of a payable block.
-- Changes: [ADR 0013](0013-boosts.md) §Context item "Between V4V tracks", §Payable destinations items 3 and 4, and
+- Changes: [ADR 0013](../archive/adr/0013-boosts.md) §Context item "Between V4V tracks", §Payable destinations items 3 and 4, and
   §The pairing item 3.
 - Source: `musicindex-live-publisher` ADR 0029 (commit `f8c5792`). It supersedes publisher ADR 0005.
 - Class: situational. Supersede this record when the publisher changes the dead block or the payload title again.
@@ -25,7 +25,7 @@
 
 ### The dead block
 
-1. The reserved host rule of ADR 0013 §Payable destinations is the rule that excludes the dead block. It applies for
+1. The reserved host rule of ADR 0036 §Payable destinations is the rule that excludes the dead block. It applies for
    each title, also for a title that the station sets.
 2. The app also does not pay a payload with the default title "No V4V track playing". This rule is not sufficient
    alone, because the title can change.
@@ -39,7 +39,7 @@ When the relay track has no `value.blockGuid`, `BoostPairing` selects the payabl
 2. Else the newest payable payload with a normalized `title` that is equal to the normalized title of the relay track.
    This keeps a publisher that sends the title alone.
 
-The `blockGuid` pairing of ADR 0013 does not change. Each path that pays (the **Boost** sheet and Auto-boost) gets its
+The `blockGuid` pairing of ADR 0036 does not change. Each path that pays (the **Boost** sheet and Auto-boost) gets its
 payload from `BoostPairing`, so these rules apply to each path.
 
 ## Options

@@ -1,6 +1,6 @@
 # Auto-boost task 015: Value client without Auto-boost
 
-- Decision: [ADR 0013](../adr/0013-boosts.md) (the manual boost is in addition to auto-boost) and [ADR 0018](../adr/0018-instant-snapshots-and-replay-on-connect.md) (the value client gives the payload of the manual **Boost** button).
+- Decision: [ADR 0013](../archive/adr/0013-boosts.md) (the manual boost is in addition to auto-boost) and [ADR 0018](../adr/0018-instant-snapshots-and-replay-on-connect.md) (the value client gives the payload of the manual **Boost** button).
 - Operator choice (2026-11-23, relayed by the orchestrator session): the live value client runs when the display client runs. The Auto-boost setting does not control it. This is a defect correction. It needs no new ADR.
 
 ## Goal

@@ -1,7 +1,7 @@
 # Auto-boost task 009: Message, names, manual decision and part results
 
 - Plan: [auto-boost phase plan](../plans/auto-boost-plan.md), wave B. Model: Opus.
-- Decision: [ADR 0013](../adr/0013-boosts.md) §The payment, §Manual boost, §The limits, §The history.
+- Decision: [ADR 0013](../archive/adr/0013-boosts.md) §The payment, §Manual boost, §The limits, §The history.
 - Depends on: tasks 007 and 008.
 
 ## Goal
@@ -10,7 +10,7 @@ Put the message, the sender name and the app name into each boost. Add the manua
 
 ## Files to inspect
 
-- `docs/adr/0013-boosts.md`
+- `docs/archive/adr/0013-boosts.md`
 - `CitizenRadio/Core/BoostRecord.swift`, `LightningAddress.swift`, `BoostPayer.swift`, `BoostPlan.swift`, `BoostSettings.swift`, `BoostHistory.swift`
 - Their tests
 - `CitizenRadio/BoostModel.swift` (the one call of `BoostPayer.pay`)
@@ -125,7 +125,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - docs/tasks/auto-boost-task-009-message-and-manual.md
-- docs/adr/0013-boosts.md
+- docs/archive/adr/0013-boosts.md
 - the files listed in "Files to inspect"
 
 Goal:

@@ -92,22 +92,22 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `ArtworkLoader` | Downloads and decodes track artwork off the main thread, with a memory cache. |
 | `IcyMetadataReader` | Reads the Icecast stream title, or the ID3 items and the segment frame of an HLS stream, from the playing item, off the main thread. |
 | `TrackInfoModel` | Runs the relay client while playback is connecting or playing, and selects the track and the artwork for the player screen and Now Playing. |
-| `LiveValue` | Holds a live value payload and its payable destinations (ADR 0013). |
-| `BoostPairing` | Selects the live value payload that pays a completed relay track (ADR 0013). |
-| `BoostTrigger` | Decides when the listener heard a track from its start to its end, tells a switch back from a repeat, and ends a candidate at a chapter change (ADR 0013, ADR 0016, ADR 0024). |
-| `BoostSettings` | Stores the auto-boost settings and the minimum play time (ADR 0013, ADR 0016). |
-| `BoostPlan` | Decides if the app pays a boost, and gives its parts or its skip reason (ADR 0013, ADR 0016). |
-| `BoostSplit` | Divides a boost amount among the payable destinations (ADR 0013). |
-| `BoostRecord` | Holds the message, the sender name and the app name of a boost (ADR 0013). |
+| `LiveValue` | Holds a live value payload and its payable destinations (ADR 0036). |
+| `BoostPairing` | Selects the live value payload that pays a completed relay track (ADR 0036). |
+| `BoostTrigger` | Decides when the listener heard a track from its start to its end, tells a switch back from a repeat, and ends a candidate at a chapter change (ADR 0036, ADR 0024). |
+| `BoostSettings` | Stores the auto-boost settings and the minimum play time (ADR 0036). |
+| `BoostPlan` | Decides if the app pays a boost, and gives its parts or its skip reason (ADR 0036). |
+| `BoostSplit` | Divides a boost amount among the payable destinations (ADR 0036). |
+| `BoostRecord` | Holds the message, the sender name and the app name of a boost (ADR 0036). |
 | `NWCPayment` | Holds the keysend and the lightning address data for one NWC payment. |
 | `Bolt11` | Reads the amount of a BOLT11 invoice. |
-| `LightningAddress` | Makes the LNURL-pay request and checks its answer for a lightning address payment (ADR 0013). |
-| `BoostPayer` | Pays the parts of a boost through NWC and LNURL, and retries failed parts (ADR 0013, ADR 0016). |
+| `LightningAddress` | Makes the LNURL-pay request and checks its answer for a lightning address payment (ADR 0036). |
+| `BoostPayer` | Pays the parts of a boost through NWC and LNURL, and retries failed parts (ADR 0036). |
 | `BoostStatusText` | Selects the boost result text for the Wallet section of Settings. |
-| `BoostHistory` | Keeps the last 200 boosts, newest first, in a file (ADR 0013, ADR 0016). |
-| `BoostModel` | Decides and pays the auto-boosts and the manual boosts of a session, and keeps the history (ADR 0013, ADR 0016). |
-| `BoostSheet` | Shows the split of a manual boost, sends it, and shows the payment details (ADR 0013 §Manual boost). |
-| `BoostHistoryView` | Shows the boost history, and a Retry button for a failed part (ADR 0013, ADR 0016). |
+| `BoostHistory` | Keeps the last 200 boosts, newest first, in a file (ADR 0036). |
+| `BoostModel` | Decides and pays the auto-boosts and the manual boosts of a session, and keeps the history (ADR 0036). |
+| `BoostSheet` | Shows the split of a manual boost, sends it, and shows the payment details (ADR 0036 §Manual boost). |
+| `BoostHistoryView` | Shows the boost history, and a Retry button for a failed part (ADR 0036). |
 
 The Xcode target compiles all sixty-seven Swift source files into the app.
 The Swift package exposes the `Rainbrook` app library and an internal `RainbrookCore` target.

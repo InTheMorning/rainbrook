@@ -16,7 +16,7 @@ struct WalletSettingsView: View {
     @Binding var boostMessage: String
     @Binding var boostSenderName: String
     @Binding var boostAppName: String
-    /// ADR 0016 §The minimum play time: a track that plays for less than this does not boost.
+    /// ADR 0036 §The minimum play time: a track that plays for less than this does not boost.
     @Binding var boostMinimumPlaySecondsText: String
     /// The result of the last boost, or nil.
     let boostStatus: String?
@@ -118,7 +118,7 @@ struct WalletSettingsView: View {
         if let warning {
             Text(warning)
         }
-        // ADR 0013 §Settings: these items show only when a wallet is connected.
+        // ADR 0036 §Settings: these items show only when a wallet is connected.
         Toggle("Auto-boost", isOn: $boostEnabled)
             .accessibilityIdentifier("autoBoostToggle")
         HStack {

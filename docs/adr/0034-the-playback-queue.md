@@ -1,0 +1,143 @@
+# ADR 0034: The playback queue
+
+- Status: accepted. No code exists yet. The visual acceptance criteria are open.
+- Date: 2026-12-02
+- Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
+  ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
+  ([ADR 0036](0036-boosts.md)).
+- Operator choice, 2026-12-02: the operator approved the queue concept of the playback mockup in this session. The
+  mockup is the private artifact "Rainbrook browser layout", boards 6 to 12.
+- Class: situational. Supersede this record when the app plays from a different list model, for example a shared
+  queue across devices.
+- Related:
+  - [ADR 0035](0035-transport-seek-and-the-hls-window.md): Previous, Next and seek for each source.
+  - [ADR 0036](0036-boosts.md): the auto-boost of a track that the queue plays.
+  - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen.
+  - The browser that fills the queue (the tabs and the subscription store) needs its own ADR. It is not written.
+
+## Context
+
+The app plays one URL with one `AVPlayer` today (`RadioPlayer.swift:301`). It has no list of items. The station is
+the only source.
+
+The browser mockup of 2026-12-02 adds three sources from musicindex: an album or a playlist, an episode, and a live
+item. A track of an album or a playlist has an audio address (`TrackResponse.enclosure_url`) and a duration
+(`duration_secs`). A station and a live item have no end. They play until the listener stops them.
+
+Music apps on iPhone use two lists. The context is the album or the playlist that the listener started. **Up Next**
+is the list of items that the listener adds. The items of **Up Next** play before the rest of the context. The
+operator approved this model in the mockup.
+
+## Decision
+
+### The parts of the queue
+
+`PlaybackQueue` in `Rainbrook/Core/` holds three parts:
+
+1. **The context**: the ordered items of the album, the playlist or the episode that the listener started, and the
+   position of the current item in it.
+2. **Up Next**: the items that the listener added. They play in their sequence, before the next item of the context.
+3. **The history**: the items that played in this queue, newest first. The app keeps a maximum of 50 items.
+
+An item of the queue is an on-demand item. It has an audio address and a duration. A track of an album or a playlist
+is an item. An episode is one item.
+
+The current item has an origin: the context or **Up Next**. While an item from **Up Next** plays, the context
+position does not change. After that item, the next item of **Up Next** plays. When **Up Next** is empty, the next
+item of the context plays.
+
+### A station and a live item
+
+1. A station or a live item is not an item of the queue. It has no end, so no item after it can start.
+2. When the listener starts a station or a live item, the queue stays. The app keeps the context, its position and
+   **Up Next**.
+3. When the listener stops the station and starts the queue again, the app plays the item that was current. It starts
+   at the position where that item stopped.
+
+### Start, add and remove
+
+1. A tap on a track of an album or a playlist makes that list the context. The tapped track is the current item.
+   The new context replaces the old context. **Up Next** stays.
+2. **Play Next** puts an item at the start of **Up Next**. **Add to Queue** puts an item at the end of **Up Next**.
+3. The listener can reorder **Up Next** and remove an item from it. The queue screen uses the shared list rules
+   below.
+4. **Clear** removes all items of **Up Next**. The context stays.
+
+### The end of the queue
+
+1. When the last item of the context ends and **Up Next** is empty, playback stops. The player shows the last item,
+   stopped at its end.
+2. Settings has the switch **Then play the station**. The default is off. When it is on, the selected station starts
+   at the end of the queue.
+
+### Persistence
+
+The app stores the queue in a file in its Application Support folder. After a restart of the app, the queue shows
+the same items and the same position. Playback does not start by itself.
+
+### The words
+
+The queue shows these words: **Up Next**, **Playing from**, **Play Next**, **Add to Queue**, **Clear**,
+**History** and **Then play the station**. Each word needs a glossary row, or an entry in "Shown Words With No Row",
+before it ships (musicindex ADR 0087 R-WORD-13). The request to the website session is open.
+
+### The shared interface rules
+
+These musicindex rules name only musicindex.org, Studio and HitIt. This record adopts them for the queue screen:
+
+- musicindex ADR 0080 R-LIST-2 and R-LIST-3: the drag handle is at the left side of a row. A reorder shows an
+  insertion line.
+- musicindex ADR 0068 R-TARGET-1: each row and each button has a touch target of 44 points.
+- musicindex ADR 0085 R-CASE-1: buttons have title case. Rows have sentence case.
+- musicindex ADR 0085 R-DATE-1: a duration shows as `m:ss`, or `h:mm:ss` from one hour.
+- musicindex ADR 0026 R-EMPTY-1: an empty **Up Next** tells how to add an item.
+
+## Alternatives considered
+
+- **One flat list.** The listener cannot add one track without a change to the album. Music apps on iPhone do not
+  use this model.
+- **A station as a queue item that never ends.** Each item after it never plays. A listener who adds an item after
+  the station sees an item that cannot start.
+- **Clear the queue when a station starts.** The listener loses the album and **Up Next** for a short station check.
+- **Play the station at the end by default.** A radio app can do that, but a stream that starts by itself uses data
+  and can surprise the listener. The operator approved the default off.
+
+## Consequences
+
+- The app needs a second player path for on-demand items. [ADR 0035](0035-transport-seek-and-the-hls-window.md)
+  gives the transport of each source.
+- A station session no longer ends the queue. A listener can check a live item and come back to the album.
+- The queue file grows to a maximum of the context, **Up Next** and 50 history items.
+- The browser ADR must give the sources of a context. Until it exists, no screen can fill the queue.
+
+## Invariants
+
+These rules apply while this decision is current. No code exists, so no test exists yet. The change that adds
+`PlaybackQueue` adds `PlaybackQueueTests` for these rules:
+
+- **Up Next** plays before the next item of the context.
+- A new context keeps **Up Next**.
+- A station or a live item does not enter the queue, and it does not change the queue.
+- The end of the queue stops playback when **Then play the station** is off, and starts the station when it is on.
+- An item from **Up Next** does not change the context position.
+- The history keeps a maximum of 50 items.
+
+## Acceptance criteria
+
+### Mechanical
+
+- `PlaybackQueueTests` exists, and it tests each invariant above.
+- The queue model exposes the context, its position, **Up Next** and the history. A test reads each part.
+- A test stores a queue in a file, reads it again and gets the same items and position.
+- `scripts/check.sh` passes.
+
+### Visual
+
+A person must examine these items on an iPhone. Report each item as open until a person completes that check.
+
+- A tap on a track of an album plays that track, and the next track of the album follows.
+- **Play Next** and **Add to Queue** put the item in the correct position of **Up Next**.
+- A drag from the handle at the left side reorders **Up Next**, with an insertion line.
+- A station that starts and stops leaves the queue as it was.
+- With **Then play the station** off, playback stops at the end of the queue.
+- With **Then play the station** on, the selected station starts at the end of the queue.

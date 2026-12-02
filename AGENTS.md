@@ -54,6 +54,14 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - The app downloads the artwork of each relay display state when the state arrives, because the relay can remove
   the image before the audio gets to the state (ADR 0033). The loader runs one download for each image. The visual
   checks of ADR 0033 are open.
+- ADR 0034 (the playback queue), ADR 0035 (transport, seek and the HLS window) and ADR 0036 (Boosts) are accepted.
+  ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. No code exists for the queue, the
+  transport, the on-demand auto-boost or the overrides. The browser that fills the queue needs its own ADR, which is
+  not written. The glossary rows for the new shown words of these three ADRs are not requested yet
+  (musicindex ADR 0087 R-WORD-13).
+- The manual **Boost** button follows the audio that the listener hears. A dead block payload from the relay stops it
+  only after the display delay (ADR 0036 §Manual boost). The phone check of that delay on HLS is open
+  ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - The last row of Settings shows the version line of musicindex ADR 0083 R-VERSION-4. The SwiftPM plugin
   `BuildValuesPlugin` gives the git revision and the build time. The Xcode project has no such module, so an Xcode
   build shows only the version. The visual check is open
@@ -65,12 +73,12 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   that use Apple frameworks are in `Rainbrook/`. ADR 0005 owns the Swift 6 language mode and the check script.
 - A Swift app cannot use a Rust crate. The owner of a shared rule states what applies to this app (`project-baseline`
   skill).
-- musicindex ADR 0086 R-FEED-5 applies to this app and to each client app that starts from it:
+- musicindex ADR 0101 R-FEED-5 applies to this app and to each client app that starts from it:
   - Items 2 to 4 do not apply yet, because the app reads no feed and no suite frames. It reads only the standard ID3
     artist and title of an HLS stream (ADR 0025).
-  - When the app starts to read a feed, it accepts the two namespace URIs of musicindex ADR 0086 R-FEED-3. It reads
-    `fee` as musicindex ADR 0086 R-FEED-4 item 5 gives.
-  - When the app starts to read tags, it reads only the frame names of musicindex ADR 0086 R-TAG-2.
+  - When the app starts to read a feed, it accepts the two namespace URIs of musicindex ADR 0101 R-FEED-3. It reads
+    `fee` as musicindex ADR 0101 R-FEED-4 item 5 gives.
+  - When the app starts to read tags, it reads only the frame names of musicindex ADR 0101 R-TAG-2.
   - The change that adds the read code adds a Swift test for each of these rules that the app uses.
 - musicindex ADR 0087 R-WORD-12 item 2 applies to this app and to each client app that starts from it. The app cites
   `~/build/musicindex/docs/glossary.md` for each word that it shows for feed data or value data. The app keeps no word

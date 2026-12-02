@@ -4,9 +4,9 @@ import SwiftUI
 import RainbrookCore
 #endif
 
-/// The Boost history screen (ADR 0013 §The history). It shows the entries, newest first.
+/// The Boost history screen (ADR 0036 §The history). It shows the entries, newest first.
 /// The player screen gives the boost model as an environment object.
-/// So the screen updates after a retry (ADR 0016 §The retry).
+/// So the screen updates after a retry (ADR 0036 §The retry).
 @MainActor
 struct BoostHistoryView: View {
     @EnvironmentObject private var boost: BoostModel
@@ -101,7 +101,7 @@ struct BoostHistoryDetailView: View {
                             .font(.subheadline)
                         Text(BoostHistoryText.label(for: part.result))
                             .font(.subheadline)
-                        // ADR 0016 §The failure reason: a failed part shows its reason.
+                        // ADR 0036 §The failure reason: a failed part shows its reason.
                         if let reason = BoostHistoryText.reason(for: part) {
                             Text(reason)
                                 .font(.subheadline)
@@ -115,7 +115,7 @@ struct BoostHistoryDetailView: View {
                     }
                 }
             }
-            // ADR 0016 §The retry: the button sends the retryable parts again.
+            // ADR 0036 §The retry: the button sends the retryable parts again.
             // It is not active while a retry of the entry runs.
             if entry.hasRetryableParts {
                 Section {

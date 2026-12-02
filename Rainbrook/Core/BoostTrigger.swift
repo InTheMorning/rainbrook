@@ -1,8 +1,8 @@
 import Foundation
 
 /// ADR 0012 §The trigger: decides when the listener heard a track from its start to its end.
-/// ADR 0016 §The switch back: tells a real switch back from a reconnect repeat by the block.
-/// ADR 0016 §The minimum play time: gives the play time of the completed candidate.
+/// ADR 0036 §The switch back: tells a real switch back from a reconnect repeat by the block.
+/// ADR 0036 §The minimum play time: gives the play time of the completed candidate.
 /// ADR 0024 §The chapter change: a new chapter state of the present text completes the candidate.
 ///
 /// The inputs are the ICY texts of the session, the relay track of each text, and the end of
@@ -74,7 +74,7 @@ public struct BoostTrigger: Equatable, Sendable {
         }
 
         if let runningCandidate = candidate, normalized == previousText {
-            // A change back to the text before the running candidate (ADR 0016 §The switch back).
+            // A change back to the text before the running candidate (ADR 0036 §The switch back).
             if let earlierBlock = previousBlock, let newBlock = block, earlierBlock != newBlock {
                 // Both blocks are known and different: a real switch back, not a reconnect
                 // repeat. Complete the candidate with its play time. The texts and the blocks
@@ -123,7 +123,7 @@ public struct BoostTrigger: Equatable, Sendable {
     }
 
     /// The relay track that ICY sync selects now. Nil is a valid input and keeps the last non-nil track.
-    /// A track with a block sets the block of the present text (ADR 0016 §The switch back).
+    /// A track with a block sets the block of the present text (ADR 0036 §The switch back).
     /// Gives a completed candidate at a chapter change, or nil (ADR 0024 §The chapter change).
     /// `time` is seconds on a monotonic clock. The caller gives it.
     @discardableResult

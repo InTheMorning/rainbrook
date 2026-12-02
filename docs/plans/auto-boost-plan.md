@@ -1,7 +1,7 @@
 # Auto-boost: phase plan
 
 - Status: implemented, 2026-10-06. The visual checks are open.
-- Decision: this plan does not make rules. [ADR 0013](../adr/0013-boosts.md) owns them. [ADR 0016](../adr/0016-boost-switch-back-play-time-and-retry.md) owns the rules of tasks 012 to 014. Tasks 001 to 006 implemented the archived [ADR 0012](../archive/adr/0012-auto-boost.md).
+- Decision: this plan does not make rules. [ADR 0036](../adr/0036-boosts.md) owns them. It supersedes [ADR 0013](../archive/adr/0013-boosts.md) and [ADR 0016](../archive/adr/0016-boost-switch-back-play-time-and-retry.md), which the tasks cite. Tasks 001 to 006 implemented the archived [ADR 0012](../archive/adr/0012-auto-boost.md).
 - Review: [auto-boost review checklist](../reviews/auto-boost-review-checklist.md).
 
 ## Goal
@@ -73,7 +73,7 @@ Tasks 001 to 010 are complete. Task 011 runs after task 014, so its documents in
 - Each core rule has Linux tests with fixed values. Tests do not repeat the calculation of the code.
 - `NWCClient` payments use the fake relay of the existing NWC tests.
 - `BoostPayer` uses a fake wallet and a fake HTTP fetcher.
-- The device checks of ADR 0013 cover the real wallet and the real relay.
+- The device checks of ADR 0036 cover the real wallet and the real relay.
 
 ## Rollback
 

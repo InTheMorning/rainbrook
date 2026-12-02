@@ -6,7 +6,7 @@
 - Class: situational. Supersede this record when the relay routes, their timelines or their replay rules change.
 - Related:
   - [ADR 0008](0008-relay-display-metadata.md) §Transport: this record adds the replay rule and the snapshot error rule for the value client.
-  - [ADR 0013](0013-boosts.md): this record replaces its fact that the app reads the live value from `GET /remoteValue`.
+  - [ADR 0013](../archive/adr/0013-boosts.md): this record replaces its fact that the app reads the live value from `GET /remoteValue`.
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md): the ICY sync list gets the replayed display states.
   - [Upstream live metadata plan](../plans/upstream-live-metadata-plan.md)
 - Task: [relay replay task 001](../tasks/relay-replay-task-001-metadata-snapshot-and-replay.md)

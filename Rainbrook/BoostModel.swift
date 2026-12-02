@@ -5,7 +5,7 @@ import os
 import RainbrookCore
 #endif
 
-/// Decides and pays the auto-boosts and the manual boosts of one playback session. ADR 0013 owns the rules.
+/// Decides and pays the auto-boosts and the manual boosts of one playback session. ADR 0036 owns the rules.
 ///
 /// `TrackInfoModel` gives the ICY texts, the relay tracks and the live value payloads to this model.
 /// This model runs on the main actor and does no blocking work. The Keychain read occurs in
@@ -19,16 +19,16 @@ final class BoostModel: ObservableObject {
     /// One published value holds the two states, so the two buttons change in the same update.
     @Published private(set) var actions = TrackActions.none
     /// The relay track that a manual boost can pay now, or nil.
-    /// It is the current track when the pairing gives a payable payload for it (ADR 0013 §Manual boost).
+    /// It is the current track when the pairing gives a payable payload for it (ADR 0036 §Manual boost).
     var manualTarget: TrackDisplay? { actions.boostTarget }
-    /// The boost history, newest first (ADR 0013 §The history).
+    /// The boost history, newest first (ADR 0036 §The history).
     @Published private(set) var history: [BoostHistoryEntry] = []
-    /// The ids of the history entries with a retry that runs (ADR 0016 §The retry).
+    /// The ids of the history entries with a retry that runs (ADR 0036 §The retry).
     @Published private(set) var retryingEntries: Set<UUID> = []
 
     private static let log = Logger(subsystem: "org.rainbrook.Rainbrook", category: "boost")
 
-    /// ADR 0016 §The retry: the first automatic retry occurs 60 seconds after the boost.
+    /// ADR 0036 §The retry: the first automatic retry occurs 60 seconds after the boost.
     /// The second automatic retry occurs 600 seconds after the first retry.
     private static let automaticRetryDelays: [Duration] = [.seconds(60), .seconds(600)]
 
@@ -84,7 +84,7 @@ final class BoostModel: ObservableObject {
     // MARK: - Inputs
 
     /// Gives an ICY text and its relay track to the trigger. A completed track starts a boost.
-    /// ADR 0016 §The minimum play time: the time is the phone monotonic clock.
+    /// ADR 0036 §The minimum play time: the time is the phone monotonic clock.
     /// So the trigger can give the play time of the candidate that the text completes.
     func icyText(_ text: String, track: TrackDisplay?) {
         let time = ProcessInfo.processInfo.systemUptime
@@ -109,10 +109,20 @@ final class BoostModel: ObservableObject {
     }
 
     /// Keeps a live value payload for the pairing.
-    func payload(_ payload: LiveValuePayload) {
-        pairing.receive(payload)
+    /// `audioAt` is the monotonic time when its audio plays, or nil when it plays now (ADR 0036 §Manual boost).
+    func payload(_ payload: LiveValuePayload, audioAt: Double? = nil) {
+        pairing.receive(payload, audioAt: audioAt)
         updateActions()
     }
+
+    /// The audio of each waiting payload with a time at or before `now` plays.
+    func hearPayloads(at now: Double) {
+        pairing.hear(at: now)
+        updateActions()
+    }
+
+    /// The earliest time when the audio of a waiting payload plays, or nil.
+    var nextAudioTime: Double? { pairing.nextAudioTime }
 
     /// ADR 0017 §The fallback: a change to the alternate stream ends the trigger session only.
     /// The trigger drops its candidate. The pairing, the paid blocks and the history stay.
@@ -157,7 +167,7 @@ final class BoostModel: ObservableObject {
 
         switch decision {
         case .skip(let reason):
-            // ADR 0016 §The minimum play time: a tooShort skip adds no block to paidBlocks.
+            // ADR 0036 §The minimum play time: a tooShort skip adds no block to paidBlocks.
             // So a later full play of the same block can still boost.
             Self.log.notice("Boost skipped: \(Self.reasonName(reason), privacy: .public)")
             if let text = BoostStatusText.text(for: reason) {
@@ -196,7 +206,7 @@ final class BoostModel: ObservableObject {
 
     /// Each payable recipient of a manual boost of the amount, with its percentage and its paid sats.
     /// It gives an empty list when the app cannot pay the boost.
-    /// The boost sheet shows them before Send (ADR 0013 §Manual boost).
+    /// The boost sheet shows them before Send (ADR 0036 §Manual boost).
     func manualShares(track: TrackDisplay?, amountSats: Int) -> [BoostShare] {
         guard case .pay(let payload, _) = BoostPlan.decideManual(amountSats: amountSats, track: track, pairing: pairing) else {
             return []
@@ -214,7 +224,7 @@ final class BoostModel: ObservableObject {
     /// Sends one manual boost for the given track, and gives the result text for the boost sheet.
     ///
     /// The boost sheet gives the track of the moment that it opened. Usually this track is `manualTarget`.
-    /// ADR 0013 §The limits: the daily limit does not stop a manual boost, but its sats count.
+    /// ADR 0036 §The limits: the daily limit does not stop a manual boost, but its sats count.
     /// A skipped boost gives no history entry.
     func sendManualBoost(track: TrackDisplay?, amountSats: Int, message: String) async -> ManualBoostOutcome {
         let decision = BoostPlan.decideManual(amountSats: amountSats, track: track, pairing: pairing)
@@ -281,7 +291,7 @@ final class BoostModel: ObservableObject {
             parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context
         )
 
-        // ADR 0013 §The limits: a part with an unknown result can be paid, so it counts.
+        // ADR 0036 §The limits: a part with an unknown result can be paid, so it counts.
         let spent = result.paidSats + result.unknownSats
         if spent > 0 {
             SpendingLimitStore().record(spent, on: SpendingLimit.dayKey(for: Date()))
@@ -330,13 +340,13 @@ final class BoostModel: ObservableObject {
 
     // MARK: - Retry
 
-    /// Sends the retryable parts of one history entry again. This is the manual retry (ADR 0016 §The retry).
+    /// Sends the retryable parts of one history entry again. This is the manual retry (ADR 0036 §The retry).
     /// It does nothing when the entry has no retryable part or when a retry of the entry runs.
     func retry(entryID: UUID) async {
         _ = await retryEntry(id: entryID, automaticAttempt: nil)
     }
 
-    /// Starts the automatic retries of one entry (ADR 0016 §The retry).
+    /// Starts the automatic retries of one entry (ADR 0036 §The retry).
     ///
     /// The task waits 60 seconds and sends the retryable parts again. If a part stays retryable,
     /// it waits 600 seconds more and sends them again. Then it stops.
@@ -371,7 +381,7 @@ final class BoostModel: ObservableObject {
 
         let amountSats = entry.retryableSats
         let day = SpendingLimit.dayKey(for: Date())
-        // ADR 0016 §The limits of a retry: the daily limit stops only an automatic retry of an auto-boost.
+        // ADR 0036 §The limits of a retry: the daily limit stops only an automatic retry of an auto-boost.
         // The boosts that pay at this time count.
         if automaticAttempt != nil, entry.kind == .auto {
             let limit = SpendingLimitStore().limit.recording(reservedSats, on: day)
@@ -405,7 +415,7 @@ final class BoostModel: ObservableObject {
         let payer = BoostPayer(wallet: client, fetcher: fetcher)
         let newParts = await payer.retry(parts: entry.parts)
 
-        // ADR 0016 §The limits of a retry: record only the parts that changed in this retry.
+        // ADR 0036 §The limits of a retry: record only the parts that changed in this retry.
         // A part that changed from failed to confirmed or unknown counts. An unknown part can be paid.
         var spent = 0
         for (old, new) in zip(entry.parts, newParts)

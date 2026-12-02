@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0036](../../adr/0036-boosts.md) on 2026-12-02.
+
 # ADR 0016: Boost switch back, minimum play time and retry
 
-- Status: accepted
+- Status: superseded by [ADR 0036](../../adr/0036-boosts.md)
 - Date: 2026-10-06
 - Class: situational. Supersede this record when the trigger, the retry rules or the stored part data change.
 - Related:
   - [ADR 0013](0013-boosts.md): this record replaces its trigger rule 5 and its rule "The app does not retry a failed part". It adds a setting, a trigger rule, a limit rule and history fields.
-  - [ADR 0006](0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
-- Plan: [auto-boost phase plan](../plans/auto-boost-plan.md), tasks 012 to 014.
+  - [ADR 0006](../../adr/0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
+- Plan: [auto-boost phase plan](../../plans/auto-boost-plan.md), tasks 012 to 014.
 
 ## Context
 

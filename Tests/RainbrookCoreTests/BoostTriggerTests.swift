@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 @testable import RainbrookCore
 
-/// ADR 0012 §The trigger and ADR 0016 §The switch back and §The minimum play time.
+/// ADR 0012 §The trigger and ADR 0036 §The switch back and §The minimum play time.
 /// Each test uses fixed ICY texts, fixed blocks and fixed times, and a fixed expected result.
 final class BoostTriggerTests: XCTestCase {
     /// A track with the given block, or nil for a track with no block.
@@ -162,7 +162,7 @@ final class BoostTriggerTests: XCTestCase {
         )
     }
 
-    // MARK: - ADR 0016 §The switch back
+    // MARK: - ADR 0036 §The switch back
 
     func testSwitchBackWithTwoDifferentKnownBlocksCompletesAndStartsACandidate() {
         var trigger = BoostTrigger()
@@ -210,7 +210,7 @@ final class BoostTriggerTests: XCTestCase {
         XCTAssertNil(trigger.receiveIcyText("Track A", track: nil, at: 20))
     }
 
-    // MARK: - ADR 0016 §The minimum play time
+    // MARK: - ADR 0036 §The minimum play time
 
     func testPlayedSecondsIsTheTimeFromTheTextToTheTextThatCompletesIt() {
         var trigger = BoostTrigger()

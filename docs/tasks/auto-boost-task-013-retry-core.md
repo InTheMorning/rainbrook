@@ -1,6 +1,6 @@
 # Auto-boost task 013: Failure reason and retry core
 
-- Decision: [ADR 0016](../adr/0016-boost-switch-back-play-time-and-retry.md) §The failure reason and §The retry. Model: Opus.
+- Decision: [ADR 0016](../archive/adr/0016-boost-switch-back-play-time-and-retry.md) §The failure reason and §The retry. Model: Opus.
 - Depends on: task 010. Task 012 can run at the same time, because it changes different files.
 
 ## Goal
@@ -9,7 +9,7 @@ Each part result keeps its failure reason, its attempt count and, for a retryabl
 
 ## Files to inspect
 
-- `docs/adr/0016-boost-switch-back-play-time-and-retry.md`, `docs/adr/0013-boosts.md` §The payment and §The history
+- `docs/archive/adr/0016-boost-switch-back-play-time-and-retry.md`, `docs/archive/adr/0013-boosts.md` §The payment and §The history
 - `CitizenRadio/Core/BoostHistory.swift`, `Tests/CitizenRadioCoreTests/BoostHistoryTests.swift`
 - `CitizenRadio/Core/BoostPayer.swift`, `Tests/CitizenRadioCoreTests/BoostPayerTests.swift`
 - `CitizenRadio/Core/NWCPayment.swift` (`TLVRecord`, `KeysendPayment`, `NWCPaymentOutcome`)
@@ -144,7 +144,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - docs/tasks/auto-boost-task-013-retry-core.md
-- docs/adr/0016-boost-switch-back-play-time-and-retry.md
+- docs/archive/adr/0016-boost-switch-back-play-time-and-retry.md
 - the files listed in "Files to inspect"
 
 Goal:

@@ -1,6 +1,6 @@
 # Auto-boost task 014: Automatic and manual retry in the app
 
-- Decision: [ADR 0016](../adr/0016-boost-switch-back-play-time-and-retry.md) §The retry and §The limits of a retry. Model: Opus.
+- Decision: [ADR 0016](../archive/adr/0016-boost-switch-back-play-time-and-retry.md) §The retry and §The limits of a retry. Model: Opus.
 - Depends on: task 012 and task 013.
 
 ## Goal
@@ -9,7 +9,7 @@ The app sends the retryable parts of a boost again after 1 minute and after 10 m
 
 ## Files to inspect
 
-- `docs/adr/0016-boost-switch-back-play-time-and-retry.md`, `docs/adr/0013-boosts.md` §The limits
+- `docs/archive/adr/0016-boost-switch-back-play-time-and-retry.md`, `docs/archive/adr/0013-boosts.md` §The limits
 - `CitizenRadio/BoostModel.swift`, `CitizenRadio/BoostHistoryView.swift`, `CitizenRadio/TrackInfoModel.swift` (how the history reaches the view)
 - `CitizenRadio/Core/BoostHistory.swift`, `CitizenRadio/Core/BoostPayer.swift` (the API of task 013)
 - `CitizenRadio/Core/BoostStatusText.swift`
@@ -103,7 +103,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - docs/tasks/auto-boost-task-014-retry-app.md
-- docs/adr/0016-boost-switch-back-play-time-and-retry.md
+- docs/archive/adr/0016-boost-switch-back-play-time-and-retry.md
 - the files listed in "Files to inspect"
 
 Goal:

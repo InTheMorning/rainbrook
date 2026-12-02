@@ -2,7 +2,7 @@ import Foundation
 
 /// The LNURL-pay rules for a lightning address (LUD-06, LUD-12, LUD-16 and LUD-18),
 /// and the rules of the keysend answer of a lightning address.
-/// ADR 0013 §The payment and ADR 0023 §A lightning address part name the checks. This type makes no request.
+/// ADR 0036 §The payment and ADR 0023 §A lightning address part name the checks. This type makes no request.
 public enum LightningAddress {
     /// The fields of a LUD-06 payRequest response that the app uses.
     public struct PayRequest: Equatable, Sendable {

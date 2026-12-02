@@ -295,6 +295,7 @@ Complete these checks before normal use of the automation.
 | Say "Play Rainbrook" with more than one station saved. | The selected station plays. |
 | Tap **Play** on a V4V track. | **Boost** is active for the first track (ADR 0018). |
 | Tap **Play** in the first minute of a new V4V track. | **Boost** is active, and the boost pays that track (ADR 0018). |
+| On HLS with **HLS buffer** 30 s, play a V4V track to its end and look at **Boost**. | **Boost** stays active until the jingle or the next song plays. It is gray during a jingle with no title. The playback log shows "Dead block held:" with a delay near the buffer length (ADR 0036 §Manual boost). |
 | Play a track with an album. | The album shows below the artist, and the lock screen shows it (ADR 0019). |
 | Play a track with no album. | No empty line shows below the artist (ADR 0019). |
 | On HLS, set **Stream quality** to **Low**. | The server log shows requests for `aac_low` segments (ADR 0020). |

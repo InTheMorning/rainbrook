@@ -4,8 +4,8 @@
 - Date: 2026-10-07
 - Class: situational. Supersede this record when the boost record, the payment path of a lightning address, or the receivers that the app supports change.
 - Related:
-  - [ADR 0013](0013-boosts.md) §The payment: this record changes the boost record and the payment of a lightning address part.
-  - [ADR 0016](0016-boost-switch-back-play-time-and-retry.md): the retry data and the failure reasons.
+  - [ADR 0036](0036-boosts.md) §The payment: it restates the boost record and the payment of a lightning address part of this record.
+  - [ADR 0036](0036-boosts.md) §The retry and §The failure reason: the retry data and the failure reasons.
   - [ADR 0017](0017-stations-with-alternate-stream.md): the station name.
 - Task: [boost metadata task 001](../tasks/boost-metadata-task-001-record-and-keysend-first.md)
 
@@ -45,10 +45,10 @@ Facts on 2026-10-07:
 2. A correct answer has status 200, `tag` equal to `keysend`, and a `pubkey` of 66 hexadecimal characters. Then the app pays the part by keysend to that key:
    - with the boost record of the part.
    - with each `customData` entry whose `customKey` is a decimal number, as one more TLV record. The value is the `customValue` in UTF-8.
-3. Else the app pays the part by LNURL invoice, as ADR 0013 says.
+3. Else the app pays the part by LNURL invoice, as ADR 0036 §The payment says.
 4. The wallet can give a wallet error or "not supported" for the keysend payment. Then the app pays the same part by LNURL invoice, in the same boost. It never does this after an unknown result, and never after a confirmed result.
 5. The part result keeps the path that paid it, or that failed last: keysend or invoice.
-6. A retry of ADR 0016 does the steps 1 to 4 again for a lightning address part, with the same record.
+6. A retry of ADR 0036 §The retry does the steps 1 to 4 again for a lightning address part, with the same record.
 
 ### The LNURL invoice
 

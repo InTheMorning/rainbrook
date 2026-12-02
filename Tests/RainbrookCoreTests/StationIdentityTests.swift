@@ -231,15 +231,22 @@ final class StationIdentityTests: XCTestCase {
     """
 
     /// Review of 713753d, item 1: the dead block payload arrives, and no display state with no value block follows.
-    /// The current track is the song with its value block. No manual target exists.
-    func testTheDeadBlockPayloadAloneGivesNoManualTarget() throws {
+    /// The current track is the song with its value block. ADR 0036 §Manual boost: the song keeps its manual target
+    /// until the audio of the dead block plays. Then no manual target exists.
+    func testTheDeadBlockPayloadAloneGivesNoManualTargetWhenItsAudioPlays() throws {
         var pairing = BoostPairing()
         pairing.receive(try payload(anniPayloadJSON))
         let song = anni(block: "anni-block")
         XCTAssertEqual(pairing.manualPayload(for: song, valueEnded: false)?.blockGuid, "anni-block")
 
-        pairing.receive(try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage)))
-        XCTAssertTrue(pairing.deadBlockIsNewest)
+        pairing.receive(try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage)), audioAt: 20)
+        XCTAssertEqual(pairing.nextAudioTime, 20)
+        pairing.hear(at: 19)
+        XCTAssertFalse(pairing.deadBlockIsHeard)
+        XCTAssertEqual(pairing.manualPayload(for: song, valueEnded: false)?.blockGuid, "anni-block")
+
+        pairing.hear(at: 20)
+        XCTAssertTrue(pairing.deadBlockIsHeard)
         XCTAssertNil(pairing.manualPayload(for: song, valueEnded: false))
         XCTAssertNil(pairing.manualPayload(for: anni(block: nil), valueEnded: false))
         // The auto-boost path keeps the payload of the song that ended.
@@ -269,6 +276,7 @@ final class StationIdentityTests: XCTestCase {
         var pairing = BoostPairing()
         pairing.receive(try payload(anniPayloadJSON))
         pairing.receive(try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage)))
+        XCTAssertNil(pairing.manualPayload(for: anni(block: "anni-block"), valueEnded: false))
         pairing.receive(try payload(rodsJSON))
         let rods = TrackDisplay(
             artist: "12 Rods", title: "Red", artwork: nil,
@@ -276,6 +284,127 @@ final class StationIdentityTests: XCTestCase {
         )
         XCTAssertEqual(pairing.manualPayload(for: rods, valueEnded: false)?.blockGuid, "rods-block")
     }
+
+    /// ADR 0036 §Manual boost, review of 2026-12-02: the payload of the next song arrives while the dead block waits.
+    /// The jingle still stops a manual boost when its audio plays, and the next song gives the target when it plays.
+    func testTheNextSongPayloadDoesNotCancelTheJingle() throws {
+        var pairing = BoostPairing()
+        pairing.receive(try payload(anniPayloadJSON))
+        pairing.receive(try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage)), audioAt: 20)
+        pairing.receive(try payload(rodsJSON), audioAt: 25)
+        pairing.hear(at: 10)
+        XCTAssertEqual(pairing.manualPayload(for: anni(block: "anni-block"), valueEnded: false)?.blockGuid, "anni-block")
+        pairing.hear(at: 20)
+        XCTAssertNil(pairing.manualPayload(for: anni(block: "anni-block"), valueEnded: false))
+        pairing.hear(at: 25)
+        XCTAssertEqual(pairing.manualPayload(for: rods, valueEnded: false)?.blockGuid, "rods-block")
+    }
+
+    /// ADR 0036 §Manual boost, review of 2026-12-02: a repeat of a waiting payload, as from a snapshot after a
+    /// reconnect, keeps the first audio time. It does not apply at once, and it does not move the time later.
+    func testARepeatOfAWaitingDeadBlockKeepsItsFirstTime() throws {
+        var pairing = BoostPairing()
+        let dead = try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage))
+        pairing.receive(try payload(anniPayloadJSON))
+        pairing.receive(dead, audioAt: 20)
+        pairing.receive(dead, audioAt: 30)
+        XCTAssertEqual(pairing.nextAudioTime, 20)
+        pairing.hear(at: 15)
+        XCTAssertFalse(pairing.deadBlockIsHeard)
+        pairing.hear(at: 20)
+        XCTAssertTrue(pairing.deadBlockIsHeard)
+        XCTAssertNil(pairing.nextAudioTime)
+    }
+
+    /// ADR 0036 §Manual boost, second review of 2026-12-02: after a reconnect, the snapshot gives the current song,
+    /// and the replay gives older payloads and then the current song again. The current song is heard last.
+    func testAReplayAfterTheSnapshotKeepsTheCurrentSongHeard() throws {
+        var pairing = BoostPairing()
+        let dead = try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage))
+        pairing.receive(try payload(rodsJSON), audioAt: 1)
+        pairing.receive(dead, audioAt: 1)
+        pairing.receive(try payload(rodsJSON), audioAt: 1)
+        pairing.hear(at: 1)
+        XCTAssertFalse(pairing.deadBlockIsHeard)
+        XCTAssertEqual(pairing.manualPayload(for: rods, valueEnded: false)?.blockGuid, "rods-block")
+    }
+
+    /// ADR 0036 §Manual boost, second review of 2026-12-02: a second jingle with the same blockGuid arrives while the
+    /// first one waits. Each jingle stops a manual boost when its audio plays.
+    func testASecondJingleWhileTheFirstWaitsIsKept() throws {
+        var pairing = BoostPairing()
+        let dead = try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage))
+        pairing.receive(try payload(anniPayloadJSON))
+        pairing.receive(dead, audioAt: 20)
+        pairing.receive(try payload(rodsJSON), audioAt: 25)
+        pairing.receive(dead, audioAt: 30)
+        pairing.hear(at: 25)
+        XCTAssertFalse(pairing.deadBlockIsHeard)
+        pairing.hear(at: 30)
+        XCTAssertTrue(pairing.deadBlockIsHeard)
+    }
+
+    /// ADR 0036 §Manual boost: the audio plays in the sequence of arrival. When a later payload gets an earlier time,
+    /// for example after the buffer became shorter, the earlier payload played before it.
+    func testALaterPayloadWithAnEarlierTimeEndsTheWaitOfTheEarlierPayload() throws {
+        var pairing = BoostPairing()
+        pairing.receive(try payload(anniPayloadJSON))
+        pairing.receive(try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage)), audioAt: 20)
+        pairing.receive(try payload(rodsJSON), audioAt: 10)
+        pairing.hear(at: 10)
+        XCTAssertFalse(pairing.deadBlockIsHeard)
+        XCTAssertNil(pairing.nextAudioTime)
+        XCTAssertEqual(pairing.manualPayload(for: rods, valueEnded: false)?.blockGuid, "rods-block")
+    }
+
+    /// ADR 0036 §Manual boost, second review of 2026-12-02: the list of payloads has a capacity. When it removes the
+    /// dead block that the listener hears, the dead block still stops a manual boost.
+    func testTheHeardDeadBlockStaysWhenTheListRemovesIt() throws {
+        var pairing = BoostPairing()
+        pairing.receive(try payload(anniPayloadJSON))
+        pairing.receive(try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage)))
+        for index in 0..<BoostPairing.capacity {
+            let json = """
+            {
+                "title": "Song \(index)", "eventGuid": "event-guid", "blockGuid": "block-\(index)",
+                "value": { "destinations": [{ "type": "lnaddress", "address": "song@getalby.com", "split": 100 }] }
+            }
+            """
+            pairing.receive(try payload(json), audioAt: 100)
+        }
+        pairing.receive(try payload(anniPayloadJSON), audioAt: 100)
+        pairing.hear(at: 50)
+        XCTAssertTrue(pairing.deadBlockIsHeard)
+        XCTAssertNil(pairing.manualPayload(for: anni(block: "anni-block"), valueEnded: false))
+    }
+
+    /// ADR 0036 §Manual boost: a station can send the same dead block blockGuid at each jingle.
+    /// The second jingle waits for its own audio.
+    func testTheSameDeadBlockAtTheNextJingleWaitsForItsAudio() throws {
+        var pairing = BoostPairing()
+        let dead = try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage))
+        pairing.receive(dead)
+        XCTAssertTrue(pairing.deadBlockIsHeard)
+        pairing.receive(try payload(anniPayloadJSON), audioAt: 10)
+        pairing.receive(dead, audioAt: 30)
+        pairing.hear(at: 10)
+        XCTAssertFalse(pairing.deadBlockIsHeard)
+        XCTAssertEqual(pairing.manualPayload(for: anni(block: "anni-block"), valueEnded: false)?.blockGuid, "anni-block")
+        pairing.hear(at: 30)
+        XCTAssertTrue(pairing.deadBlockIsHeard)
+    }
+
+    private let rodsJSON = """
+    {
+        "title": "12 Rods - Red", "eventGuid": "event-guid", "blockGuid": "rods-block",
+        "value": { "destinations": [{ "type": "lnaddress", "address": "rods@getalby.com", "split": 100 }] }
+    }
+    """
+
+    private let rods = TrackDisplay(
+        artist: "12 Rods", title: "Red", artwork: nil,
+        value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "rods-block")
+    )
 
     /// Review of 713753d, item 1 with the display state: the value block ended, so no manual target exists,
     /// also while the payload of the song is the newest.

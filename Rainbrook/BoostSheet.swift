@@ -4,7 +4,7 @@ import SwiftUI
 import RainbrookCore
 #endif
 
-/// The boost sheet. It sends one manual boost (ADR 0013 §Manual boost).
+/// The boost sheet. It sends one manual boost (ADR 0036 §Manual boost).
 ///
 /// The sheet keeps the track of the moment that it opened. A change of `BoostModel.manualTarget`
 /// while the sheet is open does not change the sheet. The sheet does not monitor the model.
@@ -71,7 +71,7 @@ struct BoostSheet: View {
                 }
                 .disabled(isSending || isFinished)
 
-                // ADR 0013 §Manual boost: the split for the amount, before Send.
+                // ADR 0036 §Manual boost: the split for the amount, before Send.
                 if !isFinished, let amount {
                     // Each recipient shows, also a recipient that gets 0 sats after rounding.
                     let shares = boost.manualShares(track: track, amountSats: amount)
@@ -90,7 +90,7 @@ struct BoostSheet: View {
                             .accessibilityIdentifier("manualBoostResult")
                     }
                     if let entryID {
-                        // ADR 0013 §Manual boost: a link to the history entry of the boost.
+                        // ADR 0036 §Manual boost: a link to the history entry of the boost.
                         NavigationLink("Payment details") {
                             BoostHistoryDetailView(entryID: entryID)
                                 .environmentObject(boost)

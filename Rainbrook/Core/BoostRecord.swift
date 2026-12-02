@@ -1,7 +1,7 @@
 import Foundation
 
 /// The text items of a boost. An empty text is stored as nil.
-/// ADR 0013 §The payment names the use of each item.
+/// ADR 0036 §The payment names the use of each item.
 public struct BoostSender: Equatable, Sendable {
     /// The boost message. Nil when there is no message.
     public let message: String?
@@ -55,7 +55,7 @@ public struct BoostContext: Equatable, Sendable {
 }
 
 /// The TLV records of a keysend boost part.
-/// ADR 0013 §The payment and ADR 0023 §The boost record name the keys of the boost record.
+/// ADR 0036 §The payment and ADR 0023 §The boost record name the keys of the boost record.
 public enum BoostRecord {
     public static let recordType: UInt64 = 7_629_169
 

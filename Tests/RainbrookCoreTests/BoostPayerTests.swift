@@ -545,7 +545,7 @@ final class BoostPayerTests: XCTestCase {
             callback: (200, #"{"pr":"\#(invoice100)"}"#)
         ])
         let payer = BoostPayer(wallet: wallet, fetcher: fetcher)
-        // The retry data of the history file of ADR 0016 has no boost record. The retry gets only an invoice.
+        // The retry data of an older history file has no boost record. The retry gets only an invoice.
         let failed = BoostPartResult(
             name: "Alice", kind: .lightningAddress, sats: 100, result: .failed, failure: .lightningAddress,
             retry: .lightningAddress(name: "alice", host: "pay.io", amountMsat: 100_000, comment: "Great set")

@@ -1,0 +1,244 @@
+# ADR 0035: Transport, seek and the HLS window
+
+- Status: accepted. No code exists yet. The visual acceptance criteria are open.
+- Date: 2026-12-02
+- Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
+  the stall rules and the auto-boost moment.
+- Changes: [ADR 0014](0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
+  Stop button". The screen adds the controls of §The sources and §The player screen. It also adds the live line of
+  §The HLS window and the auto-boost line of ADR 0036 §The signals.
+- Changes: [ADR 0020](0020-stream-quality-and-hls-live-offset.md) §The HLS live offset item 2. **Go live** also
+  moves playback to the configured offset.
+- Changes: [ADR 0021](0021-stalls-on-a-bad-network.md) §The stall budget. A wait after a seek is not a stall.
+- Operator choice, 2026-12-02: the operator approved the transport, the seek and the HLS window concepts of the
+  playback mockup in this session (the private artifact "Rainbrook browser layout", boards 6 to 10).
+- Class: situational. Supersede this record when a source gets different controls, or when the HLS window of the
+  station changes its form.
+- Related:
+  - [ADR 0034](0034-the-playback-queue.md): the queue that Previous and Next move in.
+  - [ADR 0036](0036-boosts.md): a seek and a skip change the counted play time of an auto-boost.
+  - [ADR 0011](0011-icy-sync-of-the-relay-display.md) and [ADR 0030](0030-the-hls-segment-frame-releases-the-display-state.md):
+    the display sync after a seek.
+- Evidence:
+  - The station HLS on 2026-12-02: `aac_mid.m3u8` had 30 segments of 4 s, a window of 120 s, and
+    `#EXT-X-TARGETDURATION:4`. The master playlist had three variants (140800, 105600 and 52800).
+  - Apple Human Interface Guidelines, "Playing audio": "Avoid redefining the meaning of an audio control." A custom
+    skip interval is permitted.
+  - `~/build/musicindex-research/reports/2026-11-26-homegrown-hits-split-overlaps.md`: adjacent value time splits of
+    an episode overlap, because each duration includes the full song.
+  - `~/build/musicindex-research/reports/2026-11-27-homegrown-hits-160-live-and-published.md`: an episode client needs
+    the published splits, not the live start times.
+
+## Context
+
+The app has one control today: Play or Stop (ADR 0014). The lock screen enables play, pause, stop and
+toggle play pause. A pause stops the stream. Next, previous and the change of the play position are disabled
+(`RadioPlayer.swift:781`). Now Playing sets `MPNowPlayingInfoPropertyIsLiveStream` to true and gives no elapsed
+time.
+
+ADR 0034 adds on-demand items: a track of an album or a playlist, and an episode. A music episode can have songs.
+musicindex gives them as value time splits with a remote item
+(`/podcast/v1/feeds/{guid}/tracks/{track_guid}?include=value_time_splits`). Each split has `start_time_secs` and
+`duration_secs`. The API has no field for a `podcast:chapters` file on 2026-12-02.
+
+An HLS station keeps a window of audio on the server. The app reads `seekableTimeRanges` only in the diagnostics
+today. ADR 0020 starts each item at the **HLS buffer** offset behind the live edge.
+
+## Decision
+
+### The sources
+
+The app has five sources. `TransportModel` in `Rainbrook/Core/` gives the controls of each source:
+
+| Source | Main control | Previous and Next | Seek |
+| --- | --- | --- | --- |
+| A track of an album or a playlist | Play or Pause | Tracks of the queue | The track |
+| An episode with songs | Play or Pause | Songs of the episode | The episode, with song marks |
+| An episode with no songs | Play or Pause | Back 15 s and forward 30 s | The episode |
+| An Icecast station | Play or Stop | None | None |
+| An HLS station or live item | Play or Pause | Back 15 s | The server window |
+
+An episode has songs when musicindex gives a minimum of one value time split with a remote item for it.
+
+### Previous and Next of a track
+
+1. **Previous** goes to the start of the current track when the position is more than 3 s. Else it plays the
+   newest item of the history of the queue again, and removes it from the history. With an empty history, it goes to
+   the start of the current track.
+2. When that item came from the context, the context position moves to it. When it came from **Up Next**, it plays
+   with the origin **Up Next**, and the context position does not change (ADR 0034).
+3. **Next** plays the first item of **Up Next**. When **Up Next** is empty, it plays the next track of the context.
+   At the end of the context, ADR 0034 §The end of the queue applies.
+4. The item that the listener leaves goes into the history of the queue.
+
+### The songs of an episode
+
+1. Each value time split with a remote item gives one song. The song starts at `start_time_secs`.
+2. For Previous, Next and the song list, a song ends at the start of the next song, or at the end of the episode.
+   This is the navigation range. Adjacent splits overlap, so `duration_secs` does not give it.
+3. The payable range of a song is different. ADR 0036 §Auto-boost of an on-demand item owns it.
+4. The app gets the title and the artist of a song from its remote item. A remote item that musicindex cannot
+   resolve still gives a song. Its row shows the start time and no title.
+5. **Previous** goes to the start of the current song when the position is more than 3 s after that start. Else it
+   goes to the start of the song before it. Before the first song, it goes to the start of the episode.
+6. **Next** goes to the start of the next song. After the last song, it plays the next item of the queue.
+7. The seek bar shows one mark at the start of each song. A list of the songs opens from the player. A tap on a
+   row goes to the start of that song.
+
+### The seek of an on-demand item
+
+1. The seek bar shows the elapsed time at the left side and the remaining time at the right side.
+2. A drag moves the position when the listener releases the bar. Playback continues in the state that it had.
+3. The times have the form of musicindex ADR 0085 R-DATE-1.
+
+### The HLS window
+
+1. The seek range is the last range of `seekableTimeRanges` of the item. The live edge is the end of that range.
+   When the item has no seek range, the player shows no seek bar, no **Back 15 s** and no **Go live**.
+2. The **effective offset** is the larger of the **HLS buffer** setting of ADR 0020 and three target durations. It is
+   never more than the length of the seek range. With the station of 2026-12-02, three target durations are 12 s.
+3. The app keeps the position a minimum of three target durations before the live edge (RFC 8216 §6.3.3). When the
+   seek range is shorter than three target durations, the position stays at the start of the range.
+4. A new player item starts with the **HLS buffer** setting of ADR 0020, because the app does not know the target
+   duration before the playlist loads. RFC 8216 §6.3.3 tells a client not to start less than three target durations
+   from the end. It is an inference that AVPlayer obeys this at the start. A device test must confirm it.
+5. **Back 15 s** moves the position 15 s back. It stops at the start of the window.
+6. A drag on the bar moves the position in the window when the listener releases the bar.
+7. **Go live** moves the position to the effective offset behind the live edge. It does not move to the edge, so
+   the buffer of ADR 0020 stays.
+8. The player shows the distance behind the live edge, for example "1:05 behind live". It shows **Go live** when
+   the distance is more than the effective offset plus two target durations.
+9. At the effective offset, the player shows a live dot and the words **Live now** (musicindex ADR 0045 R-LIVE-1).
+10. **Pause** keeps the position. The live edge continues to move, so the distance grows. When the position is no
+    longer in the window, the next **Play** makes a new item with the setting of ADR 0020 (item 4).
+
+### Pause and Stop
+
+1. An Icecast stream has no window. Its main control stays **Play** or **Stop** (ADR 0014).
+2. An HLS stream and an on-demand item have **Play** or **Pause**. **Pause** keeps the item and its position.
+3. The connection time limit and the chime of ADR 0014 and ADR 0021 apply only while the app connects. A pause is
+   not a connection.
+
+### A seek is not a stall
+
+1. A wait for audio after a seek does not start the stall budget of ADR 0021. It does not play the chime.
+2. A wait that continues 20 s after a seek is a stall from that time. Then the rules of ADR 0021 apply.
+
+### The display after a seek
+
+1. After a seek on HLS, the app reads the ID3 text of the new position (ADR 0025). The ICY sync of ADR 0011 selects
+   the display state for that text.
+2. When the sync holds no state for that text, the player shows the lines of the ICY text.
+3. Inference: the display states that the relay sent for the window can be released already. The display can then
+   show the ICY text lines after a seek back. A device test must confirm this.
+
+### The lock screen
+
+The app enables only the commands of the source that plays. Each command keeps its standard meaning.
+
+| Source | Commands |
+| --- | --- |
+| A track | play, pause, toggle play pause, next track, previous track, change playback position |
+| An episode with songs | play, pause, toggle play pause, next track and previous track (songs), change playback position |
+| An episode with no songs | play, pause, toggle play pause, skip backward 15 s, skip forward 30 s, change playback position |
+| An Icecast station | play, stop, toggle play pause. Pause stops the stream, as today. |
+| An HLS station or live item | play, pause, toggle play pause, skip backward 15 s |
+
+For an on-demand item, Now Playing gives the elapsed time, the duration and the rate, and
+`MPNowPlayingInfoPropertyIsLiveStream` false. For a station and a live item, it stays true.
+
+### The player screen
+
+1. The main control is the only filled button of the screen (musicindex ADR 0080 R-ACT-1).
+2. Previous, Next, **Back 15 s**, **Forward 30 s** and **Go live** are round icon buttons without a fill
+   (musicindex ADR 0080 R-ACT-2).
+3. Each control has a touch target of 44 points (musicindex ADR 0068 R-TARGET-1). The seek bar has a touch height of
+   44 points.
+4. The buttons keep their positions when the source changes. A control that a source does not have is not shown, and
+   no other control moves into its position (ADR 0014 Revised 2026-12-01).
+5. Color is never the only sign of the live state. The dot has the word **Live now** (musicindex ADR 0068
+   R-STATUS-1).
+6. The live dot uses `entity.dark.live` (#ff453a) and `entity.light.live` (#d70015) of
+   `~/build/musicindex-assets/tokens/tokens.json`. Red is only for a live item that is live now (musicindex ADR 0067
+   items 39 to 48). With Reduce Motion, no item pulses (musicindex ADR 0068 R-A11Y-1).
+7. VoiceOver reads the elapsed time and the remaining time as the value of the seek bar.
+8. Below the controls, the player shows the auto-boost line of ADR 0036 §The signals.
+
+### The words
+
+The player shows these new words: **Previous**, **Next**, **Pause**, **Back 15 s**, **Forward 30 s**, **Go live**,
+"behind live", **Songs** and **Song**. Each word needs a glossary row, or an entry in "Shown Words With No Row",
+before it ships (musicindex ADR 0087 R-WORD-13). The glossary has no "Song" row on 2026-12-02. The request to the
+website session is open.
+
+### Open points
+
+- No musicindex rule owns a seek mark, a "behind live" text or a lock screen command. This record uses the system
+  tint for the song marks. A shared rule is a decision of the website session.
+- Rainbrook has no copy of `tokens.json` and no check of it (musicindex ADR 0032 R-DOT-2). The change that adds the
+  live dot adds the copy and the check.
+- An episode with a `podcast:chapters` file and no value time splits gets no songs. musicindex gives no chapters
+  address. A field for it crosses repositories and needs a musicindex ADR.
+
+## Alternatives considered
+
+- **Next and Previous for skip 30 s and 15 s on an episode with songs.** The listener then cannot go to the next
+  song from the lock screen. A song of a music episode is a track, so the track commands keep their meaning.
+- **Next on a station that goes to the next station.** This redefines the meaning of a track command. The HIG says
+  not to do this.
+- **Go live to the live edge.** The buffer of ADR 0020 is then zero, and the next network problem gives a stall.
+- **Seek to the edge minus one segment.** RFC 8216 §6.3.3 tells a client not to start less than three target
+  durations from the end of the playlist. Less audio ahead also gives a stall sooner.
+- **Pause on Icecast.** A paused Icecast connection keeps the audio in the buffer, and the server can close it. The
+  stream then starts again with a gap that the listener does not expect.
+- **Song ends from `duration_secs`.** Adjacent splits overlap, so two songs can be current at the same time.
+
+## Consequences
+
+- A listener can go back in the station window, for example to hear a song name again.
+- After a seek back, the station display can show the ICY text lines in place of the relay lines. See §The display
+  after a seek.
+- A paused HLS stream can need a new item when the listener comes back after more than the window.
+- The lock screen changes its buttons when the source changes.
+- An episode without value time splits has no song marks.
+
+## Invariants
+
+These rules apply while this decision is current. No code exists, so no test exists yet. The change that adds
+`TransportModel` adds `TransportModelTests` for these rules:
+
+- The controls and the lock screen commands of each source.
+- The 3 s rule of **Previous** for a track and for a song.
+- The end of a song is the start of the next song.
+- The effective offset, the clamp of three target durations before the live edge, and the **Go live** position.
+- The **Go live** threshold of the effective offset plus two target durations.
+- Previous within 3 s plays the newest history item, and an item from **Up Next** keeps the context position.
+- A wait after a seek does not start the stall budget for 20 s.
+
+Manual check: the lock screen commands that `RadioPlayer` enables follow `TransportModel`. A test cannot examine
+`MPRemoteCommandCenter` on Linux.
+
+## Acceptance criteria
+
+### Mechanical
+
+- `TransportModelTests` exists, and it tests each invariant above.
+- The transport model exposes four values for each of the five sources: the main control, the Previous and Next
+  action, the seek range and the lock screen commands. A test reads each value.
+- The song list model exposes one song for each value time split with a remote item. The end of each song is the
+  start of the next song. A test uses the 14 splits of the Two For Tunestr episode "Digital Disk"
+  (feed `fafd2bfc-98ac-5010-9fcb-7403abfd420a`, track `a1715b0b-adb8-568b-acda-5e7e3528fd00`).
+- `scripts/check.sh` passes.
+
+### Visual
+
+A person must examine these items on an iPhone. Report each item as open until a person completes that check.
+
+- On an album track, **Previous** after 3 s goes to the start of the track, and within 3 s it goes to the track
+  before it.
+- On an episode with songs, the seek bar shows the song marks, and **Next** goes to the next song.
+- On the lock screen, the commands follow the table of §The lock screen for each source.
+- On the HLS station, **Back 15 s** goes back, and the player shows the time behind live. **Go live** comes back to
+  the offset with no stall.
+- A seek on HLS does not play the chime.
+- The live dot and **Live now** show at the offset, in light mode and in dark mode.

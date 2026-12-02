@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0013 §Settings: the auto-boost settings stored in `UserDefaults`.
+/// ADR 0036 §Settings: the auto-boost settings stored in `UserDefaults`.
 public struct BoostSettings {
     /// The correct range of the boost amount, in sats.
     public static let amountRange = 1...100_000
@@ -12,7 +12,7 @@ public struct BoostSettings {
     public static let maxNameLength = 64
     /// The default app name.
     public static let defaultAppName = "Rainbrook"
-    /// The correct range of the minimum play time, in seconds. ADR 0016 §The minimum play time.
+    /// The correct range of the minimum play time, in seconds. ADR 0036 §The minimum play time.
     public static let minimumPlaySecondsRange = 0...600
     /// The default minimum play time, in seconds. The value 0 turns off the check.
     public static let defaultMinimumPlaySeconds = 60
@@ -91,7 +91,7 @@ public struct BoostSettings {
 
     /// The minimum play time for an auto-boost, in seconds. The default is 60.
     /// A stored value that is not in `minimumPlaySecondsRange` gives the default.
-    /// ADR 0016 §The minimum play time.
+    /// ADR 0036 §The minimum play time.
     public var minimumPlaySeconds: Int {
         get {
             guard let stored = defaults.object(forKey: minimumPlaySecondsKey) as? Int,

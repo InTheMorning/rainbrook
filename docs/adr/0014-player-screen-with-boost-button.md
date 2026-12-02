@@ -8,10 +8,11 @@
 - Class: situational. Supersede this record when the primary screen changes, or when a setting moves into or out of the settings sheet.
 - Changed by: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md)
 - Changed by: [ADR 0031](0031-episode-date-and-support-links.md)
+- Changed by: [ADR 0035](0035-transport-seek-and-the-hls-window.md)
 - Supersedes: [ADR 0010](../archive/adr/0010-player-screen-without-extra-buffer.md)
 - Related:
   - [ADR 0008](0008-relay-display-metadata.md) owns the rules for the track data, the artwork and the relay connection.
-  - [ADR 0013](0013-boosts.md) owns the boost rules and the boost settings.
+  - [ADR 0036](0036-boosts.md) owns the boost rules and the boost settings.
 
 ## Context
 
@@ -30,7 +31,7 @@ The primary screen is a standard music player screen. It shows only these items:
 - While the app connects with a network path, no status line shows. The opacity of the **Stop** button pulses. The pulse moves no item on the screen. VoiceOver reads "Connecting" as the value of the button. Amended 2026-12-01.
 - One Play or Stop button.
 - The AirPlay route button.
-- A **Boost** button. It is active only when the track that the listener hears has a payable payload (ADR 0013 §Manual boost). It opens the boost sheet.
+- A **Boost** button. It is active only when the track that the listener hears has a payable payload (ADR 0036 §Manual boost). It opens the boost sheet.
 - A **Settings** button in the navigation bar.
 
 All configuration and playback preferences are in the settings sheet. The player screen contains no settings.
@@ -39,7 +40,7 @@ The settings sheet contains:
 - The stream URL.
 - **Live value address**: the relay event address. The section also shows the relay status text, if there is one.
 - **Chime while connecting**. The default is on.
-- The Wallet section. [ADR 0007](0007-nwc-wallet-configuration.md) owns the wallet items. [ADR 0013](0013-boosts.md) owns the boost items.
+- The Wallet section. [ADR 0007](0007-nwc-wallet-configuration.md) owns the wallet items. [ADR 0036](0036-boosts.md) owns the boost items.
 
 ### Playback
 

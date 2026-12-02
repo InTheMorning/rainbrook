@@ -22,7 +22,7 @@ public enum BoostStatusText {
         return sentences.joined(separator: " ")
     }
 
-    /// The text after a retry of a boost: "Retry: " and the text of the result. ADR 0016 §The retry.
+    /// The text after a retry of a boost: "Retry: " and the text of the result. ADR 0036 §The retry.
     public static func retryText(for result: BoostResult) -> String {
         "Retry: " + text(for: result)
     }

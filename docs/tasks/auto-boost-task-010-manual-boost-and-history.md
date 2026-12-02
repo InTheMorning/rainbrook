@@ -1,7 +1,7 @@
 # Auto-boost task 010: Manual boost, history writes and history screen
 
 - Plan: [auto-boost phase plan](../plans/auto-boost-plan.md), wave C. Model: Opus.
-- Decision: [ADR 0013](../adr/0013-boosts.md) §Manual boost, §The limits, §The history. [ADR 0014](../adr/0014-player-screen-with-boost-button.md) for the Boost button.
+- Decision: [ADR 0013](../archive/adr/0013-boosts.md) §Manual boost, §The limits, §The history. [ADR 0014](../adr/0014-player-screen-with-boost-button.md) for the Boost button.
 - Depends on: tasks 007 to 009.
 
 ## Goal
@@ -10,7 +10,7 @@ Add the Boost button and the boost sheet. Write each boost to the history. Add t
 
 ## Files to inspect
 
-- `docs/adr/0013-boosts.md`, `docs/adr/0014-player-screen-with-boost-button.md`
+- `docs/archive/adr/0013-boosts.md`, `docs/adr/0014-player-screen-with-boost-button.md`
 - `CitizenRadio/BoostModel.swift`, `CitizenRadio/TrackInfoModel.swift`, `CitizenRadio/PlayerView.swift`, `CitizenRadio/SettingsView.swift`, `CitizenRadio/WalletSettingsView.swift`
 - `CitizenRadio/Core/BoostPlan.swift`, `BoostPayer.swift`, `BoostHistory.swift`, `BoostSettings.swift`, `BoostStatusText.swift`
 - `docs/reviews/relay-display-review-checklist.md` §4
@@ -112,7 +112,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - docs/tasks/auto-boost-task-010-manual-boost-and-history.md
-- docs/adr/0013-boosts.md, docs/adr/0014-player-screen-with-boost-button.md
+- docs/archive/adr/0013-boosts.md, docs/adr/0014-player-screen-with-boost-button.md
 - the files listed in "Files to inspect"
 
 Goal:

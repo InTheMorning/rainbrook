@@ -6,7 +6,7 @@
   this record, an agent can keep the match by artist and title for a chapter state.
 - Changes: [ADR 0011](0011-icy-sync-of-the-relay-display.md) §The list and the selection item 2 and §Matching. The key
   of a state with a song line is that song line.
-- Changes: [ADR 0013](0013-boosts.md) §The trigger. A chapter change completes a candidate.
+- Changes: [ADR 0013](../archive/adr/0013-boosts.md) §The trigger. A chapter change completes a candidate.
 - Changed by: [ADR 0030](0030-the-hls-segment-frame-releases-the-display-state.md)
 - Operator choice, 2026-11-22: a field in the relay event corrects the chapter display. The orchestrator session
   relayed the choice.
@@ -14,7 +14,7 @@
   choice.
 - Class: situational. Supersede this record when the app gets the time of a track change from a different signal.
 - Related:
-  - [ADR 0013](0013-boosts.md): the trigger and the pairing of a boost.
+  - [ADR 0036](0036-boosts.md): the trigger and the pairing of a boost. Its §The trigger rule 8 restates the chapter change.
   - Relay ADR 0005 (`~/build/musicindex-live-relay/docs/adr/0005-display-song-line-and-value.md`): the key
     `songLine` is the line that the station sends as the ICY `StreamTitle`.
   - Publisher ADR 0025: the station producer gives a new display state at each chapter change of an episode file.
@@ -44,12 +44,12 @@
 
 ## The Boost Pairing
 
-`BoostPairing` pairs a relay track with its payload by `blockGuid` (ADR 0013). Each chapter state has its own block, so
+`BoostPairing` pairs a relay track with its payload by `blockGuid` (ADR 0036). Each chapter state has its own block, so
 each chapter state pairs with its own payload. This record does not change the pairing.
 
 ## The Chapter Change
 
-This adds a rule to ADR 0013 §The trigger. The other rules of ADR 0013 and ADR 0016 do not change.
+This adds a rule to ADR 0036 §The trigger. The other rules of ADR 0036 do not change.
 
 1. A chapter change occurs when the sync selects a track with a known block and a song line, and these two
    conditions are true:
@@ -65,12 +65,12 @@ This adds a rule to ADR 0013 §The trigger. The other rules of ADR 0013 and ADR 
 6. A track with no song line, or with a song line that the earlier track did not have, causes no chapter change.
 
 The play time of a chapter candidate starts and stops at the time when the sync selected the chapter state. ADR
-0016 §The minimum play time applies to it.
+0036 §The minimum play time applies to it.
 
 ## Open Points
 
 1. **The switch back.** `BoostTrigger` keeps the block of the newest selected state for the present ICY text (ADR
-   0016). Inference: after a reconnect in an episode, the block can be the block of a different chapter. Then the
+   0036 §The switch back). Inference: after a reconnect in an episode, the block can be the block of a different chapter. Then the
    trigger can count a reconnect repeat as a real switch back. A test of the trigger shows no defect when the sync
    selects the newest chapter state again. The risk stays if the sync selects a different state, for example when a
    chapter state of the episode file arrives after the next ICY text.

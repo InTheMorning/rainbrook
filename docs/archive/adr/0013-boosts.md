@@ -1,19 +1,21 @@
+> Archived: superseded by [ADR 0036](../../adr/0036-boosts.md) on 2026-12-02.
+
 # ADR 0013: Boosts
 
-- Status: accepted
+- Status: superseded by [ADR 0036](../../adr/0036-boosts.md)
 - Date: 2026-10-06
 - Revised: 2026-11-22. The field **Track info** has the shown word **Live value address** (musicindex `docs/glossary.md` at `b6cdb6a`). The orchestrator session relayed the operator choice.
 - Revised: 2026-11-25. The boost sheet shows each payable recipient with its split value, its percentage and its paid sats, also a recipient with 0 sats. Operator choice in the session of 2026-11-25.
-- Changed by: [ADR 0024](0024-song-line-is-the-icy-key.md)
-- Changed by: [ADR 0026](0026-dead-block-title-and-artist-title-payload.md)
-- Changed by: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md)
+- Changed by: [ADR 0024](../../adr/0024-song-line-is-the-icy-key.md)
+- Changed by: [ADR 0026](../../adr/0026-dead-block-title-and-artist-title-payload.md)
+- Changed by: [ADR 0028](../../adr/0028-station-title-and-image-from-the-dead-block.md)
 - Class: situational. Supersede this record when the app pays by a different trigger, by a different method, or from a different value source.
-- Supersedes: [ADR 0012](../archive/adr/0012-auto-boost.md)
-- Plan: [auto-boost phase plan](../plans/auto-boost-plan.md)
+- Supersedes: [ADR 0012](0012-auto-boost.md)
+- Plan: [auto-boost phase plan](../../plans/auto-boost-plan.md)
 - Related:
-  - [ADR 0007](0007-nwc-wallet-configuration.md): the wallet connection, the secret and the daily limit.
-  - [ADR 0011](0011-icy-sync-of-the-relay-display.md): the ICY text tells when the listener hears a track.
-  - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen and its Boost button.
+  - [ADR 0007](../../adr/0007-nwc-wallet-configuration.md): the wallet connection, the secret and the daily limit.
+  - [ADR 0011](../../adr/0011-icy-sync-of-the-relay-display.md): the ICY text tells when the listener hears a track.
+  - [ADR 0014](../../adr/0014-player-screen-with-boost-button.md): the player screen and its Boost button.
   - [ADR 0016](0016-boost-switch-back-play-time-and-retry.md): replaces trigger rule 5 and the rule that the app does not retry. It adds the minimum play time, the failure reasons and the retry.
 
 ## Context
@@ -31,9 +33,9 @@ ADR 0012 made these items non-goals, so this record supersedes it. It restates A
 
 Facts on 2026-10-06:
 
-- The relay sends the live value on `GET /v1/liveitems/{id}/remoteValue` and on the SSE route `/v1/liveitems/{id}/events`, with the event name `remoteValue`. The data is one payload. [ADR 0018](0018-instant-snapshots-and-replay-on-connect.md) replaces the snapshot source: the app reads `GET /metadata`, not `GET /remoteValue`.
+- The relay sends the live value on `GET /v1/liveitems/{id}/remoteValue` and on the SSE route `/v1/liveitems/{id}/events`, with the event name `remoteValue`. The data is one payload. [ADR 0018](../../adr/0018-instant-snapshots-and-replay-on-connect.md) replaces the snapshot source: the app reads `GET /metadata`, not `GET /remoteValue`.
 - A V4V payload has `title`, `eventGuid`, `blockGuid`, optional `feedGuid`, `itemGuid` and `duration`, and `value.model.method = keysend`. Each destination has `type`, `address`, `split`, and optional `name`, `customKey`, `customValue` and `fee`.
-- Between V4V tracks, the payload is a placeholder: the title "No V4V track playing" and one `lnaddress` destination `no-v4v-track@example.invalid`. [ADR 0026](0026-dead-block-title-and-artist-title-payload.md) changes this item: the title is a station setting (publisher ADR 0029), and the reserved `.invalid` host is the rule that excludes this block.
+- Between V4V tracks, the payload is a placeholder: the title "No V4V track playing" and one `lnaddress` destination `no-v4v-track@example.invalid`. [ADR 0026](../../adr/0026-dead-block-title-and-artist-title-payload.md) changes this item: the title is a station setting (publisher ADR 0029), and the reserved `.invalid` host is the rule that excludes this block.
 - The display state does not name its payload yet. Relay ADR 0005 and publisher ADR 0012 propose `value {eventGuid, blockGuid}` in the display track.
 
 ## Decision
@@ -63,7 +65,7 @@ The Wallet section of the settings sheet has these boost items. They are active 
 5. A change of the ICY text from T back to P drops the candidate. This is the reconnect repeat of ADR 0014: the listener hears the end of P again. [ADR 0016](0016-boost-switch-back-play-time-and-retry.md) §The switch back replaces this rule.
 6. The end of the session drops the candidate: Stop, a playback error, or a change of the **Live value address**.
 7. A stall or a reconnect with no change of the ICY text does not change the candidate.
-8. [ADR 0024](0024-song-line-is-the-icy-key.md) §The chapter change adds a chapter change of an episode file. It
+8. [ADR 0024](../../adr/0024-song-line-is-the-icy-key.md) §The chapter change adds a chapter change of an episode file. It
    completes a candidate and starts a new one with no change of the ICY text.
 
 ### Manual boost
@@ -82,7 +84,7 @@ The Wallet section of the settings sheet has these boost items. They are active 
 
 - The app keeps the last 8 payloads of the session, newest first, without a duplicate `blockGuid`.
 - If the relay track has `value.blockGuid`, the app pays only the payload with that `blockGuid`. If the app does not hold it, there is no boost.
-- Else the app pays a payload that has a `title` equal to the key or the title of the relay track. [ADR 0026](0026-dead-block-title-and-artist-title-payload.md) §The title pairing gives the sequence.
+- Else the app pays a payload that has a `title` equal to the key or the title of the relay track. [ADR 0026](../../adr/0026-dead-block-title-and-artist-title-payload.md) §The title pairing gives the sequence.
 - No relay track gives no boost. A payload with no payable destination gives no boost.
 
 `TrackDisplay` decodes the optional `value {eventGuid, blockGuid}` of a display track. A display track without it is valid.
@@ -111,7 +113,7 @@ The app pays each part in sequence over one NWC connection:
 - **Keysend:** NWC `pay_keysend` with `amount` in millisats, `pubkey` equal to the address, and `tlv_records`:
   - Type `7629169`: the boost record, a JSON object in UTF-8 with `action: "boost"`, `app_name` (the **App name** setting), `value_msat_total`, `value_msat`, `name` (the destination name), `episode` (the payload title), `guid` (`feedGuid`), `episode_guid` (`itemGuid`), `event_guid`, `block_guid`, `message` and `sender_name`. A key with no value or an empty text is left out.
   - The destination `customKey` with its `customValue` in UTF-8, if both are present and the key is a decimal number.
-- [ADR 0023](0023-boost-metadata-for-each-recipient.md) adds `podcast`, `uuid` and the action `auto` to the boost record. It pays a lightning address by keysend first, and adds the LUD-18 name to an LNURL invoice.
+- [ADR 0023](../../adr/0023-boost-metadata-for-each-recipient.md) adds `podcast`, `uuid` and the action `auto` to the boost record. It pays a lightning address by keysend first, and adds the LUD-18 name to an LNURL invoice.
 - **Lightning address:** LNURL-pay (LUD-16 and LUD-06):
   1. `GET https://host/.well-known/lnurlp/name`. Only `https`.
   2. The answer must have `tag: "payRequest"`, and the amount must be between `minSendable` and `maxSendable`.

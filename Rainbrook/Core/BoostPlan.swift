@@ -3,7 +3,7 @@ import Foundation
 /// The reason that the app does not pay a boost.
 public enum BoostSkipReason: Equatable, Sendable {
     case disabled, noTrack, noPayload, alreadyPaid
-    /// ADR 0016 §The minimum play time: the track played for less than the setting.
+    /// ADR 0036 §The minimum play time: the track played for less than the setting.
     case tooShort(minimumSeconds: Int)
     case overDailyLimit(remainingSats: Int), nothingToPay
 }
@@ -15,8 +15,8 @@ public enum BoostDecision: Equatable, Sendable {
 }
 
 /// Decides if the app pays a boost for a completed track.
-/// ADR 0013 §The pairing, §The split, §Manual boost and §The limits name the rules.
-/// ADR 0016 §The minimum play time names the `tooShort` rule.
+/// ADR 0036 §The pairing, §The split, §Manual boost and §The limits name the rules.
+/// ADR 0036 §The minimum play time names the `tooShort` rule.
 public enum BoostPlan {
     /// The decision. The rules apply in this sequence:
     /// disabled, noTrack, noPayload, alreadyPaid, tooShort, overDailyLimit, nothingToPay.
@@ -43,7 +43,7 @@ public enum BoostPlan {
         return .pay(payload: payload, parts: parts)
     }
 
-    /// A manual boost: no enabled check, no paid block check and no daily limit check (ADR 0013 §The limits).
+    /// A manual boost: no enabled check, no paid block check and no daily limit check (ADR 0036 §The limits).
     /// The rules apply in this sequence: noTrack, noPayload, nothingToPay.
     public static func decideManual(amountSats: Int, track: TrackDisplay?, pairing: BoostPairing) -> BoostDecision {
         guard let track else { return .skip(.noTrack) }

@@ -34,7 +34,7 @@ public struct PlayerScreenModel: Equatable, Sendable {
 /// ADR 0031 §The button states: the states of **Boost** and **Support links** for one display state.
 /// The two states come from the same track, so they agree for each track and change in the same update.
 public struct TrackActions: Equatable, Sendable {
-    /// The track that a manual boost can pay now, or nil. ADR 0013 §Manual boost owns the pairing rule.
+    /// The track that a manual boost can pay now, or nil. ADR 0036 §Manual boost owns the pairing rule.
     public let boostTarget: TrackDisplay?
     /// The links that the **Support links** sheet shows. Empty when the button is not active.
     public let supportLinks: [TrackDisplay.SupportLink]

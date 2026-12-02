@@ -1,6 +1,6 @@
 # Stations task 003: The event of the station at the start of playback
 
-- Decision: [ADR 0013](../adr/0013-boosts.md) §The trigger (a change of the live value address ends the session) and
+- Decision: [ADR 0013](../archive/adr/0013-boosts.md) §The trigger (a change of the live value address ends the session) and
   [ADR 0018](../adr/0018-instant-snapshots-and-replay-on-connect.md) (the display client).
 - Operator choice (2026-11-24, relayed by the orchestrator session): the start of playback reads the event of the
   selected station. The close of the settings sheet does not stop and start the clients again for the same event.

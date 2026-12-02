@@ -1,6 +1,6 @@
 # Auto-boost task 012: Switch back and minimum play time
 
-- Decision: [ADR 0016](../adr/0016-boost-switch-back-play-time-and-retry.md) §The switch back and §The minimum play time. Model: Sonnet.
+- Decision: [ADR 0016](../archive/adr/0016-boost-switch-back-play-time-and-retry.md) §The switch back and §The minimum play time. Model: Sonnet.
 - Depends on: task 010. Task 013 can run at the same time, because it changes different files.
 
 ## Goal
@@ -9,7 +9,7 @@ The trigger tells a switch back from a reconnect repeat by the `blockGuid`, and 
 
 ## Files to inspect
 
-- `docs/adr/0016-boost-switch-back-play-time-and-retry.md`, `docs/adr/0013-boosts.md` §The trigger
+- `docs/archive/adr/0016-boost-switch-back-play-time-and-retry.md`, `docs/archive/adr/0013-boosts.md` §The trigger
 - `CitizenRadio/Core/BoostTrigger.swift`, `Tests/CitizenRadioCoreTests/BoostTriggerTests.swift`
 - `CitizenRadio/Core/BoostPlan.swift`, `CitizenRadio/Core/BoostStatusText.swift`, `CitizenRadio/Core/BoostSettings.swift`, `CitizenRadio/Core/StreamSettingsDraft.swift`
 - `CitizenRadio/BoostModel.swift` (`icyText`, `boost`), `CitizenRadio/TrackInfoModel.swift` (`icyTextChanged`)
@@ -138,7 +138,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - docs/tasks/auto-boost-task-012-switch-back-and-play-time.md
-- docs/adr/0016-boost-switch-back-play-time-and-retry.md
+- docs/archive/adr/0016-boost-switch-back-play-time-and-retry.md
 - the files listed in "Files to inspect"
 
 Goal:

@@ -1,7 +1,7 @@
 # Auto-boost task 008: Boost history core
 
 - Plan: [auto-boost phase plan](../plans/auto-boost-plan.md), wave A. Model: Sonnet.
-- Decision: [ADR 0013](../adr/0013-boosts.md) §The history.
+- Decision: [ADR 0013](../archive/adr/0013-boosts.md) §The history.
 - Depends on: tasks 001 to 006.
 
 ## Goal
@@ -10,7 +10,7 @@ Add the boost history types, the 200-entry list, a file store, and the summary t
 
 ## Files to inspect
 
-- `docs/adr/0013-boosts.md` §The history
+- `docs/archive/adr/0013-boosts.md` §The history
 - `CitizenRadio/Core/NWCPayment.swift` (`NWCPaymentOutcome`)
 - `CitizenRadio/Core/BoostStatusText.swift` (the style of user texts)
 
@@ -136,7 +136,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - docs/tasks/auto-boost-task-008-boost-history.md
-- docs/adr/0013-boosts.md §The history
+- docs/archive/adr/0013-boosts.md §The history
 - CitizenRadio/Core/NWCPayment.swift, CitizenRadio/Core/BoostStatusText.swift
 
 Goal:

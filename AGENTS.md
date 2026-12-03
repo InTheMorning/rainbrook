@@ -52,7 +52,7 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   are open.
 - A Socket.IO state shows when it arrives, with no ICY hold, because curiohoster sends each payload after a delay
   (ADR 0038). Each state gives a song key to the auto-boost trigger. The listener selects the block types that get
-  an auto-boost. The shown words of these switches have no glossary row yet. The visual checks of ADR 0038 are open.
+  an auto-boost. musicindex commit `2a69043` gives the glossary rows of these switches. The visual checks of ADR 0038 are open.
 - The app downloads the artwork of each relay display state when the state arrives, because the relay can remove
   the image before the audio gets to the state (ADR 0033). The loader runs one download for each image. The visual
   checks of ADR 0033 are open.

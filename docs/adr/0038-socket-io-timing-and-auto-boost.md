@@ -8,6 +8,7 @@
   own delay.
 - Operator choice, 2026-12-02: the operator stated that the curiohoster Socket.IO endpoint sends each payload after a
   delay. The app assumes that each payload is in sync with the audio.
+- Glossary: musicindex commit `2a69043` gives a row for each shown word of rule 9 (musicindex ADR 0087 R-WORD-13).
 - Operator choice, 2026-12-02: the listener selects in the auto-boost settings which block types get an auto-boost.
   A different block after a reconnect drops the candidate. The operator accepted this record on the same day.
 - Changes: [ADR 0032](0032-curiohoster-socket-io-live-value.md) rules 9, 11 and 12, and its open item "Auto-boost on
@@ -102,8 +103,6 @@ tell the trigger when a song starts and when it ends.
 
 ## Open Items
 
-- The shown words of rule 9 need a glossary decision before they ship (musicindex ADR 0087 R-WORD-13). Ask the
-  website session for the rows.
 - The agent that wrote this record selected the defaults of rule 9. The operator can change them.
 
 ## Acceptance Criteria

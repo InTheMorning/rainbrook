@@ -49,8 +49,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   The operator completed the visual checks of ADR 0031 on an iPhone on 2026-11-26.
 - An address of the form `/event?event_id=ID` can name a musicindex relay or curiohoster. The app reads the relay
   display route first, and an answer that is not JSON selects Socket.IO (ADR 0032). A Socket.IO state shows after
-  the buffered audio delay, with no ICY hold, and it starts no auto-boost. Auto-boost on Socket.IO and the visual
-  checks of ADR 0032 are open.
+  the buffered audio delay, with no ICY hold, and it starts no auto-boost. The visual checks of ADR 0032 are open.
+- ADR 0038 is accepted and has no code. The app will show each Socket.IO state when it arrives, because curiohoster
+  sends each payload after a delay. The listener will select the block types that get an auto-boost.
 - The app downloads the artwork of each relay display state when the state arrives, because the relay can remove
   the image before the audio gets to the state (ADR 0033). The loader runs one download for each image. The visual
   checks of ADR 0033 are open.

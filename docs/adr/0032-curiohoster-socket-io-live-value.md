@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-26
+- Changed by: [ADR 0038](0038-socket-io-timing-and-auto-boost.md)
 - Bar: opposite choice by mistake. The musicindex relay and curiohoster use the same address form
   `https://HOST/event?event_id=ID`. Without this record, an agent can send each such address to Socket.IO. Then the
   relay display features stop. An agent can also send each such address to the relay routes, as the app did before.

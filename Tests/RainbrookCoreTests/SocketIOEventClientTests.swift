@@ -107,10 +107,14 @@ final class SocketIOEventClientTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(50))
         await client.stop()
         var titles: [String] = []
+        var statuses: [EventStreamStatus] = []
         for await update in updates {
             if case .event(let event) = update { titles.append(event.data) }
+            if case .status(let status) = update { statuses.append(status) }
         }
         XCTAssertEqual(titles, [#"{"title":"New"}"#])
+        // ADR 0038 rule 7: the network change gives a status other than live. Start gives the first `.connecting`.
+        XCTAssertEqual(statuses.filter { $0 == .connecting }.count, 2)
     }
 }
 

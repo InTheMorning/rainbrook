@@ -314,6 +314,11 @@ Complete these checks before normal use of the automation.
 | On the Icecast station, look at the player screen and the lock screen. | The player shows **Stop**, no seek bar and no **Back 15 s**. The lock screen pause stops the stream. |
 | On the HLS station, tap **Back 15 s** during a V4V track, then wait for the next track. | **Boost**, the title and the artwork change when the listener hears the next track, not 15 seconds before (ADR 0036 §Manual boost). |
 | On the HLS station, tap **Pause** near the end of a V4V track for 1 minute, then tap **Play**. | The title and **Boost** do not change during the pause. They change when the listener hears the next track. |
+| Add a station with the curiohoster address of a live show, and play during a song. | The song, the artist, the album and the image show. They change when the song changes in the audio (ADR 0032, ADR 0038 rule 1). |
+| On the curiohoster station, tap **Boost** and send. | The history shows the recipients of the shown block (ADR 0032 rule 11). |
+| With **Auto-boost** on and **Songs** on, play the curiohoster station through one full song and into the next song. | The history shows one auto-boost for the full song. No auto-boost occurs for the song that played when you tapped **Play** (ADR 0038 rule 6). |
+| Turn **Show** on, and play the curiohoster station through talk between songs. | The talk block gets one auto-boost after the minimum play time (ADR 0038 rule 9). |
+| Add a station with a relay address of the form `/event?event_id=ID`, and play. | The relay display shows as before. The playback log shows "Live value source: relay" (ADR 0032 rule 3). |
 
 Also test the locked automation after you restart and unlock the iPhone.
 Record the actual behavior after force-quitting the app, because iOS can prevent background launches.

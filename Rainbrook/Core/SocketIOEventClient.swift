@@ -53,6 +53,8 @@ public actor SocketIOEventClient: LiveUpdateClient {
     public func networkChanged() {
         guard !stopped, continuation != nil else { return }
         task?.cancel()
+        // ADR 0038 rule 7: a network change is a gap in the connection, so the caller gets a status other than live.
+        continuation?.yield(.status(.connecting))
         launch()
     }
 

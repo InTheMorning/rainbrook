@@ -41,7 +41,8 @@ struct SettingsView: View {
             boostMessage: boostSettings.message,
             boostSenderName: boostSettings.senderName,
             boostAppName: boostSettings.appName,
-            boostMinimumPlaySecondsText: String(boostSettings.minimumPlaySeconds)
+            boostMinimumPlaySecondsText: String(boostSettings.minimumPlaySeconds),
+            liveBlocks: boostSettings.liveBlocks
         ))
     }
 
@@ -83,6 +84,7 @@ struct SettingsView: View {
                     boostSenderName: $draft.boostSenderName,
                     boostAppName: $draft.boostAppName,
                     boostMinimumPlaySecondsText: $draft.boostMinimumPlaySecondsText,
+                    liveBlocks: $draft.liveBlocks,
                     boostStatus: boostStatus
                 )
 
@@ -234,6 +236,7 @@ struct SettingsView: View {
         HLSBufferSetting().buffer = draft.hlsBuffer
         let boostSettings = BoostSettings()
         boostSettings.isEnabled = draft.boostEnabled
+        boostSettings.liveBlocks = draft.liveBlocks
         if let amount = BoostSettings.parseAmount(draft.boostAmountText) {
             boostSettings.amountSats = amount
         }

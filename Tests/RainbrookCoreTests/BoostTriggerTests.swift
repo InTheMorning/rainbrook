@@ -185,6 +185,21 @@ final class BoostTriggerTests: XCTestCase {
         )
     }
 
+    /// ADR 0036 §The trigger item 2 and ADR 0038 rule 4: a switch back to an empty text starts no candidate.
+    /// Two Socket.IO blocks of a type that is off both give the empty key, with different blocks.
+    func testSwitchBackToAnEmptyTextCompletesAndStartsNoCandidate() {
+        var trigger = BoostTrigger()
+
+        XCTAssertNil(trigger.receiveIcyText("", track: track(block: "p1"), at: 0))
+        XCTAssertNil(trigger.receiveIcyText("Song A", track: track(block: "a1"), at: 10))
+        XCTAssertEqual(
+            trigger.receiveIcyText("", track: track(block: "p2"), at: 80),
+            BoostTrigger.Completed(icyText: "Song A", track: track(block: "a1"), playedSeconds: 70)
+        )
+        // No candidate runs for the empty text, so the next song completes nothing.
+        XCTAssertNil(trigger.receiveIcyText("Song B", track: track(block: "b1"), at: 120))
+    }
+
     func testSwitchBackWithTheSameBlockDropsTheCandidateAsARepeat() {
         var trigger = BoostTrigger()
 

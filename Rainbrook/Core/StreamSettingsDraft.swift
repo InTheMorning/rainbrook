@@ -23,11 +23,14 @@ public struct StreamSettingsDraft: Equatable, Sendable {
     public let savedBoostSenderName: String
     public let savedBoostAppName: String
     public let savedBoostMinimumPlaySecondsText: String
+    public var liveBlocks: LiveBlockSelection
+    public let savedLiveBlocks: LiveBlockSelection
 
     public init(
         chimeEnabled: Bool, dailyLimitSats: Int, streamQuality: StreamQuality, hlsBuffer: HLSBuffer = .seconds30,
         boostEnabled: Bool, boostAmountText: String, boostMessage: String,
-        boostSenderName: String, boostAppName: String, boostMinimumPlaySecondsText: String
+        boostSenderName: String, boostAppName: String, boostMinimumPlaySecondsText: String,
+        liveBlocks: LiveBlockSelection = .defaults
     ) {
         self.chimeEnabled = chimeEnabled
         self.dailyLimitSats = dailyLimitSats
@@ -49,6 +52,8 @@ public struct StreamSettingsDraft: Equatable, Sendable {
         self.savedBoostSenderName = boostSenderName
         self.savedBoostAppName = boostAppName
         self.savedBoostMinimumPlaySecondsText = boostMinimumPlaySecondsText
+        self.liveBlocks = liveBlocks
+        self.savedLiveBlocks = liveBlocks
     }
 
     /// The value is no while the boost amount text, or the minimum play time text, is not correct.
@@ -68,5 +73,6 @@ public struct StreamSettingsDraft: Equatable, Sendable {
             || boostSenderName != savedBoostSenderName
             || boostAppName != savedBoostAppName
             || boostMinimumPlaySecondsText != savedBoostMinimumPlaySecondsText
+            || liveBlocks != savedLiveBlocks
     }
 }

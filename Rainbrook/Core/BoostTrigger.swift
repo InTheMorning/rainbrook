@@ -91,7 +91,8 @@ public struct BoostTrigger: Equatable, Sendable {
                 presentText = normalized
                 presentBlock = newBlock
                 presentSongLine = Self.songLine(of: track)
-                candidate = Candidate(icyText: text, track: track, startTime: time)
+                // ADR 0036 §The trigger item 2: an empty text starts no candidate, also after a switch back.
+                candidate = normalized.isEmpty ? nil : Candidate(icyText: text, track: track, startTime: time)
                 return completed
             }
             // One or both blocks are not known, or they are equal: the reconnect repeat

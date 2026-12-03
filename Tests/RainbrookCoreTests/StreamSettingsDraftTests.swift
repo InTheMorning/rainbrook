@@ -65,6 +65,12 @@ final class StreamSettingsDraftTests: XCTestCase {
         XCTAssertTrue(draft.canSave)
     }
 
+    func testLiveBlockChangeAloneCanSave() {
+        var draft = makeDraft(chimeEnabled: true, boostEnabled: false)
+        draft.liveBlocks.music = false
+        XCTAssertTrue(draft.canSave)
+    }
+
     func testBoostAmountChangeAloneCanSave() {
         var draft = makeDraft(chimeEnabled: true, boostEnabled: true)
         draft.boostAmountText = "250"

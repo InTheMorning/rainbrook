@@ -18,6 +18,8 @@ struct WalletSettingsView: View {
     @Binding var boostAppName: String
     /// ADR 0036 §The minimum play time: a track that plays for less than this does not boost.
     @Binding var boostMinimumPlaySecondsText: String
+    /// ADR 0038 rule 9: the block types of a Socket.IO live show that get an auto-boost.
+    @Binding var liveBlocks: LiveBlockSelection
     /// The result of the last boost, or nil.
     let boostStatus: String?
     @State private var showingDisconnectConfirmation = false
@@ -143,6 +145,17 @@ struct WalletSettingsView: View {
             Text("Enter 0 to 600 seconds.")
                 .foregroundStyle(.red)
         }
+        // ADR 0038 rule 9. Rule 10 has no effect yet, because the switch Stations and live items has no code.
+        Text("Live show blocks")
+            .foregroundStyle(.secondary)
+        Toggle("Songs", isOn: $liveBlocks.music)
+            .accessibilityIdentifier("liveBlocksMusicToggle")
+        Toggle("Chapters", isOn: $liveBlocks.chapter)
+            .accessibilityIdentifier("liveBlocksChapterToggle")
+        Toggle("Show", isOn: $liveBlocks.podcast)
+            .accessibilityIdentifier("liveBlocksPodcastToggle")
+        Toggle("Other blocks", isOn: $liveBlocks.other)
+            .accessibilityIdentifier("liveBlocksOtherToggle")
         TextField("Boost message", text: $boostMessage, axis: .vertical)
             .accessibilityIdentifier("boostMessageField")
         TextField("From", text: $boostSenderName, prompt: Text("Your name"))

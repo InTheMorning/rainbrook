@@ -24,6 +24,10 @@ public struct BoostSettings {
     private let senderNameKey = "rainbrook.autoBoost.senderName"
     private let appNameKey = "rainbrook.autoBoost.appName"
     private let minimumPlaySecondsKey = "rainbrook.autoBoost.minimumPlaySeconds"
+    private let liveMusicKey = "rainbrook.autoBoost.liveBlocks.music"
+    private let liveChapterKey = "rainbrook.autoBoost.liveBlocks.chapter"
+    private let livePodcastKey = "rainbrook.autoBoost.liveBlocks.podcast"
+    private let liveOtherKey = "rainbrook.autoBoost.liveBlocks.other"
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -101,6 +105,24 @@ public struct BoostSettings {
             return stored
         }
         nonmutating set { defaults.set(newValue, forKey: minimumPlaySecondsKey) }
+    }
+
+    /// ADR 0038 rule 9: the selected Socket.IO block types.
+    public var liveBlocks: LiveBlockSelection {
+        get {
+            LiveBlockSelection(
+                music: defaults.object(forKey: liveMusicKey) as? Bool ?? LiveBlockSelection.defaults.music,
+                chapter: defaults.object(forKey: liveChapterKey) as? Bool ?? LiveBlockSelection.defaults.chapter,
+                podcast: defaults.object(forKey: livePodcastKey) as? Bool ?? LiveBlockSelection.defaults.podcast,
+                other: defaults.object(forKey: liveOtherKey) as? Bool ?? LiveBlockSelection.defaults.other
+            )
+        }
+        nonmutating set {
+            defaults.set(newValue.music, forKey: liveMusicKey)
+            defaults.set(newValue.chapter, forKey: liveChapterKey)
+            defaults.set(newValue.podcast, forKey: livePodcastKey)
+            defaults.set(newValue.other, forKey: liveOtherKey)
+        }
     }
 
     /// A whole number in `minimumPlaySecondsRange`, after trimming white space. Else nil.

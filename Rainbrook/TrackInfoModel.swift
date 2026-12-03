@@ -25,8 +25,6 @@ final class TrackInfoModel: ObservableObject {
     private struct PendingApply {
         let id: UInt64
         let track: TrackDisplay?
-        /// ADR 0032 rule 11: the Socket.IO payload of the state. It goes to the boost model when the state applies.
-        let value: EventStreamUpdate?
         /// The audio time when the state applies.
         var dueAt: Double
         /// The monotonic time of arrival plus the delay. A new item after a pause uses it (ADR 0035 item 10).
@@ -55,6 +53,8 @@ final class TrackInfoModel: ObservableObject {
     private var icyTextBeforeSource: String?
     /// ADR 0032 rule 10: the last Socket.IO state. A repeated payload with the same state gives no apply.
     private var lastSocketTrack: TrackDisplay?
+    /// ADR 0038 rule 7: the last song key and the reconnect gaps of the Socket.IO client.
+    private var socketKeys = SocketIOSongKeys()
     /// The value is yes when the display client stopped on a 404 or a 409. The client stays until playback stops or the event changes.
     private var relayStopped = false
     private var updatesTask: Task<Void, Never>?
@@ -229,7 +229,7 @@ final class TrackInfoModel: ObservableObject {
         sync.resetIcy()
         setRelayTrack(nil)
         // ADR 0032 rule 10: the next repeated payload shows the Socket.IO state again.
-        lastSocketTrack = nil
+        newSocketSession()
         boost.streamChanged()
     }
 
@@ -312,7 +312,7 @@ final class TrackInfoModel: ObservableObject {
             self.probeTask = nil
             self.source = selection
             PlaybackDiagnostics.record("Live value source: \(selection == .socketIO ? "Socket.IO" : "relay")")
-            // ADR 0032 rule 12: a Socket.IO source gives no ICY text to the boost trigger.
+            // ADR 0038 rule 5: a Socket.IO source gives song keys to the boost trigger, not ICY texts.
             if selection == .relay, let text = self.icyTextBeforeSource {
                 self.boost.icyText(text, track: self.sync.relayTrack)
             }
@@ -334,6 +334,7 @@ final class TrackInfoModel: ObservableObject {
         source = nil
         icyTextBeforeSource = nil
         lastSocketTrack = nil
+        socketKeys.reset()
         updatesTask?.cancel()
         updatesTask = nil
         pathTask?.cancel()
@@ -531,28 +532,34 @@ final class TrackInfoModel: ObservableObject {
                 handleValue(update)
                 return
             }
-            // ADR 0032 rule 10: curiohoster sends the same payload again each few seconds.
-            // ADR 0032 rule 11: while a state waits, a repeat does not go to the boost model.
+            // ADR 0038 rule 3: curiohoster sends the same payload again each few seconds. A repeat gives no apply.
             if let last = lastSocketTrack, Self.isSameState(last, track) {
-                if pending.isEmpty {
-                    handleValue(update)
-                }
+                // ADR 0038 rule 7: the same state after a reconnect keeps the candidate and ends the gap.
+                socketKeys.repeatedState()
+                handleValue(update)
                 return
             }
-            let first = lastSocketTrack == nil
             lastSocketTrack = track
-            if first {
-                // ADR 0032 rule 9: the first state of the session shows immediately.
-                cancelPendingApplies()
-                handleValue(update)
-                setRelayTrack(track)
-            } else {
-                // ADR 0032 rule 9: no ICY hold. The state waits for the buffered audio.
-                // ADR 0032 rule 11: the payload waits with its state, so a dead block cannot disable the boost of
-                // the shown state.
-                schedule(track, value: update, after: DisplayTiming.delay(bufferedAhead: player.bufferedAheadSeconds()))
+            // ADR 0038 rules 4 to 7: the key goes to the trigger before the state. Thus a key change completes the
+            // candidate with its own track, and the new state does not replace that track.
+            let type = RemoteValueDisplay.blockType(fromPayload: Data(streamed.data.utf8)) ?? .other
+            let key = RemoteValueDisplay.songKey(track: track, type: type, selection: BoostSettings().liveBlocks)
+            switch socketKeys.key(key) {
+            case .none:
+                break
+            case .give(let key):
+                boost.icyText(key, track: track)
+            case .restart(let key):
+                // ADR 0038 rule 7: a different key after a reconnect drops the candidate and starts none.
+                boost.streamChanged()
+                boost.icyText(key, track: track)
             }
+            // ADR 0038 rules 1 and 2: curiohoster sends the payload after its own delay. The state and its payload
+            // apply when they arrive.
+            handleValue(update)
+            setRelayTrack(track)
         case .status(let status):
+            socketKeys.status(status)
             if status != relayStatus {
                 PlaybackDiagnostics.record("Socket.IO client: \(Self.statusText(status))")
             }
@@ -561,6 +568,13 @@ final class TrackInfoModel: ObservableObject {
             // The Socket.IO client gives no snapshot and no replay.
             break
         }
+    }
+
+    /// The trigger session ended with the same Socket.IO connection. The next payload, also a repeat, applies again
+    /// and gives the first key of the new trigger session.
+    private func newSocketSession() {
+        lastSocketTrack = nil
+        socketKeys.newSession()
     }
 
     /// ADR 0032 rule 10: two states with a value identity are the same when the identities agree.
@@ -620,12 +634,11 @@ final class TrackInfoModel: ObservableObject {
     // MARK: - Delayed applies
 
     /// Applies a streamed display state after the delay. The delay counts on the audio clock.
-    private func schedule(_ track: TrackDisplay?, value: EventStreamUpdate? = nil, after delay: Duration) {
+    private func schedule(_ track: TrackDisplay?, after delay: Duration) {
         nextApplyID &+= 1
         pending.append(PendingApply(
             id: nextApplyID,
             track: track,
-            value: value,
             dueAt: player.audioTime + delay.seconds,
             liveDueAt: Self.uptime + delay.seconds
         ))
@@ -636,11 +649,7 @@ final class TrackInfoModel: ObservableObject {
     private func firePendingApply(_ id: UInt64) {
         guard let index = pending.firstIndex(where: { $0.id == id }) else { return }
         let track = pending[index].track
-        let value = pending[index].value
         pending.removeSubrange(...index)
-        if let value {
-            handleValue(value)
-        }
         setRelayTrack(track)
     }
 
@@ -671,9 +680,11 @@ final class TrackInfoModel: ObservableObject {
             valueEnds = valueEnds.mapValues { ($0.held, $0.liveDueAt, $0.liveDueAt) }
             audioJumpCount = clock.jumpCount
             boost.positionLost()
+            newSocketSession()
         } else if clock.jumpCount != audioJumpCount {
             audioJumpCount = clock.jumpCount
             boost.positionJumped()
+            newSocketSession()
         }
         armTimer()
     }
@@ -743,7 +754,7 @@ final class TrackInfoModel: ObservableObject {
         // ADR 0027: the sync tries the ID3 title alone when the text gives no match.
         // ADR 0030: a segment frame with a play ID releases the held state with the same play ID.
         sync.receiveIcyText(text, titleAlone: icyText.titleAlone, segmentFrame: icyText.segmentFrame)
-        // ADR 0032 rules 9 and 12: a Socket.IO source holds no state for ICY, and it gives no ICY text to the trigger.
+        // ADR 0032 rule 9 and ADR 0038 rule 5: a Socket.IO source holds no state for ICY. The trigger gets its song keys.
         guard !isSocketSource else {
             updateLines()
             return

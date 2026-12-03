@@ -33,6 +33,18 @@ final class BoostSettingsTests: XCTestCase {
         XCTAssertEqual(read.amountSats, 500)
     }
 
+    func testLiveBlockDefaultsAndStoredValues() {
+        let settings = BoostSettings(defaults: defaults)
+        XCTAssertEqual(settings.liveBlocks, .defaults)
+        XCTAssertEqual(settings.liveBlocks, LiveBlockSelection(music: true, chapter: false, podcast: false, other: false))
+
+        settings.liveBlocks = LiveBlockSelection(music: false, chapter: true, podcast: true, other: true)
+        XCTAssertEqual(
+            BoostSettings(defaults: defaults).liveBlocks,
+            LiveBlockSelection(music: false, chapter: true, podcast: true, other: true)
+        )
+    }
+
     func testStoredAmountOfZeroGivesOneHundredSats() {
         defaults.set(0, forKey: "rainbrook.autoBoost.amountSats")
 

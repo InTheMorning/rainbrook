@@ -1,6 +1,55 @@
 import Foundation
 
+/// ADR 0038 rule 9: a Socket.IO block type.
+public enum LiveBlockType: Equatable, Sendable {
+    case music, chapter, podcast, other
+}
+
+/// ADR 0038 rule 9: the block types that get an auto-boost.
+public struct LiveBlockSelection: Equatable, Sendable {
+    public var music: Bool
+    public var chapter: Bool
+    public var podcast: Bool
+    public var other: Bool
+
+    public static let defaults = LiveBlockSelection(music: true, chapter: false, podcast: false, other: false)
+
+    public init(music: Bool, chapter: Bool, podcast: Bool, other: Bool) {
+        self.music = music
+        self.chapter = chapter
+        self.podcast = podcast
+        self.other = other
+    }
+
+    public func includes(_ type: LiveBlockType) -> Bool {
+        switch type {
+        case .music: music
+        case .chapter: chapter
+        case .podcast: podcast
+        case .other: other
+        }
+    }
+}
+
 public enum RemoteValueDisplay {
+    /// ADR 0038 rule 9: gives the block type of a Socket.IO payload.
+    /// A missing or unknown type gives `.other`. A non-object payload gives nil.
+    public static func blockType(fromPayload data: Data) -> LiveBlockType? {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return switch object["type"] as? String {
+        case "music": .music
+        case "chapter": .chapter
+        case "podcast": .podcast
+        default: .other
+        }
+    }
+
+    /// ADR 0038 rule 4: gives the selected key for a Socket.IO state.
+    public static func songKey(track: TrackDisplay, type: LiveBlockType, selection: LiveBlockSelection) -> String {
+        guard selection.includes(type), let value = track.value else { return "" }
+        return "\(value.eventGuid) \(value.blockGuid)"
+    }
+
     /// ADR 0032 rule 8: maps a remote value payload to its display state.
     public static func track(fromPayload data: Data) -> TrackDisplay? {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

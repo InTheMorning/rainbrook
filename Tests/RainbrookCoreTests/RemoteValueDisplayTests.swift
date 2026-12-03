@@ -12,4 +12,39 @@ final class RemoteValueDisplayTests: XCTestCase {
         XCTAssertEqual(RemoteValueDisplay.track(fromPayload: Data(podcast.utf8))?.album, nil)
         XCTAssertNil(RemoteValueDisplay.track(fromPayload: Data("{}".utf8)))
     }
+
+    func testBlockTypeFromPayload() {
+        let payloads: [(String, LiveBlockType)] = [
+            (#"{"type":"music"}"#, .music), (#"{"type":"chapter"}"#, .chapter),
+            (#"{"type":"podcast"}"#, .podcast), (#"{"type":"ad"}"#, .other), (#"{}"#, .other)
+        ]
+        for (json, expected) in payloads {
+            XCTAssertEqual(RemoteValueDisplay.blockType(fromPayload: Data(json.utf8)), expected)
+        }
+        XCTAssertNil(RemoteValueDisplay.blockType(fromPayload: Data("[]".utf8)))
+    }
+
+    func testSongKeyFollowsBlockSelectionAndValueIdentity() {
+        let track = TrackDisplay(
+            artist: "Artist", title: "Title", artwork: nil,
+            value: .init(eventGuid: "event", blockGuid: "block")
+        )
+        let noValue = TrackDisplay(artist: "Artist", title: "Title", artwork: nil)
+        for type in [LiveBlockType.music, .chapter, .podcast, .other] {
+            let enabled = selection(type, enabled: true)
+            let disabled = selection(type, enabled: false)
+            XCTAssertEqual(RemoteValueDisplay.songKey(track: track, type: type, selection: enabled), "event block")
+            XCTAssertEqual(RemoteValueDisplay.songKey(track: track, type: type, selection: disabled), "")
+            XCTAssertEqual(RemoteValueDisplay.songKey(track: noValue, type: type, selection: enabled), "")
+        }
+    }
+
+    private func selection(_ type: LiveBlockType, enabled: Bool) -> LiveBlockSelection {
+        LiveBlockSelection(
+            music: type == .music ? enabled : false,
+            chapter: type == .chapter ? enabled : false,
+            podcast: type == .podcast ? enabled : false,
+            other: type == .other ? enabled : false
+        )
+    }
 }

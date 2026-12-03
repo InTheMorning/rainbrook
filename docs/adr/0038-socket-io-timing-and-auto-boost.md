@@ -1,6 +1,7 @@
 # ADR 0038: The timing and the auto-boost of a Socket.IO source
 
-- Status: accepted. No code exists. The visual acceptance criteria are open.
+- Status: accepted. The visual acceptance criteria are open. Rule 10 has no effect until the switch **Stations and
+  live items** of ADR 0036 has code.
 - Date: 2026-12-02
 - Bar: opposite choice by mistake. ADR 0036 assumes that a relay payload arrives before its audio. Without this
   record, an agent can add the display delay of the app to a curiohoster payload. The host sends that payload after its

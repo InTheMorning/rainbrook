@@ -10,7 +10,7 @@ import RainbrookCore
 /// ADR 0007 §Settings names this section.
 struct WalletSettingsView: View {
     @ObservedObject var model: WalletSettingsModel
-    @Binding var dailyLimitSats: Int
+    @Binding var dailyLimit: DailyLimit
     @Binding var boostEnabled: Bool
     @Binding var boostAmountText: String
     @Binding var boostMessage: String
@@ -52,12 +52,7 @@ struct WalletSettingsView: View {
             case .connected(let summary, let status, let warning, let isTesting):
                 connectedRows(summary: summary, status: status, warning: warning, isTesting: isTesting)
             }
-            Picker("Daily limit", selection: $dailyLimitSats) {
-                ForEach(SpendingLimit.choices, id: \.self) { sats in
-                    Text("\(sats) sats").tag(sats)
-                }
-            }
-            .accessibilityIdentifier("dailyLimitPicker")
+            DailyLimitPicker(dailyLimit: $dailyLimit, pickerIdentifier: "dailyLimitPicker")
         } header: {
             Text("Wallet")
         } footer: {
@@ -125,7 +120,7 @@ struct WalletSettingsView: View {
         // ADR 0036 §Settings: these items show only when a wallet is connected.
         NavigationLink {
             AutoBoostSettingsView(
-                dailyLimitSats: $dailyLimitSats,
+                dailyLimit: $dailyLimit,
                 boostEnabled: $boostEnabled,
                 boostAmountText: $boostAmountText,
                 boostMinimumPlaySecondsText: $boostMinimumPlaySecondsText,

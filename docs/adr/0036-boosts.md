@@ -10,6 +10,7 @@
 - Supersedes: [ADR 0016](../archive/adr/0016-boost-switch-back-play-time-and-retry.md), Boost switch back, minimum
   play time and retry. This record restates each of its rules and keeps its section names.
 - Changed by: [ADR 0038](0038-socket-io-timing-and-auto-boost.md)
+- Changed by: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md)
 - Changes: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md) rule 7, and the **Boost** item of
   §Consequences. The dead block stops a manual boost only from the moment that the listener hears it
   (§Manual boost).

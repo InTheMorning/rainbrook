@@ -33,7 +33,7 @@ struct SettingsView: View {
         let boostSettings = BoostSettings()
         _draft = State(initialValue: StreamSettingsDraft(
             chimeEnabled: ChimeSetting().isEnabled,
-            dailyLimitSats: SpendingLimitStore().limit.dailySats,
+            dailyLimit: SpendingLimitStore().limit.daily,
             streamQuality: StreamQualitySetting().quality,
             hlsBuffer: HLSBufferSetting().buffer,
             boostEnabled: boostSettings.isEnabled,
@@ -80,7 +80,7 @@ struct SettingsView: View {
 
                 WalletSettingsView(
                     model: wallet,
-                    dailyLimitSats: $draft.dailyLimitSats,
+                    dailyLimit: $draft.dailyLimit,
                     boostEnabled: $draft.boostEnabled,
                     boostAmountText: $draft.boostAmountText,
                     boostMessage: $draft.boostMessage,
@@ -234,7 +234,7 @@ struct SettingsView: View {
 
     private func save() {
         ChimeSetting().isEnabled = draft.chimeEnabled
-        SpendingLimitStore().setDailySats(draft.dailyLimitSats)
+        SpendingLimitStore().setDailyLimit(draft.dailyLimit)
         // ADR 0020 §Stream quality: the app reads the setting at the next Play.
         StreamQualitySetting().quality = draft.streamQuality
         // ADR 0020 §The HLS live offset: AVPlayer reads the offset when a stream starts.

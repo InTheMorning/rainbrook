@@ -3,12 +3,12 @@ import XCTest
 
 final class StreamSettingsDraftTests: XCTestCase {
     private func makeDraft(
-        chimeEnabled: Bool, dailyLimitSats: Int = 1000, streamQuality: StreamQuality = .medium,
+        chimeEnabled: Bool, dailyLimit: DailyLimit = .sats(1000), streamQuality: StreamQuality = .medium,
         boostEnabled: Bool, boostAmountText: String = "100", boostMessage: String = "",
         boostSenderName: String = "", boostAppName: String = "", boostMinimumPlaySecondsText: String = "60"
     ) -> StreamSettingsDraft {
         StreamSettingsDraft(
-            chimeEnabled: chimeEnabled, dailyLimitSats: dailyLimitSats, streamQuality: streamQuality,
+            chimeEnabled: chimeEnabled, dailyLimit: dailyLimit, streamQuality: streamQuality,
             boostEnabled: boostEnabled, boostAmountText: boostAmountText,
             boostMessage: boostMessage, boostSenderName: boostSenderName, boostAppName: boostAppName,
             boostMinimumPlaySecondsText: boostMinimumPlaySecondsText
@@ -34,7 +34,13 @@ final class StreamSettingsDraftTests: XCTestCase {
 
     func testDailyLimitChangeAloneCanSave() {
         var draft = makeDraft(chimeEnabled: true, boostEnabled: false)
-        draft.dailyLimitSats = 2500
+        draft.dailyLimit = .sats(2500)
+        XCTAssertTrue(draft.canSave)
+    }
+
+    func testDailyLimitKindChangeAloneCanSave() {
+        var draft = makeDraft(chimeEnabled: true, boostEnabled: false)
+        draft.dailyLimit = .noLimit
         XCTAssertTrue(draft.canSave)
     }
 
@@ -137,7 +143,7 @@ final class StreamSettingsDraftTests: XCTestCase {
         var draft = makeDraft(chimeEnabled: true, boostEnabled: false)
         draft.boostAmountText = "0"
         draft.chimeEnabled = false
-        draft.dailyLimitSats = 2500
+        draft.dailyLimit = .sats(2500)
         draft.boostEnabled = true
         draft.boostMessage = "Thank you"
         XCTAssertFalse(draft.canSave)

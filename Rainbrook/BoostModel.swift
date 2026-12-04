@@ -444,9 +444,10 @@ final class BoostModel: ObservableObject {
         // The boosts that pay at this time count.
         if automaticAttempt != nil, entry.kind == .auto {
             let limit = SpendingLimitStore().limit.recording(reservedSats, on: day)
-            guard limit.permits(amountSats, on: day) else {
+            // ADR 0039 item 3: with no limit, the retry does not stop.
+            if !limit.permits(amountSats, on: day), let remainingSats = limit.remaining(on: day) {
                 Self.log.notice("Boost retry stopped: \(attemptText, privacy: .public), over the daily limit")
-                status = BoostStatusText.text(for: .overDailyLimit(remainingSats: limit.remaining(on: day)))
+                status = BoostStatusText.text(for: .overDailyLimit(remainingSats: remainingSats))
                 return false
             }
         }

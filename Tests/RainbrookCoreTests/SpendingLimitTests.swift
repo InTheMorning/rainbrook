@@ -22,41 +22,41 @@ final class SpendingLimitTests: XCTestCase {
     }
 
     func testPermitsAnAmountThatFits() {
-        let limit = SpendingLimit(dailySats: 1000, spentSats: 0, day: today)
+        let limit = SpendingLimit(daily: .sats(1000), spentSats: 0, day: today)
         XCTAssertTrue(limit.permits(1000, on: today))
     }
 
     func testPermitsRejectsAnAmountThatDoesNotFit() {
-        let limit = SpendingLimit(dailySats: 1000, spentSats: 800, day: today)
+        let limit = SpendingLimit(daily: .sats(1000), spentSats: 800, day: today)
         XCTAssertFalse(limit.permits(201, on: today))
     }
 
     func testPermitsRejectsZero() {
-        let limit = SpendingLimit(dailySats: 1000, spentSats: 0, day: today)
+        let limit = SpendingLimit(daily: .sats(1000), spentSats: 0, day: today)
         XCTAssertFalse(limit.permits(0, on: today))
     }
 
     func testRecordingAddsAmountsOnTheSameDay() {
-        let limit = SpendingLimit(dailySats: 1000, spentSats: 200, day: today)
+        let limit = SpendingLimit(daily: .sats(1000), spentSats: 200, day: today)
         let updated = limit.recording(300, on: today)
         XCTAssertEqual(updated.spentSats, 500)
         XCTAssertEqual(updated.day, today)
     }
 
     func testRemainingOnANewDayIsTheFullDailyLimit() {
-        let limit = SpendingLimit(dailySats: 1000, spentSats: 900, day: yesterday)
+        let limit = SpendingLimit(daily: .sats(1000), spentSats: 900, day: yesterday)
         XCTAssertEqual(limit.remaining(on: today), 1000)
     }
 
     func testRecordingOnANewDayStartsFromTheAmount() {
-        let limit = SpendingLimit(dailySats: 1000, spentSats: 900, day: yesterday)
+        let limit = SpendingLimit(daily: .sats(1000), spentSats: 900, day: yesterday)
         let updated = limit.recording(300, on: today)
         XCTAssertEqual(updated.spentSats, 300)
         XCTAssertEqual(updated.day, today)
     }
 
     func testRemainingNeverGoesBelowZero() {
-        let limit = SpendingLimit(dailySats: 1000, spentSats: 1500, day: today)
+        let limit = SpendingLimit(daily: .sats(1000), spentSats: 1500, day: today)
         XCTAssertEqual(limit.remaining(on: today), 0)
     }
 
@@ -68,17 +68,41 @@ final class SpendingLimitTests: XCTestCase {
     }
 
     func testStoreDefaultDailyLimitIsOneThousandSats() {
-        XCTAssertEqual(SpendingLimitStore(defaults: defaults).limit.dailySats, 1000)
+        XCTAssertEqual(SpendingLimitStore(defaults: defaults).limit.daily, .sats(1000))
     }
 
     func testStoreKeepsAStoredChoice() {
-        SpendingLimitStore(defaults: defaults).setDailySats(2500)
-        XCTAssertEqual(SpendingLimitStore(defaults: defaults).limit.dailySats, 2500)
+        SpendingLimitStore(defaults: defaults).setDailyLimit(.sats(2500))
+        XCTAssertEqual(SpendingLimitStore(defaults: defaults).limit.daily, .sats(2500))
     }
 
     func testStoreUnknownStoredValueUsesDefault() {
-        defaults.set(777, forKey: "rainbrook.dailyLimitSats")
-        XCTAssertEqual(SpendingLimitStore(defaults: defaults).limit.dailySats, 1000)
+        defaults.set(0, forKey: "rainbrook.dailyLimitSats")
+        XCTAssertEqual(SpendingLimitStore(defaults: defaults).limit.daily, .sats(1000))
+        defaults.set(1_000_001, forKey: "rainbrook.dailyLimitSats")
+        XCTAssertEqual(SpendingLimitStore(defaults: defaults).limit.daily, .sats(1000))
+        defaults.set(750, forKey: "rainbrook.dailyLimitSats")
+        XCTAssertEqual(SpendingLimitStore(defaults: defaults).limit.daily, .sats(750))
+    }
+
+    func testNoLimitPermitsPositiveAmountsAndHasNoRemainingValue() {
+        let limit = SpendingLimit(daily: .noLimit, spentSats: 20_000_000, day: today)
+        XCTAssertTrue(limit.permits(1, on: today))
+        XCTAssertTrue(limit.permits(10_000_000, on: today))
+        XCTAssertFalse(limit.permits(0, on: today))
+        XCTAssertNil(limit.remaining(on: today))
+    }
+
+    func testStoreKeepsNoLimitAndStoredAmountSeparately() {
+        let store = SpendingLimitStore(defaults: defaults)
+        store.setDailyLimit(.noLimit)
+        XCTAssertEqual(store.limit.daily, .noLimit)
+        store.setDailyLimit(.sats(750))
+        XCTAssertEqual(store.limit.daily, .sats(750))
+        store.setDailyLimit(.noLimit)
+        XCTAssertEqual(defaults.object(forKey: "rainbrook.dailyLimitSats") as? Int, 750)
+        XCTAssertEqual(store.storedDailySats, 750)
+        XCTAssertEqual(store.limit.daily, .noLimit)
     }
 
     func testStoreRecordPersistsTheSpentAmount() {

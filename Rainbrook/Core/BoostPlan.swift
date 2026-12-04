@@ -39,8 +39,9 @@ public enum BoostPlan {
         guard minimumPlaySeconds <= 0 || playedSeconds >= Double(minimumPlaySeconds) else {
             return .skip(.tooShort(minimumSeconds: minimumPlaySeconds))
         }
-        guard limit.permits(amountSats, on: day) else {
-            return .skip(.overDailyLimit(remainingSats: limit.remaining(on: day)))
+        // ADR 0039 item 7: with no limit, no plan gives overDailyLimit.
+        if !limit.permits(amountSats, on: day), let remainingSats = limit.remaining(on: day) {
+            return .skip(.overDailyLimit(remainingSats: remainingSats))
         }
         let parts = BoostSplit.parts(amountSats: amountSats, destinations: payload.destinations)
         guard !parts.isEmpty else { return .skip(.nothingToPay) }

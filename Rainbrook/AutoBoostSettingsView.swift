@@ -8,7 +8,7 @@ import RainbrookCore
 /// The auto-boost scope plan gives the rows of this phase. ADR 0038 rule 10 disables the live show blocks.
 @MainActor
 struct AutoBoostSettingsView: View {
-    @Binding var dailyLimitSats: Int
+    @Binding var dailyLimit: DailyLimit
     @Binding var boostEnabled: Bool
     @Binding var boostAmountText: String
     @Binding var boostMinimumPlaySecondsText: String
@@ -81,12 +81,7 @@ struct AutoBoostSettingsView: View {
             }
 
             Section {
-                Picker("Daily limit", selection: $dailyLimitSats) {
-                    ForEach(SpendingLimit.choices, id: \.self) { sats in
-                        Text("\(sats) sats").tag(sats)
-                    }
-                }
-                .accessibilityIdentifier("autoBoostDailyLimitPicker")
+                DailyLimitPicker(dailyLimit: $dailyLimit, pickerIdentifier: "autoBoostDailyLimitPicker")
                 LabeledContent("Sats sent today", value: "\(satsSentToday) sats")
             } header: {
                 Text("Limit")

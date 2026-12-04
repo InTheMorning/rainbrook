@@ -1,5 +1,14 @@
 import Foundation
 
+/// ADR 0039 item 4: the daily limit is an amount in sats, or no limit.
+public enum DailyLimit: Hashable, Sendable {
+    case sats(Int)
+    case noLimit
+
+    /// ADR 0039 item 2.
+    public static let customRange = 1...1_000_000
+}
+
 /// A daily sats limit, the quantity spent, and the day it applies to.
 public struct SpendingLimit: Equatable, Sendable {
     /// The daily limit, in sats, that applies when UserDefaults holds no value.
@@ -7,34 +16,37 @@ public struct SpendingLimit: Equatable, Sendable {
     /// The daily limit choices a user can pick, in sats.
     public static let choices = [100, 500, 1000, 2500, 5000, 10000]
 
-    public let dailySats: Int
+    public let daily: DailyLimit
     public let spentSats: Int
     /// The day that the spent quantity applies to, as "yyyy-MM-dd", in the local time zone.
     public let day: String
 
-    public init(dailySats: Int, spentSats: Int, day: String) {
-        self.dailySats = dailySats
+    public init(daily: DailyLimit, spentSats: Int, day: String) {
+        self.daily = daily
         self.spentSats = spentSats
         self.day = day
     }
 
     /// The sats left to spend on the given day.
     /// The spent quantity is 0 when the given day differs from the stored day.
-    public func remaining(on day: String) -> Int {
+    public func remaining(on day: String) -> Int? {
+        guard case .sats(let dailySats) = daily else { return nil }
         let spent = day == self.day ? spentSats : 0
         return max(0, dailySats - spent)
     }
 
-    /// This check permits the quantity only when it is positive and it fits in the remaining sats for the day.
+    /// ADR 0039 item 3: no limit permits each positive amount.
     public func permits(_ amount: Int, on day: String) -> Bool {
-        amount > 0 && amount <= remaining(on: day)
+        guard amount > 0 else { return false }
+        guard let remainingSats = remaining(on: day) else { return true }
+        return amount <= remainingSats
     }
 
     /// A copy with the quantity added to the spent sats for the given day.
     /// On a new day, the spent quantity starts from the quantity.
     public func recording(_ amount: Int, on day: String) -> SpendingLimit {
         let spent = day == self.day ? spentSats + amount : amount
-        return SpendingLimit(dailySats: dailySats, spentSats: spent, day: day)
+        return SpendingLimit(daily: daily, spentSats: spent, day: day)
     }
 
     /// The day key for the given date, as "yyyy-MM-dd", in the calendar time zone.
@@ -51,6 +63,7 @@ public struct SpendingLimit: Equatable, Sendable {
 public struct SpendingLimitStore {
     private let defaults: UserDefaults
     private let dailySatsKey = "rainbrook.dailyLimitSats"
+    private let dailyLimitOffKey = "rainbrook.dailyLimitOff"
     private let spentSatsKey = "rainbrook.spentSats"
     private let spentDayKey = "rainbrook.spentDay"
 
@@ -58,23 +71,32 @@ public struct SpendingLimitStore {
         self.defaults = defaults
     }
 
-    /// The current spending limit, as read from UserDefaults.
-    /// A stored daily value that is not in `choices` gives `defaultDailySats`.
-    public var limit: SpendingLimit {
-        let dailySats: Int
-        if let stored = defaults.object(forKey: dailySatsKey) as? Int, SpendingLimit.choices.contains(stored) {
-            dailySats = stored
-        } else {
-            dailySats = SpendingLimit.defaultDailySats
+    /// The last valid amount, even when the daily limit is off.
+    public var storedDailySats: Int {
+        guard let stored = defaults.object(forKey: dailySatsKey) as? Int,
+              DailyLimit.customRange.contains(stored) else {
+            return SpendingLimit.defaultDailySats
         }
-        let spentSats = defaults.object(forKey: spentSatsKey) as? Int ?? 0
-        let day = defaults.string(forKey: spentDayKey) ?? SpendingLimit.dayKey(for: Date())
-        return SpendingLimit(dailySats: dailySats, spentSats: spentSats, day: day)
+        return stored
     }
 
-    /// Sets the daily limit, in sats.
-    public func setDailySats(_ sats: Int) {
-        defaults.set(sats, forKey: dailySatsKey)
+    /// The current spending limit, as read from UserDefaults.
+    public var limit: SpendingLimit {
+        let daily: DailyLimit = defaults.bool(forKey: dailyLimitOffKey) ? .noLimit : .sats(storedDailySats)
+        let spentSats = defaults.object(forKey: spentSatsKey) as? Int ?? 0
+        let day = defaults.string(forKey: spentDayKey) ?? SpendingLimit.dayKey(for: Date())
+        return SpendingLimit(daily: daily, spentSats: spentSats, day: day)
+    }
+
+    /// ADR 0039 item 5: the amount key stays set when the limit is off.
+    public func setDailyLimit(_ limit: DailyLimit) {
+        switch limit {
+        case .sats(let sats):
+            defaults.set(sats, forKey: dailySatsKey)
+            defaults.set(false, forKey: dailyLimitOffKey)
+        case .noLimit:
+            defaults.set(true, forKey: dailyLimitOffKey)
+        }
     }
 
     /// Records a spend of the quantity on the given day, and stores the result.

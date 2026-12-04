@@ -44,11 +44,11 @@ final class BoostPlanTests: XCTestCase {
     }
 
     private var openLimit: SpendingLimit {
-        SpendingLimit(dailySats: 1000, spentSats: 0, day: day)
+        SpendingLimit(daily: .sats(1000), spentSats: 0, day: day)
     }
 
     private var usedLimit: SpendingLimit {
-        SpendingLimit(dailySats: 1000, spentSats: 950, day: day)
+        SpendingLimit(daily: .sats(1000), spentSats: 950, day: day)
     }
 
     private func decide(
@@ -124,6 +124,18 @@ final class BoostPlanTests: XCTestCase {
             decide(track: track, pairing: pairing(), limit: usedLimit),
             .skip(.overDailyLimit(remainingSats: 50))
         )
+    }
+
+    func testNoLimitPaysEvenWhenSpentTotalIsLarge() {
+        let noLimit = SpendingLimit(daily: .noLimit, spentSats: 10_000_000, day: day)
+        guard case .pay = decide(track: track, pairing: pairing(), limit: noLimit) else {
+            return XCTFail("No limit must permit the boost")
+        }
+    }
+
+    func testNoLimitWithZeroAmountDoesNotGiveOverDailyLimit() {
+        let noLimit = SpendingLimit(daily: .noLimit, spentSats: 0, day: day)
+        XCTAssertEqual(decide(amountSats: 0, track: track, pairing: pairing(), limit: noLimit), .skip(.nothingToPay))
     }
 
     func testFeeOverOneHundredPercentGivesNothingToPay() {

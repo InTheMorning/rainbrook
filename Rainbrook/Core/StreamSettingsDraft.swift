@@ -2,7 +2,7 @@ import Foundation
 
 public struct StreamSettingsDraft: Equatable, Sendable {
     public var chimeEnabled: Bool
-    public var dailyLimitSats: Int
+    public var dailyLimit: DailyLimit
     /// ADR 0020 §Stream quality: the Settings choice for the HLS variant.
     public var streamQuality: StreamQuality
     /// ADR 0020 §The HLS live offset: the Settings choice for the HLS buffer.
@@ -14,7 +14,7 @@ public struct StreamSettingsDraft: Equatable, Sendable {
     public var boostAppName: String
     public var boostMinimumPlaySecondsText: String
     public let savedChimeEnabled: Bool
-    public let savedDailyLimitSats: Int
+    public let savedDailyLimit: DailyLimit
     public let savedStreamQuality: StreamQuality
     public let savedHLSBuffer: HLSBuffer
     public let savedBoostEnabled: Bool
@@ -33,14 +33,14 @@ public struct StreamSettingsDraft: Equatable, Sendable {
     public let savedEpisodesWithoutSongs: Bool
 
     public init(
-        chimeEnabled: Bool, dailyLimitSats: Int, streamQuality: StreamQuality, hlsBuffer: HLSBuffer = .seconds30,
+        chimeEnabled: Bool, dailyLimit: DailyLimit, streamQuality: StreamQuality, hlsBuffer: HLSBuffer = .seconds30,
         boostEnabled: Bool, boostAmountText: String, boostMessage: String,
         boostSenderName: String, boostAppName: String, boostMinimumPlaySecondsText: String,
         liveBlocks: LiveBlockSelection = .defaults,
         stationsAndLiveItems: Bool = true, oncePerSongEachDay: Bool = true, episodesWithoutSongs: Bool = false
     ) {
         self.chimeEnabled = chimeEnabled
-        self.dailyLimitSats = dailyLimitSats
+        self.dailyLimit = dailyLimit
         self.streamQuality = streamQuality
         self.hlsBuffer = hlsBuffer
         self.boostEnabled = boostEnabled
@@ -50,7 +50,7 @@ public struct StreamSettingsDraft: Equatable, Sendable {
         self.boostAppName = boostAppName
         self.boostMinimumPlaySecondsText = boostMinimumPlaySecondsText
         self.savedChimeEnabled = chimeEnabled
-        self.savedDailyLimitSats = dailyLimitSats
+        self.savedDailyLimit = dailyLimit
         self.savedStreamQuality = streamQuality
         self.savedHLSBuffer = hlsBuffer
         self.savedBoostEnabled = boostEnabled
@@ -77,7 +77,7 @@ public struct StreamSettingsDraft: Equatable, Sendable {
             return false
         }
         return chimeEnabled != savedChimeEnabled
-            || dailyLimitSats != savedDailyLimitSats
+            || dailyLimit != savedDailyLimit
             || streamQuality != savedStreamQuality
             || hlsBuffer != savedHLSBuffer
             || boostEnabled != savedBoostEnabled

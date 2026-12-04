@@ -34,6 +34,9 @@ struct AutoBoostSettingsView: View {
                     Text("sats")
                         .foregroundStyle(.secondary)
                 }
+                Text("Routing fees are extra, about 1 sat for each recipient.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 if BoostSettings.parseAmount(boostAmountText) == nil {
                     Text("Enter 1 to 100,000 sats.")
                         .foregroundStyle(.red)

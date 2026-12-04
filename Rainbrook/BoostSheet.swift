@@ -74,12 +74,14 @@ struct BoostSheet: View {
                 // ADR 0036 §Manual boost: the split for the amount, before Send.
                 if !isFinished, let amount {
                     // Each recipient shows, also a recipient that gets 0 sats after rounding.
-                    let shares = boost.manualShares(track: track, amountSats: amount)
-                    if !shares.isEmpty {
+                    let preview = boost.manualPreview(track: track, amountSats: amount)
+                    if !preview.shares.isEmpty {
                         Section("Split") {
-                            ForEach(Array(shares.enumerated()), id: \.offset) { _, share in
+                            ForEach(Array(preview.shares.enumerated()), id: \.offset) { _, share in
                                 splitRow(share)
                             }
+                            LabeledContent("Routing fees", value: "About \(preview.routingFeeSats) sats")
+                                .accessibilityIdentifier("manualBoostRoutingFee")
                         }
                     }
                 }

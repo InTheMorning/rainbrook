@@ -70,7 +70,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   has no code. Stophammer ADR 0120 gives the stream of a live item. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
   words (musicindex ADR 0087 R-WORD-13).
 - `BoostAmount` gives each boost part in millisats with musicindex ADR 0114. A keysend part pays millisats, and a
-  lightning address part pays full sats (ADR 0036 §The split).
+  lightning address part pays full sats (ADR 0036 §The split). The wallet pays each routing fee on top of the parts,
+  and the boost sheet shows an estimate (ADR 0036 §The routing fee). Its visual checks are open.
 - The manual **Boost** button follows the audio that the listener hears. A dead block payload from the relay stops it
   only after the display delay (ADR 0036 §Manual boost). The phone check of that delay on HLS is open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).

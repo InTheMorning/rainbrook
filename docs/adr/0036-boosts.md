@@ -12,6 +12,8 @@
 - Changed by: [ADR 0038](0038-socket-io-timing-and-auto-boost.md)
 - Changed by: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md)
 - Revised: 2026-12-04. §The split, §The limits and §The history give each part in millisats (musicindex ADR 0114).
+- Revised: 2026-12-04. §The routing fee: the listener pays each routing fee on top of the boost, and the boost sheet
+  and the Auto-boost screen show an estimate (musicindex ADR 0114 R-AMOUNT-6 and R-AMOUNT-7).
   The orchestrator session relayed the operator acceptance of musicindex ADR 0114.
 - Changes: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md) rule 7, and the **Boost** item of
   §Consequences. The dead block stops a manual boost only from the moment that the listener hears it
@@ -238,6 +240,7 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
   parentheses, its percentage and its sats for the amount that the sheet shows. The percentage comes from the
   `split` values with the shares method, with 0 to 2 decimals. The sats are what the app pays, after §The split. A
   recipient with no payment shows 0 sats.
+- Below the split, the sheet shows the estimate of the routing fees of §The routing fee, before **Send**.
 - The app shows the result in the sheet, and adds it to the history.
 - After the boost, the sheet shows **Payment details**, a link to the history entry of that boost. **Close** in the
   toolbar closes the sheet.
@@ -316,6 +319,23 @@ The app pays each part in sequence over one NWC connection:
   paid.
 - Each NWC request has a time limit of 30 seconds. Each LNURL request has a time limit of 15 seconds.
 - A failure of one part does not stop the other parts. §The retry gives the retry rules.
+
+### The routing fee
+
+1. The wallet pays each routing fee on top of the part. The app sends each part in full. It subtracts no routing
+   fee from a part and gives no fee limit to the wallet (musicindex ADR 0114 R-AMOUNT-6).
+2. The estimate of the routing fees of a boost (musicindex ADR 0114 R-AMOUNT-7) is 1,000 msat for each part that the
+   app pays, plus 1 millionth of the part rounded down to a full msat, as LND calculates a fee. The total is rounded
+   up to full sats. This is the default fee of one LND node (1 sat and
+   1 ppm), and the example of R-AMOUNT-6 item 4. A route with more nodes costs more, so the screens say "About".
+3. The boost sheet shows the estimate for the amount and the recipients of the sheet.
+4. The Auto-boost screen shows, below **Boost amount**, that the routing fees are extra, about 1 sat for each
+   recipient. The screen does not know the recipients of a subsequent auto-boost.
+5. The daily limit counts the parts only. It does not count the routing fees, because the app does not know them.
+   The wallet budget (ADR 0007) limits the parts and the routing fees.
+
+Main session choice, 2026-12-04: the method of item 2, and items 4 and 5. musicindex ADR 0114 open item 5 lets each
+app select the method.
 
 ### The limits
 
@@ -481,6 +501,8 @@ These rules apply while this decision is current.
 - The split rules. `BoostAmountTests` passes each case of the copy of the musicindex-lib case file, and
   `BoostSplitTests` enforces §The split items 1 to 4. `scripts/check.sh` fails when the copy differs from
   musicindex-lib.
+- Each payment of a boost sends the full part of its entry. The boost sheet state holds the routing fee estimate.
+  `BoostPayerTests` and `BoostRoutingFeeTests` enforce them.
 - The boost record keys and the LNURL checks. `BoostRecordTests` and `LightningAddressTests` enforce them.
 - The app never pays the dead block. `LiveValueTests` enforces it.
 - No manual target while the value block ended, or while the newest heard payload is the dead block. A dead block

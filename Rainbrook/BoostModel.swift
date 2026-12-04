@@ -263,14 +263,12 @@ final class BoostModel: ObservableObject {
 
     // MARK: - Manual boost
 
-    /// Each payable recipient of a manual boost of the amount, with its percentage and its paid sats.
-    /// It gives an empty list when the app cannot pay the boost.
-    /// The boost sheet shows them before Send (ADR 0036 §Manual boost).
-    func manualShares(track: TrackDisplay?, amountSats: Int) -> [BoostShare] {
+    /// Gives the split and routing fee estimate for a manual boost before Send (ADR 0036 §Manual boost).
+    func manualPreview(track: TrackDisplay?, amountSats: Int) -> ManualBoostPreview {
         guard case .pay(let payload, _) = BoostPlan.decideManual(amountSats: amountSats, track: track, pairing: pairing) else {
-            return []
+            return .empty
         }
-        return BoostSplit.shares(amountSats: amountSats, destinations: payload.destinations)
+        return ManualBoostPreview(amountSats: amountSats, destinations: payload.destinations)
     }
 
     /// The result of one manual boost for the boost sheet.

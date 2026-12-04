@@ -1,0 +1,142 @@
+import Foundation
+import XCTest
+@testable import RainbrookCore
+
+final class PlaybackQueueTests: XCTestCase {
+    private var tempDirectory: URL!
+
+    override func setUp() {
+        tempDirectory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: tempDirectory)
+    }
+
+    private func item(_ name: String) -> QueueItem {
+        QueueItem(feedGuid: "feed", trackGuid: name, title: name, audioURL: URL(string: "https://example.com/\(name).mp3")!)
+    }
+
+    func testUpNextPlaysBeforeNextContextItem() {
+        var queue = PlaybackQueue()
+        let context = [item("A"), item("B")]
+        let extra = item("X")
+        queue.startContext(context, at: 0)
+        queue.addToQueue(extra)
+
+        XCTAssertEqual(queue.advance(), extra)
+        XCTAssertEqual(queue.currentOrigin, .upNext)
+        XCTAssertEqual(queue.advance(), context[1])
+    }
+
+    func testNewContextKeepsUpNext() {
+        var queue = PlaybackQueue()
+        let extra = item("X")
+        queue.addToQueue(extra)
+        queue.startContext([item("A")], at: 0)
+        queue.startContext([item("B")], at: 0)
+
+        XCTAssertEqual(queue.upNext, [extra])
+    }
+
+    func testUpNextDoesNotChangeContextPosition() {
+        var queue = PlaybackQueue()
+        queue.startContext([item("A"), item("B")], at: 0)
+        queue.addToQueue(item("X"))
+
+        _ = queue.advance()
+
+        XCTAssertEqual(queue.contextPosition, 0)
+    }
+
+    func testAdvanceAtEndKeepsLastItemCurrent() {
+        var queue = PlaybackQueue()
+        let last = item("A")
+        queue.startContext([last], at: 0)
+
+        XCTAssertNil(queue.advance())
+        XCTAssertNil(queue.advance())
+        XCTAssertEqual(queue.current, last)
+        XCTAssertEqual(queue.contextPosition, 0)
+        XCTAssertEqual(queue.history, [])
+    }
+
+    func testHistoryKeepsFiftyNewestItemsFirst() {
+        var queue = PlaybackQueue()
+        let items = (0..<52).map { item("\($0)") }
+        queue.startContext(items, at: 0)
+        for _ in 0..<51 { _ = queue.advance() }
+
+        XCTAssertEqual(queue.history.count, 50)
+        XCTAssertEqual(queue.history.first, items[50])
+        XCTAssertEqual(queue.history.last, items[1])
+    }
+
+    func testPlayNextAndAddToQueueUseStartAndEnd() {
+        var queue = PlaybackQueue()
+        let first = item("first")
+        let last = item("last")
+        queue.addToQueue(last)
+        queue.playNext(first)
+
+        XCTAssertEqual(queue.upNext, [first, last])
+    }
+
+    func testUpNextEditsKeepContextAndPosition() {
+        var queue = PlaybackQueue()
+        let context = [item("A"), item("B")]
+        queue.startContext(context, at: 1)
+        for queuedItem in [item("X"), item("Y"), item("Z")] {
+            queue.addToQueue(queuedItem)
+        }
+
+        queue.moveUpNext(from: IndexSet(integer: 2), to: 0)
+        queue.removeUpNext(at: IndexSet(integer: 1))
+
+        XCTAssertEqual(queue.upNext.map(\.title), ["Z", "Y"])
+        queue.clearUpNext()
+        XCTAssertTrue(queue.upNext.isEmpty)
+        XCTAssertEqual(queue.context, context)
+        XCTAssertEqual(queue.contextPosition, 1)
+    }
+
+    func testPreviousRestoresContextAndUpNextHistoryOrigin() {
+        var queue = PlaybackQueue()
+        let context = [item("A"), item("B"), item("C")]
+        let extra = item("X")
+        queue.startContext(context, at: 0)
+        queue.addToQueue(extra)
+        _ = queue.advance()
+        _ = queue.advance()
+
+        XCTAssertEqual(queue.previousFromHistory(), extra)
+        XCTAssertEqual(queue.currentOrigin, .upNext)
+        XCTAssertEqual(queue.contextPosition, 1)
+        XCTAssertEqual(queue.previousFromHistory(), context[1])
+        XCTAssertEqual(queue.currentOrigin, .context)
+        XCTAssertEqual(queue.contextPosition, 1)
+        XCTAssertEqual(queue.history.first, extra)
+    }
+
+    func testFileStoreRoundTripAndInvalidFiles() async throws {
+        let fileURL = tempDirectory.appendingPathComponent("queue").appendingPathComponent("queue.json")
+        let store = PlaybackQueueFileStore(fileURL: fileURL)
+        var queue = PlaybackQueue()
+        let context = [item("A"), item("B")]
+        queue.startContext(context, at: 1)
+        queue.addToQueue(item("X"))
+        _ = queue.advance()
+        queue.resumeSeconds = 12.5
+        await store.save(queue)
+
+        let loaded = await PlaybackQueueFileStore(fileURL: fileURL).load()
+        XCTAssertEqual(loaded, queue)
+        let missing = await PlaybackQueueFileStore(fileURL: tempDirectory.appendingPathComponent("missing.json")).load()
+        XCTAssertEqual(missing, PlaybackQueue())
+
+        let badURL = tempDirectory.appendingPathComponent("bad.json")
+        try Data("not json".utf8).write(to: badURL)
+        let bad = await PlaybackQueueFileStore(fileURL: badURL).load()
+        XCTAssertEqual(bad, PlaybackQueue())
+    }
+}

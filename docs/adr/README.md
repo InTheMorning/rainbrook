@@ -34,7 +34,7 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0031](0031-episode-date-and-support-links.md) | The episode date and the support links | accepted. The visual checks passed on 2026-11-26. |
 | [ADR 0032](0032-curiohoster-socket-io-live-value.md) | The curiohoster Socket.IO live value | accepted. ADR 0038 changes its timing and adds the auto-boost. The visual acceptance criteria are open. |
 | [ADR 0033](0033-early-artwork-download.md) | The early artwork download | accepted. The visual acceptance criteria are open. |
-| [ADR 0034](0034-the-playback-queue.md) | The playback queue | accepted. No code exists. The visual acceptance criteria are open. |
+| [ADR 0034](0034-the-playback-queue.md) | The playback queue | accepted. The Core model has code, and the app does not use it yet. The visual acceptance criteria are open. |
 | [ADR 0035](0035-transport-seek-and-the-hls-window.md) | Transport, seek and the HLS window | accepted. The HLS station has code. The on-demand transport has no code. The visual acceptance criteria are open. |
 | [ADR 0036](0036-boosts.md) | Boosts | accepted. It supersedes ADR 0013 and ADR 0016. The station switches of §Where auto-boost applies have code. The on-demand rules and the overrides have no code. The visual acceptance criteria are open. |
 | [ADR 0037](0037-the-musicindex-browser.md) | The musicindex browser | accepted. No code exists. The stream of a live item comes from stophammer ADR 0120. |

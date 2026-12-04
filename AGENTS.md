@@ -57,8 +57,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   the image before the audio gets to the state (ADR 0033). The loader runs one download for each image. The visual
   checks of ADR 0033 are open.
 - ADR 0034 (the playback queue), ADR 0035 (transport, seek and the HLS window) and ADR 0036 (Boosts) are accepted.
-  ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. No code exists for the queue, the
-  on-demand transport, the on-demand auto-boost or the overrides.
+  ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. `PlaybackQueue` and `MusicIndexClient`
+  have code in Core, and the app does not use them yet. No code exists for the on-demand transport, the on-demand
+  auto-boost or the overrides.
 - The Auto-boost screen has the station switches of ADR 0036 §Where auto-boost applies and **Once per song each
   day**. It does not show the episode switches or the overrides until an on-demand source exists
   ([plan](docs/plans/auto-boost-scope-plan.md)). Its visual checks are open.

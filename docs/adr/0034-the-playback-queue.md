@@ -1,6 +1,7 @@
 # ADR 0034: The playback queue
 
-- Status: accepted. No code exists yet. The visual acceptance criteria are open.
+- Status: accepted. `PlaybackQueue` and its file store have code in `Rainbrook/Core/`. The app does not use them
+  yet. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
@@ -113,8 +114,8 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 
 ## Invariants
 
-These rules apply while this decision is current. No code exists, so no test exists yet. The change that adds
-`PlaybackQueue` adds `PlaybackQueueTests` for these rules:
+These rules apply while this decision is current. `PlaybackQueueTests` enforces each rule, except the two rules on
+a station and on the end of the queue. The app task that starts a station or the end of the queue tests them:
 
 - **Up Next** plays before the next item of the context.
 - A new context keeps **Up Next**.

@@ -1,0 +1,147 @@
+{
+  "data": {
+    "track_guid": "uuid",
+    "feed_guid": "uuid",
+    "title": "Track Title",
+    "publisher_text": "Wavlake",
+    "track_artist": "Artist Name",
+    "track_artist_sort": null,
+    "pub_date": 1710288000,
+    "duration_secs": 240,
+    "image_url": "https://example.com/track.jpg",
+    "track_image_url": "https://example.com/track.jpg",
+    "feed_image_url": "https://example.com/cover.jpg",
+    "language": "en",
+    "enclosure_url": "https://example.com/track.mp3",
+    "enclosure_type": "audio/mpeg",
+    "enclosure_bytes": 3840000,
+    "track_number": 1,
+    "explicit": false,
+    "description": "...",
+    "created_at": 1710288000,
+    "updated_at": 1710288000,
+    "feed_title": "Album Title",
+    "release_artist": "Artist Name",
+    "release_artist_source": "itunes_author",
+    "payment_routes": [],
+    "value_time_splits": [
+      {
+        "start_time_secs": 0,
+        "duration_secs": 60,
+        "remote_feed_guid": "uuid",
+        "remote_item_guid": "uuid",
+        "remote_feed_title": "Album Title",
+        "remote_feed_image_url": "https://example.com/album.jpg",
+        "remote_release_artist": "Artist Name",
+        "remote_release_artist_source": "itunes_author",
+        "remote_episode_count": 10,
+        "remote_track_guid": "uuid",
+        "remote_track_title": "Track Title",
+        "remote_track_duration_secs": 245,
+        "remote_track_image_url": null,
+        "split": 50,
+        "start_time": 0.0,
+        "duration": 60.0,
+        "remote_start_time": null,
+        "remote_percentage": 50.0
+      }
+    ],
+    "local_value_time_splits": [
+      {
+        "position": 0,
+        "start_time": 90.0,
+        "duration": 30.0,
+        "recipients": [
+          {
+            "recipient_name": "Co-host",
+            "route_type": "node",
+            "address": "02abc...lightning-pubkey",
+            "custom_key": null,
+            "custom_value": null,
+            "split": 50,
+            "fee": false
+          }
+        ]
+      }
+    ],
+    "source_links": [
+      {
+        "entity_type": "track",
+        "entity_id": "uuid",
+        "position": 0,
+        "link_type": "web_page",
+        "url": "https://artist.example.com/song",
+        "url_scheme_added": false,
+        "label": null,
+        "source": "rss_link",
+        "extraction_path": "entity.link",
+        "observed_at": 1710288000
+      }
+    ],
+    "source_ids": [],
+    "source_contributors": [
+      {
+        "entity_type": "track",
+        "entity_id": "uuid",
+        "position": 0,
+        "name": "Artist Name",
+        "role": "Vocals",
+        "role_norm": "vocals",
+        "group_name": null,
+        "href": null,
+        "img": null,
+        "npub": "npub1...",
+        "source": "podcast_person",
+        "extraction_path": "track.podcast:person[0]",
+        "observed_at": 1710288000
+      }
+    ],
+    "source_release_claims": [],
+    "source_enclosures": [
+      {
+        "entity_type": "track",
+        "entity_id": "uuid",
+        "position": 0,
+        "url": "https://example.com/track.mp3",
+        "mime_type": "audio/mpeg",
+        "bytes": 3840000,
+        "rel": null,
+        "title": null,
+        "is_primary": true,
+        "source": "enclosure",
+        "extraction_path": "track.enclosure",
+        "observed_at": 1710288000
+      },
+      {
+        "entity_type": "track",
+        "entity_id": "uuid",
+        "position": 1,
+        "url": "https://example.com/track.flac",
+        "mime_type": "audio/flac",
+        "bytes": 12000000,
+        "rel": "alternate",
+        "title": "Lossless",
+        "is_primary": false,
+        "source": "podcast_alternate_enclosure",
+        "extraction_path": "track.podcast:alternateEnclosure[0]",
+        "observed_at": 1710288000
+      }
+    ],
+    "source_transcripts": [
+      {
+        "entity_type": "track",
+        "entity_id": "uuid",
+        "position": 0,
+        "url": "https://example.com/track-transcript.vtt",
+        "mime_type": "text/vtt",
+        "language": "en",
+        "rel": null,
+        "source": "podcast_transcript",
+        "extraction_path": "track.podcast:transcript[0]",
+        "observed_at": 1710288000
+      }
+    ]
+  },
+  "pagination": { "cursor": null, "has_more": false },
+  "meta": { "api_version": "v1", "node_pubkey": "..." }
+}

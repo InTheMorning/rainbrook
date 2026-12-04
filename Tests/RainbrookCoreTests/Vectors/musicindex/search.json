@@ -1,0 +1,44 @@
+{
+  "data": [
+    {
+      "entity_type": "feed",
+      "entity_id": "feed-guid",
+      "rank": -1.2,
+      "quality_score": 10,
+      "title": "Album Title",
+      "feed_image_url": "https://example.com/cover.jpg",
+      "release_artist": "Artist Name",
+      "release_artist_source": "itunes_author",
+      "episode_count": 12
+    },
+    {
+      "entity_type": "track",
+      "entity_id": "track-guid",
+      "feed_guid": "feed-guid",
+      "href": "/v1/feeds/feed-guid/tracks/track-guid",
+      "rank": -1.5,
+      "quality_score": 0,
+      "title": "Track Title",
+      "feed_title": "Album Title",
+      "track_image_url": null,
+      "feed_image_url": "https://example.com/cover.jpg",
+      "pub_date": 1710288000,
+      "track_artist": "Artist Name",
+      "duration_secs": 240
+    },
+    {
+      "entity_type": "publisher",
+      "entity_id": "publisher-feed-guid",
+      "rank": -1.1,
+      "quality_score": 0,
+      "title": "Publisher Name",
+      "two_way_link_count": 3,
+      "stated_rels": ["label"],
+      "agreed_roles": ["label"],
+      "confirmed_release_artists": ["Artist Name"],
+      "first_named_count": 2
+    }
+  ],
+  "pagination": { "cursor": "cursor-token", "has_more": true },
+  "meta": { "api_version": "v1", "node_pubkey": "..." }
+}

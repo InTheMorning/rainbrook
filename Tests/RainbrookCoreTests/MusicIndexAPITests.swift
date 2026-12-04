@@ -1,0 +1,165 @@
+// Fixtures copied from stophammer docs/API.md at commit cf56387.
+// recent-feeds.json and by-name-feeds.json are made from the §4 envelope (lines 859–869) and the feed response (lines 961–989).
+// They contain two top-level feed rows. by-name-feeds.json adds sort_name from the row definition at lines 1629–1633.
+// track.json is the GET /v1/tracks/{guid} example (line 2239). The API.md text has "payment_routes": [...], which is
+// not valid JSON. The fixture has an empty list there.
+import Foundation
+import XCTest
+@testable import RainbrookCore
+
+final class MusicIndexAPITests: XCTestCase {
+    private func fixture(_ name: String) throws -> Data {
+        let url = Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Vectors/musicindex")!
+        return try Data(contentsOf: url)
+    }
+
+    func testDocumentedResponsesDecode() throws {
+        let live = try JSONDecoder().decode(MusicIndexPage<LiveItemRow>.self, from: fixture("live-items"))
+        XCTAssertEqual(live.rows.first?.title, "Tonight's Listening Party")
+        XCTAssertEqual(live.rows.first?.enclosureURL, "https://stream.example.com/live.mp3")
+
+        let search = try JSONDecoder().decode(MusicIndexPage<SearchRow>.self, from: fixture("search"))
+        XCTAssertEqual(search.rows.first?.title, "Album Title")
+        XCTAssertEqual(search.rows.first?.entityType, "feed")
+
+        let names = try JSONDecoder().decode(MusicIndexPage<ArtistNameRow>.self, from: fixture("artist-names"))
+        XCTAssertEqual(names.rows.first?.kind, "name")
+        XCTAssertEqual(names.rows.first?.sortName, "a sorted artist")
+
+        let feed = try JSONDecoder().decode(MusicIndexObject<FeedResponse>.self, from: fixture("feed")).data
+        XCTAssertEqual(feed.title, "Feed Title")
+        XCTAssertEqual(feed.tracks?.first?.title, "Track")
+
+        let recent = try JSONDecoder().decode(MusicIndexPage<FeedSummaryRow>.self, from: fixture("recent-feeds"))
+        XCTAssertEqual(recent.rows.count, 2)
+        XCTAssertEqual(recent.rows.first?.title, "Feed Title")
+
+        let byName = try JSONDecoder().decode(MusicIndexPage<FeedSummaryRow>.self, from: fixture("by-name-feeds"))
+        XCTAssertEqual(byName.rows.count, 2)
+        XCTAssertEqual(byName.rows.last?.sortName, "second feed")
+
+        let track = try JSONDecoder().decode(MusicIndexObject<TrackResponse>.self, from: fixture("track")).data
+        XCTAssertEqual(track.title, "Track Title")
+        XCTAssertEqual(track.enclosureURL, "https://example.com/track.mp3")
+    }
+
+    func testLiveItemAllowsNullEnclosureURL() throws {
+        let data = Data(#"{"data":[{"feed_guid":"f","live_item_guid":"l","title":"Show","status":"live","enclosure_url":null}],"pagination":{"cursor":null,"has_more":false}}"#.utf8)
+        let page = try JSONDecoder().decode(MusicIndexPage<LiveItemRow>.self, from: data)
+        XCTAssertNil(page.rows.first?.enclosureURL)
+    }
+
+    func testRouteURLs() throws {
+        let base = URL(string: "https://api.musicindex.org")!
+        func query(_ route: MusicIndexRoute, cursor: String? = nil) -> (String, [String: String]) {
+            let url = route.url(base: base, cursor: cursor)
+            let values = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+            return (url.path, Dictionary(uniqueKeysWithValues: values.map { ($0.name, $0.value!) }))
+        }
+        XCTAssertEqual(query(.liveItems(view: .now)).0, "/v1/live-items")
+        XCTAssertEqual(query(.liveItems(view: .upcoming)).1["view"], "upcoming")
+        XCTAssertEqual(query(.liveItems(view: .allEnded)).1, ["view": "all", "status": "ended"])
+        XCTAssertEqual(query(.search(query: "blue sky", kind: .albums)).1, ["q": "blue sky", "type": "feed", "medium": "music"])
+        XCTAssertEqual(query(.search(query: "mix", kind: .playlists)).1["medium"], "musicL")
+        XCTAssertEqual(query(.search(query: "label", kind: .curators)).1["type"], "publisher")
+        XCTAssertEqual(query(.search(query: "song", kind: .tracks)).1["type"], "track")
+        XCTAssertEqual(query(.artistNames(from: "Mara")).1["from"], "Mara")
+        XCTAssertEqual(query(.feed(guid: "feed-id")).1["include"], "tracks,remote_items,publisher")
+        XCTAssertEqual(query(.feedsByName(artistKey: "artist-key")).1["artist_key"], "artist-key")
+        XCTAssertEqual(query(.recentFeeds(artistKey: "artist-key")).1["artist_key"], "artist-key")
+        XCTAssertEqual(query(.track(feedGuid: "f", trackGuid: "t")).0, "/v1/feeds/f/tracks/t")
+        XCTAssertEqual(query(.liveItems(view: .now), cursor: "next").1["cursor"], "next")
+    }
+
+    func testAllFollowsCursorAcrossEmptyPageAndStopsAtTenPages() async throws {
+        let threePages = (1...3).map { index in
+            response(status: 200, body: #"{"data":[{"value":\#(index)}],"pagination":{"cursor":\#(index < 3 ? "\"c\(index + 1)\"" : "null"),"has_more":\#(index < 3)}}"#)
+        }
+        let http = FakeMusicIndexHTTP(threePages)
+        let client = MusicIndexClient(http: http)
+        let rows: [ValueRow] = try await client.all(.artistNames(from: "a"), now: 0)
+        XCTAssertEqual(rows.map(\.value), [1, 2, 3])
+        let threePageCalls = await http.callCount()
+        XCTAssertEqual(threePageCalls, 3)
+
+        let emptyMiddle = FakeMusicIndexHTTP([
+            response(status: 200, body: #"{"data":[{"value":1}],"pagination":{"cursor":"c2","has_more":true}}"#),
+            response(status: 200, body: #"{"data":[],"pagination":{"cursor":"c3","has_more":true}}"#),
+            response(status: 200, body: #"{"data":[{"value":3}],"pagination":{"cursor":null,"has_more":false}}"#)
+        ])
+        let emptyClient = MusicIndexClient(http: emptyMiddle)
+        let values: [ValueRow] = try await emptyClient.all(.artistNames(from: "a"), now: 0)
+        XCTAssertEqual(values.map(\.value), [1, 3])
+
+        let ten = FakeMusicIndexHTTP((1...11).map { _ in
+            response(status: 200, body: #"{"data":[],"pagination":{"cursor":"more","has_more":true}}"#)
+        })
+        let tenClient = MusicIndexClient(http: ten)
+        let _: [ValueRow] = try await tenClient.all(.artistNames(from: "a"), now: 0)
+        let tenPageCalls = await ten.callCount()
+        XCTAssertEqual(tenPageCalls, 10)
+    }
+
+    func test429StopsEveryReadUntilRetryTime() async throws {
+        let http = FakeMusicIndexHTTP([
+            response(status: 429, retryAfter: "12"),
+            response(status: 200, body: #"{"data":{"feed_guid":"f","title":"Feed"}}"#)
+        ])
+        let client = MusicIndexClient(http: http)
+        do {
+            let _: FeedResponse = try await client.object(.feed(guid: "f"), now: 100)
+            XCTFail("Expected 429 stop")
+        } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 112)) }
+        do {
+            let _: [LiveItemRow] = try await client.all(.liveItems(view: .now), now: 111)
+            XCTFail("Expected active stop")
+        } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 112)) }
+        let callsDuringStop = await http.callCount()
+        XCTAssertEqual(callsDuringStop, 1)
+
+        let feed: FeedResponse = try await client.object(.feed(guid: "f"), now: 112)
+        XCTAssertEqual(feed.feedGuid, "f")
+        let callsAtLimit = await http.callCount()
+        XCTAssertEqual(callsAtLimit, 2)
+
+        let fallback = FakeMusicIndexHTTP([response(status: 429, retryAfter: nil)])
+        let fallbackClient = MusicIndexClient(http: fallback)
+        do {
+            let _: FeedResponse = try await fallbackClient.object(.feed(guid: "f"), now: 50)
+            XCTFail("Expected fallback stop")
+        } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 80)) }
+    }
+
+    func testStatusAndDecodeErrors() async throws {
+        let statusClient = MusicIndexClient(http: FakeMusicIndexHTTP([response(status: 500)]))
+        do {
+            let _: FeedResponse = try await statusClient.object(.feed(guid: "f"), now: 0)
+            XCTFail("Expected status error")
+        } catch { XCTAssertEqual(error as? MusicIndexError, .status(500)) }
+
+        let decodeClient = MusicIndexClient(http: FakeMusicIndexHTTP([response(status: 200, body: "not json")]))
+        do {
+            let _: FeedResponse = try await decodeClient.object(.feed(guid: "f"), now: 0)
+            XCTFail("Expected decode error")
+        } catch { XCTAssertEqual(error as? MusicIndexError, .decode) }
+    }
+
+    private func response(status: Int, retryAfter: String? = nil, body: String = "") -> FakeMusicIndexHTTP.Answer {
+        .init(status: status, retryAfter: retryAfter, body: Data(body.utf8))
+    }
+}
+
+private struct ValueRow: Decodable, Sendable { let value: Int }
+
+private actor FakeMusicIndexHTTP: MusicIndexHTTP {
+    struct Answer: Sendable { let status: Int; let retryAfter: String?; let body: Data }
+    private var answers: [Answer]
+    private var calls = 0
+    init(_ answers: [Answer]) { self.answers = answers }
+    func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
+        calls += 1
+        let answer = answers.removeFirst()
+        return (answer.status, answer.retryAfter, answer.body)
+    }
+    func callCount() -> Int { calls }
+}

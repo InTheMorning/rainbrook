@@ -1,0 +1,27 @@
+{
+  "data": [
+    {
+      "feed_guid": "feed-guid",
+      "feed_title": "Feed Title",
+      "feed_image_url": "https://example.com/cover.jpg",
+      "live_item_guid": "live-item-guid",
+      "title": "Tonight's Listening Party",
+      "status": "live",
+      "content_link": "https://example.com/live",
+      "scheduled_start": 1710291600,
+      "scheduled_end": 1710298800,
+      "live_value_uri": "https://relay.example.com/events/abc",
+      "live_value_protocol": "socket.io",
+      "confirming_relay": true,
+      "in_now_view": true,
+      "in_upcoming_view": false,
+      "link": "https://example.com/listening-party",
+      "link_scheme_added": false,
+      "enclosure_url": "https://stream.example.com/live.mp3",
+      "enclosure_type": "audio/mpeg",
+      "alternate_enclosures": []
+    }
+  ],
+  "pagination": { "cursor": null, "has_more": false },
+  "meta": { "api_version": "v1", "node_pubkey": "hex-pubkey" }
+}

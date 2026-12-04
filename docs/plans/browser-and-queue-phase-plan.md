@@ -1,6 +1,6 @@
 # The browser, the queue and on-demand playback: phase plan
 
-- Status: planned, 2026-12-03. Wave 1 has task packets. The packets of the later waves are written after the review
+- Status: in progress, 2026-12-03. Browser task 001 has code. Queue task 001 is next. The packets of the later waves are written after the review
   of the wave before them, because they use its API.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0037](../adr/0037-the-musicindex-browser.md): the browser, the follows and the sources of a context.
@@ -126,3 +126,7 @@ are the only change to the start of the app. A revert of app 001 brings back the
   them.
 - The episode, the song list and their switches need a later plan after an ADR change of ADR 0037 §The sources of a
   context item 4.
+- ADR 0037 §Search item 4: stophammer `docs/API.md` at `cf56387` confirms the inference. `from` starts the list at
+  the first row with a sort key equal to or after the order key of the text, and a request with a cursor ignores
+  `from`. So a list read continues past the names that start with the text. App task 003 shows only the rows whose
+  sort key starts with the sort key of the text, and records this result in ADR 0037.

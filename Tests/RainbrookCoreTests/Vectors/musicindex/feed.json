@@ -1,0 +1,219 @@
+{
+  "data": {
+    "feed_guid": "uuid",
+    "feed_url": "https://...",
+    "title": "Feed Title",
+    "raw_medium": "music",
+    "release_artist": "Artist Name",
+    "release_artist_source": "itunes_author",
+    "release_artist_sort": null,
+    "release_date": 1710288000,
+    "last_build_date": 1766049431,
+    "release_kind": "unknown",
+    "description": "...",
+    "image_url": "https://...",
+    "publisher_text": "Wavlake",
+    "publisher_feed_title": "Publisher Feed Title",
+    "publisher_feed_guid": "publisher-feed-guid",
+    "language": "en",
+    "explicit": false,
+    "copy_count": 0,
+    "created_at": 1710288000,
+    "updated_at": 1710288000,
+    "pending_guid_change": null,
+    "return_wait_until": null,
+    "tracks": [
+      {
+        "track_guid": "uuid", "title": "Track", "pub_date": 1710288000,
+        "duration_secs": 240,
+        "image_url": "https://example.com/cover.jpg",
+        "track_image_url": null,
+        "feed_image_url": "https://example.com/cover.jpg"
+      }
+    ],
+    "payment_routes": [
+      {
+        "recipient_name": "Artist",
+        "route_type": "node",
+        "address": "02abc...",
+        "custom_key": "7629169",
+        "custom_value": "...",
+        "split": 100,
+        "fee": false
+      }
+    ],
+    "value_blocks": [
+      {
+        "block_index": 0,
+        "value_type": "lightning",
+        "value_method": "keysend",
+        "recipients": [
+          {
+            "recipient_name": "Artist",
+            "route_type": "node",
+            "address": "02abc...",
+            "custom_key": "7629169",
+            "custom_value": "...",
+            "split": 100,
+            "fee": false
+          }
+        ]
+      },
+      {
+        "block_index": 1,
+        "value_type": "usdc",
+        "value_method": "eip3009",
+        "recipients": [
+          {
+            "recipient_name": "Artist",
+            "route_type": "address",
+            "address": "eip155:8453:0x1111...",
+            "custom_key": null,
+            "custom_value": null,
+            "split": 100,
+            "fee": false
+          }
+        ]
+      }
+    ],
+    "source_links": [
+      {
+        "entity_type": "feed",
+        "entity_id": "uuid",
+        "position": 0,
+        "link_type": "website",
+        "url": "https://artist.example.com",
+        "url_scheme_added": false,
+        "label": null,
+        "source": "rss_link",
+        "extraction_path": "feed.link",
+        "observed_at": 1710288000
+      },
+      {
+        "entity_type": "feed",
+        "entity_id": "uuid",
+        "position": 1,
+        "link_type": "funding",
+        "url": "https://artist.example.com/donate",
+        "url_scheme_added": false,
+        "label": "Support the artist",
+        "source": "podcast_funding",
+        "extraction_path": "feed.podcast:funding",
+        "observed_at": 1710288000
+      }
+    ],
+    "source_ids": [
+      {
+        "entity_type": "feed",
+        "entity_id": "uuid",
+        "position": 0,
+        "scheme": "nostr_npub",
+        "value": "npub1...",
+        "source": "podcast_txt",
+        "extraction_path": "feed.podcast:txt[@purpose='npub']",
+        "observed_at": 1710288000
+      }
+    ],
+    "source_contributors": [],
+    "source_platforms": [
+      {
+        "platform_key": "wavlake",
+        "url": "https://wavlake.com/feed/...",
+        "owner_name": "Wavlake",
+        "source": "feed_url",
+        "extraction_path": "request.canonical_url",
+        "observed_at": 1710288000
+      }
+    ],
+    "source_release_claims": [
+      {
+        "entity_type": "feed",
+        "entity_id": "uuid",
+        "position": 0,
+        "claim_type": "release_date",
+        "claim_value": "1710288000",
+        "source": "rss_pub_date",
+        "extraction_path": "feed.pubDate",
+        "observed_at": 1710288000
+      }
+    ],
+    "remote_items": [
+      {
+        "position": 0,
+        "medium": "publisher",
+        "remote_feed_guid": "publisher-feed-guid",
+        "remote_feed_url": "https://example.com/publisher.xml",
+        "rel": null,
+        "source": "podcast_remote_item",
+        "remote_feed_title": "Label Name",
+        "remote_feed_image_url": "https://example.com/label.jpg",
+        "remote_release_artist": "Label Name",
+        "remote_release_artist_source": "itunes_author",
+        "remote_episode_count": 12
+      }
+    ],
+    "publisher": [
+      {
+        "direction": "music_to_publisher",
+        "remote_feed_guid": "publisher-feed-guid",
+        "remote_feed_url": "https://example.com/publisher.xml",
+        "remote_feed_medium": "publisher",
+        "publisher_feed_guid": "publisher-feed-guid",
+        "publisher_feed_url": "https://example.com/publisher.xml",
+        "music_feed_guid": "uuid",
+        "music_feed_url": "https://...",
+        "music_names_publisher": true,
+        "publisher_lists_music": true,
+        "publisher_link_resolution": "guid",
+        "publisher_link_observed_at": null,
+        "reciprocal_declared": true,
+        "reciprocal_medium": "music",
+        "two_way_validated": true,
+        "publisher_rel": "label",
+        "music_rel": null,
+        "role": "label",
+        "role_source": "publisher_rel",
+        "role_agreement": "one_side",
+        "remote_feed_title": "Label Name",
+        "remote_feed_image_url": "https://example.com/label.jpg",
+        "remote_release_artist": "Label Name",
+        "remote_release_artist_source": "itunes_author",
+        "remote_episode_count": 12,
+        "album_names_as": "publisher",
+        "album_names_rank": 1
+      }
+    ],
+    "live_items": [
+      {
+        "live_item_guid": "live-item-guid",
+        "title": "Tonight's Listening Party",
+        "status": "pending",
+        "content_link": "https://example.com/live",
+        "scheduled_start": 1710291600,
+        "scheduled_end": 1710298800,
+        "live_value_uri": "https://relay.example.com/events/abc",
+        "live_value_protocol": "socket.io",
+        "confirming_relay": true,
+        "in_now_view": true,
+        "in_upcoming_view": false,
+        "link": "https://example.com/listening-party",
+        "link_scheme_added": false,
+        "enclosure_url": "https://stream.example.com/live.mp3",
+        "enclosure_type": "audio/mpeg",
+        "alternate_enclosures": [
+          {
+            "position": 1,
+            "url": "https://stream.example.com/live.m3u8",
+            "mime_type": "application/x-mpegURL",
+            "bytes": null,
+            "rel": null,
+            "title": "HLS",
+            "extraction_path": "live_item.podcast:alternateEnclosure[0]"
+          }
+        ]
+      }
+    ]
+  },
+  "pagination": { "cursor": null, "has_more": false },
+  "meta": { "api_version": "v1", "node_pubkey": "..." }
+}

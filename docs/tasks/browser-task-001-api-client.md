@@ -100,6 +100,18 @@ snake case names.
 - `Rainbrook/Core/` imports only `Foundation`. Code must compile in Swift 6 language mode with strict concurrency.
 - Copy each example answer from `docs/API.md` into a fixture with no change. The first line of the test file gives
   the stophammer commit of the source: run `git -C ~/build/stophammer log -1 --format=%h`.
+- These routes have no example of their own. Use these sources:
+  - `GET /v1/feeds/{guid}/tracks/{track_guid}`: the text says "same shape as `GET /v1/tracks/{guid}`". Copy the
+    example of `GET /v1/tracks/{guid}` (line 2239).
+  - `GET /v1/feeds/recent` and `GET /v1/feeds/by-name`: the text says "Paginated array of feed objects". Make the
+    fixture from the envelope of §4 (line 863). Put two feed objects in `data`. Each feed object is the example of
+    `GET /v1/feeds/{guid}` (line 961) with only its top-level fields: no `tracks`, `payment_routes`,
+    `remote_items` or `publisher`. For `by-name`, add `"sort_name"` to each row (line 1630). Give the second row a
+    different `feed_guid` and `title`. Write a comment in the test file that says the fixture is made, and from which
+    lines.
+  - The `GET /v1/feeds/{guid}` example has no envelope `pagination`. Copy it as it is.
+- These routes are not an escalation condition. Escalate only for a route that is not in this list and has no
+  example.
 - A `Retry-After` value that is not a whole number of seconds gives 30 s. Inference: the HTTP date form is not
   necessary, because stophammer sends no header on 2026-12-02. Write this in a code comment.
 - A page with no row for the listener does not stop the read (item 5). The client does not filter rows.
@@ -134,7 +146,7 @@ None in this task.
 
 Stop and report, with no further change, in these conditions:
 
-- An example answer of `docs/API.md` is not valid JSON, or a route has no example.
+- An example answer of `docs/API.md` is not valid JSON, or a route that §Constraints does not name has no example.
 - A field that ADR 0037 uses is not in the example answer.
 - `ADR 0037 §Search item 4` (the `from` parameter of `GET /v1/artist-names`): report what `docs/API.md` says. Do not
   change the ADR.

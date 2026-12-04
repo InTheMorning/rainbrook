@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "kind": "name",
+      "name": "A Sorted Artist",
+      "sort_name": "a sorted artist",
+      "key": "a sorted artist",
+      "feed_guid": null,
+      "image_url": null,
+      "release_count": 1,
+      "newest_release_at": 1710288000
+    },
+    {
+      "kind": "publisher",
+      "feed_guid": "publisher-guid",
+      "name": "A Sorted Publisher",
+      "sort_name": "a sorted publisher",
+      "key": "publisher-guid",
+      "image_url": "https://example.com/cover.jpg",
+      "release_count": null,
+      "newest_release_at": 1710288000
+    }
+  ],
+  "pagination": { "cursor": null, "has_more": false },
+  "meta": { "api_version": "v1", "node_pubkey": "hex-pubkey" }
+}

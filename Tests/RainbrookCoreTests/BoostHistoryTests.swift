@@ -3,6 +3,12 @@ import XCTest
 @testable import RainbrookCore
 
 final class BoostHistoryTests: XCTestCase {
+    func testPartWithoutMsatUsesSatsAsTheLegacyAmount() throws {
+        let data = Data(#"{"name":"A","kind":"keysend","sats":42,"result":"confirmed"}"#.utf8)
+        let part = try JSONDecoder().decode(BoostPartResult.self, from: data)
+        XCTAssertEqual(part.msat, 42_000)
+    }
+
     private let fixedDate = Date(timeIntervalSince1970: 1_700_000_000)
     private var tempDirectory: URL!
 

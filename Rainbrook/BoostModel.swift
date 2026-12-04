@@ -351,7 +351,9 @@ final class BoostModel: ObservableObject {
         )
 
         // ADR 0036 §The limits: a part with an unknown result can be paid, so it counts.
-        let spent = result.paidSats + result.unknownSats
+        // The millisats total rounds up, so the rounding never lets the daily limit pass.
+        let spentMsat = result.paidMsat + result.unknownMsat
+        let spent = Int((spentMsat + 999) / 1000)
         if spent > 0 {
             SpendingLimitStore().record(spent, on: SpendingLimit.dayKey(for: Date()))
         }
@@ -480,7 +482,7 @@ final class BoostModel: ObservableObject {
         var spent = 0
         for (old, new) in zip(entry.parts, newParts)
         where old.result == .failed && (new.result == .confirmed || new.result == .unknown) {
-            spent += new.sats
+            spent += Int((new.msat + 999) / 1000)
         }
         if spent > 0 {
             SpendingLimitStore().record(spent, on: SpendingLimit.dayKey(for: Date()))

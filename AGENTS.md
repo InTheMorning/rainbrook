@@ -69,6 +69,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0037 (the musicindex browser) is accepted. It
   has no code. Stophammer ADR 0120 gives the stream of a live item. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
   words (musicindex ADR 0087 R-WORD-13).
+- `BoostAmount` gives each boost part in millisats with musicindex ADR 0114. A keysend part pays millisats, and a
+  lightning address part pays full sats (ADR 0036 §The split).
 - The manual **Boost** button follows the audio that the listener hears. A dead block payload from the relay stops it
   only after the display delay (ADR 0036 §Manual boost). The phone check of that delay on HLS is open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
@@ -100,7 +102,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - Load the `project-baseline` skill before a change. It gives the commit rules and the documentation rules.
 - Write prose in Simplified Technical English (`~/.agents/skills/asd-ste100/SKILL.md`).
 - The gate is `scripts/check.sh` (ADR 0005). It must pass before a commit. It needs `python3`, `swift`, `xtool` and
-  `llvm-nm` on the `PATH`.
+  `llvm-nm` on the `PATH`. It also needs a musicindex-lib checkout at `../../musicindex-lib`, or in `MUSICINDEX_LIB`.
+  The gate fails when the amount case file copy differs from it (musicindex ADR 0114 R-VALUE-4 item 9).
 - The gate runs `check_adr_links.py` of the `project-baseline` skill with `--bar-from 0024`. Each new ADR has a
   `- Bar:` line. A new ADR also gets a row in `docs/adr/README.md`.
 - After a change to `Rainbrook/RadioIntents.swift`, run `scripts/generate-app-intents-metadata.sh` on a Mac with

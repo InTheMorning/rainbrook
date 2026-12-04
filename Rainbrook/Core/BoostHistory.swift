@@ -94,7 +94,10 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
     /// The recipient name. Nil when the part has no name.
     public let name: String?
     public let kind: Kind
-    public let sats: Int
+    /// The millisats of the part (ADR 0036 §The history). A history file with no `msat` key gives `sats` × 1000.
+    public let msat: Int64
+    /// The full sats of the part, rounded down.
+    public var sats: Int { Int(msat / 1000) }
     public let result: BoostPaymentResult
     /// The reason of the failure. Nil unless the result is failed.
     public let failure: BoostFailure?
@@ -107,6 +110,20 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
     /// Nil for a lightning address part of a history file that has no path.
     public let path: BoostPaymentPath?
 
+    private enum CodingKeys: String, CodingKey { case name, kind, msat, sats, result, failure, retry, attempts, path }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(name, forKey: .name)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(msat, forKey: .msat)
+        try container.encode(result, forKey: .result)
+        try container.encodeIfPresent(failure, forKey: .failure)
+        try container.encodeIfPresent(retry, forKey: .retry)
+        try container.encode(attempts, forKey: .attempts)
+        try container.encodeIfPresent(path, forKey: .path)
+    }
+
     /// True when the result is failed and the part has retry data.
     public var isRetryable: Bool { result == .failed && retry != nil }
 
@@ -114,19 +131,31 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
     /// Removes the retry data from a part that is not retryable (ADR 0036 §The retry).
     /// A keysend part always gets the path keysend (ADR 0023).
     public init(
-        name: String?, kind: Kind, sats: Int, result: BoostPaymentResult,
+        name: String?, kind: Kind, msat: Int64, result: BoostPaymentResult,
         failure: BoostFailure? = nil, retry: BoostRetryPayment? = nil, attempts: Int = 1,
         path: BoostPaymentPath? = nil
     ) {
         let keptFailure = result == .failed ? failure : nil
         self.name = name
         self.kind = kind
-        self.sats = sats
+        self.msat = msat
         self.result = result
         self.failure = keptFailure
         self.retry = keptFailure?.isRetryable == true ? retry : nil
         self.attempts = attempts
         self.path = kind == .keysend ? .keysend : path
+    }
+
+    /// A part result with an amount in full sats.
+    public init(
+        name: String?, kind: Kind, sats: Int, result: BoostPaymentResult,
+        failure: BoostFailure? = nil, retry: BoostRetryPayment? = nil, attempts: Int = 1,
+        path: BoostPaymentPath? = nil
+    ) {
+        self.init(
+            name: name, kind: kind, msat: Int64(sats) * 1000, result: result,
+            failure: failure, retry: retry, attempts: attempts, path: path
+        )
     }
 
     /// Decodes a part result. The keys `failure`, `retry` and `attempts` are optional,
@@ -137,7 +166,8 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
         self.init(
             name: try container.decodeIfPresent(String.self, forKey: .name),
             kind: try container.decode(Kind.self, forKey: .kind),
-            sats: try container.decode(Int.self, forKey: .sats),
+            msat: try container.decodeIfPresent(Int64.self, forKey: .msat)
+                ?? Int64(try container.decode(Int.self, forKey: .sats)) * 1000,
             result: try container.decode(BoostPaymentResult.self, forKey: .result),
             failure: try container.decodeIfPresent(BoostFailure.self, forKey: .failure),
             retry: try container.decodeIfPresent(BoostRetryPayment.self, forKey: .retry),

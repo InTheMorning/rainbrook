@@ -111,6 +111,21 @@ final class BoostRecordTests: XCTestCase {
         )
     }
 
+    /// musicindex ADR 0114 R-AMOUNT-5 item 3: `value_msat` is the millisats of the part.
+    func testValueMsatIsTheMillisatsOfThePart() throws {
+        let destination = LiveValueDestination(
+            kind: .node(pubkey: String(repeating: "c", count: 66)), name: nil,
+            split: 1, fee: false, customKey: nil, customValue: nil
+        )
+        let data = BoostRecord.json(
+            part: BoostPart(destination: destination, msat: 42_750), payload: payload(shortPayloadJSON),
+            totalSats: 100, sender: plainSender, context: context
+        )
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        XCTAssertEqual(object["value_msat"] as? Int, 42_750)
+    }
+
     func testJSONWithoutOptionalKeys() {
         let data = BoostRecord.json(
             part: part(name: nil, sats: 5), payload: payload(shortPayloadJSON), totalSats: 100,

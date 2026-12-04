@@ -17,6 +17,13 @@ adr_check="$HOME/.agents/skills/project-baseline/scripts/check_adr_links.py"
 python3 "$adr_check" --bar-from 0024 "$root" || fail "project-baseline §A Binding Rule Lives In A Decision Record: \
 correct the ADR links, the Bar line or the AGENTS.md text that the lines above name."
 
+echo "==> Amount case file (musicindex ADR 0114)"
+amount_cases="${MUSICINDEX_LIB:-$root/../../musicindex-lib}/value/cases/amounts.json"
+amount_copy="$root/Tests/RainbrookCoreTests/Vectors/musicindex-lib/amounts.json"
+[ -f "$amount_cases" ] || fail "musicindex ADR 0114 R-VALUE-4 item 9: $amount_cases is missing. Clone musicindex-lib next to \
+the xcode folder, or set MUSICINDEX_LIB to its folder, then run this script again."
+cmp -s "$amount_cases" "$amount_copy" || fail "musicindex ADR 0114 R-VALUE-4 item 9: the case file copy differs from musicindex-lib. Copy value/cases/amounts.json of musicindex-lib to Tests/RainbrookCoreTests/Vectors/musicindex-lib/amounts.json again."
+
 echo "==> Core tests (Linux)"
 # Without --build-system native, swift test cannot find the GCC 16 C++ headers for BoringSSL in swift-crypto. See ADR 0007.
 swift test --build-system native

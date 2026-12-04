@@ -25,7 +25,7 @@ final class BoostPlanTests: XCTestCase {
         return pairing
     }
 
-    /// A payload with a fee split of more than 100 %. The split gives no parts for it.
+    /// A payload whose episode shares total more than 100 %.
     private func feeOverPairing() -> BoostPairing {
         let json = """
         {
@@ -138,8 +138,9 @@ final class BoostPlanTests: XCTestCase {
         XCTAssertEqual(decide(amountSats: 0, track: track, pairing: pairing(), limit: noLimit), .skip(.nothingToPay))
     }
 
-    func testFeeOverOneHundredPercentGivesNothingToPay() {
-        XCTAssertEqual(decide(track: track, pairing: feeOverPairing(), limit: openLimit), .skip(.nothingToPay))
+    func testFeeOverOneHundredPercentUsesTheSharesMethod() {
+        guard case .pay(_, let parts) = decide(track: track, pairing: feeOverPairing(), limit: openLimit) else { return XCTFail("Expected parts") }
+        XCTAssertEqual(parts.map(\.msat), [40_000, 60_000])
     }
 
     func testPayGivesThePayloadAndTheParts() {
@@ -212,7 +213,7 @@ final class BoostPlanTests: XCTestCase {
         )
         XCTAssertEqual(
             decide(track: track, pairing: feeOverPairing(), limit: openLimit),
-            .skip(.nothingToPay)
+            .pay(payload: feeOverPairing().payload(for: track)!, parts: BoostSplit.parts(amountSats: 100, destinations: feeOverPairing().payload(for: track)!.destinations))
         )
     }
 
@@ -230,8 +231,9 @@ final class BoostPlanTests: XCTestCase {
         XCTAssertEqual(decideManual(track: otherTrack, pairing: pairing()), .skip(.noPayload))
     }
 
-    func testManualNoPartGivesNothingToPay() {
-        XCTAssertEqual(decideManual(track: track, pairing: feeOverPairing()), .skip(.nothingToPay))
+    func testManualPaysSharesWhoseTotalIsOverOneHundredPercent() {
+        guard case .pay(_, let parts) = decideManual(track: track, pairing: feeOverPairing()) else { return XCTFail("Expected parts") }
+        XCTAssertEqual(parts.map(\.msat), [40_000, 60_000])
     }
 
     func testManualPayGivesThePayloadAndTheParts() {

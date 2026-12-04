@@ -20,7 +20,7 @@ final class BoostSplitTests: XCTestCase {
         XCTAssertEqual(parts, [
             BoostPart(destination: a, sats: 85),
             BoostPart(destination: b, sats: 9),
-            BoostPart(destination: c, sats: 5)
+            BoostPart(destination: c, sats: 4)
         ])
     }
 
@@ -38,7 +38,7 @@ final class BoostSplitTests: XCTestCase {
         let fee1 = destination("fee1", split: 60, fee: true)
         let fee2 = destination("fee2", split: 50, fee: true)
 
-        XCTAssertEqual(BoostSplit.parts(amountSats: 100, destinations: [a, fee1, fee2]), [])
+        XCTAssertEqual(BoostSplit.parts(amountSats: 100, destinations: [a, fee1, fee2]).map(\.msat), [47_000, 28_000, 23_000])
     }
 
     func testSumIsNotMoreThanTheAmountForThreeEqualSplits() {
@@ -58,14 +58,14 @@ final class BoostSplitTests: XCTestCase {
 
         let parts = BoostSplit.parts(amountSats: 21, destinations: [a, b, fee])
 
-        // 21 sats: the fee gets 525 msat (0 sats). The remaining 20,475 msat gives 6,838 and 13,636 msat.
+        // Each part rounds down to full sats for a lightning address.
         XCTAssertEqual(parts.map(\.sats), [6, 13])
     }
 
     func testFeeOnlyLeavesTheRestUnpaid() {
         let fee = destination("fee", split: 10, fee: true)
 
-        XCTAssertEqual(BoostSplit.parts(amountSats: 100, destinations: [fee]), [BoostPart(destination: fee, sats: 10)])
+        XCTAssertEqual(BoostSplit.parts(amountSats: 100, destinations: [fee]), [BoostPart(destination: fee, sats: 100)])
     }
 
     func testZeroAmountGivesNoParts() {
@@ -97,15 +97,44 @@ final class BoostSplitTests: XCTestCase {
 
         let shares = BoostSplit.shares(amountSats: 100, destinations: [a, b, fee])
 
-        XCTAssertEqual(shares.map(\.percent), [85.5, 9.5, 5])
-        XCTAssertEqual(shares.map(\.sats), [85, 9, 5])
+        XCTAssertEqual(shares[0].percent, 90.0 / 105 * 100, accuracy: 1e-9)
+        XCTAssertEqual(shares[1].percent, 10.0 / 105 * 100, accuracy: 1e-9)
+        XCTAssertEqual(shares[2].percent, 5.0 / 105 * 100, accuracy: 1e-9)
+        XCTAssertEqual(shares.map(\.sats), [85, 9, 4])
     }
 
-    func testFeeSplitsOverOneHundredPercentGiveNoShares() {
+    func testFeeSplitsOverOneHundredPercentUseTheSharesMethod() {
         let a = destination("a", split: 100)
         let fee1 = destination("fee1", split: 60, fee: true)
         let fee2 = destination("fee2", split: 50, fee: true)
 
-        XCTAssertEqual(BoostSplit.shares(amountSats: 100, destinations: [a, fee1, fee2]), [])
+        XCTAssertEqual(BoostSplit.shares(amountSats: 100, destinations: [a, fee1, fee2]).map(\.msat), [47_000, 28_000, 23_000])
+    }
+
+    /// ADR 0036 §The split items 2 to 4: a keysend part pays millisats. A lightning address part pays full sats.
+    func testKeysendPartPaysMillisatsAndLightningAddressPartPaysFullSats() {
+        let node = LiveValueDestination(
+            kind: .node(pubkey: String(repeating: "a", count: 66)), name: "node",
+            split: 1, fee: false, customKey: nil, customValue: nil
+        )
+        let address = destination("address", split: 1)
+
+        let shares = BoostSplit.shares(amountSats: 3, destinations: [node, address])
+
+        XCTAssertEqual(shares.map(\.msat), [1_500, 1_000])
+        XCTAssertEqual(BoostSplit.parts(amountSats: 3, destinations: [node, address]).map(\.msat), [1_500, 1_000])
+    }
+
+    /// ADR 0036 §The split item 4: a lightning address part below 1 sat is not paid. A keysend part of 500 msat is paid.
+    func testPartBelowOneSatIsPaidOnlyByKeysend() {
+        let node = LiveValueDestination(
+            kind: .node(pubkey: String(repeating: "b", count: 66)), name: "node",
+            split: 1, fee: false, customKey: nil, customValue: nil
+        )
+        let address = destination("address", split: 1)
+
+        let parts = BoostSplit.parts(amountSats: 1, destinations: [node, address])
+
+        XCTAssertEqual(parts, [BoostPart(destination: node, msat: 500)])
     }
 }

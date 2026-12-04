@@ -16,10 +16,14 @@ extension NWCClient: WalletPaying {
 
 /// The result of one boost.
 public struct BoostResult: Equatable, Sendable {
-    /// The sum of the parts with the outcome `.paid`.
-    public let paidSats: Int
-    /// The sum of the parts with the outcome `.timeout`. The wallet can have paid them.
-    public let unknownSats: Int
+    /// The millisats of the parts with the outcome `.paid`.
+    public let paidMsat: Int64
+    /// The full sats of `paidMsat`, rounded down.
+    public var paidSats: Int { Int(BoostAmount.wholeSats(UInt64(max(0, paidMsat)))) }
+    /// The millisats of the parts with the outcome `.timeout`. The wallet can have paid them.
+    public let unknownMsat: Int64
+    /// The full sats of `unknownMsat`, rounded down.
+    public var unknownSats: Int { Int(BoostAmount.wholeSats(UInt64(max(0, unknownMsat)))) }
     public let paidParts: Int
     public let unknownParts: Int
     public let totalParts: Int
@@ -31,8 +35,8 @@ public struct BoostResult: Equatable, Sendable {
     public init(parts: [BoostPartResult]) {
         let paid = parts.filter { $0.result == .confirmed }
         let unknown = parts.filter { $0.result == .unknown }
-        self.paidSats = paid.reduce(0) { $0 + $1.sats }
-        self.unknownSats = unknown.reduce(0) { $0 + $1.sats }
+        self.paidMsat = paid.reduce(0) { $0 + $1.msat }
+        self.unknownMsat = unknown.reduce(0) { $0 + $1.msat }
         self.paidParts = paid.count
         self.unknownParts = unknown.count
         self.totalParts = parts.count
@@ -47,7 +51,7 @@ public struct BoostResult: Equatable, Sendable {
 /// the wallet in one call. Then a lightning address keysend with a wallet error or "not supported" gets
 /// an invoice. All these invoices go through the wallet in a second call.
 /// `retry(parts:)` sends the retryable parts again (ADR 0036 §The retry).
-/// The payer does not record the spending. The caller records `paidSats + unknownSats`
+/// The payer does not record the spending. The caller records `paidMsat + unknownMsat`, rounded up to full sats,
 /// in `SpendingLimitStore` (ADR 0036 §The limits).
 public actor BoostPayer {
     /// The result, the failure reason and the path of one part that the payer tried to pay.
@@ -102,7 +106,7 @@ public actor BoostPayer {
         parts: [BoostPart], payload: LiveValuePayload, amountSats: Int, sender: BoostSender, context: BoostContext
     ) async -> BoostResult {
         let payments: [BoostRetryPayment] = parts.map { part in
-            let amountMsat = Int64(part.sats) * 1000
+            let amountMsat = part.msat
             let records = BoostRecord.tlvRecords(
                 part: part, payload: payload, totalSats: amountSats, sender: sender, context: context
             )
@@ -125,7 +129,7 @@ public actor BoostPayer {
             let attempt = attempts[index] ?? Attempt(result: .failed, failure: .notSent, path: Self.firstPath(of: payments[index]))
             // The initializer keeps the retry data only for a retryable failure.
             return BoostPartResult(
-                name: part.destination.name, kind: Self.kind(of: part), sats: part.sats,
+                name: part.destination.name, kind: Self.kind(of: part), msat: part.msat,
                 result: attempt.result, failure: attempt.failure, retry: payments[index], attempts: 1,
                 path: attempt.path
             )
@@ -146,7 +150,7 @@ public actor BoostPayer {
             guard let payment = payments[index] else { return part }
             let attempt = attempts[index] ?? Attempt(result: .failed, failure: .notSent, path: Self.firstPath(of: payment))
             return BoostPartResult(
-                name: part.name, kind: part.kind, sats: part.sats,
+                name: part.name, kind: part.kind, msat: part.msat,
                 result: attempt.result, failure: attempt.failure, retry: payment, attempts: part.attempts + 1,
                 path: attempt.path
             )

@@ -69,7 +69,7 @@ public enum BoostRecord {
             "uuid": context.uuid.uuidString.lowercased(),
             "app_name": sender.appName,
             "value_msat_total": Int64(totalSats) * 1000,
-            "value_msat": Int64(part.sats) * 1000,
+            "value_msat": part.msat,
             "episode": payload.title,
             "event_guid": payload.eventGuid,
             "block_guid": payload.blockGuid

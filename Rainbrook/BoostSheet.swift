@@ -129,7 +129,7 @@ struct BoostSheet: View {
                 Text("\(Self.decimal(share.percent))%")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Text("\(Self.decimal(Double(share.sats))) sats")
+                Text("\(Self.paidAmount(share.msat)) sats")
             }
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -144,6 +144,11 @@ struct BoostSheet: View {
     /// A number with 0 to 2 decimals, for example "97", "96.04" or "0.5".
     private static func decimal(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0...2)))
+    }
+
+    /// The sats that the app pays, with 0 to 3 decimals, for example "42.75" (ADR 0036 §The split item 5).
+    private static func paidAmount(_ msat: Int64) -> String {
+        (Double(msat) / 1000).formatted(.number.precision(.fractionLength(0...3)))
     }
 
     /// Starts the boost in a task. The task continues when the sheet closes.

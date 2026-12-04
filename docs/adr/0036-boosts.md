@@ -11,6 +11,8 @@
   play time and retry. This record restates each of its rules and keeps its section names.
 - Changed by: [ADR 0038](0038-socket-io-timing-and-auto-boost.md)
 - Changed by: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md)
+- Revised: 2026-12-04. §The split, §The limits and §The history give each part in millisats (musicindex ADR 0114).
+  The orchestrator session relayed the operator acceptance of musicindex ADR 0114.
 - Changes: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md) rule 7, and the **Boost** item of
   §Consequences. The dead block stops a manual boost only from the moment that the listener hears it
   (§Manual boost).
@@ -140,8 +142,8 @@ can miss an auto-boost, but it never pays twice.
 ### The value of an on-demand item
 
 1. A track of an album or a playlist pays the value recipients of that track, from musicindex.
-2. A song in an episode pays the value time split of that song. `remote_percentage` of the amount goes to the
-   recipients of the remote item. The remainder goes to the recipients of the episode.
+2. A song in an episode pays the value time split of that song. musicindex ADR 0114 R-AMOUNT-4 gives the part of
+   the recipients of the remote item and of the episode.
 3. An episode with no songs pays the recipients of the episode.
 4. §Payable destinations, §The split and §The payment apply to each of these recipients.
 5. Open point: the musicindex routes that give the recipients of a track and of a remote item are not selected. The
@@ -234,8 +236,8 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
 - A manual boost pays the payload of the track that the listener hears when the sheet opens.
 - The sheet shows the split before **Send**. Each payable recipient shows its name, its `split` value in
   parentheses, its percentage and its sats for the amount that the sheet shows. The percentage comes from the
-  `split` values, with 0 to 2 decimals. The sats are what the app pays, after the rounding of §The split. A recipient
-  with less than 1 sat shows 0 sats.
+  `split` values with the shares method, with 0 to 2 decimals. The sats are what the app pays, after §The split. A
+  recipient with no payment shows 0 sats.
 - The app shows the result in the sheet, and adds it to the history.
 - After the boost, the sheet shows **Payment details**, a link to the history entry of that boost. **Close** in the
   toolbar closes the sheet.
@@ -271,12 +273,23 @@ valid.
 
 ### The split
 
-`BoostSplit` in `Rainbrook/Core/` divides the boost amount, in millisats, among the payable destinations:
+`BoostAmount` in `Rainbrook/Core/` gives the part of each recipient entry in millisats. It applies musicindex
+ADR 0114 R-AMOUNT-1 to R-AMOUNT-5 with the shares method of musicindex ADR 0075 R-VALUE-5. This record does not
+restate those rules. Rainbrook keeps a copy of the case file `value/cases/amounts.json` of musicindex-lib with the same
+bytes (musicindex ADR 0114 R-VALUE-4 item 9).
 
-1. Each destination with `fee` equal to true gets its `split` as a percentage of the amount.
-2. The other destinations share the remaining amount in proportion to their `split` values.
-3. Each part is rounded down to whole sats. A part of less than 1 sat is not paid.
-4. The sum of the parts is never more than the amount.
+1. A live payload gives the entries of one value block: its payable destinations, in payload order. A live payload
+   has no app recipient and no value time split.
+2. A keysend part pays its millisats.
+3. A lightning address part pays its millisats rounded down to full sats, on the keysend path and on the invoice
+   path. An LNURL server can refuse an amount that is not full sats, and the invoice amount must be equal to the
+   requested amount (§The payment). One amount for each part keeps one amount in the retry data.
+4. The app sends no payment for a part of 0 after step 3.
+5. The sheet shows the percentage of each entry with the shares method, and the sats that the app pays, with 0 to 3
+   decimals.
+
+Main session choice, 2026-12-04: items 2 to 5. musicindex ADR 0114 R-AMOUNT-1 item 3 lets a payment method with no
+millisats round to full sats. The orchestrator session asked which path sends millisats.
 
 ### The payment
 
@@ -311,8 +324,8 @@ The app pays each part in sequence over one NWC connection:
   says so. This rule applies to each override.
 - **Manual boost:** the daily limit does not stop it, because it is an action of the listener. Its sats count against
   the daily limit.
-- After each payment, the app records in `SpendingLimit` the sats of each paid part, and of each part with an
-  unknown result. A part has an unknown result when the wallet did not answer in the time limit, or the connection
+- After each payment, the app records in `SpendingLimit` the paid parts and the parts with an unknown result. It adds
+  their millisats and rounds the total up to full sats, so the rounding never lets the daily limit pass. A part has an unknown result when the wallet did not answer in the time limit, or the connection
   failed after the request. The wallet can have paid such a part.
 - The app keeps three records that stop a second auto-boost:
   - The **station block record**: auto-boost pays each `blockGuid` a maximum of one time in a session.
@@ -389,7 +402,7 @@ Application Support folder.
 - Each entry has: an identifier, the time, auto or manual, the track title and artist, the amount, the message, and
   one result for each part.
 - Each part result has: the recipient name, the type (keysend or lightning address), the path (keysend or invoice),
-  the sats, the count of attempts, and the result: **confirmed**, **failed** or **unknown**.
+  the millisats and the sats, the count of attempts, and the result: **confirmed**, **failed** or **unknown**.
   - **Confirmed**: the wallet answered with a `result`.
   - **Unknown**: the wallet did not answer in the time limit, or the connection failed after the request.
   - **Failed**: each other result, also an LNURL failure and a part that was not sent.
@@ -465,7 +478,9 @@ These rules apply while this decision is current.
 
 - The trigger rules, the switch back and the play time of a station candidate. `BoostTriggerTests` enforces them.
 - The pairing rules and the payable destination rules. `BoostPairingTests` and `LiveValueTests` enforce them.
-- The split rules. `BoostSplitTests` enforces them.
+- The split rules. `BoostAmountTests` passes each case of the copy of the musicindex-lib case file, and
+  `BoostSplitTests` enforces §The split items 1 to 4. `scripts/check.sh` fails when the copy differs from
+  musicindex-lib.
 - The boost record keys and the LNURL checks. `BoostRecordTests` and `LightningAddressTests` enforce them.
 - The app never pays the dead block. `LiveValueTests` enforces it.
 - No manual target while the value block ended, or while the newest heard payload is the dead block. A dead block

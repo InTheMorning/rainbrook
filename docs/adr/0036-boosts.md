@@ -1,7 +1,8 @@
 # ADR 0036: Boosts
 
-- Status: accepted. The rules of §Auto-boost of an on-demand item, §Where auto-boost applies, §Overrides and §The
-  signals have no code yet. Their visual acceptance criteria are open.
+- Status: accepted. §Where auto-boost applies has code for a station and a live item, and **Once per song each
+  day** has code. The rules of §Auto-boost of an on-demand item, §Overrides and §The signals have no code yet. The
+  visual acceptance criteria are open.
 - Date: 2026-12-02
 - Supersedes: [ADR 0013](../archive/adr/0013-boosts.md), Boosts. ADR 0013 had three "Changed by" lines (ADR 0024,
   ADR 0026 and ADR 0028). The on-demand trigger and the overrides are a fourth change. This record restates each live
@@ -481,8 +482,10 @@ These rules apply while this decision is current.
   `BoostModel`. The schedule uses time in the app target.
 - The secret, the NWC requests, the LNURL requests and the history file stay off the main actor. Manual check:
   examine `BoostModel`, `BoostPayer` and the history store.
-- The rules of §Auto-boost of an on-demand item, §Where auto-boost applies and §Overrides have no code. The change
-  that adds them adds `PlayedAudioTests` and `BoostOverrideTests`.
+- The scope of a station candidate is its value at the start, and **Once per song each day** uses the daily song
+  record. `BoostTriggerTests`, `BoostPlanTests` and `DailySongRecordTests` enforce them.
+- The rules of §Auto-boost of an on-demand item and §Overrides have no code. The change that adds them adds
+  `PlayedAudioTests` and `BoostOverrideTests`.
 
 ## Acceptance criteria
 

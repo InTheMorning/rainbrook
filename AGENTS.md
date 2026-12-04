@@ -59,6 +59,10 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - ADR 0034 (the playback queue), ADR 0035 (transport, seek and the HLS window) and ADR 0036 (Boosts) are accepted.
   ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. No code exists for the queue, the
   on-demand transport, the on-demand auto-boost or the overrides.
+- The Auto-boost screen has the station switches of ADR 0036 §Where auto-boost applies and **Once per song each
+  day**. It does not show the episode switches or the overrides until an on-demand source exists
+  ([plan](docs/plans/auto-boost-scope-plan.md)). Its visual checks are open.
+- [The browser and queue plan](docs/plans/browser-and-queue-phase-plan.md) gives the waves of ADR 0034 to ADR 0037.
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0037 (the musicindex browser) is accepted. It

@@ -42,7 +42,10 @@ struct SettingsView: View {
             boostSenderName: boostSettings.senderName,
             boostAppName: boostSettings.appName,
             boostMinimumPlaySecondsText: String(boostSettings.minimumPlaySeconds),
-            liveBlocks: boostSettings.liveBlocks
+            liveBlocks: boostSettings.liveBlocks,
+            stationsAndLiveItems: boostSettings.stationsAndLiveItems,
+            oncePerSongEachDay: boostSettings.oncePerSongEachDay,
+            episodesWithoutSongs: boostSettings.episodesWithoutSongs
         ))
     }
 
@@ -85,6 +88,8 @@ struct SettingsView: View {
                     boostAppName: $draft.boostAppName,
                     boostMinimumPlaySecondsText: $draft.boostMinimumPlaySecondsText,
                     liveBlocks: $draft.liveBlocks,
+                    stationsAndLiveItems: $draft.stationsAndLiveItems,
+                    oncePerSongEachDay: $draft.oncePerSongEachDay,
                     boostStatus: boostStatus
                 )
 
@@ -237,6 +242,9 @@ struct SettingsView: View {
         let boostSettings = BoostSettings()
         boostSettings.isEnabled = draft.boostEnabled
         boostSettings.liveBlocks = draft.liveBlocks
+        boostSettings.stationsAndLiveItems = draft.stationsAndLiveItems
+        boostSettings.oncePerSongEachDay = draft.oncePerSongEachDay
+        boostSettings.episodesWithoutSongs = draft.episodesWithoutSongs
         if let amount = BoostSettings.parseAmount(draft.boostAmountText) {
             boostSettings.amountSats = amount
         }

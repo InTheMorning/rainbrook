@@ -36,6 +36,10 @@ final class BoostModel: ObservableObject {
     private let connector: any RelayConnecting
     private let fetcher: any SnapshotFetching
     private let historyStore: any BoostHistoryStoring
+    private let dailySongRecordStore: DailySongRecordFileStore
+    private var dailySongRecord = DailySongRecord()
+    private var pendingDailySongIdentities: [(identity: String, day: String)] = []
+    private var dailySongRecordLoaded = false
 
     private var trigger = BoostTrigger()
     /// ADR 0036 §The minimum play time: the time of the audio. The default is the monotonic clock of the phone.
@@ -56,12 +60,16 @@ final class BoostModel: ObservableObject {
         walletStore: WalletStore = WalletStore(secrets: KeychainSecretStore()),
         connector: any RelayConnecting = URLSessionRelayConnector(),
         fetcher: any SnapshotFetching = URLSessionSnapshotFetcher(),
-        history: any BoostHistoryStoring = BoostHistoryFileStore(fileURL: BoostModel.historyFileURL())
+        history: any BoostHistoryStoring = BoostHistoryFileStore(fileURL: BoostModel.historyFileURL()),
+        dailySongRecordStore: DailySongRecordFileStore = DailySongRecordFileStore(
+            fileURL: BoostModel.dailySongRecordFileURL()
+        )
     ) {
         self.walletStore = walletStore
         self.connector = connector
         self.fetcher = fetcher
         self.historyStore = history
+        self.dailySongRecordStore = dailySongRecordStore
 
         // The store is an actor, so the file read occurs off the main actor.
         Task { [weak self] in
@@ -72,6 +80,17 @@ final class BoostModel: ObservableObject {
             let known = Set(self.history.map(\.id))
             let merged = self.history + loaded.entries.filter { !known.contains($0.id) }
             self.history = BoostHistory(entries: merged).entries
+        }
+        Task { [weak self] in
+            var loaded = await dailySongRecordStore.load()
+            guard let self else { return }
+            for pending in self.pendingDailySongIdentities {
+                loaded.insert(pending.identity, on: pending.day)
+            }
+            self.pendingDailySongIdentities.removeAll()
+            self.dailySongRecord = loaded
+            self.dailySongRecordLoaded = true
+            await dailySongRecordStore.save(loaded)
         }
     }
 
@@ -84,6 +103,14 @@ final class BoostModel: ObservableObject {
             .appendingPathComponent("boost-history.json", isDirectory: false)
     }
 
+    nonisolated static func dailySongRecordFileURL() -> URL {
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return folder
+            .appendingPathComponent("Rainbrook", isDirectory: true)
+            .appendingPathComponent("auto-boost-songs.json", isDirectory: false)
+    }
+
     // MARK: - Inputs
 
     /// Gives an ICY text and its relay track to the trigger. A completed track starts a boost.
@@ -91,6 +118,7 @@ final class BoostModel: ObservableObject {
     /// So the trigger can give the play time of the candidate that the text completes.
     func icyText(_ text: String, track: TrackDisplay?) {
         let time = audioTime()
+        trigger.stationsAndLiveItems = BoostSettings().stationsAndLiveItems
         guard let completed = trigger.receiveIcyText(text, track: track, at: time) else { return }
         boost(completed)
     }
@@ -102,6 +130,7 @@ final class BoostModel: ObservableObject {
     /// The trigger gets the track with no change, so an auto-boost of the song that ended stays.
     func selectedTrack(_ track: TrackDisplay?, valueEnded: Bool = false) {
         let time = audioTime()
+        trigger.stationsAndLiveItems = BoostSettings().stationsAndLiveItems
         let completed = trigger.selectedTrack(track, at: time)
         currentTrack = track
         currentValueEnded = valueEnded
@@ -182,7 +211,9 @@ final class BoostModel: ObservableObject {
             limit: SpendingLimitStore().limit.recording(reservedSats, on: day),
             day: day,
             playedSeconds: completed.playedSeconds,
-            minimumPlaySeconds: settings.minimumPlaySeconds
+            minimumPlaySeconds: settings.minimumPlaySeconds,
+            inScope: completed.inScope,
+            paidSongs: settings.oncePerSongEachDay ? dailySongRecord : nil
         )
 
         switch decision {
@@ -196,6 +227,14 @@ final class BoostModel: ObservableObject {
         case .pay(let payload, let parts):
             // Add the block before the payment starts, so a second completed track cannot pay it again.
             paidBlocks.insert(payload.blockGuid)
+            if let identity = DailySongRecord.songIdentity(of: payload) {
+                dailySongRecord.insert(identity, on: day)
+                if !dailySongRecordLoaded {
+                    pendingDailySongIdentities.append((identity, day))
+                }
+                let record = dailySongRecord
+                Task { await dailySongRecordStore.save(record) }
+            }
             reservedSats += amountSats
             Self.log.notice("Boost started: \(amountSats, privacy: .public) sats, \(parts.count, privacy: .public) parts")
             // The task keeps the model until the payment and the history write are complete.

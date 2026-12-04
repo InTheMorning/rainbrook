@@ -1,6 +1,6 @@
 # Auto-boost scope: phase plan
 
-- Status: in progress, 2026-12-03. Task 001 has code. Task 002 is next.
+- Status: implemented, 2026-12-03. The visual checks of task 002 are open.
 - Decision: this plan does not make rules. [ADR 0036](../adr/0036-boosts.md) §Settings, §Where auto-boost applies
   and §The limits own them. [ADR 0038](../adr/0038-socket-io-timing-and-auto-boost.md) rules 8 to 11 own the live
   show blocks.

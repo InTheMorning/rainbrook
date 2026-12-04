@@ -20,6 +20,8 @@ struct WalletSettingsView: View {
     @Binding var boostMinimumPlaySecondsText: String
     /// ADR 0038 rule 9: the block types of a Socket.IO live show that get an auto-boost.
     @Binding var liveBlocks: LiveBlockSelection
+    @Binding var stationsAndLiveItems: Bool
+    @Binding var oncePerSongEachDay: Bool
     /// The result of the last boost, or nil.
     let boostStatus: String?
     @State private var showingDisconnectConfirmation = false
@@ -121,8 +123,19 @@ struct WalletSettingsView: View {
             Text(warning)
         }
         // ADR 0036 §Settings: these items show only when a wallet is connected.
-        Toggle("Auto-boost", isOn: $boostEnabled)
-            .accessibilityIdentifier("autoBoostToggle")
+        NavigationLink {
+            AutoBoostSettingsView(
+                dailyLimitSats: $dailyLimitSats,
+                boostEnabled: $boostEnabled,
+                boostAmountText: $boostAmountText,
+                boostMinimumPlaySecondsText: $boostMinimumPlaySecondsText,
+                stationsAndLiveItems: $stationsAndLiveItems,
+                oncePerSongEachDay: $oncePerSongEachDay,
+                liveBlocks: $liveBlocks
+            )
+        } label: {
+            LabeledContent("Auto-boost", value: boostEnabled ? "On" : "Off")
+        }
         HStack {
             TextField("Boost amount", text: $boostAmountText)
                 .keyboardType(.numberPad)
@@ -134,28 +147,6 @@ struct WalletSettingsView: View {
             Text("Enter 1 to 100,000 sats.")
                 .foregroundStyle(.red)
         }
-        HStack {
-            TextField("Minimum play time", text: $boostMinimumPlaySecondsText)
-                .keyboardType(.numberPad)
-                .accessibilityIdentifier("boostMinimumPlaySecondsField")
-            Text("seconds")
-                .foregroundStyle(.secondary)
-        }
-        if BoostSettings.parseMinimumPlaySeconds(boostMinimumPlaySecondsText) == nil {
-            Text("Enter 0 to 600 seconds.")
-                .foregroundStyle(.red)
-        }
-        // ADR 0038 rule 9. Rule 10 has no effect yet, because the switch Stations and live items has no code.
-        Text("Live show blocks")
-            .foregroundStyle(.secondary)
-        Toggle("Songs", isOn: $liveBlocks.music)
-            .accessibilityIdentifier("liveBlocksMusicToggle")
-        Toggle("Chapters", isOn: $liveBlocks.chapter)
-            .accessibilityIdentifier("liveBlocksChapterToggle")
-        Toggle("Show", isOn: $liveBlocks.podcast)
-            .accessibilityIdentifier("liveBlocksPodcastToggle")
-        Toggle("Other blocks", isOn: $liveBlocks.other)
-            .accessibilityIdentifier("liveBlocksOtherToggle")
         TextField("Boost message", text: $boostMessage, axis: .vertical)
             .accessibilityIdentifier("boostMessageField")
         TextField("From", text: $boostSenderName, prompt: Text("Your name"))

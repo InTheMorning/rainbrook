@@ -3,6 +3,7 @@
 - Status: accepted. The station sources have code for §The HLS window, §Pause and Stop, §A seek is not a stall and
   §The lock screen. The other sources have no code. The visual acceptance criteria are open.
 - Date: 2026-12-02
+- Revised: 2026-12-03. §Previous and Next of a track items 2 and 4: with **Previous**, the item that the listener leaves goes back to its place, not into the history. Before this change, two taps on **Previous** went back and forth between two items. The operator chose this in this session.
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
   the stall rules and the auto-boost moment.
 - Changes: [ADR 0014](0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
@@ -70,10 +71,14 @@ An episode has songs when musicindex gives a minimum of one value time split wit
    newest item of the history of the queue again, and removes it from the history. With an empty history, it goes to
    the start of the current track.
 2. When that item came from the context, the context position moves to it. When it came from **Up Next**, it plays
-   with the origin **Up Next**, and the context position does not change (ADR 0034).
+   with the origin **Up Next**, and the context position goes back to its value when that item played. So **Next**
+   then plays the context item after it (ADR 0034). An item from an earlier context plays with the origin **Up Next**,
+   and the context position does not change.
 3. **Next** plays the first item of **Up Next**. When **Up Next** is empty, it plays the next track of the context.
    At the end of the context, ADR 0034 §The end of the queue applies.
-4. The item that the listener leaves goes into the history of the queue.
+4. With **Next**, and at the end of an item, the item that the listener leaves goes into the history of the queue.
+   With **Previous**, it goes back to its place. An item from the context stays at its position in the context. An
+   item from **Up Next** goes to the start of **Up Next**.
 
 ### The songs of an episode
 

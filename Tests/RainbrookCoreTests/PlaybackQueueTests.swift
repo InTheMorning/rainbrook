@@ -100,7 +100,7 @@ final class PlaybackQueueTests: XCTestCase {
         XCTAssertEqual(queue.contextPosition, 1)
     }
 
-    func testPreviousRestoresContextAndUpNextHistoryOrigin() {
+    func testPreviousGoesBackTwoItemsAndPutsLeftItemsBack() {
         var queue = PlaybackQueue()
         let context = [item("A"), item("B"), item("C")]
         let extra = item("X")
@@ -109,13 +109,37 @@ final class PlaybackQueueTests: XCTestCase {
         _ = queue.advance()
         _ = queue.advance()
 
+        // ADR 0035 §Previous and Next of a track item 2: an Up Next item gets back the position of its play.
         XCTAssertEqual(queue.previousFromHistory(), extra)
         XCTAssertEqual(queue.currentOrigin, .upNext)
-        XCTAssertEqual(queue.contextPosition, 1)
-        XCTAssertEqual(queue.previousFromHistory(), context[1])
+        XCTAssertEqual(queue.contextPosition, 0)
+        XCTAssertEqual(queue.upNext, [])
+        XCTAssertEqual(queue.history, [context[0]])
+
+        // Item 4: the left Up Next item goes to the start of Up Next.
+        XCTAssertEqual(queue.previousFromHistory(), context[0])
         XCTAssertEqual(queue.currentOrigin, .context)
-        XCTAssertEqual(queue.contextPosition, 1)
-        XCTAssertEqual(queue.history.first, extra)
+        XCTAssertEqual(queue.contextPosition, 0)
+        XCTAssertEqual(queue.upNext, [extra])
+        XCTAssertEqual(queue.history, [])
+        XCTAssertNil(queue.previousFromHistory())
+
+        XCTAssertEqual(queue.advance(), extra)
+        XCTAssertEqual(queue.advance(), context[1])
+        XCTAssertEqual(queue.advance(), context[2])
+    }
+
+    func testPreviousToItemOfEarlierContextPlaysAsUpNext() {
+        var queue = PlaybackQueue()
+        let first = [item("A"), item("B")]
+        let second = [item("P"), item("Q"), item("R")]
+        queue.startContext(first, at: 1)
+        queue.startContext(second, at: 2)
+
+        XCTAssertEqual(queue.previousFromHistory(), first[1])
+        XCTAssertEqual(queue.currentOrigin, .upNext)
+        XCTAssertEqual(queue.contextPosition, 2)
+        XCTAssertEqual(queue.context, second)
     }
 
     func testFileStoreRoundTripAndInvalidFiles() async throws {

@@ -36,12 +36,15 @@ public struct PlaybackQueue: Codable, Equatable, Sendable {
         let item: QueueItem
         let origin: QueueOrigin
         let contextPosition: Int?
+        let contextID: Int
     }
 
     public static let historyLimit = 50
 
     public private(set) var context: [QueueItem] = []
     public private(set) var contextPosition: Int?
+    /// Changes with each new context, so that a history item from an earlier context is known.
+    private var contextID = 0
     public private(set) var upNext: [QueueItem] = []
     private var historyEntries: [HistoryEntry] = []
     public var history: [QueueItem] { historyEntries.map(\.item) }
@@ -56,6 +59,7 @@ public struct PlaybackQueue: Codable, Equatable, Sendable {
     public mutating func startContext(_ items: [QueueItem], at index: Int) {
         recordCurrent()
         context = items
+        contextID &+= 1
         if items.indices.contains(index) {
             contextPosition = index
             current = items[index]
@@ -120,15 +124,22 @@ public struct PlaybackQueue: Codable, Equatable, Sendable {
         return nil
     }
 
-    /// Replays the newest history item. ADR 0035 §Previous and Next of a track items 1 and 2.
+    /// Replays the newest history item and removes it from the history. ADR 0035 §Previous and Next of a track
+    /// items 1, 2 and 4. The item that the listener leaves goes back to its place, not into the history. An item
+    /// from an earlier context plays with the origin Up Next.
     @discardableResult
     public mutating func previousFromHistory() -> QueueItem? {
-        guard let entry = historyEntries.isEmpty ? nil : historyEntries.removeFirst() else { return nil }
-        recordCurrent()
+        guard !historyEntries.isEmpty else { return nil }
+        let entry = historyEntries.removeFirst()
+        if let current, currentOrigin == .upNext {
+            upNext.insert(current, at: 0)
+        }
         current = entry.item
-        currentOrigin = entry.origin
-        if entry.origin == .context {
+        if entry.contextID == contextID {
+            currentOrigin = entry.origin
             contextPosition = entry.contextPosition
+        } else {
+            currentOrigin = .upNext
         }
         resumeSeconds = 0
         return entry.item
@@ -137,7 +148,10 @@ public struct PlaybackQueue: Codable, Equatable, Sendable {
     private mutating func recordCurrent() {
         guard let current, let currentOrigin else { return }
         historyEntries.insert(
-            HistoryEntry(item: current, origin: currentOrigin, contextPosition: contextPosition), at: 0
+            HistoryEntry(
+                item: current, origin: currentOrigin, contextPosition: contextPosition, contextID: contextID
+            ),
+            at: 0
         )
         if historyEntries.count > Self.historyLimit {
             historyEntries.removeLast(historyEntries.count - Self.historyLimit)

@@ -17,8 +17,9 @@ final class SpendingLimitTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    func testDefaultDailySatsIsOneThousand() {
-        XCTAssertEqual(SpendingLimit.defaultDailySats, 1000)
+    func testDefaultDailyLimitIsNoLimitAndFallbackIsOneThousand() {
+        XCTAssertEqual(SpendingLimit.defaultDailyLimit, .noLimit)
+        XCTAssertEqual(SpendingLimit.fallbackDailySats, 1000)
     }
 
     func testPermitsAnAmountThatFits() {
@@ -67,8 +68,10 @@ final class SpendingLimitTests: XCTestCase {
         XCTAssertEqual(SpendingLimit.dayKey(for: date, calendar: calendar), "2026-10-04")
     }
 
-    func testStoreDefaultDailyLimitIsOneThousandSats() {
-        XCTAssertEqual(SpendingLimitStore(defaults: defaults).limit.daily, .sats(1000))
+    func testStoreWithNoStoredValueGivesNoLimit() {
+        let store = SpendingLimitStore(defaults: defaults)
+        XCTAssertEqual(store.limit.daily, .noLimit)
+        XCTAssertEqual(store.storedDailySats, 1000)
     }
 
     func testStoreKeepsAStoredChoice() {

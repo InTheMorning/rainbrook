@@ -11,8 +11,10 @@ public enum DailyLimit: Hashable, Sendable {
 
 /// A daily sats limit, the quantity spent, and the day it applies to.
 public struct SpendingLimit: Equatable, Sendable {
-    /// The daily limit, in sats, that applies when UserDefaults holds no value.
-    public static let defaultDailySats = 1000
+    /// ADR 0039 item 1: the daily limit when UserDefaults holds no value.
+    public static let defaultDailyLimit = DailyLimit.noLimit
+    /// ADR 0039 item 5: the first amount of Custom, and the amount for a stored amount out of the range.
+    public static let fallbackDailySats = 1000
     /// The daily limit choices a user can pick, in sats.
     public static let choices = [100, 500, 1000, 2500, 5000, 10000]
 
@@ -75,14 +77,22 @@ public struct SpendingLimitStore {
     public var storedDailySats: Int {
         guard let stored = defaults.object(forKey: dailySatsKey) as? Int,
               DailyLimit.customRange.contains(stored) else {
-            return SpendingLimit.defaultDailySats
+            return SpendingLimit.fallbackDailySats
         }
         return stored
     }
 
     /// The current spending limit, as read from UserDefaults.
     public var limit: SpendingLimit {
-        let daily: DailyLimit = defaults.bool(forKey: dailyLimitOffKey) ? .noLimit : .sats(storedDailySats)
+        let daily: DailyLimit
+        if defaults.bool(forKey: dailyLimitOffKey) {
+            daily = .noLimit
+        } else if defaults.object(forKey: dailySatsKey) != nil {
+            // ADR 0039 item 5: an installed app keeps the amount that the listener saved.
+            daily = .sats(storedDailySats)
+        } else {
+            daily = SpendingLimit.defaultDailyLimit
+        }
         let spentSats = defaults.object(forKey: spentSatsKey) as? Int ?? 0
         let day = defaults.string(forKey: spentDayKey) ?? SpendingLimit.dayKey(for: Date())
         return SpendingLimit(daily: daily, spentSats: spentSats, day: day)

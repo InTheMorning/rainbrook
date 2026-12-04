@@ -45,6 +45,20 @@ final class BoostSettingsTests: XCTestCase {
         )
     }
 
+    func testAutoBoostScopeDefaultsAndStoredValues() {
+        let settings = BoostSettings(defaults: defaults)
+        XCTAssertTrue(settings.stationsAndLiveItems)
+        XCTAssertTrue(settings.oncePerSongEachDay)
+        XCTAssertFalse(settings.episodesWithoutSongs)
+        settings.stationsAndLiveItems = false
+        settings.oncePerSongEachDay = false
+        settings.episodesWithoutSongs = true
+        let read = BoostSettings(defaults: defaults)
+        XCTAssertFalse(read.stationsAndLiveItems)
+        XCTAssertFalse(read.oncePerSongEachDay)
+        XCTAssertTrue(read.episodesWithoutSongs)
+    }
+
     func testStoredAmountOfZeroGivesOneHundredSats() {
         defaults.set(0, forKey: "rainbrook.autoBoost.amountSats")
 

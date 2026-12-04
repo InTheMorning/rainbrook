@@ -28,6 +28,9 @@ public struct BoostSettings {
     private let liveChapterKey = "rainbrook.autoBoost.liveBlocks.chapter"
     private let livePodcastKey = "rainbrook.autoBoost.liveBlocks.podcast"
     private let liveOtherKey = "rainbrook.autoBoost.liveBlocks.other"
+    private let stationsAndLiveItemsKey = "rainbrook.autoBoost.stationsAndLiveItems"
+    private let oncePerSongEachDayKey = "rainbrook.autoBoost.oncePerSongEachDay"
+    private let episodesWithoutSongsKey = "rainbrook.autoBoost.episodesWithoutSongs"
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -123,6 +126,24 @@ public struct BoostSettings {
             defaults.set(newValue.podcast, forKey: livePodcastKey)
             defaults.set(newValue.other, forKey: liveOtherKey)
         }
+    }
+
+    /// ADR 0036 §Where auto-boost applies: the default scope for stations and live items is on.
+    public var stationsAndLiveItems: Bool {
+        get { defaults.object(forKey: stationsAndLiveItemsKey) as? Bool ?? true }
+        nonmutating set { defaults.set(newValue, forKey: stationsAndLiveItemsKey) }
+    }
+
+    /// ADR 0036 §Where auto-boost applies: the daily song check is on by default.
+    public var oncePerSongEachDay: Bool {
+        get { defaults.object(forKey: oncePerSongEachDayKey) as? Bool ?? true }
+        nonmutating set { defaults.set(newValue, forKey: oncePerSongEachDayKey) }
+    }
+
+    /// ADR 0036 §Where auto-boost applies: episodes without songs are off by default.
+    public var episodesWithoutSongs: Bool {
+        get { defaults.object(forKey: episodesWithoutSongsKey) as? Bool ?? false }
+        nonmutating set { defaults.set(newValue, forKey: episodesWithoutSongsKey) }
     }
 
     /// A whole number in `minimumPlaySecondsRange`, after trimming white space. Else nil.

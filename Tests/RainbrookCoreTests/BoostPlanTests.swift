@@ -13,6 +13,8 @@ final class BoostPlanTests: XCTestCase {
             "title": "So What",
             "eventGuid": "event-1",
             "blockGuid": "block-1",
+            "feedGuid": "feed-1",
+            "itemGuid": "item-1",
             "value": { "destinations": [
                 { "type": "lnaddress", "address": "artist@merchant.io", "split": 100 }
             ] }
@@ -52,12 +54,14 @@ final class BoostPlanTests: XCTestCase {
     private func decide(
         enabled: Bool = true, amountSats: Int = 100, track: TrackDisplay?,
         pairing: BoostPairing, paidBlocks: Set<String> = [], limit: SpendingLimit,
-        playedSeconds: Double = 120, minimumPlaySeconds: Int = 0
+        playedSeconds: Double = 120, minimumPlaySeconds: Int = 0,
+        inScope: Bool = true, paidSongs: DailySongRecord? = nil
     ) -> BoostDecision {
         BoostPlan.decide(
             enabled: enabled, amountSats: amountSats, track: track, pairing: pairing,
             paidBlocks: paidBlocks, limit: limit, day: day,
-            playedSeconds: playedSeconds, minimumPlaySeconds: minimumPlaySeconds
+            playedSeconds: playedSeconds, minimumPlaySeconds: minimumPlaySeconds,
+            inScope: inScope, paidSongs: paidSongs
         )
     }
 
@@ -77,6 +81,41 @@ final class BoostPlanTests: XCTestCase {
         XCTAssertEqual(
             decide(track: track, pairing: pairing(), paidBlocks: ["block-1"], limit: openLimit),
             .skip(.alreadyPaid)
+        )
+    }
+
+    func testOutOfScopeSkipsAfterDisabledCheck() {
+        XCTAssertEqual(
+            decide(track: track, pairing: pairing(), limit: openLimit, inScope: false), .skip(.outOfScope)
+        )
+        XCTAssertEqual(
+            decide(enabled: false, track: track, pairing: pairing(), limit: openLimit, inScope: false),
+            .skip(.disabled)
+        )
+    }
+
+    func testPaidSongSkipsOnlyForTheSameDayAndKnownIdentity() {
+        var record = DailySongRecord()
+        record.insert("feed-1 item-1", on: day)
+        XCTAssertEqual(
+            decide(track: track, pairing: pairing(), limit: openLimit, paidSongs: record), .skip(.songPaidToday)
+        )
+        var earlier = DailySongRecord()
+        earlier.insert("feed-1 item-1", on: "2026-10-05")
+        XCTAssertNotEqual(
+            decide(track: track, pairing: pairing(), limit: openLimit, paidSongs: earlier), .skip(.songPaidToday)
+        )
+        XCTAssertNotEqual(
+            decide(track: track, pairing: pairing(), limit: openLimit, paidSongs: nil), .skip(.songPaidToday)
+        )
+        var noItem = BoostPairing()
+        let json = """
+        {"title":"So What","eventGuid":"event-1","blockGuid":"block-1","feedGuid":"feed-1",
+         "value":{"destinations":[{"type":"lnaddress","address":"artist@merchant.io","split":100}]}}
+        """
+        noItem.receive(try! LiveValuePayload.decode(Data(json.utf8))!)
+        XCTAssertNotEqual(
+            decide(track: track, pairing: noItem, limit: openLimit, paidSongs: record), .skip(.songPaidToday)
         )
     }
 

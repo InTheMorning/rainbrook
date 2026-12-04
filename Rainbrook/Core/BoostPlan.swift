@@ -2,7 +2,7 @@ import Foundation
 
 /// The reason that the app does not pay a boost.
 public enum BoostSkipReason: Equatable, Sendable {
-    case disabled, noTrack, noPayload, alreadyPaid
+    case disabled, outOfScope, noTrack, noPayload, alreadyPaid, songPaidToday
     /// ADR 0036 §The minimum play time: the track played for less than the setting.
     case tooShort(minimumSeconds: Int)
     case overDailyLimit(remainingSats: Int), nothingToPay
@@ -19,19 +19,23 @@ public enum BoostDecision: Equatable, Sendable {
 /// ADR 0036 §The minimum play time names the `tooShort` rule.
 public enum BoostPlan {
     /// The decision. The rules apply in this sequence:
-    /// disabled, noTrack, noPayload, alreadyPaid, tooShort, overDailyLimit, nothingToPay.
+    /// disabled, outOfScope, noTrack, noPayload, alreadyPaid, songPaidToday, tooShort, overDailyLimit, nothingToPay.
     ///
     /// `playedSeconds` is the play time of the candidate. The `tooShort` rule applies when
     /// `minimumPlaySeconds` is more than 0 and `playedSeconds` is less than it.
     public static func decide(
         enabled: Bool, amountSats: Int, track: TrackDisplay?, pairing: BoostPairing,
         paidBlocks: Set<String>, limit: SpendingLimit, day: String,
-        playedSeconds: Double, minimumPlaySeconds: Int
+        playedSeconds: Double, minimumPlaySeconds: Int, inScope: Bool = true, paidSongs: DailySongRecord? = nil
     ) -> BoostDecision {
         guard enabled else { return .skip(.disabled) }
+        guard inScope else { return .skip(.outOfScope) }
         guard let track else { return .skip(.noTrack) }
         guard let payload = pairing.payload(for: track) else { return .skip(.noPayload) }
         guard !paidBlocks.contains(payload.blockGuid) else { return .skip(.alreadyPaid) }
+        if let paidSongs, let identity = DailySongRecord.songIdentity(of: payload), paidSongs.contains(identity, on: day) {
+            return .skip(.songPaidToday)
+        }
         guard minimumPlaySeconds <= 0 || playedSeconds >= Double(minimumPlaySeconds) else {
             return .skip(.tooShort(minimumSeconds: minimumPlaySeconds))
         }

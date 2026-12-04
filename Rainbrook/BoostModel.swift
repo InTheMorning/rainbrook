@@ -469,6 +469,8 @@ final class BoostModel: ObservableObject {
         case .noTrack: "noTrack"
         case .noPayload: "noPayload"
         case .alreadyPaid: "alreadyPaid"
+        case .outOfScope: "outOfScope"
+        case .songPaidToday: "songPaidToday"
         case .tooShort: "tooShort"
         case .overDailyLimit: "overDailyLimit"
         case .nothingToPay: "nothingToPay"

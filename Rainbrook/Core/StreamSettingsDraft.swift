@@ -25,12 +25,19 @@ public struct StreamSettingsDraft: Equatable, Sendable {
     public let savedBoostMinimumPlaySecondsText: String
     public var liveBlocks: LiveBlockSelection
     public let savedLiveBlocks: LiveBlockSelection
+    public var stationsAndLiveItems: Bool
+    public var oncePerSongEachDay: Bool
+    public var episodesWithoutSongs: Bool
+    public let savedStationsAndLiveItems: Bool
+    public let savedOncePerSongEachDay: Bool
+    public let savedEpisodesWithoutSongs: Bool
 
     public init(
         chimeEnabled: Bool, dailyLimitSats: Int, streamQuality: StreamQuality, hlsBuffer: HLSBuffer = .seconds30,
         boostEnabled: Bool, boostAmountText: String, boostMessage: String,
         boostSenderName: String, boostAppName: String, boostMinimumPlaySecondsText: String,
-        liveBlocks: LiveBlockSelection = .defaults
+        liveBlocks: LiveBlockSelection = .defaults,
+        stationsAndLiveItems: Bool = true, oncePerSongEachDay: Bool = true, episodesWithoutSongs: Bool = false
     ) {
         self.chimeEnabled = chimeEnabled
         self.dailyLimitSats = dailyLimitSats
@@ -54,6 +61,12 @@ public struct StreamSettingsDraft: Equatable, Sendable {
         self.savedBoostMinimumPlaySecondsText = boostMinimumPlaySecondsText
         self.liveBlocks = liveBlocks
         self.savedLiveBlocks = liveBlocks
+        self.stationsAndLiveItems = stationsAndLiveItems
+        self.oncePerSongEachDay = oncePerSongEachDay
+        self.episodesWithoutSongs = episodesWithoutSongs
+        self.savedStationsAndLiveItems = stationsAndLiveItems
+        self.savedOncePerSongEachDay = oncePerSongEachDay
+        self.savedEpisodesWithoutSongs = episodesWithoutSongs
     }
 
     /// The value is no while the boost amount text, or the minimum play time text, is not correct.
@@ -74,5 +87,8 @@ public struct StreamSettingsDraft: Equatable, Sendable {
             || boostAppName != savedBoostAppName
             || boostMinimumPlaySecondsText != savedBoostMinimumPlaySecondsText
             || liveBlocks != savedLiveBlocks
+            || stationsAndLiveItems != savedStationsAndLiveItems
+            || oncePerSongEachDay != savedOncePerSongEachDay
+            || episodesWithoutSongs != savedEpisodesWithoutSongs
     }
 }

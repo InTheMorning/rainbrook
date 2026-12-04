@@ -27,6 +27,22 @@ final class BoostTriggerTests: XCTestCase {
         )
     }
 
+    func testCandidateKeepsScopeValueFromItsStart() {
+        var trigger = BoostTrigger()
+        XCTAssertNil(trigger.receiveIcyText("A", track: nil, at: 0))
+        trigger.stationsAndLiveItems = true
+        XCTAssertNil(trigger.receiveIcyText("B", track: nil, at: 10))
+        trigger.stationsAndLiveItems = false
+        XCTAssertEqual(trigger.receiveIcyText("C", track: nil, at: 20)?.inScope, true)
+
+        trigger.endSession()
+        XCTAssertNil(trigger.receiveIcyText("A", track: nil, at: 30))
+        trigger.stationsAndLiveItems = false
+        XCTAssertNil(trigger.receiveIcyText("B", track: nil, at: 40))
+        trigger.stationsAndLiveItems = true
+        XCTAssertEqual(trigger.receiveIcyText("C", track: nil, at: 50)?.inScope, false)
+    }
+
     // MARK: - A chain of different texts completes each middle text in turn
 
     func testFourTextsCompleteSecondThenThird() {
@@ -272,6 +288,14 @@ final class BoostTriggerTests: XCTestCase {
             trigger.receiveIcyText("Song T", track: nil, at: 900),
             BoostTrigger.Completed(icyText: "Show - Episode 7", track: c3, playedSeconds: 250)
         )
+    }
+
+    func testChapterCandidateKeepsDisabledScopeAtStart() {
+        var trigger = BoostTrigger()
+        trigger.stationsAndLiveItems = false
+        XCTAssertNil(trigger.receiveIcyText("Show - Episode 7", track: chapter("c1"), at: 0))
+        XCTAssertNil(trigger.receiveIcyText("Song", track: chapter("c1"), at: 5))
+        XCTAssertEqual(trigger.selectedTrack(chapter("c2"), at: 10)?.inScope, false)
     }
 
     func testChapterChangeStartsACandidateWhenTheListenerJoinedInTheEpisode() {

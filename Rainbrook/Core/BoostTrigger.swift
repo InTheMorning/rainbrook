@@ -17,6 +17,15 @@ public struct BoostTrigger: Equatable, Sendable {
         public let track: TrackDisplay?
         /// The seconds from the ICY text of the candidate to the ICY text that completed it.
         public let playedSeconds: Double
+        /// The value of `stationsAndLiveItems` when the candidate started.
+        public let inScope: Bool
+
+        public init(icyText: String, track: TrackDisplay?, playedSeconds: Double, inScope: Bool = true) {
+            self.icyText = icyText
+            self.track = track
+            self.playedSeconds = playedSeconds
+            self.inScope = inScope
+        }
     }
 
     /// Holds the ICY text of a candidate, its newest selected relay track, and its start time.
@@ -24,6 +33,7 @@ public struct BoostTrigger: Equatable, Sendable {
         let icyText: String
         var track: TrackDisplay?
         let startTime: Double
+        let inScope: Bool
     }
 
     /// The ICY text that plays, as received, or nil before the first text of the session.
@@ -44,6 +54,8 @@ public struct BoostTrigger: Equatable, Sendable {
     private var previousSongLine: String?
     /// The candidate that runs, or nil.
     private var candidate: Candidate?
+    /// ADR 0036 §Where auto-boost applies, ADR 0038 rule 11: the station scope switch.
+    public var stationsAndLiveItems = true
 
     public init() {}
 
@@ -82,7 +94,8 @@ public struct BoostTrigger: Equatable, Sendable {
                 let completed = Completed(
                     icyText: runningCandidate.icyText,
                     track: runningCandidate.track,
-                    playedSeconds: time - runningCandidate.startTime
+                    playedSeconds: time - runningCandidate.startTime,
+                    inScope: runningCandidate.inScope
                 )
                 previousText = presentText
                 previousBlock = presentBlock
@@ -92,7 +105,9 @@ public struct BoostTrigger: Equatable, Sendable {
                 presentBlock = newBlock
                 presentSongLine = Self.songLine(of: track)
                 // ADR 0036 §The trigger item 2: an empty text starts no candidate, also after a switch back.
-                candidate = normalized.isEmpty ? nil : Candidate(icyText: text, track: track, startTime: time)
+                candidate = normalized.isEmpty ? nil : Candidate(
+                    icyText: text, track: track, startTime: time, inScope: stationsAndLiveItems
+                )
                 return completed
             }
             // One or both blocks are not known, or they are equal: the reconnect repeat
@@ -110,7 +125,9 @@ public struct BoostTrigger: Equatable, Sendable {
         // text also completes it. The next candidate then starts for the new text, if
         // it is non-empty.
         let completed = candidate.map {
-            Completed(icyText: $0.icyText, track: $0.track, playedSeconds: time - $0.startTime)
+            Completed(
+                icyText: $0.icyText, track: $0.track, playedSeconds: time - $0.startTime, inScope: $0.inScope
+            )
         }
         previousText = presentText
         previousBlock = presentBlock
@@ -119,7 +136,9 @@ public struct BoostTrigger: Equatable, Sendable {
         presentText = normalized
         presentBlock = block
         presentSongLine = Self.songLine(of: track)
-        candidate = normalized.isEmpty ? nil : Candidate(icyText: text, track: track, startTime: time)
+        candidate = normalized.isEmpty ? nil : Candidate(
+            icyText: text, track: track, startTime: time, inScope: stationsAndLiveItems
+        )
         return completed
     }
 
@@ -138,9 +157,13 @@ public struct BoostTrigger: Equatable, Sendable {
             if isChapterChange(block: block, songLine: songLine), let icyText = presentIcyText {
                 // The listener heard the earlier chapter to its end, and hears this chapter from its start.
                 completed = candidate.map {
-                    Completed(icyText: $0.icyText, track: $0.track, playedSeconds: time - $0.startTime)
+                    Completed(
+                        icyText: $0.icyText, track: $0.track, playedSeconds: time - $0.startTime, inScope: $0.inScope
+                    )
                 }
-                candidate = Candidate(icyText: icyText, track: track, startTime: time)
+                candidate = Candidate(
+                    icyText: icyText, track: track, startTime: time, inScope: stationsAndLiveItems
+                )
             }
             presentBlock = block
             presentSongLine = songLine

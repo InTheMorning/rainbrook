@@ -77,6 +77,11 @@ final class BoostStatusTextTests: XCTestCase {
         XCTAssertNil(BoostStatusText.text(for: .noTrack))
         XCTAssertNil(BoostStatusText.text(for: .noPayload))
         XCTAssertNil(BoostStatusText.text(for: .alreadyPaid))
+        XCTAssertNil(BoostStatusText.text(for: .outOfScope))
+    }
+
+    func testSongPaidToday() {
+        XCTAssertEqual(BoostStatusText.text(for: .songPaidToday), "No boost. This song got an auto-boost today.")
     }
 
     func testNoWallet() {

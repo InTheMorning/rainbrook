@@ -71,6 +71,18 @@ final class StreamSettingsDraftTests: XCTestCase {
         XCTAssertTrue(draft.canSave)
     }
 
+    func testEachAutoBoostScopeChangeAloneCanSave() {
+        var stations = makeDraft(chimeEnabled: true, boostEnabled: false)
+        stations.stationsAndLiveItems = false
+        XCTAssertTrue(stations.canSave)
+        var daily = makeDraft(chimeEnabled: true, boostEnabled: false)
+        daily.oncePerSongEachDay = false
+        XCTAssertTrue(daily.canSave)
+        var episodes = makeDraft(chimeEnabled: true, boostEnabled: false)
+        episodes.episodesWithoutSongs = true
+        XCTAssertTrue(episodes.canSave)
+    }
+
     func testBoostAmountChangeAloneCanSave() {
         var draft = makeDraft(chimeEnabled: true, boostEnabled: true)
         draft.boostAmountText = "250"

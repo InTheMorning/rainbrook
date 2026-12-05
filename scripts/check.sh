@@ -24,6 +24,12 @@ amount_copy="$root/Tests/RainbrookCoreTests/Vectors/musicindex-lib/amounts.json"
 the xcode folder, or set MUSICINDEX_LIB to its folder, then run this script again."
 cmp -s "$amount_cases" "$amount_copy" || fail "musicindex ADR 0114 R-VALUE-4 item 9: the case file copy differs from musicindex-lib. Copy value/cases/amounts.json of musicindex-lib to Tests/RainbrookCoreTests/Vectors/musicindex-lib/amounts.json again."
 
+echo "==> Design tokens (musicindex ADR 0032 R-DOT-2)"
+tokens_file="${MUSICINDEX_ASSETS:-$root/../../musicindex-assets}/tokens/tokens.json"
+tokens_copy="$root/Tests/RainbrookCoreTests/Vectors/musicindex-assets/tokens.json"
+[ -f "$tokens_file" ] || fail "musicindex ADR 0032 R-DOT-2: $tokens_file is missing. Clone musicindex-assets next to the xcode folder, or set MUSICINDEX_ASSETS, then run this script again."
+cmp -s "$tokens_file" "$tokens_copy" || fail "musicindex ADR 0032 R-DOT-2: the tokens.json copy differs from musicindex-assets. Copy tokens/tokens.json of musicindex-assets to Tests/RainbrookCoreTests/Vectors/musicindex-assets/tokens.json again, then update Rainbrook/Core/LiveDotStyle.swift."
+
 echo "==> Core tests (Linux)"
 # Without --build-system native, swift test cannot find the GCC 16 C++ headers for BoringSSL in swift-crypto. See ADR 0007.
 swift test --build-system native

@@ -69,7 +69,7 @@ struct RootView: View {
 
     private var miniPlayer: some View {
         Group {
-            if hasSelectedStation {
+            if hasSelectedStation || player.queue.current != nil {
                 MiniPlayer(
                     player: player,
                     trackInfo: trackInfo,

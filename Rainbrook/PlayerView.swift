@@ -32,7 +32,8 @@ struct PlayerView: View {
             waitingForNetwork: player.waitingForNetwork,
             transport: player.transport,
             window: player.window,
-            position: player.position
+            position: player.position,
+            durationSeconds: player.trackDuration
         )
     }
 
@@ -131,7 +132,9 @@ struct PlayerView: View {
 
             // ADR 0035 §The player screen item 4: an HLS station keeps the row of the window while it is stopped.
             // A source with no window has no row, and the main control stays at the bottom of the text space.
-            if player.transport.hasWindow {
+            if player.transport.seekRange == .item {
+                trackSeekRow(model.seekRow)
+            } else if player.transport.hasWindow {
                 windowRow(model.windowRow)
             }
 
@@ -139,17 +142,21 @@ struct PlayerView: View {
                 // ADR 0035 §The player screen item 4: a control that the source does not have is not shown,
                 // and no other control moves into its position.
                 Button {
-                    player.goBack()
+                    if player.transport.previousNext == .queueTracks {
+                        player.previousTrack()
+                    } else {
+                        player.goBack()
+                    }
                 } label: {
-                    Image(systemName: "gobackward.15")
+                    Image(systemName: player.transport.previousNext == .queueTracks ? "backward.end.fill" : "gobackward.15")
                         .font(.title2)
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("Back 15 seconds")
+                .accessibilityLabel(player.transport.previousNext == .queueTracks ? "Previous" : "Back 15 seconds")
                 .accessibilityIdentifier("backButton")
-                .opacity(model.windowRow == nil ? 0 : 1)
-                .disabled(model.windowRow == nil)
-                .accessibilityHidden(model.windowRow == nil)
+                .opacity(player.transport.previousNext == .queueTracks || model.windowRow != nil ? 1 : 0)
+                .disabled(player.transport.previousNext != .queueTracks && model.windowRow == nil)
+                .accessibilityHidden(player.transport.previousNext != .queueTracks && model.windowRow == nil)
 
                 Button {
                     switch model.control {
@@ -172,17 +179,21 @@ struct PlayerView: View {
 
                 // ADR 0035 §The HLS window item 8: **Go live** shows only behind the threshold.
                 Button {
-                    player.goLive()
+                    if player.transport.previousNext == .queueTracks {
+                        player.nextTrack()
+                    } else {
+                        player.goLive()
+                    }
                 } label: {
-                    Image(systemName: "forward.end")
+                    Image(systemName: player.transport.previousNext == .queueTracks ? "forward.end.fill" : "forward.end")
                         .font(.title2)
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("Go live")
+                .accessibilityLabel(player.transport.previousNext == .queueTracks ? "Next" : "Go live")
                 .accessibilityIdentifier("goLiveButton")
-                .opacity(model.windowRow?.showsGoLive == true ? 1 : 0)
-                .disabled(model.windowRow?.showsGoLive != true)
-                .accessibilityHidden(model.windowRow?.showsGoLive != true)
+                .opacity(player.transport.previousNext == .queueTracks || model.windowRow?.showsGoLive == true ? 1 : 0)
+                .disabled(player.transport.previousNext != .queueTracks && model.windowRow?.showsGoLive != true)
+                .accessibilityHidden(player.transport.previousNext != .queueTracks && model.windowRow?.showsGoLive != true)
             }
 
             // ADR 0031 rules 10 to 13: AirPlay, Support links and Boost. Boost is the largest button.
@@ -221,6 +232,49 @@ struct PlayerView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func trackSeekRow(_ row: PlayerScreenModel.SeekRow?) -> some View {
+        VStack(spacing: 4) {
+            if let row, let duration = player.trackDuration {
+                Slider(
+                    value: Binding(
+                        get: { min(max(0, seekDraft ?? row.fraction * duration), duration) },
+                        set: { seekDraft = $0 }
+                    ),
+                    in: 0...duration
+                ) { editing in
+                    if !editing, let draft = seekDraft {
+                        player.seekTrack(to: draft)
+                        seekDraft = nil
+                    }
+                }
+                .frame(minHeight: 44)
+                .accessibilityLabel("Position")
+                .accessibilityValue(row.spokenValue)
+                .accessibilityAdjustableAction { direction in
+                    let position = row.fraction * duration
+                    switch direction {
+                    case .increment: player.seekTrack(to: position + 15)
+                    case .decrement: player.seekTrack(to: position - 15)
+                    @unknown default: break
+                    }
+                }
+                .accessibilityIdentifier("trackSeekBar")
+                .id(player.queue.current?.id)
+                .onDisappear { seekDraft = nil }
+            } else {
+                Color.clear.frame(height: 44)
+            }
+            HStack {
+                Text(row?.elapsed ?? " ")
+                Spacer()
+                Text(row?.remaining ?? " ")
+            }
+            .font(.footnote.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+        }
     }
 
     private static func controlSymbol(_ control: PlayerScreenModel.Control) -> String {

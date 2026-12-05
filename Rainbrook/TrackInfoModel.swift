@@ -38,6 +38,9 @@ final class TrackInfoModel: ObservableObject {
     private let fetcher: any SnapshotFetching
     private let polling: any PollingHTTP
 
+    private var displaySource: TransportModel.Source = .icecastStation
+    private var queueItem: QueueItem?
+    private var queueArtworkID: UUID?
     private var event: RelayEvent?
     private var playbackActive = false
     private var relayTrack: TrackDisplay?
@@ -128,6 +131,23 @@ final class TrackInfoModel: ObservableObject {
                 self?.objectWillChange.send()
             }
             .store(in: &subscriptions)
+        queueItem = player.queue.current
+        player.$transport
+            .sink { [weak self] transport in
+                guard let self else { return }
+                self.displaySource = transport.source
+                self.playbackChanged(self.player.state)
+                self.updateLines()
+            }
+            .store(in: &subscriptions)
+        player.$queue
+            .sink { [weak self] queue in
+                guard let self else { return }
+                let changed = self.queueItem != queue.current
+                self.queueItem = queue.current
+                if changed, self.displaySource == .track { self.updateLines() }
+            }
+            .store(in: &subscriptions)
         // RadioPlayer is on the main actor, so these values arrive on the main thread.
         // A @Published publisher sends the new value before the property changes, so use the value.
         player.$state
@@ -175,6 +195,7 @@ final class TrackInfoModel: ObservableObject {
     /// `applyEvent` restarts the relay clients only for a different event.
     /// If the event did not change, `updateValueClient` starts the live value client if it is missing.
     func reloadSettings() {
+        guard displaySource != .track else { return }
         let newEvent = StationStore().selected?.event
         if newEvent == event {
             updateValueClient()
@@ -207,6 +228,15 @@ final class TrackInfoModel: ObservableObject {
     // MARK: - Playback and relay client
 
     private func playbackChanged(_ state: PlaybackState) {
+        if displaySource == .track {
+            playbackActive = false
+            stopRelay()
+            sync = IcySync()
+            relayTrack = nil
+            boost.sessionEnded()
+            updateLines()
+            return
+        }
         // ADR 0035 §Pause and Stop: a pause keeps the item, so it also keeps the relay session and the boost session.
         playbackActive = state == .connecting || state == .playing || state == .paused
         if playbackActive {
@@ -353,6 +383,7 @@ final class TrackInfoModel: ObservableObject {
     }
 
     private func handle(_ update: EventStreamUpdate) {
+        guard displaySource != .track else { return }
         switch update {
         case .snapshot(let data):
             let track: TrackDisplay?
@@ -488,6 +519,7 @@ final class TrackInfoModel: ObservableObject {
     /// `holdForAudio` is true for the relay value client. Its payloads, also a snapshot and a replay, arrive before
     /// their audio (ADR 0036 §Manual boost). A Socket.IO payload already waits with its state.
     private func handleValue(_ update: EventStreamUpdate, holdForAudio: Bool = false) {
+        guard displaySource != .track else { return }
         let decoded: LiveValuePayload?
         switch update {
         case .snapshot(let snapshot):
@@ -524,6 +556,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// ADR 0032: one Socket.IO update gives the value payload to the boost model and a display state to the screen.
     private func handleSocket(_ update: EventStreamUpdate) {
+        guard displaySource != .track else { return }
         switch update {
         case .event(let streamed):
             // ADR 0032 rule 8: a payload with no state keeps the shown state.
@@ -625,7 +658,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// ADR 0028: shows the track image, or else the station image.
     private func showImage() {
-        let shown = trackImage ?? stationImage
+        let shown = displaySource == .track ? trackImage : (trackImage ?? stationImage)
         guard shown !== image else { return }
         image = shown
         updateNowPlaying()
@@ -743,7 +776,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// Gives an ICY text to the sync. A nil text changes nothing, because Stop makes a new sync.
     private func icyTextChanged(_ icyText: IcyText?) {
-        guard let icyText else { return }
+        guard displaySource != .track, let icyText else { return }
         let text = icyText.text
         if let frame = icyText.segmentFrame {
             PlaybackDiagnostics.record("ICY: \(text), segment \(frame.playId ?? "null")")
@@ -775,6 +808,26 @@ final class TrackInfoModel: ObservableObject {
     }
 
     private func updateLines() {
+        if displaySource == .track, let item = queueItem {
+            boost.selectedTrack(nil, valueEnded: false)
+            lines = TrackLines(title: item.title, artist: item.artist, artwork: item.imageURL.map { .url($0) })
+            if queueArtworkID != item.id {
+                queueArtworkID = item.id
+                artworkTask?.cancel()
+                trackImage = nil
+                showImage()
+                loadQueueArtwork(item)
+            }
+            updateNowPlaying()
+            return
+        }
+        if queueArtworkID != nil {
+            queueArtworkID = nil
+            artworkTask?.cancel()
+            trackImage = nil
+            lines = TrackLines.select(relay: nil, icy: nil)
+            showImage()
+        }
         // ADR 0036 §The trigger: give each change of the selected relay track to the boost model.
         // Before the first ICY text, that is the relay track of the screen, so the Boost button has a target.
         // The trigger starts no candidate before the first ICY text, so this starts no auto-boost.
@@ -808,12 +861,27 @@ final class TrackInfoModel: ObservableObject {
         updateNowPlaying()
     }
 
+    private func loadQueueArtwork(_ item: QueueItem) {
+        guard let url = item.imageURL else { return }
+        artworkTask = Task { [weak self, loader, event] in
+            let loaded = await loader.image(for: .url(url), event: event)
+            guard !Task.isCancelled, let self, self.displaySource == .track,
+                  self.queueArtworkID == item.id else { return }
+            self.trackImage = loaded
+            self.showImage()
+        }
+    }
+
     /// Loads the artwork of `lines`. A result for an older artwork is ignored.
     ///
     /// ADR 0022 §The artwork retry: a load with no image starts a retry after each interval of `ArtworkRetry`,
     /// while the lines keep the same artwork. A change of the artwork cancels the retry.
     /// The image stays nil while a retry waits.
     private func loadArtwork() {
+        if displaySource == .track {
+            if let queueItem { loadQueueArtwork(queueItem) }
+            return
+        }
         artworkTask?.cancel()
         artworkTask = nil
         artworkRetriesEnded = false
@@ -913,7 +981,7 @@ final class TrackInfoModel: ObservableObject {
         // ADR 0019: Now Playing gets the album of the lines, or nil when there is no album.
         player.setNowPlayingTrack(
             title: lines.title,
-            artist: lines.nowPlayingArtist,
+            artist: displaySource == .track ? (lines.artist ?? "") : lines.nowPlayingArtist,
             album: lines.album,
             image: image?.images?.first ?? image
         )

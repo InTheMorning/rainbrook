@@ -23,9 +23,10 @@ actor ArtworkLoader {
 
     /// Gives the decoded image for the track artwork.
     /// The image comes from the cache, from the download that runs for it, or from a new download and decode.
-    /// Gives nil when a step fails.
-    func image(for artwork: TrackDisplay.Artwork, event: RelayEvent) async -> UIImage? {
-        let url = sourceURL(for: artwork, event: event)
+    /// Gives nil when a step fails. A relay artwork needs the event. A URL artwork, for example of a queue item,
+    /// needs no event.
+    func image(for artwork: TrackDisplay.Artwork, event: RelayEvent?) async -> UIImage? {
+        guard let url = sourceURL(for: artwork, event: event) else { return nil }
         return await loads.value(for: ArtworkPolicy.cacheKey(for: artwork)) { [self] in
             await self.downloadImage(from: url, artwork: artwork)
         }
@@ -64,10 +65,10 @@ actor ArtworkLoader {
         "\((count + 1023) / 1024) KB"
     }
 
-    private func sourceURL(for artwork: TrackDisplay.Artwork, event: RelayEvent) -> URL {
+    private func sourceURL(for artwork: TrackDisplay.Artwork, event: RelayEvent?) -> URL? {
         switch artwork {
         case .relay(let sha256, _):
-            return event.artworkURL(sha256: sha256)
+            return event?.artworkURL(sha256: sha256)
         case .url(let url):
             return url
         }

@@ -33,6 +33,23 @@ public struct PlayerScreenModel: Equatable, Sendable {
         }
     }
 
+    /// ADR 0035 §The seek of an on-demand item: the times and the position of a track.
+    public struct SeekRow: Equatable, Sendable {
+        public let elapsed: String
+        public let remaining: String
+        public let spokenValue: String
+        public let fraction: Double
+
+        public init(positionSeconds: Double, durationSeconds: Double) {
+            let duration = durationSeconds.isFinite ? max(0, durationSeconds) : 0
+            let position = positionSeconds.isFinite ? min(max(0, positionSeconds), duration) : 0
+            elapsed = PlayTimeText.text(seconds: position)
+            remaining = "-" + PlayTimeText.text(seconds: duration - position)
+            spokenValue = PlayTimeText.spoken(seconds: position) + " of " + PlayTimeText.spoken(seconds: duration)
+            fraction = duration > 0 ? position / duration : 0
+        }
+    }
+
     /// ADR 0021 §The status: the status during a drop with no network path.
     public static let waitingForNetworkStatus = "Waiting for the network"
 
@@ -44,6 +61,7 @@ public struct PlayerScreenModel: Equatable, Sendable {
     public let isConnecting: Bool
     /// ADR 0035 §The HLS window item 1: nil when the source has no window, or the item has no seek range.
     public let windowRow: WindowRow?
+    public let seekRow: SeekRow?
 
     /// waitingForNetwork: true during a drop with no satisfied path.
     /// transport: the source that plays. ADR 0035 §Pause and Stop gives its main control.
@@ -54,23 +72,30 @@ public struct PlayerScreenModel: Equatable, Sendable {
         waitingForNetwork: Bool = false,
         transport: TransportModel = TransportModel(source: .icecastStation),
         window: HLSWindow? = nil,
-        position: Double? = nil
+        position: Double? = nil,
+        durationSeconds: Double? = nil
     ) {
         switch transport.mainControl(for: state) {
         case .play: control = .play
         case .pause: control = .pause
         case .stop: control = .stop
         }
-        isControlEnabled = control != .play || hasSavedStream
+        let hasSource = hasSavedStream || transport.source == .track
+        isControlEnabled = control != .play || hasSource
         isConnecting = state == .connecting && !waitingForNetwork
         if let message = state.errorMessage {
             status = message
-        } else if !hasSavedStream && !state.canStop {
+        } else if !hasSource && !state.canStop {
             status = "Add a station in Settings"
         } else if waitingForNetwork && state == .connecting {
             status = Self.waitingForNetworkStatus
         } else {
             status = state.statusText
+        }
+        if transport.seekRange == .item, let durationSeconds, durationSeconds.isFinite, durationSeconds > 0 {
+            seekRow = SeekRow(positionSeconds: position ?? 0, durationSeconds: durationSeconds)
+        } else {
+            seekRow = nil
         }
         if transport.hasWindow, state.canStop, state != .interrupted, let window, let position, position.isFinite {
             windowRow = WindowRow(window: window, position: position)

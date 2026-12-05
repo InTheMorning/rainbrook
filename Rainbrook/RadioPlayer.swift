@@ -45,7 +45,7 @@ final class RadioPlayer: ObservableObject {
     }
     /// ADR 0035 §The HLS window: the seek range of the item, or nil when the item has no window.
     @Published private(set) var window: HLSWindow?
-    /// The play position of the item in seconds, or nil when the item has no window.
+    /// The play position in seconds, or nil when the source has no seek range.
     @Published private(set) var position: Double?
     /// ADR 0035 and ADR 0036: the clock of the audio. A pause stops it, and a seek moves it.
     /// `audioClockChanges` sends each new value after the change.
@@ -55,6 +55,22 @@ final class RadioPlayer: ObservableObject {
     let audioClockChanges = PassthroughSubject<AudioClock, Never>()
     /// The audio time now. The display states and the relay payloads wait on this time.
     var audioTime: Double { audioClock.time(at: Self.uptime) }
+
+    /// ADR 0034 §Persistence: queue changes are saved in their sequence.
+    @Published private(set) var queue = PlaybackQueue() {
+        didSet {
+            queueRevision &+= 1
+            saveQueue()
+        }
+    }
+    @Published private(set) var trackDuration: Double?
+    private var lastSource: TransportModel.Source = .icecastStation
+    private var queueRevision = 0
+    private let queueStore = PlaybackQueueFileStore(
+        fileURL: PlaybackLogStore.defaultFileURL().deletingLastPathComponent().appendingPathComponent("queue.json")
+    )
+    private var queueSaveTask: Task<Void, Never>?
+    private var queueEnded = false
 
     private let audioSession = AVAudioSession.sharedInstance()
     private var player: AVPlayer?
@@ -136,6 +152,31 @@ final class RadioPlayer: ObservableObject {
         observeAudioSession()
         installRemoteCommands()
         observeNetworkPath()
+        let initialPlayback = playbackID
+        Task { @MainActor [weak self, queueStore] in
+            let stored = await queueStore.load()
+            guard let self, self.queueRevision == 0 else { return }
+            self.queue = stored
+            guard stored.current != nil, self.playbackID == initialPlayback else { return }
+            self.lastSource = .track
+            self.position = stored.resumeSeconds
+            self.trackDuration = self.validDuration(stored.current?.durationSeconds)
+            self.transport = TransportModel(source: .track)
+            self.updateNowPlaying()
+        }
+        NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.keepTrackPosition()
+                let backgroundID = UIApplication.shared.beginBackgroundTask()
+                let save = self.queueSaveTask
+                Task { @MainActor in
+                    await save?.value
+                    if backgroundID != .invalid { UIApplication.shared.endBackgroundTask(backgroundID) }
+                }
+            }
+            .store(in: &sessionSubscriptions)
     }
 
     func playFromControls() {
@@ -149,7 +190,7 @@ final class RadioPlayer: ObservableObject {
     func playAndWait() async throws {
         try Task.checkCancellation()
         do {
-            try playOrResume()
+            try playStationOrResume()
         } catch {
             fail(error.localizedDescription)
             throw error
@@ -171,13 +212,120 @@ final class RadioPlayer: ObservableObject {
     }
 
     func stop() {
+        keepTrackPosition()
         request.stop()
         interruptedOutputIDs.removeAll()
         releasePlayer()
         usingAlternateStream = false
         state = .stopped
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        if lastSource == .track {
+            position = queue.resumeSeconds
+            audioClock.pause(at: Self.uptime)
+            updateNowPlaying()
+        } else {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        }
         deactivateSession()
+    }
+
+    /// ADR 0034 §Start, add and remove item 1: starts the selected context item.
+    func playContext(_ items: [QueueItem], at index: Int) {
+        guard items.indices.contains(index) else { return }
+        stop()
+        queue.startContext(items, at: index)
+        startTrack()
+    }
+
+    /// ADR 0035 §Previous and Next of a track items 1, 2 and 4.
+    func previousTrack() {
+        guard transport.previousNext == .queueTracks, queue.current != nil else { return }
+        switch TransportModel.previous(in: &queue, positionSeconds: currentTrackPosition) {
+        case .restart: seekTrack(to: 0)
+        case .play: startTrack()
+        }
+    }
+
+    /// ADR 0035 §Previous and Next of a track item 3 and ADR 0034 §The end of the queue item 1.
+    func nextTrack() {
+        guard transport.previousNext == .queueTracks, queue.current != nil else { return }
+        switch TransportModel.next(in: &queue) {
+        case .play:
+            startTrack()
+        case .endOfQueue:
+            let end = trackDuration ?? position ?? queue.resumeSeconds
+            stop()
+            queueEnded = true
+            queue.resumeSeconds = end
+            position = end
+            updateNowPlaying()
+        }
+    }
+
+    /// ADR 0035 §The seek of an on-demand item item 2: keeps the playback state.
+    func seekTrack(to seconds: Double) {
+        guard transport.seekRange == .item, queue.current != nil, seconds.isFinite else { return }
+        let target = min(max(0, seconds), trackDuration ?? max(0, seconds))
+        queueEnded = false
+        if player?.currentItem != nil {
+            seekItem(to: target)
+        } else {
+            position = target
+            queue.resumeSeconds = target
+            updateNowPlaying()
+        }
+    }
+
+    private func validDuration(_ duration: Double?) -> Double? {
+        guard let duration, duration.isFinite, duration > 0 else { return nil }
+        return duration
+    }
+
+    /// ADR 0034 §Persistence: saves each snapshot after the preceding write.
+    private func saveQueue() {
+        let snapshot = queue
+        let preceding = queueSaveTask
+        queueSaveTask = Task { [queueStore] in
+            await preceding?.value
+            await queueStore.save(snapshot)
+        }
+    }
+
+    /// ADR 0034 §A station and a live item item 2 and §Persistence: keeps the track position.
+    private func keepTrackPosition() {
+        guard lastSource == .track, queue.current != nil else { return }
+        queue.resumeSeconds = currentTrackPosition
+    }
+
+    private var currentTrackPosition: Double {
+        let current = [seekTarget, player?.currentItem?.currentTime().seconds, position, queue.resumeSeconds]
+            .compactMap { $0 }.first { $0.isFinite }
+        return max(0, current ?? 0)
+    }
+
+    private func startTrack() {
+        guard let current = queue.current else { return }
+        request.stop()
+        releasePlayer()
+        queueEnded = false
+        lastSource = .track
+        audioClock.pause(at: Self.uptime)
+        position = queue.resumeSeconds
+        trackDuration = validDuration(current.durationSeconds)
+        nowPlayingImage = nil
+        transport = TransportModel(source: .track)
+        streams = [PlaybackStream(
+            url: current.audioURL, bandwidth: nil, peakBitRate: 0, isHLS: false, targetDuration: nil
+        )]
+        request.play()
+        usingAlternateStream = false
+        state = .connecting
+        updateNowPlaying()
+        startConnectionTimeout()
+        let expectedID = sessionID
+        activateSessionThen { [weak self] in
+            guard let self, self.sessionID == expectedID, let stream = self.streams.first else { return }
+            self.startPlayer(stream: stream, expectedID: expectedID)
+        }
     }
 
     /// Gives the seconds of loaded audio after the play position, or 0 without an item.
@@ -194,19 +342,31 @@ final class RadioPlayer: ObservableObject {
     /// Stores the track for Now Playing. ADR 0008 §Player screen and Now Playing.
     /// ADR 0019: `album` is nil when the track has no album.
     ///
-    /// Now Playing changes only while playback is active. `stop()` clears Now Playing,
-    /// and a track change after that must not show it again.
+    /// ADR 0034 §Persistence: a stopped queue item keeps Now Playing.
+    /// A station changes Now Playing only while playback is active (ADR 0008).
     func setNowPlayingTrack(title: String, artist: String, album: String?, image: UIImage?) {
         nowPlayingTitle = title
         nowPlayingArtist = artist
         nowPlayingAlbum = album
         nowPlayingImage = image
-        guard state.canStop else { return }
+        guard state.canStop || lastSource == .track else { return }
         updateNowPlaying()
     }
 
-    /// ADR 0035 §Pause and Stop: Play after a pause continues the same station. Else it starts the selected station.
+    /// ADR 0035 §Pause and Stop: Play continues the last source, with its paused item when available.
     private func playOrResume() throws {
+        if lastSource == .track {
+            if paused, player?.currentItem != nil {
+                resume()
+            } else if player?.currentItem == nil, queue.current != nil,
+                      !request.wantsPlayback || state == .interrupted {
+                if queueEnded || trackDuration.map({ queue.resumeSeconds >= $0 }) == true {
+                    queue.resumeSeconds = 0
+                }
+                startTrack()
+            }
+            return
+        }
         if paused, let station = StationStore().selected, station.id == activeStationID, station.stream == activeURL {
             resume()
             return
@@ -214,14 +374,14 @@ final class RadioPlayer: ObservableObject {
         try play()
     }
 
-    /// ADR 0035 §Pause and Stop item 2: keeps the HLS item and its position. An Icecast stream stops (item 1).
+    /// ADR 0035 §Pause and Stop item 2: keeps a track or HLS item and its position. Icecast stops (item 1).
     func pause() {
-        guard transport.hasWindow else {
+        guard transport.mainControl(for: .playing) == .pause else {
             stop()
             return
         }
         guard request.wantsPlayback, !paused, state == .playing || state == .connecting else { return }
-        guard let player else {
+        guard let player, player.currentItem != nil else {
             // The item does not exist yet, so there is no position to keep.
             stop()
             return
@@ -238,6 +398,7 @@ final class RadioPlayer: ObservableObject {
         seekRecheck = nil
         player.pause()
         state = .paused
+        keepTrackPosition()
         logPosition("Pause")
         updateWindow()
         updateNowPlaying()
@@ -258,7 +419,7 @@ final class RadioPlayer: ObservableObject {
         // With no target duration there is no window. Then the raw seek range tells if the position left it.
         let rawStart = item.seekableTimeRanges.last?.timeRangeValue.start.seconds
         let left = window.map { !$0.contains(current) } ?? rawStart.map { current < $0 } ?? false
-        if item.status == .failed || left {
+        if item.status == .failed || (transport.hasWindow && left) {
             newItemAfterPause()
             return
         }
@@ -279,6 +440,11 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0035 §The HLS window item 10: a new item for the same stream, with the offset of ADR 0020 (item 4).
     /// ADR 0036 §The trigger item 6: the new position drops the boost candidate.
     private func newItemAfterPause() {
+        if lastSource == .track {
+            keepTrackPosition()
+            startTrack()
+            return
+        }
         guard streams.indices.contains(streamIndex) else {
             stop()
             playFromControls()
@@ -324,13 +490,20 @@ final class RadioPlayer: ObservableObject {
 
     /// ADR 0035 §The HLS window items 5 and 6: moves the position in the window.
     func seek(to target: Double) {
-        guard let player, let window, request.wantsPlayback else { return }
+        guard let window, request.wantsPlayback else { return }
         let clamped = window.clamp(target)
+        seekItem(to: clamped)
+    }
+
+    private func seekItem(to clamped: Double) {
+        guard let player else { return }
         // ADR 0035 §A seek is not a stall. A seek during a pause waits for the next Play.
         if hasPlayed, !paused {
             seekWait.seekStarted(at: Self.uptime)
         }
-        PlaybackDiagnostics.record(String(format: "Seek: %.1f s behind live", window.distanceBehind(clamped)))
+        if let window {
+            PlaybackDiagnostics.record(String(format: "Seek: %.1f s behind live", window.distanceBehind(clamped)))
+        }
         // ADR 0035 and ADR 0036: the waiting display states and payloads move with the audio.
         // A seek that did not end yet has its target as the position, so a second seek measures from that target.
         let current = seekTarget ?? player.currentItem?.currentTime().seconds ?? clamped
@@ -344,9 +517,13 @@ final class RadioPlayer: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, self.seekToken == token else { return }
                 self.seekTarget = nil
+                self.updateWindow()
+                self.updateNowPlaying()
             }
         }
         position = clamped
+        if lastSource == .track { queue.resumeSeconds = clamped }
+        updateNowPlaying()
     }
 
     /// ADR 0035 §The HLS window item 5: **Back 15 s**.
@@ -366,6 +543,15 @@ final class RadioPlayer: ObservableObject {
 
     /// ADR 0035 §The HLS window item 1: reads the last seek range and the position of the item.
     private func updateWindow() {
+        if transport.seekRange == .item {
+            window = nil
+            if let item = player?.currentItem {
+                trackDuration = validDuration(item.duration.seconds) ?? validDuration(queue.current?.durationSeconds)
+                let current = seekTarget ?? item.currentTime().seconds
+                if current.isFinite { position = max(0, current) }
+            }
+            return
+        }
         guard transport.hasWindow, streams.indices.contains(streamIndex),
               let target = streams[streamIndex].targetDuration,
               let item = player?.currentItem, item.duration.isIndefinite,
@@ -408,9 +594,31 @@ final class RadioPlayer: ObservableObject {
         return true
     }
 
+    func playStationFromControls() {
+        do {
+            try playStationOrResume()
+        } catch {
+            fail(error.localizedDescription)
+        }
+    }
+
+    private func playStationOrResume() throws {
+        if lastSource != .track {
+            try playOrResume()
+        } else {
+            try play()
+        }
+    }
+
     private func play() throws {
         guard let station = StationStore().selected else {
             throw PlaybackError(message: "Open Rainbrook and add a station first.")
+        }
+        if lastSource == .track {
+            stop()
+            lastSource = .icecastStation
+            transport = TransportModel(source: .icecastStation)
+            trackDuration = nil
         }
         // ADR 0017 §The station list: a tap on a different station starts it.
         if request.wantsPlayback, activeStationID == station.id, activeURL == station.stream {
@@ -457,7 +665,8 @@ final class RadioPlayer: ObservableObject {
                 PlaybackDiagnostics.record("Variant: stream \(index), \(result)")
             }
             self.streams = resolved
-            self.transport = TransportModel(source: first.isHLS ? .hlsStation : .icecastStation)
+            self.lastSource = first.isHLS ? .hlsStation : .icecastStation
+            self.transport = TransportModel(source: self.lastSource)
             self.sessionActive = true
             self.updateChime()
             self.startPlayer(stream: first, expectedID: expectedID)
@@ -565,13 +774,18 @@ final class RadioPlayer: ObservableObject {
         // ADR 0035 §The HLS window item 10: the item reads the live playlist during a pause, so the window
         // and the distance stay current, and Play can find a position that left the window.
         item.canUseNetworkResourcesForLiveStreamingWhilePaused = stream.isHLS
-        let newPlayer = AVPlayer(playerItem: item)
+        if player == nil { player = AVPlayer() }
+        guard let newPlayer = player else { return }
+        newPlayer.replaceCurrentItem(with: item)
         newPlayer.automaticallyWaitsToMinimizeStalling = true
-        player = newPlayer
+        if lastSource == .track, queue.resumeSeconds > 0 {
+            seekItem(to: queue.resumeSeconds)
+        }
 
         let reader = IcyMetadataReader { [weak self] text in
             Task { @MainActor [weak self] in
                 guard let self, self.sessionID == expectedID else { return }
+                guard self.lastSource != .track else { return }
                 self.icyText = text
             }
         }
@@ -598,6 +812,7 @@ final class RadioPlayer: ObservableObject {
             while true {
                 guard let self, self.sessionID == expectedID else { return }
                 self.updateWindow()
+                if self.lastSource == .track { self.updateNowPlaying() }
                 do {
                     try await Task.sleep(nanoseconds: 1_000_000_000)
                 } catch {
@@ -691,6 +906,10 @@ final class RadioPlayer: ObservableObject {
                 .sink { [weak self] notification in
                     // ADR 0035 §The HLS window item 10: a failure during a pause waits for the next Play.
                     guard let self, self.sessionID == expectedID, self.request.wantsPlayback, !self.paused else { return }
+                    if self.lastSource == .track, notification.name == AVPlayerItem.didPlayToEndTimeNotification {
+                        self.nextTrack()
+                        return
+                    }
                     let error = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
                     PlaybackDiagnostics.record("Item end: \(notification.name.rawValue), \(error?.domain ?? "none") \(error?.code ?? 0)")
                     // ADR 0021 §The stall budget: in the played phase, an item failure or an end of the stream is a drop.
@@ -801,6 +1020,7 @@ final class RadioPlayer: ObservableObject {
                 return
             }
             interruptedOutputIDs = currentOutputIDs
+            keepTrackPosition()
             request.interruptionBegan()
             releasePlayer()
             state = .interrupted
@@ -838,7 +1058,8 @@ final class RadioPlayer: ObservableObject {
             return
         }
         streamIndex = nextIndex
-        transport = TransportModel(source: streams[nextIndex].isHLS ? .hlsStation : .icecastStation)
+        lastSource = streams[nextIndex].isHLS ? .hlsStation : .icecastStation
+        transport = TransportModel(source: lastSource)
         // ADR 0021 §Two phases: a fallback starts a new start phase.
         endDrop()
         hasPlayed = false
@@ -851,7 +1072,7 @@ final class RadioPlayer: ObservableObject {
         startPlayer(stream: streams[nextIndex], expectedID: sessionID)
     }
 
-    /// Releases the player, the item and the station of the session.
+    /// Ends the playback request and removes the item and the active station.
     private func releasePlayer() {
         playbackID = UUID()
         paused = false
@@ -867,7 +1088,7 @@ final class RadioPlayer: ObservableObject {
         streamIndex = 0
     }
 
-    /// Releases the player and the item only. It sets a new session identifier.
+    /// Removes the item and its observers. It sets a new session identifier.
     private func releaseItem() {
         sessionID = UUID()
         connectionTimeout?.cancel()
@@ -888,7 +1109,6 @@ final class RadioPlayer: ObservableObject {
         itemSubscriptions.removeAll()
         player?.pause()
         player?.replaceCurrentItem(with: nil)
-        player = nil
         icyReader = nil
         icyText = nil
     }
@@ -990,6 +1210,7 @@ final class RadioPlayer: ObservableObject {
         }
         if newItem {
             // releaseItem() sets a new session identifier. Then the callbacks of the previous item do nothing.
+            keepTrackPosition()
             releaseItem()
             newItemWaitsForPath = true
             startNewItemIfDue()
@@ -1010,6 +1231,7 @@ final class RadioPlayer: ObservableObject {
             guard now >= Self.stalledItemSeconds else { return }
         }
         logPosition("Stalled item replaced")
+        keepTrackPosition()
         // releaseItem() sets a new session identifier. Then the callbacks of the stalled item do nothing.
         releaseItem()
         newItemWaitsForPath = true
@@ -1056,15 +1278,21 @@ final class RadioPlayer: ObservableObject {
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: nowPlayingTitle,
             MPMediaItemPropertyArtist: nowPlayingArtist,
-            MPNowPlayingInfoPropertyIsLiveStream: true,
+            MPNowPlayingInfoPropertyIsLiveStream: lastSource != .track,
             MPNowPlayingInfoPropertyPlaybackRate: state == .playing ? 1.0 : 0.0
         ]
+        if lastSource == .track, let current = queue.current {
+            info[MPMediaItemPropertyTitle] = current.title
+            info[MPMediaItemPropertyArtist] = current.artist ?? ""
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = position ?? queue.resumeSeconds
+            if let duration = trackDuration { info[MPMediaItemPropertyPlaybackDuration] = duration }
+        }
         if let nowPlayingImage {
             info[MPMediaItemPropertyArtwork] = Self.makeArtwork(nowPlayingImage)
         }
         // ADR 0019: set the album title when there is one. A new dictionary with no
         // key removes it when there is none, because this call replaces the full dictionary.
-        if let nowPlayingAlbum {
+        if lastSource != .track, let nowPlayingAlbum {
             info[MPMediaItemPropertyAlbumTitle] = nowPlayingAlbum
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
@@ -1082,10 +1310,6 @@ final class RadioPlayer: ObservableObject {
 
     private func installRemoteCommands() {
         let center = MPRemoteCommandCenter.shared()
-        center.nextTrackCommand.isEnabled = false
-        center.previousTrackCommand.isEnabled = false
-        center.changePlaybackPositionCommand.isEnabled = false
-        center.skipForwardCommand.isEnabled = false
         center.skipBackwardCommand.preferredIntervals = [NSNumber(value: TransportModel.skipBackwardSeconds)]
 
         let playTarget = center.playCommand.addTarget { [weak self] _ in
@@ -1121,6 +1345,23 @@ final class RadioPlayer: ObservableObject {
             return .success
         }
         remoteTargets.append((center.skipBackwardCommand, backTarget))
+        let nextTarget = center.nextTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in self?.nextTrack() }
+            return .success
+        }
+        remoteTargets.append((center.nextTrackCommand, nextTarget))
+        let previousTarget = center.previousTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in self?.previousTrack() }
+            return .success
+        }
+        remoteTargets.append((center.previousTrackCommand, previousTarget))
+        let positionTarget = center.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            let seconds = event.positionTime
+            Task { @MainActor [weak self] in self?.seekTrack(to: seconds) }
+            return .success
+        }
+        remoteTargets.append((center.changePlaybackPositionCommand, positionTarget))
         updateRemoteCommands()
     }
 
@@ -1133,6 +1374,10 @@ final class RadioPlayer: ObservableObject {
         center.stopCommand.isEnabled = commands.contains(.stop)
         center.togglePlayPauseCommand.isEnabled = commands.contains(.togglePlayPause)
         center.skipBackwardCommand.isEnabled = commands.contains(.skipBackward)
+        center.skipForwardCommand.isEnabled = commands.contains(.skipForward)
+        center.nextTrackCommand.isEnabled = commands.contains(.nextTrack)
+        center.previousTrackCommand.isEnabled = commands.contains(.previousTrack)
+        center.changePlaybackPositionCommand.isEnabled = commands.contains(.changePlaybackPosition)
     }
 }
 #endif

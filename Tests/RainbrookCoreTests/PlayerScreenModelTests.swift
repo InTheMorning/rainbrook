@@ -131,6 +131,57 @@ final class PlayerScreenModelTests: XCTestCase {
         XCTAssertEqual(row?.behindLive, "3:40 behind live")
     }
 
+    func testTrackSeekRowTimesAndFraction() {
+        let row = PlayerScreenModel.SeekRow(positionSeconds: 65, durationSeconds: 200)
+        XCTAssertEqual(row.elapsed, "1:05")
+        XCTAssertEqual(row.remaining, "-2:15")
+        XCTAssertEqual(row.spokenValue, "1 minute 5 seconds of 3 minutes 20 seconds")
+        XCTAssertEqual(row.fraction, 0.325, accuracy: 0.000001)
+        XCTAssertEqual(PlayerScreenModel.SeekRow(positionSeconds: 0, durationSeconds: 200).elapsed, "0:00")
+        let end = PlayerScreenModel.SeekRow(positionSeconds: 250, durationSeconds: 200)
+        XCTAssertEqual(end.fraction, 1)
+        XCTAssertEqual(end.remaining, "-0:00")
+        let hour = PlayerScreenModel.SeekRow(positionSeconds: 3665, durationSeconds: 7400)
+        XCTAssertEqual(hour.elapsed, "1:01:05")
+        XCTAssertEqual(hour.remaining, "-1:02:15")
+    }
+
+    func testTrackSeekRowClampsInvalidTimes() {
+        for duration in [Double.nan, .infinity, -1, 0] {
+            let row = PlayerScreenModel.SeekRow(positionSeconds: 65, durationSeconds: duration)
+            XCTAssertEqual(row.fraction, 0)
+            XCTAssertEqual(row.elapsed, "0:00")
+            XCTAssertEqual(row.remaining, "-0:00")
+        }
+        for position in [Double.nan, .infinity, -10] {
+            XCTAssertEqual(PlayerScreenModel.SeekRow(positionSeconds: position, durationSeconds: 200).fraction, 0)
+        }
+    }
+
+    func testOnlyTrackWithDurationShowsSeekRow() {
+        for source in [TransportModel.Source.icecastStation, .hlsStation, .track] {
+            for state in [PlaybackState.stopped, .playing, .paused] {
+                let model = PlayerScreenModel(
+                    state: state, hasSavedStream: false, transport: TransportModel(source: source),
+                    position: 65, durationSeconds: 200
+                )
+                XCTAssertEqual(model.seekRow != nil, source == .track)
+                if source == .track {
+                    XCTAssertTrue(model.isControlEnabled)
+                    XCTAssertNil(model.status)
+                    XCTAssertEqual(model.control, state == .playing ? .pause : .play)
+                }
+            }
+        }
+        for duration in [nil, Double.nan, .infinity, -1, 0] as [Double?] {
+            let model = PlayerScreenModel(
+                state: .playing, hasSavedStream: true, transport: TransportModel(source: .track),
+                durationSeconds: duration
+            )
+            XCTAssertNil(model.seekRow)
+        }
+    }
+
     // MARK: - ADR 0031 §The button states
 
     private func payablePayload(blockGuid: String, payable: Bool = true) -> LiveValuePayload {

@@ -12,6 +12,10 @@
   §Auto-boost of an on-demand item and the manual boost of a track come with app task 007.
 - Operator choice by the main session, 2026-12-04: the mini player shows while a station is selected or the queue has
   a current item. This replaces the choice of app task 001.
+- Operator choice by the main session, 2026-12-04, at the review: a tap on a station in Settings calls
+  `playStationFromControls()`. `playFromControls()` continues the last source, so a tap after a track must not use it.
+- Operator choice by the main session, 2026-12-04, at the review: the event parameter of `ArtworkLoader.image` is
+  optional. The artwork of a queue item is a URL, and it needs no station event.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
 ## Goal

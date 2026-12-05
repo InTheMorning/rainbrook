@@ -207,7 +207,8 @@ struct SettingsView: View {
         StationStore().select(id: station.id)
         selectedID = station.id
         dismiss()
-        player.playFromControls()
+        // ADR 0034 §A station and a live item: a tap on a station starts the station, also after a queue item.
+        player.playStationFromControls()
     }
 
     /// A delete of the selected station stops the playback.

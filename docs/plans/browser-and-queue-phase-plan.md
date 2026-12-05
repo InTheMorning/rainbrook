@@ -1,6 +1,6 @@
 # The browser, the queue and on-demand playback: phase plan
 
-- Status: in progress, 2026-12-04. Wave 1 to wave 3 have code. The packets of the later waves are written after the review
+- Status: in progress, 2026-12-04. Wave 1 to wave 3 have code. Wave 4 step A runs. The packets of the later waves are written after the review
   of the wave before them, because they use its API.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0037](../adr/0037-the-musicindex-browser.md): the browser, the follows and the sources of a context.
@@ -54,7 +54,8 @@ ADR 0036, with an override for each target.
 Each Core task runs on Linux with tests. Each app task needs the iOS build and a person for its visual criteria.
 A maximum of two ChatGPT runs at the same time. Two tasks never change the same file at the same time. The main
 session adds each new file to `Rainbrook.xcodeproj/project.pbxproj` at the commit, so the tasks of one wave do not
-share that file.
+share that file. The tasks of one step of wave 4 change different files. A step starts after the
+commit of the step before it.
 
 | Task | Wave | Owner ADR | Depends on |
 | --- | --- | --- | --- |
@@ -67,16 +68,18 @@ share that file.
 | [browser 004: the Live tab model](../tasks/browser-task-004-live-tab.md) | 3 | 0037 | browser 002 |
 | [boost 002: the overrides of a release, an artist and a station](../tasks/boost-task-002-overrides.md) | 3 | 0036 | boost 001 |
 | [app 001: the tabs, the mini player and the Settings button](../tasks/app-task-001-tabs.md) | 3 | 0037 | none |
-| app 002: the on-demand player path, Now Playing, the lock screen and the seek bar | 4 | 0035 | transport 001 |
-| app 003: Search, the pages and **Follow** | 4 | 0037 | browser 002, browser 003, app 001 |
-| app 004: the Live tab and the Library | 4 | 0037 | browser 004, app 001 |
-| app 005: the queue screen and **Then play the station** | 4 | 0034 | queue 001, app 002 |
-| app 006: the live dot, the copy of `tokens.json` and its check | 4 | 0035 | app 004 |
+| [app 002: the player path of a track, Now Playing, the lock screen and the seek bar](../tasks/app-task-002-on-demand-player.md) | 4, step A | 0035 | transport 001 |
+| [app 006: the live dot, the copy of `tokens.json` and its check](../tasks/app-task-006-live-dot-and-tokens.md) | 4, step A | 0035 | none |
+| [app 003: Search, the pages and **Follow**](../tasks/app-task-003-search-pages-follow.md) | 4, step B | 0037 | browser 002, browser 003, app 001, app 002 |
+| [app 005: the queue screen and **Then play the station**](../tasks/app-task-005-queue-screen.md) | 4, step B | 0034 | queue 001, app 002 |
+| app 004: the Live tab, the Library and the play of a live item | 4, step C | 0037 | browser 004, app 003, app 006 |
+| app 008: **Play Next** and **Add to Queue** on a track row, the title of a context, the kind **Live** of Search and the live items of an artist page | 4, step D | 0034, 0037 | app 004, app 005 |
 | app 007: the on-demand auto-boost, the override sheet and the auto-boost line | 5 | 0036 | boost 002, app 002 |
 | docs 001: the ADR status lines, the index, `AGENTS.md`, the overview and the runbook | 5 | all | each task |
 
-Delegates: a Core task goes to ChatGPT `gpt-6-luna` with medium effort. An app task with a new screen goes to
-ChatGPT `gpt-6-luna` with medium effort, and to a `sonnet` subagent at high effort if it fails. The main session
+Delegates: a Core task goes to ChatGPT `gpt-6-luna` with medium effort. An app task is feature work, so it goes to
+ChatGPT `gpt-6.1-sol` with medium effort, and with high effort after two failures (the global `CLAUDE.md`). A small
+task with no logic, such as app 006, goes to `gpt-6-luna` with high effort. The main session
 reviews each diff and commits.
 
 ## The order of value
@@ -122,8 +125,8 @@ are the only change to the start of the app. A revert of app 001 brings back the
 
 ## Open points
 
-- The packets of wave 4 and wave 5 are not written. The main session writes them after the review of the wave before
-  them.
+- The packets of app 004, app 008 and wave 5 are not written. The main session writes each one after the commit of
+  the step before it, because the base components guard needs the files of that step.
 - The episode, the song list and their switches need a later plan after an ADR change of ADR 0037 §The sources of a
   context item 4.
 - ADR 0037 §Search item 4: stophammer `docs/API.md` at `cf56387` confirms the inference. `from` starts the list at

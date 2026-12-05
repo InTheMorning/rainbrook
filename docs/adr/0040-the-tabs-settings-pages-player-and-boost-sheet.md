@@ -37,6 +37,10 @@
 - Operator choice, 2026-12-05: after a change that the listener can take back, the row stays in its place and shows
   the message with **Undo** until the next action. The app shows no toast and no bar (musicindex ADR 0026
   R-NOTICE-1 items 1 and 3). The orchestrator session relayed the answer.
+- Operator choice, 2026-12-05: the boost sheet names the split of a target **Payments**, the word of musicindex.org
+  (musicindex ADR 0085 R-WORD-2). The field name `split` of `podcast:valueRecipient` stays in the code.
+- Operator choice, 2026-12-05: no build of Rainbrook went to a person other than the operator. Item 29 deletes the
+  stored artist overrides with no message.
 - Operator choice, 2026-12-05: Rainbrook copies the layout of musicindex.org where the app has the same screen.
 - Class: situational. Supersede this record when the app gets a different tab set, a different save method for
   settings, or a different primary screen.
@@ -271,14 +275,14 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 ### The boost sheet
 
 52. The boost sheet has **Cancel** and the title **Boost**. Below them are the title and the artist of the target.
-    Then the sheet has four sections, in this sequence: the send group, **Splits**, **Auto-boost** and **Boost
+    Then the sheet has four sections, in this sequence: the send group, **Payments**, **Auto-boost** and **Boost
     history**.
 53. The send group has **Amount** (from **Boost amount**), **Message** (empty), the routing fee estimate of
     ADR 0036 §The routing fee, and the main button "Send N sats". The estimate text is "Routing fees are extra:
     about N sats for N payments."
 54. After **Send**, the sheet stays open. The send group shows the result of ADR 0036 §Manual boost. The new entry
     is at the top of **Boost history**, open. This replaces **Payment details**.
-55. **Splits** shows the split of the target for the amount of the sheet. It uses the look of the value routes of
+55. **Payments** shows the split of the target for the amount of the sheet. It uses the look of the value routes of
     musicindex.org (musicindex ADR 0082 R-ROUTES-1 to R-ROUTES-5), with these values:
     - A bar with one segment for each recipient, in the width of each part. A fee segment has stripes.
     - A line with the three largest names, then ", N more".
@@ -355,12 +359,9 @@ follows that rule.
 
 ## Open Points
 
-- `BoostOverride.swift` has the artist targets `artistName` and `artistPublisher` (commit `5a41f1c`). No record in
-  this repository shows a build to a user other than the operator. The operator confirms this before the build of
-  item 29, because the delete removes data with no message.
 - The shown words of this record need a glossary row before they ship (musicindex ADR 0087 R-WORD-13). The words
   with no row on 2026-12-05 are **Playback**, **Wallet**, **Diagnostics**, "Connected", "Not connected",
-  "Auto-boost on", "Auto-boost off", **Splits**, **Not known yet**, **Delete Station**, **Edit Station**,
+  "Auto-boost on", "Auto-boost off", **Not known yet**, **Delete Station**, **Edit Station**,
   **Auto-boost settings** and **Listing on musicindex.org**. The orchestrator session asks the website session.
 - musicindex-lib commit `c6ef74a` exports `short_address` of musicindex ADR 0076 R-ADDRESS-2 from musicindex-ffi.
   The split rows of item 55 use it. ADR 0042 §Open Points gives the minimum commit.

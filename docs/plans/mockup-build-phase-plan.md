@@ -1,7 +1,6 @@
 # The accepted mockups: phase plan
 
-- Status: the operator answered the questions on 2026-12-05. No phase started. ADR 0040 item 29 waits for the
-  answer to the question about a build to other users (ADR 0040 §Open Points).
+- Status: the operator answered the questions on 2026-12-05. No phase started.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, Settings, the pages, the
     player and the boost sheet.
@@ -55,7 +54,8 @@ phase before it, except where the list says that two phases can run at the same 
 7. **Personal playlists.** ADR 0044 items 38 to 44.
 8. **Search.** ADR 0042, with the binding at the minimum commit. It deletes the Swift copy of the order key.
 9. **Page header, player and info menu.** ADR 0040 items 31 to 51.
-10. **The boost sheet.** ADR 0040 items 52 to 58, with `short_address`.
+10. **The boost sheet.** ADR 0040 items 52 to 58: the send group, **Payments** with `short_address`,
+    **Auto-boost** and **Boost history**.
 11. **Documents.** The runbook device checks, `docs/architecture/overview.md` and `AGENTS.md`. The archive of each
     record whose rules a test now enforces.
 

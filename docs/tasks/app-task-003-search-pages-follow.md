@@ -7,7 +7,7 @@
   [app task 001](app-task-001-tabs.md) and [app task 002](app-task-002-on-demand-player.md), committed. App task
   005 runs at the same time. The two tasks change different files.
 - Operator choice by the main session, 2026-12-04: the kind **Live** of Search and the live items of an artist page
-  come with app task 004. That task adds the play of a live item.
+  come with app task 008. App task 004 adds the play of a live item first.
 - Operator choice by the main session, 2026-12-04: a release row with `release_kind` `unknown` or null shows the
   type word **Release**. The glossary row "Release" names the group (musicindex commit `4c59721`).
 - Operator choice by the main session, 2026-12-04: a tap on a track row of Search opens the page of its release, so
@@ -135,7 +135,7 @@ public struct BrowserSearch: Sendable {
   removes the follow. The button keeps one width in both states, so it does not move (ADR 0037 §Visual).
 - The artist page of `.artistName` shows the releases of `GET /v1/feeds/by-name?artist_key=KEY`. The artist page of
   `.artistPublisher` shows the feeds of the publisher rows with the direction `publisher_to_music`. Both have
-  **Follow**. App task 004 adds the live items to this page.
+  **Follow**. App task 008 adds the live items to this page.
 - The release page and the playlist page use `BrowserContext.load`. Each track row shows its title and its duration
   with `PlayTimeText.text`. A row with no `item` shows in the secondary style and cannot play (ADR 0037 §The sources of
   a context item 3). **Play** calls `player.playContext(context.items, at: 0)`. A tap on a row that can play calls

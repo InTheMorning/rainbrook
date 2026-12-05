@@ -7,10 +7,10 @@
   [app task 002](app-task-002-on-demand-player.md), committed. App task 003 runs at the same time. The two tasks
   change different files.
 - Operator choice by the main session, 2026-12-04: **Play Next** and **Add to Queue** on a track row come with app
-  task 004. App task 003 makes the track rows at the same time as this task, and two tasks do not change one file at
+  task 008. App task 003 makes the track rows at the same time as this task, and two tasks do not change one file at
   the same time. This task gives the player functions that those rows call.
 - Operator choice by the main session, 2026-12-04: the queue keeps the title of its context, so the screen can show
-  **Playing from** and the title. App task 004 gives the title from the pages.
+  **Playing from** and the title. App task 008 gives the title from the pages.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
 ## Goal
@@ -128,7 +128,7 @@ Keep the call `playContext(items, at: index)` of app task 003 valid.
 
 ### Visual
 
-A person must examine these items on an iPhone after app task 004 adds **Play Next** and **Add to Queue**. Report
+A person must examine these items on an iPhone after app task 008 adds **Play Next** and **Add to Queue**. Report
 each item as open.
 
 1. The queue screen shows the current item, **Up Next**, **Playing from** with the title, and **History**.

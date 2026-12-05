@@ -232,7 +232,12 @@ public struct RemoteItemRow: Decodable, Sendable {
 public struct PublisherRow: Decodable, Sendable {
     public let publisherFeedGuid: String?
     public let remoteFeedTitle: String?
-    enum CodingKeys: String, CodingKey { case publisherFeedGuid = "publisher_feed_guid", remoteFeedTitle = "remote_feed_title" }
+    public let direction: String?
+    public let musicFeedGuid: String?
+    enum CodingKeys: String, CodingKey {
+        case publisherFeedGuid = "publisher_feed_guid", remoteFeedTitle = "remote_feed_title"
+        case direction, musicFeedGuid = "music_feed_guid"
+    }
 }
 
 public struct FeedSummaryRow: Decodable, Sendable {

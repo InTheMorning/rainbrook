@@ -151,7 +151,7 @@ final class MusicIndexAPITests: XCTestCase {
 
 private struct ValueRow: Decodable, Sendable { let value: Int }
 
-private actor FakeMusicIndexHTTP: MusicIndexHTTP {
+actor FakeMusicIndexHTTP: MusicIndexHTTP {
     struct Answer: Sendable { let status: Int; let retryAfter: String?; let body: Data }
     private var answers: [Answer]
     private var calls = 0

@@ -6,24 +6,9 @@ import VisionKit
 import RainbrookCore
 #endif
 
-/// The Wallet section of the settings sheet.
-/// ADR 0007 §Settings names this section.
+/// ADR 0040 items 24 and 25: the Wallet screen contains only wallet items.
 struct WalletSettingsView: View {
     @ObservedObject var model: WalletSettingsModel
-    @Binding var dailyLimit: DailyLimit
-    @Binding var boostEnabled: Bool
-    @Binding var boostAmountText: String
-    @Binding var boostMessage: String
-    @Binding var boostSenderName: String
-    @Binding var boostAppName: String
-    /// ADR 0036 §The minimum play time: a track that plays for less than this does not boost.
-    @Binding var boostMinimumPlaySecondsText: String
-    /// ADR 0038 rule 9: the block types of a Socket.IO live show that get an auto-boost.
-    @Binding var liveBlocks: LiveBlockSelection
-    @Binding var stationsAndLiveItems: Bool
-    @Binding var oncePerSongEachDay: Bool
-    /// The result of the last boost, or nil.
-    let boostStatus: String?
     @State private var showingDisconnectConfirmation = false
     @State private var isShowingScanner = false
     @State private var cameraAccessMessage: String?
@@ -43,28 +28,31 @@ struct WalletSettingsView: View {
     }
 
     var body: some View {
-        Section {
-            switch model.state {
-            case .loading:
-                EmptyView()
-            case .notConnected(let message):
-                notConnectedRows(message: message)
-            case .connected(let summary, let status, let warning, let isTesting):
-                connectedRows(summary: summary, status: status, warning: warning, isTesting: isTesting)
-            }
-            DailyLimitPicker(dailyLimit: $dailyLimit, pickerIdentifier: "dailyLimitPicker")
-        } header: {
-            Text("Wallet")
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("The wallet connection is saved at once. Save applies the daily limit.")
+        Form {
+            Section {
+                switch model.state {
+                case .loading:
+                    ProgressView()
+                case .notConnected(let message):
+                    notConnectedRows(message: message)
+                case .connected(let summary, let status, let warning, let isTesting):
+                    connectedRows(summary: summary, status: status, warning: warning, isTesting: isTesting)
+                }
+            } footer: {
                 if isConnected {
-                    Text("Auto-boost pays this amount when you hear a V4V track from its start to its end. A manual boost starts with this amount. The daily limit stops auto-boost, not a manual boost.")
-                    Text("Auto-boost pays only for a track that plays for this number of seconds or more. 0 turns off this check.")
+                    Text("The boost settings are on the Boosts screen.")
+                } else {
+                    Text("Copy the connection text from your wallet, then tap Paste. Or scan its connection QR code.")
+                }
+            }
+            if isConnected {
+                Section {
+                    disconnectButton
                 }
             }
         }
-        .keyboardDismissal(.part)
+        .navigationTitle("Wallet")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     @ViewBuilder
@@ -118,46 +106,9 @@ struct WalletSettingsView: View {
         if let warning {
             Text(warning)
         }
-        // ADR 0036 §Settings: these items show only when a wallet is connected.
-        NavigationLink {
-            AutoBoostSettingsView(
-                dailyLimit: $dailyLimit,
-                boostEnabled: $boostEnabled,
-                boostAmountText: $boostAmountText,
-                boostMinimumPlaySecondsText: $boostMinimumPlaySecondsText,
-                stationsAndLiveItems: $stationsAndLiveItems,
-                oncePerSongEachDay: $oncePerSongEachDay,
-                liveBlocks: $liveBlocks
-            )
-        } label: {
-            LabeledContent("Auto-boost", value: boostEnabled ? "On" : "Off")
-        }
-        HStack {
-            TextField("Boost amount", text: $boostAmountText)
-                .keyboardType(.numberPad)
-                .accessibilityIdentifier("boostAmountField")
-            Text("sats")
-                .foregroundStyle(.secondary)
-        }
-        if BoostSettings.parseAmount(boostAmountText) == nil {
-            Text("Enter 1 to 100,000 sats.")
-                .foregroundStyle(Color.danger)
-        }
-        TextField("Boost message", text: $boostMessage, axis: .vertical)
-            .accessibilityIdentifier("boostMessageField")
-        TextField("From", text: $boostSenderName, prompt: Text("Your name"))
-            .accessibilityIdentifier("boostSenderField")
-        TextField("App name", text: $boostAppName, prompt: Text("Rainbrook"))
-            .accessibilityIdentifier("boostAppNameField")
-        if let boostStatus {
-            Text(boostStatus)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("boostStatus")
-        }
-        NavigationLink("Boost history") {
-            BoostHistoryView()
-        }
-        .accessibilityIdentifier("boostHistoryLink")
+    }
+
+    private var disconnectButton: some View {
         Button("Disconnect", role: .destructive) {
             showingDisconnectConfirmation = true
         }

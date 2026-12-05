@@ -13,8 +13,8 @@ final class AutoBoostLineTests: XCTestCase {
         XCTAssertEqual(line(false, .notPermitted, nil), "Auto-boost is off")
         XCTAssertNil(line(true, .notPermitted, false))
         let targets: [(BoostOverrideTarget, String)] = [
-            (.release(feedGuid: "f"), "release"), (.artistName(key: "a"), "artist"),
-            (.artistPublisher(feedGuid: "p"), "artist"), (.station(id: UUID()), "station")
+            (.release(feedGuid: "f"), "release"),
+            (.station(id: UUID()), "station")
         ]
         for (target, name) in targets {
             XCTAssertEqual(line(true, .never(target), nil), "Auto-boost is off for this \(name)")

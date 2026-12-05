@@ -3,8 +3,6 @@ import Foundation
 /// ADR 0036 §Overrides item 2. The episode and the show wait for a later plan.
 public enum BoostOverrideTarget: Codable, Hashable, Sendable {
     case release(feedGuid: String)
-    case artistName(key: String)
-    case artistPublisher(feedGuid: String)
     case station(id: UUID)
 }
 
@@ -35,11 +33,21 @@ public struct BoostOverrides {
         self.defaults = defaults
     }
 
-    /// The stored overrides in the sequence that the listener set them. A bad value gives an empty list.
+    /// ADR 0040 item 29: remove stored artist overrides and other invalid elements on the first read.
     public var all: [BoostOverride] {
         guard let data = defaults.data(forKey: key),
-              let values = try? JSONDecoder().decode([BoostOverride].self, from: data) else { return [] }
-        return values.filter(Self.isValid)
+              let elements = try? JSONSerialization.jsonObject(with: data) as? [Any] else { return [] }
+        let values = elements.compactMap { element -> BoostOverride? in
+            guard JSONSerialization.isValidJSONObject(element),
+                  let encoded = try? JSONSerialization.data(withJSONObject: element),
+                  let value = try? JSONDecoder().decode(BoostOverride.self, from: encoded),
+                  Self.isValid(value) else { return nil }
+            return value
+        }
+        if values.count != elements.count, let cleaned = try? JSONEncoder().encode(values) {
+            defaults.set(cleaned, forKey: key)
+        }
+        return values
     }
 
     public func choice(for target: BoostOverrideTarget) -> BoostOverrideChoice? {
@@ -82,12 +90,11 @@ extension BoostOverrides {
     public func amount(
         permitted: Bool,
         release: BoostOverrideTarget?,
-        artist: BoostOverrideTarget?,
         station: BoostOverrideTarget?,
         defaultAmount: Int
     ) -> AutoBoostAmount {
         guard permitted else { return .notPermitted }
-        let candidates: [(BoostOverrideTarget?, Int)] = [(release, 0), (artist, 1), (station, 2)]
+        let candidates: [(BoostOverrideTarget?, Int)] = [(release, 0), (station, 1)]
         for (candidate, position) in candidates {
             guard let target = candidate, Self.matchesPosition(target, at: position) else { continue }
             guard let choice = choice(for: target) else { continue }
@@ -102,25 +109,15 @@ extension BoostOverrides {
     private static func matchesPosition(_ target: BoostOverrideTarget, at position: Int) -> Bool {
         switch (position, target) {
         case (0, .release): return true
-        case (1, .artistName), (1, .artistPublisher): return true
-        case (2, .station): return true
+        case (1, .station): return true
         default: return false
         }
     }
 }
 
 extension BoostOverrides {
-    /// ADR 0036 §Overrides item 11: the release and artist targets of an on-demand track.
-    public static func onDemandTargets(
-        feedGuid: String, publisherFeedGuid: String?, followedArtistFeeds: [Follow: [String]]
-    ) -> (release: BoostOverrideTarget, artist: BoostOverrideTarget?) {
-        let release = BoostOverrideTarget.release(feedGuid: feedGuid)
-        if let publisherFeedGuid, !publisherFeedGuid.isEmpty {
-            return (release, .artistPublisher(feedGuid: publisherFeedGuid))
-        }
-        let follow = followedArtistFeeds.keys.sorted { $0.key < $1.key }.first {
-            $0.kind == .artistName && followedArtistFeeds[$0]?.contains(feedGuid) == true
-        }
-        return (release, follow.map { .artistName(key: $0.key) })
+    /// ADR 0040 item 29: an on-demand track has only its release target.
+    public static func onDemandTargets(feedGuid: String) -> BoostOverrideTarget {
+        .release(feedGuid: feedGuid)
     }
 }

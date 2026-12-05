@@ -39,7 +39,6 @@ public enum BoostStatusText {
         case .never(let target):
             switch target {
             case .release: return "No boost. Auto-boost is off for this release."
-            case .artistName, .artistPublisher: return "No boost. Auto-boost is off for this artist."
             case .station: return "No boost. Auto-boost is off for this station."
             }
         case .songPaidToday:

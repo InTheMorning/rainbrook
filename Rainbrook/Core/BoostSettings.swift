@@ -73,17 +73,19 @@ public struct BoostSettings {
         }
     }
 
-    /// The app name in each boost. The default is "Rainbrook".
-    /// An empty or white-space value gives the default. The setter cuts the text to `maxNameLength`.
+    /// ADR 0040 item 17: the App name field keeps the stored text.
+    public var storedAppName: String {
+        defaults.string(forKey: appNameKey) ?? Self.defaultAppName
+    }
+
+    /// ADR 0036 §Settings: an empty app name gives the default when a boost is sent.
     public var appName: String {
-        get { defaults.string(forKey: appNameKey) ?? Self.defaultAppName }
+        get {
+            let trimmed = storedAppName.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? Self.defaultAppName : trimmed
+        }
         nonmutating set {
-            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty {
-                defaults.set(Self.defaultAppName, forKey: appNameKey)
-            } else {
-                defaults.set(String(trimmed.prefix(Self.maxNameLength)), forKey: appNameKey)
-            }
+            defaults.set(String(newValue.prefix(Self.maxNameLength)), forKey: appNameKey)
         }
     }
 

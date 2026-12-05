@@ -134,7 +134,7 @@ final class BoostPlanTests: XCTestCase {
         let target = BoostOverrideTarget.release(feedGuid: "feed-1")
         XCTAssertTrue(overrides.set(.amount(200), for: target, name: "Release"))
         guard case .amount(let overrideAmount) = overrides.amount(
-            permitted: true, release: target, artist: nil, station: nil, defaultAmount: 100
+            permitted: true, release: target, station: nil, defaultAmount: 100
         ) else { return XCTFail("Expected override amount") }
         XCTAssertEqual(
             decide(amountSats: overrideAmount, track: track, pairing: pairing(), limit: usedLimit),

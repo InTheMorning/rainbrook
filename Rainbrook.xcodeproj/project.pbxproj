@@ -116,16 +116,6 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "000000000000000000000073";
 		};
-		"000000000000000000000074" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "Core/StreamSettingsDraft.swift";
-			"sourceTree" = "<group>";
-		};
-		"0000000000000000000000D8" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "000000000000000000000074";
-		};
 		"00000000000000000000006E" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.plist.xml";
@@ -1085,7 +1075,7 @@
 		"000000000000000000000258" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "Rainbrook/BoostOverrideSheet.swift";
+			"path" = "BoostOverrideSheet.swift";
 			"sourceTree" = "<group>";
 		};
 		"000000000000000000000259" = {
@@ -1095,12 +1085,52 @@
 		"00000000000000000000025A" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "Rainbrook/KeyboardDismissal.swift";
+			"path" = "KeyboardDismissal.swift";
 			"sourceTree" = "<group>";
 		};
 		"00000000000000000000025B" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "00000000000000000000025A";
+		};
+		"00000000000000000000025C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/FieldEdit.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000025D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000025C";
+		};
+		"00000000000000000000025E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/SettingsRoot.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000025F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000025E";
+		};
+		"000000000000000000000260" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "PlaybackSettingsView.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000261" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000260";
+		};
+		"000000000000000000000262" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "BoostsSettingsView.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000263" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000262";
 		};
 		"000000000000000000000186" = {
 			"isa" = "PBXFileReference";
@@ -1247,7 +1277,6 @@
 				"000000000000000000000071",
 				"000000000000000000000072",
 				"000000000000000000000073",
-				"000000000000000000000074",
 				"000000000000000000000076",
 				"000000000000000000000077",
 				"00000000000000000000006E",
@@ -1322,6 +1351,10 @@
 				"000000000000000000000256",
 				"000000000000000000000258",
 				"00000000000000000000025A",
+				"00000000000000000000025C",
+				"00000000000000000000025E",
+				"000000000000000000000260",
+				"000000000000000000000262",
 				"000000000000000000000162",
 				"000000000000000000000164",
 				"000000000000000000000166",
@@ -1389,7 +1422,6 @@
 				"0000000000000000000000D5",
 				"0000000000000000000000D6",
 				"0000000000000000000000D7",
-				"0000000000000000000000D8",
 				"0000000000000000000000DA",
 				"0000000000000000000000DB",
 				"000000000000000000000111",
@@ -1460,6 +1492,10 @@
 				"000000000000000000000257",
 				"000000000000000000000259",
 				"00000000000000000000025B",
+				"00000000000000000000025D",
+				"00000000000000000000025F",
+				"000000000000000000000261",
+				"000000000000000000000263",
 				"000000000000000000000163",
 				"000000000000000000000165",
 				"000000000000000000000167",

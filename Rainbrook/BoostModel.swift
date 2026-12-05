@@ -28,11 +28,9 @@ final class BoostModel: ObservableObject {
 
     @Published private(set) var autoBoostResultLine: String?
     var musicIndex: MusicIndexClient?
-    var followedArtistFeeds: @MainActor () -> [Follow: [String]] = { [:] }
     private struct PlayValue: Sendable {
         let payload: LiveValuePayload?
         let release: BoostOverrideTarget
-        let artist: BoostOverrideTarget?
         let targets: [BoostOverrideSheet.Target]
     }
     private var playReads: [UUID: Task<PlayValue, Never>] = [:]
@@ -216,7 +214,7 @@ final class BoostModel: ObservableObject {
         let release = completed.track.flatMap { pairing.payload(for: $0)?.feedGuid }
             .map { BoostOverrideTarget.release(feedGuid: $0) }
         let amount = BoostOverrides().amount(
-            permitted: completed.inScope, release: release, artist: nil,
+            permitted: completed.inScope, release: release,
             station: StationStore().selected.map { .station(id: $0.id) }, defaultAmount: settings.amountSats
         )
         let amountSats: Int
@@ -254,7 +252,6 @@ final class BoostModel: ObservableObject {
     /// ADR 0036 §The value of an on-demand item item 5: reads the value and the override targets when a play starts.
     func startOnDemandPlay(_ play: OnDemandPlays.Play, item: QueueItem) {
         guard playReads[play.id] == nil, let client = musicIndex else { return }
-        let feeds = followedArtistFeeds()
         let feedRead: Task<FeedResponse?, Never>
         if let existing = feedReads[item.feedGuid] {
             feedRead = existing
@@ -275,18 +272,12 @@ final class BoostModel: ObservableObject {
                 now: ProcessInfo.processInfo.systemUptime
             )
             let feed = await feedRead.value
-            let targets = BoostOverrides.onDemandTargets(
-                feedGuid: item.feedGuid, publisherFeedGuid: feed?.publisherFeedGuid, followedArtistFeeds: feeds
-            )
-            var named = [BoostOverrideSheet.Target(target: targets.release, name: feed?.title ?? item.title)]
-            if let artist = targets.artist {
-                let name = feed?.releaseArtist ?? feed?.publisherFeedTitle ?? item.artist ?? item.title
-                named.append(BoostOverrideSheet.Target(target: artist, name: name))
-            }
+            let release = BoostOverrides.onDemandTargets(feedGuid: item.feedGuid)
+            let named = [BoostOverrideSheet.Target(target: release, name: feed?.title ?? item.title)]
             let value = await track
             return PlayValue(
                 payload: feed == nil ? nil : value.flatMap { LiveValuePayload.onDemand(track: $0, playID: play.id) },
-                release: targets.release, artist: targets.artist, targets: named
+                release: release, targets: named
             )
         }
         playReads[play.id] = read
@@ -324,7 +315,7 @@ final class BoostModel: ObservableObject {
 
     private func onDemandAmount(_ value: PlayValue?, settings: BoostSettings) -> AutoBoostAmount {
         BoostOverrides().amount(
-            permitted: true, release: value?.release, artist: value?.artist, station: nil,
+            permitted: true, release: value?.release, station: nil,
             defaultAmount: settings.amountSats
         )
     }

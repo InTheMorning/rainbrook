@@ -16,7 +16,8 @@ struct SettingsView: View {
     @ObservedObject var player: RadioPlayer
     let relayStatus: EventStreamStatus?
     let boostStatus: String?
-    @State private var draft: StreamSettingsDraft
+    @State private var streamQuality = StreamQualitySetting().quality
+    @State private var autoBoostOn = BoostSettings().isEnabled
     @State private var stations: [Station]
     @State private var selectedID: UUID?
     @State private var editorTarget: EditorTarget?
@@ -30,75 +31,42 @@ struct SettingsView: View {
         _stations = State(initialValue: store.stations)
         _selectedID = State(initialValue: store.selectedID)
         self.boostStatus = boostStatus
-        let boostSettings = BoostSettings()
-        _draft = State(initialValue: StreamSettingsDraft(
-            chimeEnabled: ChimeSetting().isEnabled,
-            dailyLimit: SpendingLimitStore().limit.daily,
-            streamQuality: StreamQualitySetting().quality,
-            hlsBuffer: HLSBufferSetting().buffer,
-            boostEnabled: boostSettings.isEnabled,
-            boostAmountText: String(boostSettings.amountSats),
-            boostMessage: boostSettings.message,
-            boostSenderName: boostSettings.senderName,
-            boostAppName: boostSettings.appName,
-            boostMinimumPlaySecondsText: String(boostSettings.minimumPlaySeconds),
-            liveBlocks: boostSettings.liveBlocks,
-            stationsAndLiveItems: boostSettings.stationsAndLiveItems,
-            oncePerSongEachDay: boostSettings.oncePerSongEachDay,
-            episodesWithoutSongs: boostSettings.episodesWithoutSongs,
-            thenPlayStation: QueueSettings().thenPlayStation
-        ))
     }
 
     var body: some View {
         NavigationStack {
-            Form {
+            List {
                 stationsSection
-
                 Section {
-                    Toggle("Chime while connecting", isOn: $draft.chimeEnabled)
-                        .accessibilityIdentifier("chimeToggle")
-                    Toggle("Then play the station", isOn: $draft.thenPlayStation)
-                        .accessibilityIdentifier("thenPlayStationToggle")
-                    Picker("Stream quality", selection: $draft.streamQuality) {
-                        ForEach(StreamQuality.allCases, id: \.self) { quality in
-                            Text(quality.label).tag(quality)
+                    ForEach(SettingsRoot.rows(
+                        streamQuality: streamQuality, walletConnected: walletConnected, autoBoostOn: autoBoostOn
+                    ), id: \.kind) { row in
+                        NavigationLink {
+                            switch row.kind {
+                            case .playback: PlaybackSettingsView()
+                            case .wallet: WalletSettingsView(model: wallet)
+                            case .boosts: BoostsSettingsView(wallet: wallet, boostStatus: boostStatus)
+                            case .diagnostics: DiagnosticsSettingsView()
+                            }
+                        } label: {
+                            HStack {
+                                Text(row.title)
+                                Spacer()
+                                if let value = row.value {
+                                    Text(value).foregroundStyle(.secondary)
+                                }
+                            }
                         }
                     }
-                    .accessibilityIdentifier("streamQualityPicker")
-                    Picker("HLS buffer", selection: $draft.hlsBuffer) {
-                        ForEach(HLSBuffer.allCases, id: \.self) { buffer in
-                            Text(buffer.label).tag(buffer)
-                        }
-                    }
-                    .accessibilityIdentifier("hlsBufferPicker")
-                    // ADR 0022 §The playback log.
-                    NavigationLink("Playback log") {
-                        PlaybackLogView()
-                    }
-                    .accessibilityIdentifier("playbackLogLink")
                 } footer: {
-                    Text("The chime plays until the stream starts. High, Medium and Low each play one fixed bitrate, with no jumps after a network gap. A change applies at the next Play. This applies to HLS streams. A larger HLS buffer survives a longer network problem, but you hear the stream later. A buffer change applies at the next Play.")
+                    Text("Each change applies at once.")
                 }
-
-                WalletSettingsView(
-                    model: wallet,
-                    dailyLimit: $draft.dailyLimit,
-                    boostEnabled: $draft.boostEnabled,
-                    boostAmountText: $draft.boostAmountText,
-                    boostMessage: $draft.boostMessage,
-                    boostSenderName: $draft.boostSenderName,
-                    boostAppName: $draft.boostAppName,
-                    boostMinimumPlaySecondsText: $draft.boostMinimumPlaySecondsText,
-                    liveBlocks: $draft.liveBlocks,
-                    stationsAndLiveItems: $draft.stationsAndLiveItems,
-                    oncePerSongEachDay: $draft.oncePerSongEachDay,
-                    boostStatus: boostStatus
-                )
-
                 versionSection
             }
-            .keyboardDismissal(.screen)
+            .onAppear(perform: reloadValues)
+            .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+                reloadValues()
+            }
             .navigationTitle("Settings")
             .sheet(item: $editorTarget, onDismiss: reloadStations) { target in
                 StationEditorView(station: target.station)
@@ -108,13 +76,8 @@ struct SettingsView: View {
                 await wallet.load()
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
-                        .disabled(!draft.canSave)
-                        .accessibilityIdentifier("saveStream")
+                    Button("Done") { dismiss() }
                 }
             }
         }
@@ -235,32 +198,25 @@ struct SettingsView: View {
         selectedID = store.selectedID
     }
 
-    // MARK: - Save
+    private var walletConnected: Bool {
+        if case .connected = wallet.state { return true }
+        return false
+    }
 
-    private func save() {
-        ChimeSetting().isEnabled = draft.chimeEnabled
-        QueueSettings().thenPlayStation = draft.thenPlayStation
-        SpendingLimitStore().setDailyLimit(draft.dailyLimit)
-        // ADR 0020 §Stream quality: the app reads the setting at the next Play.
-        StreamQualitySetting().quality = draft.streamQuality
-        // ADR 0020 §The HLS live offset: AVPlayer reads the offset when a stream starts.
-        HLSBufferSetting().buffer = draft.hlsBuffer
-        let boostSettings = BoostSettings()
-        boostSettings.isEnabled = draft.boostEnabled
-        boostSettings.liveBlocks = draft.liveBlocks
-        boostSettings.stationsAndLiveItems = draft.stationsAndLiveItems
-        boostSettings.oncePerSongEachDay = draft.oncePerSongEachDay
-        boostSettings.episodesWithoutSongs = draft.episodesWithoutSongs
-        if let amount = BoostSettings.parseAmount(draft.boostAmountText) {
-            boostSettings.amountSats = amount
+    private func reloadValues() {
+        streamQuality = StreamQualitySetting().quality
+        autoBoostOn = BoostSettings().isEnabled
+    }
+}
+
+private struct DiagnosticsSettingsView: View {
+    var body: some View {
+        List {
+            NavigationLink("Playback log") { PlaybackLogView() }
+                .accessibilityIdentifier("playbackLogLink")
         }
-        if let minimumPlaySeconds = BoostSettings.parseMinimumPlaySeconds(draft.boostMinimumPlaySecondsText) {
-            boostSettings.minimumPlaySeconds = minimumPlaySeconds
-        }
-        boostSettings.message = draft.boostMessage
-        boostSettings.senderName = draft.boostSenderName
-        boostSettings.appName = draft.boostAppName
-        dismiss()
+        .navigationTitle("Diagnostics")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 #endif

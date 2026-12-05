@@ -1,0 +1,22 @@
+import Foundation
+
+/// ADR 0040 item 12: a row of the Settings root.
+public struct SettingsRootRow: Equatable, Sendable {
+    public enum Kind: Equatable, Hashable, Sendable { case playback, wallet, boosts, diagnostics }
+    public let kind: Kind
+    public let title: String
+    public let value: String?
+}
+
+public enum SettingsRoot {
+    public static func rows(
+        streamQuality: StreamQuality, walletConnected: Bool, autoBoostOn: Bool
+    ) -> [SettingsRootRow] {
+        [
+            .init(kind: .playback, title: "Playback", value: streamQuality.label),
+            .init(kind: .wallet, title: "Wallet", value: walletConnected ? "Connected" : "Not connected"),
+            .init(kind: .boosts, title: "Boosts", value: autoBoostOn ? "Auto-boost on" : "Auto-boost off"),
+            .init(kind: .diagnostics, title: "Diagnostics", value: nil)
+        ]
+    }
+}

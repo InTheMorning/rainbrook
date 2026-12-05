@@ -12,7 +12,6 @@ public enum AutoBoostLine {
         case .never(let target):
             switch target {
             case .release: return "Auto-boost is off for this release"
-            case .artistName, .artistPublisher: return "Auto-boost is off for this artist"
             case .station: return "Auto-boost is off for this station"
             }
         case .amount(let value): sats = value

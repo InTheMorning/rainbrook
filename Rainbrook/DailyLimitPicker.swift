@@ -4,7 +4,7 @@ import SwiftUI
 import RainbrookCore
 #endif
 
-/// ADR 0039 items 1, 2 and 6: the daily limit choices of the Wallet section and of the Auto-boost screen.
+/// ADR 0040 item 29: the daily limit is on the Auto-boost screen.
 struct DailyLimitPicker: View {
     private enum Choice: Hashable {
         case sats(Int)
@@ -14,7 +14,8 @@ struct DailyLimitPicker: View {
 
     @Binding var dailyLimit: DailyLimit
     let pickerIdentifier: String
-    @State private var customAmount: Int
+    @State private var customAmount: String
+    @State private var editError: String?
     /// The listener selected Custom. A custom amount can be equal to an amount of the list.
     @State private var customSelected: Bool
 
@@ -22,10 +23,10 @@ struct DailyLimitPicker: View {
         _dailyLimit = dailyLimit
         self.pickerIdentifier = pickerIdentifier
         if case .sats(let sats) = dailyLimit.wrappedValue {
-            _customAmount = State(initialValue: sats)
+            _customAmount = State(initialValue: String(sats))
             _customSelected = State(initialValue: !SpendingLimit.choices.contains(sats))
         } else {
-            _customAmount = State(initialValue: SpendingLimitStore().storedDailySats)
+            _customAmount = State(initialValue: String(SpendingLimitStore().storedDailySats))
             _customSelected = State(initialValue: false)
         }
     }
@@ -37,35 +38,26 @@ struct DailyLimitPicker: View {
                 return customSelected || !SpendingLimit.choices.contains(sats) ? .custom : .sats(sats)
             },
             set: { choice in
+                editError = nil
                 switch choice {
                 case .sats(let sats):
                     customSelected = false
                     dailyLimit = .sats(sats)
-                    customAmount = sats
+                    customAmount = String(sats)
                 case .custom:
                     // ADR 0039 item 2: the field starts with the last amount.
                     customSelected = true
                     if case .sats(let sats) = dailyLimit {
-                        customAmount = sats
+                        customAmount = String(sats)
                     } else {
-                        dailyLimit = .sats(customAmount)
+                        dailyLimit = .sats(SpendingLimitStore().storedDailySats)
+                        customAmount = String(SpendingLimitStore().storedDailySats)
                     }
                 case .noLimit:
                     customSelected = false
                     dailyLimit = .noLimit
                 }
-            }
-        )
-    }
-
-    private var customAmountBinding: Binding<Int> {
-        Binding(
-            get: { customAmount },
-            set: { value in
-                customAmount = value
-                if DailyLimit.customRange.contains(value) {
-                    dailyLimit = .sats(value)
-                }
+                SpendingLimitStore().setDailyLimit(dailyLimit)
             }
         )
     }
@@ -81,9 +73,19 @@ struct DailyLimitPicker: View {
         .keyboardDismissal(.part)
         .accessibilityIdentifier(pickerIdentifier)
         if selection.wrappedValue == .custom {
-            TextField("Sats each day", value: customAmountBinding, format: .number)
+            TextField("Sats each day", text: $customAmount)
                 .keyboardType(.numberPad)
                 .accessibilityIdentifier("\(pickerIdentifier)CustomField")
+                .onChange(of: customAmount) { _, text in
+                    switch SettingsEdit.customDailyLimit(text, stored: SpendingLimitStore().storedDailySats) {
+                    case .valid(let value):
+                        dailyLimit = .sats(value)
+                        SpendingLimitStore().setDailyLimit(dailyLimit)
+                        editError = nil
+                    case .invalid(let error): editError = error
+                    }
+                }
+            if let editError { Text(editError).foregroundStyle(Color.danger) }
         }
     }
 }

@@ -8,13 +8,13 @@ import RainbrookCore
 /// The auto-boost scope plan gives the rows of this phase. ADR 0038 rule 10 disables the live show blocks.
 @MainActor
 struct AutoBoostSettingsView: View {
-    @Binding var dailyLimit: DailyLimit
-    @Binding var boostEnabled: Bool
-    @Binding var boostAmountText: String
-    @Binding var boostMinimumPlaySecondsText: String
-    @Binding var stationsAndLiveItems: Bool
-    @Binding var oncePerSongEachDay: Bool
-    @Binding var liveBlocks: LiveBlockSelection
+    @State private var dailyLimit = SpendingLimitStore().limit.daily
+    @State private var boostEnabled = BoostSettings().isEnabled
+    @State private var boostMinimumPlaySecondsText = String(BoostSettings().minimumPlaySeconds)
+    @State private var minimumPlayError: String?
+    @State private var stationsAndLiveItems = BoostSettings().stationsAndLiveItems
+    @State private var oncePerSongEachDay = BoostSettings().oncePerSongEachDay
+    @State private var liveBlocks = BoostSettings().liveBlocks
 
     @State private var overrides = BoostOverrides().all
     @State private var selectedOverride: BoostOverrideSheet.Target?
@@ -31,34 +31,30 @@ struct AutoBoostSettingsView: View {
                 Toggle("Auto-boost", isOn: $boostEnabled)
                     .accessibilityIdentifier("autoBoostToggle")
                 HStack {
-                    TextField("Boost amount", text: $boostAmountText)
-                        .keyboardType(.numberPad)
-                        .accessibilityIdentifier("autoBoostAmountField")
-                    Text("sats")
-                        .foregroundStyle(.secondary)
-                }
-                Text("Routing fees are extra, about 1 sat for each recipient.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                if BoostSettings.parseAmount(boostAmountText) == nil {
-                    Text("Enter 1 to 100,000 sats.")
-                        .foregroundStyle(Color.danger)
-                }
-                HStack {
                     TextField("Minimum play time", text: $boostMinimumPlaySecondsText)
                         .keyboardType(.numberPad)
                         .accessibilityIdentifier("boostMinimumPlaySecondsField")
                     Text("seconds")
                         .foregroundStyle(.secondary)
                 }
-                if BoostSettings.parseMinimumPlaySeconds(boostMinimumPlaySecondsText) == nil {
-                    Text("Enter 0 to 600 seconds.")
-                        .foregroundStyle(Color.danger)
+                if let minimumPlayError {
+                    Text(minimumPlayError).foregroundStyle(Color.danger)
                 }
                 Toggle("Once per song each day", isOn: $oncePerSongEachDay)
                     .accessibilityIdentifier("oncePerSongEachDayToggle")
             } header: {
                 Text("Auto-boost")
+            } footer: {
+                Text("Auto-boost pays your boost amount of \(BoostSettings().amountSats) sats, unless an override applies.")
+            }
+
+            Section {
+                DailyLimitPicker(dailyLimit: $dailyLimit, pickerIdentifier: "autoBoostDailyLimitPicker")
+                LabeledContent("Sats sent today", value: "\(satsSentToday) sats")
+            } header: {
+                Text("Limit")
+            } footer: {
+                Text("The daily limit stops auto-boost, not a manual boost.")
             }
 
             Section {
@@ -86,12 +82,6 @@ struct AutoBoostSettingsView: View {
                 }
             }
 
-            Section {
-                DailyLimitPicker(dailyLimit: $dailyLimit, pickerIdentifier: "autoBoostDailyLimitPicker")
-                LabeledContent("Sats sent today", value: "\(satsSentToday) sats")
-            } header: {
-                Text("Limit")
-            }
             if !overrides.isEmpty {
                 Section("Overrides") {
                     ForEach(overrides, id: \.target) { override in
@@ -114,6 +104,18 @@ struct AutoBoostSettingsView: View {
             }
         }
         .keyboardDismissal(.screen)
+        .onChange(of: boostEnabled) { _, value in BoostSettings().isEnabled = value }
+        .onChange(of: stationsAndLiveItems) { _, value in BoostSettings().stationsAndLiveItems = value }
+        .onChange(of: oncePerSongEachDay) { _, value in BoostSettings().oncePerSongEachDay = value }
+        .onChange(of: liveBlocks) { _, value in BoostSettings().liveBlocks = value }
+        .onChange(of: boostMinimumPlaySecondsText) { _, text in
+            switch SettingsEdit.minimumPlaySeconds(text, stored: BoostSettings().minimumPlaySeconds) {
+            case .valid(let value):
+                BoostSettings().minimumPlaySeconds = value
+                minimumPlayError = nil
+            case .invalid(let error): minimumPlayError = error
+            }
+        }
         .sheet(item: $selectedOverride, onDismiss: { overrides = BoostOverrides().all }) { target in
             BoostOverrideSheet(targets: [target])
         }

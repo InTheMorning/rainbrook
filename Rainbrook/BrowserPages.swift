@@ -82,8 +82,6 @@ private struct BrowserPage: View {
     private var overrideTarget: BoostOverrideSheet.Target? {
         switch route {
         case .release(let guid, let name): .init(target: .release(feedGuid: guid), name: name)
-        case .artistName(let key, let name): .init(target: .artistName(key: key), name: name)
-        case .artistPublisher(let guid, let name): .init(target: .artistPublisher(feedGuid: guid), name: name)
         default: nil
         }
     }

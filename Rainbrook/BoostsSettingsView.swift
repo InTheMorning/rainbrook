@@ -1,0 +1,125 @@
+#if os(iOS)
+import SwiftUI
+#if SWIFT_PACKAGE
+import RainbrookCore
+#endif
+
+/// ADR 0040 items 26 and 27: the Boosts screen. The Boost history row stays until phase 10 of the mockup plan.
+struct BoostsSettingsView: View {
+    @ObservedObject var wallet: WalletSettingsModel
+    let boostStatus: String?
+    @State private var autoBoostOn = BoostSettings().isEnabled
+
+    private var walletConnected: Bool {
+        if case .connected = wallet.state { return true }
+        return false
+    }
+
+    var body: some View {
+        Form {
+            if !walletConnected {
+                Section {
+                    Text("Boosts need a wallet.")
+                    NavigationLink("Connect a Wallet") { WalletSettingsView(model: wallet) }
+                }
+            }
+            Section {
+                NavigationLink {
+                    AutoBoostSettingsView()
+                } label: {
+                    LabeledContent("Auto-boost", value: autoBoostOn ? "On" : "Off")
+                }
+            }
+            .disabled(!walletConnected)
+            EachBoostSettingsSection()
+                .disabled(!walletConnected)
+            if let boostStatus {
+                Section("Last boost") {
+                    Text(boostStatus)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("boostStatus")
+                }
+                .disabled(!walletConnected)
+            }
+            Section {
+                NavigationLink("Boost history") { BoostHistoryView() }
+                    .accessibilityIdentifier("boostHistoryLink")
+            }
+            .disabled(!walletConnected)
+        }
+        .keyboardDismissal(.screen)
+        .onAppear { autoBoostOn = BoostSettings().isEnabled }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            autoBoostOn = BoostSettings().isEnabled
+        }
+        .navigationTitle("Boosts")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// ADR 0040 items 17 and 18: each field stores the value of a valid edit at once.
+private struct EachBoostSettingsSection: View {
+    @State private var amount = String(BoostSettings().amountSats)
+    @State private var message = BoostSettings().message
+    @State private var senderName = BoostSettings().senderName
+    @State private var appName = BoostSettings().storedAppName
+    @State private var amountError: String?
+    @State private var messageError: String?
+    @State private var senderError: String?
+    @State private var appError: String?
+
+    var body: some View {
+        Section("Each boost") {
+            HStack {
+                TextField("Boost amount", text: $amount)
+                    .keyboardType(.numberPad)
+                    .accessibilityIdentifier("boostAmountField")
+                Text("sats").foregroundStyle(.secondary)
+            }
+            if let amountError { Text(amountError).foregroundStyle(Color.danger) }
+            TextField("Boost message", text: $message, axis: .vertical)
+                .accessibilityIdentifier("boostMessageField")
+            if let messageError { Text(messageError).foregroundStyle(Color.danger) }
+            TextField("From", text: $senderName, prompt: Text("Your name"))
+                .accessibilityIdentifier("boostSenderField")
+            if let senderError { Text(senderError).foregroundStyle(Color.danger) }
+            TextField("App name", text: $appName, prompt: Text("Rainbrook"))
+                .accessibilityIdentifier("boostAppNameField")
+            if let appError { Text(appError).foregroundStyle(Color.danger) }
+        }
+        .keyboardDismissal(.part)
+        .onChange(of: amount) { _, text in
+            switch SettingsEdit.boostAmount(text, stored: BoostSettings().amountSats) {
+            case .valid(let value):
+                BoostSettings().amountSats = value
+                amountError = nil
+            case .invalid(let error): amountError = error
+            }
+        }
+        .onChange(of: message) { _, text in
+            switch SettingsEdit.boostMessage(text) {
+            case .valid(let value):
+                BoostSettings().message = value
+                messageError = nil
+            case .invalid(let error): messageError = error
+            }
+        }
+        .onChange(of: senderName) { _, text in
+            switch SettingsEdit.senderName(text) {
+            case .valid(let value):
+                BoostSettings().senderName = value
+                senderError = nil
+            case .invalid(let error): senderError = error
+            }
+        }
+        .onChange(of: appName) { _, text in
+            switch SettingsEdit.appName(text) {
+            case .valid(let value):
+                BoostSettings().appName = value
+                appError = nil
+            case .invalid(let error): appError = error
+            }
+        }
+    }
+}
+#endif

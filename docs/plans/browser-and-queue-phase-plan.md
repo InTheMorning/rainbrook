@@ -64,9 +64,9 @@ share that file.
 | [browser 003: the context model of an album and a playlist](../tasks/browser-task-003-context.md) | 2 | 0037 | browser 001 |
 | [transport 001: the track source in `TransportModel`, Previous and Next](../tasks/transport-task-001-track-source.md) | 2 | 0035 | queue 001 |
 | [boost 001: `PlayedAudio` for a track](../tasks/boost-task-001-played-audio.md) | 2 | 0036 | none |
-| browser 004: the Live tab model | 3 | 0037 | browser 002 |
-| boost 002: the overrides of a release, an artist and a station | 3 | 0036 | boost 001 |
-| app 001: the tabs, the mini player and the Settings button | 3 | 0037 | none |
+| [browser 004: the Live tab model](../tasks/browser-task-004-live-tab.md) | 3 | 0037 | browser 002 |
+| [boost 002: the overrides of a release, an artist and a station](../tasks/boost-task-002-overrides.md) | 3 | 0036 | boost 001 |
+| [app 001: the tabs, the mini player and the Settings button](../tasks/app-task-001-tabs.md) | 3 | 0037 | none |
 | app 002: the on-demand player path, Now Playing, the lock screen and the seek bar | 4 | 0035 | transport 001 |
 | app 003: Search, the pages and **Follow** | 4 | 0037 | browser 002, browser 003, app 001 |
 | app 004: the Live tab and the Library | 4 | 0037 | browser 004, app 001 |
@@ -122,7 +122,7 @@ are the only change to the start of the app. A revert of app 001 brings back the
 
 ## Open points
 
-- The packets of wave 3 to wave 5 are not written. The main session writes them after the review of the wave before
+- The packets of wave 4 and wave 5 are not written. The main session writes them after the review of the wave before
   them.
 - The episode, the song list and their switches need a later plan after an ADR change of ADR 0037 §The sources of a
   context item 4.

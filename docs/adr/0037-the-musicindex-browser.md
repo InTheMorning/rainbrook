@@ -9,6 +9,11 @@
 - Operator choice, 2026-12-02: the operator approved the browser layout of the private artifact "Rainbrook browser
   layout", boards 1 to 5. The operator chose that stophammer gives the stream URL of a live item, and that the follow
   button shows **Follow**.
+- Operator choice, 2026-12-04: Search shows **Releases**, not **Albums**. The read with `type=feed`
+  and `medium=music` also gives EPs and singles. musicindex ADR 0080 R-WORD-1 item 2 and the glossary use "Release"
+  for the group and "Album" for one kind.
+- Operator choice, 2026-12-04: the browser keeps its own set of search kinds, and does not adopt musicindex
+  ADR 0085 R-SCOPE-1 (§The shared interface rules).
 - Class: situational. Supersede this record when the app gets a different source of music data, or when follows
   move to an account or to a shared store.
 - Related:
@@ -106,13 +111,14 @@ stream to each live item row.
    | Kind | Read |
    | --- | --- |
    | **Artists** | `GET /v1/artist-names` with `from` set to the query text |
-   | **Albums** | `GET /v1/search` with `type=feed` and `medium=music` |
+   | **Releases** | `GET /v1/search` with `type=feed` and `medium=music` |
    | **Playlists** | `GET /v1/search` with `type=feed` and `medium=musicL` |
    | **Curators** | `GET /v1/search` with `type=publisher` |
    | **Tracks** | `GET /v1/search` with `type=track` |
    | **Live** | the rows of `view=now` and `view=upcoming` whose title or feed title has the query text |
 
-2. **All** shows the first five rows of each kind. A row shows its kind as a type word (musicindex ADR 0067).
+2. **All** shows the first five rows of each kind. A row shows its kind as a type word (musicindex ADR 0067). A
+   release row keeps its type word **Album**, **EP** or **Single**.
 3. A row for an artist, a playlist or a curator has **Follow**.
 4. Inference: `from` of `GET /v1/artist-names` starts the list at the query text. It does not find a name that
    contains the text. The task that adds Search checks this against `docs/API.md` and records the result.
@@ -154,11 +160,10 @@ address for a track, so the app reads each track with `GET /v1/feeds/{guid}/trac
 ### The words
 
 The browser shows these words: **Live**, **Live now**, **Starting soon**, **Recently live**,
-**New from your artists**, **Library**, **Search**, **Follow**, **Following**, **Artists**, **Albums**,
-**Tracks**, **Playlists**, **Curators**, **Stations** and **All**. The glossary gives **Live**, **Live now**,
-**Album**, **Playlist**, **Artist** and **Curator**. musicindex commit `0ccdec8` puts **Follow** and **Following**
-in "Shown Words With No Row", because the phone keeps the follow and no feed element holds it. Each other word needs a glossary row, or an entry in "Shown
-Words With No Row", before it ships (musicindex ADR 0087 R-WORD-13).
+**New from your artists**, **Library**, **Search**, **Follow**, **Following**, **Artists**, **Releases**,
+**Tracks**, **Playlists**, **Curators**, **Stations** and **All**. Each word has a glossary row, or an entry in
+"Shown Words With No Row" (musicindex ADR 0087 R-WORD-13). musicindex commit `0ccdec8` gives **Follow** and
+**Following**. musicindex commit `e5a795c` gives the other words.
 
 ### The shared interface rules
 
@@ -169,6 +174,10 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 - musicindex ADR 0085 R-DATE-1: dates and durations.
 - musicindex ADR 0045 R-LIVE-1 and ADR 0067 items 39 to 48: red only for a live item that is live now.
 - musicindex ADR 0026 R-EMPTY-1: an empty list tells how to fill it.
+
+The browser does not adopt musicindex ADR 0085 R-SCOPE-1. A search row can follow a playlist or a curator, so
+**Playlists** and **Curators** are separate kinds. The kinds are **All**, **Artists**, **Releases**, **Tracks**,
+**Playlists**, **Curators** and **Live** (§Search). Operator choice, 2026-12-04.
 
 ### Open requests
 

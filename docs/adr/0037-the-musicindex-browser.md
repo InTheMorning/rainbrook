@@ -1,6 +1,6 @@
 # ADR 0037: The musicindex browser
 
-- Status: accepted. No code exists. The live node gives the stream of a live item after the next stophammer deploy.
+- Status: accepted. Search, the pages and **Follow** have code (app task 003). The live node gives the stream of a live item after the next stophammer deploy.
 - Date: 2026-12-02
 - Operator choice, 2026-12-02: the operator accepted this record after the review of the same day.
 - Bar: crosses repositories. The browser reads the stophammer HTTP API, which stophammer ADR 0045 §5 owns. It shows
@@ -120,8 +120,10 @@ stream to each live item row.
 2. **All** shows the first five rows of each kind. A row shows its kind as a type word (musicindex ADR 0067). A
    release row keeps its type word **Album**, **EP** or **Single**.
 3. A row for an artist, a playlist or a curator has **Follow**.
-4. Inference: `from` of `GET /v1/artist-names` starts the list at the query text. It does not find a name that
-   contains the text. The task that adds Search checks this against `docs/API.md` and records the result.
+4. `from` of `GET /v1/artist-names` starts the list at the query text, and the list follows `sort_name`. It does
+   not find a name that contains the text. Stophammer `docs/API.md` at commit `e829451` gives this. So **Artists**
+   keeps a row when its `sort_name` starts with the sort key of the text. The read stops at the first page that
+   ends after that key.
 
 ### The pages
 

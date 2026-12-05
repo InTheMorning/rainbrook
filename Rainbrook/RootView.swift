@@ -9,6 +9,7 @@ import RainbrookCore
 struct RootView: View {
     @ObservedObject private var player: RadioPlayer
     @StateObject private var trackInfo: TrackInfoModel
+    @StateObject private var follows = FollowsModel()
     @State private var tabs = BrowserTabs()
     @State private var showingSettings = false
     @State private var showingPlayer = false
@@ -27,21 +28,23 @@ struct RootView: View {
             get: { tabs.selected },
             set: { select($0) }
         )) {
-            BrowserTabRoot(title: "Live", settingsID: "settingsButtonLive", settingsPresented: $showingSettings, resetID: liveRootReset)
+            BrowserTabRoot(title: "Live", settingsID: "settingsButtonLive", settingsPresented: $showingSettings, resetID: liveRootReset, player: player)
                 .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
                 .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(BrowserTabs.Tab.live)
 
-            BrowserTabRoot(title: "Library", settingsID: "settingsButtonLibrary", settingsPresented: $showingSettings, resetID: libraryRootReset)
+            BrowserTabRoot(title: "Library", settingsID: "settingsButtonLibrary", settingsPresented: $showingSettings, resetID: libraryRootReset, player: player)
                 .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
                 .tabItem { Label("Library", systemImage: "square.stack") }
                 .tag(BrowserTabs.Tab.library)
 
-            BrowserTabRoot(title: "Search", settingsID: "settingsButtonSearch", settingsPresented: $showingSettings, resetID: searchRootReset)
+            BrowserTabRoot(title: "Search", settingsID: "settingsButtonSearch", settingsPresented: $showingSettings, resetID: searchRootReset, player: player)
                 .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
                 .tag(BrowserTabs.Tab.search)
         }
+        .environmentObject(follows)
+        .task { await follows.load() }
         .modifier(RainbrookSettingsSheet(
             player: player,
             trackInfo: trackInfo,
@@ -87,12 +90,17 @@ private struct BrowserTabRoot: View {
     let settingsID: String
     @Binding var settingsPresented: Bool
     let resetID: Int
-    @State private var path: [String] = []
+    let player: RadioPlayer
+    @State private var path: [BrowserRoute] = []
     @State private var previousResetID = 0
 
     var body: some View {
         NavigationStack(path: $path) {
-            Color.clear
+            Group {
+                if title == "Search" { SearchView() }
+                else { Color.clear }
+            }
+                .modifier(BrowserDestinations(player: player))
                 .navigationTitle(title)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {

@@ -43,6 +43,17 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(track.enclosureURL, "https://example.com/track.mp3")
     }
 
+    func testSearchDecodesReleaseKindAndMedium() throws {
+        // Stophammer docs/API.md at cf56387 defines these optional search summary fields.
+        let data = Data(#"{"entity_type":"feed","entity_id":"feed-guid","title":"Album Title","release_kind":"ep","medium":"music"}"#.utf8)
+        let row = try JSONDecoder().decode(SearchRow.self, from: data)
+        XCTAssertEqual(row.releaseKind, "ep")
+        XCTAssertEqual(row.medium, "music")
+        let missing = try JSONDecoder().decode(MusicIndexPage<SearchRow>.self, from: fixture("search"))
+        XCTAssertNil(missing.rows.first?.releaseKind)
+        XCTAssertNil(missing.rows.first?.medium)
+    }
+
     func testLiveItemAllowsNullEnclosureURL() throws {
         let data = Data(#"{"data":[{"feed_guid":"f","live_item_guid":"l","title":"Show","status":"live","enclosure_url":null}],"pagination":{"cursor":null,"has_more":false}}"#.utf8)
         let page = try JSONDecoder().decode(MusicIndexPage<LiveItemRow>.self, from: data)
@@ -59,7 +70,7 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(query(.liveItems(view: .now)).0, "/v1/live-items")
         XCTAssertEqual(query(.liveItems(view: .upcoming)).1["view"], "upcoming")
         XCTAssertEqual(query(.liveItems(view: .allEnded)).1, ["view": "all", "status": "ended"])
-        XCTAssertEqual(query(.search(query: "blue sky", kind: .albums)).1, ["q": "blue sky", "type": "feed", "medium": "music"])
+        XCTAssertEqual(query(.search(query: "blue sky", kind: .releases)).1, ["q": "blue sky", "type": "feed", "medium": "music"])
         XCTAssertEqual(query(.search(query: "mix", kind: .playlists)).1["medium"], "musicL")
         XCTAssertEqual(query(.search(query: "label", kind: .curators)).1["type"], "publisher")
         XCTAssertEqual(query(.search(query: "song", kind: .tracks)).1["type"], "track")

@@ -15,6 +15,9 @@
 - ADR 0037 §Search item 4 and plan §Open points: `from` of `GET /v1/artist-names` starts the list at the sort key of
   the text. Stophammer `docs/API.md` at `cf56387` confirms it. So **Artists** shows only the rows whose sort key starts
   with the sort key of the text. The main session records this result in ADR 0037 at the commit.
+- Operator choice by the main session, 2026-12-04, at the review: the **Artists** read stops at the first page that
+  ends after the sort key of the text, with a maximum of 10 pages. The pages give the context title to
+  `playContext`, so app task 008 does not do this step.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
 ## Goal

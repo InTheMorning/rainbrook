@@ -12,7 +12,7 @@ public enum LiveItemsView: Equatable, Sendable {
 }
 
 public enum SearchKind: Equatable, Sendable {
-    case albums
+    case releases
     case playlists
     case curators
     case tracks
@@ -46,7 +46,7 @@ public enum MusicIndexRoute: Equatable, Sendable {
             path = "/v1/search"
             items.append(URLQueryItem(name: "q", value: query))
             switch kind {
-            case .albums:
+            case .releases:
                 items += [URLQueryItem(name: "type", value: "feed"), URLQueryItem(name: "medium", value: "music")]
             case .playlists:
                 items += [URLQueryItem(name: "type", value: "feed"), URLQueryItem(name: "medium", value: "musicL")]
@@ -138,6 +138,8 @@ public struct AlternateEnclosure: Decodable, Sendable {
 }
 
 public struct SearchRow: Decodable, Sendable {
+    public let releaseKind: String?
+    public let medium: String?
     public let entityType: String
     public let entityID: String
     public let feedGuid: String?
@@ -152,6 +154,7 @@ public struct SearchRow: Decodable, Sendable {
     public let trackArtist: String?
     public let durationSecs: Int?
     enum CodingKeys: String, CodingKey {
+        case releaseKind = "release_kind", medium
         case entityType = "entity_type", entityID = "entity_id", feedGuid = "feed_guid", href, title
         case feedTitle = "feed_title", feedImageURL = "feed_image_url", trackImageURL = "track_image_url"
         case releaseArtist = "release_artist", episodeCount = "episode_count", pubDate = "pub_date"

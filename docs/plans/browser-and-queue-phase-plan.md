@@ -1,6 +1,6 @@
 # The browser, the queue and on-demand playback: phase plan
 
-- Status: in progress, 2026-12-03. Wave 1 has code. The packets of the later waves are written after the review
+- Status: in progress, 2026-12-04. Wave 1 and wave 2 have code. The packets of the later waves are written after the review
   of the wave before them, because they use its API.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0037](../adr/0037-the-musicindex-browser.md): the browser, the follows and the sources of a context.
@@ -60,10 +60,10 @@ share that file.
 | --- | --- | --- | --- |
 | [browser 001: API client, decoders, cursor and 429](../tasks/browser-task-001-api-client.md) | 1 | 0037 | none |
 | [queue 001: `PlaybackQueue` and its file](../tasks/queue-task-001-playback-queue.md) | 1 | 0034 | none |
-| browser 002: the follow store and the followed feeds | 2 | 0037 | browser 001 |
-| browser 003: the context model of an album and a playlist | 2 | 0037 | browser 001 |
-| transport 001: the track source in `TransportModel`, Previous and Next | 2 | 0035 | queue 001 |
-| boost 001: `PlayedAudio` for a track | 2 | 0036 | none |
+| [browser 002: the follow store and the followed feeds](../tasks/browser-task-002-follows.md) | 2 | 0037 | browser 001 |
+| [browser 003: the context model of an album and a playlist](../tasks/browser-task-003-context.md) | 2 | 0037 | browser 001 |
+| [transport 001: the track source in `TransportModel`, Previous and Next](../tasks/transport-task-001-track-source.md) | 2 | 0035 | queue 001 |
+| [boost 001: `PlayedAudio` for a track](../tasks/boost-task-001-played-audio.md) | 2 | 0036 | none |
 | browser 004: the Live tab model | 3 | 0037 | browser 002 |
 | boost 002: the overrides of a release, an artist and a station | 3 | 0036 | boost 001 |
 | app 001: the tabs, the mini player and the Settings button | 3 | 0037 | none |
@@ -122,7 +122,7 @@ are the only change to the start of the app. A revert of app 001 brings back the
 
 ## Open points
 
-- The packets of wave 2 to wave 5 are not written. The main session writes them after the review of the wave before
+- The packets of wave 3 to wave 5 are not written. The main session writes them after the review of the wave before
   them.
 - The episode, the song list and their switches need a later plan after an ADR change of ADR 0037 §The sources of a
   context item 4.

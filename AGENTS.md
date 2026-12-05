@@ -57,9 +57,10 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   the image before the audio gets to the state (ADR 0033). The loader runs one download for each image. The visual
   checks of ADR 0033 are open.
 - ADR 0034 (the playback queue), ADR 0035 (transport, seek and the HLS window) and ADR 0036 (Boosts) are accepted.
-  ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. `PlaybackQueue` and `MusicIndexClient`
-  have code in Core, and the app does not use them yet. No code exists for the on-demand transport, the on-demand
-  auto-boost or the overrides.
+  ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. Core has the code of
+  wave 1 and wave 2 of the browser and queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows
+  (`Follows.swift`), the context of an album and a playlist (`BrowserContext`), the track source of `TransportModel`
+  and `PlayedAudio`. The app does not use them yet. No code exists for the overrides.
 - The Auto-boost screen has the station switches of ADR 0036 §Where auto-boost applies and **Once per song each
   day**. It does not show the episode switches or the overrides until an on-demand source exists
   ([plan](docs/plans/auto-boost-scope-plan.md)). Its visual checks are open.
@@ -67,7 +68,7 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0037 (the musicindex browser) is accepted. It
-  has no code. Stophammer ADR 0120 gives the stream of a live item. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
+  has Core code and no screen. Stophammer ADR 0120 gives the stream of a live item. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
   words (musicindex ADR 0087 R-WORD-13).
 - `BoostAmount` gives each boost part in millisats with musicindex ADR 0114. A keysend part pays millisats, and a
   lightning address part pays full sats (ADR 0036 §The split). The wallet pays each routing fee on top of the parts,

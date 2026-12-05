@@ -1,6 +1,6 @@
 # The accepted mockups: phase plan
 
-- Status: the operator answered the questions on 2026-12-05. Phases 1 and 2 have code. Phase 3 is next.
+- Status: the operator answered the questions on 2026-12-05. Phases 1 to 3 have code. Phase 4 is next.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, Settings, the pages, the
     player and the boost sheet.
@@ -44,16 +44,16 @@ phase before it, except where the list says that two phases can run at the same 
 2. **Settings.** ADR 0040 items 12 to 30, with the edit result of item 18, except **Download what you add** (phase
    6). `StreamSettingsDraft` and **Save** go away. The station rows stay at the top of Settings until phase 3, and
    the **Boost history** row stays on the Boosts screen until phase 10.
-3. **Tabs and Live.** ADR 0040 items 1 to 11: four tabs, the Live sections, **Stations** with the editor and
-   **Delete Station**. The message of an action with **Undo** stays in the row until the next action (ADR 0040
-   items 59 to 65). No toast and no timer.
+3. **Tabs and Live.** ADR 0040 items 1 to 11: the Live sections, **Stations** with the editor and **Delete
+   Station**. The **Playlists** tab comes in phase 7. The message of an action with **Undo** stays in the row until
+   the next action (ADR 0040 items 59 to 65). No toast and no timer.
 4. **The Library store and lists.** ADR 0044 items 1 to 16 and 35 to 37: the store, the segments, the list controls,
    the Library state and the **Public** list. The segmented control and the selected look of ADR 0041 items 7 to 9
    and 12, because the Library segments are their first use.
 5. **Selection and the More sheet.** ADR 0044 items 17 to 24 and 45 to 49, and the change of ADR 0034 for a list.
 6. **Downloads.** ADR 0044 items 25 to 34, and the row **Download what you add** of ADR 0040 item 22. Phases 6
    and 7 can run at the same time in separate worktrees, because they change different files.
-7. **Personal playlists.** ADR 0044 items 38 to 44.
+7. **Personal playlists.** ADR 0044 items 38 to 44, and the **Playlists** tab of ADR 0040 item 1.
 8. **Search.** ADR 0042, with the binding at the minimum commit. It deletes the Swift copy of the order key.
 9. **Page header, player and info menu.** ADR 0040 items 31 to 51, with the grain of ADR 0041 items 10 and 11. iOS
    has no renderer for the SVG filter `feTurbulence` of the token `grain.svg`. The task packet of this phase gives
@@ -73,7 +73,7 @@ phase before it, except where the list says that two phases can run at the same 
 
 - Operator choice, selected by Rainbrook, 2026-12-05: each base part comes in the phase of its first use. A part
   that no screen uses is dead code (global rule "Delete dead things"). So the segmented control moves to phase 4,
-  the grain to phase 9 and the edit result to phase 2.
+  the grain to phase 9, the edit result to phase 2 and the **Playlists** tab to phase 7.
 - Operator choice, selected by Rainbrook, 2026-12-05: a part stays in its old place until the phase that gives its
   new place. Thus each feature stays reachable after each phase. The station rows leave Settings in phase 3, and
   the **Boost history** row leaves the Boosts screen in phase 10.

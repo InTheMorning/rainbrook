@@ -7,6 +7,8 @@ import RainbrookCore
 @MainActor
 struct LiveView: View {
     let player: RadioPlayer
+    @ObservedObject var trackInfo: TrackInfoModel
+    @State private var pendingDeletion: StationDeletion?
     @EnvironmentObject private var follows: FollowsModel
     @Environment(\.scenePhase) private var scenePhase
 
@@ -21,10 +23,15 @@ struct LiveView: View {
                 }
                 LiveItemsSection(title: "Live now", rows: follows.liveTab.liveNow, player: player)
                 LiveItemsSection(title: "Starting soon", rows: follows.liveTab.startingSoon, player: player)
+            }
+            StationsSection(player: player, trackInfo: trackInfo, pending: $pendingDeletion)
+            if !LiveTab.needsFollow(follows.list) {
                 LiveItemsSection(title: "Recently live", rows: follows.liveTab.recentlyLive, player: player)
                 NewArtistReleases(rows: follows.liveTab.newReleases)
             }
         }
+        .simultaneousGesture(TapGesture().onEnded { pendingDeletion = nil })
+        .onDisappear { pendingDeletion = nil }
         .task(id: FollowReadID(follows: follows.list.follows, isActive: scenePhase == .active)) {
             await refreshWhileVisible()
         }

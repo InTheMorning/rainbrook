@@ -28,17 +28,17 @@ struct RootView: View {
             get: { tabs.selected },
             set: { select($0) }
         )) {
-            BrowserTabRoot(title: "Live", settingsID: "settingsButtonLive", settingsPresented: $showingSettings, resetID: liveRootReset, player: player)
+            BrowserTabRoot(title: "Live", settingsID: "settingsButtonLive", settingsPresented: $showingSettings, resetID: liveRootReset, player: player, trackInfo: trackInfo)
                 .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
                 .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(BrowserTabs.Tab.live)
 
-            BrowserTabRoot(title: "Library", settingsID: "settingsButtonLibrary", settingsPresented: $showingSettings, resetID: libraryRootReset, player: player)
+            BrowserTabRoot(title: "Library", settingsID: "settingsButtonLibrary", settingsPresented: $showingSettings, resetID: libraryRootReset, player: player, trackInfo: trackInfo)
                 .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
                 .tabItem { Label("Library", systemImage: "square.stack") }
                 .tag(BrowserTabs.Tab.library)
 
-            BrowserTabRoot(title: "Search", settingsID: "settingsButtonSearch", settingsPresented: $showingSettings, resetID: searchRootReset, player: player)
+            BrowserTabRoot(title: "Search", settingsID: "settingsButtonSearch", settingsPresented: $showingSettings, resetID: searchRootReset, player: player, trackInfo: trackInfo)
                 .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
                 .tag(BrowserTabs.Tab.search)
@@ -100,6 +100,7 @@ private struct BrowserTabRoot: View {
     @Binding var settingsPresented: Bool
     let resetID: Int
     let player: RadioPlayer
+    let trackInfo: TrackInfoModel
     @State private var path: [BrowserRoute] = []
     @State private var previousResetID = 0
 
@@ -107,7 +108,7 @@ private struct BrowserTabRoot: View {
         NavigationStack(path: $path) {
             Group {
                 if title == "Search" { SearchView(player: player) }
-                else if title == "Live" { LiveView(player: player) }
+                else if title == "Live" { LiveView(player: player, trackInfo: trackInfo) }
                 else { LibraryView(player: player) }
             }
                 .modifier(BrowserDestinations(player: player))
@@ -250,8 +251,6 @@ struct RainbrookSettingsSheet: ViewModifier {
             trackInfo.reloadSettings()
         }) {
             SettingsView(
-                player: player,
-                relayStatus: trackInfo.relayStatus,
                 boostStatus: trackInfo.boost.status
             )
             .environmentObject(trackInfo.boost)

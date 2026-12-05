@@ -9,6 +9,7 @@ import RainbrookCore
 struct StationEditorView: View {
     /// The station to change, or nil for a new station.
     private let station: Station?
+    private let onDelete: () -> Void
     @State private var name: String
     @State private var streamText: String
     @State private var alternateStreamText: String
@@ -21,8 +22,9 @@ struct StationEditorView: View {
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
 
-    init(station: Station?) {
+    init(station: Station?, onDelete: @escaping () -> Void) {
         self.station = station
+        self.onDelete = onDelete
         _name = State(initialValue: station?.name ?? "")
         _streamText = State(initialValue: station?.stream.absoluteString ?? "")
         _alternateStreamText = State(initialValue: station?.alternateStream?.absoluteString ?? "")
@@ -83,6 +85,16 @@ struct StationEditorView: View {
                         Text(error)
                             .foregroundStyle(Color.danger)
                             .accessibilityIdentifier("stationError")
+                    }
+                }
+
+                if station != nil {
+                    Section {
+                        Button("Delete Station", role: .destructive) {
+                            onDelete()
+                            dismiss()
+                        }
+                        .accessibilityIdentifier("deleteStation")
                     }
                 }
             }

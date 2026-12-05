@@ -15,6 +15,8 @@
   rows. An artist that is not followed has no live items on its page.
 - Operator choice by the main session, 2026-12-04: the section title of the live items on an artist page is
   **Live**. The glossary row "Live, Live item, Live now" covers it.
+- Operator choice by the main session, 2026-12-04, after the first run: `RootView.swift` changes in one call only.
+  The first run stopped, because the packet did not allow it.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
 ## Goal
@@ -43,6 +45,7 @@ live row with a stream plays it. An artist page shows the live items of its foll
 - `Rainbrook/Core/PlaybackQueue.swift`, `Rainbrook/Core/LiveTab.swift`, `Rainbrook/Core/BrowserSearch.swift`,
   `Rainbrook/Core/BrowserContext.swift`, `Rainbrook/Core/Follows.swift`
 - `Rainbrook/FollowsModel.swift`, `Rainbrook/LiveView.swift`, `Rainbrook/BrowserPages.swift`, `Rainbrook/SearchView.swift`
+- `Rainbrook/RootView.swift`: the call of `SearchView` only
 - `Rainbrook/RadioPlayer.swift`: `playNext`, `addToQueue` and `playLiveItem` only
 - `Tests/RainbrookCoreTests/PlaybackQueueTests.swift`, `Tests/RainbrookCoreTests/LiveTabTests.swift`,
   `Tests/RainbrookCoreTests/BrowserSearchTests.swift`
@@ -57,7 +60,7 @@ live row with a stream plays it. An artist page shows the live items of its foll
 
 ## Do not touch
 
-- All documents, `project.pbxproj`, `RadioPlayer.swift`, `TrackInfoModel.swift`, `RootView.swift`, `PlayerView.swift`,
+- All documents, `project.pbxproj`, `RadioPlayer.swift`, `TrackInfoModel.swift`, `PlayerView.swift`,
   `QueueView.swift`, `LibraryView.swift`, and each file in `Rainbrook/Core/` that this file does not name.
 
 ## The API
@@ -100,8 +103,8 @@ func liveRows(for follow: Follow) -> [LiveTab.Row]   // liveNow, then startingSo
   `.liveNow` shows the dot (ADR 0037 §A live item item 3).
 - The artist page of `.artistName` and of `.artistPublisher` shows the section **Live** above the releases while
   `liveRows(for:)` gives a row. Each row uses the same live row view and the same play action.
-- Search needs the player for the play action. Give it to `SearchView` from `BrowserTabRoot` only through a
-  parameter of `SearchView`. If that needs a change of `RootView.swift`, stop and report.
+- Search needs the player for the play action. Give it to `SearchView` through a parameter. In `RootView.swift`,
+  change only the call `SearchView()` to `SearchView(player: player)`.
 - Each row and each button has a touch target of 44 points. Buttons have title case. Rows have sentence case.
 - `Rainbrook/Core/` imports only `Foundation`. Swift 6 language mode with strict concurrency.
 - Write code comments in Simplified Technical English. Read `~/.agents/skills/asd-ste100/SKILL.md` first. A comment
@@ -142,7 +145,6 @@ A person must examine these items on an iPhone. Report each item as open.
 Stop and report, with no further change, in these conditions:
 
 - `LiveTab.matching` needs a second row map, or a change of `rows(_:feeds:client:now:)` that changes its result.
-- `SearchView` cannot get the player without a change of `RootView.swift`.
 - A track row cannot have the swipe and the context menu inside the `List` of a page.
 
 ## Prompt for lower-context coding model

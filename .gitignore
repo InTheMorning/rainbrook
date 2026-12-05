@@ -20,3 +20,6 @@ xcuserdata/
 .DS_Store
 .bsp/
 .idea
+
+# musicindex ADR 0117 R-CORE-7: scripts/build-musicindex-ffi.sh writes the binding here.
+/Vendor/musicindex-ffi/

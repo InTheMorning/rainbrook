@@ -87,8 +87,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0037 (the musicindex browser) is accepted. It
   has code for the tabs, Search, the pages and the follows. Stophammer ADR 0120 gives the stream of a live item. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
   words (musicindex ADR 0087 R-WORD-13).
-- `BoostAmount` gives each boost part in millisats with musicindex ADR 0114. A keysend part pays millisats, and a
-  lightning address part pays full sats (ADR 0036 §The split). The wallet pays each routing fee on top of the parts,
+- `BoostSplit` gets each boost part in millisats from `musicindex-value` through the binding `MusicIndexFFI`
+  (musicindex ADR 0114, ADR 0117 R-CORE-8). A keysend part pays millisats, and a lightning address part pays full
+  sats (ADR 0036 §The split). The wallet pays each routing fee on top of the parts,
   and the boost sheet shows an estimate (ADR 0036 §The routing fee). Its visual checks are open.
 - The manual **Boost** button follows the audio that the listener hears. A dead block payload from the relay stops it
   only after the display delay (ADR 0036 §Manual boost). The phone check of that delay on HLS is open
@@ -102,8 +103,13 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 
 - `Rainbrook/Core/` has no SwiftUI, AVFoundation or UIKit import. The host tests run it on Linux. The app files
   that use Apple frameworks are in `Rainbrook/`. ADR 0005 owns the Swift 6 language mode and the check script.
-- A Swift app cannot use a Rust crate. The owner of a shared rule states what applies to this app (`project-baseline`
-  skill).
+- Client logic that more than one app uses is in the Rust crates of musicindex-lib (musicindex ADR 0117 R-CORE-1).
+  The app calls them through the UniFFI binding `musicindex-ffi` (R-CORE-2, R-CORE-3). A subject moves one at a
+  time, and the change that moves it deletes the Swift copy (R-CORE-6). The value subject has moved (R-CORE-8).
+- `scripts/build-musicindex-ffi.sh` builds the binding and writes `Vendor/musicindex-ffi/`, which git ignores. It
+  sets the musicindex-lib revision in one line. SwiftPM links the static library through a binary target with an
+  artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). The Xcode
+  project has no target for the binding, so an Xcode build fails until a Mac session adds it.
 - musicindex ADR 0101 R-FEED-5 applies to this app and to each client app that starts from it:
   - Items 2 to 4 do not apply yet, because the app reads no feed and no suite frames. It reads only the standard ID3
     artist and title of an HLS stream (ADR 0025).
@@ -121,8 +127,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - Load the `project-baseline` skill before a change. It gives the commit rules and the documentation rules.
 - Write prose in Simplified Technical English (`~/.agents/skills/asd-ste100/SKILL.md`).
 - The gate is `scripts/check.sh` (ADR 0005). It must pass before a commit. It needs `python3`, `swift`, `xtool` and
-  `llvm-nm` on the `PATH`. It also needs a musicindex-lib checkout at `../../musicindex-lib`, or in `MUSICINDEX_LIB`.
-  The gate fails when the amount case file copy differs from it (musicindex ADR 0114 R-VALUE-4 item 9).
+  `llvm-nm` on the `PATH`. It runs `scripts/build-musicindex-ffi.sh` first, so it also needs a musicindex-lib
+  checkout at `../../musicindex-lib` (or in `MUSICINDEX_LIB`), the Rust toolchain 1.99.1 with the target
+  `aarch64-apple-ios`, and the iPhone SDK of xtool.
 - The gate runs `check_adr_links.py` of the `project-baseline` skill with `--bar-from 0024`. Each new ADR has a
   `- Bar:` line. A new ADR also gets a row in `docs/adr/README.md`.
 - After a change to `Rainbrook/RadioIntents.swift`, run `scripts/generate-app-intents-metadata.sh` on a Mac with

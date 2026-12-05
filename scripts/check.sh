@@ -17,12 +17,10 @@ adr_check="$HOME/.agents/skills/project-baseline/scripts/check_adr_links.py"
 python3 "$adr_check" --bar-from 0024 "$root" || fail "project-baseline §A Binding Rule Lives In A Decision Record: \
 correct the ADR links, the Bar line or the AGENTS.md text that the lines above name."
 
-echo "==> Amount case file (musicindex ADR 0114)"
-amount_cases="${MUSICINDEX_LIB:-$root/../../musicindex-lib}/value/cases/amounts.json"
-amount_copy="$root/Tests/RainbrookCoreTests/Vectors/musicindex-lib/amounts.json"
-[ -f "$amount_cases" ] || fail "musicindex ADR 0114 R-VALUE-4 item 9: $amount_cases is missing. Clone musicindex-lib next to \
-the xcode folder, or set MUSICINDEX_LIB to its folder, then run this script again."
-cmp -s "$amount_cases" "$amount_copy" || fail "musicindex ADR 0114 R-VALUE-4 item 9: the case file copy differs from musicindex-lib. Copy value/cases/amounts.json of musicindex-lib to Tests/RainbrookCoreTests/Vectors/musicindex-lib/amounts.json again."
+echo "==> musicindex-ffi binding (musicindex ADR 0117 R-CORE-7)"
+# The value case file runs in musicindex-lib through the binding (musicindex ADR 0117 R-CORE-8).
+scripts/build-musicindex-ffi.sh || fail "musicindex ADR 0117 R-CORE-7: the binding of musicindex-lib did not build. \
+Correct the error above, then run this script again."
 
 echo "==> Design tokens (musicindex ADR 0032 R-DOT-2)"
 tokens_file="${MUSICINDEX_ASSETS:-$root/../../musicindex-assets}/tokens/tokens.json"

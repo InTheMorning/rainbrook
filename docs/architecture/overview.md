@@ -129,8 +129,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostTrigger` | Decides when the listener heard a track from its start to its end, tells a switch back from a repeat, and ends a candidate at a chapter change (ADR 0036, ADR 0024). |
 | `BoostSettings` | Stores the auto-boost settings and the minimum play time (ADR 0036). |
 | `BoostPlan` | Decides if the app pays a boost, and gives its parts or its skip reason (ADR 0036). |
-| `BoostAmount` | BoostAmount gives each recipient part in millisats (musicindex ADR 0114 R-VALUE-4). |
-| `BoostSplit` | Divides a boost amount among the payable destinations of a live payload (ADR 0036 §The split). |
+| `BoostSplit` | Divides a boost amount among the payable destinations of a live payload (ADR 0036 §The split). It gets each part in millisats from `musicindex-value` through `MusicIndexFFI` (musicindex ADR 0117 R-CORE-8). |
 | `BoostRecord` | Holds the message, the sender name and the app name of a boost (ADR 0036). |
 | `NWCPayment` | Holds the keysend and the lightning address data for one NWC payment. |
 | `Bolt11` | Reads the amount of a BOLT11 invoice. |

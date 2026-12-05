@@ -25,11 +25,22 @@ let package = Package(
         .target(
             name: "RainbrookCore",
             dependencies: [
+                "MusicIndexFFI",
                 .product(name: "P256K", package: "swift-secp256k1"),
                 .product(name: "Crypto", package: "swift-crypto"),
                 .product(name: "CryptoExtras", package: "swift-crypto")
             ],
             path: "Rainbrook/Core"
+        ),
+        // musicindex ADR 0117 R-CORE-7: the binding of musicindex-lib. scripts/build-musicindex-ffi.sh writes Vendor/.
+        .binaryTarget(
+            name: "musicindex_ffiFFI",
+            path: "Vendor/musicindex-ffi/musicindex_ffiFFI.artifactbundle"
+        ),
+        .target(
+            name: "MusicIndexFFI",
+            dependencies: ["musicindex_ffiFFI"],
+            path: "Vendor/musicindex-ffi/MusicIndexFFI"
         ),
         // musicindex ADR 0083 R-VERSION-1: the git revision and the build time of the app.
         .target(

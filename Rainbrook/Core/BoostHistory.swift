@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// The result of one payment of a boost part.
 ///
@@ -97,7 +98,7 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
     /// The millisats of the part (ADR 0036 §The history). A history file with no `msat` key gives `sats` × 1000.
     public let msat: Int64
     /// The full sats of the part, rounded down.
-    public var sats: Int { Int(msat / 1000) }
+    public var sats: Int { Int(wholeSats(msat: UInt64(max(0, msat)))) }
     public let result: BoostPaymentResult
     /// The reason of the failure. Nil unless the result is failed.
     public let failure: BoostFailure?

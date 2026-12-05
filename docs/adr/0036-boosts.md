@@ -290,10 +290,10 @@ valid.
 
 ### The split
 
-`BoostAmount` in `Rainbrook/Core/` gives the part of each recipient entry in millisats. It applies musicindex
-ADR 0114 R-AMOUNT-1 to R-AMOUNT-5 with the shares method of musicindex ADR 0075 R-VALUE-5. This record does not
-restate those rules. Rainbrook keeps a copy of the case file `value/cases/amounts.json` of musicindex-lib with the same
-bytes (musicindex ADR 0114 R-VALUE-4 item 9).
+`BoostSplit` in `Rainbrook/Core/` gets the part of each recipient entry in millisats from `musicindex-value`, through
+the binding `MusicIndexFFI` (musicindex ADR 0117 R-CORE-8). The crate applies musicindex ADR 0114 R-AMOUNT-1 to
+R-AMOUNT-5 with the shares method of musicindex ADR 0075 R-VALUE-5. This record does not restate those rules. The
+binding runs the case file `value/cases/amounts.json` in musicindex-lib (musicindex ADR 0117 R-CORE-5 item 2).
 
 1. A live payload gives the entries of one value block: its payable destinations, in payload order. A live payload
    has no app recipient and no value time split.
@@ -512,9 +512,8 @@ These rules apply while this decision is current.
 
 - The trigger rules, the switch back and the play time of a station candidate. `BoostTriggerTests` enforces them.
 - The pairing rules and the payable destination rules. `BoostPairingTests` and `LiveValueTests` enforce them.
-- The split rules. `BoostAmountTests` passes each case of the copy of the musicindex-lib case file, and
-  `BoostSplitTests` enforces §The split items 1 to 4. `scripts/check.sh` fails when the copy differs from
-  musicindex-lib.
+- The split rules. The binding test of musicindex-lib runs each case of the case file, and `BoostSplitTests`
+  enforces §The split items 1 to 4.
 - Each payment of a boost sends the full part of its entry. The boost sheet state holds the routing fee estimate.
   `BoostPayerTests` and `BoostRoutingFeeTests` enforce them.
 - The boost record keys and the LNURL checks. `BoostRecordTests` and `LightningAddressTests` enforce them.

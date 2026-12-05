@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// A wallet that sends payments. `NWCClient` conforms.
 public protocol WalletPaying: Sendable {
@@ -19,11 +20,11 @@ public struct BoostResult: Equatable, Sendable {
     /// The millisats of the parts with the outcome `.paid`.
     public let paidMsat: Int64
     /// The full sats of `paidMsat`, rounded down.
-    public var paidSats: Int { Int(BoostAmount.wholeSats(UInt64(max(0, paidMsat)))) }
+    public var paidSats: Int { Int(wholeSats(msat: UInt64(max(0, paidMsat)))) }
     /// The millisats of the parts with the outcome `.timeout`. The wallet can have paid them.
     public let unknownMsat: Int64
     /// The full sats of `unknownMsat`, rounded down.
-    public var unknownSats: Int { Int(BoostAmount.wholeSats(UInt64(max(0, unknownMsat)))) }
+    public var unknownSats: Int { Int(wholeSats(msat: UInt64(max(0, unknownMsat)))) }
     public let paidParts: Int
     public let unknownParts: Int
     public let totalParts: Int

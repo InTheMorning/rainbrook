@@ -84,26 +84,21 @@ final class BoostPayerTests: XCTestCase {
     private let keysendAlice = "https://pay.io/.well-known/keysend/alice"
 
     func testRoutingFeeCasePaysEachFullSplitPart() async throws {
-        // musicindex ADR 0114 R-AMOUNT-6: Rainbrook sends each case part in full.
-        let url = try XCTUnwrap(Bundle.module.url(
-            forResource: "amounts", withExtension: "json", subdirectory: "Vectors/musicindex-lib"
-        ))
-        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
-        let cases = try XCTUnwrap(root["cases"] as? [[String: Any]])
-        let item = try XCTUnwrap(cases.first { ($0["name"] as? String)?.hasPrefix("R-AMOUNT-3 item 3") == true })
-        let entries = try XCTUnwrap(item["episode"] as? [[String: Any]])
-        let expected = try XCTUnwrap((item["parts_msat"] as? [String: Any])?["episode"] as? [Int])
+        // musicindex ADR 0114 R-AMOUNT-6: Rainbrook sends each part in full. The input and the parts are the case
+        // "R-AMOUNT-3 item 3" of value/cases/amounts.json in musicindex-lib.
+        let entries: [(split: Double, fee: Bool)] = [(90, false), (5, true), (5, true)]
+        let expected: [Int64] = [900_000, 50_000, 50_000]
         let destinations = entries.enumerated().map { index, entry in
             LiveValueDestination(
                 kind: .node(pubkey: "02" + String(index) + String(repeating: "a", count: 63)),
                 name: nil,
-                split: (entry["share"] as? String).flatMap(BoostAmount.parseShare) ?? 0,
-                fee: entry["fee"] as? Bool ?? false,
+                split: entry.split,
+                fee: entry.fee,
                 customKey: nil,
                 customValue: nil
             )
         }
-        let amountSats = (item["amount_msat"] as? Int ?? 0) / 1000
+        let amountSats = 1_000
         let parts = BoostSplit.parts(amountSats: amountSats, destinations: destinations)
         let wallet = FakeWallet(outcomes: Array(repeating: .paid, count: parts.count))
         let payer = BoostPayer(wallet: wallet, fetcher: FakeLNURLFetcher([:]))
@@ -115,7 +110,7 @@ final class BoostPayerTests: XCTestCase {
             guard case .keysend(let keysend) = payment else { return nil }
             return keysend.amountMsat
         }
-        XCTAssertEqual(actual, expected.map(Int64.init), "musicindex ADR 0114 R-AMOUNT-6: every full part must be sent in sequence.")
+        XCTAssertEqual(actual, expected, "musicindex ADR 0114 R-AMOUNT-6: every full part must be sent in sequence.")
     }
 
     /// The boost record of a part, as `pay` makes it with the fixed context.

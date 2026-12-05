@@ -1,11 +1,12 @@
 import Foundation
+import MusicIndexFFI
 
 /// One part of a boost: the destination and the millisats that the app pays.
 public struct BoostPart: Equatable, Sendable {
     public let destination: LiveValueDestination
     public let msat: Int64
     /// The full sats of the part, rounded down.
-    public var sats: Int { Int(msat / 1000) }
+    public var sats: Int { Int(wholeSats(msat: UInt64(max(0, msat)))) }
 
     public init(destination: LiveValueDestination, msat: Int64) {
         self.destination = destination
@@ -26,7 +27,7 @@ public struct BoostShare: Equatable, Sendable {
     public let percent: Double
     public let msat: Int64
     /// The full sats of the share, rounded down.
-    public var sats: Int { Int(msat / 1000) }
+    public var sats: Int { Int(wholeSats(msat: UInt64(max(0, msat)))) }
 
     public init(destination: LiveValueDestination, percent: Double, msat: Int64) {
         self.destination = destination
@@ -53,11 +54,18 @@ public enum BoostSplit {
         let (amountMsat, overflow) = Int64(amountSats).multipliedReportingOverflow(by: 1000)
         guard !overflow else { return [] }
 
-        let entries = destinations.map { BoostAmount.Entry(share: $0.split, fee: $0.fee) }
-        let payment = BoostAmount.Payment(amountMsat: UInt64(amountMsat), appPercents: [], episode: entries, songs: [])
-        // A payment with no app percent and no song block cannot fail.
-        guard let divided = try? BoostAmount.split(payment) else { return [] }
-        let percents = BoostAmount.percentages(destinations.map(\.split))
+        // musicindex ADR 0117 R-CORE-8: musicindex-value gives the parts through the binding. The binding reads each
+        // share from text. The Swift text of a Double reads back as the same Double, so no share changes.
+        let shares = destinations.map { String($0.split) }
+        let payment = ValuePayment(
+            amountMsat: UInt64(amountMsat),
+            appPercents: [],
+            episode: shares.indices.map { ValueEntry(share: shares[$0], fee: destinations[$0].fee) },
+            songs: []
+        )
+        // A payment with no app percent and no song block cannot give a ValueAmountError. The sheet shows no share.
+        guard let divided = try? splitAmount(payment: payment) else { return [] }
+        let percents = percentages(shares: shares)
 
         return destinations.indices.map { index in
             let destination = destinations[index]
@@ -66,7 +74,7 @@ public enum BoostSplit {
             let paid: UInt64
             switch destination.kind {
             case .node: paid = msat
-            case .lightningAddress: paid = BoostAmount.wholeSats(msat) * 1000
+            case .lightningAddress: paid = wholeSats(msat: msat) * 1000
             }
             return BoostShare(destination: destination, percent: percents[index] ?? 0, msat: Int64(paid))
         }

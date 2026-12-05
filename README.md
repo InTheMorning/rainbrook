@@ -12,6 +12,19 @@ A Bluetooth automation in Shortcuts can start playback when your iPhone connects
 ## Install with xtool
 
 Complete [xtool setup](https://xtool.sh/tutorials/xtool/first-app/) on your development computer.
+The app calls the Rust crates of musicindex-lib through a binding (musicindex ADR 0117 R-CORE-2).
+Before the first build, and after each change of the musicindex-lib revision, build the binding:
+
+```sh
+scripts/build-musicindex-ffi.sh
+```
+
+The script needs these items:
+
+- A musicindex-lib checkout next to the `xcode` folder, or in `MUSICINDEX_LIB`.
+- The Rust toolchain 1.99.1 with the target `aarch64-apple-ios` (`rustup target add --toolchain 1.99.1 aarch64-apple-ios`).
+- The iPhone SDK that xtool setup installs.
+
 Connect and unlock your iPhone.
 From the project root, use:
 

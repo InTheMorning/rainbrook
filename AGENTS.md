@@ -57,11 +57,11 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   the image before the audio gets to the state (ADR 0033). The loader runs one download for each image. The visual
   checks of ADR 0033 are open.
 - ADR 0034 (the playback queue), ADR 0035 (transport, seek and the HLS window) and ADR 0036 (Boosts) are accepted.
-  ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. Core has the code of
-  wave 1 to wave 3 of the browser and queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows
-  (`Follows.swift`), the context of an album and a playlist (`BrowserContext`), the track source of `TransportModel`,
-  `PlayedAudio`, the Live tab model (`LiveTab`) and the overrides (`BoostOverrides`). No screen uses the overrides
-  now.
+  ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. Core has the models of the browser and
+  queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows (`Follows.swift`), the context of an album and a
+  playlist (`BrowserContext`), the track source of `TransportModel`, `PlayedAudio`, the Live tab model (`LiveTab`),
+  the overrides (`BoostOverrides`), the plays of a track (`OnDemandPlays`) and the auto-boost line
+  (`AutoBoostLine`).
 - The app opens on the tabs **Live**, **Library** and **Search** (`RootView`, ADR 0037 §The tabs). **Search** finds
   artists, releases, tracks, playlists and curators, and opens their pages. A page has **Follow**, and a release page
   or a playlist page starts the queue (app task 003). The player opens the queue screen, and Settings has **Then play
@@ -75,14 +75,16 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). `LiveDot` shows the
   live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file with musicindex-assets (app task
   006). The visual checks of the two tasks are open.
-- The Auto-boost screen has the station switches of ADR 0036 §Where auto-boost applies and **Once per song each
-  day**. It does not show the episode switches or the overrides until an on-demand source exists
-  ([plan](docs/plans/auto-boost-scope-plan.md)). Its visual checks are open.
+- The Auto-boost screen has the station switches of ADR 0036 §Where auto-boost applies, **Once per song each
+  day** and the section **Overrides**. It does not show the episode switches, because the app plays no episode
+  ([plan](docs/plans/auto-boost-scope-plan.md)). A queue track gets an auto-boost at its boost moment with the value
+  of the track (ADR 0036 §Auto-boost of an on-demand item). The player screen shows the auto-boost line, and a
+  release page and an artist page have **Auto-boost** for an override (app task 007). The visual checks are open.
 - [The browser and queue plan](docs/plans/browser-and-queue-phase-plan.md) gives the waves of ADR 0034 to ADR 0037.
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0037 (the musicindex browser) is accepted. It
-  has Core code and the empty tabs. Stophammer ADR 0120 gives the stream of a live item. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
+  has code for the tabs, Search, the pages and the follows. Stophammer ADR 0120 gives the stream of a live item. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
   words (musicindex ADR 0087 R-WORD-13).
 - `BoostAmount` gives each boost part in millisats with musicindex ADR 0114. A keysend part pays millisats, and a
   lightning address part pays full sats (ADR 0036 §The split). The wallet pays each routing fee on top of the parts,

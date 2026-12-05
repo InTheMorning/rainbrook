@@ -1,7 +1,6 @@
 # The browser, the queue and on-demand playback: phase plan
 
-- Status: in progress, 2026-12-04. Wave 1 to wave 4 and wave 5 step A have code. Wave 5 step B runs. The packet of
-  the last step is written after the review of step B, because it uses its API.
+- Status: in progress, 2026-12-04. Wave 1 to wave 5 step B have code. Wave 5 step C runs.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0037](../adr/0037-the-musicindex-browser.md): the browser, the follows and the sources of a context.
   - [ADR 0034](../adr/0034-the-playback-queue.md): the queue.
@@ -75,7 +74,7 @@ commit of the step before it.
 | [app 008: **Play Next** and **Add to Queue** on a track row, the kind **Live** of Search and the live items of an artist page](../tasks/app-task-008-queue-actions-and-live-search.md) | 4, step D | 0034, 0037 | app 004, app 005 |
 | [boost 003: the value, the plays and the auto-boost line of an on-demand track in Core](../tasks/boost-task-003-on-demand-value.md) | 5, step A | 0036 | boost 001, boost 002, browser 001 |
 | [app 007: the on-demand auto-boost, the override sheet and the auto-boost line](../tasks/app-task-007-on-demand-auto-boost.md) | 5, step B | 0036 | boost 003, app 002, app 004 |
-| docs 001: the ADR status lines, the index, `AGENTS.md`, the overview and the runbook | 5, step C | all | each task |
+| [docs 001: the overview, the README and the runbook](../tasks/docs-task-001-browser-and-queue-docs.md), and the ADR status lines, the index and `AGENTS.md` by the main session | 5, step C | all | each task |
 
 Delegates: a Core task goes to ChatGPT `gpt-6-luna` with medium effort. An app task is feature work, so it goes to
 ChatGPT `gpt-6.1-sol` with medium effort, and with high effort after two failures (the global `CLAUDE.md`). A small
@@ -121,8 +120,6 @@ are the only change to the start of the app. A revert of app 001 brings back the
 
 ## Open points
 
-- The packet of docs 001 is not written. The main session writes it after the commit of
-  the step before it, because the base components guard needs the files of that step.
 - The episode, the song list and their switches need a later plan after an ADR change of ADR 0037 §The sources of a
   context item 4.
 - ADR 0037 §Search item 4: stophammer `docs/API.md` at `cf56387` confirms the inference. `from` starts the list at

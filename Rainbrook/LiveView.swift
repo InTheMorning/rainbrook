@@ -42,7 +42,7 @@ struct LiveView: View {
 }
 
 @MainActor
-private struct LiveItemsSection: View {
+struct LiveItemsSection: View {
     let title: LocalizedStringKey
     let rows: [LiveTab.Row]
     let player: RadioPlayer
@@ -51,22 +51,32 @@ private struct LiveItemsSection: View {
         if !rows.isEmpty {
             Section(title) {
                 ForEach(rows) { row in
-                    if row.canPlay {
-                        Button { player.playLiveItem(row) } label: {
-                            LiveItemLabel(row: row)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Play")
-                    } else {
-                        LiveItemLabel(row: row)
-                    }
+                    LiveItemPlaybackRow(row: row, player: player)
                 }
             }
         }
     }
 }
 
-private struct LiveItemLabel: View {
+@MainActor
+struct LiveItemPlaybackRow: View {
+    let row: LiveTab.Row
+    let player: RadioPlayer
+
+    var body: some View {
+        if row.canPlay {
+            Button { player.playLiveItem(row) } label: {
+                LiveItemLabel(row: row)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Play")
+        } else {
+            LiveItemLabel(row: row)
+        }
+    }
+}
+
+struct LiveItemLabel: View {
     let row: LiveTab.Row
 
     var body: some View {

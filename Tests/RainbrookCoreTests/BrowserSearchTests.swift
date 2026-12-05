@@ -16,6 +16,47 @@ final class BrowserSearchTests: XCTestCase {
          "release_artist": "Release artist", "release_kind": kind]
     }
 
+    private func liveHit(_ index: Int) -> [String: Any] {
+        ["feed_guid": "feed", "live_item_guid": "live-\(index)", "title": "Artist live \(index)",
+         "status": "live", "enclosure_url": "https://example.com/live.mp3"]
+    }
+
+    func testLiveKindFillsRowsAndKeepsEarlierRowsOnFailure() async throws {
+        let http = FakeMusicIndexHTTP([
+            try answer([liveHit(0)]), try answer([liveHit(1)]),
+            try answer([liveHit(2)]), try answer([], status: 500),
+            try answer([liveHit(3)]), try answer([])
+        ])
+        let client = MusicIndexClient(http: http)
+        var search = BrowserSearch()
+        await search.search("artist", kind: .live, client: client, now: 0)
+        XCTAssertEqual(search.liveRows.map(\.id), ["live-0", "live-1"])
+        XCTAssertEqual(search.liveRows.map(\.section), [.liveNow, .startingSoon])
+        XCTAssertFalse(search.isUnavailable)
+        let earlier = search.liveRows
+        await search.search("artist", kind: .live, client: client, now: 1)
+        XCTAssertEqual(search.liveRows, earlier)
+        XCTAssertTrue(search.isUnavailable)
+        await search.search("artist", kind: .live, client: client, now: 2)
+        XCTAssertEqual(search.liveRows.map(\.id), ["live-3"])
+        XCTAssertFalse(search.isUnavailable)
+    }
+
+    func testAllKeepsFirstFiveLiveRowsAndLiveKindKeepsAllRows() async throws {
+        let http = FakeMusicIndexHTTP([
+            try answer([]), try answer([]), try answer([]), try answer([]), try answer([]),
+            try answer((0..<3).map(liveHit)), try answer((3..<8).map(liveHit)),
+            try answer((0..<3).map(liveHit)), try answer((3..<8).map(liveHit))
+        ])
+        let client = MusicIndexClient(http: http)
+        var search = BrowserSearch()
+        await search.search("artist", kind: .all, client: client, now: 0)
+        XCTAssertFalse(search.isUnavailable)
+        XCTAssertEqual(search.liveRows.map(\.id), (0..<5).map { "live-\($0)" })
+        await search.search("artist", kind: .live, client: client, now: 1)
+        XCTAssertEqual(search.liveRows.map(\.id), (0..<8).map { "live-\($0)" })
+    }
+
     func testArtistsFilterPrefixAndKeepBothIdentities() async throws {
         // Stophammer docs/API.md at cf56387: from starts at the order key and keeps the leading article.
         XCTAssertEqual(BrowserSearch.sortKey("The Beatles"), "the beatles")
@@ -70,11 +111,12 @@ final class BrowserSearchTests: XCTestCase {
         let http = FakeMusicIndexHTTP([
             try answer(artists), try answer((0..<7).map { hit($0, kind: "album") }),
             try answer((0..<7).map { hit($0, type: "track") }),
-            try answer((0..<7).map { hit($0) }), try answer((0..<7).map { hit($0, type: "publisher") })
+            try answer((0..<7).map { hit($0) }), try answer((0..<7).map { hit($0, type: "publisher") }),
+            try answer([]), try answer([])
         ])
         var search = BrowserSearch()
         await search.search("artist", kind: .all, client: MusicIndexClient(http: http), now: 0)
-        let expected = BrowserSearch.Kind.allCases.dropFirst().flatMap { Array(repeating: $0, count: 5) }
+        let expected = BrowserSearch.Kind.allCases.dropFirst().filter { $0 != .live }.flatMap { Array(repeating: $0, count: 5) }
         XCTAssertEqual(search.shown(.all).map(\.kind), expected)
         XCTAssertEqual(search.shown(.tracks).count, 7)
         XCTAssertEqual(search.shown(.tracks).first?.route, .release(feedGuid: "release", title: "Release title"))
@@ -112,7 +154,8 @@ final class BrowserSearchTests: XCTestCase {
 
     func testAllKeepsUnavailableWhenLaterKindsSucceed() async throws {
         let http = FakeMusicIndexHTTP([
-            try answer([], status: 503), try answer([hit(1)]), try answer([]), try answer([]), try answer([])
+            try answer([], status: 503), try answer([hit(1)]), try answer([]), try answer([]), try answer([]),
+            try answer([]), try answer([])
         ])
         var search = BrowserSearch()
         await search.search("title", kind: .all, client: MusicIndexClient(http: http), now: 0)

@@ -83,6 +83,9 @@ private struct BrowserPage: View {
             if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
             if let follow = route.follow { BrowserFollowButton(follow: follow) }
             if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
+            if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
+                LiveItemsSection(title: "Live", rows: follows.liveRows(for: follow), player: player)
+            }
             if let context {
                 if context.canPlay {
                     Button { player.playContext(context.items, at: 0, title: title) } label: {
@@ -91,7 +94,7 @@ private struct BrowserPage: View {
                     .buttonStyle(.borderedProminent)
                 }
                 ForEach(context.rows) { row in
-                    BrowserTrackRow(row: row) {
+                    BrowserTrackRow(row: row, player: player) {
                         guard let index = row.contextIndex else { return }
                         player.playContext(context.items, at: index, title: title)
                     }
@@ -162,6 +165,7 @@ private struct BrowserPage: View {
 @MainActor
 private struct BrowserTrackRow: View {
     let row: BrowserContext.Row
+    let player: RadioPlayer
     let play: () -> Void
 
     var body: some View {
@@ -179,6 +183,22 @@ private struct BrowserTrackRow: View {
         .buttonStyle(.plain)
         .foregroundStyle(row.item == nil ? .secondary : .primary)
         .disabled(row.item == nil)
+        .contextMenu { queueActions }
+        .swipeActions(edge: .leading) { queueActions }
+    }
+
+    @ViewBuilder
+    private var queueActions: some View {
+        if let item = row.item {
+            Button { player.playNext(item.withNewID()) } label: {
+                Label("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward")
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            Button { player.addToQueue(item.withNewID()) } label: {
+                Label("Add to Queue", systemImage: "text.line.last.and.arrowtriangle.forward")
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+        }
     }
 }
 #endif

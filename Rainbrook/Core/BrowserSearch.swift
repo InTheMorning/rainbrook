@@ -3,7 +3,7 @@ import Foundation
 /// ADR 0037 §Search: the results of each search type.
 public struct BrowserSearch: Sendable {
     public enum Kind: CaseIterable, Hashable, Sendable {
-        case all, artists, releases, tracks, playlists, curators
+        case all, artists, releases, tracks, playlists, curators, live
     }
 
     public struct Row: Equatable, Sendable, Identifiable {
@@ -18,6 +18,7 @@ public struct BrowserSearch: Sendable {
 
     public static let allRowLimit = 5
     public private(set) var rows: [Kind: [Row]] = [:]
+    public private(set) var liveRows: [LiveTab.Row] = []
     public private(set) var isUnavailable = false
 
     public init() {}
@@ -31,6 +32,12 @@ public struct BrowserSearch: Sendable {
         for current in kinds {
             guard !Task.isCancelled else { return }
             do {
+                if current == .live {
+                    let result = try await LiveTab.matching(query, client: client, now: now)
+                    guard !Task.isCancelled else { return }
+                    liveRows = kind == .all ? Array(result.prefix(Self.allRowLimit)) : result
+                    continue
+                }
                 let result: [Row]
                 if current == .artists {
                     let prefix = Self.sortKey(query)
@@ -56,7 +63,7 @@ public struct BrowserSearch: Sendable {
                     case .tracks: apiKind = .tracks
                     case .playlists: apiKind = .playlists
                     case .curators: apiKind = .curators
-                    case .all, .artists: continue
+                    case .all, .artists, .live: continue
                     }
                     let hits: [SearchRow] = try await client.all(.search(query: query, kind: apiKind), now: now)
                     result = hits.compactMap { Self.row($0, kind: current) }
@@ -119,7 +126,7 @@ public struct BrowserSearch: Sendable {
         case .curators:
             route = .curator(feedGuid: hit.entityID, name: title)
             word = "Curator"
-        case .all, .artists: return nil
+        case .all, .artists, .live: return nil
         }
         return Row(id: "\(hit.entityType):\(hit.feedGuid ?? ""):\(hit.entityID)", kind: kind, typeWord: word,
                    title: title, subtitle: kind == .tracks ? hit.trackArtist ?? hit.releaseArtist : hit.releaseArtist,

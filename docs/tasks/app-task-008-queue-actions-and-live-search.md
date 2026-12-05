@@ -17,6 +17,9 @@
   **Live**. The glossary row "Live, Live item, Live now" covers it.
 - Operator choice by the main session, 2026-12-04, after the first run: `RootView.swift` changes in one call only.
   The first run stopped, because the packet did not allow it.
+- Operator choice by the main session, 2026-12-04, at the review: two earlier tests of `BrowserSearchTests` get two
+  more fixture answers. The kind **All** now reads `view=now` and `view=upcoming` too. The expected kinds of the
+  **All** test do not include `live`, because live rows are in `liveRows`. The test checks stay the same.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
 ## Goal

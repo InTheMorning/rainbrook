@@ -17,6 +17,31 @@ final class PlaybackQueueTests: XCTestCase {
         QueueItem(feedGuid: "feed", trackGuid: name, title: name, audioURL: URL(string: "https://example.com/\(name).mp3")!)
     }
 
+    func testWithNewIDKeepsAllOtherFields() {
+        let original = QueueItem(
+            feedGuid: "feed", trackGuid: "track", title: "Title", artist: "Artist",
+            imageURL: URL(string: "https://example.com/art.jpg"),
+            audioURL: URL(string: "https://example.com/audio.mp3")!, durationSeconds: 123
+        )
+        let copy = original.withNewID()
+        XCTAssertNotEqual(copy.id, original.id)
+        XCTAssertEqual(copy, QueueItem(
+            id: copy.id, feedGuid: original.feedGuid, trackGuid: original.trackGuid,
+            title: original.title, artist: original.artist, imageURL: original.imageURL,
+            audioURL: original.audioURL, durationSeconds: original.durationSeconds
+        ))
+    }
+
+    func testTwoAddsOfOneSourceHaveDifferentIDs() {
+        let source = item("same")
+        var queue = PlaybackQueue()
+        queue.addToQueue(source.withNewID())
+        queue.playNext(source.withNewID())
+        XCTAssertEqual(queue.upNext.map(\.trackGuid), [source.trackGuid, source.trackGuid])
+        XCTAssertEqual(Set(queue.upNext.map(\.id)).count, 2)
+        XCTAssertFalse(queue.upNext.contains { $0.id == source.id })
+    }
+
     func testContextTitlePersistsAndNewContextClearsIt() throws {
         var queue = PlaybackQueue()
         queue.startContext([item("A"), item("B")], at: 0, title: "Album")

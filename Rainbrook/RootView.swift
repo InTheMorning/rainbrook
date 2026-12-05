@@ -100,7 +100,7 @@ private struct BrowserTabRoot: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if title == "Search" { SearchView() }
+                if title == "Search" { SearchView(player: player) }
                 else if title == "Live" { LiveView(player: player) }
                 else { LibraryView(player: player) }
             }

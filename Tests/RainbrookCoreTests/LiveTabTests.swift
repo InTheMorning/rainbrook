@@ -37,6 +37,40 @@ final class LiveTabTests: XCTestCase {
         await tab.refresh(feeds: feeds, artistKeys: keys, client: MusicIndexClient(http: FakeMusicIndexHTTP(answers)), now: 10, unixNow: 2_000_000_000)
     }
 
+    func testMatchingUsesBothTitlesWithoutFeedFilterAndKeepsSectionOrder() async throws {
+        let base = try fixture("live-items")[0]
+        func row(_ id: String, title: String, feedTitle: Any) -> [String: Any] {
+            var row = base
+            row["live_item_guid"] = id
+            row["feed_guid"] = "unfollowed-" + id
+            row["title"] = title
+            row["feed_title"] = feedTitle
+            return row
+        }
+        let http = FakeMusicIndexHTTP([
+            answer(try page([
+                row("title", title: "A CAFÉ concert", feedTitle: NSNull()),
+                row("feed", title: "Concert", feedTitle: "Café Radio"),
+                row("drop", title: "Other", feedTitle: "Other station")
+            ])),
+            answer(try page([row("soon", title: "Cafe tomorrow", feedTitle: "Station")]))
+        ])
+        let rows = try await LiveTab.matching("  cafe \n", client: MusicIndexClient(http: http), now: 0)
+        XCTAssertEqual(rows.map(\.id), ["title", "feed", "soon"])
+        XCTAssertEqual(rows.map(\.section), [.liveNow, .liveNow, .startingSoon])
+        XCTAssertEqual(rows.map(\.showsLiveDot), [true, true, false])
+        let calls = await http.callCount()
+        XCTAssertEqual(calls, 2)
+    }
+
+    func testMatchingEmptyTextDoesNotRead() async throws {
+        let http = FakeMusicIndexHTTP([])
+        let rows = try await LiveTab.matching(" \n ", client: MusicIndexClient(http: http), now: 0)
+        XCTAssertTrue(rows.isEmpty)
+        let calls = await http.callCount()
+        XCTAssertEqual(calls, 0)
+    }
+
     func testUnfollowedRowsAreExcludedFromAllLiveViews() async throws {
         var tab = LiveTab()
         await refresh(&tab, answers: [answer(try live([:])), answer(try live([:])), answer(try live([:]))], feeds: ["other"])

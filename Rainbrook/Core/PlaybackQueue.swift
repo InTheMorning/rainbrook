@@ -26,6 +26,16 @@ public struct QueueItem: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
+extension QueueItem {
+    /// ADR 0034 §Start, add and remove item 2: gives a copy with a new identity for Up Next.
+    public func withNewID() -> QueueItem {
+        QueueItem(
+            feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
+            imageURL: imageURL, audioURL: audioURL, durationSeconds: durationSeconds
+        )
+    }
+}
+
 public enum QueueOrigin: String, Codable, Equatable, Sendable {
     case context, upNext
 }

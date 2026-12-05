@@ -80,6 +80,15 @@ final class FollowsModel: ObservableObject {
         list.contains(kind: follow.kind, key: follow.key)
     }
 
+    /// ADR 0037 §The pages item 1: gives the live rows of a followed artist.
+    func liveRows(for follow: Follow) -> [LiveTab.Row] {
+        guard contains(follow), let feeds = followedFeeds.feeds.first(where: {
+            $0.key.kind == follow.kind && $0.key.key == follow.key
+        })?.value else { return [] }
+        let guids = Set(feeds)
+        return (liveTab.liveNow + liveTab.startingSoon).filter { guids.contains($0.feedGuid) }
+    }
+
     func toggle(_ follow: Follow) {
         guard isLoaded else { return }
         if contains(follow) { list.remove(kind: follow.kind, key: follow.key) }

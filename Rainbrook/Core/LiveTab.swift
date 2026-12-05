@@ -109,7 +109,20 @@ public struct LiveTab: Sendable {
         isUnavailable = failed
     }
 
-    private func rows(_ view: LiveItemsView, feeds: Set<String>, client: MusicIndexClient, now: Double) async throws -> [Row] {
+    /// ADR 0037 §Search item 1: finds live rows by title or feed title.
+    public static func matching(_ text: String, client: MusicIndexClient, now: Double) async throws -> [Row] {
+        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return [] }
+        let tab = LiveTab()
+        let live = try await tab.rows(.now, feeds: nil, client: client, now: now)
+        let upcoming = try await tab.rows(.upcoming, feeds: nil, client: client, now: now)
+        return (live + upcoming).filter { row in
+            row.title.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+                || row.feedTitle?.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+    }
+
+    private func rows(_ view: LiveItemsView, feeds: Set<String>?, client: MusicIndexClient, now: Double) async throws -> [Row] {
         let values: [LiveItemRow] = try await client.all(.liveItems(view: view), now: now)
         let section: Section
         switch view {
@@ -117,7 +130,7 @@ public struct LiveTab: Sendable {
         case .upcoming: section = .startingSoon
         case .allEnded: section = .recentlyLive
         }
-        return values.filter { feeds.contains($0.feedGuid) }.map { value in
+        return values.filter { feeds?.contains($0.feedGuid) ?? true }.map { value in
             Row(id: value.liveItemGuid, section: section, feedGuid: value.feedGuid, title: value.title,
                 feedTitle: value.feedTitle, imageURL: url(value.feedImageURL), scheduledStart: value.scheduledStart,
                 scheduledEnd: value.scheduledEnd, streamURL: url(value.enclosureURL), liveValueURI: value.liveValueURI)

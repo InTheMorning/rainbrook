@@ -6,6 +6,7 @@ import RainbrookCore
 
 @MainActor
 struct SearchView: View {
+    let player: RadioPlayer
     @EnvironmentObject private var follows: FollowsModel
     @State private var text = ""
     @State private var kind = BrowserSearch.Kind.all
@@ -20,6 +21,11 @@ struct SearchView: View {
 
     private var request: Request { Request(text: text, kind: kind) }
     private var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var hasNoResults: Bool {
+        if kind == .live { return search.liveRows.isEmpty }
+        return search.shown(kind).isEmpty && (kind != .all || search.liveRows.isEmpty)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -51,16 +57,20 @@ struct SearchView: View {
                     if kind == .all {
                         ForEach(BrowserSearch.Kind.allCases.dropFirst(), id: \.self) { section in
                             let rows = Array(search.shown(section).prefix(BrowserSearch.allRowLimit))
-                            if !rows.isEmpty {
+                            if section == .live {
+                                LiveItemsSection(title: "Live", rows: Array(search.liveRows.prefix(BrowserSearch.allRowLimit)), player: player)
+                            } else if !rows.isEmpty {
                                 Section(section.title) {
                                     ForEach(rows) { row in BrowserResultRow(row: row) }
                                 }
                             }
                         }
+                    } else if kind == .live {
+                        ForEach(search.liveRows) { row in LiveItemPlaybackRow(row: row, player: player) }
                     } else {
                         ForEach(search.shown(kind)) { row in BrowserResultRow(row: row) }
                     }
-                    if !isLoading && completedText == query && search.shown(kind).isEmpty && !search.isUnavailable {
+                    if !isLoading && completedText == query && hasNoResults && !search.isUnavailable {
                         Text("No results for \(query)").foregroundStyle(.secondary)
                     }
                 }
@@ -93,6 +103,7 @@ extension BrowserSearch.Kind {
         case .tracks: "Tracks"
         case .playlists: "Playlists"
         case .curators: "Curators"
+        case .live: "Live"
         }
     }
 }

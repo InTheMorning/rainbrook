@@ -1,6 +1,7 @@
 import Foundation
 
 public struct StreamSettingsDraft: Equatable, Sendable {
+    public var thenPlayStation: Bool
     public var chimeEnabled: Bool
     public var dailyLimit: DailyLimit
     /// ADR 0020 §Stream quality: the Settings choice for the HLS variant.
@@ -13,6 +14,7 @@ public struct StreamSettingsDraft: Equatable, Sendable {
     public var boostSenderName: String
     public var boostAppName: String
     public var boostMinimumPlaySecondsText: String
+    public let savedThenPlayStation: Bool
     public let savedChimeEnabled: Bool
     public let savedDailyLimit: DailyLimit
     public let savedStreamQuality: StreamQuality
@@ -37,8 +39,11 @@ public struct StreamSettingsDraft: Equatable, Sendable {
         boostEnabled: Bool, boostAmountText: String, boostMessage: String,
         boostSenderName: String, boostAppName: String, boostMinimumPlaySecondsText: String,
         liveBlocks: LiveBlockSelection = .defaults,
-        stationsAndLiveItems: Bool = true, oncePerSongEachDay: Bool = true, episodesWithoutSongs: Bool = false
+        stationsAndLiveItems: Bool = true, oncePerSongEachDay: Bool = true, episodesWithoutSongs: Bool = false,
+        thenPlayStation: Bool = false
     ) {
+        self.thenPlayStation = thenPlayStation
+        self.savedThenPlayStation = thenPlayStation
         self.chimeEnabled = chimeEnabled
         self.dailyLimit = dailyLimit
         self.streamQuality = streamQuality
@@ -76,7 +81,8 @@ public struct StreamSettingsDraft: Equatable, Sendable {
               BoostSettings.parseMinimumPlaySeconds(boostMinimumPlaySecondsText) != nil else {
             return false
         }
-        return chimeEnabled != savedChimeEnabled
+        return thenPlayStation != savedThenPlayStation
+            || chimeEnabled != savedChimeEnabled
             || dailyLimit != savedDailyLimit
             || streamQuality != savedStreamQuality
             || hlsBuffer != savedHLSBuffer

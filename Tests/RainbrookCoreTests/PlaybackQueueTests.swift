@@ -17,6 +17,38 @@ final class PlaybackQueueTests: XCTestCase {
         QueueItem(feedGuid: "feed", trackGuid: name, title: name, audioURL: URL(string: "https://example.com/\(name).mp3")!)
     }
 
+    func testContextTitlePersistsAndNewContextClearsIt() throws {
+        var queue = PlaybackQueue()
+        queue.startContext([item("A"), item("B")], at: 0, title: "Album")
+        XCTAssertEqual(queue.contextTitle, "Album")
+        queue.addToQueue(item("X"))
+        _ = queue.advance()
+        XCTAssertEqual(queue.contextTitle, "Album")
+        let decoded = try JSONDecoder().decode(PlaybackQueue.self, from: JSONEncoder().encode(queue))
+        XCTAssertEqual(decoded, queue)
+        queue.startContext([item("C")], at: 0)
+        XCTAssertNil(queue.contextTitle)
+    }
+
+    func testQueueWithoutContextTitleDecodes() throws {
+        var queue = PlaybackQueue()
+        queue.startContext([item("A"), item("B")], at: 1, title: "Album")
+        queue.addToQueue(item("X"))
+        queue.resumeSeconds = 12
+        let data = try JSONEncoder().encode(queue)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object.removeValue(forKey: "contextTitle")
+        let decoded = try JSONDecoder().decode(
+            PlaybackQueue.self, from: JSONSerialization.data(withJSONObject: object)
+        )
+        XCTAssertNil(decoded.contextTitle)
+        XCTAssertEqual(decoded.current, queue.current)
+        XCTAssertEqual(decoded.context, queue.context)
+        XCTAssertEqual(decoded.contextPosition, queue.contextPosition)
+        XCTAssertEqual(decoded.upNext, queue.upNext)
+        XCTAssertEqual(decoded.resumeSeconds, 12)
+    }
+
     func testUpNextPlaysBeforeNextContextItem() {
         var queue = PlaybackQueue()
         let context = [item("A"), item("B")]

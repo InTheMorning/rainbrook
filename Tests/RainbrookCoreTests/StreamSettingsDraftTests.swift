@@ -32,6 +32,28 @@ final class StreamSettingsDraftTests: XCTestCase {
         XCTAssertTrue(draft.canSave)
     }
 
+    func testThenPlayStationChangeAloneCanSaveAndRevert() {
+        var draft = makeDraft(chimeEnabled: true, boostEnabled: false)
+        XCTAssertFalse(draft.thenPlayStation)
+        XCTAssertFalse(draft.savedThenPlayStation)
+        draft.thenPlayStation = true
+        XCTAssertTrue(draft.canSave)
+        draft.thenPlayStation = false
+        XCTAssertFalse(draft.canSave)
+    }
+
+    func testSavedThenPlayStationDoesNotEnableSave() {
+        let draft = StreamSettingsDraft(
+            chimeEnabled: true, dailyLimit: .sats(1000), streamQuality: .medium,
+            boostEnabled: false, boostAmountText: "100", boostMessage: "",
+            boostSenderName: "", boostAppName: "", boostMinimumPlaySecondsText: "60",
+            thenPlayStation: true
+        )
+        XCTAssertTrue(draft.thenPlayStation)
+        XCTAssertTrue(draft.savedThenPlayStation)
+        XCTAssertFalse(draft.canSave)
+    }
+
     func testDailyLimitChangeAloneCanSave() {
         var draft = makeDraft(chimeEnabled: true, boostEnabled: false)
         draft.dailyLimit = .sats(2500)

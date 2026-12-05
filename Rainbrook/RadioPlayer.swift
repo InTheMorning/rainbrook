@@ -229,11 +229,31 @@ final class RadioPlayer: ObservableObject {
     }
 
     /// ADR 0034 §Start, add and remove item 1: starts the selected context item.
-    func playContext(_ items: [QueueItem], at index: Int) {
+    func playContext(_ items: [QueueItem], at index: Int, title: String? = nil) {
         guard items.indices.contains(index) else { return }
         stop()
-        queue.startContext(items, at: index)
+        queue.startContext(items, at: index, title: title)
         startTrack()
+    }
+
+    func playNext(_ item: QueueItem) {
+        queue.playNext(item)
+    }
+
+    func addToQueue(_ item: QueueItem) {
+        queue.addToQueue(item)
+    }
+
+    func moveUpNext(from source: IndexSet, to destination: Int) {
+        queue.moveUpNext(from: source, to: destination)
+    }
+
+    func removeUpNext(at offsets: IndexSet) {
+        queue.removeUpNext(at: offsets)
+    }
+
+    func clearUpNext() {
+        queue.clearUpNext()
     }
 
     /// ADR 0035 §Previous and Next of a track items 1, 2 and 4.
@@ -252,6 +272,13 @@ final class RadioPlayer: ObservableObject {
         case .play:
             startTrack()
         case .endOfQueue:
+            // ADR 0034 §The end of the queue item 2: the selected station can follow the queue.
+            // The queue stays at its end, so a later Play of the queue starts the track at 0 s.
+            if QueueSettings().thenPlayStation, StationStore().selected != nil {
+                queueEnded = true
+                playStationFromControls()
+                return
+            }
             let end = trackDuration ?? position ?? queue.resumeSeconds
             stop()
             queueEnded = true

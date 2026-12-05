@@ -45,7 +45,8 @@ struct SettingsView: View {
             liveBlocks: boostSettings.liveBlocks,
             stationsAndLiveItems: boostSettings.stationsAndLiveItems,
             oncePerSongEachDay: boostSettings.oncePerSongEachDay,
-            episodesWithoutSongs: boostSettings.episodesWithoutSongs
+            episodesWithoutSongs: boostSettings.episodesWithoutSongs,
+            thenPlayStation: QueueSettings().thenPlayStation
         ))
     }
 
@@ -57,6 +58,8 @@ struct SettingsView: View {
                 Section {
                     Toggle("Chime while connecting", isOn: $draft.chimeEnabled)
                         .accessibilityIdentifier("chimeToggle")
+                    Toggle("Then play the station", isOn: $draft.thenPlayStation)
+                        .accessibilityIdentifier("thenPlayStationToggle")
                     Picker("Stream quality", selection: $draft.streamQuality) {
                         ForEach(StreamQuality.allCases, id: \.self) { quality in
                             Text(quality.label).tag(quality)
@@ -235,6 +238,7 @@ struct SettingsView: View {
 
     private func save() {
         ChimeSetting().isEnabled = draft.chimeEnabled
+        QueueSettings().thenPlayStation = draft.thenPlayStation
         SpendingLimitStore().setDailyLimit(draft.dailyLimit)
         // ADR 0020 §Stream quality: the app reads the setting at the next Play.
         StreamQualitySetting().quality = draft.streamQuality

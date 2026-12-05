@@ -11,6 +11,7 @@ struct PlayerView: View {
     @ObservedObject var trackInfo: TrackInfoModel
     /// ADR 0017 §The station list: Play is active only with a selected station.
     @State private var hasSelectedStation = StationStore().selected != nil
+    @State private var showingQueue = false
     @State private var showingSettings = false
     @State private var showingBoost = false
     /// ADR 0031 rule 14: the links of the moment that the sheet opened, or nil while the sheet is closed.
@@ -65,6 +66,15 @@ struct PlayerView: View {
                     }
                     .accessibilityLabel("Close the player")
                 }
+                if player.queue.current != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { showingQueue = true } label: {
+                            Label("Up Next", systemImage: "list.bullet")
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .accessibilityIdentifier("queueButton")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showingSettings = true
@@ -73,6 +83,9 @@ struct PlayerView: View {
                     }
                     .accessibilityIdentifier("settingsButton")
                 }
+            }
+            .sheet(isPresented: $showingQueue) {
+                QueueView(player: player)
             }
             .modifier(RainbrookSettingsSheet(
                 player: player,

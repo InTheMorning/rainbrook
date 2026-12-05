@@ -42,6 +42,7 @@ public struct PlaybackQueue: Codable, Equatable, Sendable {
     public static let historyLimit = 50
 
     public private(set) var context: [QueueItem] = []
+    public private(set) var contextTitle: String?
     public private(set) var contextPosition: Int?
     /// Changes with each new context, so that a history item from an earlier context is known.
     private var contextID = 0
@@ -56,9 +57,10 @@ public struct PlaybackQueue: Codable, Equatable, Sendable {
     public init() {}
 
     /// Starts a context at its selected item. Up Next stays, as in ADR 0034 §Start, add and remove.
-    public mutating func startContext(_ items: [QueueItem], at index: Int) {
+    public mutating func startContext(_ items: [QueueItem], at index: Int, title: String? = nil) {
         recordCurrent()
         context = items
+        contextTitle = title
         contextID &+= 1
         if items.indices.contains(index) {
             contextPosition = index

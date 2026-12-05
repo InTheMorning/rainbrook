@@ -11,6 +11,9 @@
   the same time. This task gives the player functions that those rows call.
 - Operator choice by the main session, 2026-12-04: the queue keeps the title of its context, so the screen can show
   **Playing from** and the title. App task 008 gives the title from the pages.
+- Operator choice by the main session, 2026-12-04, at the review: when **Then play the station** starts the station,
+  the queue is also marked as ended. Then a later Play of the queue starts the track at 0 s. The drag handle has the
+  VoiceOver label "Reorder".
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
 ## Goal

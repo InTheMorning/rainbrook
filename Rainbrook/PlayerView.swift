@@ -8,7 +8,7 @@ import RainbrookCore
 @MainActor
 struct PlayerView: View {
     @ObservedObject var player: RadioPlayer
-    @StateObject private var trackInfo: TrackInfoModel
+    @ObservedObject var trackInfo: TrackInfoModel
     /// ADR 0017 §The station list: Play is active only with a selected station.
     @State private var hasSelectedStation = StationStore().selected != nil
     @State private var showingSettings = false
@@ -18,10 +18,11 @@ struct PlayerView: View {
     /// ADR 0035 §The HLS window item 6: the bar position during a drag. The seek occurs when the listener releases the bar.
     @State private var seekDraft: Double?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dismiss) private var dismiss
 
-    init(player: RadioPlayer) {
+    init(player: RadioPlayer, trackInfo: TrackInfoModel) {
         self.player = player
-        _trackInfo = StateObject(wrappedValue: TrackInfoModel(player: player))
+        self.trackInfo = trackInfo
     }
 
     private var model: PlayerScreenModel {
@@ -57,6 +58,12 @@ struct PlayerView: View {
             .navigationTitle("Rainbrook")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .accessibilityLabel("Close the player")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showingSettings = true
@@ -66,17 +73,12 @@ struct PlayerView: View {
                     .accessibilityIdentifier("settingsButton")
                 }
             }
-            .sheet(isPresented: $showingSettings, onDismiss: {
-                hasSelectedStation = StationStore().selected != nil
-                trackInfo.reloadSettings()
-            }) {
-                SettingsView(
-                    player: player,
-                    relayStatus: trackInfo.relayStatus,
-                    boostStatus: trackInfo.boost.status
-                )
-                .environmentObject(trackInfo.boost)
-            }
+            .modifier(RainbrookSettingsSheet(
+                player: player,
+                trackInfo: trackInfo,
+                showingSettings: $showingSettings,
+                hasSelectedStation: $hasSelectedStation
+            ))
         }
     }
 

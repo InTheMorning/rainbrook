@@ -20,7 +20,7 @@ struct RainbrookApp: App {
 
     var body: some Scene {
         WindowGroup {
-            PlayerView(player: RadioPlayer.shared)
+            RootView(player: RadioPlayer.shared)
                 .onOpenURL { url in
                     switch RadioURLAction(url) {
                     case .play?: RadioPlayer.shared.playFromControls()

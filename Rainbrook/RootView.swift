@@ -1,0 +1,243 @@
+#if os(iOS)
+import SwiftUI
+import UIKit
+#if SWIFT_PACKAGE
+import RainbrookCore
+#endif
+
+@MainActor
+struct RootView: View {
+    @ObservedObject private var player: RadioPlayer
+    @StateObject private var trackInfo: TrackInfoModel
+    @State private var tabs = BrowserTabs()
+    @State private var showingSettings = false
+    @State private var showingPlayer = false
+    @State private var hasSelectedStation = StationStore().selected != nil
+    @State private var liveRootReset = 0
+    @State private var libraryRootReset = 0
+    @State private var searchRootReset = 0
+
+    init(player: RadioPlayer) {
+        self.player = player
+        _trackInfo = StateObject(wrappedValue: TrackInfoModel(player: player))
+    }
+
+    var body: some View {
+        TabView(selection: Binding(
+            get: { tabs.selected },
+            set: { select($0) }
+        )) {
+            BrowserTabRoot(title: "Live", settingsID: "settingsButtonLive", settingsPresented: $showingSettings, resetID: liveRootReset)
+                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+                .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }
+                .tag(BrowserTabs.Tab.live)
+
+            BrowserTabRoot(title: "Library", settingsID: "settingsButtonLibrary", settingsPresented: $showingSettings, resetID: libraryRootReset)
+                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+                .tabItem { Label("Library", systemImage: "square.stack") }
+                .tag(BrowserTabs.Tab.library)
+
+            BrowserTabRoot(title: "Search", settingsID: "settingsButtonSearch", settingsPresented: $showingSettings, resetID: searchRootReset)
+                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+                .tabItem { Label("Search", systemImage: "magnifyingglass") }
+                .tag(BrowserTabs.Tab.search)
+        }
+        .modifier(RainbrookSettingsSheet(
+            player: player,
+            trackInfo: trackInfo,
+            showingSettings: $showingSettings,
+            hasSelectedStation: $hasSelectedStation
+        ))
+        .sheet(isPresented: $showingPlayer, onDismiss: {
+            // The Settings sheet of the player can change the selected station.
+            hasSelectedStation = StationStore().selected != nil
+        }) {
+            PlayerView(player: player, trackInfo: trackInfo)
+        }
+    }
+
+    private func select(_ tab: BrowserTabs.Tab) {
+        guard tabs.select(tab) else {
+            switch tab {
+            case .live: liveRootReset += 1
+            case .library: libraryRootReset += 1
+            case .search: searchRootReset += 1
+            }
+            return
+        }
+    }
+
+    private var miniPlayer: some View {
+        Group {
+            if hasSelectedStation {
+                MiniPlayer(
+                    player: player,
+                    trackInfo: trackInfo,
+                    hasSelectedStation: hasSelectedStation,
+                    openPlayer: { showingPlayer = true }
+                )
+            }
+        }
+    }
+}
+
+@MainActor
+private struct BrowserTabRoot: View {
+    let title: String
+    let settingsID: String
+    @Binding var settingsPresented: Bool
+    let resetID: Int
+    @State private var path: [String] = []
+    @State private var previousResetID = 0
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            Color.clear
+                .navigationTitle(title)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { settingsPresented = true } label: {
+                            Label("Settings", systemImage: "gearshape")
+                        }
+                        .accessibilityIdentifier(settingsID)
+                    }
+                }
+        }
+        .onChange(of: resetID) { _, value in
+            guard previousResetID != value else { return }
+            previousResetID = value
+            path = []
+        }
+    }
+}
+
+@MainActor
+private struct MiniPlayer: View {
+    @ObservedObject var player: RadioPlayer
+    @ObservedObject var trackInfo: TrackInfoModel
+    let hasSelectedStation: Bool
+    let openPlayer: () -> Void
+    @State private var showingBoost = false
+
+    private var model: PlayerScreenModel {
+        PlayerScreenModel(
+            state: player.state,
+            hasSavedStream: hasSelectedStation,
+            waitingForNetwork: player.waitingForNetwork,
+            transport: player.transport,
+            window: player.window,
+            position: player.position
+        )
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: openPlayer) {
+                HStack(spacing: 8) {
+                    miniArtwork
+                        .frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(trackInfo.lines.title)
+                            .lineLimit(1)
+                            .font(.subheadline)
+                        Text(trackInfo.lines.artist ?? "")
+                            .lineLimit(1)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(minHeight: 44)
+            .accessibilityLabel("Open the player")
+
+            Button { showingBoost = true } label: {
+                Image(systemName: "bolt.heart")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(!trackInfo.boost.actions.isBoostActive)
+            .accessibilityLabel("Boost")
+            .sheet(isPresented: $showingBoost) {
+                BoostSheet(boost: trackInfo.boost)
+            }
+
+            Button {
+                switch model.control {
+                case .play: player.playFromControls()
+                case .pause: player.pause()
+                case .stop: player.stop()
+                }
+            } label: {
+                Image(systemName: Self.controlSymbol(model.control))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .symbolEffect(.pulse, options: .repeating, isActive: model.isConnecting)
+            }
+            .disabled(!model.isControlEnabled)
+            .accessibilityLabel(Self.controlLabel(model.control))
+            .accessibilityValue(model.isConnecting ? "Connecting" : "")
+            .accessibilityIdentifier("miniPlaybackButton")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(.bar)
+    }
+
+    private var miniArtwork: some View {
+        Group {
+            if let image = trackInfo.image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                Image(systemName: "radio")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(10)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .accessibilityHidden(true)
+    }
+
+    private static func controlSymbol(_ control: PlayerScreenModel.Control) -> String {
+        switch control {
+        case .play: "play.circle.fill"
+        case .pause: "pause.circle.fill"
+        case .stop: "stop.circle.fill"
+        }
+    }
+
+    private static func controlLabel(_ control: PlayerScreenModel.Control) -> String {
+        switch control {
+        case .play: "Play"
+        case .pause: "Pause"
+        case .stop: "Stop"
+        }
+    }
+}
+
+@MainActor
+struct RainbrookSettingsSheet: ViewModifier {
+    @ObservedObject var player: RadioPlayer
+    @ObservedObject var trackInfo: TrackInfoModel
+    @Binding var showingSettings: Bool
+    @Binding var hasSelectedStation: Bool
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $showingSettings, onDismiss: {
+            hasSelectedStation = StationStore().selected != nil
+            trackInfo.reloadSettings()
+        }) {
+            SettingsView(
+                player: player,
+                relayStatus: trackInfo.relayStatus,
+                boostStatus: trackInfo.boost.status
+            )
+            .environmentObject(trackInfo.boost)
+        }
+    }
+}
+#endif

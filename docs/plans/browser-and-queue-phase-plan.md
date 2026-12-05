@@ -1,6 +1,6 @@
 # The browser, the queue and on-demand playback: phase plan
 
-- Status: in progress, 2026-12-04. Wave 1 to wave 5 step B have code. Wave 5 step C runs.
+- Status: implemented, 2026-12-04. The visual checks are open. The runbook lists them in its device checks.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0037](../adr/0037-the-musicindex-browser.md): the browser, the follows and the sources of a context.
   - [ADR 0034](../adr/0034-the-playback-queue.md): the queue.

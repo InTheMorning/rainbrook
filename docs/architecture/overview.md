@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Rainbrook plays one saved Icecast stream after a user action or a Shortcuts automation.
+Rainbrook plays stations, live items and on-demand tracks after a user starts playback or a Shortcuts automation starts it.
 The user enters the URL in the app.
 The source code contains no station URL.
 
@@ -28,6 +28,10 @@ AVPlayer ICY metadata -> IcyMetadataReader -> RadioPlayer.icyText -> IcySync in 
 relay /events (remoteValue) -> EventStreamClient -> BoostModel (BoostPairing)
 ICY text -> TrackInfoModel -> BoostModel (BoostTrigger) -> BoostPlan -> BoostPayer -> NWCClient and LNURL -> BoostHistory
 Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayer -> BoostHistory
+
+api.musicindex.org -> MusicIndexClient -> FollowsModel (Follows, LiveTab) -> LiveView and LibraryView
+SearchView and BrowserPages -> BrowserSearch and BrowserContext -> RadioPlayer.playContext -> PlaybackQueue
+RadioPlayer (track source) -> OnDemandPlays -> boostMoments -> TrackInfoModel -> BoostModel -> BoostPlan.decideOnDemand -> BoostPayer
 ```
 
 Shortcuts owns the Bluetooth trigger.
@@ -39,6 +43,34 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 
 | Component | Responsibility |
 | --- | --- |
+| `AutoBoostLine` | AutoBoostLine selects the on-demand auto-boost line (ADR 0036 §The signals). |
+| `BoostOverride` | BoostOverrides stores the choices for each target (ADR 0036 §Overrides). |
+| `BoostRoutingFee` | BoostRoutingFee estimates the routing fee (ADR 0036 §The routing fee). |
+| `BrowserContext` | BrowserContext holds the tracks of a release or playlist (ADR 0037 §The sources of a context). |
+| `BrowserRoute` | BrowserRoute names a browser destination (ADR 0037 §The pages). |
+| `BrowserSearch` | BrowserSearch finds and groups search results (ADR 0037 §Search). |
+| `BrowserTabs` | BrowserTabs holds the tab selection (ADR 0037 §The tabs). |
+| `DailySongRecord` | DailySongRecord holds the daily song payment record (ADR 0036 §The limits). |
+| `Follows` | FollowList holds the follows and FollowFileStore stores them (ADR 0037 §Follows). |
+| `LiveDotStyle` | LiveDotStyle gives the live dot style (ADR 0037 §The shared interface rules). |
+| `LiveTab` | LiveTab selects the live items and releases of follows (ADR 0037 §The Live tab). |
+| `MusicIndexAPI` | MusicIndexClient reads the musicindex API (ADR 0037 §The data source). |
+| `OnDemandPlays` | OnDemandPlays tracks on-demand plays and their boost moments (ADR 0036 §Auto-boost of an on-demand item). |
+| `PlaybackQueue` | PlaybackQueue holds the current item, context, **Up Next** and history (ADR 0034 §The parts of the queue). |
+| `PlayedAudio` | PlayedAudio counts the audio heard in a play (ADR 0036 §Auto-boost of an on-demand item). |
+| `QueueSettings` | QueueSettings stores **Then play the station** (ADR 0034 §The end of the queue). |
+| `TransportModel` | TransportModel selects the transport for the audio source (ADR 0035 §The sources). |
+| `AutoBoostSettingsView` | AutoBoostSettingsView shows the auto-boost settings and overrides (ADR 0036 §Settings). |
+| `BoostOverrideSheet` | BoostOverrideSheet changes an override (ADR 0036 §Overrides). |
+| `BrowserPages` | BrowserDestinations and BrowserPage show browser pages (ADR 0037 §The pages). |
+| `DailyLimitPicker` | DailyLimitPicker selects a daily limit (ADR 0036 §The limits). |
+| `FollowsModel` | FollowsModel loads follows and their live items (ADR 0037 §Follows). |
+| `LibraryView` | LibraryView shows follows and stations (ADR 0037 §The tabs). |
+| `LiveDot` | LiveDot shows the live marker (ADR 0037 §The shared interface rules). |
+| `LiveView` | LiveView shows live items and new releases (ADR 0037 §The Live tab). |
+| `QueueView` | QueueView shows and changes the queue (ADR 0034 §The parts of the queue). |
+| `RootView` | RootView shows the tabs and mini player (ADR 0037 §The tabs). |
+| `SearchView` | SearchView shows search controls and results (ADR 0037 §Search). |
 | `RainbrookApp` | Creates the SwiftUI scene. |
 | `PlayerView` | Shows the artwork placeholder, status, Play or Stop, the AirPlay button, and the Boost button (ADR 0014). |
 | `SettingsView` | Shows the station list and the other settings in a sheet. |
@@ -97,7 +129,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostTrigger` | Decides when the listener heard a track from its start to its end, tells a switch back from a repeat, and ends a candidate at a chapter change (ADR 0036, ADR 0024). |
 | `BoostSettings` | Stores the auto-boost settings and the minimum play time (ADR 0036). |
 | `BoostPlan` | Decides if the app pays a boost, and gives its parts or its skip reason (ADR 0036). |
-| `BoostAmount` | Gives the part of each recipient entry in millisats (musicindex ADR 0114). |
+| `BoostAmount` | BoostAmount gives each recipient part in millisats (musicindex ADR 0114 R-VALUE-4). |
 | `BoostSplit` | Divides a boost amount among the payable destinations of a live payload (ADR 0036 §The split). |
 | `BoostRecord` | Holds the message, the sender name and the app name of a boost (ADR 0036). |
 | `NWCPayment` | Holds the keysend and the lightning address data for one NWC payment. |
@@ -110,10 +142,10 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostSheet` | Shows the split of a manual boost, sends it, and shows the payment details (ADR 0036 §Manual boost). |
 | `BoostHistoryView` | Shows the boost history, and a Retry button for a failed part (ADR 0036). |
 
-The Xcode target compiles all sixty-seven Swift source files into the app.
+The Xcode target compiles the Swift source files into the app.
 The Swift package exposes the `Rainbrook` app library and an internal `RainbrookCore` target.
 The app target depends on the core target.
-Its four UI and playback files use an iOS compilation condition so host tests do not need Apple frameworks.
+Its UI and playback files use an iOS compilation condition so host tests do not need Apple frameworks.
 The app has one player instance on the main actor.
 Its URL actions and App Intents use that same instance.
 
@@ -149,6 +181,10 @@ It cannot change the stream setting from an external URL.
 Each build registers the same scheme and supports these URL actions.
 
 ## Playback rules
+
+The queue plays **Up Next** before the remaining context (ADR 0034 §The parts of the queue).
+For a track, **Previous**, **Next** and seek control the play position (ADR 0035 §Previous and Next of a track, §The seek of an on-demand item).
+An on-demand play has a boost moment, and target overrides can change its auto-boost (ADR 0036 §Auto-boost of an on-demand item, §Overrides).
 
 The two intents adopt `AudioPlaybackIntent` and set `openAppWhenRun` to `false`.
 Apple defines this protocol for intents that change audio playback.

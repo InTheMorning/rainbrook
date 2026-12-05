@@ -55,7 +55,13 @@ The Xcode build includes the named **Play Rainbrook** and **Stop Rainbrook** App
 
 ## Current implementation
 
-- The player screen shows an artwork placeholder, the playback status, Play or Stop, and the AirPlay button.
+- The **Live**, **Library** and **Search** tabs show a mini player when a station, live item or queue item is available (ADR 0037 §The tabs).
+- The listener can follow artists, playlists and curators (ADR 0037 §Follows).
+- Artist, release and playlist pages show their content, and release and playlist pages start playback (ADR 0037 §The pages).
+- The queue has **Play Next** and **Add to Queue** actions for track rows (ADR 0034 §Start, add and remove).
+- The player and lock screen provide track transport and seek controls (ADR 0035 §The player screen, §The lock screen).
+- An on-demand play can receive an auto-boost, with a player line and target overrides (ADR 0036 §Auto-boost of an on-demand item, §The signals, §Overrides).
+- The player screen shows artwork, playback controls, AirPlay and **Boost**.
 - The settings sheet has a Stations section for a maximum of 20 stations. Each station has a stream, an optional alternate stream, and an optional live value address. The app plays the alternate stream if the stream fails.
 - An optional chime plays in a loop while the stream connects. The chime is on by default.
 - Play and Stop URL actions are available in each build.

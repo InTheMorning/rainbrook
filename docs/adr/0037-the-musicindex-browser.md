@@ -1,6 +1,8 @@
 # ADR 0037: The musicindex browser
 
-- Status: accepted. Search, the pages and **Follow** have code (app task 003). The live node gives the stream of a live item after the next stophammer deploy.
+- Status: accepted. The tabs, Search, the pages, **Follow**, the Live tab and the Library have code (app tasks 001,
+  003, 004 and 008). The live node gives the stream of a live item after the next stophammer deploy. The visual
+  acceptance criteria are open.
 - Date: 2026-12-02
 - Operator choice, 2026-12-02: the operator accepted this record after the review of the same day.
 - Bar: crosses repositories. The browser reads the stophammer HTTP API, which stophammer ADR 0045 §5 owns. It shows

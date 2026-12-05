@@ -80,7 +80,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   ([plan](docs/plans/auto-boost-scope-plan.md)). A queue track gets an auto-boost at its boost moment with the value
   of the track (ADR 0036 §Auto-boost of an on-demand item). The player screen shows the auto-boost line, and a
   release page and an artist page have **Auto-boost** for an override (app task 007). The visual checks are open.
-- [The browser and queue plan](docs/plans/browser-and-queue-phase-plan.md) gives the waves of ADR 0034 to ADR 0037.
+- [The browser and queue plan](docs/plans/browser-and-queue-phase-plan.md) is implemented. Its visual checks are open
+  ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0037 (the musicindex browser) is accepted. It

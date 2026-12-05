@@ -1,7 +1,7 @@
 # ADR 0035: Transport, seek and the HLS window
 
-- Status: accepted. The station sources have code for §The HLS window, §Pause and Stop, §A seek is not a stall and
-  §The lock screen. The other sources have no code. The visual acceptance criteria are open.
+- Status: accepted. The station sources and the queue track have code (app task 002). The episode source has no
+  code. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Revised: 2026-12-03. §Previous and Next of a track items 2 and 4: with **Previous**, the item that the listener leaves goes back to its place, not into the history. Before this change, two taps on **Previous** went back and forth between two items. The operator chose this in this session.
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,

@@ -93,7 +93,7 @@ For a local stream server, allow local network access when iOS requests it.
 ## Connect a wallet
 
 Connect an Alby Hub wallet through Nostr Wallet Connect (NWC) for future payments.
-The first version stores and tests the connection. It sends no payment.
+The app stores and tests the connection for boost payments.
 
 ### Paste the connection
 
@@ -134,7 +134,7 @@ A warning appears if the wallet does not support keysend payments.
 
 The app applies the limit after you tap Save.
 This is the maximum number of sats that the app pays in one day.
-This version sends no payment. A subsequent version applies the limit to each payment.
+The limit applies to boost payments (ADR 0036 §The limits).
 
 ### Disconnect the wallet
 
@@ -152,15 +152,16 @@ Connect a wallet before you configure boosts.
 
 1. Open Rainbrook on the iPhone.
 2. Tap **Settings**.
-3. In the **Wallet** section, set **Auto-boost** on.
-4. Enter the **Boost amount**, in sats.
-5. Enter the **Boost message**, the **From** name and the **App name**. Each field can stay empty.
-6. Enter the **Minimum play time**, in seconds.
-7. Examine the **Daily limit** value.
-8. Tap **Save**.
+3. Open **Auto-boost** in the **Wallet** section.
+4. Set **Auto-boost** on.
+5. Put the number of sats in **Boost amount**.
+6. Put the number of seconds in **Minimum play time**.
+7. Select the applicable switches and the **Daily limit**.
+8. Go back to **Settings**.
+9. Put the **Boost message**, the **From** name and the **App name**. Each field can stay empty.
+10. Tap **Save**.
 
-With **Auto-boost** on, the app pays one boost for a V4V track heard from its start to its end.
-The track must play for the minimum play time or more.
+The app applies the settings to eligible plays (ADR 0036 §Where auto-boost applies).
 
 ## Send a boost
 
@@ -220,12 +221,86 @@ For Stop, use `rainbrook://stop` in a separate shortcut.
 The URL opens Rainbrook in the foreground, so iOS may require unlocking first.
 This method does not guarantee playback from a locked phone.
 
+## Find and follow an artist
+
+1. Tap **Search**.
+2. Put the artist name in the search field.
+3. Select **Artists** for the search type.
+4. Tap the artist row.
+5. Tap **Follow**.
+
+## Play a release
+
+1. Open a release page from **Search** or **Library**.
+2. Tap a track row to start the release at that track.
+3. Touch and hold a track row to show its actions.
+4. Select **Play Next** or **Add to Queue**.
+5. Open the mini player.
+6. Tap **Up Next** to open the queue screen.
+
+## Set an auto-boost override
+
+1. Open a release page or an artist page.
+2. Tap **Auto-boost**.
+3. Select the target if the sheet shows more than one.
+4. Select **Use the default**, **A different amount** or **Never auto-boost**.
+5. Put the number of sats in **Boost amount** if you select **A different amount**.
+6. Tap **Save**.
+7. Open **Settings**, then **Auto-boost**, to see saved choices in **Overrides**.
+
 ## Device checks
 
 Complete these checks before normal use of the automation.
 
 | Check | Expected result |
 | --- | --- |
+| App task 001, item 1: Open the app and compare the layout. | **Live** opens. The tabs, mini player and **Settings** match boards 1 to 4. |
+| App task 001, item 2: Open a page and tap its current tab. | The tab returns to its root. |
+| App task 001, item 3: Select a station after a start with no station. | The mini player appears. **Play** starts the station and changes to the stream control. |
+| App task 001, item 4: Tap the mini player and use its player screen. | The player opens with a close button at top left. Settings and **Boost** operate. |
+| App task 001, item 5: Examine the mini player with VoiceOver. | Each control has a 44-point touch target and a VoiceOver label. |
+| App task 002, item 1: Tap **Play** on an album page. | The first track plays. The player shows **Previous**, **Pause**, **Next**, the seek bar and times. |
+| App task 002, item 2: Pull the track seek bar and lift your finger. | The position changes and no chime plays. |
+| App task 002, item 3: Use **Next** and **Previous** before and after 3 seconds. | **Next** plays the next track. **Previous** returns to the start after 3 seconds, or plays the prior track at the start. |
+| App task 002, item 4: Play the last track to its end. | Playback stops on that track and the primary control shows **Play**. |
+| App task 002, item 5: Use track controls on the lock screen. | Elapsed time and total time show. **Previous**, **Next** and the seek bar operate. |
+| App task 002, item 6: Play a station, stop it, then play a track. | The station stops the track. Station **Play** starts the station, and a track tap starts the track. |
+| App task 002, item 7: Start the app again after a track play. | The mini player shows the last track stopped. **Play** continues at its position. |
+| App task 002, item 8: Switch between a station and a track. | The primary control stays in the same position. |
+| App task 003, item 1: Search for an artist in **All** and each type. | Matching rows show their type words. |
+| App task 003, item 2: Toggle **Follow** in dark mode. | **Follow** and **Following** are clear, and the button stays in position. |
+| App task 003, item 3: Open an album and tap **Play**. | Tracks show durations and an unplayable track is gray. The first track plays and shows in the mini player. |
+| App task 003, item 4: Play a playlist. | Its entries play in feed sequence. |
+| App task 003, item 5: Open a page and tap its current tab. | The tab returns to its root. |
+| App task 003, item 6: Remove network access after search results load. | The rows stay and the screen shows "musicindex is not available". |
+| App task 003, item 7: Examine the search pages. | Each row and button has a 44-point touch target. |
+| App task 004, item 1: Open **Live** with no follows. | The tab shows "Follow an artist in Search to see their live items here." |
+| App task 004, item 2: Follow an artist with a live item. | **Live now** shows the row, dot and **Live now**. The other sections show no red. |
+| App task 004, item 3: Tap a live row and examine a row without a stream. | The stream plays and the player shows the dot. A row without a stream has no **Play**. |
+| App task 004, item 4: Seek to a position before the offset on an HLS live item, then tap **Go live**. | The dot goes away after the seek and returns at live. |
+| App task 004, item 5: Tap a release in **New from your artists**. | The release page opens. |
+| App task 004, item 6: Open **Library** and tap a station. | Each follow appears in its section. The station plays with no dot. |
+| App task 004, item 7: Examine the live dot in dark mode and light mode with VoiceOver. | The dot is #ff453a in dark mode and #d70015 in light mode. It does not pulse. VoiceOver reads "Live now". |
+| App task 004, item 8: Remove network access after **Live** loads. | The rows stay and the tab shows "musicindex is not available". |
+| App task 005, item 1: Open the queue screen. | The current item, **Up Next**, **Playing from** with its title, and **History** show. |
+| App task 005, item 2: Reorder, swipe and clear rows in **Up Next**. | The drag shows an insertion line. Swipe removes a row. **Clear** removes all rows and keeps the context. |
+| App task 005, item 3: Empty **Up Next**. | The screen shows "Play Next and Add to Queue put a track here." |
+| App task 005, item 4: Play the last track with **Then play the station** on and off. | The station starts when on. Playback stops on the last track when off. |
+| App task 005, item 5: Examine the queue with VoiceOver. | Each row and button has a 44-point touch target and a VoiceOver label. |
+| App task 007, item 1: Turn on **Auto-boost** and play an album track to its end. | One auto-boost occurs. The wallet shows payment and **Boost history** shows the track title. |
+| App task 007, item 2: Monitor the auto-boost line before and after the threshold and track end. | The boost quantity and remaining time show before the threshold, and the time decreases. After the threshold, "N sats when this song ends" shows. After the track, the second line shows the result. |
+| App task 007, item 3: Play a track for 20 seconds, then tap **Next**. | No auto-boost occurs, and the line gives the cause. |
+| App task 007, item 4: Pause, play a station and seek in a track. | None starts an auto-boost. A forward seek adds no time to the count. |
+| App task 007, item 5: Set **Never auto-boost** for an artist and play its track. | No auto-boost occurs and the line gives the cause. A manual boost works. |
+| App task 007, item 6: Set **A different amount** for a release and play its track. | The auto-boost pays that quantity. **Overrides** lists the selection. |
+| App task 007, item 7: Lock the iPhone during an eligible on-demand play. | The auto-boost occurs while locked. |
+| App task 007, item 8: Examine the auto-boost lines and override sheet with VoiceOver. | VoiceOver reads the lines and choices. Each row and button has a 44-point touch target. |
+| App task 008, item 1: Long press and swipe from the leading edge of a track row. | The two gestures show **Play Next** and **Add to Queue**. |
+| App task 008, item 2: Add tracks with the two queue actions and add one track two times. | **Play Next** adds at the start and **Add to Queue** at the end. The track that you add two times has two rows. |
+| App task 008, item 3: Search with type **Live** and tap a live row. | Matching live items show. A **Live now** row has the dot and plays on tap. |
+| App task 008, item 4: Open artist pages with and without a follow. | A followed artist with a live item has **Live** above releases. An unfollowed artist has no **Live** section. |
+| App task 008, item 5: Examine track actions with VoiceOver. | VoiceOver reads the two actions. Each row and button has a 44-point touch target. |
+| After the stophammer ADR 0120 deploy, tap a live item on **Live**. | The live item plays through the station path. |
 | Save an invalid URL after a valid URL. | The settings sheet shows an error, stays open, and preserves the saved URL. |
 | Close and reopen the app. | The saved URL remains available. |
 | Run Play two times. | One stream continues without a restart. |

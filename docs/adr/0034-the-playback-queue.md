@@ -1,7 +1,7 @@
 # ADR 0034: The playback queue
 
-- Status: accepted. `PlaybackQueue` and its file store have code in `Rainbrook/Core/`. The app does not use them
-  yet. The visual acceptance criteria are open.
+- Status: accepted. `PlaybackQueue`, its file store, the queue screen and the queue actions have code (app task 005
+  and app task 008). The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs

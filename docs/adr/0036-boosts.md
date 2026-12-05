@@ -1,8 +1,8 @@
 # ADR 0036: Boosts
 
 - Status: accepted. §Where auto-boost applies has code for a station and a live item, and **Once per song each
-  day** has code. The rules of §Auto-boost of an on-demand item, §Overrides and §The signals have no code yet. The
-  visual acceptance criteria are open.
+  day** has code. §Auto-boost of an on-demand item, §Overrides and §The signals have code for a queue track (app
+  task 007). The route of an episode song has no code. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Supersedes: [ADR 0013](../archive/adr/0013-boosts.md), Boosts. ADR 0013 had three "Changed by" lines (ADR 0024,
   ADR 0026 and ADR 0028). The on-demand trigger and the overrides are a fourth change. This record restates each live

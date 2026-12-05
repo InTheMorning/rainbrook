@@ -1,6 +1,6 @@
 # The browser, the queue and on-demand playback: phase plan
 
-- Status: in progress, 2026-12-04. Wave 1 to wave 3 and wave 4 step A have code. Wave 4 step B runs. The packets of the later waves are written after the review
+- Status: in progress, 2026-12-04. Wave 1 to wave 3 and wave 4 steps A and B have code. Wave 4 step C runs. The packets of the later waves are written after the review
   of the wave before them, because they use its API.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0037](../adr/0037-the-musicindex-browser.md): the browser, the follows and the sources of a context.
@@ -38,7 +38,7 @@ ADR 0036, with an override for each target.
   against a real answer, and names the route as ADR 0036 §The value of an on-demand item item 5 asks.
 - The glossary gives a row, or an entry in "Shown Words With No Row", for each shown word before its screen ships
   (musicindex ADR 0087 R-WORD-13). The words of ADR 0034 and ADR 0035 have entries (musicindex commits `78d20a0` and
-  `1ff7d96`). Of the browser words, only **Follow** and **Following** have entries (musicindex commit `0ccdec8`).
+  `1ff7d96`). The browser words have entries (musicindex commits `0ccdec8`, `e5a795c`, `4c59721` and `57bb23d`).
 
 ## Affected modules
 
@@ -72,8 +72,8 @@ commit of the step before it.
 | [app 006: the live dot, the copy of `tokens.json` and its check](../tasks/app-task-006-live-dot-and-tokens.md) | 4, step A | 0035 | none |
 | [app 003: Search, the pages and **Follow**](../tasks/app-task-003-search-pages-follow.md) | 4, step B | 0037 | browser 002, browser 003, app 001, app 002 |
 | [app 005: the queue screen and **Then play the station**](../tasks/app-task-005-queue-screen.md) | 4, step B | 0034 | queue 001, app 002 |
-| app 004: the Live tab, the Library and the play of a live item | 4, step C | 0037 | browser 004, app 003, app 006 |
-| app 008: **Play Next** and **Add to Queue** on a track row, the title of a context, the kind **Live** of Search and the live items of an artist page | 4, step D | 0034, 0037 | app 004, app 005 |
+| [app 004: the Live tab, the Library and the play of a live item](../tasks/app-task-004-live-and-library.md) | 4, step C | 0037 | browser 004, app 003, app 006 |
+| app 008: **Play Next** and **Add to Queue** on a track row, the kind **Live** of Search and the live items of an artist page | 4, step D | 0034, 0037 | app 004, app 005 |
 | app 007: the on-demand auto-boost, the override sheet and the auto-boost line | 5 | 0036 | boost 002, app 002 |
 | docs 001: the ADR status lines, the index, `AGENTS.md`, the overview and the runbook | 5 | all | each task |
 
@@ -102,8 +102,6 @@ payment. A failure in wave 5 does not block the use of the browser.
   adds to it. App 002 keeps the station path as it is, and puts the item path behind the `TransportModel` source.
 - **A rate limit.** The Live tab reads three views each 60 s, and a playlist reads one track for each entry. The 429
   rule of ADR 0037 §The data source item 4 applies to each read. Browser 001 tests it.
-- **The shown words.** App 003 and app 004 cannot ship before the glossary entries of the browser words. The main
-  session asks the website session for them before wave 4.
 - **The stophammer deploy.** Without ADR 0120 on the live node, the Live tab plays nothing. The device check of a
   live item waits for that deploy.
 - **The value route.** If `payment_routes` of a track is not sufficient, app 007 stops, and the main session asks the
@@ -125,7 +123,7 @@ are the only change to the start of the app. A revert of app 001 brings back the
 
 ## Open points
 
-- The packets of app 004, app 008 and wave 5 are not written. The main session writes each one after the commit of
+- The packets of app 008 and wave 5 are not written. The main session writes each one after the commit of
   the step before it, because the base components guard needs the files of that step.
 - The episode, the song list and their switches need a later plan after an ADR change of ADR 0037 §The sources of a
   context item 4.

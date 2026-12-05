@@ -62,12 +62,13 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   (`Follows.swift`), the context of an album and a playlist (`BrowserContext`), the track source of `TransportModel`,
   `PlayedAudio`, the Live tab model (`LiveTab`) and the overrides (`BoostOverrides`). No screen uses the Live tab
   model and the overrides now.
-- The app opens on the tabs **Live**, **Library** and **Search** (`RootView`, ADR 0037 §The tabs). The tabs show no
-  content now. While a station is selected or the queue has a current item, a mini player shows above the tab bar
+- The app opens on the tabs **Live**, **Library** and **Search** (`RootView`, ADR 0037 §The tabs). **Search** finds
+  artists, releases, tracks, playlists and curators, and opens their pages. A page has **Follow**, and a release page
+  or a playlist page starts the queue (app task 003). The player opens the queue screen, and Settings has **Then play
+  the station** (app task 005). **Live** and **Library** show no content now. While a station is selected or the queue has a current item, a mini player shows above the tab bar
   and opens the player in a sheet. The visual checks of app task 001 are open.
 - `RadioPlayer` plays a queue of on-demand tracks with one `AVPlayer` and keeps the queue in `queue.json`. A track
-  has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). No screen starts a
-  queue now. `LiveDot` shows the live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file
+  has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). `LiveDot` shows the live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file
   with musicindex-assets (app task 006). No screen uses the dot now. The visual checks of the two tasks are open.
 - The Auto-boost screen has the station switches of ADR 0036 §Where auto-boost applies and **Once per song each
   day**. It does not show the episode switches or the overrides until an on-demand source exists

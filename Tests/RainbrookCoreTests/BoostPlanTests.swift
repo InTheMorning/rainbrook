@@ -286,3 +286,63 @@ final class BoostPlanTests: XCTestCase {
         XCTAssertEqual(decideManual(track: otherTrack, pairing: feeOverPairing()), .skip(.noPayload))
     }
 }
+
+extension BoostPlanTests {
+    // ADR 0036 §Overrides items 3, 6 and 8, §The limits and §The minimum play time.
+    func testOnDemandDecisionOrderAndOverrideLimit() throws {
+        let payload = try XCTUnwrap(pairing().payload(for: track))
+        let target = BoostOverrideTarget.release(feedGuid: "feed-1")
+        var songs = DailySongRecord()
+        songs.insert("feed-1 item-1", on: day)
+        func decision(
+            enabled: Bool = true, amount: AutoBoostAmount = .amount(0), value: LiveValuePayload? = nil,
+            blocks: Set<String> = ["block-1"], record: DailySongRecord? = songs,
+            seconds: Double = 0, limit: SpendingLimit? = nil
+        ) -> BoostDecision {
+            BoostPlan.decideOnDemand(
+                enabled: enabled, amount: amount, payload: value, paidBlocks: blocks,
+                limit: limit ?? usedLimit, day: day,
+                moment: OnDemandPlays.Moment(playID: UUID(), itemID: UUID(), playedSeconds: seconds, durationSeconds: 45.2),
+                minimumPlaySeconds: 60, paidSongs: record
+            )
+        }
+        XCTAssertEqual(decision(enabled: false, amount: .notPermitted), .skip(.disabled))
+        XCTAssertEqual(decision(amount: .notPermitted), .skip(.outOfScope))
+        XCTAssertEqual(decision(amount: .never(target)), .skip(.never(target)))
+        XCTAssertEqual(decision(), .skip(.noPayload))
+        XCTAssertEqual(decision(value: payload), .skip(.alreadyPaid))
+        XCTAssertEqual(decision(value: payload, blocks: []), .skip(.songPaidToday))
+        XCTAssertEqual(decision(value: payload, blocks: [], record: nil), .skip(.tooShort(minimumSeconds: 46)))
+        XCTAssertEqual(decision(amount: .amount(200), value: payload, blocks: [], record: nil, seconds: 45.2),
+                       .skip(.overDailyLimit(remainingSats: 50)))
+        XCTAssertEqual(decision(value: payload, blocks: [], record: nil, seconds: 45.2, limit: SpendingLimit(daily: .noLimit, spentSats: 0, day: day)), .skip(.nothingToPay))
+        let expected = BoostDecision.pay(payload: payload, parts: BoostSplit.parts(amountSats: 200, destinations: payload.destinations))
+        XCTAssertEqual(decision(amount: .amount(200), value: payload, blocks: [], record: nil, seconds: 45.2, limit: openLimit), expected)
+    }
+
+    // ADR 0036 §The limits: the play record and the daily song record have different identities.
+    func testOnDemandSecondPlayAndDailySongRecord() throws {
+        let data = Data(#"{"feed_guid":"f","track_guid":"t","title":"Song","payment_routes":[{"route_type":"lnaddress","address":"a@merchant.io","split":100}]}"#.utf8)
+        let track = try JSONDecoder().decode(TrackResponse.self, from: data)
+        let first = try XCTUnwrap(LiveValuePayload.onDemand(track: track, playID: UUID()))
+        let second = try XCTUnwrap(LiveValuePayload.onDemand(track: track, playID: UUID()))
+        func decision(_ payload: LiveValuePayload, blocks: Set<String>, songs: DailySongRecord?, seconds: Double = 45,
+                      duration: Double? = 45, minimum: Int = 60) -> BoostDecision {
+            BoostPlan.decideOnDemand(enabled: true, amount: .amount(100), payload: payload, paidBlocks: blocks,
+                                     limit: openLimit, day: day,
+                                     moment: OnDemandPlays.Moment(playID: UUID(), itemID: UUID(), playedSeconds: seconds, durationSeconds: duration),
+                                     minimumPlaySeconds: minimum, paidSongs: songs)
+        }
+        XCTAssertEqual(decision(first, blocks: [first.blockGuid], songs: nil), .skip(.alreadyPaid))
+        var songs = DailySongRecord()
+        songs.insert(try XCTUnwrap(DailySongRecord.songIdentity(of: first)), on: day)
+        let restored = try JSONDecoder().decode(DailySongRecord.self, from: JSONEncoder().encode(songs))
+        XCTAssertEqual(decision(second, blocks: [first.blockGuid], songs: restored), .skip(.songPaidToday))
+        songs.insert("f t", on: "2026-10-05")
+        guard case .pay = decision(second, blocks: [first.blockGuid], songs: songs) else { return XCTFail("Expected payment") }
+        XCTAssertEqual(decision(second, blocks: [], songs: nil, duration: nil), .skip(.tooShort(minimumSeconds: 60)))
+        guard case .pay = decision(second, blocks: [], songs: nil, seconds: 0, duration: nil, minimum: 0) else {
+            return XCTFail("Expected payment")
+        }
+    }
+}

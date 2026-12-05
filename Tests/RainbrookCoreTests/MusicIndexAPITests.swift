@@ -174,3 +174,19 @@ actor FakeMusicIndexHTTP: MusicIndexHTTP {
     }
     func callCount() -> Int { calls }
 }
+
+extension MusicIndexAPITests {
+    // ADR 0036 §The value of an on-demand item item 5.
+    func testTrackValueRouteAndLiveFixture() throws {
+        let url = MusicIndexRoute.trackValue(feedGuid: "feed", trackGuid: "track")
+            .url(base: URL(string: "https://api.musicindex.org")!, cursor: nil)
+        XCTAssertEqual(url.path, "/v1/feeds/feed/tracks/track")
+        XCTAssertEqual(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+                       [URLQueryItem(name: "include", value: "payment_routes")])
+        let track = try JSONDecoder().decode(MusicIndexObject<TrackResponse>.self, from: fixture("track-payment-routes")).data
+        XCTAssertEqual(track.paymentRoutes?.count, 1)
+        XCTAssertEqual(track.paymentRoutes?.first?.routeType, "node")
+        XCTAssertEqual(track.paymentRoutes?.first?.split, 100)
+        XCTAssertEqual(track.paymentRoutes?.first?.fee, false)
+    }
+}

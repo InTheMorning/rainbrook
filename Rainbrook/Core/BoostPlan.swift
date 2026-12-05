@@ -3,6 +3,8 @@ import Foundation
 /// The reason that the app does not pay a boost.
 public enum BoostSkipReason: Equatable, Sendable {
     case disabled, outOfScope, noTrack, noPayload, alreadyPaid, songPaidToday
+    /// ADR 0036 §Overrides item 6: the override of the target is **Never auto-boost**.
+    case never(BoostOverrideTarget)
     /// ADR 0036 §The minimum play time: the track played for less than the setting.
     case tooShort(minimumSeconds: Int)
     case overDailyLimit(remainingSats: Int), nothingToPay
@@ -39,6 +41,38 @@ public enum BoostPlan {
         guard minimumPlaySeconds <= 0 || playedSeconds >= Double(minimumPlaySeconds) else {
             return .skip(.tooShort(minimumSeconds: minimumPlaySeconds))
         }
+        return automaticPayment(amountSats: amountSats, payload: payload, limit: limit, day: day)
+    }
+
+    /// ADR 0036 §Auto-boost of an on-demand item items 6 and 7, §Overrides and §The limits.
+    public static func decideOnDemand(
+        enabled: Bool, amount: AutoBoostAmount, payload: LiveValuePayload?, paidBlocks: Set<String>,
+        limit: SpendingLimit, day: String, moment: OnDemandPlays.Moment, minimumPlaySeconds: Int,
+        paidSongs: DailySongRecord?
+    ) -> BoostDecision {
+        guard enabled else { return .skip(.disabled) }
+        let amountSats: Int
+        switch amount {
+        case .notPermitted: return .skip(.outOfScope)
+        case .never(let target): return .skip(.never(target))
+        case .amount(let value): amountSats = value
+        }
+        guard let payload else { return .skip(.noPayload) }
+        guard !paidBlocks.contains(payload.blockGuid) else { return .skip(.alreadyPaid) }
+        if let paidSongs, let identity = DailySongRecord.songIdentity(of: payload), paidSongs.contains(identity, on: day) {
+            return .skip(.songPaidToday)
+        }
+        let audio = PlayedAudio(itemID: moment.itemID, durationSeconds: moment.durationSeconds)
+        let threshold = audio.thresholdSeconds(minimumPlaySeconds: minimumPlaySeconds)
+        guard moment.playedSeconds >= threshold else {
+            return .skip(.tooShort(minimumSeconds: Int(threshold.rounded(.up))))
+        }
+        return automaticPayment(amountSats: amountSats, payload: payload, limit: limit, day: day)
+    }
+
+    private static func automaticPayment(
+        amountSats: Int, payload: LiveValuePayload, limit: SpendingLimit, day: String
+    ) -> BoostDecision {
         // ADR 0039 item 7: with no limit, no plan gives overDailyLimit.
         if !limit.permits(amountSats, on: day), let remainingSats = limit.remaining(on: day) {
             return .skip(.overDailyLimit(remainingSats: remainingSats))

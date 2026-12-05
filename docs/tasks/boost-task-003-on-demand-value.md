@@ -14,6 +14,8 @@
   follow the examples of ADR 0036 §The signals items 1 and 2.
 - The fixture `Tests/RainbrookCoreTests/Vectors/musicindex/track-payment-routes.json` is an answer of the live node
   on 2026-12-04. The main session added it. Do not change it.
+- Operator choice by the main session, 2026-12-04, at the review: `BoostModel.reasonName` gets the case `never`,
+  because the iOS build needs an exhaustive switch. The packet did not name that file, so the run stopped there.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
 ## Goal

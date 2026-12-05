@@ -27,6 +27,7 @@ public enum MusicIndexRoute: Equatable, Sendable {
     case feedsByName(artistKey: String)
     case recentFeeds(artistKey: String)
     case track(feedGuid: String, trackGuid: String)
+    case trackValue(feedGuid: String, trackGuid: String)
 
     public func url(base: URL, cursor: String?) -> URL {
         var components = URLComponents(url: base, resolvingAgainstBaseURL: false)!
@@ -65,6 +66,9 @@ public enum MusicIndexRoute: Equatable, Sendable {
         case .recentFeeds(let artistKey):
             path = "/v1/feeds/recent"
             items.append(URLQueryItem(name: "artist_key", value: artistKey))
+        case .trackValue(let feedGuid, let trackGuid):
+            path = "/v1/feeds/\(Self.pathComponent(feedGuid))/tracks/\(Self.pathComponent(trackGuid))"
+            items.append(URLQueryItem(name: "include", value: "payment_routes"))
         case .track(let feedGuid, let trackGuid):
             path = "/v1/feeds/\(Self.pathComponent(feedGuid))/tracks/\(Self.pathComponent(trackGuid))"
         }
@@ -274,12 +278,14 @@ public struct TrackResponse: Decodable, Sendable {
     public let description: String?
     public let feedTitle: String?
     public let releaseArtist: String?
+    public let paymentRoutes: [PaymentRouteRow]?
     enum CodingKeys: String, CodingKey {
         case trackGuid = "track_guid", feedGuid = "feed_guid", title, pubDate = "pub_date"
         case durationSecs = "duration_secs", imageURL = "image_url", trackImageURL = "track_image_url"
         case feedImageURL = "feed_image_url", language, enclosureURL = "enclosure_url"
         case enclosureType = "enclosure_type", enclosureBytes = "enclosure_bytes", trackNumber = "track_number"
         case explicit, description, feedTitle = "feed_title", releaseArtist = "release_artist"
+        case paymentRoutes = "payment_routes"
     }
 }
 
@@ -344,5 +350,32 @@ public actor MusicIndexClient {
         }
         guard answer.status == 200 else { throw MusicIndexError.status(answer.status) }
         return answer.body
+    }
+}
+
+/// Stophammer docs/API.md at e829451, lines 2423 to 2430.
+public struct PaymentRouteRow: Decodable, Equatable, Sendable {
+    public let recipientName: String?
+    public let routeType: String
+    public let address: String
+    public let customKey: String?
+    public let customValue: String?
+    public let split: Double?
+    public let fee: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case recipientName = "recipient_name", routeType = "route_type", address
+        case customKey = "custom_key", customValue = "custom_value", split, fee
+    }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        recipientName = try values.decodeIfPresent(String.self, forKey: .recipientName)
+        routeType = try values.decode(String.self, forKey: .routeType)
+        address = try values.decode(String.self, forKey: .address)
+        customKey = try values.decodeIfPresent(String.self, forKey: .customKey)
+        customValue = try values.decodeIfPresent(String.self, forKey: .customValue)
+        split = try? values.decode(Double.self, forKey: .split)
+        fee = try values.decodeIfPresent(Bool.self, forKey: .fee)
     }
 }

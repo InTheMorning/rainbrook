@@ -514,6 +514,7 @@ final class BoostModel: ObservableObject {
         case .tooShort: "tooShort"
         case .overDailyLimit: "overDailyLimit"
         case .nothingToPay: "nothingToPay"
+        case .never: "never"
         }
     }
 }

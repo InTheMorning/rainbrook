@@ -36,6 +36,12 @@ public enum BoostStatusText {
             return "No boost. The track has no recipient."
         case .tooShort(let seconds):
             return "No boost. The track played for less than \(seconds) seconds."
+        case .never(let target):
+            switch target {
+            case .release: return "No boost. Auto-boost is off for this release."
+            case .artistName, .artistPublisher: return "No boost. Auto-boost is off for this artist."
+            case .station: return "No boost. Auto-boost is off for this station."
+            }
         case .songPaidToday:
             return "No boost. This song got an auto-boost today."
         case .disabled, .outOfScope, .noTrack, .noPayload, .alreadyPaid:

@@ -108,3 +108,19 @@ extension BoostOverrides {
         }
     }
 }
+
+extension BoostOverrides {
+    /// ADR 0036 §Overrides item 11: the release and artist targets of an on-demand track.
+    public static func onDemandTargets(
+        feedGuid: String, publisherFeedGuid: String?, followedArtistFeeds: [Follow: [String]]
+    ) -> (release: BoostOverrideTarget, artist: BoostOverrideTarget?) {
+        let release = BoostOverrideTarget.release(feedGuid: feedGuid)
+        if let publisherFeedGuid, !publisherFeedGuid.isEmpty {
+            return (release, .artistPublisher(feedGuid: publisherFeedGuid))
+        }
+        let follow = followedArtistFeeds.keys.sorted { $0.key < $1.key }.first {
+            $0.kind == .artistName && followedArtistFeeds[$0]?.contains(feedGuid) == true
+        }
+        return (release, follow.map { .artistName(key: $0.key) })
+    }
+}

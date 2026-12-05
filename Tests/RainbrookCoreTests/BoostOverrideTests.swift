@@ -79,3 +79,23 @@ final class BoostOverrideTests: XCTestCase {
         XCTAssertEqual(BoostOverrides(defaults: defaults).all, [])
     }
 }
+
+extension BoostOverrideTests {
+    // ADR 0036 §Overrides item 11.
+    func testOnDemandTargetsPreferPublisherThenSortedFollowedName() {
+        let feeds: [Follow: [String]] = [
+            Follow(kind: .artistName, key: "z", name: "Z"): ["feed"],
+            Follow(kind: .artistName, key: "a", name: "A"): ["feed"],
+            Follow(kind: .artistPublisher, key: "0", name: "Publisher"): ["feed"],
+            Follow(kind: .artistName, key: "0", name: "Other"): ["other"]
+        ]
+        let targets = BoostOverrides.onDemandTargets(feedGuid: "feed", publisherFeedGuid: "publisher", followedArtistFeeds: feeds)
+        XCTAssertEqual(targets.release, .release(feedGuid: "feed"))
+        XCTAssertEqual(targets.artist, .artistPublisher(feedGuid: "publisher"))
+        for publisher in [nil, ""] as [String?] {
+            XCTAssertEqual(BoostOverrides.onDemandTargets(feedGuid: "feed", publisherFeedGuid: publisher, followedArtistFeeds: feeds).artist,
+                           .artistName(key: "a"))
+        }
+        XCTAssertNil(BoostOverrides.onDemandTargets(feedGuid: "missing", publisherFeedGuid: nil, followedArtistFeeds: feeds).artist)
+    }
+}

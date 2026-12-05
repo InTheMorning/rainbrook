@@ -13,6 +13,9 @@
   The row was in **Live now** at the last read. The position is not behind live by more than the effective offset
   (ADR 0035 §The HLS window items 8 and 9). An Icecast live item has no window, so it shows the dot while its row is
   in **Live now**.
+- Operator choice by the main session, 2026-12-04, at the review: **Play** is active while a live item is the only
+  source. `FollowsModel` gives the uptime clock to `MusicIndexClient`, as Search does, and the wall clock only to
+  `unixNow`. The image of a live item replaces the image of the selected station.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
 ## Goal

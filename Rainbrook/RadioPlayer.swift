@@ -64,6 +64,27 @@ final class RadioPlayer: ObservableObject {
         }
     }
     @Published private(set) var trackDuration: Double?
+    @Published private(set) var liveItem: LiveTab.Row?
+    @Published private(set) var liveItemIsLiveNow = false
+
+    func updateLiveItemStatus(_ rows: [LiveTab.Row]) {
+        liveItemIsLiveNow = rows.contains { $0.id == liveItem?.id }
+    }
+
+    /// ADR 0037 §A live item item 1: uses the station playback path.
+    func playLiveItem(_ row: LiveTab.Row) {
+        guard row.canPlay else { return }
+        if paused, liveItem?.id == row.id, activeURL == row.streamURL {
+            resume()
+            return
+        }
+        do {
+            try play(liveRow: row)
+        } catch {
+            fail(error.localizedDescription)
+        }
+    }
+
     private var lastSource: TransportModel.Source = .icecastStation
     private var queueRevision = 0
     private let queueStore = PlaybackQueueFileStore(
@@ -334,6 +355,8 @@ final class RadioPlayer: ObservableObject {
         request.stop()
         releasePlayer()
         queueEnded = false
+        liveItem = nil
+        liveItemIsLiveNow = false
         lastSource = .track
         audioClock.pause(at: Self.uptime)
         position = queue.resumeSeconds
@@ -392,6 +415,11 @@ final class RadioPlayer: ObservableObject {
                 }
                 startTrack()
             }
+            return
+        }
+        if let liveItem {
+            if paused, player?.currentItem != nil { resume() }
+            else { try play(liveRow: liveItem) }
             return
         }
         if paused, let station = StationStore().selected, station.id == activeStationID, station.stream == activeURL {
@@ -630,15 +658,16 @@ final class RadioPlayer: ObservableObject {
     }
 
     private func playStationOrResume() throws {
-        if lastSource != .track {
+        if lastSource != .track, liveItem == nil {
             try playOrResume()
         } else {
             try play()
         }
     }
 
-    private func play() throws {
-        guard let station = StationStore().selected else {
+    private func play(liveRow: LiveTab.Row? = nil) throws {
+        let station = StationStore().selected
+        guard let primaryURL = liveRow?.streamURL ?? station?.stream else {
             throw PlaybackError(message: "Open Rainbrook and add a station first.")
         }
         if lastSource == .track {
@@ -647,26 +676,34 @@ final class RadioPlayer: ObservableObject {
             transport = TransportModel(source: .icecastStation)
             trackDuration = nil
         }
+        let isLiveNow = liveItem == liveRow ? liveItemIsLiveNow : liveRow?.showsLiveDot == true
+        let stationID = liveRow == nil ? station?.id : nil
         // ADR 0017 §The station list: a tap on a different station starts it.
-        if request.wantsPlayback, activeStationID == station.id, activeURL == station.stream {
+        if request.wantsPlayback, activeStationID == stationID, activeURL == primaryURL,
+           liveItem?.id == liveRow?.id {
             return
         }
         // A change from a playing station to a different station starts a new session
         // for the track info and the boosts. After an interruption, no station is active.
-        if request.wantsPlayback, activeStationID != nil {
+        if request.wantsPlayback, activeStationID != nil || liveItem != nil {
             stop()
         }
 
         releasePlayer()
         request.stop()
         request.play()
-        activeStationID = station.id
-        activeURL = station.stream
+        liveItem = liveRow
+        liveItemIsLiveNow = isLiveNow
+        lastSource = .icecastStation
+        transport = TransportModel(source: .icecastStation)
+        trackDuration = nil
+        activeStationID = stationID
+        activeURL = primaryURL
         // ADR 0020 §Stream quality: the list stays empty until the read of the master playlists is complete.
         streams = []
         streamIndex = 0
         usingAlternateStream = false
-        let stationStreams = station.streams
+        let stationStreams = liveRow == nil ? (station?.streams ?? []) : [primaryURL]
         let quality = StreamQualitySetting().quality
         sessionActive = false
         state = .connecting

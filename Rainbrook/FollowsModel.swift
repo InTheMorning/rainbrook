@@ -5,10 +5,20 @@ import Combine
 import RainbrookCore
 #endif
 
+struct FollowReadID: Hashable {
+    let follows: [Follow]
+    let isActive: Bool
+}
+
 @MainActor
 final class FollowsModel: ObservableObject {
     @Published private(set) var list = FollowList()
     @Published private(set) var isLoaded = false
+    @Published private(set) var liveTab = LiveTab()
+    private var followedFeeds = FollowedFeeds()
+    private var feedsList: FollowList?
+    private var liveList: FollowList?
+    private var reading = false
     let client = MusicIndexClient(http: BrowserHTTP())
     private let store: FollowFileStore
     private var loading: Task<FollowList, Never>?
@@ -30,6 +40,40 @@ final class FollowsModel: ObservableObject {
         list = saved
         isLoaded = true
         self.loading = nil
+    }
+
+    /// ADR 0037 §Follows item 5 and §The Live tab item 5: reads only while the tab shows.
+    func refresh(includeLive: Bool) async {
+        await load()
+        while reading {
+            do { try await Task.sleep(for: .milliseconds(50)) }
+            catch { return }
+        }
+        guard !Task.isCancelled else { return }
+        reading = true
+        defer { reading = false }
+        let snapshot = list
+        // MusicIndexClient keeps its Retry-After stop on the uptime clock, as SearchView gives it.
+        // The wall clock gives only the Unix time of the Live tab.
+        let now = ProcessInfo.processInfo.systemUptime
+        let unixNow = Int(Date().timeIntervalSince1970)
+        if feedsList != snapshot || followedFeeds.isDue(now: now) {
+            var feeds = followedFeeds
+            await feeds.read(snapshot, client: client, now: now)
+            guard !Task.isCancelled, list == snapshot else { return }
+            followedFeeds = feeds
+            feedsList = snapshot
+        }
+        guard includeLive, liveList != snapshot || liveTab.isDue(now: now) else { return }
+        var tab = liveTab
+        await tab.refresh(
+            feeds: followedFeeds.allFeeds,
+            artistKeys: snapshot.follows.filter { $0.kind == .artistName }.map(\.key),
+            client: client, now: now, unixNow: unixNow
+        )
+        guard !Task.isCancelled, list == snapshot else { return }
+        liveTab = tab
+        liveList = snapshot
     }
 
     func contains(_ follow: Follow) -> Bool {

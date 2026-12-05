@@ -39,6 +39,9 @@ final class TrackInfoModel: ObservableObject {
     private let polling: any PollingHTTP
 
     private var displaySource: TransportModel.Source = .icecastStation
+    private var liveItem: LiveTab.Row?
+    private var liveItemImage: UIImage?
+    private var liveItemImageTask: Task<Void, Never>?
     private var queueItem: QueueItem?
     private var queueArtworkID: UUID?
     private var event: RelayEvent?
@@ -131,6 +134,15 @@ final class TrackInfoModel: ObservableObject {
                 self?.objectWillChange.send()
             }
             .store(in: &subscriptions)
+        player.$liveItem
+            .sink { [weak self] row in
+                guard let self, self.liveItem != row else { return }
+                self.liveItem = row
+                self.loadLiveItemImage()
+                self.applyEvent(self.sourceEvent)
+                self.updateLines()
+            }
+            .store(in: &subscriptions)
         queueItem = player.queue.current
         player.$transport
             .sink { [weak self] transport in
@@ -181,6 +193,7 @@ final class TrackInfoModel: ObservableObject {
         probeTask?.cancel()
         pathTask?.cancel()
         artworkTask?.cancel()
+        liveItemImageTask?.cancel()
         stationImageTask?.cancel()
         timerTask?.cancel()
         if let client {
@@ -191,12 +204,32 @@ final class TrackInfoModel: ObservableObject {
         }
     }
 
+    private var sourceEvent: RelayEvent? {
+        if let liveItem {
+            return liveItem.liveValueURI.flatMap { try? RelayEvent(uri: $0) }
+        }
+        return StationStore().selected?.event
+    }
+
+    private func loadLiveItemImage() {
+        liveItemImageTask?.cancel()
+        liveItemImage = nil
+        showImage()
+        guard let row = liveItem, let url = row.imageURL else { return }
+        liveItemImageTask = Task { [weak self, loader] in
+            let loaded = await loader.image(for: .url(url), event: nil)
+            guard !Task.isCancelled, let self, self.liveItem?.id == row.id else { return }
+            self.liveItemImage = loaded
+            self.showImage()
+        }
+    }
+
     /// Reads the live value address again, when the settings sheet closes.
     /// `applyEvent` restarts the relay clients only for a different event.
     /// If the event did not change, `updateValueClient` starts the live value client if it is missing.
     func reloadSettings() {
         guard displaySource != .track else { return }
-        let newEvent = StationStore().selected?.event
+        let newEvent = sourceEvent
         if newEvent == event {
             updateValueClient()
         }
@@ -241,7 +274,7 @@ final class TrackInfoModel: ObservableObject {
         playbackActive = state == .connecting || state == .playing || state == .paused
         if playbackActive {
             // Task stations-task-003: use the event of the station that starts, not the event of the station before.
-            applyEvent(StationStore().selected?.event)
+            applyEvent(sourceEvent)
         } else {
             stopRelay()
             // ADR 0011 §The session: Stop starts a new session with no ICY.
@@ -658,7 +691,9 @@ final class TrackInfoModel: ObservableObject {
 
     /// ADR 0028: shows the track image, or else the station image.
     private func showImage() {
-        let shown = displaySource == .track ? trackImage : (trackImage ?? stationImage)
+        // ADR 0037 §A live item: the image of the live item replaces the image of the selected station.
+        let fallback = liveItem != nil ? liveItemImage : stationImage
+        let shown = displaySource == .track ? trackImage : (trackImage ?? fallback)
         guard shown !== image else { return }
         image = shown
         updateNowPlaying()
@@ -849,7 +884,16 @@ final class TrackInfoModel: ObservableObject {
         } else {
             baseLines = sync.hasIcy ? sync.lines : TrackLines.select(relay: relayTrack, icy: nil)
         }
-        let newLines = baseLines.withStation(station, valueEnded: valueEnded)
+        let newLines: TrackLines
+        if let liveItem {
+            if valueEnded || (relayTrack == nil && sync.icyTrack == nil) {
+                newLines = TrackLines(title: liveItem.title, artist: liveItem.feedTitle, artwork: nil)
+            } else {
+                newLines = baseLines
+            }
+        } else {
+            newLines = baseLines.withStation(station, valueEnded: valueEnded)
+        }
         guard newLines != lines else { return }
         let artworkChanged = newLines.artwork != lines.artwork
         lines = newLines
@@ -885,12 +929,13 @@ final class TrackInfoModel: ObservableObject {
         artworkTask?.cancel()
         artworkTask = nil
         artworkRetriesEnded = false
-        guard let artwork = lines.artwork, let event else {
+        guard let artwork = lines.artwork else {
             trackImage = nil
             showImage()
             return
         }
         let loader = self.loader
+        let event = self.event
         artworkTask = Task { [weak self] in
             var attempt = 1
             while true {

@@ -29,13 +29,19 @@ struct PlayerView: View {
     private var model: PlayerScreenModel {
         PlayerScreenModel(
             state: player.state,
-            hasSavedStream: hasSelectedStation,
+            hasSavedStream: hasSelectedStation || player.liveItem != nil,
             waitingForNetwork: player.waitingForNetwork,
             transport: player.transport,
             window: player.window,
             position: player.position,
             durationSeconds: player.trackDuration
         )
+    }
+
+    private var isAtLiveOffset: Bool {
+        guard player.transport.hasWindow, let window = player.window,
+              let position = player.position, position.isFinite else { return false }
+        return window.distanceBehind(position) <= window.effectiveOffset
     }
 
     var body: some View {
@@ -123,6 +129,10 @@ struct PlayerView: View {
                         .lineLimit(1)
                         .accessibilityLabel(trackInfo.lines.dateAccessibilityLabel() ?? date)
                         .accessibilityIdentifier("publicationDate")
+                }
+                if player.liveItem != nil, player.liveItemIsLiveNow,
+                   player.transport.source == .icecastStation || isAtLiveOffset {
+                    LiveDot()
                 }
                 // ADR 0014 §Player screen: no status line while the stream plays.
                 if let status = model.status {

@@ -45,6 +45,9 @@ struct RootView: View {
         }
         .environmentObject(follows)
         .task { await follows.load() }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            hasSelectedStation = StationStore().selected != nil
+        }
         .modifier(RainbrookSettingsSheet(
             player: player,
             trackInfo: trackInfo,
@@ -72,7 +75,7 @@ struct RootView: View {
 
     private var miniPlayer: some View {
         Group {
-            if hasSelectedStation || player.queue.current != nil {
+            if hasSelectedStation || player.queue.current != nil || player.liveItem != nil {
                 MiniPlayer(
                     player: player,
                     trackInfo: trackInfo,
@@ -98,7 +101,8 @@ private struct BrowserTabRoot: View {
         NavigationStack(path: $path) {
             Group {
                 if title == "Search" { SearchView() }
-                else { Color.clear }
+                else if title == "Live" { LiveView(player: player) }
+                else { LibraryView(player: player) }
             }
                 .modifier(BrowserDestinations(player: player))
                 .navigationTitle(title)
@@ -130,7 +134,7 @@ private struct MiniPlayer: View {
     private var model: PlayerScreenModel {
         PlayerScreenModel(
             state: player.state,
-            hasSavedStream: hasSelectedStation,
+            hasSavedStream: hasSelectedStation || player.liveItem != nil,
             waitingForNetwork: player.waitingForNetwork,
             transport: player.transport,
             window: player.window,

@@ -31,6 +31,17 @@ let package = Package(
             ],
             path: "Rainbrook/Core"
         ),
+        // Probe (probe/rust-core only): musicindex-value through UniFFI. probes/rust-core/build.sh makes the bundle.
+        .binaryTarget(
+            name: "rainbrook_probeFFI",
+            path: "probes/rust-core/swift/RainbrookProbeFFI.artifactbundle"
+        ),
+        .target(
+            name: "RainbrookProbe",
+            dependencies: ["rainbrook_probeFFI"],
+            path: "probes/rust-core/swift/RainbrookProbe",
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
         // musicindex ADR 0083 R-VERSION-1: the git revision and the build time of the app.
         .target(
             name: "RainbrookBuildValues",
@@ -46,7 +57,7 @@ let package = Package(
         ),
         .testTarget(
             name: "RainbrookCoreTests",
-            dependencies: ["RainbrookCore"],
+            dependencies: ["RainbrookCore", "RainbrookProbe"],
             path: "Tests/RainbrookCoreTests",
             resources: [.copy("Vectors")]
         )

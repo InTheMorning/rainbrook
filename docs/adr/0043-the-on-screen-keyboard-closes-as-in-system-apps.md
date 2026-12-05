@@ -1,6 +1,8 @@
 # ADR 0043: The on-screen keyboard closes as in the system apps
 
-- Status: proposed
+- Status: accepted. No item has code.
+- Operator choice, 2026-12-05: the operator accepted this record as written. The orchestrator session relayed the
+  answer.
 - Date: 2026-12-05
 - Bar: opposite choice by mistake. On 2026-12-05 the app has six number fields, and the user cannot close
   their keyboard. Without this record, each new field can cause that defect again.

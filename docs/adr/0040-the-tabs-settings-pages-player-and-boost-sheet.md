@@ -1,7 +1,6 @@
 # ADR 0040: The tabs, Settings, the pages, the player and the boost sheet
 
-- Status: accepted, except §The message of an action. That section waits for an answer of the operator (Open
-  Points). No item has code.
+- Status: accepted. No item has code.
 - Date: 2026-12-05
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype"
@@ -35,6 +34,9 @@
   deletes the stored artist overrides. No screen sets an artist override, and a rule that no screen reaches is
   deleted (global rule "Delete dead things").
 - Operator choice, 2026-12-05: the info menu of the player has no API JSON and no GUID.
+- Operator choice, 2026-12-05: after a change that the listener can take back, the row stays in its place and shows
+  the message with **Undo** until the next action. The app shows no toast and no bar (musicindex ADR 0026
+  R-NOTICE-1 items 1 and 3). The orchestrator session relayed the answer.
 - Operator choice, 2026-12-05: Rainbrook copies the layout of musicindex.org where the app has the same screen.
 - Class: situational. Supersede this record when the app gets a different tab set, a different save method for
   settings, or a different primary screen.
@@ -305,10 +307,22 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 
 ### The message of an action
 
-59. A change that the listener can take back shows one message with **Undo**. ADR 0044 and item 10 list these
-    changes and their texts.
-60. The look and the time of the message wait for an answer of the operator (Open Points). musicindex ADR 0026
-    R-NOTICE-1 item 3 forbids a message that goes away by itself. The mockup shows such a message for 4 seconds.
+59. A change that the listener can take back shows one message with **Undo**, where the change occurred
+    (musicindex ADR 0026 R-NOTICE-1 item 1). Item 10 and ADR 0044 item 47 list these changes and their texts.
+60. When the change removes a row, the row stays in its place. The text of the row becomes the message, for example
+    `Deleted "Night Drive".`, and **Undo** is a button at the end of the row.
+61. When the change removes more than one row of a selection, the first row shows one message for all of them, for
+    example `Removed 3 tracks from the Library.` The other rows leave the list.
+62. When the change closes the screen of the item, the row of the item in the list below shows the message. Examples:
+    **Delete Station** in the station editor, and **Delete Playlist** on the page of a personal playlist.
+63. When the change adds or moves an item, the message shows where the listener did the action:
+    - For an action of a row, in that row, after the More sheet closes.
+    - For an action of the page header, in one line below the action buttons.
+    - For a move in a personal playlist, in the row that moved.
+64. The message has no timer. It stays until the next action of the listener: a tap on a different control, a
+    navigation or a tab change. A scroll is not an action. Then the removed row leaves, or the line goes and the row
+    shows its usual text. The app shows no toast and no bar (R-NOTICE-1 item 3).
+65. When the message shows, VoiceOver reads its text. **Undo** is a button with the name "Undo".
 
 ## Alternatives Considered
 
@@ -341,7 +355,6 @@ follows that rule.
 
 ## Open Points
 
-- **Question to the operator**: the look and the time of the message of §The message of an action.
 - `BoostOverride.swift` has the artist targets `artistName` and `artistPublisher` (commit `5a41f1c`). No record in
   this repository shows a build to a user other than the operator. The operator confirms this before the build of
   item 29, because the delete removes data with no message.
@@ -349,8 +362,11 @@ follows that rule.
   with no row on 2026-12-05 are **Playback**, **Wallet**, **Diagnostics**, "Connected", "Not connected",
   "Auto-boost on", "Auto-boost off", **Splits**, **Not known yet**, **Delete Station**, **Edit Station**,
   **Auto-boost settings** and **Listing on musicindex.org**. The orchestrator session asks the website session.
-- musicindex-ffi does not export `short_address` of musicindex ADR 0076 R-ADDRESS-2 on 2026-12-05. The orchestrator
-  session asks the lib session. Until the export, the split rows show the full address.
+- musicindex-lib commit `c6ef74a` exports `short_address` of musicindex ADR 0076 R-ADDRESS-2 from musicindex-ffi.
+  The split rows of item 55 use it. ADR 0042 §Open Points gives the minimum commit.
+- Operator choice, selected by Rainbrook, 2026-12-05: items 61 to 63. The operator answer gives a row that the
+  change removes. These items apply the same rule to a selection, to a closed screen and to an add, from
+  R-NOTICE-1 item 1.
 - The curator page and the publisher artist page may not read the publisher feed with `GET /v1/feeds/{guid}`. The
   task packet finds out. If they do not, those pages show no **Support links** in this phase.
 - Operator choice, selected by Rainbrook, 2026-12-05: **Recently live** stays in the Live tab, after **Stations**.
@@ -387,6 +403,8 @@ follows that rule.
 - A Core test: the history model gives the result lines of item 57 for an entry with all parts confirmed, one part
   failed and one part unknown.
 - A Core test: a delete of a station and its **Undo** give back the station list and the selection.
+- A Core test: the action message model keeps the removed row in its place with the message until the next action.
+  The model has no timer. A scroll keeps the message, and a tap on a different control removes the row.
 - `scripts/check.sh` passes.
 
 ### Visual
@@ -402,6 +420,8 @@ A person must examine these items on an iPhone. Report each item as open until a
   valid amount.
 - A release page shows the header with grain, then **Play**, the Library action, **Auto-boost**, **Support links**
   and **More** in one row. An artist page has no **Auto-boost**.
+- Delete a station. Its row stays in its place and reads `Deleted "NAME".` with **Undo**. The row stays after a
+  wait of one minute, and it leaves after a tap on a different control. No toast and no bar show.
 - The player screen has no **Settings** button. The info button opens the menu of item 49.
 - The boost sheet shows the four sections. A tap on a split row shows the full address. After **Send**, the result
   shows and the new entry is open in **Boost history**.

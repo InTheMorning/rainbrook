@@ -1,7 +1,6 @@
 # ADR 0044: The Library holds items, with downloads and personal playlists
 
-- Status: accepted, except the look and the time of the message of an action (ADR 0040 §The message of an action).
-  No item has code.
+- Status: accepted. No item has code.
 - Date: 2026-12-05
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype". This record gives
@@ -134,8 +133,9 @@
     removes the items and deletes their files.
 32. **Download what you add** in Settings › Playback is off by default. When it is on, each **Add to Library** also
     downloads the items.
-33. The app deletes the files of a **Remove Download** or a **Remove from Library** when the message of the action
-    closes. **Undo** before that time keeps the files.
+33. After a **Remove Download** or a **Remove from Library**, the app deletes the files when the message of the
+    action goes. The message goes at the next action of the listener (ADR 0040 item 64). **Undo** before that time keeps the files. If the
+    app stops before that time, it deletes the files at the next start.
 34. An auto-boost of a track that plays from a file uses the trigger of ADR 0036. Without the network, the payment
     follows ADR 0036 §The retry and §The failure reason.
 

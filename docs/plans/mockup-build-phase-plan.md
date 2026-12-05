@@ -1,7 +1,7 @@
 # The accepted mockups: phase plan
 
-- Status: waits for the answers of the operator to the questions in ADR 0040 and ADR 0044 §Open Points. No phase
-  started.
+- Status: the operator answered the questions on 2026-12-05. No phase started. ADR 0040 item 29 waits for the
+  answer to the question about a build to other users (ADR 0040 §Open Points).
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, Settings, the pages, the
     player and the boost sheet.
@@ -28,10 +28,8 @@ playlists, the search of musicindex.org and the boost sheet with the splits and 
 
 ## Assumptions
 
-- musicindex-lib `3f16698` or a subsequent commit is the minimum binding (ADR 0042 §Open Points). The operator
-  pushes it before a Mac build.
-- The lib session exports `short_address` from musicindex-ffi before phase 9. Until then, a split row shows the full
-  address (ADR 0040 §Open Points).
+- musicindex-lib `c6ef74a` or a subsequent commit is the minimum binding (ADR 0042 §Open Points). It exports
+  `short_address`. The operator pushes it before a Mac build.
 - The website session adds the glossary rows before each screen ships (ADR 0040 and ADR 0044 §Open Points).
 - The live node serves `GET /v1/node/capabilities` with `search_exclusion_only` and `search_medium`. It lists
   `search_role_filter` after the deploy of Stophammer `dd804fe`. Until then, phase 8 keeps `role:` off (ADR 0042
@@ -47,7 +45,8 @@ phase before it, except where the list says that two phases can run at the same 
 2. **Settings.** ADR 0040 items 12 to 30. `StreamSettingsDraft` and **Save** go away. The station rows leave
    Settings.
 3. **Tabs and Live.** ADR 0040 items 1 to 11: four tabs, the Live sections, **Stations** with the editor and
-   **Delete Station**. The message of an action with **Undo**, from the answer of the operator.
+   **Delete Station**. The message of an action with **Undo** stays in the row until the next action (ADR 0040
+   items 59 to 65). No toast and no timer.
 4. **The Library store and lists.** ADR 0044 items 1 to 16 and 35 to 37: the store, the segments, the list controls,
    the Library state and the **Public** list.
 5. **Selection and the More sheet.** ADR 0044 items 17 to 24 and 45 to 49, and the change of ADR 0034 for a list.

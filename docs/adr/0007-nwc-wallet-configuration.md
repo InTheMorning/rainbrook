@@ -3,8 +3,9 @@
 - Status: accepted. The visual acceptance criteria are open.
 - Date: 2026-10-04
 - Changed by: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md)
+- Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
 - Class: situational. Supersede this record when the wallet connection method or its storage changes.
-- Related: [ADR 0014](0014-player-screen-with-boost-button.md) puts all configuration in the settings sheet. [ADR 0006](0006-audio-session-off-main-thread.md) keeps blocking calls off the main thread.
+- Related: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) puts all configuration in the settings sheet. [ADR 0006](0006-audio-session-off-main-thread.md) keeps blocking calls off the main thread.
 
 ## Context
 

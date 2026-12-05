@@ -11,6 +11,7 @@
   play time and retry. This record restates each of its rules and keeps its section names.
 - Changed by: [ADR 0038](0038-socket-io-timing-and-auto-boost.md)
 - Changed by: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md)
+- Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
 - Revised: 2026-12-04. §The split, §The limits and §The history give each part in millisats (musicindex ADR 0114).
 - Revised: 2026-12-04. §The routing fee: the listener pays each routing fee on top of the boost, and the boost sheet
   and the Auto-boost screen show an estimate (musicindex ADR 0114 R-AMOUNT-6 and R-AMOUNT-7).
@@ -33,7 +34,7 @@
 - Related:
   - [ADR 0007](0007-nwc-wallet-configuration.md): the wallet connection, the secret and the daily limit.
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md): the ICY text tells when the listener hears a track.
-  - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen and its **Boost** button.
+  - [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md): the player screen and its **Boost** button.
   - [ADR 0023](0023-boost-metadata-for-each-recipient.md): the keys `podcast`, `uuid` and `action`, and the keysend
     path of a lightning address.
   - [ADR 0024](0024-song-line-is-the-icy-key.md) §The Chapter Change: a chapter change of an episode file.

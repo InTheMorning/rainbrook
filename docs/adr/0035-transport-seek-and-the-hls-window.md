@@ -6,7 +6,7 @@
 - Revised: 2026-12-03. §Previous and Next of a track items 2 and 4: with **Previous**, the item that the listener leaves goes back to its place, not into the history. Before this change, two taps on **Previous** went back and forth between two items. The operator chose this in this session.
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
   the stall rules and the auto-boost moment.
-- Changes: [ADR 0014](0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
+- Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
   Stop button". The screen adds the controls of §The sources and §The player screen. It also adds the live line of
   §The HLS window and the auto-boost line of ADR 0036 §The signals.
 - Changes: [ADR 0020](0020-stream-quality-and-hls-live-offset.md) §The HLS live offset item 2. **Go live** also

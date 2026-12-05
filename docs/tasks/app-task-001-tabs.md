@@ -1,7 +1,7 @@
 # App task 001: The tabs, the mini player and the Settings button
 
 - Decision: [ADR 0037](../adr/0037-the-musicindex-browser.md) §The tabs items 1 to 4, and §The shared interface
-  rules. [ADR 0014](../adr/0014-player-screen-with-boost-button.md) owns the player screen.
+  rules. [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) owns the player screen.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 3.
 - Layout: boards 1 to 4 of the private artifact "Rainbrook browser layout". The operator approved them on
   2026-12-02 (ADR 0037).
@@ -41,7 +41,7 @@ The tab roots show only their navigation title in this task. App task 003 fills 
 ## Files to read
 
 - `docs/adr/0037-the-musicindex-browser.md` §The tabs and §The shared interface rules
-- `docs/adr/0014-player-screen-with-boost-button.md`
+- `docs/archive/adr/0014-player-screen-with-boost-button.md`
 - `Rainbrook/RainbrookApp.swift`, `Rainbrook/PlayerView.swift`, `Rainbrook/TrackInfoModel.swift` (the init and the
   published values), `Rainbrook/SettingsView.swift` (the init), `Rainbrook/BoostSheet.swift` (the init)
 - `Rainbrook/Core/PlayerScreenModel.swift`, `Rainbrook/Core/StationStore.swift`

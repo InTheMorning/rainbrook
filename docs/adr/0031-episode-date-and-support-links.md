@@ -2,10 +2,11 @@
 
 - Status: accepted
 - Date: 2026-11-26
+- Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
 - Bar: crosses repositories. Publisher ADR 0042 and ADR 0043 send the keys `pubDate` and `funding`, and they wait for
   this record to know where the app shows them. Without this record, an agent can put the date on the album line, or
   show the links as a list that pushes the buttons down.
-- Changes: [ADR 0014](0014-player-screen-with-boost-button.md) §Decision, the list of player screen items. The screen
+- Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision, the list of player screen items. The screen
   also shows the date line and the **Support links** button. The **Boost** button is larger.
 - Operator choice, 2026-11-26: the date is a line below the album, with no label (option "Date A" of the mockups).
 - Operator choice, 2026-11-26: the links open from a button in the button row. That button is not larger than the

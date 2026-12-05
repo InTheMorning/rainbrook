@@ -1,0 +1,395 @@
+# ADR 0040: The tabs, Settings, the pages, the player and the boost sheet
+
+- Status: accepted, except §The message of an action. That section waits for an answer of the operator (Open
+  Points). No item has code.
+- Date: 2026-12-05
+- Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
+  The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype"
+  (`https://claude.ai/artifact/QdoMTg3qoR1UqJqYtXtFJU`). This record gives their screens in words.
+- Supersedes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md), Player screen with the Boost
+  button. ADR 0014 had three "Changed by" lines (ADR 0028, ADR 0031 and ADR 0035). This record is a fourth change: it
+  removes the **Settings** button of the player and adds the info button. §The player screen restates each live
+  rule of ADR 0014, with the changes of those three records.
+- Bar: crosses modules. The record changes the tabs, Settings, the browser pages, the player screen and the boost
+  sheet, and the save method of each setting.
+- Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
+  The daily limit is only on the Auto-boost screen.
+- Changes: [ADR 0017](0017-stations-with-alternate-stream.md) §The station list, the items "Settings has a
+  **Stations** section" and "**Add** opens an empty station editor". The list is in the Live tab, and the button is
+  **Add Station**. The editor has **Delete Station**.
+- Changes: [ADR 0022](0022-playback-log-and-artwork-retry.md) §The playback log, the path "Settings › Playback log".
+  The path is **Settings › Diagnostics › Playback log**.
+- Changes: [ADR 0031](0031-episode-date-and-support-links.md) §The Support links button. The button row has the
+  info button between AirPlay and **Support links**.
+- Changes: [ADR 0036](0036-boosts.md) §Settings, §Overrides item 9, §Manual boost (the split bullet and the
+  **Payment details** bullet), §The split item 5 and §The history (the **Boost history** screen). The boost items are
+  on the **Boosts** screen. The boost sheet has the splits, the auto-boost rows and the boost history.
+- Changes: [ADR 0037](0037-the-musicindex-browser.md) §The tabs items 1 and 2, §The Live tab and §The pages. The app
+  has four tabs. **Stations** is a section of the Live tab. Each page has a header.
+- Changes: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md) §Decision item 6. The daily limit is only on the
+  Auto-boost screen.
+- Operator choice, 2026-12-05: each setting applies at once. Settings has no **Save** and no **Cancel**.
+- Operator choice, 2026-12-05: the artist page has no **Auto-boost**.
+- Operator choice, 2026-12-05: the info menu of the player has no API JSON and no GUID.
+- Operator choice, 2026-12-05: Rainbrook copies the layout of musicindex.org where the app has the same screen.
+- Class: situational. Supersede this record when the app gets a different tab set, a different save method for
+  settings, or a different primary screen.
+- Related:
+  - [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md): the colors, the segmented control and
+    the grain of the screens of this record.
+  - [ADR 0042](0042-search-reads-the-shared-query-text.md): the Search tab.
+  - [ADR 0043](0043-the-on-screen-keyboard-closes-as-in-system-apps.md): the keyboard of each field.
+  - [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md): the Library tab, the selection, the
+    downloads, the Playlists tab and the **More** sheet.
+
+## Context
+
+On 2026-12-05 Settings is one sheet with four sections: **Stations**, an unnamed playback section, **Wallet** and
+the version line. A survey of HitIt, Studio and musicindex.org on the same day found these problems:
+
+- The **Wallet** section has a maximum of 14 rows. It mixes the wallet connection, the boost identity, Auto-boost,
+  the boost history and **Disconnect** (`WalletSettingsView.swift`).
+- The sheet saves in two ways. The wallet connection is saved at once, and the other rows wait for **Save**.
+- **Boost amount** and the daily limit each show in two places.
+- The Library plays a station, but only Settings adds or edits a station.
+- A browser page has no header. **Follow** and **Auto-boost** are plain rows, and **Play** comes after the **Live**
+  section. musicindex.org starts each page with a header (musicindex ADR 0021 R-ART-5).
+- The player screen opens Settings as a second sheet on top of the player sheet.
+- The boost sheet shows the split as a plain list. **Boost history** is a record of payments, not a setting.
+
+## Decision
+
+### The tabs
+
+1. The app has four tabs, in this sequence: **Live**, **Library**, **Playlists** and **Search**. **Live** is the
+   start tab. ADR 0044 gives **Library** and **Playlists**. ADR 0042 gives **Search**.
+2. The mini player is above the tabs while a source is loaded. It shows the artwork, the title and the subtitle of
+   §The player screen item 2, a **Boost** button and the main control. A tap on the text opens the player screen.
+   **Boost** opens the boost sheet. **Boost** is not active without a wallet or without a payable target.
+3. The **Settings** button is at the top of the root screen of each tab. A page that the listener opened from a tab
+   has a back button in its place.
+4. Each tab has its own navigation stack (ADR 0037 §The tabs item 4).
+
+### The Live tab
+
+5. The Live tab has these sections, in this sequence: **Live now**, **Starting soon**, **Stations**, **Recently
+   live** and **New from your artists**. ADR 0037 §The Live tab gives the rows of each section except
+   **Stations**. A section with no row does not show, except **Stations**.
+6. **Stations** has the rows of ADR 0017 §The station list. A row shows the name and the host of the stream. A mark
+   shows the selected station. A tap on a row selects the station and plays it. The info button of a row opens its
+   editor. A swipe to the left on a row deletes the station.
+7. After the rows, **Add Station** opens an empty editor. The footer is "A tap on a station plays it. The info button
+   edits it." The footer also shows the relay status text of `RelayStatusText`, if there is one.
+8. With no station, the section shows "Add a station to play." and **Add Station** (musicindex ADR 0026 R-EMPTY-1).
+9. The station editor has **Cancel**, the title and **Save**. Its fields are **Name**, **Stream**, **Alternate
+   stream** and **Live value address**, in that sequence. **Save** is not active while the stream field is empty
+   (ADR 0017). A station is an item that the listener makes, not a setting, so the editor keeps **Save**.
+10. The editor of a station that exists has **Delete Station** at the end. A delete from the editor or from the swipe
+    shows the message of §The message of an action, with **Undo**. A delete of the selected station stops the
+    playback (ADR 0017). **Undo** gives back the station and its selection. It does not start the playback.
+11. When the editor saves, and when the selected station changes, the app reads the relay event address of the
+    selected station again. If the address changed, `TrackInfoModel` starts the relay client again.
+
+### The Settings root
+
+12. The Settings sheet is a list with four rows, in this sequence: **Playback**, **Wallet**, **Boosts** and
+    **Diagnostics**. Each row opens its screen in the navigation stack of the sheet. Each row shows a short value at
+    its end:
+    - **Playback**: the stream quality.
+    - **Wallet**: "Connected" or "Not connected".
+    - **Boosts**: "Auto-boost on" or "Auto-boost off".
+    - **Diagnostics**: no value.
+13. The footer of the root is "Each change applies at once." Below it is the version line of musicindex ADR 0083
+    R-VERSION-4, with **Copy**. The listener can select the text of the line.
+14. The sheet has **Done** and no **Cancel** or **Save**. When the boost sheet opened Settings, **Done** goes back
+    to the boost sheet. Else it closes Settings.
+15. Each setting is on one screen only. A screen can show a link to the screen of a setting. It does not show a
+    second control for that setting.
+
+### The save method
+
+16. A change of a switch or a picker is stored at once.
+17. A text field or a number field stores its value at each change while the text is valid. While the text is not
+    valid, the field shows the error below it, and the stored value stays the last valid value. When the screen
+    opens again, the field shows the stored value.
+18. Core gives, for each text field and each number field, the result of an edit: the value to store, or the error
+    text and no value. The view stores only the value of that result.
+19. An action is not a setting (the same rule as musicindex ADR 0059 R-SET-5). **Paste**, **Scan QR Code**,
+    **Test Connection**, **Disconnect** and **Clear** run when the listener taps them.
+20. **Disconnect** keeps its confirmation, because it deletes the stored wallet secret.
+21. The rules of each setting still give the moment that a change applies, for example "at the next Play" for
+    **Stream quality** (ADR 0020).
+
+### The Playback screen
+
+22. The screen has these rows, in this sequence: **Chime while connecting**, **Then play the station** (ADR 0034),
+    **Download what you add** (ADR 0044), **Stream quality** and **HLS buffer** (ADR 0020).
+23. The footer tells when each change applies.
+
+### The Wallet screen
+
+24. The screen has the wallet items of ADR 0007 §Settings, with no daily limit:
+    - With no wallet: **Paste** and **Scan QR Code**, the footer that tells how to connect, and the error text of
+      the last attempt.
+    - With a wallet: the relay host, the wallet key prefix, the `lud16` address if the URI has one, **Test
+      Connection** and the result of the test. **Disconnect** is in a group of its own.
+25. The footer with a wallet is "The boost settings are on the Boosts screen." The screen has no boost item.
+
+### The Boosts screen
+
+26. With no wallet, the screen starts with "Boosts need a wallet." and **Connect a Wallet**, which opens the
+    **Wallet** screen (musicindex ADR 0026 R-EMPTY-1). The other rows are not active.
+27. The screen has these rows, in this sequence:
+    1. **Auto-boost**: a row that opens the Auto-boost screen. It shows "On" or "Off".
+    2. The group **Each boost**: **Boost amount**, **Boost message**, **From** and **App name**, with the ranges, the
+       limits and the defaults of ADR 0036 §Settings. An invalid **Boost amount** shows "Enter 1 to 100,000 sats.
+       The amount stays N sats."
+    3. The group **Last boost**: the result of the last boost, if there is one.
+28. The screen has no **Boost history** row. The history is in the boost sheet (§The boost sheet).
+
+### The Auto-boost screen
+
+29. The screen keeps the groups of ADR 0036 §Where auto-boost applies, with these changes:
+    - The first group has **Auto-boost**, **Minimum play time** and **Once per song each day**. It has no **Boost
+      amount** row. Its footer gives the amount: "Auto-boost pays your boost amount of 100 sats, unless an override
+      applies."
+    - The group **Limit** has **Daily limit** and **Sats sent today**. It is the only place of the daily limit
+      (ADR 0039). Its footer is "The daily limit stops auto-boost, not a manual boost."
+    - The group **Overrides** lists each override, with its value.
+
+### The Diagnostics screen
+
+30. The screen has **Playback log** (ADR 0022).
+
+### The page header
+
+31. An artist page, a release page, a playlist page, a curator page and a personal playlist page start with a
+    header, as on musicindex.org:
+    - The glow and the grain of ADR 0041 item 10, from the artwork color.
+    - The artwork of 160 points, round for an artist and a curator. With no artwork, the placeholder.
+    - The title.
+    - A subtitle link: the artist of a release, or the curator of a playlist. A tap opens that page.
+    - The type word of musicindex ADR 0067, for example **Album** or **Artist**.
+32. Below the header is one row of actions, in this sequence. Each action shows only on the pages that this list
+    names:
+    1. **Play**, the main action, with the prominent style. On a release page, a playlist page and a personal
+       playlist page, when the page has a track that can play (ADR 0037 §The sources of a context item 3).
+    2. The Library action of ADR 0044, on a release page.
+    3. **Follow**, or **Following** when the listener follows the page, on an artist page, a playlist page and a
+       curator page (ADR 0037 §Follows).
+    4. **Auto-boost**, on a release page. It shows the override, for example "Auto-boost: 200 sats" or "Auto-boost:
+       Off". A tap opens the override sheet (ADR 0036 §Overrides).
+    5. **Support links**, when the feed of the page has one funding link or more.
+    6. **More**, on a release page, a playlist page and a personal playlist page. It opens the **More** sheet of
+       ADR 0044.
+33. Each action has a touch target of 44 points (musicindex ADR 0068 R-TARGET-1). Each action has an icon and a
+    word. The row scrolls to the side when it is wider than the screen.
+34. After the actions, the page shows the error line or the progress. Then it shows the **Live** section of an
+    artist. Then it shows the tracks, or the linked pages: **Releases** on an artist page, **Playlists** on a curator
+    page.
+35. The **Tracks** section of a page:
+    - The heading row has **Tracks**, **Select** (ADR 0044) and, from 8 tracks, the reverse button of musicindex
+      ADR 0054 R-LIST-14.
+    - A row shows the number, the title, the artist on a playlist page, the Library state of ADR 0044, the duration
+      and **More**.
+    - The section shows the first 25 rows, then "Show all N" (musicindex ADR 0110 R-ROWS-1).
+    - A gray track cannot play. With a gray track, the footer is "A gray track cannot play."
+36. The page reads its funding links with `include=source_links` in its read of `GET /v1/feeds/{guid}`. It keeps the
+    rows with the `link_type` `funding`, at most three, in the sequence of `position` (stophammer ADR 0082). An
+    artist with a `name` row has no feed, so its page has no **Support links**.
+37. **Support links** on a page opens the sheet of ADR 0031 items 14 to 16. The page and the player use the same
+    sheet. The sheet names the page: "Links of TITLE".
+38. ADR 0031 item 20 still applies to the player button. The player reads its links only from the display state.
+
+### The player screen
+
+This section restates the live rules of ADR 0014, with the changes of ADR 0028, ADR 0031 and ADR 0035.
+
+39. The player screen shows only these items:
+    - The artwork: the track image, else the station image, else the placeholder (ADR 0028 item 5).
+    - The title: the track title, else the station title, else "Rainbrook" (ADR 0028 item 4, ADR 0029).
+    - The artist, if there is one.
+    - The album and the date line of ADR 0031 §The date line.
+    - The live line of ADR 0035 §The HLS window and the auto-boost line of ADR 0036 §The signals.
+    - One status line. It shows while the app waits for the network, is interrupted or fails, and when no station
+      is selected. It does not show while the stream plays, because the main control shows that state. It does not
+      show while the app is stopped with a selected station, because **Play** shows that state.
+    - The controls of ADR 0035 §The sources and §The player screen.
+    - The button row: the AirPlay route button, the info button, **Support links** and **Boost**. **Boost** opens the
+      boost sheet.
+    - In the navigation bar: the button that closes the player, the name of the source, and **Up Next** of ADR 0034
+      while a queue track plays.
+40. The name of the source in the navigation bar is the station name, the show name with the episode name below
+    it, or the name of the release or the playlist. It is "Rainbrook" only when no name is known. The mini player
+    shows the same name and subtitle.
+41. While the app connects with a network path, no status line shows. The opacity of the **Stop** button pulses. The
+    pulse moves no item on the screen. VoiceOver reads "Connecting" as the value of the button.
+42. The player screen has no **Settings** button and contains no settings.
+43. AVPlayer controls the buffer. The app sets `automaticallyWaitsToMinimizeStalling` and does not hold playback
+    for a buffer of its own. After a stall, the playback state is `connecting`, and the app calls `play()` again.
+    ADR 0021 owns the stall budget and the connection time limit.
+44. When **Chime while connecting** is on, `chime.wav` plays in a loop while the playback state is `connecting`.
+    The default is on.
+45. `TrackInfoModel` in the app target connects the track data to the player screen and Now Playing:
+    - It runs the relay client while the playback state is `connecting` or `playing`.
+    - It applies each streamed display state after the audio that AVPlayer holds ahead of the play position, and a
+      snapshot at once.
+    - It selects the relay track or the ICY title, and loads the artwork.
+    - It gives the title, the artist and the artwork to `RadioPlayer` for Now Playing.
+46. Without a track, Now Playing shows the station title, else "Rainbrook", and "Live radio" (ADR 0028 item 4).
+47. `RadioPlayer` makes the `MPMediaItemArtwork` in a `nonisolated static` function. MediaPlayer calls the artwork
+    handler on a thread that is not the main thread. A handler from a `@MainActor` context stops the app with a
+    Swift 6 runtime check.
+48. `RainbrookCore` holds the display and chime logic: `PlayerScreenModel` (the status text and the main control),
+    `ChimeSetting`, `LoadedAudio`, `TrackLines` and `RelayStatusText`. The SwiftUI views and `RadioPlayer` read these
+    values and contain no other display or chime rules.
+
+### The info menu
+
+49. The info button opens a menu with one group for each source:
+    - **Now playing: TITLE**: **Listing on musicindex.org** (`https://musicindex.org/#feed=GUID`, musicindex
+      ADR 0085 R-LINK-1 item 2), **Website: HOST**, **Nostr** (`https://njump.me/NPUB`, musicindex ADR 0067
+      item 115), **RSS feed** and **Copy RSS URL**. A live item adds **Open Live Page** first. An item shows only
+      the links that its feed has.
+    - **Station: NAME**, while a station plays: **Website: HOST** if the station has one, **Copy Stream URL** and
+      **Edit Station**.
+50. The menu has no API JSON and no GUID. A link opens in the browser. A copy shows its result at the menu
+    (musicindex ADR 0026 R-NOTICE-1 item 1).
+51. The info button is not active when no group has an entry.
+
+### The boost sheet
+
+52. The boost sheet has **Cancel** and the title **Boost**. Below them are the title and the artist of the target.
+    Then the sheet has four sections, in this sequence: the send group, **Splits**, **Auto-boost** and **Boost
+    history**.
+53. The send group has **Amount** (from **Boost amount**), **Message** (empty), the routing fee estimate of
+    ADR 0036 §The routing fee, and the main button "Send N sats". The estimate text is "Routing fees are extra:
+    about N sats for N payments."
+54. After **Send**, the sheet stays open. The send group shows the result of ADR 0036 §Manual boost. The new entry
+    is at the top of **Boost history**, open. This replaces **Payment details**.
+55. **Splits** shows the split of the target for the amount of the sheet. It uses the look of the value routes of
+    musicindex.org (musicindex ADR 0082 R-ROUTES-1 to R-ROUTES-5), with these values:
+    - A bar with one segment for each recipient, in the width of each part. A fee segment has stripes.
+    - A line with the three largest names, then ", N more".
+    - The groups **Recipients** and **Fees**, each with the largest part first.
+    - A row shows the name, the tag **fee** for a fee, the short form of the address (musicindex ADR 0076
+      R-ADDRESS-1), a bar of the part, the percentage with one decimal (R-ROUTES-4 item 4) and the sats.
+    - The percentage comes from the shares method. The sats are what the app pays after ADR 0036 §The split, with 0
+      to 3 decimals.
+    - A tap on a row opens it in place: the full address with **Copy**, and "Type: TYPE · Shares: N of TOTAL". A fee
+      row shows "N % of the total".
+    - The footer names the feed of the split and the amount.
+56. **Auto-boost** has these rows:
+    - The auto-boost line of ADR 0036 §The signals.
+    - "For this release", "For this station" or "For this show", with the override or "Default". A tap opens the
+      override sheet of that target.
+    - **Auto-boost settings**, with "On, N sats" or "Off". A tap opens Settings at the Auto-boost screen (item 14).
+    - The footer "The amount, the daily limit and the minimum play time are in Auto-boost settings."
+57. **Boost history** lists the entries of ADR 0036 §The history, newest first. A row shows the title, the artist,
+    the time, **Auto** or **Manual**, the amount and one result line:
+    - "✓ All N payments confirmed" or "✓ Payment confirmed".
+    - "✕ N of M payments failed".
+    - "? N of M payments not known yet".
+58. A tap on an entry opens it in place: each part with its name, its sats and its result, **Confirmed**,
+    **Failed** or **Not known yet**, and the message. Each result has a mark and a word (musicindex ADR 0068
+    R-STATUS-1). The footer is "The app keeps the last 200 boosts. A tap on a boost shows each payment."
+
+### The message of an action
+
+59. A change that the listener can take back shows one message with **Undo**. ADR 0044 and item 10 list these
+    changes and their texts.
+60. The look and the time of the message wait for an answer of the operator (Open Points). musicindex ADR 0026
+    R-NOTICE-1 item 3 forbids a message that goes away by itself. The mockup shows such a message for 4 seconds.
+
+## Alternatives Considered
+
+### The settings layout of musicindex ADR 0059: a tab row and one Save bar
+
+That layout is for a desktop window. An iPhone settings screen applies each change at once.
+
+### Keep the stations in Settings or in the Library
+
+The listener plays a station in one place and edits it in a different place. The mockup puts the stations with the
+other live sources.
+
+### Boost history in the Library or on the Boosts screen
+
+It is a record of payments, not a setting. The boost sheet shows the split before a boost and the result after it,
+in one place.
+
+### The version line in Diagnostics
+
+The mockup shows it there. musicindex ADR 0083 R-VERSION-4 puts it at the end of Settings, and Rainbrook already
+follows that rule.
+
+## Consequences
+
+- `StreamSettingsDraft` and the **Save** of the Settings sheet go away. The tests that assert **Save** go away with
+  them. The field checks move to the Core result of item 18.
+- A change cannot be canceled as a group. A listener who changes a value by mistake changes it back.
+- The page read of a release, a playlist and a curator gets one more include. It adds no request.
+- The **Boost history** screen goes away. Its rows move to the boost sheet.
+
+## Open Points
+
+- **Question to the operator**: the look and the time of the message of §The message of an action.
+- **Question to the operator**: the artist target of an auto-boost override (ADR 0036 §Overrides items 2 to 5 and 9
+  to 11). The artist page has no **Auto-boost** action (item 31), so no screen sets an artist override.
+- The shown words of this record need a glossary row before they ship (musicindex ADR 0087 R-WORD-13). The words
+  with no row on 2026-12-05 are **Playback**, **Wallet**, **Diagnostics**, "Connected", "Not connected",
+  "Auto-boost on", "Auto-boost off", **Splits**, **Not known yet**, **Delete Station**, **Edit Station**,
+  **Auto-boost settings** and **Listing on musicindex.org**. The orchestrator session asks the website session.
+- musicindex-ffi does not export `short_address` of musicindex ADR 0076 R-ADDRESS-2 on 2026-12-05. The orchestrator
+  session asks the lib session. Until the export, the split rows show the full address.
+- The curator page and the publisher artist page may not read the publisher feed with `GET /v1/feeds/{guid}`. The
+  task packet finds out. If they do not, those pages show no **Support links** in this phase.
+- Operator choice, selected by Rainbrook, 2026-12-05: **Recently live** stays in the Live tab, after **Stations**.
+  The mockup has no sample row for it, and ADR 0037 §The Live tab item 3 gives it.
+- Operator choice, selected by Rainbrook, 2026-12-05: after **Send**, the boost sheet stays open with the result
+  (item 54). The mockup closes the sheet, but it has no result state. ADR 0036 §Manual boost shows the result in the
+  sheet.
+- Operator choice, selected by Rainbrook, 2026-12-05: the version line stays at the end of the Settings root
+  (item 13), because Rainbrook follows musicindex ADR 0083 R-VERSION-4.
+- Operator choice, selected by Rainbrook, 2026-12-05: the station editor marks no field as required. musicindex
+  ADR 0111 and ADR 0120 do not name Rainbrook in their scope. **Save** is not active without a stream (ADR 0017).
+
+## Acceptance Criteria
+
+### Mechanical
+
+- A Core test: the tab model gives **Live**, **Library**, **Playlists** and **Search**, in that sequence.
+- A Core test: the Live tab model gives the sections of item 5 in that sequence, and hides each empty section except
+  **Stations**.
+- A Core test: the Settings root model gives the four rows of item 12 in that sequence, with their values.
+- A Core test: for **Boost amount**, the text "250" gives the value 250. The text "0" and the text "abc" give the
+  error and no value. The same edit results for **Minimum play time** and the custom daily limit (ADR 0039 item 2).
+- A Core test: the page header model gives the actions of item 32 in that sequence for each page kind. The test
+  includes a page with and without a track that can play, and with and without funding links. The artist page has
+  no **Auto-boost**.
+- A Core test: the funding link read of item 36 keeps only `funding` rows, at most three, in the sequence of
+  `position`.
+- A Core test: the info menu model gives the groups and the entries of item 49 for a release track, a live item and
+  a station, with no API JSON and no GUID.
+- A Core test: the split model gives the rows of item 55 for a split with a fee: the groups, the sequence, the
+  percentage text with one decimal and the sats for 1,000 sats.
+- A Core test: the history model gives the result lines of item 57 for an entry with all parts confirmed, one part
+  failed and one part unknown.
+- A Core test: a delete of a station and its **Undo** give back the station list and the selection.
+- `scripts/check.sh` passes.
+
+### Visual
+
+A person must examine these items on an iPhone. Report each item as open until a person completes that check.
+
+- The tab bar shows **Live**, **Library**, **Playlists** and **Search**.
+- **Live** shows **Stations** after **Starting soon**, with **Add Station**, the info button and the swipe delete.
+- Settings shows **Playback**, **Wallet**, **Boosts** and **Diagnostics**, each with its value, the version line and
+  **Done**.
+- A change of **Stream quality** stays after **Done** and after a restart of the app.
+- An invalid **Boost amount** shows the error. After the screen closes and opens again, the field shows the last
+  valid amount.
+- A release page shows the header with grain, then **Play**, the Library action, **Auto-boost**, **Support links**
+  and **More** in one row. An artist page has no **Auto-boost**.
+- The player screen has no **Settings** button. The info button opens the menu of item 49.
+- The boost sheet shows the four sections. A tap on a split row shows the full address. After **Send**, the result
+  shows and the new entry is open in **Boost history**.

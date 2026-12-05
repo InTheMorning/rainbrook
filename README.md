@@ -124,7 +124,7 @@ musicindex ADR 0116 R-APPLICENSE-1 owns this license.
 - [ADR 0007: NWC wallet configuration](docs/adr/0007-nwc-wallet-configuration.md)
 - [ADR 0008: Track metadata and artwork from the relay](docs/adr/0008-relay-display-metadata.md)
 - [ADR 0011: ICY sync of the relay display](docs/adr/0011-icy-sync-of-the-relay-display.md)
-- [ADR 0014: Player screen with the Boost button](docs/adr/0014-player-screen-with-boost-button.md)
+- [ADR 0014: Player screen with the Boost button](docs/archive/adr/0014-player-screen-with-boost-button.md)
 - [ADR 0015: Artwork from a URL and animated GIF images](docs/adr/0015-artwork-from-url-and-animated-gif.md)
 - [ADR 0017: Stations with an alternate stream](docs/adr/0017-stations-with-alternate-stream.md)
 - [ADR 0036: Boosts](docs/adr/0036-boosts.md)

@@ -15,7 +15,6 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0007](0007-nwc-wallet-configuration.md) | NWC wallet configuration | accepted. The visual acceptance criteria are open. |
 | [ADR 0008](0008-relay-display-metadata.md) | Track metadata and artwork from the relay | accepted |
 | [ADR 0011](0011-icy-sync-of-the-relay-display.md) | ICY sync of the relay display | accepted |
-| [ADR 0014](0014-player-screen-with-boost-button.md) | Player screen with the Boost button | accepted. The visual acceptance criteria are open. |
 | [ADR 0015](0015-artwork-from-url-and-animated-gif.md) | Artwork from a URL and animated GIF images | accepted |
 | [ADR 0017](0017-stations-with-alternate-stream.md) | Stations with an alternate stream | accepted |
 | [ADR 0018](0018-instant-snapshots-and-replay-on-connect.md) | Instant snapshots and replay on connect | accepted |
@@ -40,3 +39,8 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0037](0037-the-musicindex-browser.md) | The musicindex browser | accepted. The tabs, Search, the pages, the follows and the Library have code. The stream of a live item comes from stophammer ADR 0120. The visual acceptance criteria are open. |
 | [ADR 0038](0038-socket-io-timing-and-auto-boost.md) | The timing and the auto-boost of a Socket.IO source | accepted. The visual acceptance criteria are open. |
 | [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md) | A custom daily limit and no limit | accepted. The visual acceptance criteria are open. |
+| [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) | The tabs, Settings, the pages, the player and the boost sheet | accepted, except §The message of an action. It supersedes ADR 0014. No item has code. |
+| [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md) | The highlight colors, the segmented control and the grain of musicindex.org | accepted. Items 1 to 3 have code. |
+| [ADR 0042](0042-search-reads-the-shared-query-text.md) | Search reads the shared query text of musicindex | accepted. No item has code. |
+| [ADR 0043](0043-the-on-screen-keyboard-closes-as-in-system-apps.md) | The on-screen keyboard closes as in the system apps | proposed |
+| [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) | The Library holds items, with downloads and personal playlists | accepted, except the message of an action. No item has code. |

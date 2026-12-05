@@ -3,6 +3,7 @@
 - Status: accepted. `PlaybackQueue`, its file store, the queue screen and the queue actions have code (app task 005
   and app task 008). The visual acceptance criteria are open.
 - Date: 2026-12-02
+- Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0036](0036-boosts.md)).
@@ -13,7 +14,7 @@
 - Related:
   - [ADR 0035](0035-transport-seek-and-the-hls-window.md): Previous, Next and seek for each source.
   - [ADR 0036](0036-boosts.md): the auto-boost of a track that the queue plays.
-  - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen.
+  - [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md): the player screen.
   - [ADR 0037](0037-the-musicindex-browser.md): the browser that fills the queue, and the sources of a context.
 
 ## Context

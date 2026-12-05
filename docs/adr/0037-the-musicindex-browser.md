@@ -4,6 +4,9 @@
   003, 004 and 008). The live node gives the stream of a live item after the next stophammer deploy. The visual
   acceptance criteria are open.
 - Date: 2026-12-02
+- Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Changed by: [ADR 0042](0042-search-reads-the-shared-query-text.md)
+- Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Operator choice, 2026-12-02: the operator accepted this record after the review of the same day.
 - Bar: crosses repositories. The browser reads the stophammer HTTP API, which stophammer ADR 0045 §5 owns. It shows
   words that need rows in the musicindex glossary. It fills the queue of
@@ -65,7 +68,7 @@ stream to each live item row.
 
 1. The app has three tabs: **Live**, **Library** and **Search**. **Live** is the start tab.
 2. A mini player is above the tabs while a source is loaded. A tap opens the player screen of
-   [ADR 0014](0014-player-screen-with-boost-button.md). The player screen does not change.
+   [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md). The player screen does not change.
 3. **Settings** opens from a button at the top of each tab.
 4. Each tab has its own navigation stack. A tap on the current tab goes back to the root of that tab.
 

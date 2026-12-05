@@ -1,7 +1,7 @@
 # Auto-boost task 011: Xcode project and documents
 
 - Plan: [auto-boost phase plan](../plans/auto-boost-plan.md), wave D. Model: Sonnet.
-- Decision: [ADR 0013](../archive/adr/0013-boosts.md), [ADR 0014](../adr/0014-player-screen-with-boost-button.md). Also [ADR 0015](../adr/0015-artwork-from-url-and-animated-gif.md), [ADR 0016](../archive/adr/0016-boost-switch-back-play-time-and-retry.md) and [ADR 0017](../adr/0017-stations-with-alternate-stream.md), added 2026-10-06.
+- Decision: [ADR 0013](../archive/adr/0013-boosts.md), [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md). Also [ADR 0015](../adr/0015-artwork-from-url-and-animated-gif.md), [ADR 0016](../archive/adr/0016-boost-switch-back-play-time-and-retry.md) and [ADR 0017](../adr/0017-stations-with-alternate-stream.md), added 2026-10-06.
 - Depends on: task 014 and stations task 002.
 
 ## Goal
@@ -13,7 +13,7 @@ Add the new Swift files to the Xcode project. Document boosts, the URL artwork a
 - `CitizenRadio.xcodeproj/project.pbxproj`
 - `docs/tasks/relay-display-task-009-xcode-and-docs.md` (the same work, with the ID check)
 - `docs/architecture/overview.md`, `README.md`, `docs/runbooks/iphone-setup.md`
-- `docs/archive/adr/0013-boosts.md`, `docs/adr/0014-player-screen-with-boost-button.md`, `docs/adr/0015-artwork-from-url-and-animated-gif.md`, `docs/archive/adr/0016-boost-switch-back-play-time-and-retry.md`, `docs/adr/0017-stations-with-alternate-stream.md`, `docs/plans/auto-boost-plan.md`
+- `docs/archive/adr/0013-boosts.md`, `docs/archive/adr/0014-player-screen-with-boost-button.md`, `docs/adr/0015-artwork-from-url-and-animated-gif.md`, `docs/archive/adr/0016-boost-switch-back-play-time-and-retry.md`, `docs/adr/0017-stations-with-alternate-stream.md`, `docs/plans/auto-boost-plan.md`
 
 ## Files likely to change
 

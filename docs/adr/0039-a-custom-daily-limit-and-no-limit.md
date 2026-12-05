@@ -2,6 +2,7 @@
 
 - Status: accepted. The visual acceptance criteria are open.
 - Date: 2026-12-03
+- Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
 - Revised: 2026-12-03. Item 1: the default is **No limit**, not 1,000 sats. Operator choice in this session.
 - Bar: opposite choice by mistake. ADR 0007 §Alternatives considered rejects "No daily limit in the app". Without
   this record, an agent can remove the choice **No limit** because of that text.

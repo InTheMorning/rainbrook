@@ -13,7 +13,7 @@
   payload. This record sets how the app shows them.
 - Changes: [ADR 0008](0008-relay-display-metadata.md) §Display data item 4, and §Player screen and Now Playing items
   1, 2 and 4.
-- Changes: [ADR 0014](0014-player-screen-with-boost-button.md) §Decision items 1 and 2, and the Now Playing text of
+- Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision items 1 and 2, and the Now Playing text of
   §Core logic.
 - Changes: [ADR 0013](../archive/adr/0013-boosts.md) §Manual boost: a track whose value block ended has no manual target.
 - Changes: [ADR 0022](0022-playback-log-and-artwork-retry.md) §The playback log item 2, and §The artwork retry items

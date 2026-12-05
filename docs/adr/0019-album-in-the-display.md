@@ -6,7 +6,7 @@
 - Related:
   - [ADR 0008](0008-relay-display-metadata.md) §Display data: this record adds one optional key to the display track.
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md): the album is not part of the ICY key.
-  - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen.
+  - [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md): the player screen.
   - [Upstream live metadata plan](../plans/upstream-live-metadata-plan.md)
 - Task: [album task 001](../tasks/album-task-001-display-album.md)
 

@@ -8,7 +8,7 @@
 - Related:
   - [ADR 0017](0017-stations-with-alternate-stream.md) §The fallback: this record replaces its failure rule for a stream that played.
   - [ADR 0020](0020-stream-quality-and-hls-live-offset.md): the HLS live offset gives a buffer of about 30 seconds.
-  - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen.
+  - [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md): the player screen.
   - [ADR 0006](0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
 - Task: [stall task 001](../tasks/stall-task-001-stall-budget-and-chime.md)
 
@@ -51,7 +51,7 @@ The app has a `NetworkPathMonitor`, but only the relay clients use it.
 ### The status
 
 - During a drop with no network path, the player screen shows "Waiting for the network".
-- During a drop with a network path, it shows no status text. The **Stop** button pulses ([ADR 0014](0014-player-screen-with-boost-button.md) §Decision).
+- During a drop with a network path, it shows no status text. The **Stop** button pulses ([ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision).
 
 ### Not changed
 

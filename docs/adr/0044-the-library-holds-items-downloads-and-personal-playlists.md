@@ -1,0 +1,286 @@
+# ADR 0044: The Library holds items, with downloads and personal playlists
+
+- Status: accepted, except the look and the time of the message of an action (ADR 0040 §The message of an action).
+  No item has code.
+- Date: 2026-12-05
+- Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
+  The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype". This record gives
+  their Library, selection, downloads and Playlists tab in words.
+- Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
+  folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
+- Changes: [ADR 0034](0034-the-playback-queue.md) §Start, add and remove items 1 and 2. A personal playlist is a
+  context. **Play Next** and **Add to Queue** also take a list of tracks.
+- Changes: [ADR 0037](0037-the-musicindex-browser.md) §The data source item 6 and §Follows item 6. The app keeps the
+  Library items and the personal playlists on the phone. The Library has **Artists**, **Releases** and **Tracks**.
+  The followed playlists and curators are in the Playlists tab.
+- Uses:
+  - musicindex ADR 0053 R-LIST-8, R-LIST-10 and R-LIST-12, ADR 0054 R-LIST-13 and R-LIST-14: the sort, the reverse
+    and the view of a list.
+  - musicindex ADR 0057 R-ARTIST-1 and R-SITE-15: the groups of an artist list.
+  - musicindex ADR 0080 R-LIST-1 and R-LIST-2: the letter row and the drag handle.
+  - musicindex ADR 0110 R-ROWS-1: "Show all N".
+  - musicindex ADR 0119 R-CURATOR-7 to R-CURATOR-9: the curator rows.
+  - HitIt ADR 0116 Decision 14: the download queue.
+- Class: situational. Supersede this record when the Library or the personal playlists move to an account or to a
+  shared store. Also supersede it when the app stops to download audio.
+- Related: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) gives the tabs, the page header and
+  the message of an action. [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md) gives the
+  segmented control.
+
+## Context
+
+- On 2026-12-05 the Library lists the follows and the stations (ADR 0037 §Follows item 6). The listener cannot keep
+  a release or a track, and cannot play without the network.
+- ADR 0037 §The data source item 6 keeps no API data on the phone, except the follows.
+- The app has no playlist of the listener. **Play Next** and **Add to Queue** take one track (ADR 0034).
+- HitIt has a Library, downloads and playlists (HitIt ADR 0116). musicindex.org has the list controls that this
+  record uses, but no Library and no personal playlist.
+
+## Decision
+
+### The Library
+
+1. The title row of the Library tab has the title **Library**, the sort menu and the view icons. Below it is a
+   segmented control with **Artists**, **Releases** and **Tracks** (ADR 0041 items 7 to 9).
+2. A Library item is a release or a track that the listener added. An added release includes each of its tracks that
+   can play.
+3. When the listener removes one track of a release in the Library, the release leaves the Library. Its other tracks
+   stay as tracks.
+4. The app keeps the Library in a file in its Application Support folder. The file stays on the phone, as the file
+   of the follows (ADR 0037 §Follows item 2). An item keeps the data that the app needs to show it and to play it with
+   no network:
+   - The feed GUID and the track GUID.
+   - The titles, the artist name and the type word.
+   - The release date and the duration.
+   - The artwork URL and the audio URL.
+5. **Artists** shows the artists of the Library items and each followed artist, in the three groups of musicindex
+   ADR 0057 R-SITE-15: **Stated artists**, **Inferred artists** and **Artist names with no feed**. Each group has the
+   intro text of musicindex.org. A row shows the name and "N releases", or **Following** for a followed artist with
+   no Library item. A tap opens the artist page.
+6. **Releases** shows the releases of the Library. A row shows the artwork, the title, "TYPE · ARTIST" and the
+   Library state. A tap opens the release page.
+7. **Tracks** shows the tracks of the Library. A row shows the artwork, the title, "ARTIST · RELEASE", the Library
+   state and the duration. A tap plays the track. The context is the **Tracks** list in its shown sequence.
+8. The footer of each segment tells what it holds:
+   - **Artists**: "The artists of the items in your Library and the artists that you follow."
+   - **Releases**: "The releases that you added. A release streams. The icon shows a release that you downloaded for
+     offline play."
+   - **Tracks**: "The tracks that you added, alone or with their release. A tap plays the track. A gray track cannot
+     play."
+9. With no item, a segment shows "Add a release or a track with More or Select." (musicindex ADR 0026 R-EMPTY-1).
+
+### The list controls
+
+10. Each list of this record has a sort menu, and **Artists**, **Releases**, **Tracks**, **Public** and **Personal**
+    also have the view icons **Rows** and **Tiles**:
+
+    | List | Sorts, the first is the default | View |
+    | --- | --- | --- |
+    | **Artists** | A to Z, Z to A, Newest, Oldest | Rows |
+    | **Releases** | Newest, Oldest, A to Z, Z to A | Tiles |
+    | **Tracks** | Newest, Oldest, A to Z, Z to A | Rows |
+    | **Public** | Newest, Oldest, A to Z, Z to A | Tiles |
+    | **Personal** | Newest, Oldest, A to Z, Z to A | Tiles |
+
+11. The sort names follow musicindex ADR 0054 R-LIST-13 item 2. **Newest** of a track uses the release date. Newest
+    of an artist uses its newest release. **Newest** of a personal playlist uses the date that the listener made it.
+    A row with no date is last in each direction.
+12. **A to Z** reads a number in a name as a number (musicindex ADR 0053 R-LIST-12 item 1). In **A to Z** and **Z to
+    A**, a letter row starts the list at a letter (musicindex ADR 0080 R-LIST-1 item 2). The sequence is "#", then A
+    to Z. **Z to A** gives Z to A, then "#" (musicindex ADR 0054 R-LIST-13 item 6).
+13. A tile list has two columns. A tile shows the artwork, the name, the dot line of the type color and the type and
+    date line. In **Artists**, a hollow dot shows an inferred artist.
+14. The app keeps the sort and the view of each list on the phone.
+
+### The Library state
+
+15. A release row, a track row and the release page show the Library state of the item with an icon and a word for
+    VoiceOver: **In Library**, **Downloading**, **Downloaded**, a part count such as "2 of 3" for a release with some
+    tracks downloaded, or **Download failed**. Color is not the only sign (musicindex ADR 0068 R-STATUS-1).
+16. On a release page, the Library action of ADR 0040 item 32 is **Add to Library** when the release is not in the
+    Library. Else it shows the state: **In Library**, **Downloading**, **Partly downloaded** or **Downloaded**. A tap
+    on the state opens the **More** sheet.
+
+### Selection
+
+17. **Select** is in the title row of a Library list and in the heading row of **Tracks** on a page. It starts the
+    selection. A row then shows a check circle, and a tap on a row selects it or clears it. A gray track cannot be
+    selected.
+18. In the selection, the place of **Select** shows **Select all**, or **Clear** when each row is selected.
+19. The selection bar shows **Done**, the count ("2 tracks", "1 release") and four icon buttons, in this sequence:
+    **Add to Library**, **Download**, **Remove Download** and **Remove from Library**. The last icon is red.
+20. Each icon always shows. An icon that does not apply to the selected items is not active, so the bar does not
+    change its size. Each icon has its name for VoiceOver and a touch target of 44 points (musicindex ADR 0068
+    R-TARGET-1).
+21. A Library list has no **Add to Library** icon, because each item is already in the Library.
+22. On a personal playlist page, the red icon is **Remove from Playlist**.
+23. A selected artist stands for its Library items.
+24. After an action, the selection ends.
+
+### Downloads
+
+25. **Download** adds the item to the Library and downloads each of its tracks that can play.
+26. The download queue follows HitIt ADR 0116 Decision 14:
+    - It runs a maximum of three downloads at the same time, and never two of one release.
+    - One failure does not stop the queue.
+    - Each download gets three tries. An answer of 429 follows
+    ADR 0037 §The data source item 4.
+27. The app downloads with a background `URLSession`. A download does not start while Low Data Mode is on
+    (`allowsConstrainedNetworkAccess` is false). It uses a cellular network when no Wi-Fi is available.
+28. The files are in a folder of Application Support. The app excludes the folder from backup.
+29. A track with a file plays from the file. Else it plays from its audio URL.
+30. After the third failed try, the track shows **Download failed**. **Download** tries again.
+31. **Remove Download** deletes the files of the items. The items stay in the Library. **Remove from Library**
+    removes the items and deletes their files.
+32. **Download what you add** in Settings › Playback is off by default. When it is on, each **Add to Library** also
+    downloads the items.
+33. The app deletes the files of a **Remove Download** or a **Remove from Library** when the message of the action
+    closes. **Undo** before that time keeps the files.
+34. An auto-boost of a track that plays from a file uses the trigger of ADR 0036. Without the network, the payment
+    follows ADR 0036 §The retry and §The failure reason.
+
+### The Playlists tab
+
+35. The Playlists tab has the title **Playlists**, the sort menu and the view icons, and a segmented control with
+    **Public** and **Personal**.
+36. **Public** shows the followed curators first, then the heading **Other playlists** with each followed playlist
+    that has no confirmed curator (musicindex ADR 0119 R-CURATOR-7 and R-CURATOR-9). A curator row gives the role
+    label, the count and the date of its newest playlist (R-CURATOR-8). The footer is "The curators and the public
+    playlists that you follow."
+37. **Personal** shows the playlists of the listener and **New Playlist**. The footer is "Your own playlists. They stay
+    on this iPhone. Use More on a track or a list to add tracks."
+
+### Personal playlists
+
+38. The app keeps the personal playlists in a file in its Application Support folder, on the phone only. A playlist
+    keeps its name, the date that the listener made it, and its entries in sequence. An entry keeps the feed GUID,
+    the track GUID and the data of item 4.
+39. **New Playlist** opens a sheet with **Cancel**, the title **New Playlist** and **Create**. The sheet has one field
+    **Name**. **Create** is not active while the name is empty.
+40. **Add to Playlist…** opens a sheet with **New Playlist**, then each personal playlist. A tap on a playlist adds
+    the tracks at its end. **New Playlist** from this sheet makes a playlist that starts with the tracks.
+41. A track can be in a playlist more than one time.
+42. The page of a personal playlist has the header of ADR 0040 item 31, with the type word **Personal playlist**.
+    Its actions are **Play** and **More**.
+43. Each row of a personal playlist with two tracks or more has a drag handle at its left side (musicindex ADR 0080
+    R-LIST-2, as ADR 0034 adopts it for **Up Next**). A drag of the handle moves the track. VoiceOver has the actions
+    **Move Up** and **Move Down** on each row.
+44. **Play** makes the personal playlist the context. An entry that does not resolve shows gray and cannot play.
+
+### The More sheet
+
+45. **More** on a release page, a playlist page, a personal playlist page and a track row opens a sheet with the
+    name of the item and these actions, in this sequence:
+    1. **Play Next** and **Add to Queue**. For a list, they take each track that can play, in the list sequence.
+    2. **Add to Playlist…**.
+    3. On a release, a track of a release and a track of a public playlist: the Library actions that apply, from
+       **Add to Library**, **Download**, **Remove Download** and **Remove from Library**. A track of a public
+       playlist uses the release track that it names.
+    4. On a personal playlist page: **Delete Playlist**. On a track of a personal playlist: **Remove from
+       Playlist**.
+    5. **Cancel**.
+46. A red action is **Remove from Library**, **Delete Playlist** or **Remove from Playlist**.
+
+### The messages
+
+47. Each of these changes shows the message of ADR 0040 §The message of an action, with **Undo**:
+
+    | Change | Text |
+    | --- | --- |
+    | Add to Library | Added NAME to the Library. With item 32: Added NAME to the Library. Downloading. |
+    | Download | Downloading NAME. |
+    | Remove Download | Removed the download of NAME. It stays in the Library. |
+    | Remove from Library | Removed NAME from the Library. |
+    | Play Next | NAME plays next. For a list: N tracks play next. |
+    | Add to Queue | Added NAME to Up Next. For a list: Added N tracks to Up Next. |
+    | Add to a playlist | Added NAME to "PLAYLIST". |
+    | New Playlist | Created "PLAYLIST". |
+    | A move in a personal playlist | Moved "TRACK" to position N. |
+    | Remove from Playlist | Removed NAME from "PLAYLIST". |
+    | Delete Playlist | Deleted "PLAYLIST". |
+
+48. NAME is the title in quotation marks for one item, or a count such as "2 tracks" for more than one.
+49. **Undo** gives back the state before the change. **Undo** of **Delete Playlist** also opens the page again.
+
+## Alternatives Considered
+
+### The follows stay the Library
+
+The listener could not keep a release or a track, and could not play without the network. The operator accepted the
+mockups with a Library of items.
+
+### The Library and the playlists in an account
+
+The app has no account (ADR 0037 §Follows item 2). A store on the phone is the same as the follows.
+
+### A tap on a Library track plays its release
+
+The mockup did this. The listener sees the **Tracks** list, so the next track of that list is what the listener
+expects. Apple Music plays its Songs list in the same way.
+
+### The drag handle at the right side
+
+The mockup put it at the right side, as the iOS edit mode does. ADR 0034 adopts musicindex ADR 0080 R-LIST-2, which
+puts the handle at the left side, and **Up Next** already has it there.
+
+## Consequences
+
+- The app keeps API data on the phone for the first time, except the follows. A title or an artwork URL can become
+  old. The page of an item reads the API again when it opens.
+- Downloaded audio uses storage on the phone. This record has no storage screen.
+- **Recently Added** is not a sort. The mockups do not have it.
+
+## Open Points
+
+- The shown words of this record need a glossary row before they ship (musicindex ADR 0087 R-WORD-13). The words
+  with no row on 2026-12-05 are **Download**, **Downloaded**, **Downloading**, **Download failed**, **Partly
+  downloaded**, **Remove Download**, **Add to Library**, **Remove from Library**, **In Library**, **Download what
+  you add**, **Public**, **Personal**, **Personal playlist**, **New Playlist**, **Add to Playlist…**, **Remove from
+  Playlist**, **Delete Playlist**, **Select**, **Select all**, **Move Up**, **Move Down** and **Other playlists**. The
+  orchestrator session asks the website session.
+- Operator choice, selected by Rainbrook, 2026-12-05: **Artists** also shows each followed artist (item 5).
+  ADR 0037 §Follows item 6 shows the followed artists in the Library, and without this a followed artist has no list.
+- Operator choice, selected by Rainbrook, 2026-12-05: the Library and the personal playlists stay on the phone, as
+  the follows (ADR 0037 §Follows item 2).
+- Operator choice, selected by Rainbrook, 2026-12-05: the download rules of items 26 to 30 and 33. The mockup has a
+  download that never fails.
+- Operator choice, selected by Rainbrook, 2026-12-05: the drag handle is at the left side (item 43).
+- Operator choice, selected by Rainbrook, 2026-12-05: a tap on a Library track plays the **Tracks** list (item 7).
+- Operator choice, selected by Rainbrook, 2026-12-05: a track of a public playlist gets the Library actions in the
+  **More** sheet (item 45). The mockup gives them only in the selection bar.
+- Operator choice, selected by Rainbrook, 2026-12-05: the message "1 track play next" of the mockup becomes
+  "NAME plays next." (item 47).
+
+## Acceptance Criteria
+
+### Mechanical
+
+- A Core test: the Library store adds a release and a track, removes one track of a release (item 3), and keeps the
+  items after a new start.
+- A Core test: the Library model gives the segments of item 1, the groups of item 5 and the sorts and views of
+  item 10, with the defaults.
+- A Core test: **A to Z** puts "Harbor Session 2" before "Harbor Session 10". **Z to A** gives the letters Z to A,
+  then "#".
+- A Core test: the selection model gives the four icons of item 19, with the active state for each mix of Library
+  states. A Library list has no **Add to Library** icon. A personal playlist gives **Remove from Playlist**.
+- A Core test: the download queue starts at most three downloads, never two of one release, and tries a failed
+  download three times. A fourth failure gives **Download failed**.
+- A Core test: the player source of a track with a file is the file, and else the audio URL.
+- A Core test: the personal playlist store makes, renames, moves an entry and deletes a playlist, and each **Undo**
+  gives back the state before.
+- A Core test: the **More** sheet model gives the actions of item 45 for each item kind.
+- A Core test: the message texts of item 47 for one item and for three items.
+- A search of the app target for `isExcludedFromBackup` finds the download folder.
+- `scripts/check.sh` passes.
+
+### Visual
+
+A person must examine these items on an iPhone. Report each item as open until a person completes that check.
+
+- Library shows **Artists**, **Releases** and **Tracks**, with the sort menu and the view icons in the title row.
+- On a release page, **Select**, then **Select all**, then **Download**: each row shows **Downloading**, then
+  **Downloaded**. In flight mode, a downloaded track plays.
+- **Remove Download**, then **Undo**: the tracks stay downloaded.
+- Playlists › Personal › **New Playlist** makes a playlist. **Add to Playlist…** on a track adds it. A drag of the
+  handle moves a track.
+- The selection bar keeps its size when the selection changes.

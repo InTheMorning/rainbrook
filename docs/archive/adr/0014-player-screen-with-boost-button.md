@@ -1,18 +1,20 @@
+> Archived: superseded by [ADR 0040](../../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) on 2026-12-05.
+
 # ADR 0014: Player screen with the Boost button
 
-- Status: accepted. The visual acceptance criteria are open.
+- Status: superseded by [ADR 0040](../../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md)
 - Date: 2026-10-06
 - Revised: 2026-11-22. The field **Track info** has the shown word **Live value address** (musicindex `docs/glossary.md` at `b6cdb6a`). The orchestrator session relayed the operator choice.
 - Revised: 2026-12-01. The **Stop** button pulses while the app connects. The screen does not show the "Connecting" or the "Ready to play" status text. Operator choice.
 - Revised: 2026-11-25. The chime file is `chime.wav`, an original sound. It replaces `forcdchime.wav`. Operator choice.
 - Class: situational. Supersede this record when the primary screen changes, or when a setting moves into or out of the settings sheet.
-- Changed by: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md)
-- Changed by: [ADR 0031](0031-episode-date-and-support-links.md)
-- Changed by: [ADR 0035](0035-transport-seek-and-the-hls-window.md)
-- Supersedes: [ADR 0010](../archive/adr/0010-player-screen-without-extra-buffer.md)
+- Changed by: [ADR 0028](../../adr/0028-station-title-and-image-from-the-dead-block.md)
+- Changed by: [ADR 0031](../../adr/0031-episode-date-and-support-links.md)
+- Changed by: [ADR 0035](../../adr/0035-transport-seek-and-the-hls-window.md)
+- Supersedes: [ADR 0010](0010-player-screen-without-extra-buffer.md)
 - Related:
-  - [ADR 0008](0008-relay-display-metadata.md) owns the rules for the track data, the artwork and the relay connection.
-  - [ADR 0036](0036-boosts.md) owns the boost rules and the boost settings.
+  - [ADR 0008](../../adr/0008-relay-display-metadata.md) owns the rules for the track data, the artwork and the relay connection.
+  - [ADR 0036](../../adr/0036-boosts.md) owns the boost rules and the boost settings.
 
 ## Context
 
@@ -40,7 +42,7 @@ The settings sheet contains:
 - The stream URL.
 - **Live value address**: the relay event address. The section also shows the relay status text, if there is one.
 - **Chime while connecting**. The default is on.
-- The Wallet section. [ADR 0007](0007-nwc-wallet-configuration.md) owns the wallet items. [ADR 0036](0036-boosts.md) owns the boost items.
+- The Wallet section. [ADR 0007](../../adr/0007-nwc-wallet-configuration.md) owns the wallet items. [ADR 0036](../../adr/0036-boosts.md) owns the boost items.
 
 ### Playback
 

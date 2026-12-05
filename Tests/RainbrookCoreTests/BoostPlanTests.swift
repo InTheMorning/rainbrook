@@ -126,6 +126,22 @@ final class BoostPlanTests: XCTestCase {
         )
     }
 
+    func testDailyLimitStopsAnOverrideAmount() {
+        let suite = "BoostPlanTests.override.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let overrides = BoostOverrides(defaults: defaults)
+        let target = BoostOverrideTarget.release(feedGuid: "feed-1")
+        XCTAssertTrue(overrides.set(.amount(200), for: target, name: "Release"))
+        guard case .amount(let overrideAmount) = overrides.amount(
+            permitted: true, release: target, artist: nil, station: nil, defaultAmount: 100
+        ) else { return XCTFail("Expected override amount") }
+        XCTAssertEqual(
+            decide(amountSats: overrideAmount, track: track, pairing: pairing(), limit: usedLimit),
+            .skip(.overDailyLimit(remainingSats: 50))
+        )
+    }
+
     func testNoLimitPaysEvenWhenSpentTotalIsLarge() {
         let noLimit = SpendingLimit(daily: .noLimit, spentSats: 10_000_000, day: day)
         guard case .pay = decide(track: track, pairing: pairing(), limit: noLimit) else {

@@ -15,6 +15,8 @@
 - Revised: 2026-12-04. §The routing fee: the listener pays each routing fee on top of the boost, and the boost sheet
   and the Auto-boost screen show an estimate (musicindex ADR 0114 R-AMOUNT-6 and R-AMOUNT-7).
   The orchestrator session relayed the operator acceptance of musicindex ADR 0114.
+- Revised: 2026-12-04. §Overrides item 10: the app keeps an artist target by the key of a follow, because an
+  artist with a `name` row has no feed GUID.
 - Changes: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md) rule 7, and the **Boost** item of
   §Consequences. The dead block stops a manual boost only from the moment that the listener hears it
   (§Manual boost).
@@ -195,8 +197,9 @@ Talk between songs of an episode gets no auto-boost.
 8. The daily limit applies to each override (§The limits).
 9. The override sheet opens from the auto-boost line of the player and from the page of the target. The Auto-boost
    screen lists each override.
-10. The app stores the overrides in `UserDefaults` with the other boost settings. A target is stored by its feed
-    GUID or item GUID. A station is stored by its station identifier.
+10. The app stores the overrides in `UserDefaults` with the other boost settings. It keeps a release by its feed
+    GUID and an episode by its item GUID. It keeps an artist by the key of a follow (ADR 0037 §Follows item 3), and
+    a station by its station identifier.
 
 ### The signals
 

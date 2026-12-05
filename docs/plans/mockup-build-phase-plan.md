@@ -27,8 +27,8 @@ playlists, the search of musicindex.org and the boost sheet with the splits and 
 
 ## Assumptions
 
-- musicindex-lib `c6ef74a` or a subsequent commit is the minimum binding (ADR 0042 §Open Points). It exports
-  `short_address`. The operator pushes it before a Mac build.
+- musicindex-lib `c6ef74a` or a subsequent commit exports `short_address`. The operator pushed it. Phase 8 needs
+  `c03b25a` or a subsequent commit (ADR 0042 §Open Points). Phase 8 waits until the operator pushes it.
 - The website session adds the glossary rows before each screen ships (ADR 0040 and ADR 0044 §Open Points).
 - The live node serves `GET /v1/node/capabilities` with `search_exclusion_only` and `search_medium`. It lists
   `search_role_filter` after the deploy of Stophammer `dd804fe`. Until then, phase 8 keeps `role:` off (ADR 0042

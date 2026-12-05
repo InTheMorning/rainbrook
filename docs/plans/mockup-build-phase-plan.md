@@ -33,8 +33,9 @@ playlists, the search of musicindex.org and the boost sheet with the splits and 
 - The lib session exports `short_address` from musicindex-ffi before phase 9. Until then, a split row shows the full
   address (ADR 0040 §Open Points).
 - The website session adds the glossary rows before each screen ships (ADR 0040 and ADR 0044 §Open Points).
-- The live node serves `GET /v1/node/capabilities` with `search_exclusion_only`, `search_medium` and
-  `search_role_filter` before phase 8.
+- The live node serves `GET /v1/node/capabilities` with `search_exclusion_only` and `search_medium`. It lists
+  `search_role_filter` after the deploy of Stophammer `dd804fe`. Until then, phase 8 keeps `role:` off (ADR 0042
+  §Open Points).
 
 ## Phases
 

@@ -21,15 +21,19 @@
   The path is **Settings › Diagnostics › Playback log**.
 - Changes: [ADR 0031](0031-episode-date-and-support-links.md) §The Support links button. The button row has the
   info button between AirPlay and **Support links**.
-- Changes: [ADR 0036](0036-boosts.md) §Settings, §Overrides item 9, §Manual boost (the split bullet and the
+- Changes: [ADR 0036](0036-boosts.md) §Settings, §Overrides items 2, 3, 5, 9, 10 and 11, §Manual boost (the split bullet and the
   **Payment details** bullet), §The split item 5 and §The history (the **Boost history** screen). The boost items are
-  on the **Boosts** screen. The boost sheet has the splits, the auto-boost rows and the boost history.
+  on the **Boosts** screen. The boost sheet has the splits, the auto-boost rows and the boost history. An override
+  has no artist target (item 29).
 - Changes: [ADR 0037](0037-the-musicindex-browser.md) §The tabs items 1 and 2, §The Live tab and §The pages. The app
   has four tabs. **Stations** is a section of the Live tab. Each page has a header.
 - Changes: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md) §Decision item 6. The daily limit is only on the
   Auto-boost screen.
 - Operator choice, 2026-12-05: each setting applies at once. Settings has no **Save** and no **Cancel**.
 - Operator choice, 2026-12-05: the artist page has no **Auto-boost**.
+- Operator choice, selected by the orchestrator session, 2026-12-05: an override has no artist target, and the app
+  deletes the stored artist overrides. No screen sets an artist override, and a rule that no screen reaches is
+  deleted (global rule "Delete dead things").
 - Operator choice, 2026-12-05: the info menu of the player has no API JSON and no GUID.
 - Operator choice, 2026-12-05: Rainbrook copies the layout of musicindex.org where the app has the same screen.
 - Class: situational. Supersede this record when the app gets a different tab set, a different save method for
@@ -156,6 +160,11 @@ the version line. A survey of HitIt, Studio and musicindex.org on the same day f
     - The group **Limit** has **Daily limit** and **Sats sent today**. It is the only place of the daily limit
       (ADR 0039). Its footer is "The daily limit stops auto-boost, not a manual boost."
     - The group **Overrides** lists each override, with its value.
+    - An override has no artist target. The targets are a release, an episode, a show and a station. The most
+      specific override is the release or the episode, then the show, then the station, then the boost amount.
+      ADR 0036 §Overrides items 2, 3, 5, 10 and 11 change to this list.
+    - At the first start of this version, the app deletes each stored artist override from `UserDefaults`. It
+      shows no message.
 
 ### The Diagnostics screen
 
@@ -333,8 +342,9 @@ follows that rule.
 ## Open Points
 
 - **Question to the operator**: the look and the time of the message of §The message of an action.
-- **Question to the operator**: the artist target of an auto-boost override (ADR 0036 §Overrides items 2 to 5 and 9
-  to 11). The artist page has no **Auto-boost** action (item 31), so no screen sets an artist override.
+- `BoostOverride.swift` has the artist targets `artistName` and `artistPublisher` (commit `5a41f1c`). No record in
+  this repository shows a build to a user other than the operator. The operator confirms this before the build of
+  item 29, because the delete removes data with no message.
 - The shown words of this record need a glossary row before they ship (musicindex ADR 0087 R-WORD-13). The words
   with no row on 2026-12-05 are **Playback**, **Wallet**, **Diagnostics**, "Connected", "Not connected",
   "Auto-boost on", "Auto-boost off", **Splits**, **Not known yet**, **Delete Station**, **Edit Station**,
@@ -363,6 +373,8 @@ follows that rule.
 - A Core test: the Settings root model gives the four rows of item 12 in that sequence, with their values.
 - A Core test: for **Boost amount**, the text "250" gives the value 250. The text "0" and the text "abc" give the
   error and no value. The same edit results for **Minimum play time** and the custom daily limit (ADR 0039 item 2).
+- A Core test: the override resolver gives no artist target. For a track with a release override and no other
+  override, it gives the release amount. After the delete of item 29, the stored settings hold no artist override.
 - A Core test: the page header model gives the actions of item 32 in that sequence for each page kind. The test
   includes a page with and without a track that can play, and with and without funding links. The artist page has
   no **Auto-boost**.

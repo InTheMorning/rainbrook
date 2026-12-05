@@ -59,6 +59,7 @@ private struct BrowserPage: View {
     let route: BrowserRoute
     let player: RadioPlayer
     @EnvironmentObject private var follows: FollowsModel
+    @State private var showingOverride = false
     @State private var context: BrowserContext?
     @State private var links: [PageLink] = []
     @State private var isUnavailable = false
@@ -78,10 +79,26 @@ private struct BrowserPage: View {
         }
     }
 
+    private var overrideTarget: BoostOverrideSheet.Target? {
+        switch route {
+        case .release(let guid, let name): .init(target: .release(feedGuid: guid), name: name)
+        case .artistName(let key, let name): .init(target: .artistName(key: key), name: name)
+        case .artistPublisher(let guid, let name): .init(target: .artistPublisher(feedGuid: guid), name: name)
+        default: nil
+        }
+    }
+
     var body: some View {
         List {
             if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
             if let follow = route.follow { BrowserFollowButton(follow: follow) }
+            if overrideTarget != nil {
+                Button { showingOverride = true } label: {
+                    Text("Auto-boost")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+            }
             if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
             if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
                 LiveItemsSection(title: "Live", rows: follows.liveRows(for: follow), player: player)
@@ -118,6 +135,9 @@ private struct BrowserPage: View {
             }
         }
         .navigationTitle(title)
+        .sheet(isPresented: $showingOverride) {
+            if let overrideTarget { BoostOverrideSheet(targets: [overrideTarget]) }
+        }
         .task { await load() }
         .refreshable { await load() }
     }

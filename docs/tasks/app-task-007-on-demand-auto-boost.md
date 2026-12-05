@@ -17,6 +17,9 @@
   The glossary has the row "Auto-boost".
 - Operator choice by the main session, 2026-12-04: the line shows only while a track of the queue is the source. The
   line of a station track waits for a later task.
+- Operator choice by the main session, 2026-12-04, at the review: The model of the boost uses only the texts of
+  `BoostStatusText`, so the review removed four texts that the run added. An override gives no status while
+  auto-boost is off. A failed feed read is not kept in memory. The review added again the comments that the run removed.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
 ## Goal

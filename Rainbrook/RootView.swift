@@ -10,6 +10,7 @@ struct RootView: View {
     @ObservedObject private var player: RadioPlayer
     @StateObject private var trackInfo: TrackInfoModel
     @StateObject private var follows = FollowsModel()
+    @State private var artistFeeds = FollowedFeeds()
     @State private var tabs = BrowserTabs()
     @State private var showingSettings = false
     @State private var showingPlayer = false
@@ -44,7 +45,20 @@ struct RootView: View {
                 .tag(BrowserTabs.Tab.search)
         }
         .environmentObject(follows)
-        .task { await follows.load() }
+        .task {
+            trackInfo.boost.musicIndex = follows.client
+            trackInfo.boost.followedArtistFeeds = { artistFeeds.feeds }
+            if let play = player.plays.current, let item = player.queue.current {
+                trackInfo.boost.startOnDemandPlay(play, item: item)
+            }
+            await follows.load()
+        }
+        .task(id: follows.list.follows) {
+            var feeds = artistFeeds
+            await feeds.read(follows.list, client: follows.client, now: ProcessInfo.processInfo.systemUptime)
+            guard !Task.isCancelled else { return }
+            artistFeeds = feeds
+        }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
             hasSelectedStation = StationStore().selected != nil
         }

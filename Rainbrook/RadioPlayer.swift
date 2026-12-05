@@ -63,6 +63,13 @@ final class RadioPlayer: ObservableObject {
             saveQueue()
         }
     }
+    @Published private(set) var plays = OnDemandPlays()
+    let boostMoments = PassthroughSubject<(OnDemandPlays.Moment, QueueItem), Never>()
+    private(set) var playItem: QueueItem?
+    private var trackPlayPaused = true
+    private var trackTimeObserver: Any?
+    private var trackTimePlayer: AVPlayer?
+
     @Published private(set) var trackDuration: Double?
     @Published private(set) var liveItem: LiveTab.Row?
     @Published private(set) var liveItemIsLiveNow = false
@@ -233,6 +240,7 @@ final class RadioPlayer: ObservableObject {
     }
 
     func stop() {
+        pauseTrackPlay()
         keepTrackPosition()
         request.stop()
         interruptedOutputIDs.removeAll()
@@ -252,7 +260,9 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0034 §Start, add and remove item 1: starts the selected context item.
     func playContext(_ items: [QueueItem], at index: Int, title: String? = nil) {
         guard items.indices.contains(index) else { return }
+        if plays.current?.itemID != items[index].id { leaveTrackPlay(ended: false) }
         stop()
+        plays.seek(to: 0)
         queue.startContext(items, at: index, title: title)
         startTrack()
     }
@@ -282,13 +292,16 @@ final class RadioPlayer: ObservableObject {
         guard transport.previousNext == .queueTracks, queue.current != nil else { return }
         switch TransportModel.previous(in: &queue, positionSeconds: currentTrackPosition) {
         case .restart: seekTrack(to: 0)
-        case .play: startTrack()
+        case .play:
+            leaveTrackPlay(ended: false)
+            startTrack()
         }
     }
 
     /// ADR 0035 §Previous and Next of a track item 3 and ADR 0034 §The end of the queue item 1.
     func nextTrack() {
         guard transport.previousNext == .queueTracks, queue.current != nil else { return }
+        leaveTrackPlay(ended: false)
         switch TransportModel.next(in: &queue) {
         case .play:
             startTrack()
@@ -313,6 +326,7 @@ final class RadioPlayer: ObservableObject {
     func seekTrack(to seconds: Double) {
         guard transport.seekRange == .item, queue.current != nil, seconds.isFinite else { return }
         let target = min(max(0, seconds), trackDuration ?? max(0, seconds))
+        plays.seek(to: target)
         queueEnded = false
         if player?.currentItem != nil {
             seekItem(to: target)
@@ -321,6 +335,20 @@ final class RadioPlayer: ObservableObject {
             queue.resumeSeconds = target
             updateNowPlaying()
         }
+    }
+
+    private func pauseTrackPlay() {
+        if lastSource == .track, seekTarget == nil { plays.played(to: currentTrackPosition) }
+        plays.pause()
+        trackPlayPaused = true
+    }
+
+    private func leaveTrackPlay(ended: Bool) {
+        if lastSource == .track, seekTarget == nil { plays.played(to: currentTrackPosition) }
+        if let moment = plays.leave(ended: ended), let playItem {
+            boostMoments.send((moment, playItem))
+        }
+        playItem = nil
     }
 
     private func validDuration(_ duration: Double?) -> Double? {
@@ -441,6 +469,7 @@ final class RadioPlayer: ObservableObject {
             stop()
             return
         }
+        pauseTrackPlay()
         paused = true
         resumeID = UUID()
         audioClock.pause(at: Self.uptime)
@@ -884,6 +913,21 @@ final class RadioPlayer: ObservableObject {
                 }
             }
         }
+        if lastSource == .track {
+            trackTimePlayer = newPlayer
+            trackTimeObserver = newPlayer.addPeriodicTimeObserver(
+                forInterval: CMTime(seconds: 1, preferredTimescale: 600), queue: .main
+            ) { [weak self] time in
+                let seconds = time.seconds
+                Task { @MainActor [weak self] in
+                    guard let self, self.sessionID == expectedID, self.seekTarget == nil,
+                          self.state == .playing else { return }
+                    self.plays.played(to: seconds)
+                    self.updateWindow()
+                    self.updateNowPlaying()
+                }
+            }
+        }
         newPlayer.play()
     }
 
@@ -925,6 +969,17 @@ final class RadioPlayer: ObservableObject {
             return
         }
         if player.timeControlStatus == .playing {
+            if lastSource == .track, let current = queue.current {
+                if plays.current == nil || state != .playing || trackPlayPaused {
+                    let oldItem = playItem
+                    let moment = plays.start(
+                        itemID: current.id, durationSeconds: trackDuration, at: currentTrackPosition
+                    )
+                    if let moment, let oldItem { boostMoments.send((moment, oldItem)) }
+                    playItem = current
+                    trackPlayPaused = false
+                }
+            }
             // ADR 0035 §Pause and Stop: the clock stays stopped from the pause until the audio plays again.
             audioClock.resume(at: Self.uptime)
             hasPlayed = true
@@ -936,6 +991,7 @@ final class RadioPlayer: ObservableObject {
             connectionTimeout?.cancel()
             connectionTimeout = nil
         } else if hasPlayed {
+            pauseTrackPlay()
             if excusedBySeek(expectedID: expectedID) { return }
             startDrop(newItem: false)
             return
@@ -971,6 +1027,7 @@ final class RadioPlayer: ObservableObject {
                     // ADR 0035 §The HLS window item 10: a failure during a pause waits for the next Play.
                     guard let self, self.sessionID == expectedID, self.request.wantsPlayback, !self.paused else { return }
                     if self.lastSource == .track, notification.name == AVPlayerItem.didPlayToEndTimeNotification {
+                        self.leaveTrackPlay(ended: true)
                         self.nextTrack()
                         return
                     }
@@ -1083,6 +1140,7 @@ final class RadioPlayer: ObservableObject {
                 updateChime()
                 return
             }
+            pauseTrackPlay()
             interruptedOutputIDs = currentOutputIDs
             keepTrackPosition()
             request.interruptionBegan()
@@ -1154,6 +1212,11 @@ final class RadioPlayer: ObservableObject {
 
     /// Removes the item and its observers. It sets a new session identifier.
     private func releaseItem() {
+        plays.pause()
+        trackPlayPaused = true
+        if let trackTimeObserver { trackTimePlayer?.removeTimeObserver(trackTimeObserver) }
+        trackTimeObserver = nil
+        trackTimePlayer = nil
         sessionID = UUID()
         connectionTimeout?.cancel()
         connectionTimeout = nil

@@ -14,6 +14,8 @@ struct PlayerView: View {
     @State private var showingQueue = false
     @State private var showingSettings = false
     @State private var showingBoost = false
+    @State private var showingOverride = false
+    @State private var overrideTargets: [BoostOverrideSheet.Target] = []
     /// ADR 0031 rule 14: the links of the moment that the sheet opened, or nil while the sheet is closed.
     @State private var shownSupportLinks: SupportLinksSelection?
     /// ADR 0035 §The HLS window item 6: the bar position during a drag. The seek occurs when the listener releases the bar.
@@ -90,6 +92,9 @@ struct PlayerView: View {
                     .accessibilityIdentifier("settingsButton")
                 }
             }
+            .sheet(isPresented: $showingOverride) {
+                BoostOverrideSheet(targets: overrideTargets)
+            }
             .sheet(isPresented: $showingQueue) {
                 QueueView(player: player)
             }
@@ -133,6 +138,9 @@ struct PlayerView: View {
                 if player.liveItem != nil, player.liveItemIsLiveNow,
                    player.transport.source == .icecastStation || isAtLiveOffset {
                     LiveDot()
+                }
+                if player.transport.source == .track {
+                    autoBoostLines
                 }
                 // ADR 0014 §Player screen: no status line while the stream plays.
                 if let status = model.status {
@@ -255,6 +263,35 @@ struct PlayerView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var autoBoostLines: some View {
+        VStack(spacing: 0) {
+            if let text = trackInfo.boost.autoBoostLine(for: player.plays.current) {
+                autoBoostButton(text)
+            }
+            if let text = trackInfo.boost.autoBoostResultLine {
+                autoBoostButton(text)
+            }
+        }
+    }
+
+    private func autoBoostButton(_ text: String) -> some View {
+        Button {
+            overrideTargets = trackInfo.boost.overrideTargets(for: player.plays.current)
+            if overrideTargets.isEmpty, let item = player.queue.current {
+                overrideTargets = [.init(target: .release(feedGuid: item.feedGuid), name: trackInfo.lines.album ?? item.title)]
+            }
+            showingOverride = !overrideTargets.isEmpty
+        } label: {
+            Text(text)
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Auto-boost")
     }
 
     private func trackSeekRow(_ row: PlayerScreenModel.SeekRow?) -> some View {

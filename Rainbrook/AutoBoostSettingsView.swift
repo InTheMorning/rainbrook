@@ -16,6 +16,9 @@ struct AutoBoostSettingsView: View {
     @Binding var oncePerSongEachDay: Bool
     @Binding var liveBlocks: LiveBlockSelection
 
+    @State private var overrides = BoostOverrides().all
+    @State private var selectedOverride: BoostOverrideSheet.Target?
+
     private var satsSentToday: Int {
         let limit = SpendingLimitStore().limit
         let today = SpendingLimit.dayKey(for: Date())
@@ -89,6 +92,32 @@ struct AutoBoostSettingsView: View {
             } header: {
                 Text("Limit")
             }
+            if !overrides.isEmpty {
+                Section("Overrides") {
+                    ForEach(overrides, id: \.target) { override in
+                        Button {
+                            selectedOverride = .init(target: override.target, name: override.name)
+                        } label: {
+                            HStack {
+                                Text(override.name).foregroundStyle(.primary)
+                                Spacer()
+                                switch override.choice {
+                                case .never: Text("Off").foregroundStyle(.secondary)
+                                case .amount(let sats): Text("\(sats) sats").foregroundStyle(.secondary)
+                                }
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                    }
+                }
+            }
+        }
+        .sheet(item: $selectedOverride, onDismiss: { overrides = BoostOverrides().all }) { target in
+            BoostOverrideSheet(targets: [target])
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            overrides = BoostOverrides().all
         }
         .navigationTitle("Auto-boost")
         .navigationBarTitleDisplayMode(.inline)

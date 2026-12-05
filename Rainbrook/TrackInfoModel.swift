@@ -134,6 +134,23 @@ final class TrackInfoModel: ObservableObject {
                 self?.objectWillChange.send()
             }
             .store(in: &subscriptions)
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &subscriptions)
+        boost.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &subscriptions)
+        player.$plays
+            .sink { [weak self] plays in
+                guard let self, let play = plays.current,
+                      let item = self.player.queue.current, item.id == play.itemID else { return }
+                self.boost.startOnDemandPlay(play, item: item)
+            }
+            .store(in: &subscriptions)
+        player.boostMoments
+            .sink { [weak self] event in self?.boost.onDemandMoment(event.0, item: event.1) }
+            .store(in: &subscriptions)
         player.$liveItem
             .sink { [weak self] row in
                 guard let self, self.liveItem != row else { return }

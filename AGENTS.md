@@ -60,16 +60,20 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. Core has the code of
   wave 1 to wave 3 of the browser and queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows
   (`Follows.swift`), the context of an album and a playlist (`BrowserContext`), the track source of `TransportModel`,
-  `PlayedAudio`, the Live tab model (`LiveTab`) and the overrides (`BoostOverrides`). No screen uses the Live tab
-  model and the overrides now.
+  `PlayedAudio`, the Live tab model (`LiveTab`) and the overrides (`BoostOverrides`). No screen uses the overrides
+  now.
 - The app opens on the tabs **Live**, **Library** and **Search** (`RootView`, ADR 0037 §The tabs). **Search** finds
   artists, releases, tracks, playlists and curators, and opens their pages. A page has **Follow**, and a release page
   or a playlist page starts the queue (app task 003). The player opens the queue screen, and Settings has **Then play
-  the station** (app task 005). **Live** and **Library** show no content now. While a station is selected or the queue has a current item, a mini player shows above the tab bar
-  and opens the player in a sheet. The visual checks of app task 001 are open.
+  the station** (app task 005). **Live** shows the live items and the new releases of the follows, and a tap
+  plays a live item on the station path. **Library** lists the follows and the stations (app task 004). The visual
+  checks of app task 003, app task 004 and app task 005 are open. While a station is selected, a live item plays or
+  the queue has a current item, a mini player shows above the tab bar and opens the player in a sheet. The visual
+  checks of app task 001 are open.
 - `RadioPlayer` plays a queue of on-demand tracks with one `AVPlayer` and keeps the queue in `queue.json`. A track
-  has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). `LiveDot` shows the live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file
-  with musicindex-assets (app task 006). No screen uses the dot now. The visual checks of the two tasks are open.
+  has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). `LiveDot` shows the
+  live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file with musicindex-assets (app task
+  006). The visual checks of the two tasks are open.
 - The Auto-boost screen has the station switches of ADR 0036 §Where auto-boost applies and **Once per song each
   day**. It does not show the episode switches or the overrides until an on-demand source exists
   ([plan](docs/plans/auto-boost-scope-plan.md)). Its visual checks are open.

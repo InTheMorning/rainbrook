@@ -1,7 +1,7 @@
 # The browser, the queue and on-demand playback: phase plan
 
-- Status: in progress, 2026-12-04. Wave 1 to wave 3 and wave 4 steps A to C have code. Wave 4 step D runs. The packets of the later waves are written after the review
-  of the wave before them, because they use its API.
+- Status: in progress, 2026-12-04. Wave 1 to wave 4 have code. Wave 5 step A runs. The packets of the later steps
+  are written after the review of the step before them, because they use its API.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0037](../adr/0037-the-musicindex-browser.md): the browser, the follows and the sources of a context.
   - [ADR 0034](../adr/0034-the-playback-queue.md): the queue.
@@ -33,9 +33,8 @@ ADR 0036, with an override for each target.
 
 - The live node runs stophammer ADR 0120, so a live item row gives `enclosure_url`. Until that deploy, a live item
   shows with no **Play** (ADR 0037 §Consequences).
-- Inference: `GET /v1/feeds/{guid}/tracks/{track_guid}?include=payment_routes` gives the recipients of a track.
-  Stophammer `docs/API.md` lists `payment_routes` as an include option of that route (line 2174). Wave 5 checks this
-  against a real answer, and names the route as ADR 0036 §The value of an on-demand item item 5 asks.
+- `GET /v1/feeds/{guid}/tracks/{track_guid}?include=payment_routes` gives the recipients of a track. An answer of
+  the live node on 2026-12-04 confirms it, and ADR 0036 §The value of an on-demand item item 5 names the route.
 - The glossary gives a row, or an entry in "Shown Words With No Row", for each shown word before its screen ships
   (musicindex ADR 0087 R-WORD-13). The words of ADR 0034 and ADR 0035 have entries (musicindex commits `78d20a0` and
   `1ff7d96`). The browser words have entries (musicindex commits `0ccdec8`, `e5a795c`, `4c59721` and `57bb23d`).
@@ -74,8 +73,9 @@ commit of the step before it.
 | [app 005: the queue screen and **Then play the station**](../tasks/app-task-005-queue-screen.md) | 4, step B | 0034 | queue 001, app 002 |
 | [app 004: the Live tab, the Library and the play of a live item](../tasks/app-task-004-live-and-library.md) | 4, step C | 0037 | browser 004, app 003, app 006 |
 | [app 008: **Play Next** and **Add to Queue** on a track row, the kind **Live** of Search and the live items of an artist page](../tasks/app-task-008-queue-actions-and-live-search.md) | 4, step D | 0034, 0037 | app 004, app 005 |
-| app 007: the on-demand auto-boost, the override sheet and the auto-boost line | 5 | 0036 | boost 002, app 002 |
-| docs 001: the ADR status lines, the index, `AGENTS.md`, the overview and the runbook | 5 | all | each task |
+| [boost 003: the value, the plays and the auto-boost line of an on-demand track in Core](../tasks/boost-task-003-on-demand-value.md) | 5, step A | 0036 | boost 001, boost 002, browser 001 |
+| app 007: the on-demand auto-boost, the override sheet and the auto-boost line | 5, step B | 0036 | boost 003, app 002, app 004 |
+| docs 001: the ADR status lines, the index, `AGENTS.md`, the overview and the runbook | 5, step C | all | each task |
 
 Delegates: a Core task goes to ChatGPT `gpt-6-luna` with medium effort. An app task is feature work, so it goes to
 ChatGPT `gpt-6.1-sol` with medium effort, and with high effort after two failures (the global `CLAUDE.md`). A small
@@ -104,8 +104,6 @@ payment. A failure in wave 5 does not block the use of the browser.
   rule of ADR 0037 §The data source item 4 applies to each read. Browser 001 tests it.
 - **The stophammer deploy.** Without ADR 0120 on the live node, the Live tab plays nothing. The device check of a
   live item waits for that deploy.
-- **The value route.** If `payment_routes` of a track is not sufficient, app 007 stops, and the main session asks the
-  operator for a decision.
 
 ## Test strategy
 
@@ -123,7 +121,7 @@ are the only change to the start of the app. A revert of app 001 brings back the
 
 ## Open points
 
-- The packets of wave 5 are not written. The main session writes each one after the commit of
+- The packets of app 007 and docs 001 are not written. The main session writes each one after the commit of
   the step before it, because the base components guard needs the files of that step.
 - The episode, the song list and their switches need a later plan after an ADR change of ADR 0037 §The sources of a
   context item 4.

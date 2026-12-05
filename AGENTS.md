@@ -66,8 +66,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   artists, releases, tracks, playlists and curators, and opens their pages. A page has **Follow**, and a release page
   or a playlist page starts the queue (app task 003). The player opens the queue screen, and Settings has **Then play
   the station** (app task 005). **Live** shows the live items and the new releases of the follows, and a tap
-  plays a live item on the station path. **Library** lists the follows and the stations (app task 004). The visual
-  checks of app task 003, app task 004 and app task 005 are open. While a station is selected, a live item plays or
+  plays a live item on the station path. **Library** lists the follows and the stations (app task 004). A track row
+  has **Play Next** and **Add to Queue**, Search has the type **Live**, and the page of a followed artist shows its
+  live items (app task 008). The visual checks of app task 003, app task 004, app task 005 and app task 008 are open. While a station is selected, a live item plays or
   the queue has a current item, a mini player shows above the tab bar and opens the player in a sheet. The visual
   checks of app task 001 are open.
 - `RadioPlayer` plays a queue of on-demand tracks with one `AVPlayer` and keeps the queue in `queue.json`. A track

@@ -17,6 +17,9 @@
   The orchestrator session relayed the operator acceptance of musicindex ADR 0114.
 - Revised: 2026-12-04. §Overrides item 10: the app keeps an artist target by the key of a follow, because an
   artist with a `name` row has no feed GUID.
+- Revised: 2026-12-04. §The value of an on-demand item item 5 names the route of a track. §Overrides item 11 gives
+  the targets of a track of an album or a playlist. Stophammer `docs/API.md` at `e829451` and an answer of the live
+  node on 2026-12-04 are the evidence.
 - Changes: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md) rule 7, and the **Boost** item of
   §Consequences. The dead block stops a manual boost only from the moment that the listener hears it
   (§Manual boost).
@@ -150,8 +153,12 @@ can miss an auto-boost, but it never pays twice.
    the recipients of the remote item and of the episode.
 3. An episode with no songs pays the recipients of the episode.
 4. §Payable destinations, §The split and §The payment apply to each of these recipients.
-5. Open point: the musicindex routes that give the recipients of a track and of a remote item are not selected. The
-   change that adds the on-demand payment names them.
+5. A track of an album or a playlist reads its recipients from
+   `GET /v1/feeds/{feed_guid}/tracks/{track_guid}?include=payment_routes`. Stophammer `docs/API.md` at `e829451`
+   (lines 2423 to 2430) says that `payment_routes` gives only the routes that a client can pay, and that a track with
+   no stored route gets the routes of its feed. `route_type` is the `type` of §Payable destinations.
+6. Open point: the route that gives the value time splits of an episode song is not selected. The plan that adds the
+   episode names it.
 
 ### Where auto-boost applies
 
@@ -200,6 +207,10 @@ Talk between songs of an episode gets no auto-boost.
 10. The app stores the overrides in `UserDefaults` with the other boost settings. It keeps a release by its feed
     GUID and an episode by its item GUID. It keeps an artist by the key of a follow (ADR 0037 §Follows item 3), and
     a station by its station identifier.
+11. For a track of an album or a playlist, the release target is the `feed_guid` of the track. The artist target is
+    the `publisher` artist whose key is the `publisher_feed_guid` of that feed. When the feed has no
+    `publisher_feed_guid`, it is the followed `name` artist whose followed feeds include that feed. Else the track
+    has no artist target. The station target does not apply, because no station plays.
 
 ### The signals
 

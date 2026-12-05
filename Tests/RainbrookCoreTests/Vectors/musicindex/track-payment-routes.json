@@ -1,0 +1,46 @@
+{
+  "data": {
+    "track_guid": "4d0573e4-89a3-4dcc-b0c8-7265355ace37",
+    "feed_guid": "820f8fda-3e71-5aa8-b7bd-38cfac698db4",
+    "title": "my love, my love, my love",
+    "publisher_text": "Wavlake",
+    "track_artist": "shy kids",
+    "track_artist_sort": null,
+    "pub_date": 1731689252,
+    "duration_secs": 235,
+    "image_url": "https://d12wklypp119aj.cloudfront.net/image/6f17de56-e896-4587-97e7-0e8868942268.jpg",
+    "track_image_url": null,
+    "feed_image_url": "https://d12wklypp119aj.cloudfront.net/image/6f17de56-e896-4587-97e7-0e8868942268.jpg",
+    "language": null,
+    "enclosure_url": "https://op3.dev/e,pg=820f8fda-3e71-5aa8-b7bd-38cfac698db4/https://d12wklypp119aj.cloudfront.net/track/4d0573e4-89a3-4dcc-b0c8-7265355ace37.mp3",
+    "enclosure_type": "audio/mpeg",
+    "enclosure_bytes": 5537560,
+    "track_number": 1,
+    "explicit": false,
+    "description": null,
+    "created_at": 1776628855,
+    "updated_at": 1795947928,
+    "feed_title": "my love, my love, my love",
+    "release_artist": "shy kids",
+    "release_artist_source": "itunes_author",
+    "payment_routes": [
+      {
+        "recipient_name": "shy kids via Wavlake",
+        "route_type": "node",
+        "address": "02682b7c86f474d082fa9d274c3751291225448468691784c6f112187de975a8c2",
+        "custom_key": "16180339",
+        "custom_value": "4d0573e4-89a3-4dcc-b0c8-7265355ace37",
+        "split": 100,
+        "fee": false
+      }
+    ]
+  },
+  "pagination": {
+    "cursor": null,
+    "has_more": false
+  },
+  "meta": {
+    "api_version": "v1",
+    "node_pubkey": "fae4b4c8de468abcb430b05efa1d8cfd8b85a3e90d62ca5a5c2c7ed4a56167bd"
+  }
+}

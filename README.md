@@ -95,6 +95,12 @@ Use an iPhone to test audio, Shortcuts, Bluetooth, and locked-screen behavior.
 The app icon uses the PNG in the `AppIcon` asset catalog.
 xtool copies that PNG through its `iconPath` configuration.
 
+## License
+
+Rainbrook uses the GNU Affero General Public License version 3 only ([LICENSE](LICENSE)).
+[LICENSE-EXCEPTION](LICENSE-EXCEPTION) gives one more permission for a release through an app store.
+musicindex ADR 0116 R-APPLICENSE-1 owns this license.
+
 ## Documentation
 
 - [iPhone setup and device checks](docs/runbooks/iphone-setup.md)

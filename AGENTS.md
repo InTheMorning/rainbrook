@@ -127,5 +127,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   `- Bar:` line. A new ADR also gets a row in `docs/adr/README.md`.
 - After a change to `Rainbrook/RadioIntents.swift`, run `scripts/generate-app-intents-metadata.sh` on a Mac with
   Xcode, and commit the result (ADR 0003).
-- Do not add a license file. The operator chose no license on 2026-11-22 (`project-baseline` skill).
+- Rainbrook uses AGPL-3.0-only with the app store permission in `LICENSE-EXCEPTION` (musicindex ADR 0116
+  R-APPLICENSE-1). `LICENSE-EXCEPTION` keeps the same bytes as the file of musicindex-lib (musicindex ADR 0115
+  R-LICENSE-2). Code of a second author comes in only after that author agrees in writing to the permission
+  (musicindex ADR 0116 R-APPLICENSE-4).
 - The operator does each push.

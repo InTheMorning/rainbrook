@@ -58,9 +58,12 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   checks of ADR 0033 are open.
 - ADR 0034 (the playback queue), ADR 0035 (transport, seek and the HLS window) and ADR 0036 (Boosts) are accepted.
   ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. Core has the code of
-  wave 1 and wave 2 of the browser and queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows
-  (`Follows.swift`), the context of an album and a playlist (`BrowserContext`), the track source of `TransportModel`
-  and `PlayedAudio`. The app does not use them yet. No code exists for the overrides.
+  wave 1 to wave 3 of the browser and queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows
+  (`Follows.swift`), the context of an album and a playlist (`BrowserContext`), the track source of `TransportModel`,
+  `PlayedAudio`, the Live tab model (`LiveTab`) and the overrides (`BoostOverrides`). No screen uses them now.
+- The app opens on the tabs **Live**, **Library** and **Search** (`RootView`, ADR 0037 §The tabs). The tabs show no
+  content until wave 4. While a station is selected, a mini player shows above the tab bar and opens the player in
+  a sheet. The visual checks of app task 001 are open.
 - The Auto-boost screen has the station switches of ADR 0036 §Where auto-boost applies and **Once per song each
   day**. It does not show the episode switches or the overrides until an on-demand source exists
   ([plan](docs/plans/auto-boost-scope-plan.md)). Its visual checks are open.
@@ -68,7 +71,7 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0037 (the musicindex browser) is accepted. It
-  has Core code and no screen. Stophammer ADR 0120 gives the stream of a live item. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
+  has Core code and the empty tabs. Stophammer ADR 0120 gives the stream of a live item. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
   words (musicindex ADR 0087 R-WORD-13).
 - `BoostAmount` gives each boost part in millisats with musicindex ADR 0114. A keysend part pays millisats, and a
   lightning address part pays full sats (ADR 0036 §The split). The wallet pays each routing fee on top of the parts,

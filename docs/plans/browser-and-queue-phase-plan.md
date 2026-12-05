@@ -1,6 +1,6 @@
 # The browser, the queue and on-demand playback: phase plan
 
-- Status: in progress, 2026-12-04. Wave 1 and wave 2 have code. The packets of the later waves are written after the review
+- Status: in progress, 2026-12-04. Wave 1 to wave 3 have code. The packets of the later waves are written after the review
   of the wave before them, because they use its API.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0037](../adr/0037-the-musicindex-browser.md): the browser, the follows and the sources of a context.

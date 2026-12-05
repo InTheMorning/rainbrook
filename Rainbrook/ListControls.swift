@@ -1,0 +1,132 @@
+#if os(iOS)
+import SwiftUI
+#if SWIFT_PACKAGE
+import RainbrookCore
+#endif
+
+struct ListControls: View {
+    let list: ListID
+    @Binding var sort: ListSort
+    @Binding var view: ListView
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Menu {
+                ForEach(list.sorts, id: \.self) { value in
+                    Button { sort = value } label: {
+                        if sort == value { Label(value.title, systemImage: "checkmark") }
+                        else { Text(value.title) }
+                    }
+                }
+            } label: {
+                Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Sort")
+            .accessibilityValue(sort.title)
+            ForEach(ListView.allCases, id: \.self) { value in
+                Button { view = value } label: {
+                    Image(systemName: value == .rows ? "list.bullet" : "square.grid.2x2")
+                        .frame(width: 44, height: 44)
+                        .background(view == value ? Color(token: ColorTokens.accentTint) : .clear,
+                                    in: RoundedRectangle(cornerRadius: 8))
+                }
+                .accessibilityLabel(value == .rows ? "Rows" : "Tiles")
+                .accessibilityAddTraits(view == value ? .isSelected : [])
+            }
+        }
+    }
+}
+
+struct LibraryListSections<Row: ListSortable & Identifiable, Content: View>: View {
+    let rows: [Row]
+    let sort: ListSort
+    let view: ListView
+    @ViewBuilder let content: (Row) -> Content
+
+    var body: some View {
+        ForEach(ListOrder.letterSections(rows, by: sort), id: \.letter) { section in
+            Section {
+                if view == .tiles {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 16) {
+                        ForEach(section.rows) { row in content(row) }
+                    }
+                } else {
+                    ForEach(section.rows) { row in content(row) }
+                }
+            } header: {
+                if !section.letter.isEmpty { Text(section.letter) }
+            }
+        }
+    }
+}
+
+struct LibraryItemLabel: View {
+    let title: String
+    let subtitle: String
+    let artworkURL: URL?
+    let typeWord: String
+    let color: ColorTokens.Pair
+    let date: Date?
+    let view: ListView
+    var inLibrary = false
+    var duration: Int?
+
+    var body: some View {
+        if view == .tiles {
+            VStack(alignment: .leading, spacing: 6) {
+                BrowserArtwork(url: artworkURL, size: nil).aspectRatio(1, contentMode: .fit)
+                Text(title).font(.headline).lineLimit(2)
+                Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                HStack {
+                    Circle().fill(Color(token: color))
+                        .frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize)
+                        .accessibilityHidden(true)
+                    Text(typeWord)
+                    if inLibrary { InLibraryIcon() }
+                }
+                .font(.caption)
+                if let date { Text(date, format: .dateTime.year().month().day()).font(.caption).foregroundStyle(.secondary) }
+                if let duration { Text(PlayTimeText.text(seconds: Double(duration))).font(.caption).monospacedDigit() }
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .contentShape(Rectangle())
+        } else {
+            HStack {
+                BrowserArtwork(url: artworkURL)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                if inLibrary { InLibraryIcon() }
+                if let duration { Text(PlayTimeText.text(seconds: Double(duration))).font(.caption).monospacedDigit() }
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+    }
+}
+
+struct InLibraryIcon: View {
+    var body: some View {
+        Image(systemName: "checkmark.circle.fill").accessibilityLabel("In Library")
+    }
+}
+
+struct FollowListRow: View {
+    let row: LibraryLists.FollowRow
+    let view: ListView
+
+    var body: some View {
+        NavigationLink(value: row.route) {
+            LibraryItemLabel(
+                title: row.follow.name, subtitle: "Following", artworkURL: nil,
+                typeWord: row.follow.kind == .curator ? "Curator" : row.follow.kind == .playlist ? "Playlist" : "Artist",
+                color: row.follow.kind == .curator ? ColorTokens.curator : row.follow.kind == .playlist ? ColorTokens.playlist : ColorTokens.artist,
+                date: nil, view: view
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}
+#endif

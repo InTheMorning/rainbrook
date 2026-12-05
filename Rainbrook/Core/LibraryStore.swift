@@ -1,0 +1,167 @@
+import Foundation
+
+/// ADR 0044 item 4: the stored data of a Library track.
+public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable {
+    public var id: String { trackGuid }
+    public let feedGuid: String
+    public let trackGuid: String
+    public let title: String
+    public let artist: String
+    public let releaseTitle: String
+    public let typeWord: String
+    public let releaseDate: Date?
+    public let durationSeconds: Int?
+    public let artworkURL: URL?
+    public let audioURL: URL
+
+    public init(
+        feedGuid: String, trackGuid: String, title: String, artist: String,
+        releaseTitle: String, typeWord: String, releaseDate: Date? = nil,
+        durationSeconds: Int? = nil, artworkURL: URL? = nil, audioURL: URL
+    ) {
+        self.feedGuid = feedGuid
+        self.trackGuid = trackGuid
+        self.title = title
+        self.artist = artist
+        self.releaseTitle = releaseTitle
+        self.typeWord = typeWord
+        self.releaseDate = releaseDate
+        self.durationSeconds = durationSeconds
+        self.artworkURL = artworkURL
+        self.audioURL = audioURL
+    }
+
+    /// ADR 0044 item 7: gives a queue item for a new play.
+    public var queueItem: QueueItem {
+        QueueItem(
+            feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
+            imageURL: artworkURL, audioURL: audioURL, durationSeconds: durationSeconds.map(Double.init)
+        )
+    }
+}
+
+/// ADR 0044 items 2 and 4: a Library release with its playable tracks.
+public struct LibraryRelease: Codable, Equatable, Sendable, Identifiable {
+    public var id: String { feedGuid }
+    public let feedGuid: String
+    public let title: String
+    public let artist: String
+    public let typeWord: String
+    public let releaseDate: Date?
+    public let artworkURL: URL?
+    public let tracks: [LibraryTrack]
+
+    public init(
+        feedGuid: String, title: String, artist: String, typeWord: String,
+        releaseDate: Date? = nil, artworkURL: URL? = nil, tracks: [LibraryTrack]
+    ) {
+        self.feedGuid = feedGuid
+        self.title = title
+        self.artist = artist
+        self.typeWord = typeWord
+        self.releaseDate = releaseDate
+        self.artworkURL = artworkURL
+        self.tracks = tracks
+    }
+
+    public init?(feedGuid: String, context: BrowserContext) {
+        guard context.kind == .album, context.canPlay, let release = context.release else { return nil }
+        self.init(
+            feedGuid: feedGuid, title: release.title, artist: release.artist, typeWord: release.typeWord,
+            releaseDate: release.date, artworkURL: release.artworkURL,
+            tracks: context.items.map { item in
+                LibraryTrack(
+                    feedGuid: feedGuid, trackGuid: item.trackGuid, title: item.title,
+                    artist: item.artist ?? release.artist, releaseTitle: release.title, typeWord: release.typeWord,
+                    releaseDate: release.date, durationSeconds: item.durationSeconds.map(Int.init),
+                    artworkURL: item.imageURL ?? release.artworkURL, audioURL: item.audioURL
+                )
+            }
+        )
+    }
+
+}
+
+/// ADR 0044 items 2 to 4: the contents of the Library file.
+public struct LibraryContents: Codable, Equatable, Sendable {
+    public var releases: [LibraryRelease]
+    public var singleTracks: [LibraryTrack]
+
+    public init(releases: [LibraryRelease] = [], singleTracks: [LibraryTrack] = []) {
+        self.releases = releases
+        self.singleTracks = singleTracks
+    }
+
+    public var allTracks: [LibraryTrack] {
+        var seen = Set<String>()
+        return (releases.flatMap(\.tracks) + singleTracks).filter { seen.insert($0.trackGuid).inserted }
+    }
+
+    public func contains(feedGuid: String) -> Bool {
+        releases.contains { $0.feedGuid == feedGuid }
+    }
+
+    public func contains(trackGuid: String) -> Bool {
+        singleTracks.contains { $0.trackGuid == trackGuid }
+            || releases.contains { $0.tracks.contains { $0.trackGuid == trackGuid } }
+    }
+
+    public mutating func add(_ release: LibraryRelease) {
+        if let index = releases.firstIndex(where: { $0.feedGuid == release.feedGuid }) {
+            releases[index] = release
+        } else {
+            releases.append(release)
+        }
+        let guids = Set(release.tracks.map(\.trackGuid))
+        singleTracks.removeAll { guids.contains($0.trackGuid) }
+    }
+
+    public mutating func add(_ track: LibraryTrack) {
+        guard !contains(trackGuid: track.trackGuid) else { return }
+        singleTracks.append(track)
+    }
+
+    public mutating func removeRelease(feedGuid: String) {
+        releases.removeAll { $0.feedGuid == feedGuid }
+    }
+
+    /// ADR 0044 item 3: removes each containing release and keeps its other tracks as single tracks.
+    public mutating func removeTrack(trackGuid: String) {
+        let removed = releases.filter { $0.tracks.contains { $0.trackGuid == trackGuid } }
+        releases.removeAll { $0.tracks.contains { $0.trackGuid == trackGuid } }
+        singleTracks.removeAll { $0.trackGuid == trackGuid }
+        for track in removed.flatMap(\.tracks) where track.trackGuid != trackGuid {
+            add(track)
+        }
+    }
+}
+
+/// ADR 0044 item 4: reads and writes the Library in Application Support.
+public struct LibraryStore: Sendable {
+    private let fileURL: URL
+
+    public init(fileURL: URL) {
+        self.fileURL = fileURL
+    }
+
+    public static var standard: LibraryStore {
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return LibraryStore(fileURL: folder.appendingPathComponent("Rainbrook", isDirectory: true)
+            .appendingPathComponent("library.json"))
+    }
+
+    public func read() -> LibraryContents {
+        guard let data = try? Data(contentsOf: fileURL),
+              let contents = try? JSONDecoder().decode(LibraryContents.self, from: data) else {
+            return LibraryContents()
+        }
+        return contents
+    }
+
+    public func write(_ contents: LibraryContents) throws {
+        let data = try JSONEncoder().encode(contents)
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: fileURL, options: .atomic)
+    }
+}

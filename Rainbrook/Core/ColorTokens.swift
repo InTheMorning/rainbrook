@@ -20,6 +20,27 @@ public enum ColorTokens {
     /// `status.dark.danger` and `status.light-icon-and-text.danger`: the text of an error.
     public static let danger = Pair(dark: "#ff6961", light: "#c41e3a")
 
+    /// ADR 0041 item 9: the selected segment colors.
+    public static let selectedTop = Pair(dark: "rgba(45, 123, 255, .24)", light: "rgba(10, 91, 214, .2)")
+    public static let selectedBottom = Pair(dark: "rgba(45, 123, 255, .12)", light: "rgba(10, 91, 214, .1)")
+    public static let selectedEdge = Pair(dark: "rgba(45, 123, 255, .34)", light: "rgba(10, 91, 214, .4)")
+    public static let selectedHighlight = Pair(dark: "rgba(255, 255, 255, .14)", light: "rgba(255, 255, 255, .7)")
+
+    /// ADR 0041 item 7: the segmented control tray fill and dimensions.
+    public static let fillSoft = Pair(dark: "rgba(118, 118, 128, .14)", light: "rgba(120, 120, 128, .08)")
+    public static let segmentedTrackRadius: Double = 10
+    public static let segmentedTrackSpace: Double = 2
+    public static let segmentedSegmentRadius: Double = 8
+    public static let segmentedLabelSpace: Double = 12
+    public static let segmentedMinimumLabelSpace: Double = 4
+
+    public static let feed = Pair(dark: "#c4965b", light: "#8a5e21")
+    public static let track = Pair(dark: "#008b99", light: "#008e9c")
+    public static let playlist = Pair(dark: "#8edfad", light: "#006238")
+    public static let artist = Pair(dark: "#fab5e5", light: "#723763")
+    public static let curator = Pair(dark: "#eab9f9", light: "#663c73")
+    public static let typeDotSize: Double = 8
+
     /// The parts of a color from 0 to 1.
     public struct Components: Equatable, Sendable {
         public let red: Double

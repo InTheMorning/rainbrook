@@ -130,8 +130,8 @@ Visual, for the operator:
 - The minimum musicindex-lib commit for this record is `c03b25a`. It holds `3f16698`, in which `SearchSkip` has the value
   `tooManyExclusions`, with the note "Music Index takes up to 10 exclusions". The app shows it as it shows each other
   note of item 14. In `c03b25a`, the example query for playlists is "kind:playlist songs", which gives rows on the
-  live node. The app changes its minimum commit in the same change as the code of this record. On 2026-12-05,
-  `c03b25a` waits for the operator push.
+  live node. The app changes its minimum commit in the same change as the code of this record. The operator
+  pushed `c03b25a` on 2026-12-05.
 - Under **All**, when the plan has no track request, the app sends `type=feed`. With no type, the node gives track
   rows that `medium` does not filter (Stophammer ADR 0100 item 9). The website corrected the same defect in musicindex
   commit `8668b50`. The orchestrator session relayed this on 2026-12-05.

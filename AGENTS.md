@@ -23,8 +23,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - The app reads the relay `fee` as a JSON boolean (`LiveValue.swift:148`).
 - ADR 0007 and ADR 0040 §The player screen have open visual acceptance criteria.
 - ADR 0040 to ADR 0044 and the [mockup build plan](docs/plans/mockup-build-phase-plan.md) give the screens of the
-  mockups that the operator accepted on 2026-12-05. Phases 1 to 3 (the keyboard of ADR 0043, Settings in four
-  screens and the stations in the Live tab) have code. The other phases have no code.
+  mockups that the operator accepted on 2026-12-05. Phases 1 to 4 (the keyboard of ADR 0043, Settings in four
+  screens, the stations in the Live tab, and the Library and Playlists tabs) have code. The other phases have no code.
 - ADR 0029 has open items. A person must run `scripts/generate-app-intents-metadata.sh` on a Mac, because the
   committed App Intents metadata still names the module `CitizenRadio`. The visual checks of ADR 0029 are open.
 - `~/build/musicindex/docs/glossary.md` has each word that the app shows, as a row or in its section "Shown Words
@@ -65,12 +65,15 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   playlist (`BrowserContext`), the track source of `TransportModel`, `PlayedAudio`, the Live tab model (`LiveTab`),
   the overrides (`BoostOverrides`), the plays of a track (`OnDemandPlays`) and the auto-boost line
   (`AutoBoostLine`).
-- The app opens on the tabs **Live**, **Library** and **Search** (`RootView`, ADR 0037 §The tabs). **Search** finds
+- The app opens on the tabs **Live**, **Library**, **Playlists** and **Search** (`RootView`, ADR 0040 item 1). **Search** finds
   artists, releases, tracks, playlists and curators, and opens their pages. A page has **Follow**, and a release page
   or a playlist page starts the queue (app task 003). The player opens the queue screen, and the Playback screen of Settings has
   **Then play the station** (app task 005). **Live** shows the live items and the new releases of the follows, and a tap
   plays a live item on the station path. **Live** also has the **Stations** section, with **Undo** after a delete
-  (ADR 0040 items 5 to 10). **Library** lists the follows and the stations (app task 004). A track row
+  (ADR 0040 items 5 to 10). **Library** has the segments **Artists**, **Releases** and **Tracks**, with the sort
+  and the view of each list (ADR 0044). A release page has **Add to Library**. **Playlists** shows the followed
+  curators and playlists. The artist groups and the curator details wait for a musicindex-lib commit
+  ([mockup task 005](docs/tasks/mockup-task-005-library-views.md) §Operator choices). A track row
   has **Play Next** and **Add to Queue**, Search has the type **Live**, and the page of a followed artist shows its
   live items (app task 008). The visual checks of app task 003, app task 004, app task 005 and app task 008 are open. While a station is selected, a live item plays or
   the queue has a current item, a mini player shows above the tab bar and opens the player in a sheet. The visual

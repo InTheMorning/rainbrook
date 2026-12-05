@@ -1,0 +1,90 @@
+import Foundation
+
+/// ADR 0044 items 10 and 11: the list sorts.
+public enum ListSort: String, Codable, CaseIterable, Sendable {
+    case newest, oldest, aToZ, zToA
+
+    public var title: String {
+        switch self {
+        case .newest: "Newest"
+        case .oldest: "Oldest"
+        case .aToZ: "A to Z"
+        case .zToA: "Z to A"
+        }
+    }
+}
+
+public enum ListView: String, Codable, CaseIterable, Sendable {
+    case rows, tiles
+}
+
+/// ADR 0044 item 10: the sorts and the default view of each list.
+public enum ListID: String, CaseIterable, Sendable {
+    case artists, releases, tracks, publicPlaylists, personalPlaylists
+
+    public var sorts: [ListSort] {
+        self == .artists ? [.aToZ, .zToA, .newest, .oldest] : [.newest, .oldest, .aToZ, .zToA]
+    }
+
+    public var defaultView: ListView {
+        switch self {
+        case .artists, .tracks: .rows
+        case .releases, .publicPlaylists, .personalPlaylists: .tiles
+        }
+    }
+}
+
+public protocol ListSortable {
+    var sortName: String { get }
+    var sortDate: Date? { get }
+}
+
+extension LibraryTrack: ListSortable {
+    public var sortName: String { title }
+    public var sortDate: Date? { releaseDate }
+}
+
+extension LibraryRelease: ListSortable {
+    public var sortName: String { title }
+    public var sortDate: Date? { releaseDate }
+}
+
+public enum ListOrder {
+    /// ADR 0044 items 11 and 12: sorts names naturally and puts missing dates last.
+    public static func sorted<Row: ListSortable>(_ rows: [Row], by sort: ListSort) -> [Row] {
+        rows.sorted { left, right in
+            switch sort {
+            case .aToZ:
+                return left.sortName.localizedStandardCompare(right.sortName) == .orderedAscending
+            case .zToA:
+                return left.sortName.localizedStandardCompare(right.sortName) == .orderedDescending
+            case .newest, .oldest:
+                switch (left.sortDate, right.sortDate) {
+                case let (left?, right?): return sort == .newest ? left > right : left < right
+                case (_?, nil): return true
+                case (nil, _): return false
+                }
+            }
+        }
+    }
+
+    /// ADR 0044 item 12: gives the letter sections in the direction of the sort.
+    public static func letterSections<Row: ListSortable>(
+        _ rows: [Row], by sort: ListSort
+    ) -> [(letter: String, rows: [Row])] {
+        let ordered = sorted(rows, by: sort)
+        guard sort == .aToZ || sort == .zToA else { return [(letter: "", rows: ordered)] }
+        let groups = Dictionary(grouping: ordered) { letter(of: $0.sortName) }
+        let letters = groups.keys.sorted(by: sort == .aToZ ? (<) : (>))
+        return letters.map { (letter: $0, rows: groups[$0] ?? []) }
+    }
+
+    private static func letter(of name: String) -> String {
+        guard let first = name.first else { return "#" }
+        let folded = String(first).folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
+            .uppercased()
+        guard folded.utf8.count == 1, let scalar = folded.unicodeScalars.first,
+              (65...90).contains(scalar.value) else { return "#" }
+        return folded
+    }
+}

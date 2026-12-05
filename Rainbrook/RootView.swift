@@ -9,6 +9,7 @@ import RainbrookCore
 struct RootView: View {
     @ObservedObject private var player: RadioPlayer
     @StateObject private var trackInfo: TrackInfoModel
+    @StateObject private var library = LibraryModel()
     @StateObject private var follows = FollowsModel()
     @State private var tabs = BrowserTabs()
     @State private var showingSettings = false
@@ -16,6 +17,7 @@ struct RootView: View {
     @State private var hasSelectedStation = StationStore().selected != nil
     @State private var liveRootReset = 0
     @State private var libraryRootReset = 0
+    @State private var playlistsRootReset = 0
     @State private var searchRootReset = 0
 
     init(player: RadioPlayer) {
@@ -38,12 +40,18 @@ struct RootView: View {
                 .tabItem { Label("Library", systemImage: "square.stack") }
                 .tag(BrowserTabs.Tab.library)
 
+            BrowserTabRoot(title: "Playlists", settingsID: "settingsButtonPlaylists", settingsPresented: $showingSettings, resetID: playlistsRootReset, player: player, trackInfo: trackInfo)
+                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+                .tabItem { Label("Playlists", systemImage: "music.note.list") }
+                .tag(BrowserTabs.Tab.playlists)
+
             BrowserTabRoot(title: "Search", settingsID: "settingsButtonSearch", settingsPresented: $showingSettings, resetID: searchRootReset, player: player, trackInfo: trackInfo)
                 .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
                 .tag(BrowserTabs.Tab.search)
         }
         .environmentObject(follows)
+        .environmentObject(library)
         .task {
             trackInfo.boost.musicIndex = follows.client
             if let play = player.plays.current, let item = player.queue.current {
@@ -69,13 +77,12 @@ struct RootView: View {
     }
 
     private func select(_ tab: BrowserTabs.Tab) {
-        guard tabs.select(tab) else {
-            switch tab {
-            case .live: liveRootReset += 1
-            case .library: libraryRootReset += 1
-            case .search: searchRootReset += 1
-            }
-            return
+        guard tabs.select(tab) else { return }
+        switch tab {
+        case .live: liveRootReset += 1
+        case .library: libraryRootReset += 1
+        case .playlists: playlistsRootReset += 1
+        case .search: searchRootReset += 1
         }
     }
 
@@ -109,6 +116,7 @@ private struct BrowserTabRoot: View {
             Group {
                 if title == "Search" { SearchView(player: player) }
                 else if title == "Live" { LiveView(player: player, trackInfo: trackInfo) }
+                else if title == "Playlists" { PlaylistsView() }
                 else { LibraryView(player: player) }
             }
                 .modifier(BrowserDestinations(player: player))

@@ -40,6 +40,7 @@ struct BrowserFollowButton: View {
 
 struct BrowserArtwork: View {
     let url: URL?
+    var size: CGFloat? = 44
 
     var body: some View {
         AsyncImage(url: url) { image in
@@ -48,7 +49,8 @@ struct BrowserArtwork: View {
             Image(systemName: "music.note").frame(maxWidth: .infinity, maxHeight: .infinity)
                 .foregroundStyle(.secondary).background(.quaternary)
         }
-        .frame(width: 44, height: 44)
+        .frame(width: size, height: size)
+        .clipped()
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .accessibilityHidden(true)
     }
@@ -90,6 +92,9 @@ private struct BrowserPage: View {
         List {
             if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
             if let follow = route.follow { BrowserFollowButton(follow: follow) }
+            if case .release(let guid, _) = route {
+                ReleaseLibraryAction(feedGuid: guid, context: context)
+            }
             if overrideTarget != nil {
                 Button { showingOverride = true } label: {
                     Text("Auto-boost")
@@ -177,6 +182,28 @@ private struct BrowserPage: View {
         } catch {
             if !Task.isCancelled { isUnavailable = true }
         }
+    }
+}
+
+@MainActor
+private struct ReleaseLibraryAction: View {
+    let feedGuid: String
+    let context: BrowserContext?
+    @EnvironmentObject private var library: LibraryModel
+
+    var body: some View {
+        let release = context.flatMap { LibraryRelease(feedGuid: feedGuid, context: $0) }
+        if library.contents.contains(feedGuid: feedGuid) {
+            Label("In Library", systemImage: "checkmark.circle.fill").frame(minHeight: 44)
+        } else {
+            Button {
+                if let release { library.add(release) }
+            } label: {
+                Label("Add to Library", systemImage: "plus.circle").frame(minHeight: 44)
+            }
+            .disabled(release == nil)
+        }
+        if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
     }
 }
 

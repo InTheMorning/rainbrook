@@ -110,12 +110,7 @@ public struct BrowserSearch: Sendable {
         switch kind {
         case .releases:
             route = .release(feedGuid: hit.entityID, title: title)
-            switch hit.releaseKind {
-            case "album": word = "Album"
-            case "ep": word = "EP"
-            case "single": word = "Single"
-            default: word = "Release"
-            }
+            word = ReleaseTypeWord.word(releaseKind: hit.releaseKind)
         case .tracks:
             guard let guid = hit.feedGuid else { return nil }
             route = .release(feedGuid: guid, title: hit.feedTitle ?? title)
@@ -160,5 +155,16 @@ public struct BrowserSearch: Sendable {
         }
         flushDigits()
         return key
+    }
+}
+
+public enum ReleaseTypeWord {
+    public static func word(releaseKind: String?) -> String {
+        switch releaseKind {
+        case "album": "Album"
+        case "ep": "EP"
+        case "single": "Single"
+        default: "Release"
+        }
     }
 }

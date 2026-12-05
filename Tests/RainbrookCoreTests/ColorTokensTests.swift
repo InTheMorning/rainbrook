@@ -40,10 +40,49 @@ final class ColorTokensTests: XCTestCase {
     }
 
     func testEachTokenValueParses() {
-        for pair in [ColorTokens.accent, ColorTokens.accentTint, ColorTokens.danger] {
+        for pair in [ColorTokens.accent, ColorTokens.accentTint, ColorTokens.danger,
+                     ColorTokens.selectedTop, ColorTokens.selectedBottom, ColorTokens.selectedEdge,
+                     ColorTokens.selectedHighlight, ColorTokens.fillSoft] {
             XCTAssertNotNil(ColorTokens.components(pair.dark), pair.dark)
             XCTAssertNotNil(ColorTokens.components(pair.light), pair.light)
         }
+    }
+
+    func testSelectedColorsAndTrayFillMatchTokenCopy() throws {
+        let tokens = try tokens()
+        for (name, pair) in [
+            ("selected-top", ColorTokens.selectedTop), ("selected-bottom", ColorTokens.selectedBottom),
+            ("selected-edge", ColorTokens.selectedEdge), ("selected-highlight", ColorTokens.selectedHighlight),
+            ("fill-soft", ColorTokens.fillSoft)
+        ] {
+            XCTAssertEqual(pair.dark, try group(tokens, "color", "dark")[name] as? String, message)
+            XCTAssertEqual(pair.light, try group(tokens, "color", "light")[name] as? String, message)
+        }
+    }
+
+    func testSegmentedDimensionsMatchTokenCopy() throws {
+        let values = try group(tokens(), "shape", "segmented")
+        for (name, value) in [
+            ("track-radius", ColorTokens.segmentedTrackRadius), ("track-space", ColorTokens.segmentedTrackSpace),
+            ("segment-radius", ColorTokens.segmentedSegmentRadius), ("label-space", ColorTokens.segmentedLabelSpace),
+            ("minimum-label-space", ColorTokens.segmentedMinimumLabelSpace)
+        ] {
+            XCTAssertEqual(value, try XCTUnwrap(values[name] as? Double), message)
+        }
+    }
+
+    func testEntityColorsAndTypeDotMatchTokenCopy() throws {
+        let tokens = try tokens()
+        for (name, pair) in [
+            ("feed", ColorTokens.feed), ("track", ColorTokens.track), ("playlist", ColorTokens.playlist),
+            ("artist", ColorTokens.artist), ("curator", ColorTokens.curator)
+        ] {
+            XCTAssertEqual(pair.dark, try group(tokens, "entity", "dark")[name] as? String, message)
+            XCTAssertEqual(pair.light, try group(tokens, "entity", "light")[name] as? String, message)
+            XCTAssertNotNil(ColorTokens.components(pair.dark))
+            XCTAssertNotNil(ColorTokens.components(pair.light))
+        }
+        XCTAssertEqual(ColorTokens.typeDotSize, try group(tokens, "shape", "type-dot")["size-px"] as? Double, message)
     }
 
     func testComponentsParsesRGBAWithLeadingDot() throws {

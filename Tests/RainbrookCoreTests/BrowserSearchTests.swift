@@ -21,6 +21,14 @@ final class BrowserSearchTests: XCTestCase {
          "status": "live", "enclosure_url": "https://example.com/live.mp3"]
     }
 
+    func testReleaseTypeWords() {
+        XCTAssertEqual(ReleaseTypeWord.word(releaseKind: "album"), "Album")
+        XCTAssertEqual(ReleaseTypeWord.word(releaseKind: "ep"), "EP")
+        XCTAssertEqual(ReleaseTypeWord.word(releaseKind: "single"), "Single")
+        XCTAssertEqual(ReleaseTypeWord.word(releaseKind: nil), "Release")
+        XCTAssertEqual(ReleaseTypeWord.word(releaseKind: "other"), "Release")
+    }
+
     func testLiveKindFillsRowsAndKeepsEarlierRowsOnFailure() async throws {
         let http = FakeMusicIndexHTTP([
             try answer([liveHit(0)]), try answer([liveHit(1)]),

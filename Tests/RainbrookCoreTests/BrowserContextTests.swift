@@ -95,6 +95,31 @@ final class BrowserContextTests: XCTestCase {
         XCTAssertEqual(queue.current, row.item)
     }
 
+    func testLibraryReleaseKeepsFeedFieldsAndPlayableSequence() throws {
+        let feed = try decodeFeed(json(["data": [
+            "feed_guid": "album", "title": "Release title", "release_artist": "Release artist",
+            "release_kind": "ep", "release_date": 123456, "image_url": "https://example.com/release.jpg",
+            "tracks": [["track_guid": "a", "title": "A"], ["track_guid": "b", "title": "B"], ["track_guid": "c", "title": "C"]]
+        ]]))
+        let tracks = [
+            "album/a": try decodeTrack(trackJSON(feed: "album", guid: "a", enclosure: "https://example.com/a.mp3")),
+            "album/b": try decodeTrack(trackJSON(feed: "album", guid: "b", enclosure: nil)),
+            "album/c": try decodeTrack(trackJSON(feed: "album", guid: "c", enclosure: "https://example.com/c.mp3"))
+        ]
+        let context = BrowserContext(kind: .album, feed: feed, tracks: tracks)
+        let release = try XCTUnwrap(LibraryRelease(feedGuid: "album", context: context))
+        XCTAssertEqual(release.title, "Release title")
+        XCTAssertEqual(release.artist, "Release artist")
+        XCTAssertEqual(release.typeWord, "EP")
+        XCTAssertEqual(release.releaseDate, Date(timeIntervalSince1970: 123456))
+        XCTAssertEqual(release.artworkURL?.absoluteString, "https://example.com/release.jpg")
+        XCTAssertEqual(release.tracks.map(\.trackGuid), ["a", "c"])
+        XCTAssertTrue(release.tracks.allSatisfy { $0.releaseTitle == release.title && $0.releaseDate == release.releaseDate })
+        XCTAssertEqual(release.tracks.map(\.durationSeconds), [180, 180])
+        XCTAssertNil(LibraryRelease(feedGuid: "album", context: BrowserContext(kind: .playlist, feed: feed, tracks: tracks)))
+        XCTAssertNil(LibraryRelease(feedGuid: "album", context: BrowserContext(kind: .album, feed: feed, tracks: [:])))
+    }
+
     private func fixture(_ name: String) throws -> Data {
         let url = Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Vectors/musicindex")!
         return try Data(contentsOf: url)

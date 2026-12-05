@@ -15,6 +15,15 @@ public struct BrowserContext: Equatable, Sendable {
         public let contextIndex: Int?
     }
 
+    public struct Release: Equatable, Sendable {
+        public let title: String
+        public let artist: String
+        public let typeWord: String
+        public let date: Date?
+        public let artworkURL: URL?
+    }
+
+    public let release: Release?
     public let kind: Kind
     public let rows: [Row]
     /// The playable queue items in feed order. ADR 0034 §The parts of the queue item 1.
@@ -25,6 +34,12 @@ public struct BrowserContext: Equatable, Sendable {
     /// Makes rows from feed and track answers without a read.
     public init(kind: Kind, feed: FeedResponse, tracks: [String: TrackResponse]) {
         self.kind = kind
+        release = kind == .album ? Release(
+            title: feed.title, artist: feed.releaseArtist ?? "",
+            typeWord: ReleaseTypeWord.word(releaseKind: feed.releaseKind),
+            date: feed.releaseDate.map { Date(timeIntervalSince1970: Double($0)) },
+            artworkURL: feed.imageURL.flatMap(URL.init(string:))
+        ) : nil
         let entries: [(feedGuid: String?, trackGuid: String?, title: String?, duration: Int?)]
         switch kind {
         case .album:

@@ -28,7 +28,7 @@ playlists, the search of musicindex.org and the boost sheet with the splits and 
 ## Assumptions
 
 - musicindex-lib `c6ef74a` or a subsequent commit exports `short_address`. The operator pushed it. Phase 8 needs
-  `c03b25a` or a subsequent commit (ADR 0042 §Open Points). Phase 8 waits until the operator pushes it.
+  `c03b25a` or a subsequent commit (ADR 0042 §Open Points). The operator pushed it.
 - The website session adds the glossary rows before each screen ships (ADR 0040 and ADR 0044 §Open Points).
 - The live node serves `GET /v1/node/capabilities` with `search_exclusion_only` and `search_medium`. It lists
   `search_role_filter` after the deploy of Stophammer `dd804fe`. Until then, phase 8 keeps `role:` off (ADR 0042
@@ -45,15 +45,15 @@ phase before it, except where the list says that two phases can run at the same 
    6). `StreamSettingsDraft` and **Save** go away. The station rows stay at the top of Settings until phase 3, and
    the **Boost history** row stays on the Boosts screen until phase 10.
 3. **Tabs and Live.** ADR 0040 items 1 to 11: the Live sections, **Stations** with the editor and **Delete
-   Station**. The **Playlists** tab comes in phase 7. The message of an action with **Undo** stays in the row until
+   Station**. The **Playlists** tab comes in phase 4. The message of an action with **Undo** stays in the row until
    the next action (ADR 0040 items 59 to 65). No toast and no timer.
 4. **The Library store and lists.** ADR 0044 items 1 to 16 and 35 to 37: the store, the segments, the list controls,
-   the Library state and the **Public** list. The segmented control and the selected look of ADR 0041 items 7 to 9
-   and 12, because the Library segments are their first use.
+   the Library state, and the **Playlists** tab of ADR 0040 item 1 with the **Public** list. The segmented control
+   and the selected look of ADR 0041 items 7 to 9 and 12, because the Library segments are their first use.
 5. **Selection and the More sheet.** ADR 0044 items 17 to 24 and 45 to 49, and the change of ADR 0034 for a list.
 6. **Downloads.** ADR 0044 items 25 to 34, and the row **Download what you add** of ADR 0040 item 22. Phases 6
    and 7 can run at the same time in separate worktrees, because they change different files.
-7. **Personal playlists.** ADR 0044 items 38 to 44, and the **Playlists** tab of ADR 0040 item 1.
+7. **Personal playlists.** ADR 0044 items 38 to 44, and **Personal** with the segmented control of ADR 0044 item 35.
 8. **Search.** ADR 0042, with the binding at the minimum commit. It deletes the Swift copy of the order key.
 9. **Page header, player and info menu.** ADR 0040 items 31 to 51, with the grain of ADR 0041 items 10 and 11. iOS
    has no renderer for the SVG filter `feTurbulence` of the token `grain.svg`. The task packet of this phase gives
@@ -73,7 +73,11 @@ phase before it, except where the list says that two phases can run at the same 
 
 - Operator choice, selected by Rainbrook, 2026-12-05: each base part comes in the phase of its first use. A part
   that no screen uses is dead code (global rule "Delete dead things"). So the segmented control moves to phase 4,
-  the grain to phase 9, the edit result to phase 2 and the **Playlists** tab to phase 7.
+  the grain to phase 9 and the edit result to phase 2.
 - Operator choice, selected by Rainbrook, 2026-12-05: a part stays in its old place until the phase that gives its
   new place. Thus each feature stays reachable after each phase. The station rows leave Settings in phase 3, and
   the **Boost history** row leaves the Boosts screen in phase 10.
+- Operator choice, selected by Rainbrook, 2026-12-05: the **Playlists** tab comes in phase 4 with **Public** only.
+  Phase 4 removes the follow rows from the Library, so the followed curators and playlists need their tab then.
+  Phase 7 adds **Personal**. The other choices of phase 4 are in
+  [mockup task 005](../tasks/mockup-task-005-library-views.md) §Operator choices.

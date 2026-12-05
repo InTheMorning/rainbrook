@@ -7,77 +7,134 @@ import RainbrookCore
 @MainActor
 struct LibraryView: View {
     let player: RadioPlayer
-    @EnvironmentObject private var follows: FollowsModel
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var stations: [Station] = []
+    @State private var selected = ListID.artists
 
     var body: some View {
-        List {
-            LibraryFollowsSection(
-                title: "Artists", emptyText: "Follow an artist in Search.",
-                rows: follows.list.follows.filter { $0.kind == .artistName || $0.kind == .artistPublisher }
-            )
-            LibraryFollowsSection(
-                title: "Playlists", emptyText: "Follow a playlist in Search.",
-                rows: follows.list.follows.filter { $0.kind == .playlist }
-            )
-            LibraryFollowsSection(
-                title: "Curators", emptyText: "Follow a curator in Search.",
-                rows: follows.list.follows.filter { $0.kind == .curator }
-            )
-            Section("Stations") {
-                if stations.isEmpty {
-                    Text("Add a station in Settings.").foregroundStyle(.secondary)
-                }
-                ForEach(stations) { station in
-                    Button {
-                        StationStore().select(id: station.id)
-                        player.playStationFromControls()
-                    } label: {
-                        Text(station.name)
-                            .foregroundStyle(.primary)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .onAppear { stations = StationStore().stations }
-        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
-            stations = StationStore().stations
-        }
-        .task(id: FollowReadID(follows: follows.list.follows, isActive: scenePhase == .active)) {
-            guard scenePhase == .active else { return }
-            await follows.refresh(includeLive: false)
+        VStack(spacing: 0) {
+            SegmentedControl(selection: $selected, segments: [
+                (.artists, "Artists"), (.releases, "Releases"), (.tracks, "Tracks")
+            ])
+            .padding(.horizontal)
+            LibrarySegment(list: selected, player: player).id(selected)
         }
     }
 }
 
-private struct LibraryFollowsSection: View {
-    let title: LocalizedStringKey
-    let emptyText: LocalizedStringKey
-    let rows: [Follow]
+@MainActor
+private struct LibrarySegment: View {
+    let list: ListID
+    let player: RadioPlayer
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var follows: FollowsModel
+    @State private var sort: ListSort
+    @State private var view: ListView
+    private let preferences = ListPreferences()
 
-    var body: some View {
-        Section(title) {
-            if rows.isEmpty {
-                Text(emptyText).foregroundStyle(.secondary)
-            }
-            ForEach(rows, id: \.self) { follow in
-                NavigationLink(value: route(for: follow)) {
-                    Text(follow.name).frame(minHeight: 44)
-                }
-            }
+    init(list: ListID, player: RadioPlayer) {
+        self.list = list
+        self.player = player
+        _sort = State(initialValue: ListPreferences().sort(for: list))
+        _view = State(initialValue: ListPreferences().view(for: list))
+    }
+
+    private var footer: String {
+        switch list {
+        case .artists: "The artists of the items in your Library and the artists that you follow."
+        case .releases: "The releases that you added. A release streams. The icon shows a release that you downloaded for offline play."
+        default: "The tracks that you added, alone or with their release. A tap plays the track. A gray track cannot play."
         }
     }
 
-    private func route(for follow: Follow) -> BrowserRoute {
-        switch follow.kind {
-        case .artistName: .artistName(key: follow.key, name: follow.name)
-        case .artistPublisher: .artistPublisher(feedGuid: follow.key, name: follow.name)
-        case .playlist: .playlist(feedGuid: follow.key, title: follow.name)
-        case .curator: .curator(feedGuid: follow.key, name: follow.name)
+    var body: some View {
+        let artists = LibraryLists.artists(follows.list, sort: sort)
+        let releases = LibraryLists.releases(library.contents, sort: sort)
+        let tracks = LibraryLists.tracks(library.contents, sort: sort)
+        List {
+            if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
+            if list == .artists {
+                LibraryListSections(rows: artists, sort: sort, view: view) { row in
+                    FollowListRow(row: row, view: view)
+                }
+            } else if list == .releases {
+                LibraryListSections(rows: releases, sort: sort, view: view) { release in
+                    LibraryReleaseRow(release: release, view: view)
+                }
+            } else {
+                LibraryListSections(rows: tracks, sort: sort, view: view) { track in
+                    LibraryTrackRow(track: track, tracks: tracks, player: player, view: view)
+                }
+            }
+            Section {
+                if (list == .artists && artists.isEmpty) || (list == .releases && releases.isEmpty)
+                    || (list == .tracks && tracks.isEmpty) {
+                    Text("Add a release or a track with More or Select.").foregroundStyle(.secondary)
+                }
+            } footer: { Text(footer) }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ListControls(list: list, sort: $sort, view: $view) }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: sort) { _, value in preferences.setSort(value, for: list) }
+        .onChange(of: view) { _, value in preferences.setView(value, for: list) }
+    }
+}
+
+@MainActor
+private struct LibraryReleaseRow: View {
+    let release: LibraryRelease
+    let view: ListView
+    @EnvironmentObject private var library: LibraryModel
+
+    var body: some View {
+        NavigationLink(value: BrowserRoute.release(feedGuid: release.feedGuid, title: release.title)) {
+            LibraryItemLabel(
+                title: release.title, subtitle: "\(release.typeWord) · \(release.artist)",
+                artworkURL: release.artworkURL, typeWord: release.typeWord, color: ColorTokens.feed,
+                date: release.releaseDate, view: view, inLibrary: true
+            )
+        }
+        .buttonStyle(.plain)
+        .swipeActions {
+            Button("Remove from Library", role: .destructive) { library.removeRelease(release.feedGuid) }
+        }
+        .contextMenu {
+            Button("Remove from Library", role: .destructive) { library.removeRelease(release.feedGuid) }
+        }
+    }
+}
+
+@MainActor
+private struct LibraryTrackRow: View {
+    let track: LibraryTrack
+    let tracks: [LibraryTrack]
+    let player: RadioPlayer
+    let view: ListView
+    @EnvironmentObject private var library: LibraryModel
+
+    var body: some View {
+        Button {
+            guard let index = tracks.firstIndex(where: { $0.id == track.id }) else { return }
+            player.playContext(tracks.map(\.queueItem), at: index, title: "Tracks")
+        } label: {
+            LibraryItemLabel(
+                title: track.title, subtitle: "\(track.artist) · \(track.releaseTitle)",
+                artworkURL: track.artworkURL, typeWord: "Track", color: ColorTokens.track,
+                date: track.releaseDate, view: view, inLibrary: true, duration: track.durationSeconds
+            )
+        }
+        .buttonStyle(.plain)
+        .swipeActions {
+            Button("Remove from Library", role: .destructive) { library.removeTrack(track.trackGuid) }
+        }
+        .contextMenu {
+            Button { player.playNext(track.queueItem) } label: {
+                Label("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward")
+            }
+            Button { player.addToQueue(track.queueItem) } label: {
+                Label("Add to Queue", systemImage: "text.line.last.and.arrowtriangle.forward")
+            }
+            Button("Remove from Library", role: .destructive) { library.removeTrack(track.trackGuid) }
         }
     }
 }

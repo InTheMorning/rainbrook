@@ -59,7 +59,7 @@ struct BoostSheet: View {
                     }
                     if amount == nil {
                         Text("Enter 1 to 100,000 sats.")
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Color.danger)
                     }
                     TextField("Message", text: $message, axis: .vertical)
                         .accessibilityIdentifier("manualBoostMessageField")

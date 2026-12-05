@@ -67,7 +67,7 @@ struct StationEditorView: View {
                 if let error {
                     Section {
                         Text(error)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Color.danger)
                             .accessibilityIdentifier("stationError")
                     }
                 }

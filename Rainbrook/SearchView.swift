@@ -36,7 +36,7 @@ struct SearchView: View {
                             Text(option.title)
                                 .padding(.horizontal, 12)
                                 .frame(minWidth: 44, minHeight: 44)
-                                .background(kind == option ? Color.accentColor.opacity(0.15) : Color.clear,
+                                .background(kind == option ? Color(token: ColorTokens.accentTint) : Color.clear,
                                             in: Capsule())
                         }
                         .buttonStyle(.plain)

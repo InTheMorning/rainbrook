@@ -21,6 +21,8 @@ struct RainbrookApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(player: RadioPlayer.shared)
+                // Operator choice, 2026-12-05: the accent of musicindex-assets tokens.json is the tint of the app.
+                .tint(Color(token: ColorTokens.accent))
                 .onOpenURL { url in
                     switch RadioURLAction(url) {
                     case .play?: RadioPlayer.shared.playFromControls()

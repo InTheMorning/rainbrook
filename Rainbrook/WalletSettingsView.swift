@@ -85,11 +85,11 @@ struct WalletSettingsView: View {
         }
         if let message {
             Text(message)
-                .foregroundStyle(.red)
+                .foregroundStyle(Color.danger)
         }
         if let cameraAccessMessage {
             Text(cameraAccessMessage)
-                .foregroundStyle(.red)
+                .foregroundStyle(Color.danger)
         }
     }
 
@@ -140,7 +140,7 @@ struct WalletSettingsView: View {
         }
         if BoostSettings.parseAmount(boostAmountText) == nil {
             Text("Enter 1 to 100,000 sats.")
-                .foregroundStyle(.red)
+                .foregroundStyle(Color.danger)
         }
         TextField("Boost message", text: $boostMessage, axis: .vertical)
             .accessibilityIdentifier("boostMessageField")

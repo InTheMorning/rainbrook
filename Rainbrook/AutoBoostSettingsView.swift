@@ -42,7 +42,7 @@ struct AutoBoostSettingsView: View {
                     .foregroundStyle(.secondary)
                 if BoostSettings.parseAmount(boostAmountText) == nil {
                     Text("Enter 1 to 100,000 sats.")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.danger)
                 }
                 HStack {
                     TextField("Minimum play time", text: $boostMinimumPlaySecondsText)
@@ -53,7 +53,7 @@ struct AutoBoostSettingsView: View {
                 }
                 if BoostSettings.parseMinimumPlaySeconds(boostMinimumPlaySecondsText) == nil {
                     Text("Enter 0 to 600 seconds.")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.danger)
                 }
                 Toggle("Once per song each day", isOn: $oncePerSongEachDay)
                     .accessibilityIdentifier("oncePerSongEachDayToggle")

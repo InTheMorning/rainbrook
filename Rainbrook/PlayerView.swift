@@ -146,7 +146,7 @@ struct PlayerView: View {
                 if let status = model.status {
                     Text(status)
                         .font(.body)
-                        .foregroundStyle(player.state.errorMessage == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
+                        .foregroundStyle(player.state.errorMessage == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.danger))
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("playbackStatus")
                 }

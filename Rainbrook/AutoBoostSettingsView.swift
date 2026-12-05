@@ -113,6 +113,7 @@ struct AutoBoostSettingsView: View {
                 }
             }
         }
+        .keyboardDismissal(.screen)
         .sheet(item: $selectedOverride, onDismiss: { overrides = BoostOverrides().all }) { target in
             BoostOverrideSheet(targets: [target])
         }

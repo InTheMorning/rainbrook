@@ -64,6 +64,7 @@ struct WalletSettingsView: View {
                 }
             }
         }
+        .keyboardDismissal(.part)
     }
 
     @ViewBuilder

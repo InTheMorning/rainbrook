@@ -28,6 +28,27 @@ tokens_copy="$root/Tests/RainbrookCoreTests/Vectors/musicindex-assets/tokens.jso
 [ -f "$tokens_file" ] || fail "musicindex ADR 0032 R-DOT-2: $tokens_file is missing. Clone musicindex-assets next to the xcode folder, or set MUSICINDEX_ASSETS, then run this script again."
 cmp -s "$tokens_file" "$tokens_copy" || fail "musicindex ADR 0032 R-DOT-2: the tokens.json copy differs from musicindex-assets. Copy tokens/tokens.json of musicindex-assets to Tests/RainbrookCoreTests/Vectors/musicindex-assets/tokens.json again, then update Rainbrook/Core/LiveDotStyle.swift."
 
+echo "==> On-screen keyboard (ADR 0043)"
+python3 - <<'PY'
+from pathlib import Path
+import sys
+
+missing = []
+for path in sorted(Path("Rainbrook").rglob("*.swift")):
+    source = path.read_text()
+    if any(field in source for field in ("TextField(", "SecureField(", "TextEditor(")):
+        if ".keyboardDismissal(" not in source:
+            missing.append(path)
+for path in missing:
+    print(
+        f"ADR 0043 item 5: {path} has a text field but does not apply the shared keyboard modifier. "
+        "Add .keyboardDismissal() to the root Form of the screen, or .keyboardDismissal(.part) "
+        "when a parent screen applies it.",
+        file=sys.stderr,
+    )
+sys.exit(1 if missing else 0)
+PY
+
 echo "==> Core tests (Linux)"
 # Without --build-system native, swift test cannot find the GCC 16 C++ headers for BoringSSL in swift-crypto. See ADR 0007.
 swift test --build-system native

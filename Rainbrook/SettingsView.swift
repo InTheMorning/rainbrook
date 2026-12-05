@@ -98,6 +98,7 @@ struct SettingsView: View {
 
                 versionSection
             }
+            .keyboardDismissal(.screen)
             .navigationTitle("Settings")
             .sheet(item: $editorTarget, onDismiss: reloadStations) { target in
                 StationEditorView(station: target.station)

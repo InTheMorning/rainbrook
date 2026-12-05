@@ -78,6 +78,7 @@ struct DailyLimitPicker: View {
             Text("Custom").tag(Choice.custom)
             Text("No limit").tag(Choice.noLimit)
         }
+        .keyboardDismissal(.part)
         .accessibilityIdentifier(pickerIdentifier)
         if selection.wrappedValue == .custom {
             TextField("Sats each day", value: customAmountBinding, format: .number)

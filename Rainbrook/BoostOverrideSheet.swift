@@ -65,6 +65,7 @@ struct BoostOverrideSheet: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(current == nil || (choice == .amount && BoostSettings.parseAmount(amountText) == nil))
             }
+            .keyboardDismissal(.screen)
             .navigationTitle("Auto-boost")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

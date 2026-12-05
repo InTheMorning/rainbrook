@@ -113,6 +113,7 @@ struct BoostSheet: View {
                     }
                 }
             }
+            .keyboardDismissal(.screen)
             .navigationTitle("Boost")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -13,6 +13,11 @@ struct StationEditorView: View {
     @State private var streamText: String
     @State private var alternateStreamText: String
     @State private var trackInfoText: String
+    private enum Field: Hashable {
+        case name, stream, alternateStream, trackInfo
+    }
+
+    @FocusState private var focusedField: Field?
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
 
@@ -34,20 +39,27 @@ struct StationEditorView: View {
             Form {
                 Section {
                     TextField("Name", text: $name, prompt: Text("Station name"))
+                        .focused($focusedField, equals: .name)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .stream }
                         .accessibilityIdentifier("stationName")
                 } header: {
                     Text("Name")
                 }
 
                 Section {
-                    urlField("Stream", text: $streamText, prompt: "https://radio.example.org/live")
+                    urlField("Stream", text: $streamText, prompt: "https://radio.example.org/live", focus: .stream)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .alternateStream }
                         .accessibilityIdentifier("stationStream")
                 } header: {
                     Text("Stream")
                 }
 
                 Section {
-                    urlField("Alternate stream", text: $alternateStreamText, prompt: "Optional")
+                    urlField("Alternate stream", text: $alternateStreamText, prompt: "Optional", focus: .alternateStream)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .trackInfo }
                         .accessibilityIdentifier("stationAlternateStream")
                 } header: {
                     Text("Alternate stream")
@@ -56,7 +68,9 @@ struct StationEditorView: View {
                 }
 
                 Section {
-                    urlField("Live value address", text: $trackInfoText, prompt: "Optional")
+                    urlField("Live value address", text: $trackInfoText, prompt: "Optional", focus: .trackInfo)
+                        .submitLabel(.done)
+                        .onSubmit { focusedField = nil }
                         .accessibilityIdentifier("stationTrackInfo")
                 } header: {
                     Text("Live value address")
@@ -72,6 +86,7 @@ struct StationEditorView: View {
                     }
                 }
             }
+            .keyboardDismissal(.screen)
             .navigationTitle(station == nil ? "Add Station" : "Edit Station")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -87,8 +102,9 @@ struct StationEditorView: View {
         }
     }
 
-    private func urlField(_ label: String, text: Binding<String>, prompt: String) -> some View {
+    private func urlField(_ label: String, text: Binding<String>, prompt: String, focus: Field) -> some View {
         TextField(label, text: text, prompt: Text(prompt))
+            .focused($focusedField, equals: focus)
             .keyboardType(.URL)
             .textContentType(.URL)
             .textInputAutocapitalization(.never)

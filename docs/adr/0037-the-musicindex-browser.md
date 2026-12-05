@@ -163,7 +163,7 @@ The browser shows these words: **Live**, **Live now**, **Starting soon**, **Rece
 **New from your artists**, **Library**, **Search**, **Follow**, **Following**, **Artists**, **Releases**,
 **Tracks**, **Playlists**, **Curators**, **Stations** and **All**. Each word has a glossary row, or an entry in
 "Shown Words With No Row" (musicindex ADR 0087 R-WORD-13). musicindex commit `0ccdec8` gives **Follow** and
-**Following**. musicindex commit `e5a795c` gives the other words.
+**Following**. musicindex commit `e5a795c` gives the other words, and musicindex commit `4c59721` gives **Releases**.
 
 ### The shared interface rules
 

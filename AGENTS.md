@@ -60,10 +60,15 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. Core has the code of
   wave 1 to wave 3 of the browser and queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows
   (`Follows.swift`), the context of an album and a playlist (`BrowserContext`), the track source of `TransportModel`,
-  `PlayedAudio`, the Live tab model (`LiveTab`) and the overrides (`BoostOverrides`). No screen uses them now.
+  `PlayedAudio`, the Live tab model (`LiveTab`) and the overrides (`BoostOverrides`). No screen uses the Live tab
+  model and the overrides now.
 - The app opens on the tabs **Live**, **Library** and **Search** (`RootView`, ADR 0037 §The tabs). The tabs show no
-  content until wave 4. While a station is selected, a mini player shows above the tab bar and opens the player in
-  a sheet. The visual checks of app task 001 are open.
+  content now. While a station is selected or the queue has a current item, a mini player shows above the tab bar
+  and opens the player in a sheet. The visual checks of app task 001 are open.
+- `RadioPlayer` plays a queue of on-demand tracks with one `AVPlayer` and keeps the queue in `queue.json`. A track
+  has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). No screen starts a
+  queue now. `LiveDot` shows the live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file
+  with musicindex-assets (app task 006). No screen uses the dot now. The visual checks of the two tasks are open.
 - The Auto-boost screen has the station switches of ADR 0036 §Where auto-boost applies and **Once per song each
   day**. It does not show the episode switches or the overrides until an on-demand source exists
   ([plan](docs/plans/auto-boost-scope-plan.md)). Its visual checks are open.

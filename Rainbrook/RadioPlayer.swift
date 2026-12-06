@@ -404,7 +404,7 @@ final class RadioPlayer: ObservableObject {
         nowPlayingImage = nil
         transport = TransportModel(source: .track)
         streams = [PlaybackStream(
-            url: current.audioURL, bandwidth: nil, peakBitRate: 0, isHLS: false, targetDuration: nil
+            url: PlaybackSource.url(for: current, store: DownloadStore.standard), bandwidth: nil, peakBitRate: 0, isHLS: false, targetDuration: nil
         )]
         request.play()
         usingAlternateStream = false

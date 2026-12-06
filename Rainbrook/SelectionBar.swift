@@ -10,6 +10,10 @@ struct SelectionBar: View {
     var isLibrary = false
     let canAdd: Bool
     let canRemove: Bool
+    var canDownload = false
+    var canRemoveDownload = false
+    var download: () -> Void = {}
+    var removeDownload: () -> Void = {}
     let done: () -> Void
     let add: () -> Void
     let remove: () -> Void
@@ -35,8 +39,8 @@ struct SelectionBar: View {
             if !isLibrary {
                 SelectionIcon(title: "Add to Library", symbol: "plus.circle", enabled: canAdd, action: add)
             }
-            SelectionIcon(title: "Download", symbol: "arrow.down.circle", enabled: false, action: {})
-            SelectionIcon(title: "Remove Download", symbol: "arrow.down.circle.badge.xmark", enabled: false, action: {})
+            SelectionIcon(title: "Download", symbol: "arrow.down.circle", enabled: canDownload, action: download)
+            SelectionIcon(title: "Remove Download", symbol: "arrow.down.circle.badge.xmark", enabled: canRemoveDownload, action: removeDownload)
             SelectionIcon(title: "Remove from Library", symbol: "trash", enabled: canRemove, action: remove)
                 .tint(Color(token: ColorTokens.danger))
         }

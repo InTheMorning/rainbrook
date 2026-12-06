@@ -31,6 +31,9 @@ struct RainbrookApp: App {
                     }
                 }
         }
+        .backgroundTask(.urlSession(DownloadModel.sessionIdentifier)) {
+            await DownloadModel.shared.handleBackgroundEvents()
+        }
         .onChange(of: scenePhase) { _, phase in
             // ADR 0022 §The playback log: write the log when the app goes to the background.
             guard phase == .background else { return }

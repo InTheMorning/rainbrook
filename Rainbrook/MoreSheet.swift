@@ -5,7 +5,7 @@ import RainbrookCore
 #endif
 
 enum MoreAction {
-    case playNext, addToQueue, addToLibrary, removeFromLibrary
+    case playNext, addToQueue, addToLibrary, download, removeDownload, removeFromLibrary
 }
 
 struct MoreSheet: ViewModifier {
@@ -14,6 +14,8 @@ struct MoreSheet: ViewModifier {
     let canPlay: Bool
     let canAdd: Bool
     let canRemove: Bool
+    var canDownload = false
+    var canRemoveDownload = false
     let perform: (MoreAction) -> Void
 
     func body(content: Content) -> some View {
@@ -21,6 +23,8 @@ struct MoreSheet: ViewModifier {
             Button("Play Next") { perform(.playNext) }.disabled(!canPlay)
             Button("Add to Queue") { perform(.addToQueue) }.disabled(!canPlay)
             if canAdd { Button("Add to Library") { perform(.addToLibrary) } }
+            if canDownload { Button("Download") { perform(.download) } }
+            if canRemoveDownload { Button("Remove Download") { perform(.removeDownload) } }
             if canRemove {
                 Button("Remove from Library", role: .destructive) { perform(.removeFromLibrary) }
             }

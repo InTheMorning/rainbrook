@@ -99,6 +99,7 @@ struct LibraryItemLabel: View {
     let view: ListView
     var inLibrary = false
     var duration: Int?
+    var downloadState: DownloadDisplay?
 
     var body: some View {
         if view == .tiles {
@@ -112,6 +113,7 @@ struct LibraryItemLabel: View {
                         .accessibilityHidden(true)
                     Text(typeWord)
                     if inLibrary { InLibraryIcon() }
+                    if let downloadState { DownloadStateIcon(state: downloadState) }
                 }
                 .font(.caption)
                 if let date { Text(date, format: .dateTime.year().month().day()).font(.caption).foregroundStyle(.secondary) }
@@ -128,10 +130,30 @@ struct LibraryItemLabel: View {
                 }
                 Spacer(minLength: 0)
                 if inLibrary { InLibraryIcon() }
+                if let downloadState { DownloadStateIcon(state: downloadState) }
                 if let duration { Text(PlayTimeText.text(seconds: Double(duration))).font(.caption).monospacedDigit() }
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
+        }
+    }
+}
+
+struct DownloadStateIcon: View {
+    let state: DownloadDisplay
+
+    var body: some View {
+        Image(systemName: state.symbol).accessibilityLabel(state.word)
+    }
+}
+
+extension DownloadDisplay {
+    var symbol: String {
+        switch self {
+        case .downloading: "arrow.down.circle"
+        case .downloaded: "arrow.down.circle.fill"
+        case .partly: "circle.lefthalf.filled"
+        case .failed: "exclamationmark.circle"
         }
     }
 }

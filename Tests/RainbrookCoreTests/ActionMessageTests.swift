@@ -31,6 +31,27 @@ final class ActionMessageTests: XCTestCase {
         XCTAssertEqual(ActionMessageText.name(titles: [], unit: .track), "0 tracks")
     }
 
+    func testDownloadTextsForOneAndThreeItems() {
+        for unit in [ActionUnit.track, .release] {
+            for titles in [["Night Drive"], ["A", "B", "C"]] {
+                let name = ActionMessageText.name(titles: titles, unit: unit)
+                XCTAssertEqual(ActionMessageText.addedToLibraryDownloading(name), "Added \(name) to the Library. Downloading.")
+                XCTAssertEqual(ActionMessageText.downloading(name), "Downloading \(name).")
+                XCTAssertEqual(ActionMessageText.removedDownload(name), "Removed the download of \(name). It stays in the Library.")
+            }
+        }
+    }
+
+    func testDownloadUndoAndDeferredDeletionData() {
+        let before = LibraryContents()
+        let download = ActionMessage(anchorID: nil, text: "Downloading", undo: .download(before: before, trackGuids: ["t"]))
+        XCTAssertEqual(download.undo, .download(before: before, trackGuids: ["t"]))
+        XCTAssertTrue(download.deleteOnClear.isEmpty)
+        let removal = ActionMessage(anchorID: "t", text: "Removed", undo: .keepDownloads, deleteOnClear: ["t"])
+        XCTAssertEqual(removal.undo, .keepDownloads)
+        XCTAssertEqual(removal.deleteOnClear, ["t"])
+    }
+
     func testRemovedAnchorStaysAndOtherRemovedRowsLeave() {
         let before = ["A", "B", "C", "D"].map { Row(id: $0) }
         let after = [before[0], before[3]]

@@ -43,11 +43,39 @@ extension View {
     }
 }
 
+private struct CommitDownloadDeletions: ViewModifier {
+    let message: ActionMessage?
+    @ObservedObject var downloads: DownloadModel
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: message) { old, _ in
+                if let old { downloads.commit(old) }
+            }
+            .onDisappear {
+                if let message { downloads.commit(message) }
+            }
+    }
+}
+
+extension View {
+    func commitsDownloadDeletions(_ message: ActionMessage?, downloads: DownloadModel) -> some View {
+        modifier(CommitDownloadDeletions(message: message, downloads: downloads))
+    }
+}
+
 @MainActor
-func undoAction(_ message: ActionMessage, library: LibraryModel, player: RadioPlayer) {
+func undoAction(_ message: ActionMessage, library: LibraryModel, player: RadioPlayer,
+                downloads: DownloadModel = .shared) {
     switch message.undo {
-    case .library(let before): library.restore(before)
+    case .library(let before):
+        library.restore(before)
+        downloads.keep(message)
     case .queue(let ids): player.removeUpNext(ids: ids)
+    case .download(let before, let guids):
+        library.restore(before)
+        downloads.cancelAndDelete(guids)
+    case .keepDownloads: downloads.keep(message)
     }
 }
 #endif

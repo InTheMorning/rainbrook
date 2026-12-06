@@ -24,6 +24,7 @@ struct LibraryView: View {
 private struct LibrarySegment: View {
     let list: ListID
     let player: RadioPlayer
+    @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var follows: FollowsModel
     @State private var sort: ListSort
@@ -88,11 +89,16 @@ private struct LibrarySegment: View {
             } footer: { Text(footer) }
         }
         .clearsActionMessage($message)
+        .commitsDownloadDeletions(message, downloads: downloads)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
                 SelectionBar(count: selection.selected.count, unit: list == .releases ? .release : .track,
                              isLibrary: true, canAdd: false, canRemove: !selection.selected.isEmpty,
-                             done: { selection.end() }, add: {}, remove: removeSelection)
+                             canDownload: selectedDownloadTracks.contains { downloads.canDownload($0.trackGuid) },
+                             canRemoveDownload: selectedDownloadTracks.contains { downloads.hasDownload($0.trackGuid) },
+                             download: { actOnSelection(.download) },
+                             removeDownload: { actOnSelection(.removeDownload) },
+                             done: { selection.end() }, add: {}, remove: { actOnSelection(.removeFromLibrary) })
             }
         }
         .toolbar {
@@ -120,39 +126,43 @@ private struct LibrarySegment: View {
         message = nil
     }
 
-    private func removeSelection() {
+    private var selectedDownloadTracks: [LibraryTrack] {
+        if list == .releases {
+            return releases.filter { selection.selected.contains($0.id) }.flatMap(\.tracks)
+        }
+        return tracks.filter { selection.selected.contains($0.id) }
+    }
+
+    private func actOnSelection(_ action: MoreAction) {
         let selectedReleases = releases.filter { selection.selected.contains($0.id) }
-        let selectedTracks = tracks.filter { selection.selected.contains($0.id) }
+        let selected = selectedDownloadTracks
+        let titles = list == .releases ? selectedReleases.map(\.title) : selected.map(\.title)
+        let anchor = list == .releases ? selectedReleases.first?.id : selected.first?.id
         beforeReleases = releases
         beforeTracks = tracks
+        if let message { downloads.commit(message) }
+        message = nil
         selection.end()
         Task { @MainActor in
-            if list == .releases {
-                message = library.change(titles: selectedReleases.map(\.title), unit: .release,
-                                         anchorID: selectedReleases.first?.id, removing: true) { contents in
-                    for release in selectedReleases { contents.removeRelease(feedGuid: release.feedGuid) }
-                }
-            } else {
-                message = library.change(titles: selectedTracks.map(\.title), unit: .track,
-                                         anchorID: selectedTracks.first?.id, removing: true) { contents in
-                    for track in selectedTracks { contents.removeTrack(trackGuid: track.trackGuid) }
-                }
-            }
+            message = libraryActionMessage(action, release: nil, tracks: selected, titles: titles,
+                                           unit: list == .releases ? .release : .track, anchorID: anchor,
+                                           library: library, downloads: downloads)
         }
     }
 
     private func act(_ action: MoreAction, tracks selected: [LibraryTrack]) {
         beforeTracks = tracks
+        if let message { downloads.commit(message) }
+        message = nil
         selection.end()
         Task { @MainActor in
-            if action == .removeFromLibrary {
-                message = library.change(titles: selected.map(\.title), unit: .track,
-                                         anchorID: selected.first?.id, removing: true) { contents in
-                    for track in selected { contents.removeTrack(trackGuid: track.trackGuid) }
-                }
-            } else {
+            if action == .playNext || action == .addToQueue {
                 message = queueActionMessage(action, items: selected.map(\.queueItem), titles: selected.map(\.title),
                                              anchorID: selected.first?.id, player: player)
+            } else {
+                message = libraryActionMessage(action, release: nil, tracks: selected, titles: selected.map(\.title),
+                                               unit: .track, anchorID: selected.first?.id,
+                                               library: library, downloads: downloads)
             }
         }
     }
@@ -160,6 +170,7 @@ private struct LibrarySegment: View {
 
 @MainActor
 private struct LibraryReleaseRow: View {
+    @EnvironmentObject private var downloads: DownloadModel
     let release: LibraryRelease
     let view: ListView
     let selecting: Bool
@@ -188,12 +199,14 @@ private struct LibraryReleaseRow: View {
     private var label: some View {
         LibraryItemLabel(title: release.title, subtitle: "\(release.typeWord) · \(release.artist)",
                          artworkURL: release.artworkURL, typeWord: release.typeWord, color: ColorTokens.feed,
-                         date: release.releaseDate, view: view, inLibrary: true)
+                         date: release.releaseDate, view: view, inLibrary: true,
+                         downloadState: downloads.state(release: release))
     }
 }
 
 @MainActor
 private struct LibraryTrackRow: View {
+    @EnvironmentObject private var downloads: DownloadModel
     let track: LibraryTrack
     let tracks: [LibraryTrack]
     let player: RadioPlayer
@@ -216,7 +229,8 @@ private struct LibraryTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     LibraryItemLabel(title: track.title, subtitle: "\(track.artist) · \(track.releaseTitle)",
                                      artworkURL: track.artworkURL, typeWord: "Track", color: ColorTokens.track,
-                                     date: track.releaseDate, view: view, inLibrary: true, duration: track.durationSeconds)
+                                     date: track.releaseDate, view: view, inLibrary: true, duration: track.durationSeconds,
+                                     downloadState: downloads.state(trackGuid: track.trackGuid))
                 }
             }
             .buttonStyle(.plain)
@@ -230,7 +244,9 @@ private struct LibraryTrackRow: View {
             }
         }
         .modifier(MoreSheet(title: track.title, isPresented: $showingMore, canPlay: true,
-                            canAdd: false, canRemove: true, perform: perform))
+                            canAdd: false, canRemove: true,
+                            canDownload: downloads.canDownload(track.trackGuid),
+                            canRemoveDownload: downloads.hasDownload(track.trackGuid), perform: perform))
     }
 }
 #endif

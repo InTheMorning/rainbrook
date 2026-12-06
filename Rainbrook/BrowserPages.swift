@@ -61,6 +61,7 @@ private struct BrowserPage: View {
     let route: BrowserRoute
     let player: RadioPlayer
     @EnvironmentObject private var follows: FollowsModel
+    @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var library: LibraryModel
     @State private var selection = ListSelection()
     @State private var message: ActionMessage?
@@ -103,6 +104,7 @@ private struct BrowserPage: View {
             if case .release(let guid, _) = route {
                 ReleaseLibraryAction(inLibrary: library.contents.contains(feedGuid: guid),
                                      canAdd: context?.canPlay == true,
+                                     downloadState: release.flatMap { downloads.state(release: $0) },
                                      add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
                                      more: { openMore(anchorID: nil) })
             }
@@ -166,6 +168,7 @@ private struct BrowserPage: View {
             }
         }
         .clearsActionMessage($message)
+        .commitsDownloadDeletions(message, downloads: downloads)
         .clearsActionMessage($failure)
         .navigationTitle(title)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -176,7 +179,16 @@ private struct BrowserPage: View {
                              },
                              canRemove: selectedRows.contains { row in
                                  row.row.item.map { library.contents.contains(trackGuid: $0.trackGuid) } ?? false
-                             }, done: { selection.end() },
+                             },
+                             canDownload: selectedRows.contains { row in
+                                 row.row.item.map { downloads.canDownload($0.trackGuid) } ?? false
+                             },
+                             canRemoveDownload: selectedRows.contains { row in
+                                 row.row.item.map { downloads.hasDownload($0.trackGuid) } ?? false
+                             },
+                             download: { act(.download, rows: selectedRows, anchorID: selectedRows.first?.id) },
+                             removeDownload: { act(.removeDownload, rows: selectedRows, anchorID: selectedRows.first?.id) },
+                             done: { selection.end() },
                              add: { act(.addToLibrary, rows: selectedRows, anchorID: selectedRows.first?.id) },
                              remove: { act(.removeFromLibrary, rows: selectedRows, anchorID: selectedRows.first?.id) })
             }
@@ -184,6 +196,8 @@ private struct BrowserPage: View {
         .modifier(MoreSheet(title: moreTitle, isPresented: $showingMore,
                             canPlay: !moreRows.compactMap(\.row.item).isEmpty,
                             canAdd: canAddMore, canRemove: canRemoveMore,
+                            canDownload: moreRows.contains { $0.row.item.map { downloads.canDownload($0.trackGuid) } ?? false },
+                            canRemoveDownload: moreRows.contains { $0.row.item.map { downloads.hasDownload($0.trackGuid) } ?? false },
                             perform: { act($0, rows: moreRows, anchorID: moreAnchor) }))
         .onDisappear { operation?.cancel() }
         .sheet(isPresented: $showingOverride) {
@@ -218,6 +232,7 @@ private struct BrowserPage: View {
 
     private func clear() {
         operation?.cancel()
+        if let message { downloads.commit(message) }
         message = nil
         failure = nil
     }
@@ -247,40 +262,31 @@ private struct BrowserPage: View {
                                              anchorID: anchorID, player: player)
                 return
             }
-            if let pageRelease {
-                let removing = action == .removeFromLibrary
-                message = library.change(titles: [pageRelease.title], unit: .release,
-                                         anchorID: anchorID, removing: removing) { contents in
-                    if removing { contents.removeRelease(feedGuid: pageRelease.feedGuid) }
-                    else { contents.add(pageRelease) }
-                }
-                return
-            }
             let removing = action == .removeFromLibrary
             let affected = items.filter {
-                removing ? library.contents.contains(trackGuid: $0.trackGuid)
-                    : !library.contents.contains(trackGuid: $0.trackGuid)
+                if action == .addToLibrary { return !library.contents.contains(trackGuid: $0.trackGuid) }
+                if removing { return library.contents.contains(trackGuid: $0.trackGuid) }
+                return true
             }
-            guard !affected.isEmpty else { return }
+            guard pageRelease != nil || !affected.isEmpty else { return }
             do {
                 let tracks: [LibraryTrack]
-                if removing { tracks = [] }
+                if let pageRelease { tracks = pageRelease.tracks }
                 else if let release = context?.release {
                     tracks = affected.map { LibraryTrack(item: $0, release: release) }
+                } else if removing || action == .removeDownload {
+                    let guids = Set(affected.map(\.trackGuid))
+                    tracks = library.contents.allTracks.filter { guids.contains($0.trackGuid) }
                 } else {
                     tracks = try await LibraryTrackSource.tracks(
                         for: affected, client: follows.client, now: ProcessInfo.processInfo.systemUptime
                     )
                 }
                 try Task.checkCancellation()
-                message = library.change(titles: affected.map(\.title), unit: .track,
-                                         anchorID: anchorID, removing: removing) { contents in
-                    if removing {
-                        for item in affected { contents.removeTrack(trackGuid: item.trackGuid) }
-                    } else {
-                        for track in tracks { contents.add(track) }
-                    }
-                }
+                message = libraryActionMessage(action, release: pageRelease, tracks: tracks,
+                                               titles: pageRelease.map { [$0.title] } ?? affected.map(\.title),
+                                               unit: pageRelease == nil ? .track : .release, anchorID: anchorID,
+                                               library: library, downloads: downloads)
             } catch {
                 if !Task.isCancelled { failure = "musicindex is not available" }
             }
@@ -335,6 +341,7 @@ private struct PageTrack: Identifiable, Sendable {
 }
 
 private struct PageTracksSection: View {
+    @EnvironmentObject private var downloads: DownloadModel
     let rows: [ActionRow<PageTrack>]
     let contents: LibraryContents
     @Binding var selection: ListSelection
@@ -352,6 +359,7 @@ private struct PageTracksSection: View {
                 case .row(let track):
                     BrowserTrackRow(row: track.row,
                                     inLibrary: track.row.item.map { contents.contains(trackGuid: $0.trackGuid) } ?? false,
+                                    downloadState: track.row.item.flatMap { downloads.state(trackGuid: $0.trackGuid) },
                                     selecting: selection.isActive, selected: selection.selected.contains(track.id),
                                     play: { play(track) }, more: { more(track) },
                                     perform: { perform($0, track) })
@@ -390,13 +398,14 @@ private struct PagePlaybackActions: View {
 private struct ReleaseLibraryAction: View {
     let inLibrary: Bool
     let canAdd: Bool
+    let downloadState: DownloadDisplay?
     let add: () -> Void
     let more: () -> Void
 
     var body: some View {
         Button(action: inLibrary ? more : add) {
-            Label(inLibrary ? "In Library" : "Add to Library",
-                  systemImage: inLibrary ? "checkmark.circle.fill" : "plus.circle")
+            Label(inLibrary ? (downloadState?.pageWord ?? "In Library") : "Add to Library",
+                  systemImage: inLibrary ? (downloadState?.symbol ?? "checkmark.circle.fill") : "plus.circle")
                 .frame(minHeight: 44)
         }
         .disabled(!inLibrary && !canAdd)
@@ -406,6 +415,7 @@ private struct ReleaseLibraryAction: View {
 private struct BrowserTrackRow: View {
     let row: BrowserContext.Row
     let inLibrary: Bool
+    let downloadState: DownloadDisplay?
     let selecting: Bool
     let selected: Bool
     let play: () -> Void
@@ -420,6 +430,7 @@ private struct BrowserTrackRow: View {
                     Text(row.title).multilineTextAlignment(.leading)
                     Spacer()
                     if inLibrary { InLibraryIcon() }
+                    if let downloadState { DownloadStateIcon(state: downloadState) }
                     if let duration = row.durationSeconds {
                         Text(PlayTimeText.text(seconds: duration)).monospacedDigit()
                     }

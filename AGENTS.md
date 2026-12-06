@@ -24,8 +24,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - ADR 0007 and ADR 0040 §The player screen have open visual acceptance criteria.
 - ADR 0040 to ADR 0044 and the [mockup build plan](docs/plans/mockup-build-phase-plan.md) give the screens of the
   mockups that the operator accepted on 2026-12-05. Phases 1 to 5 (the keyboard of ADR 0043, Settings in four
-  screens, the stations in the Live tab, the Library and Playlists tabs, and the selection with the **More** sheet)
-  have code. The other phases have no code.
+  screens, the stations in the Live tab, the Library and Playlists tabs, the selection with the **More** sheet, and
+  the downloads) have code. The other phases have no code.
 - ADR 0029 has open items. A person must run `scripts/generate-app-intents-metadata.sh` on a Mac, because the
   committed App Intents metadata still names the module `CitizenRadio`. The visual checks of ADR 0029 are open.
 - `~/build/musicindex/docs/glossary.md` has each word that the app shows, as a row or in its section "Shown Words
@@ -75,7 +75,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   and the view of each list (ADR 0044). A Library list and the **Tracks** of a page have **Select** and the selection bar.
   A release page, a playlist page and each track row have **More**. Each Library and queue action shows its message
   with **Undo** in the row until the next action ([mockup task 007](docs/tasks/mockup-task-007-selection-views.md)
-  §Operator choices). **Playlists** shows the followed
+  §Operator choices). **Download** keeps the audio files on the phone, and a track with a file plays from it
+  ([mockup task 009](docs/tasks/mockup-task-009-download-views.md) §Operator choices). **Playlists** shows the followed
   curators and playlists. The artist groups and the curator details wait for a musicindex-lib commit
   ([mockup task 005](docs/tasks/mockup-task-005-library-views.md) §Operator choices). A track row
   has **Play Next** and **Add to Queue**, Search has the type **Live**, and the page of a followed artist shows its

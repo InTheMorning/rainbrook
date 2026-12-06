@@ -52,6 +52,7 @@ struct RootView: View {
         }
         .environmentObject(follows)
         .environmentObject(library)
+        .environmentObject(DownloadModel.shared)
         .task {
             trackInfo.boost.musicIndex = follows.client
             if let play = player.plays.current, let item = player.queue.current {

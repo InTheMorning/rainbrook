@@ -1,6 +1,6 @@
 # The accepted mockups: phase plan
 
-- Status: the operator answered the questions on 2026-12-05. Phases 1 to 5 have code. Phases 6 and 7 are next.
+- Status: the operator answered the questions on 2026-12-05. Phases 1 to 6 have code. Phase 7 is next.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, Settings, the pages, the
     player and the boost sheet.
@@ -51,8 +51,7 @@ phase before it, except where the list says that two phases can run at the same 
    the Library state, and the **Playlists** tab of ADR 0040 item 1 with the **Public** list. The segmented control
    and the selected look of ADR 0041 items 7 to 9 and 12, because the Library segments are their first use.
 5. **Selection and the More sheet.** ADR 0044 items 17 to 24 and 45 to 49, and the change of ADR 0034 for a list.
-6. **Downloads.** ADR 0044 items 25 to 34, and the row **Download what you add** of ADR 0040 item 22. Phases 6
-   and 7 can run at the same time in separate worktrees, because they change different files.
+6. **Downloads.** ADR 0044 items 25 to 34, and the row **Download what you add** of ADR 0040 item 22.
 7. **Personal playlists.** ADR 0044 items 38 to 44, and **Personal** with the segmented control of ADR 0044 item 35.
 8. **Search.** ADR 0042, with the binding at the minimum commit. It deletes the Swift copy of the order key.
 9. **Page header, player and info menu.** ADR 0040 items 31 to 51, with the grain of ADR 0041 items 10 and 11. iOS
@@ -77,6 +76,8 @@ phase before it, except where the list says that two phases can run at the same 
 - Operator choice, selected by Rainbrook, 2026-12-05: a part stays in its old place until the phase that gives its
   new place. Thus each feature stays reachable after each phase. The station rows leave Settings in phase 3, and
   the **Boost history** row leaves the Boosts screen in phase 10.
+- Operator choice, selected by Rainbrook, 2026-12-05: phase 7 starts after the commit of phase 6. Phase 5 gave
+  `MoreSheet.swift`, `ActionMessage.swift` and `BrowserPages.swift`, and the two phases change each of them.
 - Operator choice, selected by Rainbrook, 2026-12-05: the **Playlists** tab comes in phase 4 with **Public** only.
   Phase 4 removes the follow rows from the Library, so the followed curators and playlists need their tab then.
   Phase 7 adds **Personal**. The other choices of phase 4 are in

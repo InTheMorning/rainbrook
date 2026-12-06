@@ -23,6 +23,18 @@ public enum ActionMessageText {
         "Added \(name) to the Library."
     }
 
+    public static func addedToLibraryDownloading(_ name: String) -> String {
+        "Added \(name) to the Library. Downloading."
+    }
+
+    public static func downloading(_ name: String) -> String {
+        "Downloading \(name)."
+    }
+
+    public static func removedDownload(_ name: String) -> String {
+        "Removed the download of \(name). It stays in the Library."
+    }
+
     public static func removedFromLibrary(_ name: String) -> String {
         "Removed \(name) from the Library."
     }
@@ -41,16 +53,20 @@ public struct ActionMessage: Equatable, Sendable {
     public enum Undo: Equatable, Sendable {
         case library(before: LibraryContents)
         case queue(ids: Set<UUID>)
+        case download(before: LibraryContents, trackGuids: Set<String>)
+        case keepDownloads
     }
 
     public let anchorID: String?
     public let text: String
     public let undo: Undo
+    public let deleteOnClear: Set<String>
 
-    public init(anchorID: String?, text: String, undo: Undo) {
+    public init(anchorID: String?, text: String, undo: Undo, deleteOnClear: Set<String> = []) {
         self.anchorID = anchorID
         self.text = text
         self.undo = undo
+        self.deleteOnClear = deleteOnClear
     }
 }
 

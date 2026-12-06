@@ -340,11 +340,7 @@ public actor MusicIndexClient {
         if let stoppedUntil, now < stoppedUntil { throw MusicIndexError.stopped(untilSeconds: stoppedUntil) }
         let answer = try await http.get(route.url(base: base, cursor: cursor))
         if answer.status == 429 {
-            // ADR 0037 §The data source item 4. A Retry-After value that is not a whole number of seconds gives 30 s.
-            // Inference: the HTTP date form is not necessary, because stophammer sends no header on 2026-12-02.
-            let header = answer.retryAfter?.trimmingCharacters(in: .whitespaces)
-            let seconds = header.flatMap { Int($0) }.map { max(0, $0) } ?? 30
-            let until = now + Double(seconds)
+            let until = now + RetryAfter.seconds(header: answer.retryAfter)
             stoppedUntil = until
             throw MusicIndexError.stopped(untilSeconds: until)
         }
@@ -377,5 +373,15 @@ public struct PaymentRouteRow: Decodable, Equatable, Sendable {
         customValue = try values.decodeIfPresent(String.self, forKey: .customValue)
         split = try? values.decode(Double.self, forKey: .split)
         fee = try values.decodeIfPresent(Bool.self, forKey: .fee)
+    }
+}
+
+/// ADR 0037 §The data source item 4: integer seconds, with 30 s for an invalid header.
+/// Inference: the HTTP date form is not necessary, because stophammer sends no header on 2026-12-02.
+public enum RetryAfter {
+    public static func seconds(header: String?) -> Double {
+        let trimmed = header?.trimmingCharacters(in: .whitespaces)
+        let seconds = trimmed.flatMap { Int($0) }.map { max(0, $0) } ?? 30
+        return Double(seconds)
     }
 }

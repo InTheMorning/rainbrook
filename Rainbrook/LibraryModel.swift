@@ -16,24 +16,6 @@ final class LibraryModel: ObservableObject {
         contents = store.read()
     }
 
-    func add(_ release: LibraryRelease) {
-        var updated = contents
-        updated.add(release)
-        save(updated)
-    }
-
-    func removeRelease(_ guid: String) {
-        var updated = contents
-        updated.removeRelease(feedGuid: guid)
-        save(updated)
-    }
-
-    func removeTrack(_ guid: String) {
-        var updated = contents
-        updated.removeTrack(trackGuid: guid)
-        save(updated)
-    }
-
     func change(
         titles: [String], unit: ActionUnit, anchorID: String?, removing: Bool,
         update: (inout LibraryContents) -> Void

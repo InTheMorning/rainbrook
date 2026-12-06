@@ -19,9 +19,8 @@ Each choice is selected by Rainbrook on 2026-12-05.
   2. A context of the queue: `PlaybackQueue.contextTitle`, with no subtitle.
   3. A station that plays or is selected: the station name, with no subtitle.
   4. Else "Rainbrook".
-- The mini player keeps the track title and the artist of `TrackLines`. ADR 0040 item 2 points to "§The player
-  screen item 2", and that item does not exist. Item 40 says that the mini player shows the source name. The track
-  title is the information that the listener uses most. This point stays open in the plan for the operator.
+- The mini player keeps the track title and the artist of `TrackLines` (ADR 0040 items 2 and 39). Operator choice,
+  2026-12-06.
 - The values of **Now playing**:
   - The title is `TrackLines.title`.
   - The feed GUID is the feed GUID of the current queue item, else the `feedGuid` of the live item. A relay track of

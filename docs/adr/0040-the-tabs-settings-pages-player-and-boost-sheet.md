@@ -4,6 +4,8 @@
 - Date: 2026-12-05
 - Revised: 2026-12-06. Item 28: the Boosts screen keeps a **Boost history** row. The cause: **Boost** is not
   active without a payable target (item 2), so the boost sheet cannot always show the history.
+- Operator choice, 2026-12-06: the mini player shows the track title and the artist of item 39, not the name of
+  the source. Item 2 points to item 39, and item 40 names only the navigation bar.
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype"
   (`https://claude.ai/artifact/QdoMTg3qoR1UqJqYtXtFJU`). This record gives their screens in words.
@@ -75,8 +77,8 @@ the version line. A survey of HitIt, Studio and musicindex.org on the same day f
 
 1. The app has four tabs, in this sequence: **Live**, **Library**, **Playlists** and **Search**. **Live** is the
    start tab. ADR 0044 gives **Library** and **Playlists**. ADR 0042 gives **Search**.
-2. The mini player is above the tabs while a source is loaded. It shows the artwork, the title and the subtitle of
-   §The player screen item 2, a **Boost** button and the main control. A tap on the text opens the player screen.
+2. The mini player is above the tabs while a source is loaded. It shows the artwork, the title and the artist of
+   §The player screen item 39, a **Boost** button and the main control. A tap on the text opens the player screen.
    **Boost** opens the boost sheet. **Boost** is not active without a wallet or without a payable target.
 3. The **Settings** button is at the top of the root screen of each tab. A page that the listener opened from a tab
    has a back button in its place.
@@ -239,8 +241,7 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
     - In the navigation bar: the button that closes the player, the name of the source, and **Up Next** of ADR 0034
       while a queue track plays.
 40. The name of the source in the navigation bar is the station name, the show name with the episode name below
-    it, or the name of the release or the playlist. It is "Rainbrook" only when no name is known. The mini player
-    shows the same name and subtitle.
+    it, or the name of the release or the playlist. It is "Rainbrook" only when no name is known.
 41. While the app connects with a network path, no status line shows. The opacity of the **Stop** button pulses. The
     pulse moves no item on the screen. VoiceOver reads "Connecting" as the value of the button.
 42. The player screen has no **Settings** button and contains no settings.

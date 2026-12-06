@@ -77,8 +77,6 @@ phase before it, except where the list says that two phases can run at the same 
   the grain to phase 9 and the edit result to phase 2.
 - Operator choice, selected by Rainbrook, 2026-12-05: a part stays in its old place until the phase that gives its
   new place. Thus each feature stays reachable after each phase. The station rows leave Settings in phase 3.
-- Open for the operator: the mini player shows the track title and the artist. ADR 0040 item 40 says that it shows
-  the source name, and item 2 points to an item that does not exist (task 017 §Operator choices).
 - Operator choice, selected by Rainbrook, 2026-12-06: the glow values come from the group `glow` of `tokens.json`
   (musicindex-assets `676b594`, [mockup task 018](../tasks/mockup-task-018-glow-tokens.md)). The height and the
   insets of the glow are layout values of the app and have no token.

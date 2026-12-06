@@ -28,8 +28,8 @@ struct BrowserFollowButton: View {
         let selected = follows.contains(follow)
         Button { follows.toggle(follow) } label: {
             ZStack {
-                Text("Following").hidden().accessibilityHidden(true)
-                Text(selected ? "Following" : "Follow")
+                Label("Following", systemImage: "checkmark").hidden().accessibilityHidden(true)
+                Label(selected ? "Following" : "Follow", systemImage: selected ? "checkmark" : "plus")
             }
             .padding(.horizontal, 8)
             .frame(minWidth: 44, minHeight: 44)
@@ -77,6 +77,12 @@ private struct BrowserPage: View {
     @State private var operation: Task<Void, Never>?
     @State private var beforeRows: [PageTrack] = []
     @State private var showingOverride = false
+    @State private var overrideChoice: BoostOverrideChoice?
+    @State private var showingSupportLinks = false
+    @State private var showsAll = false
+    @State private var reversed = false
+    @State private var pageImageURL: URL?
+    @State private var fundingLinks: [TrackDisplay.SupportLink] = []
     @State private var context: BrowserContext?
     @State private var links: [PageLink] = []
     @State private var isUnavailable = false
@@ -105,39 +111,29 @@ private struct BrowserPage: View {
 
     var body: some View {
         List {
-            if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
-            if let follow = route.follow { BrowserFollowButton(follow: follow) }
-            if case .release(let guid, _) = route {
-                ReleaseLibraryAction(inLibrary: library.contents.contains(feedGuid: guid),
-                                     canAdd: context?.canPlay == true,
-                                     downloadState: release.flatMap { downloads.state(release: $0) },
-                                     add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
-                                     more: { openMore(anchorID: nil) })
-            }
-            if overrideTarget != nil {
-                Button { clear(); showingOverride = true } label: {
-                    Text("Auto-boost")
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
+            PageHeaderView(kind: headerKind, title: title, releaseKind: context?.releaseKind,
+                           subtitle: context?.subtitle, artworkURL: context?.imageURL ?? pageImageURL ?? imageURLs.first,
+                           imageURLs: imageURLs) {
+                ForEach(Array(PageHeader.actions(kind: headerKind, canPlay: context?.canPlay == true,
+                                                 hasFunding: !supportLinks.isEmpty).enumerated()), id: \.offset) { _, action in
+                    headerAction(action)
                 }
             }
+            if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
+            if let message, message.anchorID == nil {
+                ActionMessageRow(text: message.text) { undo(message) }
+            }
+            if let failure { ActionMessageRow(text: failure) }
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
             if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
                 LiveItemsSection(title: "Live", rows: follows.liveRows(for: follow), player: player)
             }
             if let context {
-                PagePlaybackActions(
-                    canPlay: context.canPlay,
-                    play: { clear(); player.playContext(context.items, at: 0, title: title) },
-                    more: { openMore(anchorID: nil) }
-                )
-                if let message, message.anchorID == nil {
-                    ActionMessageRow(text: message.text) { undo(message) }
-                }
-                if let failure { ActionMessageRow(text: failure) }
                 PageTracksSection(
-                    rows: ActionRows.rows(before: beforeRows, after: pageRows, message: message),
+                    rows: ActionRows.rows(before: beforeRows, after: shownRows, message: message),
+                    section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: context.kind,
+                    hasGrayTrack: pageRows.contains { $0.row.item == nil },
                     contents: library.contents, selection: $selection, selectable: selectable,
                     select: {
                         clear()
@@ -156,23 +152,29 @@ private struct BrowserPage: View {
                     undo: undo
                 )
             } else {
-                ForEach(links) { link in
-                    HStack {
-                        NavigationLink(value: link.route) {
-                            HStack {
-                                BrowserArtwork(url: link.imageURL)
-                                Text(link.title)
-                                Spacer(minLength: 0)
+                Section(headerKind == .curator ? "Playlists" : "Releases") {
+                    ForEach(links) { link in
+                        HStack {
+                            NavigationLink(value: link.route) {
+                                HStack {
+                                    BrowserArtwork(url: link.imageURL)
+                                    Text(link.title)
+                                    Spacer(minLength: 0)
+                                }
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                             }
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
+                            if let follow = link.route.follow { BrowserFollowButton(follow: follow) }
                         }
-                        .buttonStyle(.plain)
-                        if let follow = link.route.follow { BrowserFollowButton(follow: follow) }
                     }
                 }
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: .systemBackground))
+        .navigationBarTitleDisplayMode(.inline)
         .clearsActionMessage($message)
         .commitsDownloadDeletions(message, downloads: downloads)
         .clearsActionMessage($failure)
@@ -214,11 +216,79 @@ private struct BrowserPage: View {
             }
         }
         .onDisappear { operation?.cancel() }
-        .sheet(isPresented: $showingOverride) {
+        .sheet(isPresented: $showingSupportLinks) {
+            SupportLinksSheet(title: title, links: supportLinks)
+        }
+        .sheet(isPresented: $showingOverride, onDismiss: refreshOverride) {
             if let overrideTarget { BoostOverrideSheet(targets: [overrideTarget]) }
         }
-        .task { await load() }
+        .task { refreshOverride(); await load() }
         .refreshable { await load() }
+    }
+
+    private var headerKind: PageHeader.Kind {
+        switch route {
+        case .artistName, .artistPublisher: .artist
+        case .release: .release
+        case .playlist: .publicPlaylist
+        case .curator: .curator
+        case .personalPlaylist: .personalPlaylist
+        }
+    }
+
+    private var supportLinks: [TrackDisplay.SupportLink] { context?.fundingLinks ?? fundingLinks }
+    private var imageURLs: [URL] {
+        if let context { return [context.imageURL].compactMap { $0 } + context.rows.compactMap(\.imageURL) }
+        return links.compactMap(\.imageURL)
+    }
+    private var trackSection: TrackSection { TrackSection(count: pageRows.count, reversible: true) }
+    private var shownRows: [PageTrack] {
+        trackSection.indexes(showsAll: showsAll, reversed: reversed).map { pageRows[$0] }
+    }
+    private var overrideTitle: String {
+        switch overrideChoice {
+        case .amount(let sats): "Auto-boost: \(sats) sats"
+        case .never: "Auto-boost: Off"
+        case nil: "Auto-boost"
+        }
+    }
+
+    private func refreshOverride() {
+        overrideChoice = overrideTarget.flatMap { BoostOverrides().choice(for: $0.target) }
+    }
+
+    @ViewBuilder
+    private func headerAction(_ action: PageHeader.Action) -> some View {
+        switch action {
+        case .play:
+            Button {
+                clear()
+                if let context { player.playContext(context.items, at: 0, title: title) }
+            } label: { Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44) }
+                .buttonStyle(.borderedProminent)
+        case .library:
+            if case .release(let guid, _) = route {
+                ReleaseLibraryAction(inLibrary: library.contents.contains(feedGuid: guid),
+                                     canAdd: context?.canPlay == true,
+                                     downloadState: release.flatMap { downloads.state(release: $0) },
+                                     add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
+                                     more: { openMore(anchorID: nil) })
+            }
+        case .follow:
+            if let follow = route.follow { BrowserFollowButton(follow: follow) }
+        case .autoBoost:
+            Button { clear(); showingOverride = true } label: {
+                Label(overrideTitle, systemImage: "bolt.fill").frame(minWidth: 44, minHeight: 44)
+            }
+        case .supportLinks:
+            Button { clear(); showingSupportLinks = true } label: {
+                Label("Support links", systemImage: "link").frame(minWidth: 44, minHeight: 44)
+            }
+        case .more:
+            Button { openMore(anchorID: nil) } label: {
+                Label("More", systemImage: "ellipsis").frame(minWidth: 44, minHeight: 44)
+            }
+        }
     }
 
     private var pageRows: [PageTrack] { context?.rows.map { PageTrack(row: $0) } ?? [] }
@@ -316,6 +386,7 @@ private struct BrowserPage: View {
     private func load() async {
         clear()
         selection.end()
+        showsAll = false
         isLoading = true
         defer { isLoading = false }
         let now = ProcessInfo.processInfo.systemUptime
@@ -338,6 +409,8 @@ private struct BrowserPage: View {
             case .artistPublisher(let guid, _), .curator(let guid, _):
                 let feed: FeedResponse = try await follows.client.object(.feed(guid: guid), now: now)
                 try Task.checkCancellation()
+                pageImageURL = feed.imageURL.flatMap(URL.init(string:))
+                fundingLinks = feed.fundingLinks
                 let playlist: Bool
                 if case .curator = route { playlist = true } else { playlist = false }
                 let direction = playlist ? "publisher_to_playlist" : "publisher_to_music"
@@ -347,6 +420,16 @@ private struct BrowserPage: View {
                     let title = row.remoteFeedTitle ?? guid
                     let destination: BrowserRoute = playlist ? .playlist(feedGuid: guid, title: title) : .release(feedGuid: guid, title: title)
                     return PageLink(id: guid, title: title, route: destination, imageURL: nil)
+                }
+                // The publisher rows have no image. Read only the feeds that the glow can use.
+                for index in links.indices.prefix(HeaderGlow.Style.candidateLimit) {
+                    let link = links[index]
+                    let linkedFeed: FeedResponse?
+                    if link.id == guid { linkedFeed = feed }
+                    else { linkedFeed = try? await follows.client.object(.feed(guid: link.id), now: now) }
+                    try Task.checkCancellation()
+                    links[index] = PageLink(id: link.id, title: link.title, route: link.route,
+                                            imageURL: linkedFeed?.imageURL.flatMap(URL.init(string:)))
                 }
             }
             isUnavailable = false
@@ -364,6 +447,11 @@ private struct PageTrack: Identifiable, Sendable {
 private struct PageTracksSection: View {
     @EnvironmentObject private var downloads: DownloadModel
     let rows: [ActionRow<PageTrack>]
+    let section: TrackSection
+    @Binding var showsAll: Bool
+    @Binding var reversed: Bool
+    let kind: BrowserContext.Kind
+    let hasGrayTrack: Bool
     let contents: LibraryContents
     @Binding var selection: ListSelection
     let selectable: Set<String>
@@ -378,7 +466,7 @@ private struct PageTracksSection: View {
             ForEach(rows) { actionRow in
                 switch actionRow {
                 case .row(let track):
-                    BrowserTrackRow(row: track.row,
+                    BrowserTrackRow(row: track.row, artist: kind == .playlist ? track.row.artist : nil,
                                     inLibrary: track.row.item.map { contents.contains(trackGuid: $0.trackGuid) } ?? false,
                                     downloadState: track.row.item.flatMap { downloads.state(trackGuid: $0.trackGuid) },
                                     selecting: selection.isActive, selected: selection.selected.contains(track.id),
@@ -388,30 +476,24 @@ private struct PageTracksSection: View {
                     ActionMessageRow(text: captured.text) { undo(captured) }
                 }
             }
+            if !showsAll, let title = section.showAllTitle {
+                Button(title) { showsAll = true }.frame(minHeight: 44)
+            }
         } header: {
             HStack {
                 Text("Tracks")
                 Spacer()
                 Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select", action: select)
                     .frame(minHeight: 44)
+                if section.hasReverse {
+                    Button { reversed.toggle() } label: {
+                        Image(systemName: "arrow.up.arrow.down").frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel(TrackSection.reverseName(kind: kind, reversed: reversed))
+                }
             }
-        }
-    }
-}
-
-struct PagePlaybackActions: View {
-    let canPlay: Bool
-    let play: () -> Void
-    let more: () -> Void
-
-    var body: some View {
-        HStack {
-            Button(action: play) {
-                Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(!canPlay)
-            Button("More", action: more).frame(minWidth: 44, minHeight: 44)
+        } footer: {
+            if let text = TrackSection.footer(hasGrayTrack: hasGrayTrack) { Text(text) }
         }
     }
 }
@@ -435,6 +517,7 @@ private struct ReleaseLibraryAction: View {
 
 private struct BrowserTrackRow: View {
     let row: BrowserContext.Row
+    let artist: String?
     let inLibrary: Bool
     let downloadState: DownloadDisplay?
     let selecting: Bool
@@ -448,7 +531,11 @@ private struct BrowserTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    Text(row.title).multilineTextAlignment(.leading)
+                    Text("\(row.id + 1)").monospacedDigit().foregroundStyle(.secondary)
+                    VStack(alignment: .leading) {
+                        Text(row.title).multilineTextAlignment(.leading)
+                        if let artist, !artist.isEmpty { Text(artist).font(.caption).foregroundStyle(.secondary) }
+                    }
                     Spacer()
                     if inLibrary { InLibraryIcon() }
                     if let downloadState { DownloadStateIcon(state: downloadState) }

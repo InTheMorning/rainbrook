@@ -30,6 +30,10 @@ final class MusicIndexAPITests: XCTestCase {
         let feed = try JSONDecoder().decode(MusicIndexObject<FeedResponse>.self, from: fixture("feed")).data
         XCTAssertEqual(feed.title, "Feed Title")
         XCTAssertEqual(feed.tracks?.first?.title, "Track")
+        XCTAssertEqual(feed.sourceLinks?.count, 2)
+        XCTAssertEqual(feed.fundingLinks, [.init(url: URL(string: "https://artist.example.com/donate")!, label: "Support the artist")])
+        XCTAssertEqual(feed.websiteURL?.absoluteString, "https://artist.example.com")
+        XCTAssertEqual(feed.npub, "npub1...")
 
         let recent = try JSONDecoder().decode(MusicIndexPage<FeedSummaryRow>.self, from: fixture("recent-feeds"))
         XCTAssertEqual(recent.rows.count, 2)
@@ -85,7 +89,7 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(query(.search(entity: .track, request: request)).1["type"], "track")
         XCTAssertEqual(query(.search(entity: .publisher, request: request)).1["type"], "publisher")
         XCTAssertEqual(query(.artistNames(from: "Mara")).1["from"], "Mara")
-        XCTAssertEqual(query(.feed(guid: "feed-id")).1["include"], "tracks,remote_items,publisher")
+        XCTAssertEqual(query(.feed(guid: "feed-id")).1["include"], "tracks,remote_items,publisher,source_links,source_ids")
         XCTAssertEqual(query(.feedsByName(artistKey: "artist-key")).1["artist_key"], "artist-key")
         XCTAssertEqual(query(.recentFeeds(artistKey: "artist-key")).1["artist_key"], "artist-key")
         XCTAssertEqual(query(.track(feedGuid: "f", trackGuid: "t")).0, "/v1/feeds/f/tracks/t")
@@ -234,5 +238,47 @@ extension MusicIndexAPITests {
         }
         let urls = await http.requestedURLs()
         XCTAssertTrue(urls.allSatisfy { $0.path == "/v1/node/capabilities" })
+    }
+}
+
+extension MusicIndexAPITests {
+    func testFundingLinksSortFilterAndLimit() throws {
+        let data = Data(#"""
+        {"feed_guid":"f","title":"Feed","source_links":[
+          {"position":5,"link_type":"funding","url":"https://five.example","label":"Five","source":"podcast_funding"},
+          {"position":3,"link_type":"funding","url":"https://three.example","label":null},
+          {"position":0,"link_type":"website","url":"https://site.example","label":null},
+          {"position":1,"link_type":"funding","url":"ftp://invalid.example","label":null},
+          {"position":2,"link_type":"funding","url":"http://two.example","label":"Two"}
+        ],"source_ids":[
+          {"position":2,"scheme":"nostr_npub","value":"npubSecond","observed_at":10},
+          {"position":0,"scheme":"other","value":"other"},
+          {"position":1,"scheme":"nostr_npub","value":"npubFirst"}
+        ]}
+        """#.utf8)
+        let feed = try JSONDecoder().decode(FeedResponse.self, from: data)
+        XCTAssertEqual(feed.fundingLinks.map(\.url.absoluteString),
+                       ["http://two.example", "https://three.example", "https://five.example"])
+        XCTAssertEqual(feed.fundingLinks.map(\.label), ["Two", nil, "Five"])
+        XCTAssertEqual(feed.websiteURL?.absoluteString, "https://site.example")
+        XCTAssertEqual(feed.npub, "npubFirst")
+    }
+
+    func testFundingRejectsHostlessURLsAndLimitsAfterValidation() throws {
+        let rows: [[String: Any]] = [
+            ["position": 0, "link_type": "funding", "url": "https:/no-host"],
+            ["position": 1, "link_type": "funding", "url": NSNull()],
+            ["position": 2, "link_type": "funding", "url": "javascript:alert(1)"]
+        ] + (3...6).map { ["position": $0, "link_type": "funding", "url": "https://example.com/\($0)", "label": ""] }
+        let data = try JSONSerialization.data(withJSONObject: ["feed_guid": "f", "title": "Feed", "source_links": rows])
+        let feed = try JSONDecoder().decode(FeedResponse.self, from: data)
+        XCTAssertEqual(feed.fundingLinks.map(\.url.path), ["/3", "/4", "/5"])
+        XCTAssertNil(feed.fundingLinks.first?.label)
+        XCTAssertNil(feed.websiteURL)
+        XCTAssertNil(feed.npub)
+        let missing = try JSONDecoder().decode(FeedResponse.self, from: Data(#"{"feed_guid":"f","title":"Feed"}"#.utf8))
+        XCTAssertTrue(missing.fundingLinks.isEmpty)
+        XCTAssertNil(missing.sourceLinks)
+        XCTAssertNil(missing.sourceIDs)
     }
 }

@@ -11,7 +11,7 @@ struct RootView: View {
     @StateObject private var trackInfo: TrackInfoModel
     @StateObject private var library = LibraryModel()
     @StateObject private var playlists = PersonalPlaylistsModel()
-    @StateObject private var follows = FollowsModel()
+    @StateObject private var follows: FollowsModel
     @State private var tabs = BrowserTabs()
     @State private var showingSettings = false
     @State private var showingPlayer = false
@@ -23,7 +23,9 @@ struct RootView: View {
 
     init(player: RadioPlayer) {
         self.player = player
-        _trackInfo = StateObject(wrappedValue: TrackInfoModel(player: player))
+        let follows = FollowsModel()
+        _follows = StateObject(wrappedValue: follows)
+        _trackInfo = StateObject(wrappedValue: TrackInfoModel(player: player, musicIndex: follows.client))
     }
 
     var body: some View {

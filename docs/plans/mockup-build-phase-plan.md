@@ -1,6 +1,6 @@
 # The accepted mockups: phase plan
 
-- Status: the operator answered the questions on 2026-12-05. Phases 1 to 8 have code. Phase 9 is next.
+- Status: the operator answered the questions on 2026-12-05. Phases 1 to 9 have code. Phase 10 is next.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, Settings, the pages, the
     player and the boost sheet.
@@ -54,9 +54,8 @@ phase before it, except where the list says that two phases can run at the same 
 6. **Downloads.** ADR 0044 items 25 to 34, and the row **Download what you add** of ADR 0040 item 22.
 7. **Personal playlists.** ADR 0044 items 38 to 44, and **Personal** with the segmented control of ADR 0044 item 35.
 8. **Search.** ADR 0042, with the binding at the minimum commit. It deletes the Swift copy of the order key.
-9. **Page header, player and info menu.** ADR 0040 items 31 to 51, with the grain of ADR 0041 items 10 and 11. iOS
-   has no renderer for the SVG filter `feTurbulence` of the token `grain.svg`. The task packet of this phase gives
-   the method that draws the tile, and the main session decides it before the phase starts.
+9. **Page header, player and info menu.** ADR 0040 items 31 to 51, with the grain of ADR 0041 items 10 and 11. Core
+   computes the grain tile from the token text `grain.svg` with the reference algorithm of SVG 1.1 (task 014).
 10. **The boost sheet.** ADR 0040 items 52 to 58: the send group, **Payments** with `short_address`,
     **Auto-boost** and **Boost history**. The **Boost history** row leaves the Boosts screen (item 28).
 11. **Documents.** The runbook device checks, `docs/architecture/overview.md` and `AGENTS.md`. The archive of each
@@ -76,6 +75,10 @@ phase before it, except where the list says that two phases can run at the same 
 - Operator choice, selected by Rainbrook, 2026-12-05: a part stays in its old place until the phase that gives its
   new place. Thus each feature stays reachable after each phase. The station rows leave Settings in phase 3, and
   the **Boost history** row leaves the Boosts screen in phase 10.
+- Open for the operator: the mini player shows the track title and the artist. ADR 0040 item 40 says that it shows
+  the source name, and item 2 points to an item that does not exist (task 017 §Operator choices).
+- Open: `tokens.json` has no glow group. `HeaderGlow.Style` keeps the values of `search.html` until the website
+  session adds one (task 014 §Operator choices). The orchestrator session asks the website session.
 - Operator choice, selected by Rainbrook, 2026-12-05: phase 7 starts after the commit of phase 6. Phase 5 gave
   `MoreSheet.swift`, `ActionMessage.swift` and `BrowserPages.swift`, and the two phases change each of them.
 - Operator choice, selected by Rainbrook, 2026-12-05: the **Playlists** tab comes in phase 4 with **Public** only.

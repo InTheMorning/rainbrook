@@ -21,9 +21,15 @@ struct PersonalPlaylistPage: View {
     @State private var addingTracks: [LibraryTrack]?
     @State private var draggedID: UUID?
     @State private var insertionIndex: Int?
+    @State private var showsAll = false
 
     private var playlist: PersonalPlaylist? { playlists.contents.playlist(id: id) }
     private var rows: [PersonalEntryRow] { playlist?.entries.map { PersonalEntryRow(entry: $0) } ?? [] }
+    /// The listener edits the order of a personal playlist, so it has no reverse (task 015 §Operator choices).
+    private var trackSection: TrackSection { TrackSection(count: rows.count, reversible: false) }
+    private var shownRows: [PersonalEntryRow] {
+        trackSection.indexes(showsAll: showsAll, reversed: false).map { rows[$0] }
+    }
     private var selectable: Set<String> { Set(rows.map(\.id)) }
     private var selected: [PersonalEntryRow] { rows.filter { selection.selected.contains($0.id) } }
     private var moreRows: [PersonalEntryRow] { rows.filter { moreAnchor == nil || $0.id == moreAnchor } }
@@ -31,9 +37,23 @@ struct PersonalPlaylistPage: View {
     var body: some View {
         List {
             if let playlist {
-                Text("Personal playlist").foregroundStyle(.secondary)
-                PagePlaybackActions(canPlay: !rows.isEmpty,
-                                    play: { clear(); play(at: 0) }, more: { openMore(nil) })
+                PageHeaderView(kind: .personalPlaylist, title: playlist.name, releaseKind: nil, subtitle: nil,
+                               artworkURL: rows.first?.entry.track.artworkURL,
+                               imageURLs: rows.compactMap { $0.entry.track.artworkURL }) {
+                    ForEach(Array(PageHeader.actions(kind: .personalPlaylist, canPlay: !rows.isEmpty,
+                                                     hasFunding: false).enumerated()), id: \.offset) { _, action in
+                        if action == .play {
+                            Button { clear(); play(at: 0) } label: {
+                                Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44)
+                            }
+                            .buttonStyle(.borderedProminent)
+                        } else if action == .more {
+                            Button { openMore(nil) } label: {
+                                Label("More", systemImage: "ellipsis").frame(minWidth: 44, minHeight: 44)
+                            }
+                        }
+                    }
+                }
                 if let message, message.anchorID == nil {
                     ActionMessageRow(text: message.text) { undo(message) }
                 }
@@ -44,6 +64,9 @@ struct PersonalPlaylistPage: View {
                 Text("This playlist was deleted.").foregroundStyle(.secondary)
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: .systemBackground))
         .navigationTitle(playlist?.name ?? name)
         .navigationBarTitleDisplayMode(.inline)
         .clearsActionMessage($message)
@@ -69,7 +92,7 @@ struct PersonalPlaylistPage: View {
 
     private func tracksSection(_ playlist: PersonalPlaylist) -> some View {
         Section {
-            ForEach(ActionRows.rows(before: before, after: rows, message: message)) { row in
+            ForEach(ActionRows.rows(before: before, after: shownRows, message: message)) { row in
                 switch row {
                 case .row(let row):
                     PersonalTrackRow(row: row, entries: playlist.entries, selecting: selection.isActive,
@@ -83,6 +106,9 @@ struct PersonalPlaylistPage: View {
                 case .message(let captured, _):
                     ActionMessageRow(text: captured.text) { undo(captured) }
                 }
+            }
+            if !showsAll, let title = trackSection.showAllTitle {
+                Button(title) { showsAll = true }.frame(minHeight: 44)
             }
         } header: {
             HStack {
@@ -217,6 +243,7 @@ private struct PersonalTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
+                    if let index { Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary) }
                     VStack(alignment: .leading) {
                         Text(row.entry.track.title)
                         Text(row.entry.track.artist).font(.caption).foregroundStyle(.secondary)

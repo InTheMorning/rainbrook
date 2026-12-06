@@ -56,7 +56,7 @@ public enum MusicIndexRoute: Equatable, Sendable {
             items.append(URLQueryItem(name: "from", value: from))
         case .feed(let guid):
             path = "/v1/feeds/\(Self.pathComponent(guid))"
-            items.append(URLQueryItem(name: "include", value: "tracks,remote_items,publisher"))
+            items.append(URLQueryItem(name: "include", value: "tracks,remote_items,publisher,source_links,source_ids"))
         case .feedsByName(let artistKey):
             path = "/v1/feeds/by-name"
             items.append(URLQueryItem(name: "artist_key", value: artistKey))
@@ -217,6 +217,8 @@ public struct FeedResponse: Decodable, Sendable {
     public let tracks: [FeedTrackRow]?
     public let remoteItems: [RemoteItemRow]?
     public let publisher: [PublisherRow]?
+    public let sourceLinks: [SourceLinkRow]?
+    public let sourceIDs: [SourceIDRow]?
     enum CodingKeys: String, CodingKey {
         case feedGuid = "feed_guid", feedURL = "feed_url", title, rawMedium = "raw_medium"
         case releaseArtist = "release_artist", releaseArtistSource = "release_artist_source"
@@ -225,6 +227,44 @@ public struct FeedResponse: Decodable, Sendable {
         case publisherFeedTitle = "publisher_feed_title", publisherFeedGuid = "publisher_feed_guid"
         case language, explicit, copyCount = "copy_count", createdAt = "created_at", updatedAt = "updated_at"
         case tracks, remoteItems = "remote_items", publisher
+        case sourceLinks = "source_links", sourceIDs = "source_ids"
+    }
+}
+
+public struct SourceLinkRow: Decodable, Sendable {
+    public let position: Int
+    public let linkType: String
+    public let url: String?
+    public let label: String?
+
+    enum CodingKeys: String, CodingKey {
+        case position, linkType = "link_type", url, label
+    }
+}
+
+public struct SourceIDRow: Decodable, Sendable {
+    public let position: Int
+    public let scheme: String
+    public let value: String
+}
+
+extension FeedResponse {
+    /// ADR 0040 item 36: at most three funding links, in position sequence.
+    public var fundingLinks: [TrackDisplay.SupportLink] {
+        Array((sourceLinks ?? []).sorted { $0.position < $1.position }.compactMap { row in
+            guard row.linkType == "funding", let url = row.url else { return nil }
+            return TrackDisplay.SupportLink.decode(["url": url, "label": row.label ?? ""])
+        }.prefix(3))
+    }
+
+    public var websiteURL: URL? {
+        (sourceLinks ?? []).sorted { $0.position < $1.position }
+            .first { $0.linkType == "website" }?.url.flatMap(URL.init(string:))
+    }
+
+    public var npub: String? {
+        (sourceIDs ?? []).sorted { $0.position < $1.position }
+            .first { $0.scheme == "nostr_npub" }?.value
     }
 }
 

@@ -1,4 +1,28 @@
 public struct PlayerScreenModel: Equatable, Sendable {
+    public struct SourceName: Equatable, Sendable {
+        public let title: String
+        public let subtitle: String?
+    }
+
+    /// ADR 0040 item 40: the live item, queue context or station gives the source name.
+    public static func sourceName(
+        liveItem: LiveTab.Row?, queueContextTitle: String?, stationName: String?
+    ) -> SourceName {
+        if let liveItem {
+            if let show = liveItem.feedTitle, !show.isEmpty {
+                return SourceName(title: show, subtitle: liveItem.title)
+            }
+            return SourceName(title: liveItem.title, subtitle: nil)
+        }
+        if let title = queueContextTitle, !title.isEmpty {
+            return SourceName(title: title, subtitle: nil)
+        }
+        if let stationName, !stationName.isEmpty {
+            return SourceName(title: stationName, subtitle: nil)
+        }
+        return SourceName(title: "Rainbrook", subtitle: nil)
+    }
+
     public enum Control: Equatable, Sendable {
         case play
         case pause

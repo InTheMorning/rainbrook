@@ -1,0 +1,196 @@
+#if os(iOS)
+import SwiftUI
+import UIKit
+#if SWIFT_PACKAGE
+import RainbrookCore
+#endif
+
+struct PageHeaderView<Actions: View>: View {
+    let kind: PageHeader.Kind
+    let title: String
+    let releaseKind: String?
+    let subtitle: PageHeader.Subtitle?
+    let artworkURL: URL?
+    let imageURLs: [URL]
+    @ViewBuilder let actions: () -> Actions
+    @State private var actionsWidth: CGFloat = 0
+
+    private var entity: ColorTokens.Pair {
+        switch kind {
+        case .artist: ColorTokens.artist
+        case .release: ColorTokens.feed
+        case .curator: ColorTokens.curator
+        case .publicPlaylist, .personalPlaylist: ColorTokens.playlist
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if PageHeader.artIsRound(kind: kind) {
+                BrowserArtwork(url: artworkURL, size: 160).clipShape(Circle())
+            } else {
+                BrowserArtwork(url: artworkURL, size: 160)
+            }
+            HStack {
+                Circle().fill(Color(token: entity)).frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize).accessibilityHidden(true)
+                Text(PageHeader.typeWord(kind: kind, releaseKind: releaseKind)).font(.caption.bold())
+            }
+            Text(title).font(.title2.bold()).multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle {
+                if let route = subtitle.route {
+                    NavigationLink(value: route) { Text(subtitle.text).underline() }
+                        .buttonStyle(.plain)
+                        .frame(minHeight: 44)
+                        .foregroundStyle(Color(token: ColorTokens.textMuted))
+                } else {
+                    Text(subtitle.text).foregroundStyle(Color(token: ColorTokens.textMuted))
+                }
+            }
+            ScrollView(.horizontal) {
+                HStack(spacing: 10) { actions() }
+                    .buttonStyle(.bordered)
+                    .labelStyle(.titleAndIcon)
+                    .padding(.horizontal, 16)
+                    .frame(minWidth: actionsWidth)
+            }
+            .scrollIndicators(.hidden)
+            .background {
+                GeometryReader { geometry in
+                    Color.clear
+                        .onAppear { actionsWidth = geometry.size.width }
+                        .onChange(of: geometry.size.width) { _, width in actionsWidth = width }
+                }
+            }
+        }
+        .foregroundStyle(Color(token: ColorTokens.text))
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .background(alignment: .top) {
+            PageHeaderGlow(imageURLs: imageURLs, entity: entity).frame(height: 460)
+        }
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+}
+
+private struct PageHeaderGlow: View {
+    let imageURLs: [URL]
+    let entity: ColorTokens.Pair
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var samples: [URL: HeaderGlow.Sample] = [:]
+
+    private var candidates: [URL] {
+        var seen = Set<URL>()
+        return Array(imageURLs.filter { seen.insert($0).inserted }.prefix(HeaderGlow.Style.candidateLimit))
+    }
+
+    var body: some View {
+        let dark = colorScheme == .dark
+        let layer = HeaderGlow.layer(samples: samples, candidates: candidates)
+        let opacity = layer.map { HeaderGlow.opacity(layer: $0, entity: entity, dark: dark) }
+            ?? HeaderGlow.safeOpacity(dark: dark)
+        GeometryReader { geometry in
+            ZStack {
+                GlowArt(layer: layer, fallback: candidates.first, entity: entity)
+                    .frame(width: geometry.size.width - 2 * HeaderGlow.Style.insetHorizontal,
+                           height: geometry.size.height - HeaderGlow.Style.insetTop - HeaderGlow.Style.insetBottom)
+                    .blur(radius: HeaderGlow.Style.blurRadius)
+                    .saturation(HeaderGlow.Style.saturation)
+                    .opacity(opacity)
+                    .offset(y: (HeaderGlow.Style.insetTop - HeaderGlow.Style.insetBottom) / 2)
+                LinearGradient(stops: [
+                    .init(color: Color(uiColor: .systemBackground).opacity(
+                        dark ? HeaderGlow.Style.darkVeilTop : HeaderGlow.Style.lightVeilTop), location: 0),
+                    .init(color: Color(uiColor: .systemBackground).opacity(
+                        dark ? HeaderGlow.Style.darkVeilMiddle : HeaderGlow.Style.lightVeilMiddle),
+                          location: HeaderGlow.Style.veilMiddlePosition),
+                    .init(color: Color(uiColor: .systemBackground), location: 1)
+                ], startPoint: .top, endPoint: .bottom)
+                if !reduceTransparency, let tile = GrainImage.image {
+                    Image(uiImage: tile).resizable(resizingMode: .tile)
+                        .blendMode(.overlay)
+                        .opacity(ColorTokens.grainOpacity(dark: dark, reduceTransparency: reduceTransparency))
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .clipped()
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+        .task(id: candidates) {
+            samples = [:]
+            for url in candidates {
+                let sample = await HeaderArtworkLoader.loader.sample(for: url)
+                guard !Task.isCancelled else { return }
+                if let sample { samples[url] = sample }
+            }
+        }
+    }
+}
+
+private struct GlowArt: View {
+    let layer: HeaderGlow.Layer?
+    let fallback: URL?
+    let entity: ColorTokens.Pair
+
+    var body: some View {
+        GeometryReader { geometry in
+            switch layer {
+            case .art(let urls, _):
+                HStack(spacing: 0) {
+                    ForEach(urls, id: \.self) { url in
+                        GlowImage(url: url).frame(width: geometry.size.width / CGFloat(urls.count))
+                    }
+                }
+            case .muted:
+                ZStack {
+                    Color(token: entity).opacity(HeaderGlow.Style.mutedTint)
+                    if let fallback {
+                        GlowImage(url: fallback).opacity(HeaderGlow.Style.mutedArt).blendMode(.luminosity)
+                    }
+                }
+            case .tint:
+                Color(token: entity).opacity(HeaderGlow.Style.tint)
+            case nil:
+                if let fallback { GlowImage(url: fallback) }
+            }
+        }
+    }
+}
+
+private struct GlowImage: View {
+    let url: URL
+    @State private var image: UIImage?
+
+    var body: some View {
+        GeometryReader { geometry in
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height).clipped()
+            }
+        }
+        .task(id: url) { image = await HeaderArtworkLoader.loader.image(for: .url(url), event: nil) }
+    }
+}
+
+private enum HeaderArtworkLoader {
+    static let loader = ArtworkLoader()
+}
+
+private enum GrainImage {
+    static let image: UIImage? = {
+        guard let pixels = GrainTile.pixels(svg: GrainTile.svg),
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let provider = CGDataProvider(data: Data(pixels.rgba) as CFData),
+              let image = CGImage(width: pixels.width, height: pixels.height, bitsPerComponent: 8,
+                                  bitsPerPixel: 32, bytesPerRow: pixels.width * 4, space: space,
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue),
+                                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { return nil }
+        return UIImage(cgImage: image, scale: 1, orientation: .up)
+    }()
+}
+#endif

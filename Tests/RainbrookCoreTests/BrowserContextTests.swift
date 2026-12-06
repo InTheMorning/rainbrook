@@ -120,6 +120,43 @@ final class BrowserContextTests: XCTestCase {
         XCTAssertNil(LibraryRelease(feedGuid: "album", context: BrowserContext(kind: .album, feed: feed, tracks: [:])))
     }
 
+    func testLoadKeepsHeaderValuesFromTheSameFeedRead() async throws {
+        let body = json(["data": [
+            "feed_guid": "album", "title": "Album", "release_artist": "Artist",
+            "publisher_feed_title": "Curator", "publisher_feed_guid": "publisher",
+            "image_url": "https://example.com/album.jpg",
+            "source_links": [["position": 1, "link_type": "funding", "url": "https://example.com/support"]]
+        ]])
+        for kind in [BrowserContext.Kind.album, .playlist] {
+            let http = FakeMusicIndexHTTP([answer(body)])
+            let context = try await BrowserContext.load(
+                kind: kind, feedGuid: "album", client: MusicIndexClient(http: http), now: 1
+            )
+            XCTAssertEqual(context.fundingLinks.map(\.url.absoluteString), ["https://example.com/support"])
+            XCTAssertEqual(context.subtitle?.text, kind == .album ? "Artist" : "Curator")
+            XCTAssertEqual(context.subtitle?.route, kind == .album
+                           ? .artistPublisher(feedGuid: "publisher", name: "Artist")
+                           : .curator(feedGuid: "publisher", name: "Curator"))
+            XCTAssertEqual(context.imageURL?.absoluteString, "https://example.com/album.jpg")
+            let count = await http.callCount()
+            XCTAssertEqual(count, 1)
+        }
+        let empty = BrowserContext(kind: .album, feed: try decodeFeed(feedJSON()), tracks: [:])
+        XCTAssertTrue(empty.fundingLinks.isEmpty)
+        XCTAssertNil(empty.subtitle)
+    }
+
+    func testUnplayableRowKeepsItsImage() throws {
+        let feed = try decodeFeed(feedJSON(tracks: [("a", "A", nil)]))
+        let track = try decodeTrack(json(["data": [
+            "feed_guid": "album", "track_guid": "a", "title": "A",
+            "track_image_url": "https://example.com/a.jpg"
+        ]]))
+        let context = BrowserContext(kind: .album, feed: feed, tracks: ["album/a": track])
+        XCTAssertNil(context.rows.first?.item)
+        XCTAssertEqual(context.rows.first?.imageURL?.absoluteString, "https://example.com/a.jpg")
+    }
+
     private func fixture(_ name: String) throws -> Data {
         let url = Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Vectors/musicindex")!
         return try Data(contentsOf: url)

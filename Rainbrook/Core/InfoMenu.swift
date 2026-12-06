@@ -1,0 +1,88 @@
+import Foundation
+
+/// ADR 0040 items 49 to 51: the links and commands of the player info menu.
+public enum InfoMenu {
+    public struct NowPlaying: Equatable, Sendable {
+        public let title: String
+        public let feedGuid: String?
+        public let websiteURL: URL?
+        public let npub: String?
+        public let rssURL: URL?
+        public let livePageURL: URL?
+
+        public init(title: String, feedGuid: String? = nil, websiteURL: URL? = nil,
+                    npub: String? = nil, rssURL: URL? = nil, livePageURL: URL? = nil) {
+            self.title = title
+            self.feedGuid = feedGuid
+            self.websiteURL = websiteURL
+            self.npub = npub
+            self.rssURL = rssURL
+            self.livePageURL = livePageURL
+        }
+    }
+
+    public struct StationInfo: Equatable, Sendable {
+        public let name: String
+        public let websiteURL: URL?
+        public let streamURL: URL
+
+        public init(name: String, websiteURL: URL? = nil, streamURL: URL) {
+            self.name = name
+            self.websiteURL = websiteURL
+            self.streamURL = streamURL
+        }
+    }
+
+    public enum Action: Equatable, Sendable {
+        case open(URL), copy(String), editStation
+    }
+
+    public struct Entry: Equatable, Sendable {
+        public let title: String
+        public let action: Action
+    }
+
+    public struct Group: Equatable, Sendable {
+        public let title: String
+        public let entries: [Entry]
+    }
+
+    public static func groups(nowPlaying: NowPlaying?, station: StationInfo?) -> [Group] {
+        var groups: [Group] = []
+        if let item = nowPlaying {
+            var entries: [Entry] = []
+            if let url = item.livePageURL { entries.append(Entry(title: "Open Live Page", action: .open(url))) }
+            if let guid = item.feedGuid, !guid.isEmpty {
+                var url = URLComponents(string: "https://musicindex.org/")!
+                url.fragment = "feed=\(guid)"
+                if let url = url.url { entries.append(Entry(title: "Listing on musicindex.org", action: .open(url))) }
+            }
+            if let url = item.websiteURL, let host = url.host {
+                entries.append(Entry(title: "Website: \(host)", action: .open(url)))
+            }
+            if let npub = item.npub, !npub.isEmpty {
+                let url = URL(string: "https://njump.me/")!.appendingPathComponent(npub)
+                entries.append(Entry(title: "Nostr", action: .open(url)))
+            }
+            if let url = item.rssURL {
+                entries.append(Entry(title: "RSS feed", action: .open(url)))
+                entries.append(Entry(title: "Copy RSS URL", action: .copy(url.absoluteString)))
+            }
+            if !entries.isEmpty { groups.append(Group(title: "Now playing: \(item.title)", entries: entries)) }
+        }
+        if let station {
+            var entries: [Entry] = []
+            if let url = station.websiteURL, let host = url.host {
+                entries.append(Entry(title: "Website: \(host)", action: .open(url)))
+            }
+            entries.append(Entry(title: "Copy Stream URL", action: .copy(station.streamURL.absoluteString)))
+            entries.append(Entry(title: "Edit Station", action: .editStation))
+            groups.append(Group(title: "Station: \(station.name)", entries: entries))
+        }
+        return groups
+    }
+
+    public static func isActive(nowPlaying: NowPlaying?, station: StationInfo?) -> Bool {
+        !groups(nowPlaying: nowPlaying, station: station).isEmpty
+    }
+}

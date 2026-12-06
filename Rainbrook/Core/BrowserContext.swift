@@ -8,7 +8,9 @@ public struct BrowserContext: Equatable, Sendable {
     public struct Row: Equatable, Sendable, Identifiable {
         public let id: Int
         public let title: String
+        public let artist: String?
         public let durationSeconds: Double?
+        public let imageURL: URL?
         /// Nil when the track is not resolved or has no valid enclosure URL. ADR 0037 §The sources of a context item 3.
         public let item: QueueItem?
         /// The position of `item` in `items`.
@@ -31,6 +33,10 @@ public struct BrowserContext: Equatable, Sendable {
         }
     }
 
+    public let fundingLinks: [TrackDisplay.SupportLink]
+    public let subtitle: PageHeader.Subtitle?
+    public let imageURL: URL?
+    public let releaseKind: String?
     public let release: Release?
     public let kind: Kind
     public let rows: [Row]
@@ -42,6 +48,10 @@ public struct BrowserContext: Equatable, Sendable {
     /// Makes rows from feed and track answers without a read.
     public init(kind: Kind, feed: FeedResponse, tracks: [String: TrackResponse]) {
         self.kind = kind
+        fundingLinks = feed.fundingLinks
+        subtitle = PageHeader.subtitle(kind: kind == .album ? .release : .publicPlaylist, feed: feed)
+        imageURL = feed.imageURL.flatMap(URL.init(string:))
+        releaseKind = feed.releaseKind
         release = kind == .album ? Release(feed: feed) : nil
         let entries: [(feedGuid: String?, trackGuid: String?, title: String?, duration: Int?)]
         switch kind {
@@ -66,7 +76,9 @@ public struct BrowserContext: Equatable, Sendable {
             return Row(
                 id: index,
                 title: track?.title ?? entry.title ?? "",
+                artist: track?.releaseArtist,
                 durationSeconds: track?.durationSecs.map(Double.init) ?? entry.duration.map(Double.init),
+                imageURL: (track?.trackImageURL ?? track?.imageURL ?? track?.feedImageURL).flatMap(URL.init(string:)),
                 item: item,
                 contextIndex: contextIndex
             )

@@ -27,12 +27,29 @@ public enum ColorTokens {
     public static let selectedHighlight = Pair(dark: "rgba(255, 255, 255, .14)", light: "rgba(255, 255, 255, .7)")
 
     /// ADR 0041 item 7: the segmented control tray fill and dimensions.
+    /// ADR 0040 item 31: the text and the muted text of a page header on the glow.
+    public static let text = Pair(dark: "#f5f5f7", light: "#1d1d1f")
+    public static let textMuted = Pair(dark: "#a1a1a6", light: "#5c5c62")
     public static let fillSoft = Pair(dark: "rgba(118, 118, 128, .14)", light: "rgba(120, 120, 128, .08)")
     public static let segmentedTrackRadius: Double = 10
     public static let segmentedTrackSpace: Double = 2
     public static let segmentedSegmentRadius: Double = 8
     public static let segmentedLabelSpace: Double = 12
     public static let segmentedMinimumLabelSpace: Double = 4
+
+    public struct OpacityPair: Equatable, Sendable {
+        public let dark: Double
+        public let light: Double
+    }
+
+    /// ADR 0041 items 10 and 11: the grain values and the opacity with Reduce Transparency.
+    public static let grainTile = 240
+    public static let grainBlend = "overlay"
+    public static let grainOpacity = OpacityPair(dark: 0.22, light: 0.28)
+
+    public static func grainOpacity(dark: Bool, reduceTransparency: Bool) -> Double {
+        reduceTransparency ? 0 : (dark ? grainOpacity.dark : grainOpacity.light)
+    }
 
     public static let feed = Pair(dark: "#c4965b", light: "#8a5e21")
     public static let track = Pair(dark: "#008b99", light: "#008e9c")

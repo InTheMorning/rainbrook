@@ -32,6 +32,21 @@ actor ArtworkLoader {
         }
     }
 
+    func sample(for url: URL) async -> HeaderGlow.Sample? {
+        guard let image = await image(for: .url(url), event: nil),
+              let cgImage = image.cgImage ?? image.images?.first?.cgImage,
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        var rgba = [UInt8](repeating: 0, count: 24 * 24 * 4)
+        let rendered = rgba.withUnsafeMutableBytes { bytes -> Bool in
+            guard let context = CGContext(data: bytes.baseAddress, width: 24, height: 24,
+                                          bitsPerComponent: 8, bytesPerRow: 24 * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 24, height: 24))
+            return true
+        }
+        return rendered ? HeaderGlow.sample(rgba: rgba) : nil
+    }
+
     /// Downloads, examines and decodes one image. Gives nil when a step fails.
     private func downloadImage(from url: URL, artwork: TrackDisplay.Artwork) async -> UIImage? {
         let clock = ContinuousClock()

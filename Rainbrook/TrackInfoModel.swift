@@ -18,6 +18,18 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0028: the shown image. It is the track image, or else the station image.
     @Published private(set) var image: UIImage?
     @Published private(set) var relayStatus: EventStreamStatus?
+    @Published private var infoFeed: FeedResponse?
+    private var infoFeedGuid: String?
+    private var infoFeedTask: Task<Void, Never>?
+    private let musicIndex: MusicIndexClient
+
+    var nowPlayingInfo: InfoMenu.NowPlaying {
+        InfoMenu.NowPlaying(
+            title: lines.title, feedGuid: infoFeedGuid,
+            websiteURL: infoFeed?.websiteURL, npub: infoFeed?.npub,
+            rssURL: infoFeed?.feedURL.flatMap(URL.init(string:))
+        )
+    }
     /// Decides and pays the boosts of the session.
     let boost: BoostModel
 
@@ -102,7 +114,8 @@ final class TrackInfoModel: ObservableObject {
         monitor: NetworkPathMonitor = NetworkPathMonitor(),
         opener: any LineStreamOpening = URLSessionLineStreamOpener(),
         fetcher: any SnapshotFetching = URLSessionSnapshotFetcher(),
-        polling: any PollingHTTP = URLSessionSnapshotFetcher()
+        polling: any PollingHTTP = URLSessionSnapshotFetcher(),
+        musicIndex: MusicIndexClient
     ) {
         self.boost = BoostModel()
         self.player = player
@@ -111,6 +124,7 @@ final class TrackInfoModel: ObservableObject {
         self.opener = opener
         self.fetcher = fetcher
         self.polling = polling
+        self.musicIndex = musicIndex
         // ADR 0017 §The station: the live value address of the selected station gives the event.
         self.event = StationStore().selected?.event
         // The clock sends only changes, so the counts start from the current clock.
@@ -205,6 +219,7 @@ final class TrackInfoModel: ObservableObject {
     }
 
     deinit {
+        infoFeedTask?.cancel()
         updatesTask?.cancel()
         valueUpdatesTask?.cancel()
         probeTask?.cancel()
@@ -859,7 +874,24 @@ final class TrackInfoModel: ObservableObject {
         updateLines()
     }
 
+    private func updateInfoFeed() {
+        let guid = displaySource == .track ? queueItem?.feedGuid : liveItem?.feedGuid
+        guard guid != infoFeedGuid else { return }
+        infoFeedTask?.cancel()
+        infoFeedGuid = guid
+        infoFeed = nil
+        guard let guid, !guid.isEmpty else { return }
+        infoFeedTask = Task { [weak self, musicIndex] in
+            let feed: FeedResponse? = try? await musicIndex.object(
+                .feed(guid: guid), now: ProcessInfo.processInfo.systemUptime
+            )
+            guard !Task.isCancelled, let self, self.infoFeedGuid == guid else { return }
+            self.infoFeed = feed
+        }
+    }
+
     private func updateLines() {
+        updateInfoFeed()
         if displaySource == .track, let item = queueItem {
             boost.selectedTrack(nil, valueEnded: false)
             lines = TrackLines(title: item.title, artist: item.artist, artwork: item.imageURL.map { .url($0) })

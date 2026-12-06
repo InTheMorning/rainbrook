@@ -21,6 +21,32 @@ final class ColorTokensTests: XCTestCase {
         return current
     }
 
+    func testGrainMatchesTokenCopy() throws {
+        let grain = try group(tokens(), "grain")
+        XCTAssertEqual(GrainTile.svg, grain["svg"] as? String, message)
+        let opacity = try group(grain, "opacity")
+        XCTAssertEqual(ColorTokens.grainTile, grain["tile-px"] as? Int, message)
+        XCTAssertEqual(ColorTokens.grainBlend, grain["blend"] as? String, message)
+        XCTAssertEqual(ColorTokens.grainOpacity.dark, opacity["dark"] as? Double, message)
+        XCTAssertEqual(ColorTokens.grainOpacity.light, opacity["light"] as? Double, message)
+        for dark in [false, true] {
+            XCTAssertEqual(ColorTokens.grainOpacity(dark: dark, reduceTransparency: true), 0)
+            XCTAssertEqual(ColorTokens.grainOpacity(dark: dark, reduceTransparency: false),
+                           dark ? ColorTokens.grainOpacity.dark : ColorTokens.grainOpacity.light)
+        }
+    }
+
+    func testTextMatchesTokenCopy() throws {
+        let tokens = try tokens()
+        for (theme, pair) in [("dark", ColorTokens.text), ("light", ColorTokens.text)] {
+            XCTAssertEqual(theme == "dark" ? pair.dark : pair.light, try group(tokens, "color", theme)["text"] as? String, message)
+        }
+        for (theme, pair) in [("dark", ColorTokens.textMuted), ("light", ColorTokens.textMuted)] {
+            XCTAssertEqual(theme == "dark" ? pair.dark : pair.light,
+                           try group(tokens, "color", theme)["text-muted"] as? String, message)
+        }
+    }
+
     func testAccentMatchesTokenCopy() throws {
         let tokens = try tokens()
         XCTAssertEqual(ColorTokens.accent.dark, try group(tokens, "color", "dark")["accent"] as? String, message)

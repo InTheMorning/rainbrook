@@ -3,6 +3,55 @@ import XCTest
 @testable import RainbrookCore
 
 final class PlayerScreenModelTests: XCTestCase {
+    func testLiveSourceNameWithShowTakesPriorityOverQueueAndStation() {
+        let live = liveItem(feedTitle: "The Show")
+        let name = PlayerScreenModel.sourceName(
+            liveItem: live, queueContextTitle: "Release", stationName: "Station"
+        )
+        XCTAssertEqual(name.title, "The Show")
+        XCTAssertEqual(name.subtitle, "Episode")
+    }
+
+    func testLiveSourceNameWithoutShowHasOnlyEpisode() {
+        for show in [nil, ""] as [String?] {
+            let name = PlayerScreenModel.sourceName(
+                liveItem: liveItem(feedTitle: show), queueContextTitle: "Release", stationName: "Station"
+            )
+            XCTAssertEqual(name.title, "Episode")
+            XCTAssertNil(name.subtitle)
+        }
+    }
+
+    func testQueueSourceNameTakesPriorityOverStation() {
+        let name = PlayerScreenModel.sourceName(
+            liveItem: nil, queueContextTitle: "Release", stationName: "Station"
+        )
+        XCTAssertEqual(name.title, "Release")
+        XCTAssertNil(name.subtitle)
+    }
+
+    func testStationSourceNameHasNoSubtitle() {
+        let name = PlayerScreenModel.sourceName(liveItem: nil, queueContextTitle: nil, stationName: "Station")
+        XCTAssertEqual(name.title, "Station")
+        XCTAssertNil(name.subtitle)
+    }
+
+    func testMissingSourceNameUsesRainbrook() {
+        for empty in [nil, ""] as [String?] {
+            let name = PlayerScreenModel.sourceName(liveItem: nil, queueContextTitle: empty, stationName: empty)
+            XCTAssertEqual(name.title, "Rainbrook")
+            XCTAssertNil(name.subtitle)
+        }
+    }
+
+    private func liveItem(feedTitle: String?) -> LiveTab.Row {
+        LiveTab.Row(
+            id: "live", section: .liveNow, feedGuid: "feed", title: "Episode", feedTitle: feedTitle,
+            imageURL: nil, scheduledStart: nil, scheduledEnd: nil,
+            streamURL: URL(string: "https://example.org/live"), liveValueURI: nil
+        )
+    }
+
     func testStoppedAndFailedStatesShowPlay() {
         for state in [PlaybackState.stopped, .failed("Error")] {
             XCTAssertEqual(PlayerScreenModel(state: state, hasSavedStream: true).control, .play)

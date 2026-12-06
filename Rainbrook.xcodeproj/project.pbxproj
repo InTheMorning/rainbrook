@@ -1422,6 +1422,76 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "00000000000000000000029C";
 		};
+		"00000000000000000000029E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/GrainTile.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000029F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000029E";
+		};
+		"0000000000000000000002A0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/HeaderGlow.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000002A1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0000000000000000000002A0";
+		};
+		"0000000000000000000002A2" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/PageHeader.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000002A3" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0000000000000000000002A2";
+		};
+		"0000000000000000000002A4" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/TrackSection.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000002A5" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0000000000000000000002A4";
+		};
+		"0000000000000000000002A6" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/InfoMenu.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000002A7" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0000000000000000000002A6";
+		};
+		"0000000000000000000002A8" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "PageHeaderView.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000002A9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0000000000000000000002A8";
+		};
+		"0000000000000000000002AA" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "SupportLinksSheet.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000002AB" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0000000000000000000002AA";
+		};
 		"000000000000000000000186" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -1674,6 +1744,13 @@
 				"000000000000000000000298",
 				"00000000000000000000029A",
 				"00000000000000000000029C",
+				"00000000000000000000029E",
+				"0000000000000000000002A0",
+				"0000000000000000000002A2",
+				"0000000000000000000002A4",
+				"0000000000000000000002A6",
+				"0000000000000000000002A8",
+				"0000000000000000000002AA",
 				"000000000000000000000162",
 				"000000000000000000000164",
 				"000000000000000000000166",
@@ -1844,6 +1921,13 @@
 				"000000000000000000000299",
 				"00000000000000000000029B",
 				"00000000000000000000029D",
+				"00000000000000000000029F",
+				"0000000000000000000002A1",
+				"0000000000000000000002A3",
+				"0000000000000000000002A5",
+				"0000000000000000000002A7",
+				"0000000000000000000002A9",
+				"0000000000000000000002AB",
 				"000000000000000000000163",
 				"000000000000000000000165",
 				"000000000000000000000167",

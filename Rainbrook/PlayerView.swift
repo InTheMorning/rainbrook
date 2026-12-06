@@ -10,9 +10,9 @@ struct PlayerView: View {
     @ObservedObject var player: RadioPlayer
     @ObservedObject var trackInfo: TrackInfoModel
     /// ADR 0017 §The station list: Play is active only with a selected station.
-    @State private var hasSelectedStation = StationStore().selected != nil
+    @State private var selectedStation = StationStore().selected
     @State private var showingQueue = false
-    @State private var showingSettings = false
+    @State private var editedStation: Station?
     @State private var showingBoost = false
     @State private var showingOverride = false
     @State private var overrideTargets: [BoostOverrideSheet.Target] = []
@@ -31,13 +31,26 @@ struct PlayerView: View {
     private var model: PlayerScreenModel {
         PlayerScreenModel(
             state: player.state,
-            hasSavedStream: hasSelectedStation || player.liveItem != nil,
+            hasSavedStream: selectedStation != nil || player.liveItem != nil,
             waitingForNetwork: player.waitingForNetwork,
             transport: player.transport,
             window: player.window,
             position: player.position,
             durationSeconds: player.trackDuration
         )
+    }
+
+    private var sourceName: PlayerScreenModel.SourceName {
+        PlayerScreenModel.sourceName(
+            liveItem: player.liveItem,
+            queueContextTitle: player.transport.source == .track ? player.queue.contextTitle : nil,
+            stationName: selectedStation?.name
+        )
+    }
+
+    private var playingStation: Station? {
+        guard player.transport.source != .track, player.liveItem == nil, player.state.canStop else { return nil }
+        return selectedStation
     }
 
     private var isAtLiveOffset: Bool {
@@ -65,9 +78,22 @@ struct PlayerView: View {
             }
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle("Rainbrook")
+            .navigationTitle(sourceName.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 2) {
+                        Text(sourceName.title)
+                            .font(.headline)
+                        if let subtitle = sourceName.subtitle {
+                            Text(subtitle)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .lineLimit(1)
+                    .accessibilityElement(children: .combine)
+                }
                 ToolbarItem(placement: .topBarLeading) {
                     Button { dismiss() } label: {
                         Image(systemName: "chevron.down")
@@ -83,14 +109,6 @@ struct PlayerView: View {
                         .accessibilityIdentifier("queueButton")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showingSettings = true
-                    } label: {
-                        Label("Settings", systemImage: "gearshape")
-                    }
-                    .accessibilityIdentifier("settingsButton")
-                }
             }
             .sheet(isPresented: $showingOverride) {
                 BoostOverrideSheet(targets: overrideTargets)
@@ -98,12 +116,22 @@ struct PlayerView: View {
             .sheet(isPresented: $showingQueue) {
                 QueueView(player: player)
             }
-            .modifier(RainbrookSettingsSheet(
-                player: player,
-                trackInfo: trackInfo,
-                showingSettings: $showingSettings,
-                hasSelectedStation: $hasSelectedStation
-            ))
+            .sheet(item: $editedStation, onDismiss: {
+                selectedStation = StationStore().selected
+                trackInfo.reloadSettings()
+            }) { station in
+                StationEditorView(station: station) {
+                    let store = StationStore()
+                    guard let deletion = store.deleteForUndo(id: station.id) else { return }
+                    if deletion.wasSelected { player.stop() }
+                    // ADR 0040 item 65: VoiceOver reads the delete message.
+                    AccessibilityNotification.Announcement(deletion.message).post()
+                }
+            }
+            .onAppear { selectedStation = StationStore().selected }
+            .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+                selectedStation = StationStore().selected
+            }
         }
     }
 
@@ -227,13 +255,20 @@ struct PlayerView: View {
                 .accessibilityHidden(player.transport.previousNext != .queueTracks && model.windowRow?.showsGoLive != true)
             }
 
-            // ADR 0031 rules 10 to 13: AirPlay, Support links and Boost. Boost is the largest button.
-            HStack(spacing: 32) {
+            // ADR 0040 item 39: AirPlay, Info, Support links and Boost. Boost is the largest button.
+            HStack(spacing: 24) {
                 AudioRoutePicker()
                     .frame(width: 44, height: 44)
                     .accessibilityLabel("Audio output")
+                PlayerInfoMenu(
+                    nowPlaying: trackInfo.nowPlayingInfo,
+                    station: playingStation.map { InfoMenu.StationInfo(name: $0.name, streamURL: $0.stream) },
+                    editStation: { editedStation = playingStation }
+                )
                 Button {
-                    shownSupportLinks = SupportLinksSelection(links: trackInfo.boost.actions.supportLinks)
+                    shownSupportLinks = SupportLinksSelection(
+                        title: sourceName.title, links: trackInfo.boost.actions.supportLinks
+                    )
                 } label: {
                     Label("Support links", systemImage: "link")
                         .labelStyle(.iconOnly)
@@ -244,7 +279,7 @@ struct PlayerView: View {
                 .disabled(!trackInfo.boost.actions.isSupportLinksActive)
                 .accessibilityIdentifier("supportLinksButton")
                 .sheet(item: $shownSupportLinks) { selection in
-                    SupportLinksSheet(links: selection.links)
+                    SupportLinksSheet(title: selection.title, links: selection.links)
                 }
                 Button {
                     showingBoost = true
@@ -402,48 +437,59 @@ struct PlayerView: View {
 /// ADR 0031 rule 14: the links that the sheet keeps while it is open.
 private struct SupportLinksSelection: Identifiable {
     let id = UUID()
+    let title: String
     let links: [TrackDisplay.SupportLink]
 }
 
-/// ADR 0031 rules 14 to 16: one row for each link. A tap opens the link in the default browser.
-private struct SupportLinksSheet: View {
-    let links: [TrackDisplay.SupportLink]
+@MainActor
+private struct PlayerInfoMenu: View {
+    let nowPlaying: InfoMenu.NowPlaying?
+    let station: InfoMenu.StationInfo?
+    let editStation: () -> Void
     @Environment(\.openURL) private var openURL
-    @Environment(\.dismiss) private var dismiss
+    @State private var copyID: UUID?
 
     var body: some View {
-        NavigationStack {
-            List(Array(links.enumerated()), id: \.offset) { _, link in
-                Button {
-                    openURL(link.url)
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(link.shownText)
-                                .foregroundStyle(.primary)
-                            // ADR 0031 rule 15: a row with a label also shows the host name.
-                            if link.label != nil, let host = link.url.host {
-                                Text(host)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+        Menu {
+            ForEach(InfoMenu.groups(nowPlaying: nowPlaying, station: station), id: \.title) { group in
+                Section(group.title) {
+                    ForEach(group.entries, id: \.title) { entry in
+                        Button(entry.title) {
+                            switch entry.action {
+                            case .open(let url): openURL(url)
+                            case .copy(let text):
+                                UIPasteboard.general.string = text
+                                copyID = UUID()
+                            case .editStation: editStation()
                             }
                         }
-                        Spacer()
-                        Image(systemName: "arrow.up.right")
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
                     }
                 }
             }
-            .navigationTitle("Support links")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
+        } label: {
+            Label("Info", systemImage: "info.circle")
+                .labelStyle(.iconOnly)
+                .font(.title2)
+                .frame(width: 44, height: 44)
+        }
+        .disabled(!InfoMenu.isActive(nowPlaying: nowPlaying, station: station))
+        .accessibilityIdentifier("infoButton")
+        .accessibilityValue(copyID == nil ? "" : "Copied")
+        .overlay(alignment: .bottom) {
+            if copyID != nil {
+                Text("Copied")
+                    .font(.caption)
+                    .fixedSize()
+                    .offset(y: 18)
+                    .allowsHitTesting(false)
             }
         }
-        .presentationDetents([.medium, .large])
+        .task(id: copyID) {
+            guard copyID != nil else { return }
+            do { try await Task.sleep(for: .seconds(2)) }
+            catch { return }
+            copyID = nil
+        }
     }
 }
 

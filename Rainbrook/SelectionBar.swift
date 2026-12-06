@@ -1,0 +1,69 @@
+#if os(iOS)
+import SwiftUI
+#if SWIFT_PACKAGE
+import RainbrookCore
+#endif
+
+struct SelectionBar: View {
+    let count: Int
+    let unit: ActionUnit
+    var isLibrary = false
+    let canAdd: Bool
+    let canRemove: Bool
+    let done: () -> Void
+    let add: () -> Void
+    let remove: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button("Done", action: done).frame(minHeight: 44)
+                Spacer(minLength: 0)
+                Text(ActionMessageText.count(count, unit: unit)).font(.subheadline).lineLimit(1)
+            }
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                actions
+            }
+        }
+        .padding(.horizontal)
+        .background(.bar)
+    }
+
+    private var actions: some View {
+        HStack(spacing: 0) {
+            if !isLibrary {
+                SelectionIcon(title: "Add to Library", symbol: "plus.circle", enabled: canAdd, action: add)
+            }
+            SelectionIcon(title: "Download", symbol: "arrow.down.circle", enabled: false, action: {})
+            SelectionIcon(title: "Remove Download", symbol: "arrow.down.circle.badge.xmark", enabled: false, action: {})
+            SelectionIcon(title: "Remove from Library", symbol: "trash", enabled: canRemove, action: remove)
+                .tint(Color(token: ColorTokens.danger))
+        }
+    }
+}
+
+private struct SelectionIcon: View {
+    let title: String
+    let symbol: String
+    let enabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(systemName: symbol).frame(width: 44, height: 44) }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(title)
+            .disabled(!enabled)
+    }
+}
+
+struct SelectionCircle: View {
+    let selected: Bool
+
+    var body: some View {
+        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+            .frame(width: 44, height: 44)
+            .accessibilityHidden(true)
+    }
+}
+#endif

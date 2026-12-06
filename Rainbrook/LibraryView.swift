@@ -28,6 +28,10 @@ private struct LibrarySegment: View {
     @EnvironmentObject private var follows: FollowsModel
     @State private var sort: ListSort
     @State private var view: ListView
+    @State private var selection = ListSelection()
+    @State private var message: ActionMessage?
+    @State private var beforeReleases: [LibraryRelease] = []
+    @State private var beforeTracks: [LibraryTrack] = []
     private let preferences = ListPreferences()
 
     init(list: ListID, player: RadioPlayer) {
@@ -35,6 +39,12 @@ private struct LibrarySegment: View {
         self.player = player
         _sort = State(initialValue: ListPreferences().sort(for: list))
         _view = State(initialValue: ListPreferences().view(for: list))
+    }
+
+    private var releases: [LibraryRelease] { LibraryLists.releases(library.contents, sort: sort) }
+    private var tracks: [LibraryTrack] { LibraryLists.tracks(library.contents, sort: sort) }
+    private var selectable: Set<String> {
+        list == .releases ? Set(releases.filter { !$0.tracks.isEmpty }.map(\.id)) : Set(tracks.map(\.id))
     }
 
     private var footer: String {
@@ -47,8 +57,6 @@ private struct LibrarySegment: View {
 
     var body: some View {
         let artists = LibraryLists.artists(follows.list, sort: sort)
-        let releases = LibraryLists.releases(library.contents, sort: sort)
-        let tracks = LibraryLists.tracks(library.contents, sort: sort)
         List {
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if list == .artists {
@@ -56,27 +64,97 @@ private struct LibrarySegment: View {
                     FollowListRow(row: row, view: view)
                 }
             } else if list == .releases {
-                LibraryListSections(rows: releases, sort: sort, view: view) { release in
-                    LibraryReleaseRow(release: release, view: view)
+                LibraryListSections(rows: releases, sort: sort, view: view,
+                                    before: beforeReleases, message: message, undo: undo) { release in
+                    LibraryReleaseRow(release: release, view: view, selecting: selection.isActive,
+                                      selected: selection.selected.contains(release.id)) {
+                        selection.toggle(release.id, selectable: selectable)
+                    }
                 }
             } else {
-                LibraryListSections(rows: tracks, sort: sort, view: view) { track in
-                    LibraryTrackRow(track: track, tracks: tracks, player: player, view: view)
+                LibraryListSections(rows: tracks, sort: sort, view: view,
+                                    before: beforeTracks, message: message, undo: undo) { track in
+                    LibraryTrackRow(track: track, tracks: tracks, player: player, view: view,
+                                    selecting: selection.isActive, selected: selection.selected.contains(track.id),
+                                    toggle: { selection.toggle(track.id, selectable: selectable) },
+                                    perform: { action in act(action, tracks: [track]) })
                 }
             }
             Section {
-                if (list == .artists && artists.isEmpty) || (list == .releases && releases.isEmpty)
-                    || (list == .tracks && tracks.isEmpty) {
+                if (list == .artists && artists.isEmpty) || (list == .releases && releases.isEmpty && message == nil)
+                    || (list == .tracks && tracks.isEmpty && message == nil) {
                     Text("Add a release or a track with More or Select.").foregroundStyle(.secondary)
                 }
             } footer: { Text(footer) }
         }
+        .clearsActionMessage($message)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if selection.isActive {
+                SelectionBar(count: selection.selected.count, unit: list == .releases ? .release : .track,
+                             isLibrary: true, canAdd: false, canRemove: !selection.selected.isEmpty,
+                             done: { selection.end() }, add: {}, remove: removeSelection)
+            }
+        }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { ListControls(list: list, sort: $sort, view: $view) }
+            ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: 0) {
+                    if list != .artists {
+                        Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
+                            message = nil
+                            if selection.isActive { selection.toggleAll(selectable: selectable) }
+                            else { selection.start() }
+                        }
+                        .frame(minHeight: 44)
+                    }
+                    ListControls(list: list, sort: $sort, view: $view)
+                }
+            }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: sort) { _, value in preferences.setSort(value, for: list) }
-        .onChange(of: view) { _, value in preferences.setView(value, for: list) }
+        .onChange(of: sort) { _, value in message = nil; preferences.setSort(value, for: list) }
+        .onChange(of: view) { _, value in message = nil; preferences.setView(value, for: list) }
+    }
+
+    private func undo(_ captured: ActionMessage) {
+        undoAction(captured, library: library, player: player)
+        message = nil
+    }
+
+    private func removeSelection() {
+        let selectedReleases = releases.filter { selection.selected.contains($0.id) }
+        let selectedTracks = tracks.filter { selection.selected.contains($0.id) }
+        beforeReleases = releases
+        beforeTracks = tracks
+        selection.end()
+        Task { @MainActor in
+            if list == .releases {
+                message = library.change(titles: selectedReleases.map(\.title), unit: .release,
+                                         anchorID: selectedReleases.first?.id, removing: true) { contents in
+                    for release in selectedReleases { contents.removeRelease(feedGuid: release.feedGuid) }
+                }
+            } else {
+                message = library.change(titles: selectedTracks.map(\.title), unit: .track,
+                                         anchorID: selectedTracks.first?.id, removing: true) { contents in
+                    for track in selectedTracks { contents.removeTrack(trackGuid: track.trackGuid) }
+                }
+            }
+        }
+    }
+
+    private func act(_ action: MoreAction, tracks selected: [LibraryTrack]) {
+        beforeTracks = tracks
+        selection.end()
+        Task { @MainActor in
+            if action == .removeFromLibrary {
+                message = library.change(titles: selected.map(\.title), unit: .track,
+                                         anchorID: selected.first?.id, removing: true) { contents in
+                    for track in selected { contents.removeTrack(trackGuid: track.trackGuid) }
+                }
+            } else {
+                message = queueActionMessage(action, items: selected.map(\.queueItem), titles: selected.map(\.title),
+                                             anchorID: selected.first?.id, player: player)
+            }
+        }
     }
 }
 
@@ -84,23 +162,33 @@ private struct LibrarySegment: View {
 private struct LibraryReleaseRow: View {
     let release: LibraryRelease
     let view: ListView
-    @EnvironmentObject private var library: LibraryModel
+    let selecting: Bool
+    let selected: Bool
+    let toggle: () -> Void
 
     var body: some View {
-        NavigationLink(value: BrowserRoute.release(feedGuid: release.feedGuid, title: release.title)) {
-            LibraryItemLabel(
-                title: release.title, subtitle: "\(release.typeWord) · \(release.artist)",
-                artworkURL: release.artworkURL, typeWord: release.typeWord, color: ColorTokens.feed,
-                date: release.releaseDate, view: view, inLibrary: true
-            )
+        Group {
+            if selecting {
+                Button(action: toggle) {
+                    HStack {
+                        SelectionCircle(selected: selected)
+                        label
+                    }
+                }
+                .disabled(release.tracks.isEmpty)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            } else {
+                NavigationLink(value: BrowserRoute.release(feedGuid: release.feedGuid, title: release.title)) { label }
+            }
         }
         .buttonStyle(.plain)
-        .swipeActions {
-            Button("Remove from Library", role: .destructive) { library.removeRelease(release.feedGuid) }
-        }
-        .contextMenu {
-            Button("Remove from Library", role: .destructive) { library.removeRelease(release.feedGuid) }
-        }
+        .foregroundStyle(selecting && release.tracks.isEmpty ? .secondary : .primary)
+    }
+
+    private var label: some View {
+        LibraryItemLabel(title: release.title, subtitle: "\(release.typeWord) · \(release.artist)",
+                         artworkURL: release.artworkURL, typeWord: release.typeWord, color: ColorTokens.feed,
+                         date: release.releaseDate, view: view, inLibrary: true)
     }
 }
 
@@ -110,32 +198,39 @@ private struct LibraryTrackRow: View {
     let tracks: [LibraryTrack]
     let player: RadioPlayer
     let view: ListView
-    @EnvironmentObject private var library: LibraryModel
+    let selecting: Bool
+    let selected: Bool
+    let toggle: () -> Void
+    let perform: (MoreAction) -> Void
+    @State private var showingMore = false
 
     var body: some View {
-        Button {
-            guard let index = tracks.firstIndex(where: { $0.id == track.id }) else { return }
-            player.playContext(tracks.map(\.queueItem), at: index, title: "Tracks")
-        } label: {
-            LibraryItemLabel(
-                title: track.title, subtitle: "\(track.artist) · \(track.releaseTitle)",
-                artworkURL: track.artworkURL, typeWord: "Track", color: ColorTokens.track,
-                date: track.releaseDate, view: view, inLibrary: true, duration: track.durationSeconds
-            )
-        }
-        .buttonStyle(.plain)
-        .swipeActions {
-            Button("Remove from Library", role: .destructive) { library.removeTrack(track.trackGuid) }
+        HStack {
+            Button {
+                if selecting { toggle() }
+                else if let index = tracks.firstIndex(where: { $0.id == track.id }) {
+                    player.playContext(tracks.map(\.queueItem), at: index, title: "Tracks")
+                }
+            } label: {
+                HStack {
+                    if selecting { SelectionCircle(selected: selected) }
+                    LibraryItemLabel(title: track.title, subtitle: "\(track.artist) · \(track.releaseTitle)",
+                                     artworkURL: track.artworkURL, typeWord: "Track", color: ColorTokens.track,
+                                     date: track.releaseDate, view: view, inLibrary: true, duration: track.durationSeconds)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            if !selecting { MoreButton { showingMore = true } }
         }
         .contextMenu {
-            Button { player.playNext(track.queueItem) } label: {
-                Label("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward")
+            if !selecting {
+                Button("Play Next") { perform(.playNext) }
+                Button("Add to Queue") { perform(.addToQueue) }
             }
-            Button { player.addToQueue(track.queueItem) } label: {
-                Label("Add to Queue", systemImage: "text.line.last.and.arrowtriangle.forward")
-            }
-            Button("Remove from Library", role: .destructive) { library.removeTrack(track.trackGuid) }
         }
+        .modifier(MoreSheet(title: track.title, isPresented: $showingMore, canPlay: true,
+                            canAdd: false, canRemove: true, perform: perform))
     }
 }
 #endif

@@ -1232,6 +1232,66 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "000000000000000000000276";
 		};
+		"000000000000000000000278" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/ListSelection.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000279" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000278";
+		};
+		"00000000000000000000027A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/ActionMessage.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000027B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000027A";
+		};
+		"00000000000000000000027C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/LibraryTrackSource.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000027D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000027C";
+		};
+		"00000000000000000000027E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "ActionMessageViews.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000027F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000027E";
+		};
+		"000000000000000000000280" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "SelectionBar.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000281" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000280";
+		};
+		"000000000000000000000282" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "MoreSheet.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000283" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000282";
+		};
 		"000000000000000000000186" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -1465,6 +1525,12 @@
 				"000000000000000000000272",
 				"000000000000000000000274",
 				"000000000000000000000276",
+				"000000000000000000000278",
+				"00000000000000000000027A",
+				"00000000000000000000027C",
+				"00000000000000000000027E",
+				"000000000000000000000280",
+				"000000000000000000000282",
 				"000000000000000000000162",
 				"000000000000000000000164",
 				"000000000000000000000166",
@@ -1616,6 +1682,12 @@
 				"000000000000000000000273",
 				"000000000000000000000275",
 				"000000000000000000000277",
+				"000000000000000000000279",
+				"00000000000000000000027B",
+				"00000000000000000000027D",
+				"00000000000000000000027F",
+				"000000000000000000000281",
+				"000000000000000000000283",
 				"000000000000000000000163",
 				"000000000000000000000165",
 				"000000000000000000000167",

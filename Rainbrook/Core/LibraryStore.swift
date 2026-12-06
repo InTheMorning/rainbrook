@@ -31,6 +31,16 @@ public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable
         self.audioURL = audioURL
     }
 
+    /// ADR 0044 item 45: combines the track data with its release data.
+    public init(item: QueueItem, release: BrowserContext.Release) {
+        self.init(
+            feedGuid: item.feedGuid, trackGuid: item.trackGuid, title: item.title,
+            artist: item.artist ?? release.artist, releaseTitle: release.title, typeWord: release.typeWord,
+            releaseDate: release.date, durationSeconds: item.durationSeconds.map(Int.init),
+            artworkURL: item.imageURL ?? release.artworkURL, audioURL: item.audioURL
+        )
+    }
+
     /// ADR 0044 item 7: gives a queue item for a new play.
     public var queueItem: QueueItem {
         QueueItem(
@@ -69,14 +79,7 @@ public struct LibraryRelease: Codable, Equatable, Sendable, Identifiable {
         self.init(
             feedGuid: feedGuid, title: release.title, artist: release.artist, typeWord: release.typeWord,
             releaseDate: release.date, artworkURL: release.artworkURL,
-            tracks: context.items.map { item in
-                LibraryTrack(
-                    feedGuid: feedGuid, trackGuid: item.trackGuid, title: item.title,
-                    artist: item.artist ?? release.artist, releaseTitle: release.title, typeWord: release.typeWord,
-                    releaseDate: release.date, durationSeconds: item.durationSeconds.map(Int.init),
-                    artworkURL: item.imageURL ?? release.artworkURL, audioURL: item.audioURL
-                )
-            }
+            tracks: context.items.map { LibraryTrack(item: $0, release: release) }
         )
     }
 

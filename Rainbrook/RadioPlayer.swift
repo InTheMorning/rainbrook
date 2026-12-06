@@ -275,6 +275,18 @@ final class RadioPlayer: ObservableObject {
         queue.addToQueue(item)
     }
 
+    func playNext(_ items: [QueueItem]) {
+        queue.playNext(items)
+    }
+
+    func addToQueue(_ items: [QueueItem]) {
+        queue.addToQueue(items)
+    }
+
+    func removeUpNext(ids: Set<UUID>) {
+        queue.removeUpNext(ids: ids)
+    }
+
     func moveUpNext(from source: IndexSet, to destination: Int) {
         queue.moveUpNext(from: source, to: destination)
     }

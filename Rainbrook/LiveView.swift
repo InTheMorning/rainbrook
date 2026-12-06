@@ -30,8 +30,7 @@ struct LiveView: View {
                 NewArtistReleases(rows: follows.liveTab.newReleases)
             }
         }
-        .simultaneousGesture(TapGesture().onEnded { pendingDeletion = nil })
-        .onDisappear { pendingDeletion = nil }
+        .clearsActionMessage($pendingDeletion)
         .task(id: FollowReadID(follows: follows.list.follows, isActive: scenePhase == .active)) {
             await refreshWhileVisible()
         }

@@ -1,0 +1,62 @@
+#if os(iOS)
+import SwiftUI
+#if SWIFT_PACKAGE
+import RainbrookCore
+#endif
+
+enum MoreAction {
+    case playNext, addToQueue, addToLibrary, removeFromLibrary
+}
+
+struct MoreSheet: ViewModifier {
+    let title: String
+    @Binding var isPresented: Bool
+    let canPlay: Bool
+    let canAdd: Bool
+    let canRemove: Bool
+    let perform: (MoreAction) -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(title, isPresented: $isPresented, titleVisibility: .visible) {
+            Button("Play Next") { perform(.playNext) }.disabled(!canPlay)
+            Button("Add to Queue") { perform(.addToQueue) }.disabled(!canPlay)
+            if canAdd { Button("Add to Library") { perform(.addToLibrary) } }
+            if canRemove {
+                Button("Remove from Library", role: .destructive) { perform(.removeFromLibrary) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+}
+
+struct MoreButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("More", systemImage: "ellipsis").labelStyle(.iconOnly).frame(width: 44, height: 44)
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
+@MainActor
+func queueActionMessage(
+    _ action: MoreAction, items: [QueueItem], titles: [String], anchorID: String?, player: RadioPlayer
+) -> ActionMessage? {
+    guard !items.isEmpty else { return nil }
+    let inserted = items.map { $0.withNewID() }
+    let name = ActionMessageText.name(titles: titles, unit: .track)
+    let text: String
+    switch action {
+    case .playNext:
+        player.playNext(inserted)
+        text = ActionMessageText.playNext(name, count: inserted.count)
+    case .addToQueue:
+        player.addToQueue(inserted)
+        text = ActionMessageText.addedToQueue(name, count: inserted.count)
+    default: return nil
+    }
+    return ActionMessage(anchorID: anchorID, text: text, undo: .queue(ids: Set(inserted.map(\.id))))
+}
+#endif

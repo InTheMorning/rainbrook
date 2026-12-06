@@ -37,27 +37,56 @@ struct ListControls: View {
     }
 }
 
-struct LibraryListSections<Row: ListSortable & Identifiable, Content: View>: View {
+struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content: View>: View where Row.ID == String {
     let rows: [Row]
     let sort: ListSort
     let view: ListView
+    var before: [Row] = []
+    var message: ActionMessage?
+    var undo: ((ActionMessage) -> Void)?
     @ViewBuilder let content: (Row) -> Content
 
     var body: some View {
-        ForEach(ListOrder.letterSections(rows, by: sort), id: \.letter) { section in
+        ForEach(ListOrder.letterSections(actionRows, by: sort), id: \.letter) { section in
             Section {
                 if view == .tiles {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 16) {
-                        ForEach(section.rows) { row in content(row) }
+                        ForEach(section.rows) { row in actionContent(row.action) }
                     }
                 } else {
-                    ForEach(section.rows) { row in content(row) }
+                    ForEach(section.rows) { row in actionContent(row.action) }
                 }
             } header: {
                 if !section.letter.isEmpty { Text(section.letter) }
             }
         }
     }
+
+    private var actionRows: [SortableActionRow<Row>] {
+        ActionRows.rows(before: before, after: rows, message: message).map { SortableActionRow(action: $0) }
+    }
+
+    @ViewBuilder
+    private func actionContent(_ action: ActionRow<Row>) -> some View {
+        switch action {
+        case .row(let row): content(row)
+        case .message(let message, _):
+            ActionMessageRow(text: message.text) { undo?(message) }
+        }
+    }
+}
+
+private struct SortableActionRow<Row: ListSortable & Identifiable & Sendable>: ListSortable, Identifiable
+where Row.ID == String {
+    let action: ActionRow<Row>
+    var id: String { action.id }
+    private var row: Row {
+        switch action {
+        case .row(let row), .message(_, let row): row
+        }
+    }
+    var sortName: String { row.sortName }
+    var sortDate: Date? { row.sortDate }
 }
 
 struct LibraryItemLabel: View {

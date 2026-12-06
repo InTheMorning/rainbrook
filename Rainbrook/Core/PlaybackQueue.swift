@@ -94,6 +94,21 @@ public struct PlaybackQueue: Codable, Equatable, Sendable {
         upNext.append(item)
     }
 
+    /// ADR 0044 changes ADR 0034 item 2: puts the list first in Up Next, in list sequence.
+    public mutating func playNext(_ items: [QueueItem]) {
+        upNext.insert(contentsOf: items, at: 0)
+    }
+
+    /// ADR 0044 changes ADR 0034 item 2: puts the list last in Up Next, in list sequence.
+    public mutating func addToQueue(_ items: [QueueItem]) {
+        upNext.append(contentsOf: items)
+    }
+
+    /// ADR 0040 item 59: Undo removes only added items that remain in Up Next.
+    public mutating func removeUpNext(ids: Set<UUID>) {
+        upNext.removeAll { ids.contains($0.id) }
+    }
+
     /// Moves selected items within Up Next.
     public mutating func moveUpNext(from source: IndexSet, to destination: Int) {
         let selected = source.filter(upNext.indices.contains).map { upNext[$0] }

@@ -17,6 +17,46 @@ final class PlaybackQueueTests: XCTestCase {
         QueueItem(feedGuid: "feed", trackGuid: name, title: name, audioURL: URL(string: "https://example.com/\(name).mp3")!)
     }
 
+    func testListQueueActionsKeepOrderAndEmptyListsChangeNothing() {
+        let a = item("A"), b = item("B"), c = item("C")
+        var next = PlaybackQueue()
+        next.addToQueue(c)
+        next.playNext([a, b])
+        XCTAssertEqual(next.upNext, [a, b, c])
+        var appended = PlaybackQueue()
+        appended.addToQueue(c)
+        appended.addToQueue([a, b])
+        XCTAssertEqual(appended.upNext, [c, a, b])
+        let before = appended
+        appended.playNext([])
+        appended.addToQueue([])
+        XCTAssertEqual(appended, before)
+    }
+
+    func testQueueUndoRemovesOnlyAddedIDsStillInUpNext() {
+        let context = [item("context"), item("remaining")]
+        let first = item("same"), second = item("same"), existing = item("same")
+        var queue = PlaybackQueue()
+        queue.startContext(context, at: 0)
+        queue.addToQueue(existing)
+        queue.playNext([first, second])
+        XCTAssertEqual(queue.advance(), first)
+        queue.resumeSeconds = 12
+        let message = ActionMessage(anchorID: nil, text: "Added", undo: .queue(ids: [first.id, second.id]))
+        guard case .queue(let ids) = message.undo else { return XCTFail("Missing queue IDs") }
+        queue.removeUpNext(ids: ids.union([context[0].id, UUID()]))
+        XCTAssertEqual(queue.upNext, [existing])
+        XCTAssertEqual(queue.current, first)
+        XCTAssertEqual(queue.history, [context[0]])
+        XCTAssertEqual(queue.context, context)
+        XCTAssertEqual(queue.contextPosition, 0)
+        XCTAssertEqual(queue.resumeSeconds, 12)
+        let before = queue
+        queue.removeUpNext(ids: ids)
+        queue.removeUpNext(ids: [])
+        XCTAssertEqual(queue, before)
+    }
+
     func testWithNewIDKeepsAllOtherFields() {
         let original = QueueItem(
             feedGuid: "feed", trackGuid: "track", title: "Title", artist: "Artist",

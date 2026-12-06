@@ -61,6 +61,14 @@ private struct BrowserPage: View {
     let route: BrowserRoute
     let player: RadioPlayer
     @EnvironmentObject private var follows: FollowsModel
+    @EnvironmentObject private var library: LibraryModel
+    @State private var selection = ListSelection()
+    @State private var message: ActionMessage?
+    @State private var failure: String?
+    @State private var showingMore = false
+    @State private var moreAnchor: String?
+    @State private var operation: Task<Void, Never>?
+    @State private var beforeRows: [PageTrack] = []
     @State private var showingOverride = false
     @State private var context: BrowserContext?
     @State private var links: [PageLink] = []
@@ -93,32 +101,52 @@ private struct BrowserPage: View {
             if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
             if let follow = route.follow { BrowserFollowButton(follow: follow) }
             if case .release(let guid, _) = route {
-                ReleaseLibraryAction(feedGuid: guid, context: context)
+                ReleaseLibraryAction(inLibrary: library.contents.contains(feedGuid: guid),
+                                     canAdd: context?.canPlay == true,
+                                     add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
+                                     more: { openMore(anchorID: nil) })
             }
             if overrideTarget != nil {
-                Button { showingOverride = true } label: {
+                Button { clear(); showingOverride = true } label: {
                     Text("Auto-boost")
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
             }
+            if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
             if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
                 LiveItemsSection(title: "Live", rows: follows.liveRows(for: follow), player: player)
             }
             if let context {
-                if context.canPlay {
-                    Button { player.playContext(context.items, at: 0, title: title) } label: {
-                        Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
+                PagePlaybackActions(
+                    canPlay: context.canPlay,
+                    play: { clear(); player.playContext(context.items, at: 0, title: title) },
+                    more: { openMore(anchorID: nil) }
+                )
+                if let message, message.anchorID == nil {
+                    ActionMessageRow(text: message.text) { undo(message) }
                 }
-                ForEach(context.rows) { row in
-                    BrowserTrackRow(row: row, player: player) {
-                        guard let index = row.contextIndex else { return }
-                        player.playContext(context.items, at: index, title: title)
-                    }
-                }
+                if let failure { ActionMessageRow(text: failure) }
+                PageTracksSection(
+                    rows: ActionRows.rows(before: beforeRows, after: pageRows, message: message),
+                    contents: library.contents, selection: $selection, selectable: selectable,
+                    select: {
+                        clear()
+                        if selection.isActive { selection.toggleAll(selectable: selectable) }
+                        else { selection.start() }
+                    },
+                    play: { track in
+                        clear()
+                        if selection.isActive { selection.toggle(track.id, selectable: selectable) }
+                        else if let index = track.row.contextIndex {
+                            player.playContext(context.items, at: index, title: title)
+                        }
+                    },
+                    more: { openMore(anchorID: $0.id) },
+                    perform: { action, track in act(action, rows: [track], anchorID: track.id) },
+                    undo: undo
+                )
             } else {
                 ForEach(links) { link in
                     HStack {
@@ -137,7 +165,27 @@ private struct BrowserPage: View {
                 }
             }
         }
+        .clearsActionMessage($message)
+        .clearsActionMessage($failure)
         .navigationTitle(title)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if selection.isActive {
+                SelectionBar(count: selection.selected.count, unit: .track,
+                             canAdd: selectedRows.contains { row in
+                                 row.row.item.map { !library.contents.contains(trackGuid: $0.trackGuid) } ?? false
+                             },
+                             canRemove: selectedRows.contains { row in
+                                 row.row.item.map { library.contents.contains(trackGuid: $0.trackGuid) } ?? false
+                             }, done: { selection.end() },
+                             add: { act(.addToLibrary, rows: selectedRows, anchorID: selectedRows.first?.id) },
+                             remove: { act(.removeFromLibrary, rows: selectedRows, anchorID: selectedRows.first?.id) })
+            }
+        }
+        .modifier(MoreSheet(title: moreTitle, isPresented: $showingMore,
+                            canPlay: !moreRows.compactMap(\.row.item).isEmpty,
+                            canAdd: canAddMore, canRemove: canRemoveMore,
+                            perform: { act($0, rows: moreRows, anchorID: moreAnchor) }))
+        .onDisappear { operation?.cancel() }
         .sheet(isPresented: $showingOverride) {
             if let overrideTarget { BoostOverrideSheet(targets: [overrideTarget]) }
         }
@@ -145,7 +193,103 @@ private struct BrowserPage: View {
         .refreshable { await load() }
     }
 
+    private var pageRows: [PageTrack] { context?.rows.map { PageTrack(row: $0) } ?? [] }
+    private var selectable: Set<String> { Set(pageRows.filter { $0.row.item != nil }.map(\.id)) }
+    private var selectedRows: [PageTrack] { pageRows.filter { selection.selected.contains($0.id) } }
+    private var moreRows: [PageTrack] { pageRows.filter { moreAnchor == nil || $0.id == moreAnchor } }
+    private var moreTitle: String { moreAnchor == nil ? title : moreRows.first?.row.title ?? title }
+    private var release: LibraryRelease? {
+        guard case .release(let guid, _) = route else { return nil }
+        return context.flatMap { LibraryRelease(feedGuid: guid, context: $0) }
+            ?? library.contents.releases.first { $0.feedGuid == guid }
+    }
+    private var canAddMore: Bool {
+        if moreAnchor == nil, let release { return !library.contents.contains(feedGuid: release.feedGuid) }
+        return moreRows.contains { row in
+            row.row.item.map { !library.contents.contains(trackGuid: $0.trackGuid) } ?? false
+        }
+    }
+    private var canRemoveMore: Bool {
+        if moreAnchor == nil, let release { return library.contents.contains(feedGuid: release.feedGuid) }
+        return moreRows.contains { row in
+            row.row.item.map { library.contents.contains(trackGuid: $0.trackGuid) } ?? false
+        }
+    }
+
+    private func clear() {
+        operation?.cancel()
+        message = nil
+        failure = nil
+    }
+
+    private func openMore(anchorID: String?) {
+        clear()
+        moreAnchor = anchorID
+        showingMore = true
+    }
+
+    private func undo(_ captured: ActionMessage) {
+        operation?.cancel()
+        undoAction(captured, library: library, player: player)
+        message = nil
+    }
+
+    private func act(_ action: MoreAction, rows: [PageTrack], anchorID: String?) {
+        clear()
+        selection.end()
+        let items = rows.compactMap(\.row.item)
+        let pageRelease = anchorID == nil ? release : nil
+        beforeRows = pageRows
+        operation = Task { @MainActor in
+            guard !Task.isCancelled else { return }
+            if action == .playNext || action == .addToQueue {
+                message = queueActionMessage(action, items: items, titles: items.map(\.title),
+                                             anchorID: anchorID, player: player)
+                return
+            }
+            if let pageRelease {
+                let removing = action == .removeFromLibrary
+                message = library.change(titles: [pageRelease.title], unit: .release,
+                                         anchorID: anchorID, removing: removing) { contents in
+                    if removing { contents.removeRelease(feedGuid: pageRelease.feedGuid) }
+                    else { contents.add(pageRelease) }
+                }
+                return
+            }
+            let removing = action == .removeFromLibrary
+            let affected = items.filter {
+                removing ? library.contents.contains(trackGuid: $0.trackGuid)
+                    : !library.contents.contains(trackGuid: $0.trackGuid)
+            }
+            guard !affected.isEmpty else { return }
+            do {
+                let tracks: [LibraryTrack]
+                if removing { tracks = [] }
+                else if let release = context?.release {
+                    tracks = affected.map { LibraryTrack(item: $0, release: release) }
+                } else {
+                    tracks = try await LibraryTrackSource.tracks(
+                        for: affected, client: follows.client, now: ProcessInfo.processInfo.systemUptime
+                    )
+                }
+                try Task.checkCancellation()
+                message = library.change(titles: affected.map(\.title), unit: .track,
+                                         anchorID: anchorID, removing: removing) { contents in
+                    if removing {
+                        for item in affected { contents.removeTrack(trackGuid: item.trackGuid) }
+                    } else {
+                        for track in tracks { contents.add(track) }
+                    }
+                }
+            } catch {
+                if !Task.isCancelled { failure = "musicindex is not available" }
+            }
+        }
+    }
+
     private func load() async {
+        clear()
+        selection.end()
         isLoading = true
         defer { isLoading = false }
         let now = ProcessInfo.processInfo.systemUptime
@@ -185,63 +329,122 @@ private struct BrowserPage: View {
     }
 }
 
-@MainActor
-private struct ReleaseLibraryAction: View {
-    let feedGuid: String
-    let context: BrowserContext?
-    @EnvironmentObject private var library: LibraryModel
+private struct PageTrack: Identifiable, Sendable {
+    let row: BrowserContext.Row
+    var id: String { String(row.id) }
+}
+
+private struct PageTracksSection: View {
+    let rows: [ActionRow<PageTrack>]
+    let contents: LibraryContents
+    @Binding var selection: ListSelection
+    let selectable: Set<String>
+    let select: () -> Void
+    let play: (PageTrack) -> Void
+    let more: (PageTrack) -> Void
+    let perform: (MoreAction, PageTrack) -> Void
+    let undo: (ActionMessage) -> Void
 
     var body: some View {
-        let release = context.flatMap { LibraryRelease(feedGuid: feedGuid, context: $0) }
-        if library.contents.contains(feedGuid: feedGuid) {
-            Label("In Library", systemImage: "checkmark.circle.fill").frame(minHeight: 44)
-        } else {
-            Button {
-                if let release { library.add(release) }
-            } label: {
-                Label("Add to Library", systemImage: "plus.circle").frame(minHeight: 44)
+        Section {
+            ForEach(rows) { actionRow in
+                switch actionRow {
+                case .row(let track):
+                    BrowserTrackRow(row: track.row,
+                                    inLibrary: track.row.item.map { contents.contains(trackGuid: $0.trackGuid) } ?? false,
+                                    selecting: selection.isActive, selected: selection.selected.contains(track.id),
+                                    play: { play(track) }, more: { more(track) },
+                                    perform: { perform($0, track) })
+                case .message(let captured, _):
+                    ActionMessageRow(text: captured.text) { undo(captured) }
+                }
             }
-            .disabled(release == nil)
+        } header: {
+            HStack {
+                Text("Tracks")
+                Spacer()
+                Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select", action: select)
+                    .frame(minHeight: 44)
+            }
         }
-        if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
     }
 }
 
-@MainActor
-private struct BrowserTrackRow: View {
-    let row: BrowserContext.Row
-    let player: RadioPlayer
+private struct PagePlaybackActions: View {
+    let canPlay: Bool
     let play: () -> Void
+    let more: () -> Void
 
     var body: some View {
-        Button(action: play) {
-            HStack {
-                Text(row.title).multilineTextAlignment(.leading)
-                Spacer()
-                if let duration = row.durationSeconds {
-                    Text(PlayTimeText.text(seconds: duration)).monospacedDigit()
-                }
+        HStack {
+            Button(action: play) {
+                Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44)
             }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .buttonStyle(.borderedProminent)
+            .disabled(!canPlay)
+            Button("More", action: more).frame(minWidth: 44, minHeight: 44)
         }
-        .buttonStyle(.plain)
+    }
+}
+
+private struct ReleaseLibraryAction: View {
+    let inLibrary: Bool
+    let canAdd: Bool
+    let add: () -> Void
+    let more: () -> Void
+
+    var body: some View {
+        Button(action: inLibrary ? more : add) {
+            Label(inLibrary ? "In Library" : "Add to Library",
+                  systemImage: inLibrary ? "checkmark.circle.fill" : "plus.circle")
+                .frame(minHeight: 44)
+        }
+        .disabled(!inLibrary && !canAdd)
+    }
+}
+
+private struct BrowserTrackRow: View {
+    let row: BrowserContext.Row
+    let inLibrary: Bool
+    let selecting: Bool
+    let selected: Bool
+    let play: () -> Void
+    let more: () -> Void
+    let perform: (MoreAction) -> Void
+
+    var body: some View {
+        HStack {
+            Button(action: play) {
+                HStack {
+                    if selecting { SelectionCircle(selected: selected) }
+                    Text(row.title).multilineTextAlignment(.leading)
+                    Spacer()
+                    if inLibrary { InLibraryIcon() }
+                    if let duration = row.durationSeconds {
+                        Text(PlayTimeText.text(seconds: duration)).monospacedDigit()
+                    }
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .disabled(row.item == nil)
+            if !selecting { MoreButton(action: more) }
+        }
         .foregroundStyle(row.item == nil ? .secondary : .primary)
-        .disabled(row.item == nil)
-        .contextMenu { queueActions }
-        .swipeActions(edge: .leading) { queueActions }
+        .contextMenu { if !selecting { queueActions } }
+        .swipeActions(edge: .leading) { if !selecting { queueActions } }
     }
 
     @ViewBuilder
     private var queueActions: some View {
-        if let item = row.item {
-            Button { player.playNext(item.withNewID()) } label: {
+        if row.item != nil {
+            Button { perform(.playNext) } label: {
                 Label("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward")
-                    .frame(minWidth: 44, minHeight: 44)
             }
-            Button { player.addToQueue(item.withNewID()) } label: {
+            Button { perform(.addToQueue) } label: {
                 Label("Add to Queue", systemImage: "text.line.last.and.arrowtriangle.forward")
-                    .frame(minWidth: 44, minHeight: 44)
             }
         }
     }

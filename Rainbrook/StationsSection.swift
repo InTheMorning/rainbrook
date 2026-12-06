@@ -37,16 +37,11 @@ struct StationsSection: View {
                             }
                         }
                 case .deleted(let deletion):
-                    HStack {
-                        Text(deletion.message)
-                        Spacer()
-                        Button("Undo") {
-                            StationStore().restore(deletion)
-                            pending = nil
-                            reloadStations()
-                            trackInfo.reloadSettings()
-                        }
-                        .buttonStyle(.borderless)
+                    ActionMessageRow(text: deletion.message) {
+                        StationStore().restore(deletion)
+                        pending = nil
+                        reloadStations()
+                        trackInfo.reloadSettings()
                     }
                 }
             }

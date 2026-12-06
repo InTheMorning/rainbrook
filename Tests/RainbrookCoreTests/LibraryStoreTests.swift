@@ -20,6 +20,45 @@ final class LibraryStoreTests: XCTestCase {
         )
     }
 
+    func testLibraryTrackUsesItemFieldsAndReleaseFallbacks() throws {
+        let feed = try JSONDecoder().decode(FeedResponse.self, from: Data("""
+        {"feed_guid":"release","title":"Release title","release_artist":"Release artist",
+        "release_kind":"ep","release_date":123,"image_url":"https://example.org/release.jpg"}
+        """.utf8))
+        let release = BrowserContext.Release(feed: feed)
+        XCTAssertEqual(BrowserContext(kind: .album, feed: feed, tracks: [:]).release, release)
+        let item = QueueItem(
+            feedGuid: "release", trackGuid: "track", title: "Track title", artist: "Track artist",
+            imageURL: URL(string: "https://example.org/track.jpg"),
+            audioURL: URL(string: "https://example.org/audio.mp3")!, durationSeconds: 12.75
+        )
+        let track = LibraryTrack(item: item, release: release)
+        XCTAssertEqual(track.feedGuid, item.feedGuid)
+        XCTAssertEqual(track.trackGuid, item.trackGuid)
+        XCTAssertEqual(track.title, item.title)
+        XCTAssertEqual(track.artist, item.artist)
+        XCTAssertEqual(track.artworkURL, item.imageURL)
+        XCTAssertEqual(track.audioURL, item.audioURL)
+        XCTAssertEqual(track.durationSeconds, 12)
+        XCTAssertEqual(track.releaseTitle, "Release title")
+        XCTAssertEqual(track.typeWord, "EP")
+        XCTAssertEqual(track.releaseDate, Date(timeIntervalSince1970: 123))
+        let minimal = QueueItem(feedGuid: "release", trackGuid: "other", title: "Other", audioURL: item.audioURL)
+        let fallback = LibraryTrack(item: minimal, release: release)
+        XCTAssertEqual(fallback.artist, "Release artist")
+        XCTAssertEqual(fallback.artworkURL, release.artworkURL)
+        XCTAssertNil(fallback.durationSeconds)
+        let emptyFeed = try JSONDecoder().decode(FeedResponse.self, from: Data("""
+        {"feed_guid":"release","title":"Minimal"}
+        """.utf8))
+        let emptyRelease = BrowserContext.Release(feed: emptyFeed)
+        let empty = LibraryTrack(item: minimal, release: emptyRelease)
+        XCTAssertEqual(empty.artist, "")
+        XCTAssertEqual(empty.typeWord, "Release")
+        XCTAssertNil(empty.releaseDate)
+        XCTAssertNil(empty.artworkURL)
+    }
+
     func testRemoveTrackKeepsOtherReleaseTracksAsSingleTracks() {
         let tracks = [track("1"), track("2"), track("3")]
         var contents = LibraryContents()

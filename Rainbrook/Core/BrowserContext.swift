@@ -21,6 +21,14 @@ public struct BrowserContext: Equatable, Sendable {
         public let typeWord: String
         public let date: Date?
         public let artworkURL: URL?
+
+        public init(feed: FeedResponse) {
+            title = feed.title
+            artist = feed.releaseArtist ?? ""
+            typeWord = ReleaseTypeWord.word(releaseKind: feed.releaseKind)
+            date = feed.releaseDate.map { Date(timeIntervalSince1970: Double($0)) }
+            artworkURL = feed.imageURL.flatMap(URL.init(string:))
+        }
     }
 
     public let release: Release?
@@ -34,12 +42,7 @@ public struct BrowserContext: Equatable, Sendable {
     /// Makes rows from feed and track answers without a read.
     public init(kind: Kind, feed: FeedResponse, tracks: [String: TrackResponse]) {
         self.kind = kind
-        release = kind == .album ? Release(
-            title: feed.title, artist: feed.releaseArtist ?? "",
-            typeWord: ReleaseTypeWord.word(releaseKind: feed.releaseKind),
-            date: feed.releaseDate.map { Date(timeIntervalSince1970: Double($0)) },
-            artworkURL: feed.imageURL.flatMap(URL.init(string:))
-        ) : nil
+        release = kind == .album ? Release(feed: feed) : nil
         let entries: [(feedGuid: String?, trackGuid: String?, title: String?, duration: Int?)]
         switch kind {
         case .album:

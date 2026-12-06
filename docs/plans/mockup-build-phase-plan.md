@@ -1,6 +1,6 @@
 # The accepted mockups: phase plan
 
-- Status: the operator answered the questions on 2026-12-05. Phases 1 to 9 have code. Phase 10 is next.
+- Status: the operator answered the questions on 2026-12-05. Phases 1 to 10 have code. Phase 11 is next.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, Settings, the pages, the
     player and the boost sheet.
@@ -43,7 +43,7 @@ phase before it, except where the list says that two phases can run at the same 
    `scripts/check.sh` search.
 2. **Settings.** ADR 0040 items 12 to 30, with the edit result of item 18, except **Download what you add** (phase
    6). `StreamSettingsDraft` and **Save** go away. The station rows stay at the top of Settings until phase 3, and
-   the **Boost history** row stays on the Boosts screen until phase 10.
+   the **Boost history** row stays on the Boosts screen.
 3. **Tabs and Live.** ADR 0040 items 1 to 11: the Live sections, **Stations** with the editor and **Delete
    Station**. The **Playlists** tab comes in phase 4. The message of an action with **Undo** stays in the row until
    the next action (ADR 0040 items 59 to 65). No toast and no timer.
@@ -57,7 +57,8 @@ phase before it, except where the list says that two phases can run at the same 
 9. **Page header, player and info menu.** ADR 0040 items 31 to 51, with the grain of ADR 0041 items 10 and 11. Core
    computes the grain tile from the token text `grain.svg` with the reference algorithm of SVG 1.1 (task 014).
 10. **The boost sheet.** ADR 0040 items 52 to 58: the send group, **Payments** with `short_address`,
-    **Auto-boost** and **Boost history**. The **Boost history** row leaves the Boosts screen (item 28).
+    **Auto-boost** and **Boost history**. The **Boost history** row of the Boosts screen opens the same history
+    (item 28).
 11. **Documents.** The runbook device checks, `docs/architecture/overview.md` and `AGENTS.md`. The archive of each
     record whose rules a test now enforces.
 
@@ -73,8 +74,7 @@ phase before it, except where the list says that two phases can run at the same 
   that no screen uses is dead code (global rule "Delete dead things"). So the segmented control moves to phase 4,
   the grain to phase 9 and the edit result to phase 2.
 - Operator choice, selected by Rainbrook, 2026-12-05: a part stays in its old place until the phase that gives its
-  new place. Thus each feature stays reachable after each phase. The station rows leave Settings in phase 3, and
-  the **Boost history** row leaves the Boosts screen in phase 10.
+  new place. Thus each feature stays reachable after each phase. The station rows leave Settings in phase 3.
 - Open for the operator: the mini player shows the track title and the artist. ADR 0040 item 40 says that it shows
   the source name, and item 2 points to an item that does not exist (task 017 §Operator choices).
 - Operator choice, selected by Rainbrook, 2026-12-06: the glow values come from the group `glow` of `tokens.json`

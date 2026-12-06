@@ -4,10 +4,11 @@ import SwiftUI
 import RainbrookCore
 #endif
 
-/// ADR 0040 items 26 and 27: the Boosts screen. The Boost history row stays until phase 10 of the mockup plan.
+/// The Boosts screen of ADR 0040 items 26 to 28.
 struct BoostsSettingsView: View {
     @ObservedObject var wallet: WalletSettingsModel
     let boostStatus: String?
+    private let historyTitle: LocalizedStringKey = "Boost history"
     @State private var autoBoostOn = BoostSettings().isEnabled
 
     private var walletConnected: Bool {
@@ -24,9 +25,7 @@ struct BoostsSettingsView: View {
                 }
             }
             Section {
-                NavigationLink {
-                    AutoBoostSettingsView()
-                } label: {
+                NavigationLink(value: SettingsView.Route.autoBoost) {
                     LabeledContent("Auto-boost", value: autoBoostOn ? "On" : "Off")
                 }
             }
@@ -42,7 +41,13 @@ struct BoostsSettingsView: View {
                 .disabled(!walletConnected)
             }
             Section {
-                NavigationLink("Boost history") { BoostHistoryView() }
+                NavigationLink {
+                    List { BoostHistoryList() }
+                        .navigationTitle(historyTitle)
+                        .navigationBarTitleDisplayMode(.inline)
+                } label: {
+                    Text(historyTitle).frame(minHeight: 44)
+                }
                     .accessibilityIdentifier("boostHistoryLink")
             }
             .disabled(!walletConnected)

@@ -6,27 +6,32 @@ import RainbrookCore
 
 @MainActor
 struct SettingsView: View {
+    enum Route: Hashable {
+        case root(SettingsRootRow.Kind)
+        case autoBoost
+    }
+
     let boostStatus: String?
+    @State private var path: [Route]
+
+    init(boostStatus: String?, opensAutoBoost: Bool = false) {
+        self.boostStatus = boostStatus
+        _path = State(initialValue: opensAutoBoost ? [.root(.boosts), .autoBoost] : [])
+    }
+
     @State private var streamQuality = StreamQualitySetting().quality
     @State private var autoBoostOn = BoostSettings().isEnabled
     @StateObject private var wallet = WalletSettingsModel()
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Section {
                     ForEach(SettingsRoot.rows(
                         streamQuality: streamQuality, walletConnected: walletConnected, autoBoostOn: autoBoostOn
                     ), id: \.kind) { row in
-                        NavigationLink {
-                            switch row.kind {
-                            case .playback: PlaybackSettingsView()
-                            case .wallet: WalletSettingsView(model: wallet)
-                            case .boosts: BoostsSettingsView(wallet: wallet, boostStatus: boostStatus)
-                            case .diagnostics: DiagnosticsSettingsView()
-                            }
-                        } label: {
+                        NavigationLink(value: Route.root(row.kind)) {
                             HStack {
                                 Text(row.title)
                                 Spacer()
@@ -40,6 +45,22 @@ struct SettingsView: View {
                     Text("Each change applies at once.")
                 }
                 versionSection
+            }
+            .navigationDestination(for: Route.self) { route in
+                Group {
+                    switch route {
+                    case .root(.playback): PlaybackSettingsView()
+                    case .root(.wallet): WalletSettingsView(model: wallet)
+                    case .root(.boosts): BoostsSettingsView(wallet: wallet, boostStatus: boostStatus)
+                    case .root(.diagnostics): DiagnosticsSettingsView()
+                    case .autoBoost: AutoBoostSettingsView()
+                    }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }.frame(minWidth: 44, minHeight: 44)
+                    }
+                }
             }
             .onAppear(perform: reloadValues)
             .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in

@@ -1492,6 +1492,36 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "0000000000000000000002AA";
 		};
+		"0000000000000000000002AC" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/BoostRoutes.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000002AD" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0000000000000000000002AC";
+		};
+		"0000000000000000000002AE" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Core/BoostSheetText.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000002AF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0000000000000000000002AE";
+		};
+		"0000000000000000000002B0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "BoostSheetSections.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000002B1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0000000000000000000002B0";
+		};
 		"000000000000000000000186" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -1751,6 +1781,9 @@
 				"0000000000000000000002A6",
 				"0000000000000000000002A8",
 				"0000000000000000000002AA",
+				"0000000000000000000002AC",
+				"0000000000000000000002AE",
+				"0000000000000000000002B0",
 				"000000000000000000000162",
 				"000000000000000000000164",
 				"000000000000000000000166",
@@ -1928,6 +1961,9 @@
 				"0000000000000000000002A7",
 				"0000000000000000000002A9",
 				"0000000000000000000002AB",
+				"0000000000000000000002AD",
+				"0000000000000000000002AF",
+				"0000000000000000000002B1",
 				"000000000000000000000163",
 				"000000000000000000000165",
 				"000000000000000000000167",

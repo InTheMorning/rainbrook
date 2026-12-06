@@ -1,7 +1,9 @@
 # ADR 0040: The tabs, Settings, the pages, the player and the boost sheet
 
-- Status: accepted. Phases 2, 3 and 9 of the mockup build plan give the code of items 1 to 51 and 59 to 65. Items 52 to 58 have no code.
+- Status: accepted. Phases 2, 3, 9 and 10 of the mockup build plan give the code of each item.
 - Date: 2026-12-05
+- Revised: 2026-12-06. Item 28: the Boosts screen keeps a **Boost history** row. The cause: **Boost** is not
+  active without a payable target (item 2), so the boost sheet cannot always show the history.
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype"
   (`https://claude.ai/artifact/QdoMTg3qoR1UqJqYtXtFJU`). This record gives their screens in words.
@@ -21,7 +23,7 @@
 - Changes: [ADR 0031](0031-episode-date-and-support-links.md) §The Support links button. The button row has the
   info button between AirPlay and **Support links**.
 - Changes: [ADR 0036](0036-boosts.md) §Settings, §Overrides items 2, 3, 5, 9, 10 and 11, §Manual boost (the split bullet and the
-  **Payment details** bullet), §The split item 5 and §The history (the **Boost history** screen). The boost items are
+  **Payment details** bullet), §The split item 5 and §The history. The boost items are
   on the **Boosts** screen. The boost sheet has the splits, the auto-boost rows and the boost history. An override
   has no artist target (item 29).
 - Changes: [ADR 0037](0037-the-musicindex-browser.md) §The tabs items 1 and 2, §The Live tab and §The pages. The app
@@ -155,7 +157,9 @@ the version line. A survey of HitIt, Studio and musicindex.org on the same day f
        limits and the defaults of ADR 0036 §Settings. An invalid **Boost amount** shows "Enter 1 to 100,000 sats.
        The amount stays N sats."
     3. The group **Last boost**: the result of the last boost, if there is one.
-28. The screen has no **Boost history** row. The history is in the boost sheet (§The boost sheet).
+28. The screen has the row **Boost history** last. It opens the same history as the boost sheet (items 57 and 58),
+    as a screen in the navigation stack. Operator choice, 2026-12-06: **Boost** is not active without a payable
+    target (item 2). Thus the boost sheet cannot always show the history, for example to retry a failed boost.
 
 ### The Auto-boost screen
 
@@ -339,10 +343,10 @@ That layout is for a desktop window. An iPhone settings screen applies each chan
 The listener plays a station in one place and edits it in a different place. The mockup puts the stations with the
 other live sources.
 
-### Boost history in the Library or on the Boosts screen
+### Boost history only in the Library
 
-It is a record of payments, not a setting. The boost sheet shows the split before a boost and the result after it,
-in one place.
+It is a record of payments, not an item of the Library. The boost sheet shows the split before a boost and the
+result after it, in one place. The Boosts screen also opens it (item 28).
 
 ### The version line in Diagnostics
 
@@ -355,7 +359,7 @@ follows that rule.
   them. The field checks move to the Core result of item 18.
 - A change cannot be canceled as a group. A listener who changes a value by mistake changes it back.
 - The page read of a release, a playlist and a curator gets one more include. It adds no request.
-- The **Boost history** screen goes away. Its rows move to the boost sheet.
+- The boost sheet and the **Boost history** screen show one history view.
 
 ## Open Points
 

@@ -293,7 +293,10 @@ struct PlayerView: View {
                 .accessibilityIdentifier("boostButton")
                 // ADR 0036 §Manual boost: the sheet keeps the track of the moment that it opened.
                 .sheet(isPresented: $showingBoost) {
-                    BoostSheet(boost: trackInfo.boost)
+                    BoostSheet(
+                        boost: trackInfo.boost, overrideTargets: currentOverrideTargets(),
+                        autoBoostLine: trackInfo.boost.autoBoostLine(for: player.plays.current)
+                    )
                 }
             }
         }
@@ -311,12 +314,17 @@ struct PlayerView: View {
         }
     }
 
+    private func currentOverrideTargets() -> [BoostOverrideSheet.Target] {
+        let targets = trackInfo.boost.overrideTargets(for: player.plays.current)
+        if targets.isEmpty, let item = player.queue.current {
+            return [.init(target: .release(feedGuid: item.feedGuid), name: trackInfo.lines.album ?? item.title)]
+        }
+        return targets
+    }
+
     private func autoBoostButton(_ text: String) -> some View {
         Button {
-            overrideTargets = trackInfo.boost.overrideTargets(for: player.plays.current)
-            if overrideTargets.isEmpty, let item = player.queue.current {
-                overrideTargets = [.init(target: .release(feedGuid: item.feedGuid), name: trackInfo.lines.album ?? item.title)]
-            }
+            overrideTargets = currentOverrideTargets()
             showingOverride = !overrideTargets.isEmpty
         } label: {
             Text(text)

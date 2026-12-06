@@ -4,141 +4,110 @@ import SwiftUI
 import RainbrookCore
 #endif
 
-/// The Boost history screen (ADR 0036 §The history). It shows the entries, newest first.
-/// The player screen gives the boost model as an environment object.
-/// So the screen updates after a retry (ADR 0036 §The retry).
+/// The shared history section of ADR 0040 items 57 and 58.
 @MainActor
-struct BoostHistoryView: View {
+struct BoostHistoryList: View {
     @EnvironmentObject private var boost: BoostModel
+    var openedEntryID: UUID?
+    @State private var expandedEntries: Set<UUID> = []
 
     var body: some View {
-        List {
+        Section {
             if boost.history.isEmpty {
-                Text("No boosts yet.")
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(boost.history) { entry in
-                    NavigationLink {
-                        BoostHistoryDetailView(entryID: entry.id)
-                            .environmentObject(boost)
-                    } label: {
-                        BoostHistoryRow(entry: entry)
+                Text("No boosts yet.").foregroundStyle(.secondary)
+            }
+            ForEach(boost.history) { entry in
+                DisclosureGroup(isExpanded: Binding(
+                    get: { expandedEntries.contains(entry.id) },
+                    set: { expanded in
+                        if expanded { expandedEntries.insert(entry.id) }
+                        else { expandedEntries.remove(entry.id) }
                     }
+                )) {
+                    BoostHistoryPayments(entry: entry)
+                } label: {
+                    BoostHistoryRow(entry: entry)
+                        .frame(minHeight: 44, alignment: .leading)
                 }
             }
+        } header: {
+            Text("Boost history")
+        } footer: {
+            Text(BoostSheetText.historyFooter())
         }
-        .navigationTitle("Boost history")
-        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: openedEntryID, initial: true) { _, id in
+            if let id { expandedEntries.insert(id) }
+        }
     }
 }
 
-/// One row of the history: the title, the date and time, the boost type and the summary.
 private struct BoostHistoryRow: View {
     let entry: BoostHistoryEntry
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(entry.title)
-                .font(.headline)
-            Text(entry.date, format: .dateTime)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text(BoostHistoryKindText.text(for: entry.kind))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text(BoostHistoryText.summary(for: entry))
-                .font(.subheadline)
+            Text(entry.title).font(.headline)
+            if let artist = entry.artist { Text(artist).foregroundStyle(.secondary) }
+            Text(entry.date, format: .dateTime).foregroundStyle(.secondary)
+            HStack {
+                Text(entry.kind == .auto ? "Auto" : "Manual")
+                Spacer()
+                Text("\(entry.amountSats) sats")
+            }
+            Text(BoostHistoryText.resultLine(for: entry))
         }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// The data of one entry: the track, the amount, the message and the result of each part.
-/// The view reads the entry by its id from the boost model, so it shows the result of a retry.
 @MainActor
-struct BoostHistoryDetailView: View {
-    let entryID: UUID
+private struct BoostHistoryPayments: View {
+    let entry: BoostHistoryEntry
     @EnvironmentObject private var boost: BoostModel
 
     var body: some View {
-        if let entry = boost.history.first(where: { $0.id == entryID }) {
-            details(of: entry)
-        } else {
-            Text("No boost.")
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(entry.parts.enumerated()), id: \.offset) { _, part in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(part.name ?? "Recipient").font(.headline)
+                    Text("\((Double(part.msat) / 1000).formatted(.number.precision(.fractionLength(0...3)))) sats")
+                    Text("\(mark(for: part.result)) \(BoostHistoryText.label(for: part.result))")
+                    Text(kindText(for: part)).foregroundStyle(.secondary)
+                    if let reason = BoostHistoryText.reason(for: part) {
+                        Text(reason).foregroundStyle(.secondary)
+                    }
+                    if part.attempts > 1 {
+                        Text("\(part.attempts) attempts").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let message = entry.message, !message.isEmpty { Text(message) }
+            if entry.hasRetryableParts {
+                Button("Retry") {
+                    Task { await boost.retry(entryID: entry.id) }
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .disabled(boost.retryingEntries.contains(entry.id))
+                .accessibilityIdentifier("boostRetryButton")
+            }
+        }
+        .font(.subheadline)
+        .padding(.vertical, 8)
+    }
+
+    private func mark(for result: BoostPaymentResult) -> String {
+        switch result {
+        case .confirmed: "✓"
+        case .failed: "✕"
+        case .unknown: "?"
         }
     }
 
-    /// The payment type of a part. ADR 0023: a lightning address part with a path also shows the path.
-    private static func kindText(for part: BoostPartResult) -> String {
+    private func kindText(for part: BoostPartResult) -> String {
         guard part.kind == .lightningAddress else { return "Keysend" }
         guard let path = BoostHistoryText.path(for: part) else { return "Lightning address" }
         return "Lightning address, \(path.lowercased())"
-    }
-
-    private func details(of entry: BoostHistoryEntry) -> some View {
-        List {
-            Section {
-                Text(entry.title)
-                    .font(.headline)
-                if let artist = entry.artist {
-                    Text(artist)
-                        .foregroundStyle(.secondary)
-                }
-                LabeledContent("Amount", value: "\(entry.amountSats) sats")
-                if let message = entry.message {
-                    Text(message)
-                }
-            }
-            Section("Payments") {
-                ForEach(Array(entry.parts.enumerated()), id: \.offset) { _, part in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(part.name ?? "Recipient")
-                            .font(.headline)
-                        Text(Self.kindText(for: part))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Text("\(part.sats) sats")
-                            .font(.subheadline)
-                        Text(BoostHistoryText.label(for: part.result))
-                            .font(.subheadline)
-                        // ADR 0036 §The failure reason: a failed part shows its reason.
-                        if let reason = BoostHistoryText.reason(for: part) {
-                            Text(reason)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        if part.attempts > 1 {
-                            Text("\(part.attempts) attempts")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-            // ADR 0036 §The retry: the button sends the retryable parts again.
-            // It is not active while a retry of the entry runs.
-            if entry.hasRetryableParts {
-                Section {
-                    Button("Retry") {
-                        Task { await boost.retry(entryID: entry.id) }
-                    }
-                    .disabled(boost.retryingEntries.contains(entry.id))
-                    .accessibilityIdentifier("boostRetryButton")
-                }
-            }
-        }
-        .navigationTitle(BoostHistoryKindText.text(for: entry.kind))
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-/// The user text for the boost type of an entry.
-private enum BoostHistoryKindText {
-    static func text(for kind: BoostHistoryEntry.Kind) -> String {
-        switch kind {
-        case .auto: "Auto-boost"
-        case .manual: "Boost"
-        }
     }
 }
 #endif

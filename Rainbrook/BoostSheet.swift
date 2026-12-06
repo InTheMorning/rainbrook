@@ -4,159 +4,69 @@ import SwiftUI
 import RainbrookCore
 #endif
 
-/// The boost sheet. It sends one manual boost (ADR 0036 §Manual boost).
-///
-/// The sheet keeps the track of the moment that it opened. A change of `BoostModel.manualTarget`
-/// while the sheet is open does not change the sheet. The sheet does not monitor the model.
+/// The boost sheet keeps the target from the time it opens (ADR 0036 §Manual boost).
 @MainActor
 struct BoostSheet: View {
-    private let boost: BoostModel
-    /// The track of the moment that the sheet opened.
+    @ObservedObject private var boost: BoostModel
     @State private var track: TrackDisplay?
+    @State private var overrideTargets: [BoostOverrideSheet.Target]
+    let autoBoostLine: String?
     @State private var amountText = String(BoostSettings().amountSats)
     @State private var message = ""
     @State private var isSending = false
     @State private var resultText: String?
-    /// The history entry of the sent boost, or nil.
     @State private var entryID: UUID?
     @Environment(\.dismiss) private var dismiss
 
-    init(boost: BoostModel) {
+    init(
+        boost: BoostModel, overrideTargets: [BoostOverrideSheet.Target] = [], autoBoostLine: String? = nil
+    ) {
         self.boost = boost
-        // SwiftUI uses this first value one time, for the life of the sheet.
+        _overrideTargets = State(initialValue: overrideTargets)
+        self.autoBoostLine = autoBoostLine
         _track = State(initialValue: boost.manualTarget)
     }
 
-    private var amount: Int? {
-        BoostSettings.parseAmount(amountText)
-    }
-
-    private var isFinished: Bool {
-        resultText != nil
-    }
+    private var amount: Int? { BoostSettings.parseAmount(amountText) }
 
     var body: some View {
+        let preview = boost.manualPreview(track: track, amountSats: amount ?? 0)
         NavigationStack {
             Form {
-                Section {
-                    if let track {
-                        Text(track.title)
-                            .font(.headline)
-                        if !track.artist.isEmpty {
-                            Text(track.artist)
-                                .foregroundStyle(.secondary)
-                        }
+                if let track {
+                    Section {
+                        Text(track.title).font(.headline)
+                        if !track.artist.isEmpty { Text(track.artist).foregroundStyle(.secondary) }
                     }
                 }
-
-                Section {
-                    HStack {
-                        TextField("Amount", text: $amountText)
-                            .keyboardType(.numberPad)
-                            .accessibilityIdentifier("manualBoostAmountField")
-                        Text("sats")
-                            .foregroundStyle(.secondary)
-                    }
-                    if amount == nil {
-                        Text("Enter 1 to 100,000 sats.")
-                            .foregroundStyle(Color.danger)
-                    }
-                    TextField("Message", text: $message, axis: .vertical)
-                        .accessibilityIdentifier("manualBoostMessageField")
-                        .onChange(of: message) { _, newValue in
-                            if newValue.count > BoostSettings.maxMessageLength {
-                                message = String(newValue.prefix(BoostSettings.maxMessageLength))
-                            }
-                        }
+                BoostSendSection(
+                    amountText: $amountText, message: $message, preview: preview,
+                    isSending: isSending, resultText: resultText, send: send
+                )
+                if !preview.shares.isEmpty {
+                    BoostPaymentsSection(
+                        routes: BoostRoutes(shares: preview.shares),
+                        footer: track.map { BoostSheetText.paymentsFooter(track: $0, amountSats: amount ?? 0) } ?? ""
+                    )
                 }
-                .disabled(isSending || isFinished)
-
-                // ADR 0036 §Manual boost: the split for the amount, before Send.
-                if !isFinished, let amount {
-                    // Each recipient shows, also a recipient that gets 0 sats after rounding.
-                    let preview = boost.manualPreview(track: track, amountSats: amount)
-                    if !preview.shares.isEmpty {
-                        Section("Split") {
-                            ForEach(Array(preview.shares.enumerated()), id: \.offset) { _, share in
-                                splitRow(share)
-                            }
-                            LabeledContent("Routing fees", value: "About \(preview.routingFeeSats) sats")
-                                .accessibilityIdentifier("manualBoostRoutingFee")
-                        }
-                    }
-                }
-
-                Section {
-                    if let resultText {
-                        Text(resultText)
-                            .accessibilityIdentifier("manualBoostResult")
-                    }
-                    if let entryID {
-                        // ADR 0036 §Manual boost: a link to the history entry of the boost.
-                        NavigationLink("Payment details") {
-                            BoostHistoryDetailView(entryID: entryID)
-                                .environmentObject(boost)
-                        }
-                        .accessibilityIdentifier("boostPaymentDetailsLink")
-                    } else if !isFinished {
-                        Button {
-                            send()
-                        } label: {
-                            if isSending {
-                                ProgressView()
-                            } else {
-                                Text("Send")
-                            }
-                        }
-                        .disabled(isSending || amount == nil)
-                        .accessibilityIdentifier("sendBoostButton")
-                    }
-                }
+                BoostAutoBoostSection(targets: overrideTargets, line: autoBoostLine, boost: boost)
+                BoostHistoryList(openedEntryID: entryID)
             }
+            .environmentObject(boost)
             .keyboardDismissal(.screen)
             .navigationTitle("Boost")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    // A boost that started continues after the sheet closes.
-                    Button(isFinished ? "Close" : "Cancel") { dismiss() }
+                    Button(isSending || resultText != nil ? "Close" : "Cancel") { dismiss() }
+                        .frame(minWidth: 44, minHeight: 44)
                 }
             }
         }
     }
 
-    /// One recipient: the name and its split value, then the percentage and the sats that the app pays.
-    private func splitRow(_ share: BoostShare) -> some View {
-        LabeledContent {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(Self.decimal(share.percent))%")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Text("\(Self.paidAmount(share.msat)) sats")
-            }
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(share.destination.name ?? "Recipient")
-                Text("(\(Self.decimal(share.destination.split)))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    /// A number with 0 to 2 decimals, for example "97", "96.04" or "0.5".
-    private static func decimal(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)))
-    }
-
-    /// The sats that the app pays, with 0 to 3 decimals, for example "42.75" (ADR 0036 §The split item 5).
-    private static func paidAmount(_ msat: Int64) -> String {
-        (Double(msat) / 1000).formatted(.number.precision(.fractionLength(0...3)))
-    }
-
-    /// Starts the boost in a task. The task continues when the sheet closes.
     private func send() {
-        guard let amount, !isSending else { return }
+        guard let amount, !isSending, resultText == nil else { return }
         isSending = true
         let boost = self.boost
         let track = self.track
@@ -167,6 +77,55 @@ struct BoostSheet: View {
             entryID = outcome.entryID
             isSending = false
         }
+    }
+}
+
+private struct BoostSendSection: View {
+    @Binding var amountText: String
+    @Binding var message: String
+    let preview: ManualBoostPreview
+    let isSending: Bool
+    let resultText: String?
+    let send: () -> Void
+
+    var body: some View {
+        Section {
+            if let resultText {
+                Text(resultText).accessibilityIdentifier("manualBoostResult")
+            } else {
+                HStack {
+                    TextField("Amount", text: $amountText).keyboardType(.numberPad)
+                        .accessibilityIdentifier("manualBoostAmountField")
+                    Text("sats").foregroundStyle(.secondary)
+                }
+                .frame(minHeight: 44)
+                if BoostSettings.parseAmount(amountText) == nil {
+                    Text("Enter 1 to 100,000 sats.").foregroundStyle(Color.danger)
+                }
+                TextField("Message", text: $message, axis: .vertical)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("manualBoostMessageField")
+                    .onChange(of: message) { _, value in
+                        if value.count > BoostSettings.maxMessageLength {
+                            message = String(value.prefix(BoostSettings.maxMessageLength))
+                        }
+                    }
+                Text(BoostSheetText.routingFeeEstimate(preview: preview))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("manualBoostRoutingFee")
+                Button(action: send) {
+                    HStack {
+                        if isSending { ProgressView() }
+                        Text(BoostSheetText.sendButton(amountSats: BoostSettings.parseAmount(amountText) ?? 0))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(isSending || BoostSettings.parseAmount(amountText) == nil)
+                .accessibilityIdentifier("sendBoostButton")
+            }
+        }
+        .disabled(isSending)
     }
 }
 #endif

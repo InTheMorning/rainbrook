@@ -337,29 +337,17 @@ public actor BoostHistoryFileStore: BoostHistoryStoring {
 
 /// The user texts for one boost history entry.
 public enum BoostHistoryText {
-    /// The summary text of an entry.
-    ///
-    /// For example "Confirmed 99 of 100 sats." or "Failed. No payment was confirmed."
-    public static func summary(for entry: BoostHistoryEntry) -> String {
-        let confirmedCount = entry.parts.filter { $0.result == .confirmed }.count
-        let unknownCount = entry.parts.filter { $0.result == .unknown }.count
-        let failedCount = entry.parts.filter { $0.result == .failed }.count
-
-        if confirmedCount > 0 {
-            var text = "Confirmed \(entry.confirmedSats) of \(entry.amountSats) sats."
-            if unknownCount > 0 { text += " \(unknownCount) unknown." }
-            if failedCount > 0 { text += " \(failedCount) failed." }
-            return text
-        }
-        if unknownCount > 0 {
-            var text = "Not known. \(unknownCount) payments have no result."
-            if failedCount > 0 { text += " \(failedCount) failed." }
-            return text
-        }
-        return "Failed. No payment was confirmed."
+    /// ADR 0040 item 57: failed parts take precedence over parts with no known result.
+    public static func resultLine(for entry: BoostHistoryEntry) -> String {
+        let total = entry.parts.count
+        let failed = entry.parts.filter { $0.result == .failed }.count
+        if failed > 0 { return "✕ \(failed) of \(total) payments failed" }
+        let unknown = entry.parts.filter { $0.result == .unknown }.count
+        if unknown > 0 { return "? \(unknown) of \(total) payments not known yet" }
+        return total == 1 ? "✓ Payment confirmed" : "✓ All \(total) payments confirmed"
     }
 
-    /// The label of one payment result: "Confirmed", "Failed" or "Unknown".
+    /// The result word of one part (ADR 0040 item 58).
     public static func label(for result: BoostPaymentResult) -> String {
         switch result {
         case .confirmed:
@@ -367,7 +355,7 @@ public enum BoostHistoryText {
         case .failed:
             return "Failed"
         case .unknown:
-            return "Unknown"
+            return "Not known yet"
         }
     }
 

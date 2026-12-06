@@ -335,76 +335,32 @@ final class BoostHistoryTests: XCTestCase {
         XCTAssertEqual(history, BoostHistory())
     }
 
-    // MARK: - BoostHistoryText.summary
-
-    func testSummaryAllPartsConfirmed() {
-        let entry = entry(sats: 100, parts: [
-            BoostPartResult(name: "Alice", kind: .keysend, sats: 100, result: .confirmed)
-        ])
-        XCTAssertEqual(BoostHistoryText.summary(for: entry), "Confirmed 100 of 100 sats.")
-    }
-
-    func testSummaryConfirmedWithOneUnknown() {
-        let entry = entry(sats: 100, parts: [
-            BoostPartResult(name: "Alice", kind: .keysend, sats: 70, result: .confirmed),
-            BoostPartResult(name: "Bob", kind: .keysend, sats: 30, result: .unknown)
-        ])
-        XCTAssertEqual(BoostHistoryText.summary(for: entry), "Confirmed 70 of 100 sats. 1 unknown.")
-    }
-
-    func testSummaryConfirmedWithOneFailed() {
-        let entry = entry(sats: 100, parts: [
-            BoostPartResult(name: "Alice", kind: .keysend, sats: 70, result: .confirmed),
-            BoostPartResult(name: "Bob", kind: .keysend, sats: 30, result: .failed)
-        ])
-        XCTAssertEqual(BoostHistoryText.summary(for: entry), "Confirmed 70 of 100 sats. 1 failed.")
-    }
-
-    func testSummaryConfirmedWithOneUnknownAndOneFailed() {
-        let entry = entry(sats: 100, parts: [
-            BoostPartResult(name: "Alice", kind: .keysend, sats: 50, result: .confirmed),
-            BoostPartResult(name: "Bob", kind: .keysend, sats: 30, result: .unknown),
-            BoostPartResult(name: "Carl", kind: .keysend, sats: 20, result: .failed)
-        ])
-        XCTAssertEqual(BoostHistoryText.summary(for: entry), "Confirmed 50 of 100 sats. 1 unknown. 1 failed.")
-    }
-
-    func testSummaryNoConfirmedPartWithTwoUnknown() {
-        let entry = entry(sats: 100, parts: [
-            BoostPartResult(name: "Alice", kind: .keysend, sats: 50, result: .unknown),
-            BoostPartResult(name: "Bob", kind: .keysend, sats: 50, result: .unknown)
-        ])
-        XCTAssertEqual(BoostHistoryText.summary(for: entry), "Not known. 2 payments have no result.")
-    }
-
-    func testSummaryNoConfirmedPartWithOneUnknownAndOneFailed() {
-        let entry = entry(sats: 100, parts: [
-            BoostPartResult(name: "Alice", kind: .keysend, sats: 50, result: .unknown),
-            BoostPartResult(name: "Bob", kind: .keysend, sats: 50, result: .failed)
-        ])
-        XCTAssertEqual(
-            BoostHistoryText.summary(for: entry), "Not known. 1 payments have no result. 1 failed."
-        )
-    }
-
-    func testSummaryNoPartIsFailed() {
-        let entry = entry(sats: 100, parts: [])
-        XCTAssertEqual(BoostHistoryText.summary(for: entry), "Failed. No payment was confirmed.")
-    }
-
-    func testSummaryAllPartsFailed() {
-        let entry = entry(sats: 100, parts: [
-            BoostPartResult(name: "Alice", kind: .keysend, sats: 100, result: .failed)
-        ])
-        XCTAssertEqual(BoostHistoryText.summary(for: entry), "Failed. No payment was confirmed.")
-    }
-
     // MARK: - BoostHistoryText.label
 
     func testLabelForEachResult() {
         XCTAssertEqual(BoostHistoryText.label(for: .confirmed), "Confirmed")
         XCTAssertEqual(BoostHistoryText.label(for: .failed), "Failed")
-        XCTAssertEqual(BoostHistoryText.label(for: .unknown), "Unknown")
+        XCTAssertEqual(BoostHistoryText.label(for: .unknown), "Not known yet")
+    }
+
+    func testResultLineGivesFailedPartsPrecedence() {
+        let parts: [BoostPartResult] = [.confirmed, .unknown, .failed, .failed].map {
+            BoostPartResult(name: nil, kind: .keysend, sats: 1, result: $0)
+        }
+        XCTAssertEqual(BoostHistoryText.resultLine(for: entry(sats: 4, parts: parts)), "✕ 2 of 4 payments failed")
+    }
+
+    func testResultLineGivesUnknownPartsPrecedenceOverConfirmedParts() {
+        let parts: [BoostPartResult] = [.confirmed, .unknown, .unknown].map {
+            BoostPartResult(name: nil, kind: .keysend, sats: 1, result: $0)
+        }
+        XCTAssertEqual(BoostHistoryText.resultLine(for: entry(sats: 3, parts: parts)), "? 2 of 3 payments not known yet")
+    }
+
+    func testResultLineForConfirmedPayments() {
+        let part = BoostPartResult(name: nil, kind: .keysend, sats: 1, result: .confirmed)
+        XCTAssertEqual(BoostHistoryText.resultLine(for: entry(sats: 1, parts: [part])), "✓ Payment confirmed")
+        XCTAssertEqual(BoostHistoryText.resultLine(for: entry(sats: 2, parts: [part, part])), "✓ All 2 payments confirmed")
     }
 
     // MARK: - BoostHistoryText.path

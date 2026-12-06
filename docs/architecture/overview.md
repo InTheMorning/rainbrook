@@ -16,7 +16,7 @@ Car Bluetooth connection
   -> AVPlayer
   -> Current iOS audio output
 
-SettingsView -> StationEditorView -> StationStore -> UserDefaults
+LiveView -> StationsSection -> StationEditorView -> StationStore -> UserDefaults
 PlayRadioIntent -> RadioPlayer -> StationStore -> Selected station
 
 SettingsView -> WalletSettingsModel -> WalletStore -> KeychainSecretStore
@@ -29,8 +29,13 @@ relay /events (remoteValue) -> EventStreamClient -> BoostModel (BoostPairing)
 ICY text -> TrackInfoModel -> BoostModel (BoostTrigger) -> BoostPlan -> BoostPayer -> NWCClient and LNURL -> BoostHistory
 Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayer -> BoostHistory
 
-api.musicindex.org -> MusicIndexClient -> FollowsModel (Follows, LiveTab) -> LiveView and LibraryView
-SearchView and BrowserPages -> BrowserSearch and BrowserContext -> RadioPlayer.playContext -> PlaybackQueue
+api.musicindex.org -> MusicIndexClient -> FollowsModel (Follows, LiveTab) -> LiveView and PlaylistsView
+SearchView -> BrowserSearch -> MusicIndexFFI -> shared query parser -> MusicIndexClient
+BrowserPages -> BrowserContext -> RadioPlayer.playContext -> PlaybackQueue
+LibraryView and LibraryActions -> LibraryModel -> LibraryStore -> LibraryTrackSource -> PlaybackQueue
+LibraryActions -> DownloadModel -> DownloadQueue and DownloadStore -> local audio files -> RadioPlayer
+PlaylistsView and PlaylistSheets -> PersonalPlaylistsModel -> PersonalPlaylists -> BrowserContext -> PlaybackQueue
+BoostSheet -> BoostRoutes and BoostSheetText -> payment shares and route display
 RadioPlayer (track source) -> OnDemandPlays -> boostMoments -> TrackInfoModel -> BoostModel -> BoostPlan.decideOnDemand -> BoostPayer
 ```
 
@@ -43,6 +48,52 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 
 | Component | Responsibility |
 | --- | --- |
+| `ActionMessage.swift` | ActionMessage holds the text and undo state of an action. |
+| `BoostRoutes.swift` | BoostRoutes selects the value routes and their display groups. |
+| `BoostSheetText.swift` | BoostSheetText gives the boost sheet text. |
+| `ColorTokens.swift` | ColorTokens holds the shared color tokens. |
+| `DownloadQueue.swift` | DownloadQueue orders the download work. |
+| `DownloadStore.swift` | DownloadStore stores downloaded audio. |
+| `DownloadWhatYouAddSetting.swift` | DownloadWhatYouAddSetting stores the automatic download setting. |
+| `FieldEdit.swift` | FieldEdit validates field edits. |
+| `GrainTile.swift` | GrainTile gives the grain tile. |
+| `HeaderGlow.swift` | HeaderGlow selects the header glow values. |
+| `InfoMenu.swift` | InfoMenu selects the player info menu entries. |
+| `LibraryLists.swift` | LibraryLists builds the Library lists. |
+| `LibraryStore.swift` | LibraryStore stores Library items. |
+| `LibraryTrackSource.swift` | LibraryTrackSource builds a playback source from Library tracks. |
+| `ListPreferences.swift` | ListPreferences stores list preferences. |
+| `ListSelection.swift` | ListSelection holds the selected list items. |
+| `ListSort.swift` | ListSort sorts list items. |
+| `NodeCapabilities.swift` | NodeCapabilities selects available node actions. |
+| `PageHeader.swift` | PageHeader selects the page header content. |
+| `PersonalPlaylists.swift` | PersonalPlaylists stores personal playlists and their tracks. |
+| `SearchFields.swift` | SearchFields gives the search field list. |
+| `SettingsRoot.swift` | SettingsRoot selects the Settings root rows. |
+| `StationList.swift` | StationList selects station list actions. |
+| `TrackSection.swift` | TrackSection selects the visible track rows. |
+| `ActionMessageViews.swift` | ActionMessageViews shows action messages and Undo. |
+| `BoostSheetSections.swift` | BoostSheetSections shows boost payments, auto-boost and history. |
+| `BoostsSettingsView.swift` | BoostsSettingsView shows boost settings and history. |
+| `DownloadModel.swift` | DownloadModel runs downloads and updates their state. |
+| `KeyboardDismissal.swift` | KeyboardDismissal closes the keyboard for supported gestures. |
+| `LibraryActions.swift` | LibraryActions applies Library and queue actions. |
+| `LibraryModel.swift` | LibraryModel connects the Library store to views. |
+| `ListControls.swift` | ListControls shows list sort and view controls. |
+| `MoreSheet.swift` | MoreSheet shows the available item actions. |
+| `PageHeaderView.swift` | PageHeaderView shows the page header and its glow. |
+| `PersonalPlaylistPage.swift` | PersonalPlaylistPage shows and edits a personal playlist. |
+| `PersonalPlaylistsModel.swift` | PersonalPlaylistsModel connects personal playlists to views. |
+| `PlaybackSettingsView.swift` | PlaybackSettingsView shows playback settings. |
+| `PlaylistSheets.swift` | PlaylistSheets shows playlist creation and selection sheets. |
+| `PlaylistsView.swift` | PlaylistsView shows public and personal playlists. |
+| `ReorderRow.swift` | ReorderRow shows a reorderable track row. |
+| `SearchFieldPanel.swift` | SearchFieldPanel shows search fields and example queries. |
+| `SegmentedControl.swift` | SegmentedControl shows a segmented control. |
+| `SelectionBar.swift` | SelectionBar shows actions for selected items. |
+| `StationsSection.swift` | StationsSection shows stations and their actions in Live. |
+| `SupportLinksSheet.swift` | SupportLinksSheet shows support links. |
+| `TokenColor.swift` | TokenColor converts shared color tokens for SwiftUI. |
 | `AutoBoostLine` | AutoBoostLine selects the on-demand auto-boost line (ADR 0036 §The signals). |
 | `BoostOverride` | BoostOverrides stores the choices for each target (ADR 0036 §Overrides). |
 | `BoostRoutingFee` | BoostRoutingFee estimates the routing fee (ADR 0036 §The routing fee). |
@@ -65,21 +116,20 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BrowserPages` | BrowserDestinations and BrowserPage show browser pages (ADR 0037 §The pages). |
 | `DailyLimitPicker` | DailyLimitPicker selects a daily limit (ADR 0036 §The limits). |
 | `FollowsModel` | FollowsModel loads follows and their live items (ADR 0037 §Follows). |
-| `LibraryView` | LibraryView shows follows and stations (ADR 0037 §The tabs). |
+| `LibraryView` | LibraryView shows artists, releases and tracks in the Library (ADR 0044). |
 | `LiveDot` | LiveDot shows the live marker (ADR 0037 §The shared interface rules). |
 | `LiveView` | LiveView shows live items and new releases (ADR 0037 §The Live tab). |
 | `QueueView` | QueueView shows and changes the queue (ADR 0034 §The parts of the queue). |
 | `RootView` | RootView shows the tabs and mini player (ADR 0037 §The tabs). |
 | `SearchView` | SearchView shows search controls and results (ADR 0037 §Search). |
 | `RainbrookApp` | Creates the SwiftUI scene. |
-| `PlayerView` | Shows the artwork placeholder, status, Play or Stop, the AirPlay button, and the Boost button (ADR 0014). |
-| `SettingsView` | Shows the station list and the other settings in a sheet. |
+| `PlayerView` | Shows the artwork, the status, the transport controls, the info menu and the Boost button (ADR 0040 items 39 to 51). |
+| `SettingsView` | Shows the Settings root and its four screens (ADR 0040). |
 | `StationEditorView` | Adds a station or changes a station (ADR 0017). |
 | `PlaybackState` | Names the playback states and their status titles. |
 | `ChimeSetting` | Stores the chime setting and selects the states that play the chime. |
 | `LoadedAudio` | Measures the loaded audio ahead of the play position, for the display delay. |
 | `PlayerScreenModel` | Selects the status text and the Play or Stop control for the player screen. |
-| `StreamSettingsDraft` | Enables Save for a changed chime, daily limit or boost setting. |
 | `StreamAddress` | Validates the URL before storage or playback. |
 | `Station` | Holds and validates the name, the streams and the live value address of a station (ADR 0017). |
 | `StationStore` | Reads and writes the station list and the selected station in UserDefaults (ADR 0017). |
@@ -138,8 +188,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostStatusText` | Selects the boost result text for the Wallet section of Settings. |
 | `BoostHistory` | Keeps the last 200 boosts, newest first, in a file (ADR 0036). |
 | `BoostModel` | Decides and pays the auto-boosts and the manual boosts of a session, and keeps the history (ADR 0036). |
-| `BoostSheet` | Shows the split of a manual boost, sends it, and shows the payment details (ADR 0036 §Manual boost). |
-| `BoostHistoryView` | Shows the boost history, and a Retry button for a failed part (ADR 0036). |
+| `BoostSheet` | Sends a manual boost, and shows **Payments**, **Auto-boost** and **Boost history** (ADR 0040 items 52 to 58). |
 
 The Xcode target compiles the Swift source files into the app.
 The Swift package exposes the `Rainbrook` app library and an internal `RainbrookCore` target.
@@ -237,7 +286,7 @@ The local network usage description covers stream servers on the user's network.
 ## Validation limits
 
 Core tests cover URL validation, settings preservation, duplicate Play requests, and interruption recovery decisions.
-They also cover the player screen status, the Play or Stop control, and the Save button state.
+They also cover the player screen status and the Play or Stop control.
 They also cover control URLs and rejection of external stream overrides.
 These tests do not execute AVPlayer, App Intents, or SwiftUI.
 Syntax checks do not prove compatibility with the Apple SDK.

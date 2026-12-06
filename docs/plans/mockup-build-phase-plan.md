@@ -1,6 +1,8 @@
 # The accepted mockups: phase plan
 
-- Status: the operator answered the questions on 2026-12-05. Phases 1 to 10 have code. Phase 11 is next.
+- Status: the operator answered the questions on 2026-12-05. Each phase is done. The artist groups and the curator details of phase 4 wait for a
+  musicindex-lib commit ([mockup task 005](../tasks/mockup-task-005-library-views.md) §Operator choices). The visual
+  checks are open.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, Settings, the pages, the
     player and the boost sheet.

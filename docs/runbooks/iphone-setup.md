@@ -60,7 +60,7 @@ The current package declares an iOS 17 deployment target.
 ## Add a station
 
 1. Open Rainbrook on the iPhone.
-2. Tap **Settings**.
+2. Tap **Live**.
 3. In the **Stations** section, tap **Add Station**.
 4. Enter the **Name**, the **Stream**, the **Alternate stream**, and the **Live value address**. Only the **Stream** is necessary.
 5. Tap **Save**.
@@ -80,9 +80,10 @@ With an alternate stream, the app plays it if the stream fails (ADR 0017). The p
 
 1. Open Rainbrook on the iPhone.
 2. Tap **Settings**.
-3. Set **Chime while connecting** on or off.
-4. Tap **Save**.
-5. Tap a station in the **Stations** section to play it.
+3. Tap **Playback**.
+4. Set **Chime while connecting** on or off.
+5. Tap **Done**.
+6. In **Live**, tap a station in **Stations** to play it.
 
 If the chime is on, it plays in a loop until the stream starts.
 When the stream plays, the status line goes away and the button shows **Stop**.
@@ -100,8 +101,8 @@ The app stores and tests the connection for boost payments.
 1. In Alby Hub, make a new app connection for Rainbrook.
 2. Copy the connection URI to the clipboard.
 3. Open Rainbrook on the iPhone.
-4. Tap **Settings**.
-5. In the **Wallet** section, tap **Paste**. This is the system paste button.
+4. Tap **Settings**, then **Wallet**.
+5. In the **Wallet** screen, tap **Paste**. This is the system paste button.
 
 The app reads the clipboard one time and saves a correct connection at once.
 The relay host and the wallet key prefix appear. The Lightning address appears if the connection has one.
@@ -111,8 +112,8 @@ The relay host and the wallet key prefix appear. The Lightning address appears i
 1. In Alby Hub, make a new app connection for Rainbrook.
 2. Show the connection QR code on a separate screen.
 3. Open Rainbrook on the iPhone.
-4. Tap **Settings**.
-5. In the **Wallet** section, tap **Scan QR Code**.
+4. Tap **Settings**, then **Wallet**.
+5. In the **Wallet** screen, tap **Scan QR Code**.
 6. Allow camera access. This request shows only after this tap.
 7. Point the iPhone camera at the QR code.
 
@@ -121,7 +122,7 @@ If the device cannot run the scanner, the Wallet section shows only **Paste**.
 
 ### Test the connection
 
-1. In the **Wallet** section, tap **Test Connection**.
+1. In the **Wallet** screen, tap **Test Connection**.
 2. Wait for the result. It shows within 10 seconds.
 
 The result shows the wallet alias and the supported methods.
@@ -129,16 +130,16 @@ A warning appears if the wallet does not support keysend payments.
 
 ### Set the daily limit
 
-1. In the **Wallet** section, select a **Daily limit** value. The default is 1000 sats.
-2. Tap **Save**.
+1. Open **Settings**, then **Boosts**, then **Auto-boost**.
+2. Select a **Daily limit** value. The default is 1000 sats.
 
-The app applies the limit after you tap Save.
+The app applies the limit at once.
 This is the maximum number of sats that the app pays in one day.
 The limit applies to boost payments (ADR 0036 §The limits).
 
 ### Disconnect the wallet
 
-1. In the **Wallet** section, tap **Disconnect**.
+1. In the **Wallet** screen, tap **Disconnect**.
 2. Tap **Disconnect** again in the confirmation dialog.
 
 The app removes the stored connection at once.
@@ -150,16 +151,14 @@ Without a wallet connection, the app plays as before.
 
 Connect a wallet before you configure boosts.
 
-1. Open Rainbrook on the iPhone.
-2. Tap **Settings**.
-3. Open **Auto-boost** in the **Wallet** section.
-4. Set **Auto-boost** on.
-5. Put the number of sats in **Boost amount**.
+1. Open **Settings**, then **Boosts**.
+2. Put the number of sats in **Boost amount**.
+3. Put the **Boost message**, the **From** name and the **App name**. Each field can stay empty.
+4. Open **Auto-boost**.
+5. Set **Auto-boost** on.
 6. Put the number of seconds in **Minimum play time**.
-7. Select the applicable switches and the **Daily limit**.
-8. Go back to **Settings**.
-9. Put the **Boost message**, the **From** name and the **App name**. Each field can stay empty.
-10. Tap **Save**.
+7. Select the applicable switches.
+8. Tap **Done**.
 
 The app applies the settings to eligible plays (ADR 0036 §Where auto-boost applies).
 
@@ -167,20 +166,21 @@ The app applies the settings to eligible plays (ADR 0036 §Where auto-boost appl
 
 The **Boost** button is active only while a V4V track plays.
 
-1. Tap **Boost**.
-2. Change the amount, if you want a different value.
-3. Write a message, if you want one.
-4. Examine the split for each recipient.
-5. Tap **Send**.
-6. Tap **Payment details** to see the result, or tap **Close**.
+1. Open the player and tap **Boost**.
+2. Change the amount or message if necessary.
+3. Examine **Payments** and tap a row to see its address and shares.
+4. Tap **Send N sats**.
+5. Examine the result and the open entry in **Boost history**.
+6. Tap **Close**.
 
 ## See the boost history
 
-1. Open Rainbrook on the iPhone.
-2. Tap **Settings**.
-3. In the **Wallet** section, tap **Boost history**.
-4. Tap an entry to see its message and the result of each part.
-5. If a part can retry, tap **Retry** to send it again.
+1. Open the boost sheet and go to **Boost history**.
+2. Tap an entry to see its message and the result of each part.
+3. If a part can retry, tap **Retry**.
+4. Or open **Settings**, then **Boosts**, then **Boost history**.
+
+Both screens show the same history.
 
 ## Configure Shortcuts
 
@@ -225,7 +225,7 @@ This method does not guarantee playback from a locked phone.
 
 1. Tap **Search**.
 2. Put the artist name in the search field.
-3. Select **Artists** for the search type.
+3. Tap **Search** on the keyboard, then select the **Artists** scope.
 4. Tap the artist row.
 5. Tap **Follow**.
 
@@ -233,10 +233,10 @@ This method does not guarantee playback from a locked phone.
 
 1. Open a release page from **Search** or **Library**.
 2. Tap a track row to start the release at that track.
-3. Touch and hold a track row to show its actions.
+3. Tap **More** on a track row.
 4. Select **Play Next** or **Add to Queue**.
 5. Open the mini player.
-6. Tap **Up Next** to open the queue screen.
+6. Open the queue screen with **Up Next**.
 
 ## Set an auto-boost override
 
@@ -246,7 +246,38 @@ This method does not guarantee playback from a locked phone.
 4. Select **Use the default**, **A different amount** or **Never auto-boost**.
 5. Put the number of sats in **Boost amount** if you select **A different amount**.
 6. Tap **Save**.
-7. Open **Settings**, then **Auto-boost**, to see saved choices in **Overrides**.
+7. Open **Settings**, then **Boosts**, then **Auto-boost**, to see **Overrides**.
+
+## Use the Library
+
+1. Tap **Library** and select **Artists**, **Releases** or **Tracks**.
+2. Use the sort menu and view icons to change the list.
+3. Tap **Select**, then select rows to use the selection bar.
+4. Tap **More** on a page or track to see its available actions.
+5. Tap **Undo** in an action message to reverse the action.
+
+## Download tracks
+
+1. Open a release page or a track in the Library.
+2. Tap **More**, then **Download**.
+3. Or tap **Select**, select tracks, then tap **Download**.
+4. Wait for **Downloaded** before you play without network access.
+5. Use **Remove Download** to remove files and keep the Library items.
+6. Tap **Undo** in the message to keep the files.
+
+## Make a personal playlist
+
+1. Open **Playlists**, then **Personal**.
+2. Tap **New Playlist**, enter a name and tap **Create**.
+3. Open a track or list and tap **More**.
+4. Tap **Add to Playlist…**, then select the playlist.
+5. Open the playlist and drag a track handle to change its position.
+
+## Use the player info menu
+
+1. Open the player and tap **Info**.
+2. Select a link or a copy action in the group **Now playing** or **Station**.
+3. While a station plays, tap **Edit Station** to change that station.
 
 ## Device checks
 
@@ -254,6 +285,74 @@ Complete these checks before normal use of the automation.
 
 | Check | Expected result |
 | --- | --- |
+| Mockup task 001, visual item 1: In **Settings › Boosts**, tap **Boost amount** and scroll the screen. | The keyboard closes. |
+| Mockup task 001, visual item 2: In each number field and in the boost message, tap **Done** above the keyboard. | The keyboard closes. One **Done** button shows, not two. |
+| Mockup task 001, visual item 3: In the station editor, Return moves from **Name** to **Stream**, and so on to **Live value address**. | Return in the last field closes the keyboard. |
+| Mockup task 002, visual item 1: Open **Settings**. | Settings shows **Playback**, **Wallet**, **Boosts** and **Diagnostics** with their values, the footer, the version line and **Done** only. |
+| Mockup task 002, visual item 2: Change **Stream quality**, close Settings and open it again. | The new value shows on the root row and on the Playback screen. |
+| Mockup task 002, visual item 3: On the Boosts screen, type `0` in **Boost amount**. | The error shows below the field. Close the screen and open it again. The field shows the last valid amount. |
+| Mockup task 002, visual item 4: Disconnect the wallet, then open **Settings › Boosts**. | With no wallet, the Boosts screen shows "Boosts need a wallet." and **Connect a Wallet** opens the Wallet screen. |
+| Mockup task 003, visual item 1: Open **Live**, then open **Settings**. | **Live** shows **Stations** after **Starting soon**, with the footer. Settings has no **Stations**. |
+| Mockup task 003, visual item 2: Swipe to delete a station. | The row stays with `Deleted "NAME".` and **Undo**. Scroll the list. The row stays. Tap another row. The deleted row leaves. |
+| Mockup task 003, visual item 3: Delete the selected station from its editor with **Delete Station**. | The playback stops, the editor closes and the row shows the message. Tap **Undo**. The station is back in its place and selected, and the playback does not start. |
+| Mockup task 003, visual item 4: With VoiceOver on, delete a station. | VoiceOver reads the message. |
+| Mockup task 005, visual item 1: Open the app. | The tab bar shows **Live**, **Library**, **Playlists** and **Search**. |
+| Mockup task 005, visual item 2: Examine the Library segments in both themes. | Their tray and selected look follow ADR 0041 items 7 and 9. |
+| Mockup task 005, visual item 3: On a release page, tap **Add to Library**. | The row changes to **In Library**. The release is in **Releases**, and its tracks are in **Tracks**. |
+| Mockup task 005, visual item 4: Tap a track in **Tracks**. | It plays, and **Next** plays the next track of the shown list. |
+| Mockup task 005, visual item 5: Select **A to Z** in **Releases**. | Letter sections show. Close the app and open it. The sort and the view stay. |
+| Mockup task 005, visual item 6: Swipe **Remove from Library** on a track of a release. | The release leaves **Releases**. Its other tracks stay in **Tracks**. |
+| Mockup task 005, visual item 7: In **Playlists**, select **Public**. | The tab shows the followed curators, then **Other playlists**. |
+| Mockup task 005, visual item 8: Turn on VoiceOver and open **Library**. | Each segment, each view icon and the state **In Library** read their names. |
+| Mockup task 007, visual item 1: In **Tracks**, tap **Select**, select two tracks and tap **Remove from Library**. | The first row shows `Removed 2 tracks from the Library.` with **Undo**. The second row leaves. Tap **Undo**. The two tracks come back. |
+| Mockup task 007, visual item 2: Change the selection. | The selection bar keeps its size. The download controls reflect the selected tracks (mockup task 009). |
+| Mockup task 007, visual item 3: On a release page, tap **More**, then **Add to Library**. | The line below **Play** and **More** shows `Added "TITLE" to the Library.` Tap another control. The line goes. |
+| Mockup task 007, visual item 4: On a playlist page, tap **More** on a track, then **Add to Library**. | The row shows the message. The track is in **Tracks** of the Library with the date of its release. |
+| Mockup task 007, visual item 5: Tap **More** on a track, then **Play Next**. | The row shows `"TITLE" plays next.` Tap **Undo**. The track leaves **Up Next**. |
+| Mockup task 007, visual item 6: On a release in the Library, tap **In Library**. | The **More** sheet opens. |
+| Mockup task 007, visual item 7: Turn on VoiceOver, do an action and tap **Select**. | VoiceOver reads each message. Each icon of the bar reads its name. |
+| Mockup task 009, visual item 1: On a release page, tap **Select**, then **Select all**, then **Download**. | Each row shows **Downloading**, then **Downloaded**. The page shows **Downloaded**. In flight mode, a downloaded track plays. |
+| Mockup task 009, visual item 2: Tap **More** on the page, then **Remove Download**. | The line shows `Removed the download of "TITLE". It stays in the Library.` Tap **Undo**. The tracks stay **Downloaded**. |
+| Mockup task 009, visual item 3: Do step 2 again, and tap another control. | The rows show no download state. The files are gone. |
+| Mockup task 009, visual item 4: Turn on **Download what you add**. | Add a release. The line shows `Added "TITLE" to the Library. Downloading.` |
+| Mockup task 009, visual item 5: Turn on Low Data Mode, and tap **Download**. | The rows show **Downloading**, and no download starts until Low Data Mode is off. |
+| Mockup task 009, visual item 6: Turn on VoiceOver and examine the download rows. | Each download state reads its word. |
+| Mockup task 011, visual item 1: Playlists › **Personal** › **New Playlist**. | **Create** is gray while the name is empty. Type "Night" and tap **Create**. The row shows `Created "Night".` with **Undo**. |
+| Mockup task 011, visual item 2: On a release page, tap **More** on a track, then **Add to Playlist…**, then **Night**. | The row shows `Added "TITLE" to "Night".` |
+| Mockup task 011, visual item 3: Add the same track again. | **Night** has two rows of the track. |
+| Mockup task 011, visual item 4: On the page of **Night**, drag the handle of the second row to the top. | The row shows `Moved "TITLE" to position 1.` Tap **Undo**. The rows go back. |
+| Mockup task 011, visual item 5: With VoiceOver on, a row of **Night** has **Move Up** and **Move Down**. | In **Up Next**, a swipe up or down still moves a row. |
+| Mockup task 011, visual item 6: Tap **More** on the page, then **Delete Playlist**. | The page closes, and **Personal** shows `Deleted "Night".` Tap **Undo**. The page opens again with its tracks. |
+| Mockup task 011, visual item 7: Tap **Select** on the page. | The red icon of the bar reads **Remove from Playlist**. |
+| Mockup task 013, visual item 1: Open Search. | **Releases** shows the recent releases. No scope bar and no **Live now** show. |
+| Mockup task 013, visual item 2: Tap the field. | The example queries show above the keyboard. Tap one. It runs, and the keyboard closes. |
+| Mockup task 013, visual item 3: Type `artist:` and select a name from the list. | Type ` kind:` and select `single`. Tap Search. Compare the scopes, the counts and the rows with musicindex.org for the same text. |
+| Mockup task 013, visual item 4: Type `is:downloaded`. | The note of musicindex ADR 0049 R-QUERY-2 shows. |
+| Mockup task 013, visual item 5: Turn on VoiceOver and run a search. | A scope reads its count, for example "Releases, 20 or more results". |
+| Mockup task 013, visual item 6: Select **A to Z** in the sort menu. | The rows of the scope sort by name. |
+| Mockup task 016, visual item 1: Open a release with colorful art. | The header shows the glow of the art with grain, the art, **Album** with its dot, the title and the artist link. Compare it with the same release on musicindex.org. |
+| Mockup task 016, visual item 2: The actions row shows **Play**, the Library action, **Auto-boost**, **Support links** and **More** in one row. | An artist page has no **Auto-boost**. |
+| Mockup task 016, visual item 3: Open a release with black and white art. | The glow has the entity color. |
+| Mockup task 016, visual item 4: Examine the title and subtitle in both themes. | They are easy to read on the glow. |
+| Mockup task 016, visual item 5: Turn on Reduce Transparency. | The grain does not show. |
+| Mockup task 016, visual item 6: Open a release with more than 25 tracks. "Show all N" shows. | With 8 tracks or more, the reverse button shows, and VoiceOver reads its name. |
+| Mockup task 016, visual item 7: Tap **Support links**. | The sheet title is "Links of TITLE". |
+| Mockup task 017, visual item 1: Play a station. | The navigation bar shows the station name. The player has no **Settings** button. |
+| Mockup task 017, visual item 2: Play a release from its page. | The navigation bar shows the release name. |
+| Mockup task 017, visual item 3: Play a live item. | The navigation bar shows the show name with the episode name below it. |
+| Mockup task 017, visual item 4: Tap the info button while a release track plays. | The menu shows **Now playing: TITLE** with **Listing on musicindex.org** and the links that the feed has. No GUID shows. |
+| Mockup task 017, visual item 5: Tap **Copy Stream URL** in the info menu while a station plays. | "Copied" shows at the menu. |
+| Mockup task 017, visual item 6: Tap **Support links**. | The sheet title is "Links of" and the source name. |
+| Mockup task 020, visual item 1: Open the boost sheet while a track with a value block plays. | The sheet shows the four sections in the sequence of item 52. |
+| Mockup task 020, visual item 2: **Payments** shows the bar, the names line and the groups. | A fee segment has stripes. Compare it with the value routes of the same feed on musicindex.org. |
+| Mockup task 020, visual item 3: Tap a row of **Payments**. | The full address shows with **Copy**, and the type and the shares lines. |
+| Mockup task 020, visual item 4: Send a boost. | The sheet stays open, the result shows, and the new entry is open at the top of **Boost history**. |
+| Mockup task 020, visual item 5: Tap **Auto-boost settings**. | Settings opens at the Auto-boost screen. Tap **Done**. The boost sheet shows again. |
+| Mockup task 020, visual item 6: Open **Settings › Boosts › Boost history**. | It shows the same entries as the sheet. |
+| ADR 0041, visual item 1: Compare the tint, error text, selected segment and grain header in both themes. | They match musicindex.org at 390 px. |
+| ADR 0043, visual item 1: Open each field in the context list and scroll its screen. | The keyboard closes. |
+| ADR 0040, visual item 4: Change **Stream quality**, tap **Done** and restart the app. | The change stays. |
+| ADR 0040, visual item 7: Delete a station and wait one minute. Tap another control. | The row keeps the delete message and **Undo** during the wait. It leaves after the tap. |
 | App task 001, item 1: Open the app and compare the layout. | **Live** opens. The tabs, mini player and **Settings** match boards 1 to 4. |
 | App task 001, item 2: Open a page and tap its current tab. | The tab returns to its root. |
 | App task 001, item 3: Select a station after a start with no station. | The mini player appears. **Play** starts the station and changes to the stream control. |
@@ -279,7 +378,7 @@ Complete these checks before normal use of the automation.
 | App task 004, item 3: Tap a live row and examine a row without a stream. | The stream plays and the player shows the dot. A row without a stream has no **Play**. |
 | App task 004, item 4: Seek to a position before the offset on an HLS live item, then tap **Go live**. | The dot goes away after the seek and returns at live. |
 | App task 004, item 5: Tap a release in **New from your artists**. | The release page opens. |
-| App task 004, item 6: Open **Library** and tap a station. | Each follow appears in its section. The station plays with no dot. |
+| App task 004, item 6: Open **Live** and tap a station. | Each follow appears in its section. The station plays with no dot. |
 | App task 004, item 7: Examine the live dot in dark mode and light mode with VoiceOver. | The dot is #ff453a in dark mode and #d70015 in light mode. It does not pulse. VoiceOver reads "Live now". |
 | App task 004, item 8: Remove network access after **Live** loads. | The rows stay and the tab shows "musicindex is not available". |
 | App task 005, item 1: Open the queue screen. | The current item, **Up Next**, **Playing from** with its title, and **History** show. |
@@ -349,9 +448,9 @@ Complete these checks before normal use of the automation.
 | Play a V4V track with Auto-boost over the remaining daily limit. | No auto-boost occurs, and the result names the reason. |
 | Lock the screen during an auto-boost. | The auto-boost still occurs. |
 | Send a manual boost with a message. | The app pays the track that plays. The recipient sees the message and the sender name. |
-| Examine the history after a boost. | Each recipient shows confirmed, failed or unknown. |
+| Examine the history after a boost. | Each recipient shows **Confirmed**, **Failed** or **Not known yet**. |
 | Change the amount in the boost sheet. | The split changes for the new amount. |
-| Tap **Payment details** after a manual boost. | The history entry of that boost opens. |
+| Open the new entry in **Boost history** after a manual boost. | The history entry of that boost opens. |
 | Play a V4V track and look at the player screen. | The **Boost** button is active, and it opens the boost sheet. |
 | Play "Nowhere Anywhere". | Its artwork shows. |
 | Play "How Bout You?". | Its GIF shows and moves. |

@@ -23,9 +23,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - The app reads the relay `fee` as a JSON boolean (`LiveValue.swift:148`).
 - ADR 0007 and ADR 0040 §The player screen have open visual acceptance criteria.
 - ADR 0040 to ADR 0044 and the [mockup build plan](docs/plans/mockup-build-phase-plan.md) give the screens of the
-  mockups that the operator accepted on 2026-12-05. Phases 1 to 5 (the keyboard of ADR 0043, Settings in four
-  screens, the stations in the Live tab, the Library and Playlists tabs, the selection with the **More** sheet, and
-  the downloads) have code. The other phases have no code.
+  mockups that the operator accepted on 2026-12-05. Phases 1 to 7 (the keyboard of ADR 0043, Settings in four
+  screens, the stations in the Live tab, the Library and Playlists tabs, the selection with the **More** sheet, the
+  downloads and the personal playlists) have code. The other phases have no code.
 - ADR 0029 has open items. A person must run `scripts/generate-app-intents-metadata.sh` on a Mac, because the
   committed App Intents metadata still names the module `CitizenRadio`. The visual checks of ADR 0029 are open.
 - `~/build/musicindex/docs/glossary.md` has each word that the app shows, as a row or in its section "Shown Words

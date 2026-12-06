@@ -19,6 +19,26 @@ public enum ActionMessageText {
         return "\(count) \(word)\(count == 1 ? "" : "s")"
     }
 
+    public static func addedToPlaylist(_ name: String, playlist: String) -> String {
+        "Added \(name) to \"\(playlist)\"."
+    }
+
+    public static func createdPlaylist(_ playlist: String) -> String {
+        "Created \"\(playlist)\"."
+    }
+
+    public static func moved(_ title: String, position: Int) -> String {
+        "Moved \"\(title)\" to position \(position)."
+    }
+
+    public static func removedFromPlaylist(_ name: String, playlist: String) -> String {
+        "Removed \(name) from \"\(playlist)\"."
+    }
+
+    public static func deletedPlaylist(_ playlist: String) -> String {
+        "Deleted \"\(playlist)\"."
+    }
+
     public static func addedToLibrary(_ name: String) -> String {
         "Added \(name) to the Library."
     }
@@ -51,6 +71,7 @@ public enum ActionMessageText {
 /// ADR 0040 items 59 to 64: an action message and the data for Undo.
 public struct ActionMessage: Equatable, Sendable {
     public enum Undo: Equatable, Sendable {
+        case playlists(before: PersonalPlaylists, reopen: UUID?)
         case library(before: LibraryContents)
         case queue(ids: Set<UUID>)
         case download(before: LibraryContents, trackGuids: Set<String>)

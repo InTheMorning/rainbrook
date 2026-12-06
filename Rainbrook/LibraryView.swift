@@ -27,6 +27,8 @@ private struct LibrarySegment: View {
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var follows: FollowsModel
+    @EnvironmentObject private var playlists: PersonalPlaylistsModel
+    @State private var playlistTracks: [LibraryTrack]?
     @State private var sort: ListSort
     @State private var view: ListView
     @State private var selection = ListSelection()
@@ -88,6 +90,11 @@ private struct LibrarySegment: View {
                 }
             } footer: { Text(footer) }
         }
+        .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
+            if let playlistTracks {
+                AddToPlaylistSheet(tracks: playlistTracks, anchorID: playlistTracks.first?.id) { message = $0 }
+            }
+        }
         .clearsActionMessage($message)
         .commitsDownloadDeletions(message, downloads: downloads)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -122,7 +129,7 @@ private struct LibrarySegment: View {
     }
 
     private func undo(_ captured: ActionMessage) {
-        undoAction(captured, library: library, player: player)
+        undoAction(captured, library: library, player: player, playlists: playlists)
         message = nil
     }
 
@@ -140,6 +147,7 @@ private struct LibrarySegment: View {
         let anchor = list == .releases ? selectedReleases.first?.id : selected.first?.id
         beforeReleases = releases
         beforeTracks = tracks
+        playlists.message = nil
         if let message { downloads.commit(message) }
         message = nil
         selection.end()
@@ -152,6 +160,13 @@ private struct LibrarySegment: View {
 
     private func act(_ action: MoreAction, tracks selected: [LibraryTrack]) {
         beforeTracks = tracks
+        playlists.message = nil
+        if action == .addToPlaylist {
+            if let message { downloads.commit(message) }
+            message = nil
+            playlistTracks = selected
+            return
+        }
         if let message { downloads.commit(message) }
         message = nil
         selection.end()
@@ -246,7 +261,8 @@ private struct LibraryTrackRow: View {
         .modifier(MoreSheet(title: track.title, isPresented: $showingMore, canPlay: true,
                             canAdd: false, canRemove: true,
                             canDownload: downloads.canDownload(track.trackGuid),
-                            canRemoveDownload: downloads.hasDownload(track.trackGuid), perform: perform))
+                            canRemoveDownload: downloads.hasDownload(track.trackGuid),
+                            canAddToPlaylist: true, perform: perform))
     }
 }
 #endif

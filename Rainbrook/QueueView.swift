@@ -1,6 +1,5 @@
 #if os(iOS)
 import SwiftUI
-import UniformTypeIdentifiers
 #if SWIFT_PACKAGE
 import RainbrookCore
 #endif
@@ -79,10 +78,6 @@ private struct QueueHistorySection: View {
     }
 }
 
-private enum QueueDrag {
-    static let itemType = UTType(exportedAs: "org.rainbrook.queue-item")
-}
-
 private struct QueueItemRow: View {
     let item: QueueItem
 
@@ -123,13 +118,25 @@ private struct UpNextSection: View {
                     .frame(minHeight: 44)
             } else {
                 ForEach(player.queue.upNext) { item in
-                    UpNextRow(
+                    ReorderRow(
                         item: item,
                         items: player.queue.upNext,
                         draggedID: $draggedID,
                         insertionIndex: $insertionIndex,
                         move: player.moveUpNext
-                    )
+                    ) { QueueItemRow(item: item) }
+                    .accessibilityAdjustableAction { direction in
+                        guard let index = player.queue.upNext.firstIndex(where: { $0.id == item.id }) else { return }
+                        switch direction {
+                        case .increment:
+                            if index + 1 < player.queue.upNext.count {
+                                player.moveUpNext(from: IndexSet(integer: index), to: index + 2)
+                            }
+                        case .decrement:
+                            if index > 0 { player.moveUpNext(from: IndexSet(integer: index), to: index - 1) }
+                        @unknown default: break
+                        }
+                    }
                 }
                 .onDelete(perform: player.removeUpNext)
             }
@@ -151,103 +158,4 @@ private struct UpNextSection: View {
     }
 }
 
-@MainActor
-private struct UpNextRow: View {
-    let item: QueueItem
-    let items: [QueueItem]
-    @Binding var draggedID: UUID?
-    @Binding var insertionIndex: Int?
-    let move: (IndexSet, Int) -> Void
-    @State private var rowHeight: CGFloat = 44
-
-    private var index: Int { items.firstIndex(where: { $0.id == item.id }) ?? 0 }
-
-    var body: some View {
-        HStack {
-            // ADR 0034 §The shared interface rules: the drag starts at the left handle.
-            Image(systemName: "line.3.horizontal")
-                .foregroundStyle(.secondary)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-                .onDrag {
-                    draggedID = item.id
-                    insertionIndex = nil
-                    return NSItemProvider(
-                        item: Data(item.id.uuidString.utf8) as NSData,
-                        typeIdentifier: QueueDrag.itemType.identifier
-                    )
-                }
-                .accessibilityLabel("Reorder")
-            QueueItemRow(item: item)
-        }
-        .background {
-            GeometryReader { geometry in
-                Color.clear
-                    .onAppear { rowHeight = geometry.size.height }
-                    .onChange(of: geometry.size.height) { _, height in rowHeight = height }
-            }
-        }
-        .overlay(alignment: .top) {
-            if draggedID != nil, insertionIndex == index {
-                Rectangle().fill(.tint).frame(height: 2)
-                    .accessibilityHidden(true)
-            }
-        }
-        .overlay(alignment: .bottom) {
-            if draggedID != nil, index == items.count - 1, insertionIndex == items.count {
-                Rectangle().fill(.tint).frame(height: 2)
-                    .accessibilityHidden(true)
-            }
-        }
-        .onDrop(of: [QueueDrag.itemType], delegate: QueueDropDelegate(
-            items: items, index: index, rowHeight: rowHeight,
-            draggedID: $draggedID, insertionIndex: $insertionIndex, move: move
-        ))
-        .accessibilityElement(children: .combine)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment:
-                if index + 1 < items.count { move(IndexSet(integer: index), index + 2) }
-            case .decrement:
-                if index > 0 { move(IndexSet(integer: index), index - 1) }
-            @unknown default: break
-            }
-        }
-    }
-}
-
-private struct QueueDropDelegate: DropDelegate {
-    let items: [QueueItem]
-    let index: Int
-    let rowHeight: CGFloat
-    @Binding var draggedID: UUID?
-    @Binding var insertionIndex: Int?
-    let move: (IndexSet, Int) -> Void
-
-    func validateDrop(info: DropInfo) -> Bool {
-        guard let draggedID else { return false }
-        return items.contains { $0.id == draggedID }
-    }
-
-    func dropUpdated(info: DropInfo) -> DropProposal? {
-        guard validateDrop(info: info) else { return DropProposal(operation: .forbidden) }
-        insertionIndex = index + (info.location.y > rowHeight / 2 ? 1 : 0)
-        return DropProposal(operation: .move)
-    }
-
-    func dropExited(info: DropInfo) {
-        insertionIndex = nil
-    }
-
-    func performDrop(info: DropInfo) -> Bool {
-        defer {
-            draggedID = nil
-            insertionIndex = nil
-        }
-        guard let draggedID, let source = items.firstIndex(where: { $0.id == draggedID }) else { return false }
-        let destination = index + (info.location.y > rowHeight / 2 ? 1 : 0)
-        move(IndexSet(integer: source), destination)
-        return true
-    }
-}
 #endif

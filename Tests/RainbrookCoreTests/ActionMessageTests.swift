@@ -31,6 +31,36 @@ final class ActionMessageTests: XCTestCase {
         XCTAssertEqual(ActionMessageText.name(titles: [], unit: .track), "0 tracks")
     }
 
+    func testPlaylistTextsForOneAndThreeTracks() {
+        for (titles, name) in [(["Night Drive"], "\"Night Drive\""), (["A", "B", "C"], "3 tracks")] {
+            let actual = ActionMessageText.name(titles: titles, unit: .track)
+            XCTAssertEqual(actual, name)
+            XCTAssertEqual(ActionMessageText.addedToPlaylist(actual, playlist: "Night"), "Added \(name) to \"Night\".")
+            XCTAssertEqual(ActionMessageText.removedFromPlaylist(actual, playlist: "Night"), "Removed \(name) from \"Night\".")
+        }
+        XCTAssertEqual(ActionMessageText.createdPlaylist("Night"), "Created \"Night\".")
+        XCTAssertEqual(ActionMessageText.moved("Night Drive", position: 1), "Moved \"Night Drive\" to position 1.")
+        XCTAssertEqual(ActionMessageText.moved("Night Drive", position: 3), "Moved \"Night Drive\" to position 3.")
+        XCTAssertEqual(ActionMessageText.deletedPlaylist("Night"), "Deleted \"Night\".")
+    }
+
+    func testPlaylistUndoKeepsStateAndOptionalReopenID() throws {
+        let track = LibraryTrack(feedGuid: "f", trackGuid: "t", title: "T", artist: "A",
+                                 releaseTitle: "R", typeWord: "Album", audioURL: URL(string: "https://example.org/t")!)
+        var playlists = PersonalPlaylists()
+        let id = try XCTUnwrap(playlists.create(name: "Night", tracks: [track, track], now: Date(timeIntervalSince1970: 100)))
+        let before = playlists
+        for reopen in [nil, id] as [UUID?] {
+            let message = ActionMessage(anchorID: nil, text: "Changed", undo: .playlists(before: before, reopen: reopen))
+            playlists.delete(id: id)
+            guard case .playlists(let restored, let pageID) = message.undo else { return XCTFail("Missing playlists") }
+            XCTAssertEqual(restored, before)
+            XCTAssertEqual(pageID, reopen)
+            XCTAssertNotEqual(playlists, restored)
+            playlists = restored
+        }
+    }
+
     func testDownloadTextsForOneAndThreeItems() {
         for unit in [ActionUnit.track, .release] {
             for titles in [["Night Drive"], ["A", "B", "C"]] {

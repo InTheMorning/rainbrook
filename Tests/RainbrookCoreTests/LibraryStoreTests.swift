@@ -163,6 +163,23 @@ final class LibraryStoreTests: XCTestCase {
         XCTAssertEqual(store.read(), LibraryContents())
     }
 
+    func testGenericStoreUsesGivenEmptyValueAndReadsLibraryFormat() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("library.json")
+        let fallback = LibraryContents(singleTracks: [track("fallback")])
+        let generic = JSONFileStore(fileURL: url, empty: fallback)
+        XCTAssertEqual(generic.read(), fallback)
+        let contents = LibraryContents(releases: [release([track("1")])], singleTracks: [track("2")])
+        try LibraryStore(fileURL: url).write(contents)
+        XCTAssertEqual(generic.read(), contents)
+        XCTAssertEqual(try JSONDecoder().decode(LibraryContents.self, from: Data(contentsOf: url)), contents)
+        try generic.write(fallback)
+        XCTAssertEqual(LibraryStore(fileURL: url).read(), fallback)
+        try Data("{}".utf8).write(to: url)
+        XCTAssertEqual(generic.read(), fallback)
+    }
+
     func testStoreThrowsWhenParentIsAFile() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: url) }

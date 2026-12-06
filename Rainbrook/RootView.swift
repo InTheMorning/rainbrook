@@ -10,6 +10,7 @@ struct RootView: View {
     @ObservedObject private var player: RadioPlayer
     @StateObject private var trackInfo: TrackInfoModel
     @StateObject private var library = LibraryModel()
+    @StateObject private var playlists = PersonalPlaylistsModel()
     @StateObject private var follows = FollowsModel()
     @State private var tabs = BrowserTabs()
     @State private var showingSettings = false
@@ -52,6 +53,7 @@ struct RootView: View {
         }
         .environmentObject(follows)
         .environmentObject(library)
+        .environmentObject(playlists)
         .environmentObject(DownloadModel.shared)
         .task {
             trackInfo.boost.musicIndex = follows.client
@@ -117,7 +119,7 @@ private struct BrowserTabRoot: View {
             Group {
                 if title == "Search" { SearchView(player: player) }
                 else if title == "Live" { LiveView(player: player, trackInfo: trackInfo) }
-                else if title == "Playlists" { PlaylistsView() }
+                else if title == "Playlists" { PlaylistsView(path: $path) }
                 else { LibraryView(player: player) }
             }
                 .modifier(BrowserDestinations(player: player))

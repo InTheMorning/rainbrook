@@ -10,7 +10,11 @@ struct BrowserDestinations: ViewModifier {
 
     func body(content: Content) -> some View {
         content.navigationDestination(for: BrowserRoute.self) { route in
-            BrowserPage(route: route, player: player).id(route)
+            if case .personalPlaylist(let id, let name) = route {
+                PersonalPlaylistPage(id: id, name: name, player: player)
+            } else {
+                BrowserPage(route: route, player: player).id(route)
+            }
         }
     }
 }
@@ -63,6 +67,8 @@ private struct BrowserPage: View {
     @EnvironmentObject private var follows: FollowsModel
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var playlists: PersonalPlaylistsModel
+    @State private var playlistTracks: [LibraryTrack]?
     @State private var selection = ListSelection()
     @State private var message: ActionMessage?
     @State private var failure: String?
@@ -86,7 +92,7 @@ private struct BrowserPage: View {
     private var title: String {
         switch route {
         case .artistName(_, let title), .artistPublisher(_, let title), .release(_, let title),
-             .playlist(_, let title), .curator(_, let title): title
+             .playlist(_, let title), .personalPlaylist(_, let title), .curator(_, let title): title
         }
     }
 
@@ -198,7 +204,15 @@ private struct BrowserPage: View {
                             canAdd: canAddMore, canRemove: canRemoveMore,
                             canDownload: moreRows.contains { $0.row.item.map { downloads.canDownload($0.trackGuid) } ?? false },
                             canRemoveDownload: moreRows.contains { $0.row.item.map { downloads.hasDownload($0.trackGuid) } ?? false },
+                            canAddToPlaylist: !moreRows.compactMap(\.row.item).isEmpty,
                             perform: { act($0, rows: moreRows, anchorID: moreAnchor) }))
+        .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
+            if let playlistTracks {
+                AddToPlaylistSheet(tracks: playlistTracks, anchorID: moreAnchor) { result in
+                    message = result
+                }
+            }
+        }
         .onDisappear { operation?.cancel() }
         .sheet(isPresented: $showingOverride) {
             if let overrideTarget { BoostOverrideSheet(targets: [overrideTarget]) }
@@ -235,6 +249,7 @@ private struct BrowserPage: View {
         if let message { downloads.commit(message) }
         message = nil
         failure = nil
+        playlists.message = nil
     }
 
     private func openMore(anchorID: String?) {
@@ -245,13 +260,14 @@ private struct BrowserPage: View {
 
     private func undo(_ captured: ActionMessage) {
         operation?.cancel()
-        undoAction(captured, library: library, player: player)
+        undoAction(captured, library: library, player: player, playlists: playlists)
         message = nil
     }
 
     private func act(_ action: MoreAction, rows: [PageTrack], anchorID: String?) {
         clear()
         selection.end()
+        moreAnchor = anchorID
         let items = rows.compactMap(\.row.item)
         let pageRelease = anchorID == nil ? release : nil
         beforeRows = pageRows
@@ -283,6 +299,10 @@ private struct BrowserPage: View {
                     )
                 }
                 try Task.checkCancellation()
+                if action == .addToPlaylist {
+                    playlistTracks = tracks
+                    return
+                }
                 message = libraryActionMessage(action, release: pageRelease, tracks: tracks,
                                                titles: pageRelease.map { [$0.title] } ?? affected.map(\.title),
                                                unit: pageRelease == nil ? .track : .release, anchorID: anchorID,
@@ -301,6 +321,7 @@ private struct BrowserPage: View {
         let now = ProcessInfo.processInfo.systemUptime
         do {
             switch route {
+            case .personalPlaylist: break
             case .release(let guid, _), .playlist(let guid, _):
                 let kind: BrowserContext.Kind
                 if case .playlist = route { kind = .playlist } else { kind = .album }
@@ -378,7 +399,7 @@ private struct PageTracksSection: View {
     }
 }
 
-private struct PagePlaybackActions: View {
+struct PagePlaybackActions: View {
     let canPlay: Bool
     let play: () -> Void
     let more: () -> Void

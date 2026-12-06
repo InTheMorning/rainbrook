@@ -8,6 +8,7 @@ struct SelectionBar: View {
     let count: Int
     let unit: ActionUnit
     var isLibrary = false
+    var removesFromPlaylist = false
     let canAdd: Bool
     let canRemove: Bool
     var canDownload = false
@@ -41,7 +42,8 @@ struct SelectionBar: View {
             }
             SelectionIcon(title: "Download", symbol: "arrow.down.circle", enabled: canDownload, action: download)
             SelectionIcon(title: "Remove Download", symbol: "arrow.down.circle.badge.xmark", enabled: canRemoveDownload, action: removeDownload)
-            SelectionIcon(title: "Remove from Library", symbol: "trash", enabled: canRemove, action: remove)
+            SelectionIcon(title: removesFromPlaylist ? "Remove from Playlist" : "Remove from Library",
+                          symbol: removesFromPlaylist ? "minus.circle" : "trash", enabled: canRemove, action: remove)
                 .tint(Color(token: ColorTokens.danger))
         }
     }

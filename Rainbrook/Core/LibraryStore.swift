@@ -139,32 +139,59 @@ public struct LibraryContents: Codable, Equatable, Sendable {
     }
 }
 
+/// ADR 0044 items 4 and 38: reads and writes a JSON file in Application Support.
+public struct JSONFileStore<Value: Codable & Sendable>: Sendable {
+    private let fileURL: URL
+    private let empty: Value
+
+    public init(fileURL: URL, empty: Value) {
+        self.fileURL = fileURL
+        self.empty = empty
+    }
+
+    public static func standard(name: String, empty: Value) -> JSONFileStore<Value> {
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return JSONFileStore(fileURL: folder.appendingPathComponent("Rainbrook", isDirectory: true)
+            .appendingPathComponent(name), empty: empty)
+    }
+
+    public func read() -> Value {
+        guard let data = try? Data(contentsOf: fileURL),
+              let value = try? JSONDecoder().decode(Value.self, from: data) else {
+            return empty
+        }
+        return value
+    }
+
+    public func write(_ value: Value) throws {
+        let data = try JSONEncoder().encode(value)
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: fileURL, options: .atomic)
+    }
+}
+
 /// ADR 0044 item 4: reads and writes the Library in Application Support.
 public struct LibraryStore: Sendable {
-    private let fileURL: URL
+    private let store: JSONFileStore<LibraryContents>
 
     public init(fileURL: URL) {
-        self.fileURL = fileURL
+        store = JSONFileStore(fileURL: fileURL, empty: LibraryContents())
+    }
+
+    private init(store: JSONFileStore<LibraryContents>) {
+        self.store = store
     }
 
     public static var standard: LibraryStore {
-        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        return LibraryStore(fileURL: folder.appendingPathComponent("Rainbrook", isDirectory: true)
-            .appendingPathComponent("library.json"))
+        LibraryStore(store: .standard(name: "library.json", empty: LibraryContents()))
     }
 
     public func read() -> LibraryContents {
-        guard let data = try? Data(contentsOf: fileURL),
-              let contents = try? JSONDecoder().decode(LibraryContents.self, from: data) else {
-            return LibraryContents()
-        }
-        return contents
+        store.read()
     }
 
     public func write(_ contents: LibraryContents) throws {
-        let data = try JSONEncoder().encode(contents)
-        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: fileURL, options: .atomic)
+        try store.write(contents)
     }
 }

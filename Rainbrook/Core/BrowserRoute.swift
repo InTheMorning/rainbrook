@@ -6,6 +6,7 @@ public enum BrowserRoute: Hashable, Sendable {
     case artistPublisher(feedGuid: String, name: String)
     case release(feedGuid: String, title: String)
     case playlist(feedGuid: String, title: String)
+    case personalPlaylist(id: UUID, name: String)
     case curator(feedGuid: String, name: String)
 
     /// ADR 0037 §Follows item 3: the type and key of the follow.
@@ -15,7 +16,7 @@ public enum BrowserRoute: Hashable, Sendable {
         case .artistPublisher(let key, let name): Follow(kind: .artistPublisher, key: key, name: name)
         case .playlist(let key, let name): Follow(kind: .playlist, key: key, name: name)
         case .curator(let key, let name): Follow(kind: .curator, key: key, name: name)
-        case .release: nil
+        case .release, .personalPlaylist: nil
         }
     }
 }

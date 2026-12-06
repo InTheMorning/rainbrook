@@ -17,6 +17,11 @@ public enum LibraryLists {
         }
     }
 
+    /// ADR 0044 items 10 and 37: the sorted rows of Personal.
+    public static func personal(_ playlists: PersonalPlaylists, sort: ListSort) -> [PersonalPlaylist] {
+        ListOrder.sorted(playlists.playlists, by: sort)
+    }
+
     public static func releases(_ contents: LibraryContents, sort: ListSort) -> [LibraryRelease] {
         ListOrder.sorted(contents.releases, by: sort)
     }
@@ -36,4 +41,9 @@ public enum LibraryLists {
             ListOrder.sorted(follows.follows.filter { $0.kind == kind }.map { FollowRow(follow: $0) }, by: sort)
         }
     }
+}
+
+extension PersonalPlaylist: ListSortable {
+    public var sortName: String { name }
+    public var sortDate: Date? { created }
 }

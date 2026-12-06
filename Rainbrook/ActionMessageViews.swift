@@ -66,8 +66,9 @@ extension View {
 
 @MainActor
 func undoAction(_ message: ActionMessage, library: LibraryModel, player: RadioPlayer,
-                downloads: DownloadModel = .shared) {
+                playlists: PersonalPlaylistsModel, downloads: DownloadModel = .shared) {
     switch message.undo {
+    case .playlists(let before, _): playlists.restore(before)
     case .library(let before):
         library.restore(before)
         downloads.keep(message)

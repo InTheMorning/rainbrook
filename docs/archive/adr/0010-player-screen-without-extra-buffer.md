@@ -1,8 +1,8 @@
-> Archived: superseded by [ADR 0014](../../adr/0014-player-screen-with-boost-button.md) on 2026-10-06.
+> Archived: superseded by [ADR 0014](0014-player-screen-with-boost-button.md) on 2026-10-06.
 
 # ADR 0010: Player screen without the extra buffer
 
-- Status: superseded by [ADR 0014](../../adr/0014-player-screen-with-boost-button.md)
+- Status: superseded by [ADR 0014](0014-player-screen-with-boost-button.md)
 - Date: 2026-10-05
 - Class: situational. Supersede this record when the primary screen changes, or when a setting moves into or out of the settings sheet.
 - Supersedes: [ADR 0009](0009-player-screen-with-track-info.md)

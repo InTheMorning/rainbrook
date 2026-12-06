@@ -15,7 +15,7 @@
 - Related:
   - [ADR 0007](../../adr/0007-nwc-wallet-configuration.md): the wallet connection, the secret and the daily limit.
   - [ADR 0011](../../adr/0011-icy-sync-of-the-relay-display.md): the ICY text tells when the listener hears a track.
-  - [ADR 0014](../../adr/0014-player-screen-with-boost-button.md): the player screen and its Boost button.
+  - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen and its Boost button.
   - [ADR 0016](0016-boost-switch-back-play-time-and-retry.md): replaces trigger rule 5 and the rule that the app does not retry. It adds the minimum play time, the failure reasons and the retry.
 
 ## Context

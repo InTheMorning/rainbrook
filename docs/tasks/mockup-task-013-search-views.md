@@ -2,7 +2,7 @@
 
 - Decision: [ADR 0042](../adr/0042-search-reads-the-shared-query-text.md) items 5 to 15.
   [ADR 0041](../adr/0041-the-highlight-colors-segments-and-grain-of-musicindex.md) items 7 to 9 (the segmented
-  control). [ADR 0043](../adr/0043-the-keyboard-closes-with-a-scroll-or-done.md) (the keyboard).
+  control). [ADR 0043](../adr/0043-the-on-screen-keyboard-closes-as-in-system-apps.md) (the keyboard).
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 8, second of two task packets.
 - Depends on: [mockup task 012](mockup-task-012-search-core.md). It is in the working tree and has no commit. Use its
   API. Change its files only where §Files to change names them.

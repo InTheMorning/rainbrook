@@ -204,7 +204,8 @@ private struct MiniPlayer: View {
                 }
             } label: {
                 Image(systemName: Self.controlSymbol(model.control))
-                    .frame(width: 44, height: 44)
+                    .font(.system(size: 36))
+                    .frame(width: 52, height: 52)
                     .contentShape(Rectangle())
                     .symbolEffect(.pulse, options: .repeating, isActive: model.isConnecting)
             }

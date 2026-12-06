@@ -77,8 +77,9 @@ phase before it, except where the list says that two phases can run at the same 
   the **Boost history** row leaves the Boosts screen in phase 10.
 - Open for the operator: the mini player shows the track title and the artist. ADR 0040 item 40 says that it shows
   the source name, and item 2 points to an item that does not exist (task 017 §Operator choices).
-- Open: `tokens.json` has no glow group. `HeaderGlow.Style` keeps the values of `search.html` until the website
-  session adds one (task 014 §Operator choices). The orchestrator session asks the website session.
+- Operator choice, selected by Rainbrook, 2026-12-06: the glow values come from the group `glow` of `tokens.json`
+  (musicindex-assets `676b594`, [mockup task 018](../tasks/mockup-task-018-glow-tokens.md)). The height and the
+  insets of the glow are layout values of the app and have no token.
 - Operator choice, selected by Rainbrook, 2026-12-05: phase 7 starts after the commit of phase 6. Phase 5 gave
   `MoreSheet.swift`, `ActionMessage.swift` and `BrowserPages.swift`, and the two phases change each of them.
 - Operator choice, selected by Rainbrook, 2026-12-05: the **Playlists** tab comes in phase 4 with **Public** only.

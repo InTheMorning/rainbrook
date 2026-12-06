@@ -359,10 +359,11 @@ follows that rule.
 
 ## Open Points
 
-- The shown words of this record need a glossary row before they ship (musicindex ADR 0087 R-WORD-13). The words
-  with no row on 2026-12-05 are **Playback**, **Wallet**, **Diagnostics**, "Connected", "Not connected",
-  "Auto-boost on", "Auto-boost off", **Not known yet**, **Delete Station**, **Edit Station**,
-  **Auto-boost settings** and **Listing on musicindex.org**. The orchestrator session asks the website session.
+- The shown words of this record have an entry in "Shown Words With No Row" of musicindex `docs/glossary.md`
+  (musicindex ADR 0087 R-WORD-13). musicindex `547181c` adds **Playback**, **Wallet**, **Diagnostics**,
+  "Connected", "Not connected", the Auto-boost words, **Edit Station**, **Delete Station** and **Listing on
+  musicindex.org**. musicindex `30fd6e8` adds **Confirmed**, **Failed** and **Not known yet**. They are entries,
+  not rows, because no feed field holds them.
 - musicindex-lib commit `c6ef74a` exports `short_address` of musicindex ADR 0076 R-ADDRESS-2 from musicindex-ffi.
   The split rows of item 55 use it. ADR 0042 §Open Points gives the minimum commit.
 - Operator choice, selected by Rainbrook, 2026-12-05: items 61 to 63. The operator answer gives a row that the

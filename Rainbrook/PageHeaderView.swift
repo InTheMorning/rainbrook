@@ -84,7 +84,7 @@ private struct PageHeaderGlow: View {
 
     private var candidates: [URL] {
         var seen = Set<URL>()
-        return Array(imageURLs.filter { seen.insert($0).inserted }.prefix(HeaderGlow.Style.candidateLimit))
+        return Array(imageURLs.filter { seen.insert($0).inserted }.prefix(ColorTokens.glowCandidates))
     }
 
     var body: some View {
@@ -97,16 +97,16 @@ private struct PageHeaderGlow: View {
                 GlowArt(layer: layer, fallback: candidates.first, entity: entity)
                     .frame(width: geometry.size.width - 2 * HeaderGlow.Style.insetHorizontal,
                            height: geometry.size.height - HeaderGlow.Style.insetTop - HeaderGlow.Style.insetBottom)
-                    .blur(radius: HeaderGlow.Style.blurRadius)
-                    .saturation(HeaderGlow.Style.saturation)
+                    .blur(radius: ColorTokens.glowBlur)
+                    .saturation(ColorTokens.glowSaturate)
                     .opacity(opacity)
                     .offset(y: (HeaderGlow.Style.insetTop - HeaderGlow.Style.insetBottom) / 2)
                 LinearGradient(stops: [
                     .init(color: Color(uiColor: .systemBackground).opacity(
-                        dark ? HeaderGlow.Style.darkVeilTop : HeaderGlow.Style.lightVeilTop), location: 0),
+                        dark ? ColorTokens.glowVeilTop.dark / 100 : ColorTokens.glowVeilTop.light / 100), location: 0),
                     .init(color: Color(uiColor: .systemBackground).opacity(
-                        dark ? HeaderGlow.Style.darkVeilMiddle : HeaderGlow.Style.lightVeilMiddle),
-                          location: HeaderGlow.Style.veilMiddlePosition),
+                        dark ? ColorTokens.glowVeilMid.dark / 100 : ColorTokens.glowVeilMid.light / 100),
+                          location: ColorTokens.glowVeilMidStop / 100),
                     .init(color: Color(uiColor: .systemBackground), location: 1)
                 ], startPoint: .top, endPoint: .bottom)
                 if !reduceTransparency, let tile = GrainImage.image {
@@ -147,13 +147,13 @@ private struct GlowArt: View {
                 }
             case .muted:
                 ZStack {
-                    Color(token: entity).opacity(HeaderGlow.Style.mutedTint)
+                    Color(token: entity).opacity(ColorTokens.glowMutedEntityPercent / 100)
                     if let fallback {
-                        GlowImage(url: fallback).opacity(HeaderGlow.Style.mutedArt).blendMode(.luminosity)
+                        GlowImage(url: fallback).opacity(ColorTokens.glowMutedArtOpacity).blendMode(.luminosity)
                     }
                 }
             case .tint:
-                Color(token: entity).opacity(HeaderGlow.Style.tint)
+                Color(token: entity).opacity(ColorTokens.glowTintOpacity)
             case nil:
                 if let fallback { GlowImage(url: fallback) }
             }

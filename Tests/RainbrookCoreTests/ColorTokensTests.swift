@@ -36,6 +36,33 @@ final class ColorTokensTests: XCTestCase {
         }
     }
 
+    func testGlowMatchesTokenCopy() throws {
+        let glow = try group(tokens(), "glow")
+        let muted = try group(glow, "muted")
+        let veil = try group(glow, "veil")
+        for (key, value) in [("blur-px", ColorTokens.glowBlur), ("saturate", ColorTokens.glowSaturate),
+                             ("max-opacity", ColorTokens.glowMaxOpacity), ("opacity-step", ColorTokens.glowOpacityStep),
+                             ("min-contrast", ColorTokens.glowMinContrast), ("tint-opacity", ColorTokens.glowTintOpacity),
+                             ("min-colorfulness", ColorTokens.glowMinColorfulness)] {
+            XCTAssertEqual(value, glow[key] as? Double, message)
+        }
+        for (key, value) in [("sample-px", ColorTokens.glowSamplePixels), ("block-px", ColorTokens.glowBlockPixels),
+                             ("candidates", ColorTokens.glowCandidates), ("image-count", ColorTokens.glowImageCount),
+                             ("sample-timeout-ms", ColorTokens.glowSampleTimeoutMilliseconds)] {
+            XCTAssertEqual(value, glow[key] as? Int, message)
+        }
+        XCTAssertEqual(ColorTokens.glowMutedEntityPercent, muted["entity-percent"] as? Double, message)
+        XCTAssertEqual(ColorTokens.glowMutedArtOpacity, muted["art-opacity"] as? Double, message)
+        XCTAssertEqual(ColorTokens.glowMutedArtBlend, muted["art-blend"] as? String, message)
+        XCTAssertEqual(ColorTokens.glowVeilMidStop, veil["mid-stop"] as? Double, message)
+        for (object, pair) in [(try group(glow, "safe-opacity"), ColorTokens.glowSafeOpacity),
+                               (try group(veil, "top"), ColorTokens.glowVeilTop),
+                               (try group(veil, "mid"), ColorTokens.glowVeilMid)] {
+            XCTAssertEqual(pair.dark, object["dark"] as? Double, message)
+            XCTAssertEqual(pair.light, object["light"] as? Double, message)
+        }
+    }
+
     func testTextMatchesTokenCopy() throws {
         let tokens = try tokens()
         for (theme, pair) in [("dark", ColorTokens.text), ("light", ColorTokens.text)] {

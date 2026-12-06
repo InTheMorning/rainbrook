@@ -33,15 +33,37 @@ actor ArtworkLoader {
     }
 
     func sample(for url: URL) async -> HeaderGlow.Sample? {
-        guard let image = await image(for: .url(url), event: nil),
+        let (stream, continuation) = AsyncStream<HeaderGlow.Sample?>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let load = Task {
+            continuation.yield(await self.makeSample(for: url))
+            continuation.finish()
+        }
+        let timeout = Task {
+            try? await Task.sleep(for: .milliseconds(ColorTokens.glowSampleTimeoutMilliseconds))
+            guard !Task.isCancelled else { return }
+            continuation.yield(nil)
+            continuation.finish()
+        }
+        defer {
+            load.cancel()
+            timeout.cancel()
+            continuation.finish()
+        }
+        for await sample in stream { return sample }
+        return nil
+    }
+
+    private func makeSample(for url: URL) async -> HeaderGlow.Sample? {
+        guard let image = await image(for: .url(url), event: nil), !Task.isCancelled,
               let cgImage = image.cgImage ?? image.images?.first?.cgImage,
               let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        var rgba = [UInt8](repeating: 0, count: 24 * 24 * 4)
+        let size = ColorTokens.glowSamplePixels
+        var rgba = [UInt8](repeating: 0, count: size * size * 4)
         let rendered = rgba.withUnsafeMutableBytes { bytes -> Bool in
-            guard let context = CGContext(data: bytes.baseAddress, width: 24, height: 24,
-                                          bitsPerComponent: 8, bytesPerRow: 24 * 4, space: space,
+            guard let context = CGContext(data: bytes.baseAddress, width: size, height: size,
+                                          bitsPerComponent: 8, bytesPerRow: size * 4, space: space,
                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
-            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 24, height: 24))
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: size, height: size))
             return true
         }
         return rendered ? HeaderGlow.sample(rgba: rgba) : nil

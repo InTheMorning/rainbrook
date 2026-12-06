@@ -422,7 +422,7 @@ private struct BrowserPage: View {
                     return PageLink(id: guid, title: title, route: destination, imageURL: nil)
                 }
                 // The publisher rows have no image. Read only the feeds that the glow can use.
-                for index in links.indices.prefix(HeaderGlow.Style.candidateLimit) {
+                for index in links.indices.prefix(ColorTokens.glowCandidates) {
                     let link = links[index]
                     let linkedFeed: FeedResponse?
                     if link.id == guid { linkedFeed = feed }

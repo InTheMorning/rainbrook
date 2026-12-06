@@ -51,6 +51,27 @@ public enum ColorTokens {
         reduceTransparency ? 0 : (dark ? grainOpacity.dark : grainOpacity.light)
     }
 
+    /// musicindex ADR 0021 R-ART-5 items 1 to 3: the page header glow values.
+    public static let glowBlur = 90.0
+    public static let glowSaturate = 1.7
+    public static let glowMaxOpacity = 0.85
+    public static let glowOpacityStep = 0.01
+    public static let glowMinContrast = 4.5
+    public static let glowSafeOpacity = OpacityPair(dark: 0.24, light: 0.37)
+    public static let glowTintOpacity = 0.45
+    public static let glowMutedEntityPercent = 40.0
+    public static let glowMutedArtOpacity = 0.35
+    public static let glowMutedArtBlend = "luminosity"
+    public static let glowVeilTop = OpacityPair(dark: 25, light: 55)
+    public static let glowVeilMid = OpacityPair(dark: 60, light: 80)
+    public static let glowVeilMidStop = 55.0
+    public static let glowSamplePixels = 24
+    public static let glowBlockPixels = 6
+    public static let glowCandidates = 8
+    public static let glowImageCount = 2
+    public static let glowMinColorfulness = 18.0
+    public static let glowSampleTimeoutMilliseconds = 4000
+
     public static let feed = Pair(dark: "#c4965b", light: "#8a5e21")
     public static let track = Pair(dark: "#008b99", light: "#008e9c")
     public static let playlist = Pair(dark: "#8edfad", light: "#006238")

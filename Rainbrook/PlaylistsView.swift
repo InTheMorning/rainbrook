@@ -10,13 +10,14 @@ struct PlaylistsView: View {
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
     @State private var selected = ListID.publicPlaylists
     @State private var creating = false
+    @State private var publicData: LibraryLists.PublicData?
     @EnvironmentObject private var follows: FollowsModel
     @State private var sort = ListPreferences().sort(for: .publicPlaylists)
     @State private var view = ListPreferences().view(for: .publicPlaylists)
     private let preferences = ListPreferences()
 
     var body: some View {
-        let rows = LibraryLists.publicRows(follows.list, sort: sort)
+        let rows = LibraryLists.publicRows(follows.list, sort: sort, data: publicData)
         VStack(spacing: 0) {
             SegmentedControl(selection: $selected, segments: [(.publicPlaylists, "Public"), (.personalPlaylists, "Personal")])
                 .padding(.horizontal)
@@ -24,8 +25,9 @@ struct PlaylistsView: View {
                 if selected == .personalPlaylists {
                     personal
                 } else {
-                    Section("Public") {}
-                    LibraryListSections(rows: rows.filter { $0.follow.kind == .curator }, sort: sort, view: view) { row in
+                    if publicData == nil { Section("Public") {} }
+                    LibraryListSections(rows: rows.filter { $0.follow.kind == .curator }, sort: sort, view: view,
+                                        keepsOrder: publicData != nil) { row in
                         FollowListRow(row: row, view: view)
                     }
                     if rows.contains(where: { $0.follow.kind == .playlist }) {
@@ -39,6 +41,18 @@ struct PlaylistsView: View {
                     } footer: { Text("The curators and the public playlists that you follow.") }
                 }
             }
+        }
+        .task(id: FollowReadID(follows: follows.list.follows, isActive: selected == .publicPlaylists)) {
+            guard selected == .publicPlaylists else { return }
+            await follows.load()
+            guard !Task.isCancelled else { return }
+            let loaded = await LibraryLists.PublicData.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
+            guard !Task.isCancelled else { return }
+            publicData = loaded
+        }
+        .refreshable {
+            guard selected == .publicPlaylists else { return }
+            publicData = await LibraryLists.PublicData.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
         }
         .clearsActionMessage($playlists.message)
         .sheet(isPresented: $creating) {

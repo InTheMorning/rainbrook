@@ -47,3 +47,112 @@ final class LibraryListsTests: XCTestCase {
         return LibraryRelease(feedGuid: guid, title: guid, artist: "Artist", typeWord: "Album", releaseDate: date, tracks: [track])
     }
 }
+
+extension LibraryListsTests {
+    private func publisher(_ json: String) throws -> PlaylistPublisherRow {
+        try JSONDecoder().decode(PlaylistPublisherRow.self, from: Data(json.utf8))
+    }
+
+    private func playlist(_ json: String) throws -> FeedSummaryRow {
+        try JSONDecoder().decode(FeedSummaryRow.self, from: Data(json.utf8))
+    }
+
+    func testCuratorDetailsPrecedeMissingRouteFollowAndKeepOtherPlaylists() throws {
+        let follows = FollowList(follows: [
+            Follow(kind: .curator, key: "missing", name: "Alpha"),
+            Follow(kind: .curator, key: "c", name: "Saved name"),
+            Follow(kind: .playlist, key: "linked", name: "Linked"),
+            Follow(kind: .playlist, key: "outside", name: "Outside"),
+            Follow(kind: .playlist, key: "unverified", name: "Unverified"),
+            Follow(kind: .playlist, key: "plain", name: "Plain"),
+            Follow(kind: .playlist, key: "notLoaded", name: "Not loaded")
+        ])
+        let data = LibraryLists.PublicData(curators: [
+            try publisher(#"{"feed_guid":"c","title":"Zulu","agreed_roles":["artist"],"two_way_playlist_link_count":4,"newest_playlist_at":1764720000}"#),
+            try publisher(#"{"feed_guid":"notFollowed","title":"Ignore"}"#)
+        ], playlists: [
+            try playlist(#"{"feed_guid":"linked","title":"Linked","confirmed_publisher":{"feed_guid":"c","role":"curator","role_agreement":"both"}}"#),
+            try playlist(#"{"feed_guid":"outside","title":"Outside","confirmed_publisher":{"feed_guid":"other"}}"#),
+            try playlist(#"{"feed_guid":"unverified","title":"Unverified","unconfirmed_publisher":{"feed_guid":"c"}}"#),
+            try playlist(#"{"feed_guid":"plain","title":"Plain"}"#),
+            try playlist(#"{"feed_guid":"notFollowed","title":"Ignore","confirmed_publisher":{"feed_guid":"c","role":"label","role_agreement":"both"}}"#)
+        ])
+        let rows = LibraryLists.publicRows(follows, sort: .aToZ, data: data)
+        XCTAssertEqual(rows.map(\.follow.key), ["c", "missing", "notLoaded", "outside", "plain", "unverified"])
+        XCTAssertEqual(rows[0].title, "Zulu")
+        XCTAssertEqual(rows[0].detail(timeZone: TimeZone(secondsFromGMT: 0)!), "Artist · Curator · 4 playlists · 3 Dec 2025")
+        XCTAssertEqual(rows[0].curator?.label.role, .artist)
+        XCTAssertEqual(rows[1].detail(), "Following")
+        XCTAssertNil(rows[1].curator)
+        XCTAssertEqual(rows.last?.detail(), "unverified link")
+        let fallback = LibraryLists.publicRows(follows, sort: .aToZ)
+        XCTAssertEqual(fallback.map(\.follow.key), ["missing", "c", "linked", "notLoaded", "outside", "plain", "unverified"])
+        XCTAssertTrue(fallback.allSatisfy { $0.curator == nil && $0.detail() == "Following" })
+    }
+
+    func testCuratorSortsUseBindingAndMissingDetailsHaveNoSeparators() throws {
+        let follows = FollowList(follows: [
+            Follow(kind: .curator, key: "old", name: "Old"),
+            Follow(kind: .curator, key: "new", name: "New"),
+            Follow(kind: .curator, key: "undated", name: "Undated")
+        ])
+        let data = LibraryLists.PublicData(curators: [
+            try publisher(#"{"feed_guid":"old","title":"Zulu","agreed_roles":["curator"],"newest_playlist_at":100}"#),
+            try publisher(#"{"feed_guid":"new","title":"Alpha","agreed_roles":["curator"],"newest_playlist_at":200}"#),
+            try publisher(#"{"feed_guid":"undated","title":"Bravo","agreed_roles":["curator"]}"#)
+        ], playlists: [])
+        for (sort, expected) in [(ListSort.newest, ["new", "old", "undated"]),
+                                 (.oldest, ["old", "new", "undated"]),
+                                 (.aToZ, ["new", "undated", "old"]), (.zToA, ["old", "undated", "new"])] {
+            XCTAssertEqual(LibraryLists.publicRows(follows, sort: sort, data: data).map(\.follow.key), expected)
+        }
+        let row = LibraryLists.publicRows(follows, sort: .newest, data: data).last!
+        XCTAssertEqual(row.detail(), "Curator")
+        XCTAssertNil(row.curator?.countText)
+        XCTAssertNil(row.curator?.newestPlaylistAt)
+        let unknown = LibraryLists.PublicData(curators: [try publisher(#"{"feed_guid":"old","title":"Feed"}"#)], playlists: [])
+        let unknownRow = LibraryLists.publicRows(follows, sort: .newest, data: unknown).first!
+        XCTAssertNil(unknownRow.curator?.label.role)
+        XCTAssertEqual(unknownRow.detail(), "Feed")
+    }
+
+    func testPublicDataReadsBothPaginatedRoutesBeforeReturning() async throws {
+        let http = FakeMusicIndexHTTP([
+            publicAnswer(#"{"capabilities":["playlist_links"]}"#),
+            publicAnswer(#"{"data":[{"feed_guid":"c1","title":"One"}],"pagination":{"has_more":true,"cursor":"c2"}}"#),
+            publicAnswer(#"{"data":[{"feed_guid":"c2","title":"Two"}],"pagination":{"has_more":false}}"#),
+            publicAnswer(#"{"data":[{"feed_guid":"p1","title":"One"}],"pagination":{"has_more":true,"cursor":"p2"}}"#),
+            publicAnswer(#"{"data":[{"feed_guid":"p2","title":"Two"}],"pagination":{"has_more":false}}"#)
+        ])
+        let loaded = await LibraryLists.PublicData.read(client: MusicIndexClient(http: http), now: 0)
+        XCTAssertEqual(loaded?.curators.map(\.feedGuid), ["c1", "c2"])
+        XCTAssertEqual(loaded?.playlists.map(\.feedGuid), ["p1", "p2"])
+        let urls = await http.requestedURLs()
+        XCTAssertEqual(urls.map(\.path), ["/v1/node/capabilities", "/v1/feeds/playlist-publishers",
+                                        "/v1/feeds/playlist-publishers", "/v1/feeds/recent", "/v1/feeds/recent"])
+        XCTAssertTrue(urls.dropFirst().allSatisfy {
+            URLComponents(url: $0, resolvingAgainstBaseURL: false)!.queryItems!.contains(URLQueryItem(name: "limit", value: "200"))
+        })
+    }
+
+    func testPublicDataDisablesDetailsForMissingCapabilityAndFailedReads() async {
+        let scenarios: [[FakeMusicIndexHTTP.Answer]] = [
+            [publicAnswer(#"{"capabilities":[]}"#)],
+            [publicAnswer("", status: 503)],
+            [publicAnswer(#"{"capabilities":["playlist_links"]}"#), publicAnswer("", status: 503)],
+            [publicAnswer(#"{"capabilities":["playlist_links"]}"#),
+             publicAnswer(#"{"data":[],"pagination":{"has_more":false}}"#), publicAnswer("bad JSON")]
+        ]
+        for answers in scenarios {
+            let http = FakeMusicIndexHTTP(answers)
+            let loaded = await LibraryLists.PublicData.read(client: MusicIndexClient(http: http), now: 0)
+            XCTAssertNil(loaded)
+            let calls = await http.callCount()
+            XCTAssertEqual(calls, answers.count)
+        }
+    }
+
+    private func publicAnswer(_ json: String, status: Int = 200) -> FakeMusicIndexHTTP.Answer {
+        .init(status: status, retryAfter: nil, body: Data(json.utf8))
+    }
+}

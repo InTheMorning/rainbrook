@@ -128,7 +128,10 @@ final class ColorTokensTests: XCTestCase {
         let tokens = try tokens()
         for (name, pair) in [
             ("feed", ColorTokens.feed), ("track", ColorTokens.track), ("playlist", ColorTokens.playlist),
-            ("artist", ColorTokens.artist), ("curator", ColorTokens.curator)
+            ("artist", ColorTokens.artist), ("curator", ColorTokens.curator),
+            ("label", ColorTokens.label), ("hosting", ColorTokens.hosting), ("producer", ColorTokens.producer),
+            ("host", ColorTokens.host), ("author", ColorTokens.author), ("network", ColorTokens.network),
+            ("sponsor", ColorTokens.sponsor)
         ] {
             XCTAssertEqual(pair.dark, try group(tokens, "entity", "dark")[name] as? String, message)
             XCTAssertEqual(pair.light, try group(tokens, "entity", "light")[name] as? String, message)

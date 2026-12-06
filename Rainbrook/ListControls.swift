@@ -41,13 +41,14 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     let rows: [Row]
     let sort: ListSort
     let view: ListView
+    var keepsOrder = false
     var before: [Row] = []
     var message: ActionMessage?
     var undo: ((ActionMessage) -> Void)?
     @ViewBuilder let content: (Row) -> Content
 
     var body: some View {
-        ForEach(ListOrder.letterSections(actionRows, by: sort), id: \.letter) { section in
+        ForEach(sections, id: \.letter) { section in
             Section {
                 if view == .tiles {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 16) {
@@ -60,6 +61,10 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
                 if !section.letter.isEmpty { Text(section.letter) }
             }
         }
+    }
+
+    private var sections: [(letter: String, rows: [SortableActionRow<Row>])] {
+        keepsOrder ? [(letter: "", rows: actionRows)] : ListOrder.letterSections(actionRows, by: sort)
     }
 
     private var actionRows: [SortableActionRow<Row>] {
@@ -97,6 +102,8 @@ struct LibraryItemLabel: View {
     let color: ColorTokens.Pair
     let date: Date?
     let view: ListView
+    var showsTypeDotInRows = false
+    var hollowDot = false
     var inLibrary = false
     var duration: Int?
     var downloadState: DownloadDisplay?
@@ -108,9 +115,7 @@ struct LibraryItemLabel: View {
                 Text(title).font(.headline).lineLimit(2)
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 HStack {
-                    Circle().fill(Color(token: color))
-                        .frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize)
-                        .accessibilityHidden(true)
+                    typeDot
                     Text(typeWord)
                     if inLibrary { InLibraryIcon() }
                     if let downloadState { DownloadStateIcon(state: downloadState) }
@@ -126,7 +131,10 @@ struct LibraryItemLabel: View {
                 BrowserArtwork(url: artworkURL)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        if showsTypeDotInRows { typeDot }
+                        Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 Spacer(minLength: 0)
                 if inLibrary { InLibraryIcon() }
@@ -136,6 +144,14 @@ struct LibraryItemLabel: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
+    }
+
+    private var typeDot: some View {
+        Circle()
+            .fill(hollowDot ? Color.clear : Color(token: color))
+            .overlay { if hollowDot { Circle().strokeBorder(Color(token: color), lineWidth: 1.5) } }
+            .frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize)
+            .accessibilityHidden(true)
     }
 }
 
@@ -171,13 +187,16 @@ struct FollowListRow: View {
     var body: some View {
         NavigationLink(value: row.route) {
             LibraryItemLabel(
-                title: row.follow.name, subtitle: "Following", artworkURL: nil,
-                typeWord: row.follow.kind == .curator ? "Curator" : row.follow.kind == .playlist ? "Playlist" : "Artist",
-                color: row.follow.kind == .curator ? ColorTokens.curator : row.follow.kind == .playlist ? ColorTokens.playlist : ColorTokens.artist,
-                date: nil, view: view
+                title: row.title, subtitle: row.detail(), artworkURL: row.artworkURL,
+                typeWord: row.curator?.label.text ?? (row.follow.kind == .curator ? "Curator" : row.follow.kind == .playlist ? "Playlist" : "Artist"),
+                color: row.entityColor,
+                date: nil, view: view, showsTypeDotInRows: row.curator != nil,
+                hollowDot: row.curator != nil && row.curator?.label.role == nil
             )
         }
         .buttonStyle(.plain)
+        .frame(minHeight: 44)
+        .accessibilityLabel("\(row.title), \(row.detail())")
     }
 }
 #endif

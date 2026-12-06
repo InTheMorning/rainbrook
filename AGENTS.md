@@ -27,7 +27,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   - The keyboard of ADR 0043, Settings in four screens and the stations in the Live tab.
   - The Library and Playlists tabs, the selection with **More**, the downloads, the personal playlists and Search.
   - The page header, the player with the info menu, and the boost sheet.
-  - The artist groups and the curator details wait for a musicindex-lib commit.
+  - **Public** shows the role label, the count and the date of each followed curator
+    ([mockup task 022](docs/tasks/mockup-task-022-curator-rows.md)). The artist groups wait for a musicindex-lib
+    function that gives the artist of a release.
   - The visual checks of the plan are open ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - ADR 0029 has open items. A person must run `scripts/generate-app-intents-metadata.sh` on a Mac, because the
   committed App Intents metadata still names the module `CitizenRadio`. The visual checks of ADR 0029 are open.
@@ -80,8 +82,7 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   with **Undo** in the row until the next action ([mockup task 007](docs/tasks/mockup-task-007-selection-views.md)
   §Operator choices). **Download** keeps the audio files on the phone, and a track with a file plays from it
   ([mockup task 009](docs/tasks/mockup-task-009-download-views.md) §Operator choices). **Playlists** shows the followed
-  curators and playlists. The artist groups and the curator details wait for a musicindex-lib commit
-  ([mockup task 005](docs/tasks/mockup-task-005-library-views.md) §Operator choices). A track row
+  curators and playlists. A track row
   has **Play Next** and **Add to Queue**, Search has the type **Live**, and the page of a followed artist shows its
   live items (app task 008). The visual checks of app task 003, app task 004, app task 005 and app task 008 are open. While a station is selected, a live item plays or
   the queue has a current item, a mini player shows above the tab bar and opens the player in a sheet. The visual

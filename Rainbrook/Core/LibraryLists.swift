@@ -1,11 +1,50 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0044 items 5 to 14: the rows of the Library and Public lists.
 public enum LibraryLists {
     public struct FollowRow: ListSortable, Identifiable, Sendable {
         public var id: String { "\(follow.kind.rawValue):\(follow.key)" }
         public let follow: Follow
-        public var sortName: String { follow.name }
+        public var curator: CuratorRow? = nil
+        public var note: String? = nil
+        public var artworkURL: URL? = nil
+        public var title: String { curator?.title ?? follow.name }
+        public var sortName: String { title }
+        public var entityColor: ColorTokens.Pair {
+            guard let curator = curator else {
+                return follow.kind == .curator ? ColorTokens.curator
+                    : follow.kind == .playlist ? ColorTokens.playlist : ColorTokens.artist
+            }
+            // musicindex ADR 0067 item 43: the first role gives the entity color of the dot. A nil role gives the
+            // hollow dot in the feed color (musicindex ADR 0032 R-DOT-1).
+            switch curator.label.role {
+            case .artist: return ColorTokens.artist
+            case .curator: return ColorTokens.curator
+            case .label: return ColorTokens.label
+            case .hosting: return ColorTokens.hosting
+            case .producer: return ColorTokens.producer
+            case .host: return ColorTokens.host
+            case .author: return ColorTokens.author
+            case .network: return ColorTokens.network
+            case .sponsor: return ColorTokens.sponsor
+            case nil: return ColorTokens.feed
+            }
+        }
+
+        public func detail(timeZone: TimeZone = .current) -> String {
+            guard let curator else { return note ?? "Following" }
+            var parts = [curator.label.text]
+            if let count = curator.countText { parts.append(count) }
+            if let seconds = curator.newestPlaylistAt {
+                let formatter = DateFormatter()
+                formatter.locale = Locale(identifier: "en_US_POSIX")
+                formatter.timeZone = timeZone
+                formatter.dateFormat = "d MMM yyyy"
+                parts.append(formatter.string(from: Date(timeIntervalSince1970: Double(seconds))))
+            }
+            return parts.joined(separator: " · ")
+        }
         public var sortDate: Date? { nil }
         public var route: BrowserRoute {
             switch follow.kind {
@@ -36,10 +75,60 @@ public enum LibraryLists {
         }.map { FollowRow(follow: $0) }, by: sort)
     }
 
-    public static func publicRows(_ follows: FollowList, sort: ListSort) -> [FollowRow] {
-        [.curator, .playlist].flatMap { kind in
-            ListOrder.sorted(follows.follows.filter { $0.kind == kind }.map { FollowRow(follow: $0) }, by: sort)
+    public struct PublicData: Sendable {
+        public let curators: [PlaylistPublisherRow]
+        public let playlists: [FeedSummaryRow]
+
+        public init(curators: [PlaylistPublisherRow], playlists: [FeedSummaryRow]) {
+            self.curators = curators
+            self.playlists = playlists
         }
+
+        public static func read(client: MusicIndexClient, now: Double) async -> PublicData? {
+            do {
+                let capabilities: NodeCapabilities = try await client.document(.nodeCapabilities, now: now)
+                guard capabilities.playlistLinks else { return nil }
+                let curators: [PlaylistPublisherRow] = try await client.all(.playlistPublishers, now: now)
+                let playlists: [FeedSummaryRow] = try await client.all(
+                    .recentFeeds(artistKey: nil, medium: "musicL", limit: 200), now: now
+                )
+                return PublicData(curators: curators, playlists: playlists)
+            } catch { return nil }
+        }
+    }
+
+    public static func publicRows(_ follows: FollowList, sort: ListSort, data: PublicData? = nil) -> [FollowRow] {
+        let curators = follows.follows.filter { $0.kind == .curator }
+        let playlists = follows.follows.filter { $0.kind == .playlist }
+        guard let data else {
+            return [curators, playlists].flatMap {
+                ListOrder.sorted($0.map { FollowRow(follow: $0) }, by: sort)
+            }
+        }
+        let curatorKeys = Set(curators.map(\.key))
+        let playlistKeys = Set(playlists.map(\.key))
+        let route = data.curators.filter { curatorKeys.contains($0.feedGuid) }
+        let loadedPlaylists = data.playlists.filter { playlistKeys.contains($0.feedGuid) }
+        let details = curatorRows(
+            route: route.map(\.curatorItem),
+            links: loadedPlaylists.compactMap { $0.confirmedPublisher?.curatorLink },
+            order: sort == .aToZ || sort == .zToA ? .title : .newest,
+            reversed: sort == .oldest || sort == .zToA
+        )
+        let detailedKeys = Set(details.map(\.feedGuid))
+        let detailedRows = details.compactMap { detail -> FollowRow? in
+            guard let follow = curators.first(where: { $0.key == detail.feedGuid }) else { return nil }
+            let image = route.first { $0.feedGuid == detail.feedGuid }?.imageURL.flatMap(URL.init(string:))
+            return FollowRow(follow: follow, curator: detail, artworkURL: image)
+        }
+        let plainRows = ListOrder.sorted(curators.filter { !detailedKeys.contains($0.key) }
+            .map { FollowRow(follow: $0) }, by: sort)
+        let otherRows = playlists.compactMap { follow -> FollowRow? in
+            let playlist = loadedPlaylists.first { $0.feedGuid == follow.key }
+            if let publisher = playlist?.confirmedPublisher, curatorKeys.contains(publisher.feedGuid) { return nil }
+            return FollowRow(follow: follow, note: playlist?.unconfirmedPublisher == nil ? nil : "unverified link")
+        }
+        return detailedRows + plainRows + ListOrder.sorted(otherRows, by: sort)
     }
 }
 

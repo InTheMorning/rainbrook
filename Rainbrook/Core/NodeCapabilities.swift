@@ -5,6 +5,8 @@ import MusicIndexFFI
 public struct NodeCapabilities: Decodable, Sendable {
     public let capabilities: [String]
 
+    public var playlistLinks: Bool { capabilities.contains("playlist_links") }
+
     public static func read(client: MusicIndexClient, now: Double) async -> SearchPlanOptions {
         let response: NodeCapabilities? = try? await client.document(.nodeCapabilities, now: now)
         let names = Set(response?.capabilities ?? [])

@@ -77,6 +77,13 @@ public enum ColorTokens {
     public static let playlist = Pair(dark: "#8edfad", light: "#006238")
     public static let artist = Pair(dark: "#fab5e5", light: "#723763")
     public static let curator = Pair(dark: "#eab9f9", light: "#663c73")
+    public static let label = Pair(dark: "#875ccf", light: "#8d62d5")
+    public static let hosting = Pair(dark: "#7065d8", light: "#756bdf")
+    public static let producer = Pair(dark: "#9158c8", light: "#975ecf")
+    public static let host = Pair(dark: "#ffb4d9", light: "#763559")
+    public static let author = Pair(dark: "#f3b7f0", light: "#6d396b")
+    public static let network = Pair(dark: "#9a54c0", light: "#a05bc7")
+    public static let sponsor = Pair(dark: "#a251b7", light: "#a957be")
     public static let typeDotSize: Double = 8
 
     /// The parts of a color from 0 to 1.

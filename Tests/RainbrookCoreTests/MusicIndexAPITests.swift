@@ -282,3 +282,49 @@ extension MusicIndexAPITests {
         XCTAssertNil(missing.sourceIDs)
     }
 }
+
+extension MusicIndexAPITests {
+    func testCuratorRoutesAndFields() throws {
+        let base = URL(string: "https://example.com")!
+        let routes: [(MusicIndexRoute, String, [String: String])] = [
+            (.playlistPublishers, "/v1/feeds/playlist-publishers", ["limit": "200", "cursor": "next"]),
+            (.recentFeeds(artistKey: nil, medium: "musicL", limit: 200), "/v1/feeds/recent",
+             ["medium": "musicL", "limit": "200", "cursor": "next"])
+        ]
+        for (route, path, query) in routes {
+            let url = route.url(base: base, cursor: "next")
+            XCTAssertEqual(url.path, path)
+            XCTAssertEqual(Dictionary(uniqueKeysWithValues: URLComponents(url: url, resolvingAgainstBaseURL: false)!
+                .queryItems!.map { ($0.name, $0.value!) }), query)
+        }
+        let publisher = try JSONDecoder().decode(PlaylistPublisherRow.self, from: Data(#"""
+        {"feed_guid":"c","title":"Curator","image_url":"https://example.com/art.jpg","agreed_roles":["artist"],
+         "two_way_playlist_link_count":4,"newest_playlist_at":1764720000}
+        """#.utf8))
+        XCTAssertEqual(publisher.imageURL, "https://example.com/art.jpg")
+        XCTAssertEqual(publisher.curatorItem, CuratorRouteItem(feedGuid: "c", title: "Curator", agreedRoles: ["artist"],
+                                                            twoWayPlaylistLinkCount: 4, newestPlaylistAt: 1764720000))
+        let playlist = try JSONDecoder().decode(FeedSummaryRow.self, from: Data(#"""
+        {"feed_guid":"p","title":"Playlist",
+         "confirmed_publisher":{"feed_guid":"c","title":"Curator","role":"curator","role_agreement":"both"},
+         "unconfirmed_publisher":{"feed_guid":"u","title":"Unconfirmed"}}
+        """#.utf8))
+        XCTAssertEqual(playlist.confirmedPublisher?.title, "Curator")
+        XCTAssertEqual(playlist.confirmedPublisher?.curatorLink,
+                       CuratorPlaylistLink(feedGuid: "c", role: "curator", roleAgreement: "both"))
+        XCTAssertEqual(playlist.unconfirmedPublisher?.feedGuid, "u")
+        XCTAssertEqual(playlist.unconfirmedPublisher?.title, "Unconfirmed")
+        XCTAssertNil(playlist.unconfirmedPublisher?.role)
+        let old = try JSONDecoder().decode(FeedSummaryRow.self, from: Data(#"{"feed_guid":"p","title":"Playlist"}"#.utf8))
+        XCTAssertNil(old.confirmedPublisher)
+        XCTAssertNil(old.unconfirmedPublisher)
+    }
+
+    func testPlaylistLinksCapabilityRequiresExactName() throws {
+        for (names, expected) in [(["playlist_links"], true), ([], false),
+                                  (["playlist_link", "PLAYLIST_LINKS", "search_medium"], false)] {
+            let data = try JSONSerialization.data(withJSONObject: ["capabilities": names])
+            XCTAssertEqual(try JSONDecoder().decode(NodeCapabilities.self, from: data).playlistLinks, expected)
+        }
+    }
+}

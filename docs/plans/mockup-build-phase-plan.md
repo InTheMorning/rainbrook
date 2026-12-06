@@ -1,8 +1,8 @@
 # The accepted mockups: phase plan
 
-- Status: the operator answered the questions on 2026-12-05. Each phase is done. The artist groups and the curator details of phase 4 wait for a
-  musicindex-lib commit ([mockup task 005](../tasks/mockup-task-005-library-views.md) §Operator choices). The visual
-  checks are open.
+- Status: the operator answered the questions on 2026-12-05. Each phase is done, except a part of phase 4. The artist groups of ADR 0044 item
+  5 wait for a musicindex-lib function that gives the artist of a release. The curator rows have code
+  ([mockup task 022](../tasks/mockup-task-022-curator-rows.md)). The visual checks are open.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, Settings, the pages, the
     player and the boost sheet.

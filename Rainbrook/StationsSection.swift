@@ -4,20 +4,23 @@ import SwiftUI
 import RainbrookCore
 #endif
 
+/// The station that the editor opens for, or nil for a new station.
+struct StationEditorTarget: Identifiable {
+    let id = UUID()
+    let station: Station?
+}
+
 /// ADR 0040 items 6 to 11: station playback, editing and Undo in Live.
+/// The list view applies `stationEditorSheet`. A sheet in a list row closes when the list rebuilds its rows,
+/// for example when the follows load after the start of the app.
 @MainActor
 struct StationsSection: View {
-    private struct EditorTarget: Identifiable {
-        let id = UUID()
-        let station: Station?
-    }
-
     let player: RadioPlayer
     @ObservedObject var trackInfo: TrackInfoModel
     @Binding var pending: StationDeletion?
+    @Binding var editorTarget: StationEditorTarget?
     @State private var stations = StationStore().stations
     @State private var selectedID = StationStore().selectedID
-    @State private var editorTarget: EditorTarget?
 
     var body: some View {
         Section {
@@ -52,7 +55,7 @@ struct StationsSection: View {
             Text("Stations")
         } footer: {
             VStack(alignment: .leading) {
-                Text("A tap on a station plays it. The info button edits it.")
+                Text("A tap on a station plays it. The more button edits it.")
                 if let relayMessage = RelayStatusText.message(for: trackInfo.relayStatus) {
                     Text(relayMessage)
                         .accessibilityIdentifier("trackInfoStatus")
@@ -62,14 +65,6 @@ struct StationsSection: View {
         .onAppear(perform: reloadStations)
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
             reloadStations()
-        }
-        .sheet(item: $editorTarget, onDismiss: {
-            reloadStations()
-            trackInfo.reloadSettings()
-        }) { target in
-            StationEditorView(station: target.station) {
-                if let station = target.station { delete(station) }
-            }
         }
     }
 
@@ -101,7 +96,7 @@ struct StationsSection: View {
             Button {
                 openEditor(station)
             } label: {
-                Label("Edit \(station.name)", systemImage: "info.circle")
+                Label("Edit \(station.name)", systemImage: "ellipsis.circle")
                     .labelStyle(.iconOnly)
             }
             .buttonStyle(.borderless)
@@ -110,7 +105,7 @@ struct StationsSection: View {
 
     private func openEditor(_ station: Station?) {
         pending = nil
-        editorTarget = EditorTarget(station: station)
+        editorTarget = StationEditorTarget(station: station)
     }
 
     private func play(_ station: Station) {
@@ -122,10 +117,17 @@ struct StationsSection: View {
     }
 
     private func delete(_ station: Station) {
+        StationsSection.delete(station, player: player, trackInfo: trackInfo, pending: $pending)
+        reloadStations()
+    }
+
+    /// Deletes the station with Undo. The section reloads its rows from the `UserDefaults` notification.
+    static func delete(
+        _ station: Station, player: RadioPlayer, trackInfo: TrackInfoModel, pending: Binding<StationDeletion?>
+    ) {
         guard let deletion = StationStore().deleteForUndo(id: station.id) else { return }
         if deletion.wasSelected { player.stop() }
-        pending = deletion
-        reloadStations()
+        pending.wrappedValue = deletion
         trackInfo.reloadSettings()
         // ADR 0040 item 65: VoiceOver reads the delete message.
         AccessibilityNotification.Announcement(deletion.message).post()
@@ -135,6 +137,23 @@ struct StationsSection: View {
         let store = StationStore()
         stations = store.stations
         selectedID = store.selectedID
+    }
+}
+
+extension View {
+    /// Shows the station editor of `StationsSection`. Apply it to the list, not to a row or a section.
+    @MainActor
+    func stationEditorSheet(
+        target: Binding<StationEditorTarget?>, player: RadioPlayer, trackInfo: TrackInfoModel,
+        pending: Binding<StationDeletion?>
+    ) -> some View {
+        sheet(item: target, onDismiss: { trackInfo.reloadSettings() }) { target in
+            StationEditorView(station: target.station) {
+                if let station = target.station {
+                    StationsSection.delete(station, player: player, trackInfo: trackInfo, pending: pending)
+                }
+            }
+        }
     }
 }
 #endif

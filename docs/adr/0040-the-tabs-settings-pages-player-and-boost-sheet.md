@@ -4,6 +4,10 @@
 - Date: 2026-12-05
 - Revised: 2026-12-06. Item 28: the Boosts screen keeps a **Boost history** row. The cause: **Boost** is not
   active without a payable target (item 2), so the boost sheet cannot always show the history.
+- Operator choice, 2026-12-06: the edit button of a station row shows three dots in a circle
+  (`ellipsis.circle`), not the info symbol. The operator rejected the wrench and the pencil. The cause: the
+  player uses the info button for a menu, and the gear is the Settings button of the tab. Items 6 and 7 give the
+  change.
 - Operator choice, 2026-12-06: the mini player shows the track title and the artist of item 39, not the name of
   the source. Item 2 points to item 39, and item 40 names only the navigation bar.
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
@@ -19,7 +23,7 @@
   The daily limit is only on the Auto-boost screen.
 - Changes: [ADR 0017](0017-stations-with-alternate-stream.md) §The station list, the items "Settings has a
   **Stations** section" and "**Add** opens an empty station editor". The list is in the Live tab, and the button is
-  **Add Station**. The editor has **Delete Station**.
+  **Add Station**. The editor has **Delete Station**. The more button of a row opens its editor.
 - Changes: [ADR 0022](0022-playback-log-and-artwork-retry.md) §The playback log, the path "Settings › Playback log".
   The path is **Settings › Diagnostics › Playback log**.
 - Changes: [ADR 0031](0031-episode-date-and-support-links.md) §The Support links button. The button row has the
@@ -90,10 +94,10 @@ the version line. A survey of HitIt, Studio and musicindex.org on the same day f
    live** and **New from your artists**. ADR 0037 §The Live tab gives the rows of each section except
    **Stations**. A section with no row does not show, except **Stations**.
 6. **Stations** has the rows of ADR 0017 §The station list. A row shows the name and the host of the stream. A mark
-   shows the selected station. A tap on a row selects the station and plays it. The info button of a row opens its
-   editor. A swipe to the left on a row deletes the station.
-7. After the rows, **Add Station** opens an empty editor. The footer is "A tap on a station plays it. The info button
-   edits it." The footer also shows the relay status text of `RelayStatusText`, if there is one.
+   shows the selected station. A tap on a row selects the station and plays it. The more button of a row opens
+   its editor. A swipe to the left on a row deletes the station.
+7. After the rows, **Add Station** opens an empty editor. The footer is "A tap on a station plays it. The more
+   button edits it." The footer also shows the relay status text of `RelayStatusText`, if there is one.
 8. With no station, the section shows "Add a station to play." and **Add Station** (musicindex ADR 0026 R-EMPTY-1).
 9. The station editor has **Cancel**, the title and **Save**. Its fields are **Name**, **Stream**, **Alternate
    stream** and **Live value address**, in that sequence. **Save** is not active while the stream field is empty
@@ -419,7 +423,7 @@ follows that rule.
 A person must examine these items on an iPhone. Report each item as open until a person completes that check.
 
 - The tab bar shows **Live**, **Library**, **Playlists** and **Search**.
-- **Live** shows **Stations** after **Starting soon**, with **Add Station**, the info button and the swipe delete.
+- **Live** shows **Stations** after **Starting soon**, with **Add Station**, the more button and the swipe delete.
 - Settings shows **Playback**, **Wallet**, **Boosts** and **Diagnostics**, each with its value, the version line and
   **Done**.
 - A change of **Stream quality** stays after **Done** and after a restart of the app.

@@ -69,7 +69,7 @@ struct PlayerView: View {
                         controls
                     }
                 } else {
-                    VStack(spacing: 32) {
+                    VStack(spacing: 20) {
                         Artwork(image: trackInfo.image)
                             .layoutPriority(1)
                         controls
@@ -135,17 +135,18 @@ struct PlayerView: View {
         }
     }
 
+    // The title and the artist show on one line, so the artwork keeps its height (operator choice 2026-12-06).
     private var controls: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 16) {
             VStack(spacing: 6) {
                 Text(trackInfo.lines.title)
                     .font(.title2.bold())
-                    .multilineTextAlignment(.center)
+                    .lineLimit(1)
                 if let artist = trackInfo.lines.artist {
                     Text(artist)
                         .font(.title3)
                         .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
                 }
                 // ADR 0019: show the album below the artist. No line when there is no album.
                 if let album = trackInfo.lines.album {
@@ -505,25 +506,41 @@ private struct Artwork: View {
     let image: UIImage?
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .fill(Color(uiColor: .secondarySystemFill))
-            .aspectRatio(1, contentMode: .fit)
-            .frame(maxWidth: 360, maxHeight: 360)
-            .overlay {
-                if let image, (image.images?.count ?? 0) >= 2 {
-                    AnimatedArtwork(image: image)
-                } else if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Image(systemName: "radio")
-                        .font(.system(size: 72, weight: .regular))
-                        .foregroundStyle(.tertiary)
+        SquareLayout {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(uiColor: .secondarySystemFill))
+                .overlay {
+                    if let image, (image.images?.count ?? 0) >= 2 {
+                        AnimatedArtwork(image: image)
+                    } else if let image {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        Image(systemName: "radio")
+                            .font(.system(size: 72, weight: .regular))
+                            .foregroundStyle(.tertiary)
+                    }
                 }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .accessibilityHidden(true)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Gives its content one square of `ArtworkSquare.side`, so the image, the fill and the clip have the same square.
+private struct SquareLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let side = ArtworkSquare.side(width: proposal.width.map(Double.init), height: proposal.height.map(Double.init))
+        return CGSize(width: side, height: side)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let side = ArtworkSquare.side(width: Double(bounds.width), height: Double(bounds.height))
+        let square = ProposedViewSize(width: side, height: side)
+        for subview in subviews {
+            subview.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: square)
+        }
     }
 }
 

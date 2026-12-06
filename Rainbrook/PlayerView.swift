@@ -266,6 +266,7 @@ struct PlayerView: View {
                     station: playingStation.map { InfoMenu.StationInfo(name: $0.name, streamURL: $0.stream) },
                     editStation: { editedStation = playingStation }
                 )
+                .equatable()
                 Button {
                     shownSupportLinks = SupportLinksSelection(
                         title: sourceName.title, links: trackInfo.boost.actions.supportLinks
@@ -450,13 +451,20 @@ private struct SupportLinksSelection: Identifiable {
     let links: [TrackDisplay.SupportLink]
 }
 
+/// The player screen draws again each second with the playback position. An open menu that draws again
+/// pulses, so the menu draws again only when its items change (`Equatable`).
 @MainActor
-private struct PlayerInfoMenu: View {
+private struct PlayerInfoMenu: View, Equatable {
     let nowPlaying: InfoMenu.NowPlaying?
     let station: InfoMenu.StationInfo?
     let editStation: () -> Void
     @Environment(\.openURL) private var openURL
     @State private var copyID: UUID?
+
+    /// The closure is not compared. It reads the station when the listener taps the entry.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.nowPlaying == rhs.nowPlaying && lhs.station == rhs.station
+    }
 
     var body: some View {
         Menu {

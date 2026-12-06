@@ -125,8 +125,9 @@ Visual, for the operator:
 - `SearchPlanOptions` has `search_role_filter` (musicindex-lib commit `52d4967`). The app sets it from the capability
   `search_role_filter` of `GET /v1/node/capabilities` (Stophammer ADR 0124). Without that capability, `role:` gives
   the note of the crate.
-- On 2026-12-05, the live node lists `search_medium` and `search_exclusion_only`, but not `search_role_filter`. The
-  orchestrator session checked it. Stophammer v0.26.0-rc.5 (commit `dd804fe`) adds it when the operator deploys it.
+- The live node lists `search_medium`, `search_exclusion_only` and `search_role_filter`. Stophammer v0.26.0-rc.5
+  (commit `dd804fe`) adds `search_role_filter`. On 2026-12-05, `role:curator` gives four publisher feeds on the live
+  node. `BrowserSearchTests.testRoleQueryFollowsTheCapability` sends `role=curator` only with the capability.
 - The minimum musicindex-lib commit for this record is `c03b25a`. It holds `3f16698`, in which `SearchSkip` has the value
   `tooManyExclusions`, with the note "Music Index takes up to 10 exclusions". The app shows it as it shows each other
   note of item 14. In `c03b25a`, the example query for playlists is "kind:playlist songs", which gives rows on the

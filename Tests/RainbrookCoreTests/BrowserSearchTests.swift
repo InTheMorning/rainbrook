@@ -88,6 +88,21 @@ final class BrowserSearchTests: XCTestCase {
         XCTAssertFalse(urls.contains { $0.path == "/v1/live-items" })
     }
 
+    /// ADR 0042: with `search_role_filter`, "role:curator" sends `role=curator`. Without it, no request sends `role`.
+    func testRoleQueryFollowsTheCapability() async throws {
+        for enabled in [true, false] {
+            let http = FakeMusicIndexHTTP(Array(repeating: try answer(), count: 6))
+            var search = BrowserSearch()
+            let options = SearchPlanOptions(sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: enabled)
+            await search.search("role:curator", options: options, client: MusicIndexClient(http: http), now: 0)
+            let roles = await http.requestedURLs().flatMap {
+                URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            }.filter { $0.name == "role" }.map(\.value)
+            XCTAssertEqual(roles.isEmpty, !enabled)
+            XCTAssertTrue(roles.allSatisfy { $0 == "curator" })
+        }
+    }
+
     func testEmptyRolePageWithMoreHasNoCount() async throws {
         let http = FakeMusicIndexHTTP([
             try answer(), try answer(), try answer([hit(0, type: "publisher", roles: ["curator"])], more: true)

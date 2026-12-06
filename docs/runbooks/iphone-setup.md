@@ -330,6 +330,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 013, visual item 4: Type `is:downloaded`. | The note of musicindex ADR 0049 R-QUERY-2 shows. |
 | Mockup task 013, visual item 5: Turn on VoiceOver and run a search. | A scope reads its count, for example "Releases, 20 or more results". |
 | Mockup task 013, visual item 6: Select **A to Z** in the sort menu. | The rows of the scope sort by name. |
+| ADR 0042, the role filter: Type `role:curator` in Search and tap Search. | Four curators show. On 2026-12-05 the live node gives four publisher feeds with the role `curator`. |
 | Mockup task 016, visual item 1: Open a release with colorful art. | The header shows the glow of the art with grain, the art, **Album** with its dot, the title and the artist link. Compare it with the same release on musicindex.org. |
 | Mockup task 016, visual item 2: The actions row shows **Play**, the Library action, **Auto-boost**, **Support links** and **More** in one row. | An artist page has no **Auto-boost**. |
 | Mockup task 016, visual item 3: Open a release with black and white art. | The glow has the entity color. |

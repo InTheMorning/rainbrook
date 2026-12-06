@@ -328,3 +328,45 @@ extension MusicIndexAPITests {
         }
     }
 }
+
+extension MusicIndexAPITests {
+    func testPublisherLinkMapsEveryFieldAndRejectsReverseDirection() throws {
+        let json = #"{"publisher_feed_guid":"p","remote_feed_title":"Publisher","direction":"music_to_publisher","music_feed_guid":"m","remote_release_artist":"Artist","remote_release_artist_source":"itunes_author","two_way_validated":true,"role_agreement":"both","publisher_rel":"artist","music_rel":"artist","music_names_publisher":false}"#
+        let row = try JSONDecoder().decode(PublisherRow.self, from: Data(json.utf8))
+        XCTAssertEqual(row.releaseLink, ReleasePublisherLink(
+            feedGuid: "p", remoteFeedTitle: "Publisher", remoteReleaseArtist: "Artist",
+            remoteReleaseArtistSource: "itunes_author", twoWayValidated: true,
+            roleAgreement: "both", publisherRel: "artist", musicRel: "artist"
+        ))
+        let reverse = json.replacingOccurrences(of: "music_to_publisher", with: "publisher_to_music")
+        XCTAssertNil(try JSONDecoder().decode(PublisherRow.self, from: Data(reverse.utf8)).releaseLink)
+    }
+
+    func testArtistFactsRouteAndEveryBindingField() throws {
+        let url = MusicIndexRoute.artistFacts.url(base: MusicIndexClient.defaultBase, cursor: nil)
+        XCTAssertEqual(url.path, "/v1/feeds/recent")
+        XCTAssertEqual(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems, [
+            URLQueryItem(name: "medium", value: "publisher"), URLQueryItem(name: "include", value: "link_facts"),
+            URLQueryItem(name: "limit", value: "200")
+        ])
+        let json = #"{"feed_guid":"p","title":"Publisher","release_artist":"Artist","release_artist_source":"itunes_author","two_way_link_count":3,"two_way_playlist_link_count":2,"agreed_roles":["artist"],"confirmed_release_artists":["Artist"],"first_named_count":1}"#
+        let row = try JSONDecoder().decode(PublisherFactsRow.self, from: Data(json.utf8))
+        XCTAssertEqual(row.facts, PublisherFacts(
+            title: "Publisher", releaseArtist: "Artist", releaseArtistSource: "itunes_author",
+            twoWayLinkCount: 3, twoWayPlaylistLinkCount: 2, agreedRoles: ["artist"],
+            confirmedReleaseArtists: ["Artist"], firstNamedCount: 1
+        ))
+    }
+
+    func testLinkFactsRequiresTheFeedListIncludeCapability() throws {
+        for (json, expected) in [
+            (#"{"capabilities":[]}"#, false),
+            (#"{"capabilities":["link_facts"]}"#, false),
+            (#"{"capabilities":[],"include_params":{"artist_list":["link_facts"]}}"#, false),
+            (#"{"capabilities":[],"include_params":{"feed_list":["named_feeds"]}}"#, false),
+            (#"{"capabilities":[],"include_params":{"feed_list":["link_facts"]}}"#, true)
+        ] {
+            XCTAssertEqual(try JSONDecoder().decode(NodeCapabilities.self, from: Data(json.utf8)).linkFacts, expected)
+        }
+    }
+}

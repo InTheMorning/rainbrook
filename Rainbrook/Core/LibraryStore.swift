@@ -7,6 +7,7 @@ public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable
     public let trackGuid: String
     public let title: String
     public let artist: String
+    public var artistInputs: LibraryArtistInputs?
     public let releaseTitle: String
     public let typeWord: String
     public let releaseDate: Date?
@@ -17,12 +18,14 @@ public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable
     public init(
         feedGuid: String, trackGuid: String, title: String, artist: String,
         releaseTitle: String, typeWord: String, releaseDate: Date? = nil,
-        durationSeconds: Int? = nil, artworkURL: URL? = nil, audioURL: URL
+        durationSeconds: Int? = nil, artworkURL: URL? = nil, audioURL: URL,
+        artistInputs: LibraryArtistInputs? = nil
     ) {
         self.feedGuid = feedGuid
         self.trackGuid = trackGuid
         self.title = title
         self.artist = artist
+        self.artistInputs = artistInputs
         self.releaseTitle = releaseTitle
         self.typeWord = typeWord
         self.releaseDate = releaseDate
@@ -37,7 +40,8 @@ public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable
             feedGuid: item.feedGuid, trackGuid: item.trackGuid, title: item.title,
             artist: item.artist ?? release.artist, releaseTitle: release.title, typeWord: release.typeWord,
             releaseDate: release.date, durationSeconds: item.durationSeconds.map(Int.init),
-            artworkURL: item.imageURL ?? release.artworkURL, audioURL: item.audioURL
+            artworkURL: item.imageURL ?? release.artworkURL, audioURL: item.audioURL,
+            artistInputs: release.artistInputs
         )
     }
 
@@ -56,18 +60,21 @@ public struct LibraryRelease: Codable, Equatable, Sendable, Identifiable {
     public let feedGuid: String
     public let title: String
     public let artist: String
+    public var artistInputs: LibraryArtistInputs?
     public let typeWord: String
     public let releaseDate: Date?
     public let artworkURL: URL?
-    public let tracks: [LibraryTrack]
+    public var tracks: [LibraryTrack]
 
     public init(
         feedGuid: String, title: String, artist: String, typeWord: String,
-        releaseDate: Date? = nil, artworkURL: URL? = nil, tracks: [LibraryTrack]
+        releaseDate: Date? = nil, artworkURL: URL? = nil, tracks: [LibraryTrack],
+        artistInputs: LibraryArtistInputs? = nil
     ) {
         self.feedGuid = feedGuid
         self.title = title
         self.artist = artist
+        self.artistInputs = artistInputs
         self.typeWord = typeWord
         self.releaseDate = releaseDate
         self.artworkURL = artworkURL
@@ -79,7 +86,7 @@ public struct LibraryRelease: Codable, Equatable, Sendable, Identifiable {
         self.init(
             feedGuid: feedGuid, title: release.title, artist: release.artist, typeWord: release.typeWord,
             releaseDate: release.date, artworkURL: release.artworkURL,
-            tracks: context.items.map { LibraryTrack(item: $0, release: release) }
+            tracks: context.items.map { LibraryTrack(item: $0, release: release) }, artistInputs: release.artistInputs
         )
     }
 

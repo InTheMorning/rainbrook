@@ -46,8 +46,14 @@ private struct LibrarySegment: View {
 
     private var releases: [LibraryRelease] { LibraryLists.releases(library.contents, sort: sort) }
     private var tracks: [LibraryTrack] { LibraryLists.tracks(library.contents, sort: sort) }
+    private var artistSections: [LibraryArtists.Section] {
+        LibraryLists.artists(library.contents, follows: follows.list, sort: sort, data: library.artistData)
+    }
+    private var artists: [LibraryArtists.Row] { artistSections.flatMap(\.rows) }
+    private var actionUnit: ActionUnit { list == .artists ? .artist : list == .releases ? .release : .track }
     private var selectable: Set<String> {
-        list == .releases ? Set(releases.filter { !$0.tracks.isEmpty }.map(\.id)) : Set(tracks.map(\.id))
+        if list == .artists { return Set(artists.filter(\.canSelect).map(\.id)) }
+        return list == .releases ? Set(releases.filter { !$0.tracks.isEmpty }.map(\.id)) : Set(tracks.map(\.id))
     }
 
     private var footer: String {
@@ -59,12 +65,21 @@ private struct LibrarySegment: View {
     }
 
     var body: some View {
-        let artists = LibraryLists.artists(follows.list, sort: sort)
         List {
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if list == .artists {
-                LibraryListSections(rows: artists, sort: sort, view: view) { row in
-                    FollowListRow(row: row, view: view)
+                ForEach(displayedArtistSections) { section in
+                    LibraryListSections(rows: section.rows, sort: sort, view: view,
+                                        heading: section.group?.title, intro: section.group?.intro,
+                                        trailingIDs: section.group == nil ? ["noArtist"] : [],
+                                        before: beforeArtists.first { $0.id == section.id }?.rows ?? [],
+                                        message: message, undo: undo) { row in
+                        LibraryArtistRow(row: row, view: view, grouped: section.group != nil,
+                                         selecting: selection.isActive,
+                                         selected: selection.selected.contains(row.id)) {
+                            selection.toggle(row.id, selectable: selectable)
+                        }
+                    }
                 }
             } else if list == .releases {
                 LibraryListSections(rows: releases, sort: sort, view: view,
@@ -84,7 +99,7 @@ private struct LibrarySegment: View {
                 }
             }
             Section {
-                if (list == .artists && artists.isEmpty) || (list == .releases && releases.isEmpty && message == nil)
+                if (list == .artists && artists.isEmpty && message == nil) || (list == .releases && releases.isEmpty && message == nil)
                     || (list == .tracks && tracks.isEmpty && message == nil) {
                     Text("Add a release or a track with More or Select.").foregroundStyle(.secondary)
                 }
@@ -99,7 +114,7 @@ private struct LibrarySegment: View {
         .commitsDownloadDeletions(message, downloads: downloads)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
-                SelectionBar(count: selection.selected.count, unit: list == .releases ? .release : .track,
+                SelectionBar(count: selection.selected.count, unit: actionUnit,
                              isLibrary: true, canAdd: false, canRemove: !selection.selected.isEmpty,
                              canDownload: selectedDownloadTracks.contains { downloads.canDownload($0.trackGuid) },
                              canRemoveDownload: selectedDownloadTracks.contains { downloads.hasDownload($0.trackGuid) },
@@ -111,21 +126,55 @@ private struct LibrarySegment: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 0) {
-                    if list != .artists {
-                        Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
-                            message = nil
-                            if selection.isActive { selection.toggleAll(selectable: selectable) }
-                            else { selection.start() }
-                        }
-                        .frame(minHeight: 44)
+                    Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
+                        message = nil
+                        if selection.isActive { selection.toggleAll(selectable: selectable) }
+                        else { selection.start() }
                     }
+                    .frame(minWidth: 44, minHeight: 44)
                     ListControls(list: list, sort: $sort, view: $view)
                 }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: ArtistReadID(follows: follows.list.follows,
+                             feedGuids: Set(library.contents.releases.map(\.feedGuid)
+                                + library.contents.singleTracks.map(\.feedGuid)))) {
+            guard list == .artists else { return }
+            await follows.load()
+            await library.loadArtists(client: follows.client, follows: follows.list)
+        }
+        .refreshable {
+            guard list == .artists else { return }
+            await library.loadArtists(client: follows.client, follows: follows.list, refresh: true)
+        }
         .onChange(of: sort) { _, value in message = nil; preferences.setSort(value, for: list) }
         .onChange(of: view) { _, value in message = nil; preferences.setView(value, for: list) }
+    }
+
+    private var beforeArtists: [LibraryArtists.Section] {
+        guard let message else { return [] }
+        let contents: LibraryContents
+        switch message.undo {
+        case .library(let before), .download(let before, _): contents = before
+        default: return []
+        }
+        return LibraryLists.artists(contents, follows: follows.list, sort: sort, data: library.artistData)
+    }
+
+    private var displayedArtistSections: [LibraryArtists.Section] {
+        var sections = artistSections
+        if let anchor = message?.anchorID,
+           let previous = beforeArtists.first(where: { $0.rows.contains { $0.id == anchor } }),
+           !sections.contains(where: { $0.id == previous.id }) {
+            sections.append(LibraryArtists.Section(group: previous.group, rows: []))
+            sections.sort { left, right in
+                let groups = LibraryArtists.Group.allCases
+                return (left.group.flatMap { groups.firstIndex(of: $0) } ?? 0)
+                    < (right.group.flatMap { groups.firstIndex(of: $0) } ?? 0)
+            }
+        }
+        return sections
     }
 
     private func undo(_ captured: ActionMessage) {
@@ -134,6 +183,10 @@ private struct LibrarySegment: View {
     }
 
     private var selectedDownloadTracks: [LibraryTrack] {
+        if list == .artists {
+            let feeds = Set(artists.filter { selection.selected.contains($0.id) }.flatMap(\.feedGuids))
+            return library.contents.allTracks.filter { feeds.contains($0.feedGuid) }
+        }
         if list == .releases {
             return releases.filter { selection.selected.contains($0.id) }.flatMap(\.tracks)
         }
@@ -143,8 +196,12 @@ private struct LibrarySegment: View {
     private func actOnSelection(_ action: MoreAction) {
         let selectedReleases = releases.filter { selection.selected.contains($0.id) }
         let selected = selectedDownloadTracks
-        let titles = list == .releases ? selectedReleases.map(\.title) : selected.map(\.title)
-        let anchor = list == .releases ? selectedReleases.first?.id : selected.first?.id
+        let selectedArtists = artists.filter { selection.selected.contains($0.id) }
+        let artistFeeds = Set(selectedArtists.flatMap(\.feedGuids))
+        let titles = list == .artists ? selectedArtists.map(\.title)
+            : list == .releases ? selectedReleases.map(\.title) : selected.map(\.title)
+        let anchor = list == .artists ? selectedArtists.first?.id
+            : list == .releases ? selectedReleases.first?.id : selected.first?.id
         beforeReleases = releases
         beforeTracks = tracks
         playlists.message = nil
@@ -153,8 +210,9 @@ private struct LibrarySegment: View {
         selection.end()
         Task { @MainActor in
             message = libraryActionMessage(action, release: nil, tracks: selected, titles: titles,
-                                           unit: list == .releases ? .release : .track, anchorID: anchor,
-                                           library: library, downloads: downloads)
+                                           unit: actionUnit, anchorID: anchor,
+                                           library: library, downloads: downloads,
+                                           artistFeedGuids: artistFeeds)
         }
     }
 
@@ -180,6 +238,50 @@ private struct LibrarySegment: View {
                                                library: library, downloads: downloads)
             }
         }
+    }
+}
+
+private struct ArtistReadID: Equatable {
+    let follows: [Follow]
+    let feedGuids: Set<String>
+}
+
+@MainActor
+private struct LibraryArtistRow: View {
+    let row: LibraryArtists.Row
+    let view: ListView
+    let grouped: Bool
+    let selecting: Bool
+    let selected: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        Group {
+            if selecting {
+                Button(action: toggle) {
+                    HStack {
+                        SelectionCircle(selected: selected)
+                        label
+                    }
+                }
+                .disabled(!row.canSelect)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            } else if let route = row.route {
+                NavigationLink(value: route) { label }
+            } else {
+                label
+            }
+        }
+        .buttonStyle(.plain)
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([row.title, grouped ? row.group.title : nil, row.detail].compactMap { $0 }.joined(separator: ", "))
+    }
+
+    private var label: some View {
+        LibraryItemLabel(title: row.title, subtitle: row.detail, artworkURL: row.artworkURL,
+                         typeWord: "Artist", color: ColorTokens.artist, date: row.sortDate, view: view,
+                         hollowDot: grouped && row.group == .inferred)
     }
 }
 

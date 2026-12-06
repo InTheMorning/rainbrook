@@ -1,7 +1,7 @@
 import Foundation
 
 /// ADR 0044 item 48: the unit of an action count.
-public enum ActionUnit: Sendable { case track, release }
+public enum ActionUnit: Sendable { case track, release, artist }
 
 /// ADR 0044 items 47 and 48: the text of Library and queue actions.
 public enum ActionMessageText {
@@ -15,6 +15,7 @@ public enum ActionMessageText {
         switch unit {
         case .track: word = "track"
         case .release: word = "release"
+        case .artist: word = "artist"
         }
         return "\(count) \(word)\(count == 1 ? "" : "s")"
     }

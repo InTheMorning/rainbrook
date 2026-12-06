@@ -69,10 +69,10 @@ public enum LibraryLists {
         ListOrder.sorted(contents.allTracks, by: sort)
     }
 
-    public static func artists(_ follows: FollowList, sort: ListSort) -> [FollowRow] {
-        ListOrder.sorted(follows.follows.filter {
-            $0.kind == .artistName || $0.kind == .artistPublisher
-        }.map { FollowRow(follow: $0) }, by: sort)
+    public static func artists(
+        _ contents: LibraryContents, follows: FollowList, sort: ListSort, data: LibraryArtists.Data? = nil
+    ) -> [LibraryArtists.Section] {
+        LibraryArtists.sections(contents, follows: follows, sort: sort, data: data)
     }
 
     public struct PublicData: Sendable {

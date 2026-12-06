@@ -28,8 +28,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   - The Library and Playlists tabs, the selection with **More**, the downloads, the personal playlists and Search.
   - The page header, the player with the info menu, and the boost sheet.
   - **Public** shows the role label, the count and the date of each followed curator
-    ([mockup task 022](docs/tasks/mockup-task-022-curator-rows.md)). The artist groups wait for a musicindex-lib
-    function that gives the artist of a release.
+    ([mockup task 022](docs/tasks/mockup-task-022-curator-rows.md)).
+  - **Artists** of the Library shows the groups of musicindex ADR 0057 R-ARTIST-1, and a release shows under each
+    of its artist pages ([mockup task 023](docs/tasks/mockup-task-023-library-artist-groups.md)).
   - The visual checks of the plan are open ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - ADR 0029 has open items. A person must run `scripts/generate-app-intents-metadata.sh` on a Mac, because the
   committed App Intents metadata still names the module `CitizenRadio`. The visual checks of ADR 0029 are open.

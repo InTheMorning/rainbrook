@@ -23,8 +23,10 @@ public struct BrowserContext: Equatable, Sendable {
         public let typeWord: String
         public let date: Date?
         public let artworkURL: URL?
+        public let artistInputs: LibraryArtistInputs
 
         public init(feed: FeedResponse) {
+            artistInputs = LibraryArtistInputs(feed: feed)
             title = feed.title
             artist = feed.releaseArtist ?? ""
             typeWord = ReleaseTypeWord.word(releaseKind: feed.releaseKind)

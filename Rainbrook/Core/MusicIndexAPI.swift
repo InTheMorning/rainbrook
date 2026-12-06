@@ -22,6 +22,7 @@ public enum MusicIndexRoute: Equatable, Sendable {
     case feedsByName(artistKey: String)
     case recentFeeds(artistKey: String?, medium: String? = nil, limit: Int? = nil)
     case playlistPublishers
+    case artistFacts
     case track(feedGuid: String, trackGuid: String)
     case trackValue(feedGuid: String, trackGuid: String)
 
@@ -61,6 +62,11 @@ public enum MusicIndexRoute: Equatable, Sendable {
         case .feedsByName(let artistKey):
             path = "/v1/feeds/by-name"
             items.append(URLQueryItem(name: "artist_key", value: artistKey))
+        case .artistFacts:
+            path = "/v1/feeds/recent"
+            items = [URLQueryItem(name: "medium", value: "publisher"),
+                     URLQueryItem(name: "include", value: "link_facts"),
+                     URLQueryItem(name: "limit", value: "200")]
         case .playlistPublishers:
             path = "/v1/feeds/playlist-publishers"
             items.append(URLQueryItem(name: "limit", value: "200"))
@@ -281,14 +287,60 @@ public struct RemoteItemRow: Decodable, Sendable {
     enum CodingKeys: String, CodingKey { case remoteFeedGuid = "remote_feed_guid", remoteTrackGuid = "remote_track_guid", title }
 }
 
-public struct PublisherRow: Decodable, Sendable {
+public struct PublisherRow: Codable, Hashable, Sendable {
     public let publisherFeedGuid: String?
     public let remoteFeedTitle: String?
     public let direction: String?
     public let musicFeedGuid: String?
+    public var remoteReleaseArtist: String? = nil
+    public var remoteReleaseArtistSource: String? = nil
+    public var twoWayValidated: Bool? = nil
+    public var roleAgreement: String? = nil
+    public var publisherRel: String? = nil
+    public var musicRel: String? = nil
     enum CodingKeys: String, CodingKey {
         case publisherFeedGuid = "publisher_feed_guid", remoteFeedTitle = "remote_feed_title"
         case direction, musicFeedGuid = "music_feed_guid"
+        case remoteReleaseArtist = "remote_release_artist", remoteReleaseArtistSource = "remote_release_artist_source"
+        case twoWayValidated = "two_way_validated", roleAgreement = "role_agreement"
+        case publisherRel = "publisher_rel", musicRel = "music_rel"
+    }
+
+    public var releaseLink: ReleasePublisherLink? {
+        guard direction == "music_to_publisher", let publisherFeedGuid else { return nil }
+        return ReleasePublisherLink(
+            feedGuid: publisherFeedGuid, remoteFeedTitle: remoteFeedTitle,
+            remoteReleaseArtist: remoteReleaseArtist, remoteReleaseArtistSource: remoteReleaseArtistSource,
+            twoWayValidated: twoWayValidated ?? false, roleAgreement: roleAgreement,
+            publisherRel: publisherRel, musicRel: musicRel
+        )
+    }
+}
+
+public struct PublisherFactsRow: Decodable, Sendable {
+    public let feedGuid: String
+    public let title: String
+    public let imageURL: String?
+    public let releaseArtist: String?
+    public let releaseArtistSource: String?
+    public let twoWayLinkCount: Int64?
+    public let twoWayPlaylistLinkCount: Int64?
+    public let agreedRoles: [String]?
+    public let confirmedReleaseArtists: [String]?
+    public let firstNamedCount: Int64?
+
+    enum CodingKeys: String, CodingKey {
+        case feedGuid = "feed_guid", title, imageURL = "image_url", releaseArtist = "release_artist"
+        case releaseArtistSource = "release_artist_source", twoWayLinkCount = "two_way_link_count"
+        case twoWayPlaylistLinkCount = "two_way_playlist_link_count", agreedRoles = "agreed_roles"
+        case confirmedReleaseArtists = "confirmed_release_artists", firstNamedCount = "first_named_count"
+    }
+
+    public var facts: PublisherFacts {
+        PublisherFacts(title: title, releaseArtist: releaseArtist, releaseArtistSource: releaseArtistSource,
+                       twoWayLinkCount: twoWayLinkCount, twoWayPlaylistLinkCount: twoWayPlaylistLinkCount,
+                       agreedRoles: agreedRoles, confirmedReleaseArtists: confirmedReleaseArtists,
+                       firstNamedCount: firstNamedCount)
     }
 }
 

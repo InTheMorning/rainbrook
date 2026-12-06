@@ -4,6 +4,15 @@ import MusicIndexFFI
 /// ADR 0042 §Open Points: the node gives the search capabilities.
 public struct NodeCapabilities: Decodable, Sendable {
     public let capabilities: [String]
+    public let includeParams: IncludeParams?
+
+    public struct IncludeParams: Decodable, Sendable {
+        public let feedList: [String]?
+        enum CodingKeys: String, CodingKey { case feedList = "feed_list" }
+    }
+
+    enum CodingKeys: String, CodingKey { case capabilities, includeParams = "include_params" }
+    public var linkFacts: Bool { includeParams?.feedList?.contains("link_facts") == true }
 
     public var playlistLinks: Bool { capabilities.contains("playlist_links") }
 

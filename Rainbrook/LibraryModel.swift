@@ -9,11 +9,41 @@ import RainbrookCore
 final class LibraryModel: ObservableObject {
     @Published private(set) var contents: LibraryContents
     @Published private(set) var error: String?
+    @Published private(set) var artistData: LibraryArtists.Data?
+    private let artistCache = LibraryArtistData()
+    private var loadingArtists = false
     private let store: LibraryStore
 
     init(store: LibraryStore = .standard) {
         self.store = store
         contents = store.read()
+    }
+
+    func loadArtists(client: MusicIndexClient, follows: FollowList, refresh: Bool = false) async {
+        while loadingArtists {
+            do { try await Task.sleep(for: .milliseconds(50)) }
+            catch { return }
+        }
+        guard !Task.isCancelled else { return }
+        loadingArtists = true
+        defer { loadingArtists = false }
+        let now = ProcessInfo.processInfo.systemUptime
+        for guid in LibraryArtists.missingFeedGuids(contents) {
+            guard !Task.isCancelled else { return }
+            guard let feed: FeedResponse = try? await client.object(.feed(guid: guid), now: now),
+                  !Task.isCancelled else { continue }
+            var updated = contents
+            updated.setArtistInputs(LibraryArtistInputs(feed: feed), feedGuid: guid)
+            if updated != contents { save(updated) }
+        }
+        guard !Task.isCancelled else { return }
+        if LibraryArtists.needsFacts(contents, follows: follows) {
+            let loaded = await artistCache.read(client: client, now: now, refresh: refresh)
+            guard !Task.isCancelled else { return }
+            artistData = loaded
+        } else {
+            artistData = nil
+        }
     }
 
     func change(

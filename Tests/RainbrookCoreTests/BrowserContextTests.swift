@@ -204,3 +204,14 @@ final class BrowserContextTests: XCTestCase {
         try! JSONSerialization.data(withJSONObject: value)
     }
 }
+
+extension BrowserContextTests {
+    func testReleaseKeepsPublisherInputsInResponseOrder() throws {
+        let json = #"{"feed_guid":"r","title":"Release","release_artist":"Artist","release_artist_source":"itunes_author","publisher":[{"publisher_feed_guid":"second","direction":"music_to_publisher"},{"publisher_feed_guid":"ignored","direction":"publisher_to_music"},{"publisher_feed_guid":"first","direction":"music_to_publisher"}]}"#
+        let feed = try JSONDecoder().decode(FeedResponse.self, from: Data(json.utf8))
+        let inputs = BrowserContext.Release(feed: feed).artistInputs
+        XCTAssertEqual(inputs.releaseArtist, "Artist")
+        XCTAssertEqual(inputs.releaseArtistSource, "itunes_author")
+        XCTAssertEqual(inputs.publishers.compactMap(\.releaseLink).map(\.feedGuid), ["second", "first"])
+    }
+}

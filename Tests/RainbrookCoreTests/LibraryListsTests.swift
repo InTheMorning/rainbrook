@@ -33,9 +33,9 @@ final class LibraryListsTests: XCTestCase {
             Follow(kind: .playlist, key: "p", name: "Playlist"),
             Follow(kind: .artistName, key: "a", name: "Alpha")
         ])
-        XCTAssertEqual(LibraryLists.artists(follows, sort: .aToZ).map(\.follow.key), ["a", "b"])
-        XCTAssertEqual(LibraryLists.artists(follows, sort: .newest).map(\.follow.key), ["b", "a"])
-        XCTAssertTrue(LibraryLists.artists(follows, sort: .oldest).allSatisfy { $0.sortDate == nil })
+        XCTAssertEqual(LibraryLists.artists(LibraryContents(), follows: follows, sort: .aToZ).flatMap(\.rows).map(\.title), ["Alpha", "Bravo"])
+        XCTAssertEqual(LibraryLists.artists(LibraryContents(), follows: follows, sort: .newest).flatMap(\.rows).map(\.title), ["Bravo", "Alpha"])
+        XCTAssertTrue(LibraryLists.artists(LibraryContents(), follows: follows, sort: .oldest).flatMap(\.rows).allSatisfy { $0.sortDate == nil })
     }
 
     private func release(_ guid: String, date: TimeInterval) -> LibraryRelease {

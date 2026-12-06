@@ -187,3 +187,24 @@ final class LibraryStoreTests: XCTestCase {
         XCTAssertThrowsError(try LibraryStore(fileURL: url.appendingPathComponent("library.json")).write(LibraryContents()))
     }
 }
+
+extension LibraryStoreTests {
+    func testOldLibraryItemsDecodeAndArtistInputsRoundTrip() throws {
+        let json = #"{"releases":[{"feedGuid":"r","title":"Release","artist":"Artist","typeWord":"Album","tracks":[]}],"singleTracks":[{"feedGuid":"r","trackGuid":"t","title":"Track","artist":"Track artist","releaseTitle":"Release","typeWord":"Album","audioURL":"https://example.org/t"}]}"#
+        var contents = try JSONDecoder().decode(LibraryContents.self, from: Data(json.utf8))
+        XCTAssertNil(contents.releases[0].artistInputs)
+        XCTAssertNil(contents.singleTracks[0].artistInputs)
+        let feed = try JSONDecoder().decode(FeedResponse.self, from: Data(#"{"feed_guid":"r","title":"Release","release_artist":"Release artist","release_artist_source":"itunes_author","publisher":[{"publisher_feed_guid":"p","direction":"music_to_publisher","remote_feed_title":"Artist","two_way_validated":true,"role_agreement":"both","publisher_rel":"artist","music_rel":"artist"}]}"#.utf8))
+        let inputs = LibraryArtistInputs(feed: feed)
+        contents.setArtistInputs(inputs, feedGuid: "r")
+        let restored = try JSONDecoder().decode(LibraryContents.self, from: JSONEncoder().encode(contents))
+        XCTAssertEqual(restored, contents)
+        XCTAssertEqual(restored.releases[0].artistInputs, inputs)
+        XCTAssertEqual(restored.singleTracks[0].artistInputs, inputs)
+        let item = QueueItem(feedGuid: "r", trackGuid: "different", title: "Track", artist: "Track artist",
+                             audioURL: URL(string: "https://example.org/t")!)
+        let track = LibraryTrack(item: item, release: BrowserContext.Release(feed: feed))
+        XCTAssertEqual(track.artist, "Track artist")
+        XCTAssertEqual(track.artistInputs?.releaseArtist, "Release artist")
+    }
+}

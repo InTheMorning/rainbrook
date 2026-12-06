@@ -42,13 +42,21 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     let sort: ListSort
     let view: ListView
     var keepsOrder = false
+    var heading: String?
+    var intro: String?
+    var trailingIDs: Set<String> = []
     var before: [Row] = []
     var message: ActionMessage?
     var undo: ((ActionMessage) -> Void)?
     @ViewBuilder let content: (Row) -> Content
 
     var body: some View {
-        ForEach(sections, id: \.letter) { section in
+        if let heading {
+            Section {
+                if let intro { Text(intro).font(.subheadline).foregroundStyle(.secondary) }
+            } header: { Text(heading) }
+        }
+        ForEach(sections, id: \.key) { section in
             Section {
                 if view == .tiles {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 16) {
@@ -63,8 +71,13 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
         }
     }
 
-    private var sections: [(letter: String, rows: [SortableActionRow<Row>])] {
-        keepsOrder ? [(letter: "", rows: actionRows)] : ListOrder.letterSections(actionRows, by: sort)
+    private var sections: [(key: String, letter: String, rows: [SortableActionRow<Row>])] {
+        let rows = actionRows.filter { !trailingIDs.contains($0.id) }
+        let trailing = actionRows.filter { trailingIDs.contains($0.id) }
+        let letters = keepsOrder ? [(letter: "", rows: rows)] : ListOrder.letterSections(rows, by: sort)
+        var sections = letters.filter { !$0.rows.isEmpty }.map { (key: $0.letter, letter: $0.letter, rows: $0.rows) }
+        if !trailing.isEmpty { sections.append((key: "trailing", letter: "", rows: trailing)) }
+        return sections
     }
 
     private var actionRows: [SortableActionRow<Row>] {

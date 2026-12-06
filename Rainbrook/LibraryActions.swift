@@ -7,7 +7,8 @@ import RainbrookCore
 @MainActor
 func libraryActionMessage(
     _ action: MoreAction, release: LibraryRelease?, tracks: [LibraryTrack], titles: [String],
-    unit: ActionUnit, anchorID: String?, library: LibraryModel, downloads: DownloadModel
+    unit: ActionUnit, anchorID: String?, library: LibraryModel, downloads: DownloadModel,
+    artistFeedGuids: Set<String> = []
 ) -> ActionMessage? {
     let before = library.contents
     let name = ActionMessageText.name(titles: titles, unit: unit)
@@ -19,6 +20,10 @@ func libraryActionMessage(
             if let release {
                 if removing { contents.removeRelease(feedGuid: release.feedGuid) }
                 else { contents.add(release) }
+            } else if removing, unit == .artist {
+                let feeds = artistFeedGuids
+                contents.releases.removeAll { feeds.contains($0.feedGuid) }
+                contents.singleTracks.removeAll { feeds.contains($0.feedGuid) }
             } else if removing, unit == .release {
                 for guid in Set(tracks.map(\.feedGuid)) { contents.removeRelease(feedGuid: guid) }
             } else {

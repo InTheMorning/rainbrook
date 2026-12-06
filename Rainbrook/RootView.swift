@@ -167,7 +167,7 @@ private struct MiniPlayer: View {
             Button(action: openPlayer) {
                 HStack(spacing: 8) {
                     miniArtwork
-                        .frame(width: 44, height: 44)
+                        .frame(width: 52, height: 52)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(trackInfo.lines.title)
                             .lineLimit(1)
@@ -214,7 +214,7 @@ private struct MiniPlayer: View {
             .accessibilityIdentifier("miniPlaybackButton")
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .background(.bar)
     }
 

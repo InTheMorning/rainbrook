@@ -8,6 +8,8 @@ struct SegmentedControl<Value: Hashable>: View {
     @Binding var selection: Value
     let segments: [(value: Value, title: String)]
 
+    var accessibilityName: ((Value) -> String)? = nil
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(segments, id: \.value) { segment in
@@ -25,6 +27,7 @@ struct SegmentedControl<Value: Hashable>: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(accessibilityName?(segment.value) ?? segment.title)
                 .accessibilityAddTraits(selection == segment.value ? .isSelected : [])
             }
         }

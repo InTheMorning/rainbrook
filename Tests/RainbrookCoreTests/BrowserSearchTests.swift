@@ -1,227 +1,158 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
 final class BrowserSearchTests: XCTestCase {
-    private func answer(_ rows: [[String: Any]], status: Int = 200) throws -> FakeMusicIndexHTTP.Answer {
-        let data = try JSONSerialization.data(withJSONObject: [
-            "data": rows, "pagination": ["cursor": NSNull(), "has_more": false]
-        ])
-        return .init(status: status, retryAfter: nil, body: data)
+    private let options = SearchPlanOptions(
+        sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: true
+    )
+
+    private func answer(
+        _ rows: [[String: Any]] = [], more: Bool = false, status: Int = 200
+    ) throws -> FakeMusicIndexHTTP.Answer {
+        .init(status: status, retryAfter: nil, body: try JSONSerialization.data(withJSONObject: [
+            "data": rows, "pagination": ["cursor": more ? "next" as Any : NSNull(), "has_more": more]
+        ]))
     }
 
-    private func hit(_ index: Int, type: String = "feed", kind: Any = NSNull()) -> [String: Any] {
+    private func hit(_ index: Int, type: String = "feed", roles: [String] = []) -> [String: Any] {
         ["entity_type": type, "entity_id": "id-\(index)", "title": "Title \(index)",
          "feed_guid": "release", "feed_title": "Release title", "track_artist": "Track artist",
-         "release_artist": "Release artist", "release_kind": kind]
+         "agreed_roles": roles, "pub_date": index]
     }
 
-    private func liveHit(_ index: Int) -> [String: Any] {
-        ["feed_guid": "feed", "live_item_guid": "live-\(index)", "title": "Artist live \(index)",
-         "status": "live", "enclosure_url": "https://example.com/live.mp3"]
+    private func assertRequests(_ text: String, options: SearchPlanOptions) async throws {
+        let plan = searchPlan(text: text, options: options)
+        let http = FakeMusicIndexHTTP(try (0..<3).map { _ in try answer() })
+        var search = BrowserSearch()
+        await search.search(text, options: options, client: MusicIndexClient(http: http), now: 0)
+        let urls = await http.requestedURLs()
+        switch plan {
+        case let .send(feed, track, publisher):
+            let requests = [("feed", feed), ("track", track), ("publisher", publisher)]
+                .compactMap { type, request in request.map { (type, $0) } }
+            XCTAssertEqual(urls.count, requests.count)
+            for (url, pair) in zip(urls, requests) {
+                XCTAssertEqual(url.path, "/v1/search")
+                var expected = [URLQueryItem(name: "type", value: pair.0)]
+                if let q = pair.1.q { expected.append(URLQueryItem(name: "q", value: q)) }
+                expected += pair.1.params.map { URLQueryItem(name: $0.name, value: $0.value) }
+                XCTAssertEqual(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems, expected)
+            }
+        case .skip:
+            XCTAssertTrue(urls.isEmpty)
+            for scope in BrowserSearch.Scope.allCases {
+                XCTAssertEqual(search.notes[scope], searchNote(text: text, options: options, library: .absent))
+            }
+        }
+        XCTAssertEqual(search.plan, plan)
     }
 
-    func testReleaseTypeWords() {
-        XCTAssertEqual(ReleaseTypeWord.word(releaseKind: "album"), "Album")
-        XCTAssertEqual(ReleaseTypeWord.word(releaseKind: "ep"), "EP")
-        XCTAssertEqual(ReleaseTypeWord.word(releaseKind: "single"), "Single")
+    func testRequestsFollowBindingPlan() async throws {
+        try await assertRequests(#"artist:"mira quell" kind:single"#, options: options)
+        try await assertRequests(#"-host:"wavlake.com""#, options: options)
+        try await assertRequests(#"-host:"wavlake.com""#, options: SearchPlanOptions(
+            sendExclusionsOnly: false, searchMedium: false, searchRoleFilter: false
+        ))
+        try await assertRequests("duration:>3m", options: options)
+    }
+
+    func testScopesAndRoleCountsUseOnePage() async throws {
+        let publishers = [hit(0, type: "publisher", roles: ["artist"]),
+                          hit(1, type: "publisher", roles: ["label"]),
+                          hit(2, type: "publisher", roles: ["curator"]),
+                          hit(3, type: "publisher")]
+        let http = FakeMusicIndexHTTP([
+            try answer((0..<20).map { hit($0) }),
+            try answer((0..<20).map { hit($0, type: "track") }, more: true),
+            try answer(publishers, more: true)
+        ])
+        var search = BrowserSearch()
+        XCTAssertNil(search.countText(scope: .releases))
+        XCTAssertEqual(search.countLabel(scope: .releases), "Releases")
+        await search.search("title", options: options, client: MusicIndexClient(http: http), now: 0)
+        XCTAssertEqual(BrowserSearch.Scope.allCases.map(\.title), ["All", "Releases", "Tracks", "Artists", "Labels"])
+        XCTAssertEqual(search.countText(scope: .releases), "20")
+        XCTAssertEqual(search.countText(scope: .tracks), "20+")
+        XCTAssertNil(search.countText(scope: .all))
+        XCTAssertEqual(search.countLabel(scope: .tracks), "Tracks, 20 or more results")
+        XCTAssertEqual(search.countLabel(scope: .releases), "Releases, 20 results")
+        XCTAssertEqual(search.shown(.artists).map(\.title), ["Title 0"])
+        XCTAssertEqual(search.shown(.labels).map(\.title), ["Title 1"])
+        XCTAssertEqual(search.countText(scope: .artists), "1+")
+        XCTAssertEqual(search.shown(.all).suffix(4).map(\.typeWord), ["Artist", "Label", "Curator", "Feed"])
+        XCTAssertEqual(search.shown(.all).count, 14)
+        let urls = await http.requestedURLs()
+        XCTAssertEqual(urls.count, 3)
+        XCTAssertFalse(urls.contains { $0.path == "/v1/live-items" })
+    }
+
+    func testEmptyRolePageWithMoreHasNoCount() async throws {
+        let http = FakeMusicIndexHTTP([
+            try answer(), try answer(), try answer([hit(0, type: "publisher", roles: ["curator"])], more: true)
+        ])
+        var search = BrowserSearch()
+        await search.search("Artist live", options: options, client: MusicIndexClient(http: http), now: 0)
+        XCTAssertNil(search.countText(scope: .artists))
+        XCTAssertNil(search.countText(scope: .labels))
+        XCTAssertEqual(search.countText(scope: .tracks), "0")
+        XCTAssertTrue(search.shown(.all).allSatisfy { $0.typeWord == "Curator" })
+        let urls = await http.requestedURLs()
+        XCTAssertTrue(urls.allSatisfy { $0.path == "/v1/search" })
+    }
+
+    func testFailureKeepsEarlierRowsAndClearsCount() async throws {
+        let http = FakeMusicIndexHTTP([
+            try answer([hit(0)]), try answer(), try answer(),
+            try answer(status: 503), try answer(), try answer(),
+            try answer([hit(1)]), try answer(), try answer()
+        ])
+        let client = MusicIndexClient(http: http)
+        var search = BrowserSearch()
+        await search.search("one", options: options, client: client, now: 0)
+        let earlier = search.shown(.releases)
+        await search.search("two", options: options, client: client, now: 1)
+        XCTAssertTrue(search.isUnavailable)
+        XCTAssertEqual(search.shown(.releases), earlier)
+        XCTAssertNil(search.countText(scope: .releases))
+        await search.search("two", options: options, client: client, now: 2)
+        XCTAssertFalse(search.isUnavailable)
+        XCTAssertEqual(search.shown(.releases).first?.title, "Title 1")
+        await search.search("", options: options, client: client, now: 3)
+        XCTAssertTrue(search.shown(.all).isEmpty)
+        XCTAssertNil(search.countText(scope: .releases))
+        let calls = await http.callCount()
+        XCTAssertEqual(calls, 9)
+    }
+
+    func testScopeNoteAndNoRequestCount() async throws {
+        let text = "kind:single"
+        let http = FakeMusicIndexHTTP([try answer(), try answer()])
+        var search = BrowserSearch()
+        await search.search(text, options: options, client: MusicIndexClient(http: http), now: 0)
+        XCTAssertEqual(search.notes[.artists], scopeNote(text: text, options: options, entity: .publisher))
+        XCTAssertEqual(search.notes[.labels], search.notes[.artists])
+        XCTAssertNil(search.countText(scope: .artists))
+    }
+
+    func testListSortsAndReleaseTypeWords() async throws {
+        var playlist = hit(0)
+        playlist["medium"] = "musicL"
+        let http = FakeMusicIndexHTTP([try answer([hit(2), playlist, hit(1)]), try answer(), try answer()])
+        var search = BrowserSearch()
+        await search.search("title", options: options, client: MusicIndexClient(http: http), now: 0)
+        XCTAssertEqual(search.sort, .relevance)
+        XCTAssertEqual(search.shown(.releases).map(\.title), ["Title 2", "Title 0", "Title 1"])
+        for (sort, expected) in [(BrowserSearch.Sort.aToZ, [0, 1, 2]), (.zToA, [2, 1, 0]),
+                                 (.newest, [2, 1, 0]), (.oldest, [0, 1, 2])] {
+            search.sort = sort
+            XCTAssertEqual(search.shown(.releases).map(\.title), expected.map { "Title \($0)" })
+        }
+        XCTAssertEqual(search.shown(.releases).first?.typeWord, "Playlist")
+        XCTAssertEqual(search.shown(.releases).first?.route, .playlist(feedGuid: "id-0", title: "Title 0"))
+        XCTAssertEqual(["album", "ep", "single", "unknown"].map { ReleaseTypeWord.word(releaseKind: $0) },
+                       ["Album", "EP", "Single", "Release"])
         XCTAssertEqual(ReleaseTypeWord.word(releaseKind: nil), "Release")
-        XCTAssertEqual(ReleaseTypeWord.word(releaseKind: "other"), "Release")
     }
-
-    func testLiveKindFillsRowsAndKeepsEarlierRowsOnFailure() async throws {
-        let http = FakeMusicIndexHTTP([
-            try answer([liveHit(0)]), try answer([liveHit(1)]),
-            try answer([liveHit(2)]), try answer([], status: 500),
-            try answer([liveHit(3)]), try answer([])
-        ])
-        let client = MusicIndexClient(http: http)
-        var search = BrowserSearch()
-        await search.search("artist", kind: .live, client: client, now: 0)
-        XCTAssertEqual(search.liveRows.map(\.id), ["live-0", "live-1"])
-        XCTAssertEqual(search.liveRows.map(\.section), [.liveNow, .startingSoon])
-        XCTAssertFalse(search.isUnavailable)
-        let earlier = search.liveRows
-        await search.search("artist", kind: .live, client: client, now: 1)
-        XCTAssertEqual(search.liveRows, earlier)
-        XCTAssertTrue(search.isUnavailable)
-        await search.search("artist", kind: .live, client: client, now: 2)
-        XCTAssertEqual(search.liveRows.map(\.id), ["live-3"])
-        XCTAssertFalse(search.isUnavailable)
-    }
-
-    func testAllKeepsFirstFiveLiveRowsAndLiveKindKeepsAllRows() async throws {
-        let http = FakeMusicIndexHTTP([
-            try answer([]), try answer([]), try answer([]), try answer([]), try answer([]),
-            try answer((0..<3).map(liveHit)), try answer((3..<8).map(liveHit)),
-            try answer((0..<3).map(liveHit)), try answer((3..<8).map(liveHit))
-        ])
-        let client = MusicIndexClient(http: http)
-        var search = BrowserSearch()
-        await search.search("artist", kind: .all, client: client, now: 0)
-        XCTAssertFalse(search.isUnavailable)
-        XCTAssertEqual(search.liveRows.map(\.id), (0..<5).map { "live-\($0)" })
-        await search.search("artist", kind: .live, client: client, now: 1)
-        XCTAssertEqual(search.liveRows.map(\.id), (0..<8).map { "live-\($0)" })
-    }
-
-    func testArtistsFilterPrefixAndKeepBothIdentities() async throws {
-        // Stophammer docs/API.md at cf56387: from starts at the order key and keeps the leading article.
-        XCTAssertEqual(BrowserSearch.sortKey("The Beatles"), "the beatles")
-        XCTAssertEqual(BrowserSearch.sortKey("beatles"), "beatles")
-        let http = FakeMusicIndexHTTP([try answer([
-            ["kind": "name", "name": "Béatles", "sort_name": "beatles", "key": "béatles"],
-            ["kind": "publisher", "name": "Beatles", "sort_name": "beatles", "key": "pub", "feed_guid": "pub"],
-            ["kind": "name", "name": "Bee Gees", "sort_name": "bee gees", "key": "bee gees"]
-        ])])
-        var search = BrowserSearch()
-        await search.search("  beat  ", kind: .artists, client: MusicIndexClient(http: http), now: 0)
-        let rows = search.shown(.artists)
-        XCTAssertEqual(rows.map(\.title), ["Béatles", "Beatles"])
-        XCTAssertEqual(rows.map(\.route), [.artistName(key: "béatles", name: "Béatles"), .artistPublisher(feedGuid: "pub", name: "Beatles")])
-        XCTAssertEqual(Set(rows.map(\.id)).count, 2)
-    }
-
-    func testArtistsReadStopsAtThePageThatEndsAfterThePrefix() async throws {
-        // ADR 0037 §Search item 4: the list follows sort_name, so a page that ends after the prefix ends the read.
-        func page(_ names: [String], cursor: String) throws -> FakeMusicIndexHTTP.Answer {
-            let rows = names.map { ["kind": "name", "name": $0, "sort_name": $0, "key": $0] }
-            let data = try JSONSerialization.data(withJSONObject: [
-                "data": rows, "pagination": ["cursor": cursor, "has_more": true]
-            ])
-            return .init(status: 200, retryAfter: nil, body: data)
-        }
-        let http = FakeMusicIndexHTTP([
-            try page(["beat a", "beat b"], cursor: "1"),
-            try page(["beat c", "bee gees"], cursor: "2"),
-            try page(["bjork"], cursor: "3")
-        ])
-        var search = BrowserSearch()
-        await search.search("beat", kind: .artists, client: MusicIndexClient(http: http), now: 0)
-        XCTAssertEqual(search.shown(.artists).map(\.title), ["beat a", "beat b", "beat c"])
-        let calls = await http.callCount()
-        XCTAssertEqual(calls, 2, "ADR 0037 §Search item 4: stop the artist read after the prefix. Correct BrowserSearch.artistNames.")
-    }
-
-    func testNumericArtistUsesStoredOrderKeyWithoutAnotherGroupPrefix() async throws {
-        let http = FakeMusicIndexHTTP([try answer([
-            ["kind": "name", "name": "50 Cent", "sort_name": BrowserSearch.sortKey("50 Cent"), "key": "50 cent"]
-        ])])
-        var search = BrowserSearch()
-        await search.search("50", kind: .artists, client: MusicIndexClient(http: http), now: 0)
-        XCTAssertEqual(search.shown(.artists).first?.title, "50 Cent")
-    }
-
-    func testAllLimitsEachKindAndKeepsKindSequence() async throws {
-        let artists = (0..<7).map {
-            ["kind": "name", "name": "Artist \($0)", "sort_name": "artist \($0)", "key": "artist \($0)"]
-        }
-        let http = FakeMusicIndexHTTP([
-            try answer(artists), try answer((0..<7).map { hit($0, kind: "album") }),
-            try answer((0..<7).map { hit($0, type: "track") }),
-            try answer((0..<7).map { hit($0) }), try answer((0..<7).map { hit($0, type: "publisher") }),
-            try answer([]), try answer([])
-        ])
-        var search = BrowserSearch()
-        await search.search("artist", kind: .all, client: MusicIndexClient(http: http), now: 0)
-        let expected = BrowserSearch.Kind.allCases.dropFirst().filter { $0 != .live }.flatMap { Array(repeating: $0, count: 5) }
-        XCTAssertEqual(search.shown(.all).map(\.kind), expected)
-        XCTAssertEqual(search.shown(.tracks).count, 7)
-        XCTAssertEqual(search.shown(.tracks).first?.route, .release(feedGuid: "release", title: "Release title"))
-        XCTAssertEqual(search.shown(.tracks).first?.subtitle, "Track artist")
-        XCTAssertEqual(search.shown(.playlists).first?.route.follow?.kind, .playlist)
-        XCTAssertEqual(search.shown(.curators).first?.route.follow?.kind, .curator)
-    }
-
-    func testReleaseTypeWords() async throws {
-        let kinds: [Any] = ["album", "ep", "single", "unknown", NSNull()]
-        let http = FakeMusicIndexHTTP([try answer(kinds.enumerated().map { hit($0.offset, kind: $0.element) })])
-        var search = BrowserSearch()
-        await search.search("title", kind: .releases, client: MusicIndexClient(http: http), now: 0)
-        XCTAssertEqual(search.shown(.releases).map(\.typeWord), ["Album", "EP", "Single", "Release", "Release"])
-    }
-
-    func testFailureKeepsRowsAndGoodReadClearsUnavailable() async throws {
-        let http = FakeMusicIndexHTTP([
-            try answer([hit(1)]), try answer([], status: 500), try answer([hit(2)])
-        ])
-        let client = MusicIndexClient(http: http)
-        var search = BrowserSearch()
-        await search.search("one", kind: .releases, client: client, now: 0)
-        let original = search.shown(.releases)
-        await search.search("two", kind: .releases, client: client, now: 1)
-        XCTAssertTrue(search.isUnavailable)
-        XCTAssertEqual(search.shown(.releases), original)
-        await search.search("two", kind: .releases, client: client, now: 2)
-        XCTAssertFalse(search.isUnavailable)
-        XCTAssertEqual(search.shown(.releases).first?.title, "Title 2")
-        await search.search(" \n ", kind: .all, client: client, now: 3)
-        let calls = await http.callCount()
-        XCTAssertEqual(calls, 3)
-    }
-
-    func testAllKeepsUnavailableWhenLaterKindsSucceed() async throws {
-        let http = FakeMusicIndexHTTP([
-            try answer([], status: 503), try answer([hit(1)]), try answer([]), try answer([]), try answer([]),
-            try answer([]), try answer([])
-        ])
-        var search = BrowserSearch()
-        await search.search("title", kind: .all, client: MusicIndexClient(http: http), now: 0)
-        XCTAssertTrue(search.isUnavailable)
-        XCTAssertEqual(search.shown(.all).count, 1)
-    }
-    func testStophammerADR0090OrderKeyVectors() {
-        // Stophammer tests/fixtures/order-key-vectors.json at cf56387 defines these expected keys.
-        let vectors: [(String, String)] = [
-            ("", ""),
-            ("   \t ", ""),
-            ("Abbey Road", "abbey road"),
-            ("  The   Long\tRoad  ", "the long road"),
-            ("ZZ TOP", "zz top"),
-            ("Café Tacvba", "cafe tacvba"),
-            ("Zëmar Red", "zemar red"),
-            ("Zēmar Red", "zemar red"),
-            ("À la carte", "a la carte"),
-            ("Façade", "facade"),
-            ("São Paulo", "sao paulo"),
-            ("Ångström", "angstrom"),
-            ("Dvořák", "dvorak"),
-            ("Øystein Berge", "oystein berge"),
-            ("Ægir", "aegir"),
-            ("Cœur de pirate", "coeur de pirate"),
-            ("Straße", "strasse"),
-            ("Łódź", "lodz"),
-            ("Đorđe", "dorde"),
-            ("Ðana", "dana"),
-            ("Þórir", "thorir"),
-            ("Işık", "isik"),
-            ("ﬁre", "fire"),
-            ("ＡＢＣ", "abc"),
-            ("Track 2", "track 00000000000000000002"),
-            ("Track 10", "track 00000000000000000010"),
-            ("1point3", "#00000000000000000001point00000000000000000003"),
-            ("007 Agent", "#00000000000000000007 agent"),
-            ("12345678901234567890 x", "#12345678901234567890 x"),
-            ("123456789012345678901 x", "#123456789012345678901 x"),
-            ("$2 Holla", "#$00000000000000000002 holla"),
-            ("0$", "#00000000000000000000$"),
-            (".Alexander William.", "#.alexander william."),
-            ("\"Autumn\" Beat", "#\"autumn\" beat"),
-            ("😌 Chill", "#😌 chill"),
-            ("Calm 🌊 Waves", "calm 🌊 waves"),
-            ("⛧ZBD⛧Chill⛧Vibes⛧", "#⛧zbd⛧chill⛧vibes⛧"),
-            ("✳ZBD✳", "#✳zbd✳"),
-            ("Ζεν Music", "#ζεν music"),
-            ("Кино", "#кино"),
-            ("【Ado】うっせぇわ", "#【ado】うっせぇわ"),
-            ("ZΞΝ Music", "zξν music"),
-            ("Mix²", "mix00000000000000000002"),
-            ("#LIII4PRESIDENT", "##liii00000000000000000004president"),
-            ("The Beatles", "the beatles"),
-        ]
-        for (input, expected) in vectors {
-            XCTAssertEqual(BrowserSearch.sortKey(input), expected, input)
-        }
-    }
-
 }

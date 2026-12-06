@@ -1,6 +1,6 @@
 # ADR 0041: The highlight colors, the segmented control and the grain of musicindex.org
 
-- Status: accepted. Commit `624b80a` has the code of items 1 to 3. Items 7 to 11 have no code.
+- Status: accepted. Commit `624b80a` has the code of items 1 to 3. Phase 4 of the mockup build plan gives the code of items 7 to 9 and 12. Items 10 and 11 have no code.
 - Date: 2026-12-05
 - Bar: crosses repositories. Rainbrook uses rules of musicindex ADR 0051 and ADR 0021, and values of
   `tokens.json` in musicindex-assets.

@@ -1,6 +1,6 @@
 # ADR 0042: Search reads the shared query text of musicindex
 
-- Status: accepted. No item has code.
+- Status: accepted. Phase 8 of the mockup build plan gives the code. The visual criteria are open.
 - Date: 2026-12-05
 - Bar: crosses repositories. Rainbrook calls the crate `musicindex-search` of musicindex-lib through
   `musicindex-ffi`. It also uses rules of five musicindex ADRs.

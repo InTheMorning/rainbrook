@@ -1,6 +1,6 @@
 # ADR 0044: The Library holds items, with downloads and personal playlists
 
-- Status: accepted. No item has code.
+- Status: accepted. Phases 4 to 7 of the mockup build plan give the code. The visual criteria are open.
 - Date: 2026-12-05
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype". This record gives

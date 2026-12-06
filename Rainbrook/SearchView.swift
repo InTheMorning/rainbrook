@@ -1,5 +1,7 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
+import MusicIndexFFI
 #if SWIFT_PACKAGE
 import RainbrookCore
 #endif
@@ -9,102 +11,243 @@ struct SearchView: View {
     let player: RadioPlayer
     @EnvironmentObject private var follows: FollowsModel
     @State private var text = ""
-    @State private var kind = BrowserSearch.Kind.all
+    @FocusState private var fieldFocused: Bool
+    @State private var scope = BrowserSearch.Scope.all
     @State private var search = BrowserSearch()
+    @State private var options: SearchPlanOptions?
     @State private var isLoading = false
     @State private var completedText: String?
+    @State private var submission = 0
+    @State private var immediateRequest: Request?
+    @State private var cursorRevision = 0
+    @State private var recent: [FeedSummaryRow] = []
+    @State private var recentUnavailable = false
+    @State private var recentLoading = true
+    @State private var didLoad = false
 
     private struct Request: Equatable {
         let text: String
-        let kind: BrowserSearch.Kind
+        let options: SearchPlanOptions?
+        let submission: Int
     }
 
-    private var request: Request { Request(text: text, kind: kind) }
     private var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    private var hasNoResults: Bool {
-        if kind == .live { return search.liveRows.isEmpty }
-        return search.shown(kind).isEmpty && (kind != .all || search.liveRows.isEmpty)
-    }
+    private var request: Request { Request(text: query, options: options, submission: submission) }
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView(.horizontal) {
-                HStack {
-                    ForEach(BrowserSearch.Kind.allCases, id: \.self) { option in
-                        Button { kind = option } label: {
-                            Text(option.title)
-                                .padding(.horizontal, 12)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .background(kind == option ? Color(token: ColorTokens.accentTint) : Color.clear,
-                                            in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(kind == option ? .isSelected : [])
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                TextField("Search", text: $text)
+                    .submitLabel(.search)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($fieldFocused)
+                    .onSubmit { submit(text) }
+                    .background(SearchCursorEnd(revision: cursorRevision))
+                if !text.isEmpty {
+                    Button {
+                        text = ""
+                        fieldFocused = true
+                        cursorRevision += 1
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
                     }
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Clear")
                 }
+            }
+            .frame(minHeight: 44)
+            .padding(.leading, 12)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            if !query.isEmpty {
+                SegmentedControl(
+                    selection: $scope,
+                    segments: BrowserSearch.Scope.allCases.map { value in
+                        (value: value, title: search.countText(scope: value).map { "\(value.title) \($0)" } ?? value.title)
+                    },
+                    accessibilityName: { search.countLabel(scope: $0) }
+                )
                 .padding(.horizontal)
             }
             List {
-                if search.isUnavailable && !query.isEmpty {
-                    Text("musicindex is not available").foregroundStyle(.secondary)
-                }
                 if query.isEmpty {
-                    Text("Type the name of an artist, a release or a playlist.")
-                        .foregroundStyle(.secondary)
+                    if recentUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
+                    if recentLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search") }
+                    Section("Releases") {
+                        ForEach(recent, id: \.feedGuid) { row in RecentSearchReleaseRow(row: row) }
+                    }
                 } else {
-                    if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search") }
-                    if kind == .all {
-                        ForEach(BrowserSearch.Kind.allCases.dropFirst(), id: \.self) { section in
-                            let rows = Array(search.shown(section).prefix(BrowserSearch.allRowLimit))
-                            if section == .live {
-                                LiveItemsSection(title: "Live", rows: Array(search.liveRows.prefix(BrowserSearch.allRowLimit)), player: player)
-                            } else if !rows.isEmpty {
-                                Section(section.title) {
-                                    ForEach(rows) { row in BrowserResultRow(row: row) }
-                                }
-                            }
-                        }
-                    } else if kind == .live {
-                        ForEach(search.liveRows) { row in LiveItemPlaybackRow(row: row, player: player) }
-                    } else {
-                        ForEach(search.shown(kind)) { row in BrowserResultRow(row: row) }
-                    }
-                    if !isLoading && completedText == query && hasNoResults && !search.isUnavailable {
-                        Text("No results for \(query)").foregroundStyle(.secondary)
-                    }
+                    SearchResults(
+                        search: search, scope: scope, query: query,
+                        isLoading: isLoading, isCompleted: completedText == query,
+                        examples: options.map { SearchFields.examples(options: $0) } ?? [], submit: submit
+                    )
                 }
             }
         }
-        .searchable(text: $text)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if fieldFocused, let options {
+                SearchFieldPanel(text: text, options: options, client: follows.client, apply: { edited in
+                    text = edited
+                    fieldFocused = true
+                    cursorRevision += 1
+                }, submit: submit)
+            }
+        }
+        .keyboardDismissal(.screen)
+        .toolbar {
+            if !query.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) { SearchSortMenu(sort: $search.sort) }
+            }
+        }
+        .task {
+            guard !didLoad else { return }
+            didLoad = true
+            options = await NodeCapabilities.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
+            do {
+                let page: MusicIndexPage<FeedSummaryRow> = try await follows.client.page(
+                    .recentFeeds(artistKey: nil), cursor: nil, now: ProcessInfo.processInfo.systemUptime
+                )
+                recent = page.rows
+            } catch { recentUnavailable = true }
+            recentLoading = false
+        }
         .task(id: request) {
             let current = request
-            let trimmed = current.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else { isLoading = false; return }
+            guard !current.text.isEmpty, let options = current.options else { isLoading = false; return }
             isLoading = true
-            do { try await Task.sleep(for: .milliseconds(500)) }
-            catch { return }
+            if current != immediateRequest {
+                do { try await Task.sleep(for: .milliseconds(500)) }
+                catch { return }
+            }
             var result = search
-            await result.search(trimmed, kind: current.kind, client: follows.client, now: ProcessInfo.processInfo.systemUptime)
+            await result.search(current.text, options: options, client: follows.client, now: ProcessInfo.processInfo.systemUptime)
             guard !Task.isCancelled, current == request else { return }
+            result.sort = search.sort
             search = result
-            completedText = trimmed
+            completedText = current.text
             isLoading = false
+        }
+    }
+
+    private func submit(_ value: String) {
+        text = value
+        submission += 1
+        immediateRequest = request
+        fieldFocused = false
+    }
+}
+
+private struct SearchSortMenu: View {
+    @Binding var sort: BrowserSearch.Sort
+
+    var body: some View {
+        Menu {
+            ForEach(BrowserSearch.Sort.allCases, id: \.self) { value in
+                Button { sort = value } label: {
+                    if sort == value { Label(value.title, systemImage: "checkmark") }
+                    else { Text(value.title) }
+                }
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Sort")
+        .accessibilityValue(sort.title)
+    }
+}
+
+private struct SearchResults: View {
+    let search: BrowserSearch
+    let scope: BrowserSearch.Scope
+    let query: String
+    let isLoading: Bool
+    let isCompleted: Bool
+    let examples: [String]
+    let submit: (String) -> Void
+
+    var body: some View {
+        if let note = search.notes[scope] {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(note.title).font(.headline)
+                Text(note.text).foregroundStyle(.secondary)
+            }
+        }
+        if search.isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
+        if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search") }
+        if scope == .all {
+            let rows = search.shown(.all)
+            SearchResultSection(title: "Releases", rows: rows.filter { $0.scope == .releases })
+            SearchResultSection(title: "Tracks", rows: rows.filter { $0.scope == .tracks })
+            SearchResultSection(title: "Artists and labels", rows: rows.filter { $0.scope == .all })
+        } else {
+            ForEach(search.shown(scope)) { row in BrowserResultRow(row: row) }
+        }
+        if !isLoading && isCompleted && search.shown(scope).isEmpty && search.notes[scope] == nil && !search.isUnavailable {
+            Text("No results for \(query).").foregroundStyle(.secondary)
+            SearchExamples(examples: examples, submit: submit)
         }
     }
 }
 
-extension BrowserSearch.Kind {
-    var title: String {
-        switch self {
-        case .all: "All"
-        case .artists: "Artists"
-        case .releases: "Releases"
-        case .tracks: "Tracks"
-        case .playlists: "Playlists"
-        case .curators: "Curators"
-        case .live: "Live"
+private struct SearchResultSection: View {
+    let title: String
+    let rows: [BrowserSearch.Row]
+
+    var body: some View {
+        if !rows.isEmpty {
+            Section(title) { ForEach(rows) { row in BrowserResultRow(row: row) } }
         }
+    }
+}
+
+private struct RecentSearchReleaseRow: View {
+    let row: FeedSummaryRow
+
+    var body: some View {
+        NavigationLink(value: BrowserRoute.release(feedGuid: row.feedGuid, title: row.title)) {
+            HStack {
+                BrowserArtwork(url: row.imageURL.flatMap(URL.init(string:)))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(row.title)
+                    if let artist = row.releaseArtist { Text(artist).font(.subheadline).foregroundStyle(.secondary) }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// ADR 0042 item 12: a panel edit puts the cursor at the end on iOS 17.
+private struct SearchCursorEnd: UIViewRepresentable {
+    let revision: Int
+
+    final class Coordinator {
+        var revision = 0
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIView(context: Context) -> UIView { UIView() }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        guard context.coordinator.revision != revision else { return }
+        context.coordinator.revision = revision
+        DispatchQueue.main.async {
+            guard let field = Self.focusedField(in: view.window) else { return }
+            let end = field.endOfDocument
+            field.selectedTextRange = field.textRange(from: end, to: end)
+        }
+    }
+
+    private static func focusedField(in view: UIView?) -> UITextField? {
+        guard let view else { return nil }
+        if let field = view as? UITextField, field.isFirstResponder { return field }
+        return view.subviews.lazy.compactMap { focusedField(in: $0) }.first
     }
 }
 

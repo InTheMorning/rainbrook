@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0037 §The data source item 4: one GET that also gives the `Retry-After` header.
 public protocol MusicIndexHTTP: Sendable {
@@ -11,21 +12,15 @@ public enum LiveItemsView: Equatable, Sendable {
     case allEnded
 }
 
-public enum SearchKind: Equatable, Sendable {
-    case releases
-    case playlists
-    case curators
-    case tracks
-}
-
 /// ADR 0037 §The data source: the routes of the browser.
 public enum MusicIndexRoute: Equatable, Sendable {
     case liveItems(view: LiveItemsView)
-    case search(query: String, kind: SearchKind)
+    case search(entity: SearchEntity, request: SearchRequest)
+    case nodeCapabilities
     case artistNames(from: String)
     case feed(guid: String)
     case feedsByName(artistKey: String)
-    case recentFeeds(artistKey: String)
+    case recentFeeds(artistKey: String?)
     case track(feedGuid: String, trackGuid: String)
     case trackValue(feedGuid: String, trackGuid: String)
 
@@ -43,17 +38,19 @@ public enum MusicIndexRoute: Equatable, Sendable {
                 items.append(URLQueryItem(name: "view", value: "all"))
                 items.append(URLQueryItem(name: "status", value: "ended"))
             }
-        case .search(let query, let kind):
+        case .search(let entity, let request):
             path = "/v1/search"
-            items.append(URLQueryItem(name: "q", value: query))
-            switch kind {
-            case .releases:
-                items += [URLQueryItem(name: "type", value: "feed"), URLQueryItem(name: "medium", value: "music")]
-            case .playlists:
-                items += [URLQueryItem(name: "type", value: "feed"), URLQueryItem(name: "medium", value: "musicL")]
-            case .curators: items.append(URLQueryItem(name: "type", value: "publisher"))
-            case .tracks: items.append(URLQueryItem(name: "type", value: "track"))
+            let type: String
+            switch entity {
+            case .feed: type = "feed"
+            case .track: type = "track"
+            case .publisher: type = "publisher"
             }
+            items.append(URLQueryItem(name: "type", value: type))
+            if let q = request.q { items.append(URLQueryItem(name: "q", value: q)) }
+            items += request.params.map { URLQueryItem(name: $0.name, value: $0.value) }
+        case .nodeCapabilities:
+            path = "/v1/node/capabilities"
         case .artistNames(let from):
             path = "/v1/artist-names"
             items.append(URLQueryItem(name: "from", value: from))
@@ -65,7 +62,7 @@ public enum MusicIndexRoute: Equatable, Sendable {
             items.append(URLQueryItem(name: "artist_key", value: artistKey))
         case .recentFeeds(let artistKey):
             path = "/v1/feeds/recent"
-            items.append(URLQueryItem(name: "artist_key", value: artistKey))
+            if let artistKey { items.append(URLQueryItem(name: "artist_key", value: artistKey)) }
         case .trackValue(let feedGuid, let trackGuid):
             path = "/v1/feeds/\(Self.pathComponent(feedGuid))/tracks/\(Self.pathComponent(trackGuid))"
             items.append(URLQueryItem(name: "include", value: "payment_routes"))
@@ -144,6 +141,7 @@ public struct AlternateEnclosure: Decodable, Sendable {
 public struct SearchRow: Decodable, Sendable {
     public let releaseKind: String?
     public let medium: String?
+    public let agreedRoles: [String]?
     public let entityType: String
     public let entityID: String
     public let feedGuid: String?
@@ -158,6 +156,7 @@ public struct SearchRow: Decodable, Sendable {
     public let trackArtist: String?
     public let durationSecs: Int?
     enum CodingKeys: String, CodingKey {
+        case agreedRoles = "agreed_roles"
         case releaseKind = "release_kind", medium
         case entityType = "entity_type", entityID = "entity_id", feedGuid = "feed_guid", href, title
         case feedTitle = "feed_title", feedImageURL = "feed_image_url", trackImageURL = "track_image_url"
@@ -333,6 +332,12 @@ public actor MusicIndexClient {
     public func object<Value: Decodable & Sendable>(_ route: MusicIndexRoute, now: Double) async throws -> Value {
         let data = try await response(route, cursor: nil, now: now)
         do { return try JSONDecoder().decode(MusicIndexObject<Value>.self, from: data).data }
+        catch { throw MusicIndexError.decode }
+    }
+
+    public func document<Value: Decodable & Sendable>(_ route: MusicIndexRoute, now: Double) async throws -> Value {
+        let data = try await response(route, cursor: nil, now: now)
+        do { return try JSONDecoder().decode(Value.self, from: data) }
         catch { throw MusicIndexError.decode }
     }
 

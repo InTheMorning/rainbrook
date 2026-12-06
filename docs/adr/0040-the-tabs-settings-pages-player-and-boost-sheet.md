@@ -1,6 +1,6 @@
 # ADR 0040: The tabs, Settings, the pages, the player and the boost sheet
 
-- Status: accepted. No item has code.
+- Status: accepted. Phases 2 and 3 of the mockup build plan give the code of items 1 to 30 and 59 to 65. Items 31 to 58 have no code.
 - Date: 2026-12-05
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype"

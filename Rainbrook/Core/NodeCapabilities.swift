@@ -1,0 +1,17 @@
+import Foundation
+import MusicIndexFFI
+
+/// ADR 0042 §Open Points: the node gives the search capabilities.
+public struct NodeCapabilities: Decodable, Sendable {
+    public let capabilities: [String]
+
+    public static func read(client: MusicIndexClient, now: Double) async -> SearchPlanOptions {
+        let response: NodeCapabilities? = try? await client.document(.nodeCapabilities, now: now)
+        let names = Set(response?.capabilities ?? [])
+        return SearchPlanOptions(
+            sendExclusionsOnly: names.contains("search_exclusion_only"),
+            searchMedium: names.contains("search_medium"),
+            searchRoleFilter: names.contains("search_role_filter")
+        )
+    }
+}

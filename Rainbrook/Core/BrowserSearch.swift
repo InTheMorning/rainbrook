@@ -1,75 +1,107 @@
 import Foundation
+import MusicIndexFFI
 
-/// ADR 0037 §Search: the results of each search type.
+/// ADR 0042 items 5 to 10: the search scopes and their results.
 public struct BrowserSearch: Sendable {
-    public enum Kind: CaseIterable, Hashable, Sendable {
-        case all, artists, releases, tracks, playlists, curators, live
+    public enum Scope: String, CaseIterable, Hashable, Sendable {
+        case all, releases, tracks, artists, labels
+
+        public var title: String { rawValue.capitalized }
     }
 
-    public struct Row: Equatable, Sendable, Identifiable {
+    public enum Sort: String, CaseIterable, Sendable {
+        case relevance, aToZ, zToA, newest, oldest
+
+        public var title: String {
+            self == .relevance ? "Relevance" : listSort!.title
+        }
+
+        private var listSort: ListSort? { ListSort(rawValue: rawValue) }
+
+        fileprivate func sorted(_ rows: [Row]) -> [Row] {
+            listSort.map { ListOrder.sorted(rows, by: $0) } ?? rows
+        }
+    }
+
+    public struct Row: Equatable, Sendable, Identifiable, ListSortable {
         public let id: String
-        public let kind: Kind
+        public let scope: Scope
         public let typeWord: String
         public let title: String
         public let subtitle: String?
         public let imageURL: URL?
         public let route: BrowserRoute
+        public let sortDate: Date?
+        public var sortName: String { title }
+    }
+
+    public struct Count: Equatable, Sendable {
+        public let rows: Int
+        public let hasMore: Bool
     }
 
     public static let allRowLimit = 5
-    public private(set) var rows: [Kind: [Row]] = [:]
-    public private(set) var liveRows: [LiveTab.Row] = []
+    public private(set) var rows: [Scope: [Row]] = [:]
+    public private(set) var counts: [Scope: Count] = [:]
+    public private(set) var notes: [Scope: SearchNote] = [:]
+    public private(set) var plan: SearchPlan?
     public private(set) var isUnavailable = false
+    public var sort: Sort = .relevance
+    private var publishers: [Row] = []
 
     public init() {}
 
-    /// A read error keeps the earlier rows. ADR 0037 §The data source item 6.
-    public mutating func search(_ text: String, kind: Kind, client: MusicIndexClient, now: Double) async {
-        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return }
+    /// ADR 0042 items 1 to 6: one page of each request gives the rows and the counts.
+    public mutating func search(
+        _ text: String, options: SearchPlanOptions,
+        client: MusicIndexClient, now: Double
+    ) async {
+        let nextPlan = searchPlan(text: text, options: options)
+        plan = nextPlan
+        notes = [:]
+        counts = [:]
+        let note = searchNote(text: text, options: options, library: .absent)
+        for current in Scope.allCases { notes[current] = note }
+        guard case let .send(feed, track, publisher) = nextPlan else {
+            rows = [:]
+            publishers = []
+            isUnavailable = false
+            return
+        }
         var failed = false
-        let kinds = kind == .all ? Kind.allCases.filter { $0 != .all } : [kind]
-        for current in kinds {
+        for (entity, request, scopes) in [
+            (SearchEntity.feed, feed, [Scope.releases]),
+            (.track, track, [.tracks]),
+            (.publisher, publisher, [.artists, .labels])
+        ] {
             guard !Task.isCancelled else { return }
+            guard let request else {
+                for current in scopes {
+                    rows[current] = []
+                    notes[current] = note ?? scopeNote(text: text, options: options, entity: entity)
+                }
+                if entity == .publisher { publishers = [] }
+                continue
+            }
             do {
-                if current == .live {
-                    let result = try await LiveTab.matching(query, client: client, now: now)
-                    guard !Task.isCancelled else { return }
-                    liveRows = kind == .all ? Array(result.prefix(Self.allRowLimit)) : result
-                    continue
-                }
-                let result: [Row]
-                if current == .artists {
-                    let prefix = Self.sortKey(query)
-                    let names = try await Self.artistNames(query, prefix: prefix, client: client, now: now)
-                    result = names.compactMap { row in
-                        // Stophammer ADR 0090: sort_name contains the complete order key.
-                        guard row.sortName.hasPrefix(prefix) else { return nil }
-                        let route: BrowserRoute
-                        switch row.kind {
-                        case "name": route = .artistName(key: row.key, name: row.name)
-                        case "publisher":
-                            guard let guid = row.feedGuid else { return nil }
-                            route = .artistPublisher(feedGuid: guid, name: row.name)
-                        default: return nil
-                        }
-                        return Row(id: "artist:\(row.kind):\(row.key)", kind: .artists, typeWord: "Artist",
-                                   title: row.name, subtitle: nil, imageURL: row.imageURL.flatMap(URL.init(string:)), route: route)
-                    }
-                } else {
-                    let apiKind: SearchKind
-                    switch current {
-                    case .releases: apiKind = .releases
-                    case .tracks: apiKind = .tracks
-                    case .playlists: apiKind = .playlists
-                    case .curators: apiKind = .curators
-                    case .all, .artists, .live: continue
-                    }
-                    let hits: [SearchRow] = try await client.all(.search(query: query, kind: apiKind), now: now)
-                    result = hits.compactMap { Self.row($0, kind: current) }
-                }
+                let page: MusicIndexPage<SearchRow> = try await client.page(
+                    .search(entity: entity, request: request), cursor: nil, now: now
+                )
                 guard !Task.isCancelled else { return }
-                rows[current] = result
+                if entity == .publisher {
+                    publishers = page.rows.compactMap { Self.row($0, scope: .all) }
+                }
+                for current in scopes {
+                    let hits = page.rows.filter { hit in
+                        switch current {
+                        case .artists: return hit.agreedRoles?.contains("artist") == true
+                        case .labels: return hit.agreedRoles?.contains("label") == true
+                        default: return true
+                        }
+                    }
+                    rows[current] = hits.compactMap { Self.row($0, scope: current) }
+                    counts[current] = Count(rows: hits.count, hasMore: page.pagination.hasMore)
+                }
             } catch {
                 guard !Task.isCancelled else { return }
                 failed = true
@@ -78,83 +110,56 @@ public struct BrowserSearch: Sendable {
         isUnavailable = failed
     }
 
-    /// ADR 0037 §Search item 4: `from` starts the list at the text, and the list follows `sort_name`.
-    /// So the read stops at the first page that ends after the prefix, with a maximum of 10 pages.
-    private static func artistNames(
-        _ query: String, prefix: String, client: MusicIndexClient, now: Double
-    ) async throws -> [ArtistNameRow] {
-        var names: [ArtistNameRow] = []
-        var cursor: String?
-        for _ in 0..<10 {
-            let page: MusicIndexPage<ArtistNameRow> = try await client.page(
-                .artistNames(from: query), cursor: cursor, now: now
-            )
-            names += page.rows
-            guard let last = page.rows.last, last.sortName.hasPrefix(prefix) || last.sortName < prefix,
-                  page.pagination.hasMore, let next = page.pagination.cursor else { break }
-            cursor = next
-        }
-        return names
+    public func shown(_ scope: Scope) -> [Row] {
+        guard scope == .all else { return sort.sorted(rows[scope] ?? []) }
+        let groups = [rows[.releases] ?? [], rows[.tracks] ?? [], publishers]
+        return groups.flatMap { Array(sort.sorted($0).prefix(Self.allRowLimit)) }
     }
 
-    /// ADR 0037 §Search item 2: All keeps the first five rows of each type.
-    public func shown(_ kind: Kind) -> [Row] {
-        if kind != .all { return rows[kind] ?? [] }
-        return Kind.allCases.filter { $0 != .all }.flatMap { Array((rows[$0] ?? []).prefix(Self.allRowLimit)) }
+    public func countText(scope: Scope) -> String? {
+        guard scope != .all, let count = counts[scope], count.rows > 0 || !count.hasMore else { return nil }
+        return "\(count.rows)\(count.hasMore ? "+" : "")"
     }
 
-    private static func row(_ hit: SearchRow, kind: Kind) -> Row? {
+    public func countLabel(scope: Scope) -> String {
+        guard countText(scope: scope) != nil, let count = counts[scope] else { return scope.title }
+        return "\(scope.title), \(count.rows)\(count.hasMore ? " or more" : "") results"
+    }
+
+    private static func row(_ hit: SearchRow, scope: Scope) -> Row? {
         guard let title = hit.title else { return nil }
         let route: BrowserRoute
         let word: String
-        switch kind {
-        case .releases:
-            route = .release(feedGuid: hit.entityID, title: title)
-            word = ReleaseTypeWord.word(releaseKind: hit.releaseKind)
-        case .tracks:
+        switch hit.entityType {
+        case "feed":
+            if hit.medium == "musicL" {
+                route = .playlist(feedGuid: hit.entityID, title: title)
+                word = "Playlist"
+            } else {
+                route = .release(feedGuid: hit.entityID, title: title)
+                word = ReleaseTypeWord.word(releaseKind: hit.releaseKind)
+            }
+        case "track":
             guard let guid = hit.feedGuid else { return nil }
             route = .release(feedGuid: guid, title: hit.feedTitle ?? title)
             word = "Track"
-        case .playlists:
-            route = .playlist(feedGuid: hit.entityID, title: title)
-            word = "Playlist"
-        case .curators:
-            route = .curator(feedGuid: hit.entityID, name: title)
-            word = "Curator"
-        case .all, .artists, .live: return nil
+        case "publisher":
+            let roles = hit.agreedRoles ?? []
+            route = roles.contains("curator") && !roles.contains("artist") && !roles.contains("label")
+                ? .curator(feedGuid: hit.entityID, name: title)
+                : .artistPublisher(feedGuid: hit.entityID, name: title)
+            if scope == .artists || (scope == .all && roles.contains("artist")) { word = "Artist" }
+            else if scope == .labels || roles.contains("label") { word = "Label" }
+            else if roles.contains("curator") { word = "Curator" }
+            else { word = "Feed" }
+        default: return nil
         }
-        return Row(id: "\(hit.entityType):\(hit.feedGuid ?? ""):\(hit.entityID)", kind: kind, typeWord: word,
-                   title: title, subtitle: kind == .tracks ? hit.trackArtist ?? hit.releaseArtist : hit.releaseArtist,
-                   imageURL: (hit.trackImageURL ?? hit.feedImageURL).flatMap(URL.init(string:)), route: route)
-    }
-
-    /// Stophammer docs/API.md §GET /v1/feeds/by-name and ADR 0090 §2 define this order key.
-    public static func sortKey(_ text: String) -> String {
-        let normalized = text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").lowercased()
-        var folded = ""
-        let replacements: [Unicode.Scalar: String] = [
-            "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "ı": "i"
-        ]
-        for scalar in normalized.decomposedStringWithCompatibilityMapping.unicodeScalars {
-            switch scalar.properties.generalCategory {
-            case .nonspacingMark, .spacingMark, .enclosingMark: continue
-            default: folded += replacements[scalar] ?? String(scalar)
-            }
-        }
-        guard let first = folded.unicodeScalars.first else { return "" }
-        var key = (97...122).contains(first.value) ? "" : "#"
-        var digits = ""
-        func flushDigits() {
-            guard !digits.isEmpty else { return }
-            key += String(repeating: "0", count: max(0, 20 - digits.count)) + digits
-            digits = ""
-        }
-        for scalar in folded.unicodeScalars {
-            if (48...57).contains(scalar.value) { digits.unicodeScalars.append(scalar) }
-            else { flushDigits(); key.unicodeScalars.append(scalar) }
-        }
-        flushDigits()
-        return key
+        return Row(
+            id: "\(hit.entityType):\(hit.feedGuid ?? ""):\(hit.entityID)", scope: scope, typeWord: word,
+            title: title, subtitle: hit.entityType == "track" ? hit.trackArtist ?? hit.releaseArtist : hit.releaseArtist,
+            imageURL: (hit.trackImageURL ?? hit.feedImageURL).flatMap(URL.init(string:)), route: route,
+            sortDate: hit.pubDate.map { Date(timeIntervalSince1970: Double($0)) }
+        )
     }
 }
 

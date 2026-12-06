@@ -1,6 +1,6 @@
 # ADR 0043: The on-screen keyboard closes as in the system apps
 
-- Status: accepted. No item has code.
+- Status: accepted. Phase 1 of the mockup build plan gives the code. The visual criteria are open.
 - Operator choice, 2026-12-05: the operator accepted this record as written. The orchestrator session relayed the
   answer.
 - Date: 2026-12-05

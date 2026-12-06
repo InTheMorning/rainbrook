@@ -4,6 +4,7 @@
 // track.json is the GET /v1/tracks/{guid} example (line 2239). The API.md text has "payment_routes": [...], which is
 // not valid JSON. The fixture has an empty list there.
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -60,6 +61,14 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertNil(page.rows.first?.enclosureURL)
     }
 
+    func testRecentFeedsWithoutArtistKey() {
+        let url = MusicIndexRoute.recentFeeds(artistKey: nil).url(
+            base: URL(string: "https://api.musicindex.org")!, cursor: nil
+        )
+        XCTAssertEqual(url.path, "/v1/feeds/recent")
+        XCTAssertTrue((URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).isEmpty)
+    }
+
     func testRouteURLs() throws {
         let base = URL(string: "https://api.musicindex.org")!
         func query(_ route: MusicIndexRoute, cursor: String? = nil) -> (String, [String: String]) {
@@ -70,10 +79,11 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(query(.liveItems(view: .now)).0, "/v1/live-items")
         XCTAssertEqual(query(.liveItems(view: .upcoming)).1["view"], "upcoming")
         XCTAssertEqual(query(.liveItems(view: .allEnded)).1, ["view": "all", "status": "ended"])
-        XCTAssertEqual(query(.search(query: "blue sky", kind: .releases)).1, ["q": "blue sky", "type": "feed", "medium": "music"])
-        XCTAssertEqual(query(.search(query: "mix", kind: .playlists)).1["medium"], "musicL")
-        XCTAssertEqual(query(.search(query: "label", kind: .curators)).1["type"], "publisher")
-        XCTAssertEqual(query(.search(query: "song", kind: .tracks)).1["type"], "track")
+        let request = SearchRequest(q: "blue sky", params: [SearchParam(name: "kind", value: "single")])
+        XCTAssertEqual(query(.search(entity: .feed, request: request)).1,
+                       ["q": "blue sky", "type": "feed", "kind": "single"])
+        XCTAssertEqual(query(.search(entity: .track, request: request)).1["type"], "track")
+        XCTAssertEqual(query(.search(entity: .publisher, request: request)).1["type"], "publisher")
         XCTAssertEqual(query(.artistNames(from: "Mara")).1["from"], "Mara")
         XCTAssertEqual(query(.feed(guid: "feed-id")).1["include"], "tracks,remote_items,publisher")
         XCTAssertEqual(query(.feedsByName(artistKey: "artist-key")).1["artist_key"], "artist-key")
@@ -166,13 +176,16 @@ actor FakeMusicIndexHTTP: MusicIndexHTTP {
     struct Answer: Sendable { let status: Int; let retryAfter: String?; let body: Data }
     private var answers: [Answer]
     private var calls = 0
+    private var urls: [URL] = []
     init(_ answers: [Answer]) { self.answers = answers }
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         calls += 1
+        urls.append(url)
         let answer = answers.removeFirst()
         return (answer.status, answer.retryAfter, answer.body)
     }
     func callCount() -> Int { calls }
+    func requestedURLs() -> [URL] { urls }
 }
 
 extension MusicIndexAPITests {
@@ -188,5 +201,38 @@ extension MusicIndexAPITests {
         XCTAssertEqual(track.paymentRoutes?.first?.routeType, "node")
         XCTAssertEqual(track.paymentRoutes?.first?.split, 100)
         XCTAssertEqual(track.paymentRoutes?.first?.fee, false)
+    }
+}
+
+extension MusicIndexAPITests {
+    func testSearchRolesDecode() throws {
+        let page = try JSONDecoder().decode(MusicIndexPage<SearchRow>.self, from: fixture("search"))
+        XCTAssertEqual(page.rows.first { $0.entityType == "publisher" }?.agreedRoles, ["label"])
+    }
+
+    func testCapabilitiesRouteAndOptions() async throws {
+        let http = FakeMusicIndexHTTP([
+            response(status: 200, body: #"{"capabilities":["search_exclusion_only","search_medium","search_role_filter"]}"#),
+            response(status: 200, body: #"{"capabilities":["search_medium"]}"#),
+            response(status: 503, body: ""),
+            response(status: 200, body: "{}")
+        ])
+        let client = MusicIndexClient(http: http)
+        let enabled = await NodeCapabilities.read(client: client, now: 0)
+        XCTAssertEqual(enabled, SearchPlanOptions(
+            sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: true
+        ))
+        let partial = await NodeCapabilities.read(client: client, now: 1)
+        XCTAssertEqual(partial, SearchPlanOptions(
+            sendExclusionsOnly: false, searchMedium: true, searchRoleFilter: false
+        ))
+        for now in [2.0, 3.0] {
+            let disabled = await NodeCapabilities.read(client: client, now: now)
+            XCTAssertEqual(disabled, SearchPlanOptions(
+                sendExclusionsOnly: false, searchMedium: false, searchRoleFilter: false
+            ))
+        }
+        let urls = await http.requestedURLs()
+        XCTAssertTrue(urls.allSatisfy { $0.path == "/v1/node/capabilities" })
     }
 }

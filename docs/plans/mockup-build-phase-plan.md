@@ -1,6 +1,6 @@
 # The accepted mockups: phase plan
 
-- Status: the operator answered the questions on 2026-12-05. Phases 1 to 7 have code. Phase 8 is next.
+- Status: the operator answered the questions on 2026-12-05. Phases 1 to 8 have code. Phase 9 is next.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, Settings, the pages, the
     player and the boost sheet.

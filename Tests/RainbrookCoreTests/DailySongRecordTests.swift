@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -13,7 +14,7 @@ final class DailySongRecordTests: XCTestCase {
     }
 
     func testSongIdentityNeedsItemGuid() throws {
-        let payload = try XCTUnwrap(LiveValuePayload.decode(Data("""
+        let payload = try XCTUnwrap(decodeLiveValue(body: Data("""
         {"title":"Track","eventGuid":"event","blockGuid":"block","feedGuid":"feed"}
         """.utf8)))
         XCTAssertNil(DailySongRecord.songIdentity(of: payload))

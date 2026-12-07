@@ -1,10 +1,11 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
 final class BoostSplitTests: XCTestCase {
-    private func destination(_ name: String, split: Double, fee: Bool = false) -> LiveValueDestination {
-        LiveValueDestination(
+    private func destination(_ name: String, split: Double, fee: Bool = false) -> RelayValueDestination {
+        RelayValueDestination(
             kind: .lightningAddress(name: name, host: "merchant.io"), name: name,
             split: split, fee: fee, customKey: nil, customValue: nil
         )
@@ -113,7 +114,7 @@ final class BoostSplitTests: XCTestCase {
 
     /// ADR 0036 §The split items 2 to 4: a keysend part pays millisats. A lightning address part pays full sats.
     func testKeysendPartPaysMillisatsAndLightningAddressPartPaysFullSats() {
-        let node = LiveValueDestination(
+        let node = RelayValueDestination(
             kind: .node(pubkey: String(repeating: "a", count: 66)), name: "node",
             split: 1, fee: false, customKey: nil, customValue: nil
         )
@@ -127,7 +128,7 @@ final class BoostSplitTests: XCTestCase {
 
     /// ADR 0036 §The split item 4: a lightning address part below 1 sat is not paid. A keysend part of 500 msat is paid.
     func testPartBelowOneSatIsPaidOnlyByKeysend() {
-        let node = LiveValueDestination(
+        let node = RelayValueDestination(
             kind: .node(pubkey: String(repeating: "b", count: 66)), name: "node",
             split: 1, fee: false, customKey: nil, customValue: nil
         )

@@ -28,10 +28,11 @@ The research note compares the two transports for a phone in a moving car.
 
 ### Configuration
 
-- Settings gets a **Live value address** field for the relay event URI. `RelayEvent` in `CitizenRadioCore` accepts two forms:
+- Settings gets a **Live value address** field for the relay event URI. `parseRelayEvent` of the crate
+  `musicindex-relay-client` accepts two forms (musicindex ADR 0117 R-CORE-1):
   - the relay event URL: `https://<host>/v1/liveitems/<id>`. The stream producer gives this form.
   - the `podcast:liveValue` URI: `https://<host>/event?event_id=<id>`. The relay README recommends it for RSS.
-- `RelayEvent` parses the URI into the origin and the event identifier. It accepts `https` only, and an event identifier that is not empty.
+- `parseRelayEvent` parses the URI into the origin and the event identifier. It accepts `https` only, and an event identifier that is not empty.
 - The stream producer reserves the event. The first station event is `https://api.musicindex.org/v1/liveitems/DFnUwDM1mzcljaF4pI9Q6w`.
 - The URI is stored in UserDefaults. It holds no credential. The read routes need only the event identifier.
 - When the field is empty, the app works as before and opens no relay connection.
@@ -39,9 +40,11 @@ The research note compares the two transports for a phone in a moving car.
 ### Transport
 
 - The app uses SSE for the display path. It does not use Socket.IO.
-- `EventStreamParser` in `CitizenRadioCore` parses the SSE text: `event`, `id`, `data` and comment lines.
-- `EventStreamClient` in `CitizenRadioCore` keeps one stream open. It uses a `ByteStreamConnecting` protocol, so Linux tests can use a fake connection.
-  The app target supplies the `URLSession` byte stream implementation.
+- The crate `musicindex-relay-client` parses the SSE text (`event`, `id`, `data` and comment lines) and keeps the
+  client state. It makes no network call and gives a step function (musicindex ADR 0121).
+- `RelayClientRunner` in `Rainbrook/Core` keeps one stream open. It does the requests and the timers that the crate
+  tells it through the transport protocols, so Linux tests can use a fake transport. The app target supplies the
+  `URLSession` implementation.
 - Before the client opens a stream, it reads `GET /v1/liveitems/{event_id}/display` and applies the result at once.
 - Reconnect rules:
   - Watchdog: when no byte arrives for 35 seconds, the client closes the stream and reconnects. The relay sends a keepalive comment each 15 seconds, so this is two missed keepalives.
@@ -97,7 +100,9 @@ The research note compares the two transports for a phone in a moving car.
 
 ### Module boundaries
 
-- `CitizenRadioCore` holds `RelayEvent`, `EventStreamParser`, `EventStreamClient`, `TrackDisplay`, `IcyTitle`, the delay rule and the source priority rule. Linux tests examine them.
+- `Rainbrook/Core` holds `RelayClientRunner`, `TrackDisplay`, `IcyTitle`, the delay rule and the source priority rule.
+  Linux tests examine them. The crate `musicindex-relay-client` holds the relay address, the SSE parser and the
+  client state.
 - The app target holds the `URLSession` byte stream, `NWPathMonitor`, the image loader, the `AVPlayerItemMetadataOutput` reader and the views.
 - The client is general. The payment record can use it for the live value stream `/events`.
 
@@ -141,12 +146,14 @@ These rules apply while this decision is current.
 
 Each criterion has a test in `Tests/CitizenRadioCoreTests/`.
 
-- `RelayEvent` accepts the relay event URL and the `podcast:liveValue` URI, and rejects `http`, a missing event identifier and a different path.
+- The case files in `relay-client/cases/` of musicindex-lib enforce the relay address, the SSE parser and the client
+  rules below. The binding tests of musicindex-lib run them (musicindex ADR 0117 R-CORE-5 item 2).
+- The relay address: the relay event URL and the `podcast:liveValue` URI are accepted, and `http`, a missing event identifier and a different path are rejected.
 - `IcyTitle` parses "Artist - Title", a text without " - ", a text with two " - ", and an empty text.
 - The source priority rule gives the relay track when there is one, and else the ICY title.
-- `EventStreamParser` gives events with `event`, `id` and `data`, joins two `data` lines with a line feed, and ignores comments.
+- The SSE parser gives events with `event`, `id` and `data`, joins two `data` lines with a line feed, and ignores comments.
 - `TrackDisplay` decodes the three artwork forms and `{"track": null}`, and rejects a `data:` URL.
-- `EventStreamClient` with a fake connection:
+- The event stream client:
   - reads the snapshot before it opens the stream
   - sends `Last-Event-ID` after a reconnect
   - reconnects after 35 seconds without a byte (with a test clock)

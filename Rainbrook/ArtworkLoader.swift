@@ -1,5 +1,6 @@
 #if os(iOS)
 import Foundation
+import MusicIndexFFI
 import ImageIO
 import UIKit
 #if SWIFT_PACKAGE
@@ -105,7 +106,7 @@ actor ArtworkLoader {
     private func sourceURL(for artwork: TrackDisplay.Artwork, event: RelayEvent?) -> URL? {
         switch artwork {
         case .relay(let sha256, _):
-            return event?.artworkURL(sha256: sha256)
+            return event.flatMap { relayArtworkUrl(event: $0, sha256: sha256) }.flatMap { URL(string: $0) }
         case .url(let url):
             return url
         }

@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// Pairs a completed relay track with its live value payload.
 /// ADR 0036 §The pairing and ADR 0026 name the rules this type enforces.
@@ -8,7 +9,7 @@ public struct BoostPairing: Equatable, Sendable {
 
     /// The payloads, newest first. The list holds a maximum of `capacity` payloads.
     /// No two payloads share a blockGuid.
-    private var payloads: [LiveValuePayload] = []
+    private var payloads: [RelayValuePayload] = []
 
     /// The payloads whose audio does not play yet, in the sequence of arrival.
     private var waiting: [WaitingPayload] = []
@@ -36,7 +37,7 @@ public struct BoostPairing: Equatable, Sendable {
     /// `liveAt` is the monotonic time of arrival plus the delay. With nil, it is `audioAt`.
     /// ADR 0036 §Manual boost: a repeat of the last payload keeps its place. A payload after a different payload is a
     /// new occurrence, also with the same blockGuid, as at the next jingle or in a replay after a snapshot.
-    public mutating func receive(_ payload: LiveValuePayload, audioAt: Double? = nil, liveAt: Double? = nil) {
+    public mutating func receive(_ payload: RelayValuePayload, audioAt: Double? = nil, liveAt: Double? = nil) {
         payloads.removeAll { $0.blockGuid == payload.blockGuid }
         payloads.insert(payload, at: 0)
         if payloads.count > Self.capacity {
@@ -100,7 +101,7 @@ public struct BoostPairing: Equatable, Sendable {
     /// ADR 0036 §Manual boost: the payload of a manual boost for the track, or nil.
     /// It is nil while the value block of the track ended, and while the listener hears the dead block.
     /// The auto-boost does not use this function, so the auto-boost of the song that ended stays.
-    public func manualPayload(for track: TrackDisplay, valueEnded: Bool) -> LiveValuePayload? {
+    public func manualPayload(for track: TrackDisplay, valueEnded: Bool) -> RelayValuePayload? {
         guard !valueEnded, !deadBlockIsHeard else { return nil }
         return payload(for: track)
     }
@@ -115,7 +116,7 @@ public struct BoostPairing: Equatable, Sendable {
 
     /// The payload to pay for this relay track, or nil.
     /// ADR 0036 §The pairing and ADR 0026 name the rules.
-    public func payload(for track: TrackDisplay) -> LiveValuePayload? {
+    public func payload(for track: TrackDisplay) -> RelayValuePayload? {
         if let value = track.value {
             guard let match = payloads.first(where: { $0.blockGuid == value.blockGuid }),
                   match.isPayable else {

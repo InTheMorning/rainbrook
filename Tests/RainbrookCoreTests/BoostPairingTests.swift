@@ -1,10 +1,11 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
 final class BoostPairingTests: XCTestCase {
     /// Decodes a payload fixture with one payable, or no, destination.
-    private func payload(title: String, blockGuid: String, payable: Bool = true) -> LiveValuePayload {
+    private func payload(title: String, blockGuid: String, payable: Bool = true) -> RelayValuePayload {
         let destinations = payable
             ? #"[{ "type": "lnaddress", "address": "name@merchant.io", "split": 100 }]"#
             : "[]"
@@ -16,7 +17,7 @@ final class BoostPairingTests: XCTestCase {
             "value": { "destinations": \(destinations) }
         }
         """
-        return try! LiveValuePayload.decode(Data(json.utf8))!
+        return try! decodeLiveValue(body: Data(json.utf8))!
     }
 
     func testCapacityConstantIsEight() {
@@ -133,7 +134,7 @@ final class BoostPairingTests: XCTestCase {
             }
         }
         """
-        let snapshot = try XCTUnwrap(LiveValuePayload.decodeMetadataSnapshot(Data(body.utf8)))
+        let snapshot = try XCTUnwrap(decodeMetadataSnapshot(body: Data(body.utf8)))
         var pairing = BoostPairing()
         pairing.receive(snapshot)
 
@@ -215,7 +216,7 @@ final class BoostPairingTests: XCTestCase {
         }
         """
         var pairing = BoostPairing()
-        pairing.receive(try XCTUnwrap(LiveValuePayload.decode(Data(json.utf8))))
+        pairing.receive(try XCTUnwrap(decodeLiveValue(body: Data(json.utf8))))
 
         let byTitle = TrackDisplay(artist: "HeyCitizen", title: "HeyCitizen Test Stream", artwork: nil)
         XCTAssertNil(pairing.payload(for: byTitle))

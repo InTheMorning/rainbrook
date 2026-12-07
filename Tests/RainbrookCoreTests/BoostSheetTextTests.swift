@@ -1,10 +1,11 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
 final class BoostSheetTextTests: XCTestCase {
-    private func destination(_ split: Double) -> LiveValueDestination {
-        LiveValueDestination(
+    private func destination(_ split: Double) -> RelayValueDestination {
+        RelayValueDestination(
             kind: .lightningAddress(name: "alice", host: "wallet.host"), name: nil, split: split,
             fee: false, customKey: nil, customValue: nil
         )

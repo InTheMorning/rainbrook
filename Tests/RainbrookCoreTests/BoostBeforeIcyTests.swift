@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -30,7 +31,7 @@ final class BoostBeforeIcyTests: XCTestCase {
     private func pairing(_ jsons: String...) throws -> BoostPairing {
         var pairing = BoostPairing()
         for json in jsons {
-            pairing.receive(try XCTUnwrap(LiveValuePayload.decode(Data(json.utf8))))
+            pairing.receive(try XCTUnwrap(decodeLiveValue(body: Data(json.utf8))))
         }
         return pairing
     }

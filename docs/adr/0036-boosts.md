@@ -512,13 +512,14 @@ No Row" ([request](../reviews/2026-12-02-shown-words-of-adr-0034-to-0036.md)).
 These rules apply while this decision is current.
 
 - The trigger rules, the switch back and the play time of a station candidate. `BoostTriggerTests` enforces them.
-- The pairing rules and the payable destination rules. `BoostPairingTests` and `LiveValueTests` enforce them.
+- The pairing rules and the payable destination rules. `BoostPairingTests` and the case file
+  `live-value-cases.json` of musicindex-lib enforce them.
 - The split rules. The binding test of musicindex-lib runs each case of the case file, and `BoostSplitTests`
   enforces §The split items 1 to 4.
 - Each payment of a boost sends the full part of its entry. The boost sheet state holds the routing fee estimate.
   `BoostPayerTests` and `BoostRoutingFeeTests` enforce them.
 - The boost record keys and the LNURL checks. `BoostRecordTests` and `LightningAddressTests` enforce them.
-- The app never pays the dead block. `LiveValueTests` enforces it.
+- The app never pays the dead block. The case file `live-value-cases.json` of musicindex-lib enforces it.
 - No manual target while the value block ended, or while the newest heard payload is the dead block. A dead block
   that the listener does not hear yet keeps the manual target of the song. A newer payload and a repeat do not change
   an audio time. A replay after a snapshot keeps the current song heard. `StationIdentityTests` and `JingleReplayTests`

@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -115,7 +116,7 @@ final class JingleReplayTests: XCTestCase {
         }
 
         mutating func value(_ json: String) throws {
-            let payload = try XCTUnwrap(LiveValuePayload.decode(Data(json.utf8)))
+            let payload = try XCTUnwrap(decodeLiveValue(body: Data(json.utf8)))
             if let identity = StationIdentity(payload) {
                 station = identity
             }

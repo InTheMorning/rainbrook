@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// Estimates the routing fees for the parts that Rainbrook pays (ADR 0036 §The routing fee item 2).
 public enum BoostRoutingFee {
@@ -21,7 +22,7 @@ public struct ManualBoostPreview: Equatable, Sendable {
     public let routingFeeSats: Int
 
     /// Builds the split and fee estimate for the amount and destinations (musicindex ADR 0114 R-AMOUNT-7).
-    public init(amountSats: Int, destinations: [LiveValueDestination]) {
+    public init(amountSats: Int, destinations: [RelayValueDestination]) {
         let allShares = BoostSplit.shares(amountSats: amountSats, destinations: destinations)
         shares = allShares
         routingFeeSats = BoostRoutingFee.estimateSats(

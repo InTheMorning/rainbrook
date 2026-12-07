@@ -22,10 +22,10 @@ PlayRadioIntent -> RadioPlayer -> StationStore -> Selected station
 SettingsView -> WalletSettingsModel -> WalletStore -> KeychainSecretStore
 WalletSettingsModel -> NWCClient -> URLSessionRelayConnection -> relay
 
-relay /display/events -> EventStreamClient -> TrackInfoModel -> PlayerView and Now Playing
+relay /display/events -> RelayClientRunner (musicindex-relay-client) -> TrackInfoModel -> PlayerView and Now Playing
 AVPlayer ICY metadata -> IcyMetadataReader -> RadioPlayer.icyText -> IcySync in TrackInfoModel
 
-relay /events (remoteValue) -> EventStreamClient -> BoostModel (BoostPairing)
+relay /events (remoteValue) -> RelayClientRunner (musicindex-relay-client) -> BoostModel (BoostPairing)
 ICY text -> TrackInfoModel -> BoostModel (BoostTrigger) -> BoostPlan -> BoostPayer -> NWCClient and LNURL -> BoostHistory
 Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayer -> BoostHistory
 
@@ -156,9 +156,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `WalletSettingsModel` | Selects the state and controls for the Wallet section of Settings. |
 | `WalletSettingsView` | Shows the paste, scan, test and disconnect controls for the wallet. |
 | `QRScannerView` | Scans a QR code and returns the wallet connection text. |
-| `RelayEvent` | Parses and validates the relay event address for the Live value address setting. |
-| `EventStreamParser` | Parses server-sent event lines into named events. |
-| `EventStreamClient` | Reads the relay snapshot, opens the event stream, and applies the reconnect and backoff rules. |
+| `RelayClientRunner` | Does the requests and the timers of the relay event stream client and the Socket.IO client of `musicindex-relay-client`, through `MusicIndexFFI` (musicindex ADR 0121). The crate parses the relay address and the lines, and applies the reconnect and backoff rules. |
 | `TrackDisplay` | Decodes the relay display state into a track with an artist, a title and artwork. |
 | `IcyTitle` | Parses the Icecast StreamTitle text into an artist and a title. |
 | `DisplayTiming` | Computes the wait before the app applies a streamed display state. |
@@ -174,7 +172,6 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `ArtworkLoader` | Downloads and decodes track artwork off the main thread, with a memory cache. |
 | `IcyMetadataReader` | Reads the Icecast stream title, or the ID3 items and the segment frame of an HLS stream, from the playing item, off the main thread. |
 | `TrackInfoModel` | Runs the relay client while playback is connecting or playing, and selects the track and the artwork for the player screen and Now Playing. |
-| `LiveValue` | Holds a live value payload and its payable destinations (ADR 0036). |
 | `BoostPairing` | Selects the live value payload that pays a completed relay track (ADR 0036). |
 | `BoostTrigger` | Decides when the listener heard a track from its start to its end, tells a switch back from a repeat, and ends a candidate at a chapter change (ADR 0036, ADR 0024). |
 | `BoostSettings` | Stores the auto-boost settings and the minimum play time (ADR 0036). |

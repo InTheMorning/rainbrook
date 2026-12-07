@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -56,7 +57,7 @@ final class BoostPayerTests: XCTestCase {
     """
     private let callback100 = "https://pay.io/cb?amount=100000"
 
-    private let payload = try! LiveValuePayload.decode(Data("""
+    private let payload = try! decodeLiveValue(body: Data("""
     { "title": "T", "eventGuid": "e", "blockGuid": "b", "value": { "destinations": [] } }
     """.utf8))!
 
@@ -64,7 +65,7 @@ final class BoostPayerTests: XCTestCase {
         _ pubkey: String, sats: Int, name: String?, customKey: String? = nil, customValue: String? = nil
     ) -> BoostPart {
         BoostPart(
-            destination: LiveValueDestination(
+            destination: RelayValueDestination(
                 kind: .node(pubkey: pubkey), name: name, split: 50, fee: false,
                 customKey: customKey, customValue: customValue
             ),
@@ -89,7 +90,7 @@ final class BoostPayerTests: XCTestCase {
         let entries: [(split: Double, fee: Bool)] = [(90, false), (5, true), (5, true)]
         let expected: [Int64] = [900_000, 50_000, 50_000]
         let destinations = entries.enumerated().map { index, entry in
-            LiveValueDestination(
+            RelayValueDestination(
                 kind: .node(pubkey: "02" + String(index) + String(repeating: "a", count: 63)),
                 name: nil,
                 split: entry.split,
@@ -133,7 +134,7 @@ final class BoostPayerTests: XCTestCase {
 
     private func address(_ name: String, sats: Int, label: String? = nil) -> BoostPart {
         BoostPart(
-            destination: LiveValueDestination(
+            destination: RelayValueDestination(
                 kind: .lightningAddress(name: name, host: "pay.io"), name: label, split: 50, fee: false,
                 customKey: nil, customValue: nil
             ),

@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// A station the app can play. ADR 0017 §The station.
 public struct Station: Codable, Equatable, Sendable, Identifiable {
@@ -21,7 +22,7 @@ public struct Station: Codable, Equatable, Sendable, Identifiable {
     /// The relay event, or nil.
     public var event: RelayEvent? {
         guard let trackInfo else { return nil }
-        return try? RelayEvent(uri: trackInfo)
+        return try? parseRelayEvent(uri: trackInfo)
     }
 
     /// Validates the texts. Each text is trimmed first.
@@ -29,7 +30,7 @@ public struct Station: Codable, Equatable, Sendable, Identifiable {
     /// - streamText: StreamAddress rules apply.
     /// - alternateStreamText: An empty text gives nil. Else StreamAddress rules apply.
     ///   The result must be different from the stream.
-    /// - trackInfoText: An empty text gives nil. Else RelayEvent(uri:) must parse.
+    /// - trackInfoText: An empty text gives nil. Else parseRelayEvent(uri:) must parse.
     public init(
         id: UUID = UUID(),
         name: String,
@@ -76,7 +77,7 @@ public struct Station: Codable, Equatable, Sendable, Identifiable {
     private static func validatedTrackInfo(_ text: String) throws -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        guard (try? RelayEvent(uri: trimmed)) != nil else {
+        guard (try? parseRelayEvent(uri: trimmed)) != nil else {
             throw StationError.trackInfo
         }
         return trimmed

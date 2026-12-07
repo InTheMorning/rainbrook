@@ -38,7 +38,7 @@ value payload on `/events`, with SSE.
 
 ### The source
 
-1. `RelayEvent` records the form of its address: the relay form `/v1/liveitems/ID` or the query form
+1. The relay address (`parseRelayEvent`) records its form: the relay form `/v1/liveitems/ID` or the query form
    `/event?event_id=ID`.
 2. The relay form always uses the relay routes of ADR 0008 and ADR 0018.
 3. For the query form, the app sends `GET /v1/liveitems/ID/display` before it starts a client. An answer with a JSON
@@ -48,7 +48,8 @@ value payload on `/events`, with SSE.
 
 ### The Socket.IO client
 
-5. The client uses the Engine.IO version 4 polling transport with `URLSession`. The app adds no library.
+5. The client uses the Engine.IO version 4 polling transport. The crate `musicindex-relay-client` keeps the client
+   state, and `RelayClientRunner` sends the requests with `URLSession` (musicindex ADR 0121). The app adds no library.
    1. `GET ORIGIN/socket.io/?EIO=4&transport=polling&event_id=ID`. The open packet `0{...}` gives `sid`,
       `pingInterval` and `pingTimeout`.
    2. `POST` the packet `40/event,` to the same URL with `&sid=SID`.
@@ -61,10 +62,10 @@ value payload on `/events`, with SSE.
    - A request gets an HTTP status other than 200, or a transport error.
 
    The client connects
-   again after the backoff of `EventStreamClient.backoffSeconds`. A live connection sets the backoff to its start. A
+   again after the backoff of ADR 0008 (1, 2, 4, 8, 16 and 30 seconds). A live connection sets the backoff to its start. A
    network change connects again immediately.
-7. The client gives the same updates as `EventStreamClient`. Thus the value path of ADR 0036 and ADR 0018
-   (`LiveValuePayload.decode`, `BoostPairing`) does not change. The client replaces the two relay clients for this
+7. The client gives the same updates as the event stream client. Thus the value path of ADR 0036 and ADR 0018
+   (`decodeLiveValue`, `BoostPairing`) does not change. The client replaces the two relay clients for this
    source. It does not run in addition to them.
 
 ### The display state
@@ -116,11 +117,11 @@ value payload on `/events`, with SSE.
 ### Mechanical
 
 - The Engine.IO codec splits a polling answer with more than one packet, reads the open packet, and finds the ping,
-  the close, the namespace connect, the disconnect, the connect error and the `remoteValue` event (Core tests with
-  fixed packets).
+  the close, the namespace connect, the disconnect, the connect error and the `remoteValue` event
+  (`engine-io-cases.json` of musicindex-lib).
 - The Socket.IO client sends the handshake, the namespace connect and the pong, gives each `remoteValue` payload as
-  an event, and connects again after the backoff (Core tests with a fake poller).
-- `RelayEvent` gives the form of each address (Core tests).
+  an event, and connects again after the backoff (`socket-io-client-cases.json` of musicindex-lib).
+- The relay address gives the form of each address (`relay-event-cases.json` of musicindex-lib).
 - The source selection gives the relay for a JSON body with status 200 or 404, and Socket.IO for an HTML 404 (Core
   tests).
 - The display state from a `music`, a `chapter`, a `podcast` and an empty payload of the 2026-11-26 capture follows

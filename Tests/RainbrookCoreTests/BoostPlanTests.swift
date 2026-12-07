@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -21,7 +22,7 @@ final class BoostPlanTests: XCTestCase {
         }
         """
         var pairing = BoostPairing()
-        pairing.receive(try! LiveValuePayload.decode(Data(json.utf8))!)
+        pairing.receive(try! decodeLiveValue(body: Data(json.utf8))!)
         return pairing
     }
 
@@ -39,7 +40,7 @@ final class BoostPlanTests: XCTestCase {
         }
         """
         var pairing = BoostPairing()
-        pairing.receive(try! LiveValuePayload.decode(Data(json.utf8))!)
+        pairing.receive(try! decodeLiveValue(body: Data(json.utf8))!)
         return pairing
     }
 
@@ -113,7 +114,7 @@ final class BoostPlanTests: XCTestCase {
         {"title":"So What","eventGuid":"event-1","blockGuid":"block-1","feedGuid":"feed-1",
          "value":{"destinations":[{"type":"lnaddress","address":"artist@merchant.io","split":100}]}}
         """
-        noItem.receive(try! LiveValuePayload.decode(Data(json.utf8))!)
+        noItem.receive(try! decodeLiveValue(body: Data(json.utf8))!)
         XCTAssertNotEqual(
             decide(track: track, pairing: noItem, limit: openLimit, paidSongs: record), .skip(.songPaidToday)
         )
@@ -295,7 +296,7 @@ extension BoostPlanTests {
         var songs = DailySongRecord()
         songs.insert("feed-1 item-1", on: day)
         func decision(
-            enabled: Bool = true, amount: AutoBoostAmount = .amount(0), value: LiveValuePayload? = nil,
+            enabled: Bool = true, amount: AutoBoostAmount = .amount(0), value: RelayValuePayload? = nil,
             blocks: Set<String> = ["block-1"], record: DailySongRecord? = songs,
             seconds: Double = 0, limit: SpendingLimit? = nil
         ) -> BoostDecision {
@@ -324,9 +325,22 @@ extension BoostPlanTests {
     func testOnDemandSecondPlayAndDailySongRecord() throws {
         let data = Data(#"{"feed_guid":"f","track_guid":"t","title":"Song","payment_routes":[{"route_type":"lnaddress","address":"a@merchant.io","split":100}]}"#.utf8)
         let track = try JSONDecoder().decode(TrackResponse.self, from: data)
-        let first = try XCTUnwrap(LiveValuePayload.onDemand(track: track, playID: UUID()))
-        let second = try XCTUnwrap(LiveValuePayload.onDemand(track: track, playID: UUID()))
-        func decision(_ payload: LiveValuePayload, blocks: Set<String>, songs: DailySongRecord?, seconds: Double = 45,
+        let destinations = (track.paymentRoutes ?? []).compactMap { route in
+            payableDestination(route: RelayRoute(
+                kind: route.routeType, address: route.address, name: route.recipientName,
+                split: route.split, fee: route.fee == true,
+                customKey: route.customKey, customValue: route.customValue
+            ))
+        }
+        let first = try XCTUnwrap(onDemandPayload(play: RelayTrackPlay(
+            title: track.title, feedGuid: track.feedGuid, itemGuid: track.trackGuid,
+            feedTitle: track.feedTitle, playId: UUID().uuidString, destinations: destinations
+        )))
+        let second = try XCTUnwrap(onDemandPayload(play: RelayTrackPlay(
+            title: track.title, feedGuid: track.feedGuid, itemGuid: track.trackGuid,
+            feedTitle: track.feedTitle, playId: UUID().uuidString, destinations: destinations
+        )))
+        func decision(_ payload: RelayValuePayload, blocks: Set<String>, songs: DailySongRecord?, seconds: Double = 45,
                       duration: Double? = 45, minimum: Int = 60) -> BoostDecision {
             BoostPlan.decideOnDemand(enabled: true, amount: .amount(100), payload: payload, paidBlocks: blocks,
                                      limit: openLimit, day: day,

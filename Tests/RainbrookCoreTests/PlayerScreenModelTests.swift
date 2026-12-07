@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -233,7 +234,7 @@ final class PlayerScreenModelTests: XCTestCase {
 
     // MARK: - ADR 0031 §The button states
 
-    private func payablePayload(blockGuid: String, payable: Bool = true) -> LiveValuePayload {
+    private func payablePayload(blockGuid: String, payable: Bool = true) -> RelayValuePayload {
         let destinations = payable
             ? #"[{ "type": "lnaddress", "address": "name@merchant.io", "split": 100 }]"#
             : "[]"
@@ -245,7 +246,7 @@ final class PlayerScreenModelTests: XCTestCase {
             "value": { "destinations": \(destinations) }
         }
         """
-        return try! LiveValuePayload.decode(Data(json.utf8))!
+        return try! decodeLiveValue(body: Data(json.utf8))!
     }
 
     private func track(blockGuid: String, funding: [TrackDisplay.SupportLink] = []) -> TrackDisplay {

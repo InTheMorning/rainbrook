@@ -18,9 +18,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 
 - `docs/adr/README.md` is the index of the current decisions of this app. `docs/archive/adr/` holds the superseded
   decisions.
-- The app reads relay events, curiohoster Socket.IO events and ICY titles (`Rainbrook/Core/LiveValue.swift`,
-  `TrackDisplay.swift`, `SocketIOEventClient.swift`, `IcyTitle.swift`). It reads no feed and no file tags.
-- The app reads the relay `fee` as a JSON boolean (`LiveValue.swift:148`).
+- The app reads relay events, curiohoster Socket.IO events and ICY titles (`Rainbrook/Core/RelayClientRunner.swift`,
+  `TrackDisplay.swift`, `IcyTitle.swift`). The crate `musicindex-relay-client` decodes the relay events and the live
+  value. The app reads no feed and no file tags.
 - ADR 0007 and ADR 0040 §The player screen have open visual acceptance criteria.
 - ADR 0040 to ADR 0044 and the [mockup build plan](docs/plans/mockup-build-phase-plan.md) give the screens of the
   mockups that the operator accepted on 2026-12-05. Each phase of the plan is done:
@@ -123,6 +123,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - Client logic that more than one app uses is in the Rust crates of musicindex-lib (musicindex ADR 0117 R-CORE-1).
   The app calls them through the UniFFI binding `musicindex-ffi` (R-CORE-2, R-CORE-3). A subject moves one at a
   time, and the change that moves it deletes the Swift copy (R-CORE-6). The value subject has moved (R-CORE-8).
+  The relay events have moved. The crate `musicindex-relay-client` makes no network call and gives a step function.
+  `RelayClientRunner` does the requests and the timers (musicindex ADR 0121).
 - `scripts/build-musicindex-ffi.sh` builds the binding and writes `Vendor/musicindex-ffi/`, which git ignores. It
   sets the musicindex-lib revision in one line. SwiftPM links the static library through a binary target with an
   artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). The Xcode

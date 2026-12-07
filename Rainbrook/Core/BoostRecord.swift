@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// The text items of a boost. An empty text is stored as nil.
 /// ADR 0036 §The payment names the use of each item.
@@ -62,7 +63,7 @@ public enum BoostRecord {
     /// The boost record JSON, with sorted keys, in UTF-8.
     /// A key with no value is not in the JSON.
     public static func json(
-        part: BoostPart, payload: LiveValuePayload, totalSats: Int, sender: BoostSender, context: BoostContext
+        part: BoostPart, payload: RelayValuePayload, totalSats: Int, sender: BoostSender, context: BoostContext
     ) -> Data {
         var object: [String: Any] = [
             "action": context.action.rawValue,
@@ -98,7 +99,7 @@ public enum BoostRecord {
 
     /// The boost record, then the custom record if the destination has one.
     public static func tlvRecords(
-        part: BoostPart, payload: LiveValuePayload, totalSats: Int, sender: BoostSender, context: BoostContext
+        part: BoostPart, payload: RelayValuePayload, totalSats: Int, sender: BoostSender, context: BoostContext
     ) -> [TLVRecord] {
         let record = json(part: part, payload: payload, totalSats: totalSats, sender: sender, context: context)
         var records = [TLVRecord(type: recordType, value: hex(record))]

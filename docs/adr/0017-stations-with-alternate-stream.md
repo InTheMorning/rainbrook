@@ -33,7 +33,7 @@ A station has:
 - **Name**: 1 to 40 characters. An empty name gives the host of the primary stream.
 - **Stream**: the primary stream URL. It is necessary. The rules of `StreamAddress` apply.
 - **Alternate stream**: an optional second stream URL, with the same rules. It must not be equal to the primary stream.
-- **Live value address**: an optional relay event URL, with the rules of `RelayEvent`.
+- **Live value address**: an optional relay event URL, with the rules of `parseRelayEvent` (ADR 0008).
 
 The app keeps a maximum of 20 stations, and the identifier of the selected station. The list is JSON in `UserDefaults`.
 

@@ -1,5 +1,6 @@
 #if os(iOS)
 import Foundation
+import MusicIndexFFI
 import os
 #if SWIFT_PACKAGE
 import RainbrookCore
@@ -29,7 +30,7 @@ final class BoostModel: ObservableObject {
     @Published private(set) var autoBoostResultLine: String?
     var musicIndex: MusicIndexClient?
     private struct PlayValue: Sendable {
-        let payload: LiveValuePayload?
+        let payload: RelayValuePayload?
         let release: BoostOverrideTarget
         let targets: [BoostOverrideSheet.Target]
     }
@@ -154,7 +155,7 @@ final class BoostModel: ObservableObject {
     /// Keeps a live value payload for the pairing.
     /// `audioAt` is the audio time when its audio plays, or nil when it plays now (ADR 0036 §Manual boost).
     /// `liveAt` is the monotonic time of arrival plus the delay.
-    func payload(_ payload: LiveValuePayload, audioAt: Double? = nil, liveAt: Double? = nil) {
+    func payload(_ payload: RelayValuePayload, audioAt: Double? = nil, liveAt: Double? = nil) {
         pairing.receive(payload, audioAt: audioAt, liveAt: liveAt)
         updateActions()
     }
@@ -275,8 +276,21 @@ final class BoostModel: ObservableObject {
             let release = BoostOverrides.onDemandTargets(feedGuid: item.feedGuid)
             let named = [BoostOverrideSheet.Target(target: release, name: feed?.title ?? item.title)]
             let value = await track
+            let payload = value.flatMap { track in
+                onDemandPayload(play: RelayTrackPlay(
+                    title: track.title, feedGuid: track.feedGuid, itemGuid: track.trackGuid,
+                    feedTitle: track.feedTitle, playId: play.id.uuidString,
+                    destinations: (track.paymentRoutes ?? []).compactMap { route in
+                        payableDestination(route: RelayRoute(
+                            kind: route.routeType, address: route.address, name: route.recipientName,
+                            split: route.split, fee: route.fee == true,
+                            customKey: route.customKey, customValue: route.customValue
+                        ))
+                    }
+                ))
+            }
             return PlayValue(
-                payload: feed == nil ? nil : value.flatMap { LiveValuePayload.onDemand(track: $0, playID: play.id) },
+                payload: feed == nil ? nil : payload,
                 release: release, targets: named
             )
         }
@@ -373,7 +387,7 @@ final class BoostModel: ObservableObject {
     /// Pays one auto-boost, then sets the status, the result line of an on-demand play and the history entry.
     /// Two boosts can run at the same time. Each boost has its own payer.
     private func payAutoBoost(
-        parts: [BoostPart], payload: LiveValuePayload, amountSats: Int,
+        parts: [BoostPart], payload: RelayValuePayload, amountSats: Int,
         title: String?, artist: String?, onDemand: Bool
     ) async {
         let sender = BoostSender(settings: BoostSettings())
@@ -469,7 +483,7 @@ final class BoostModel: ObservableObject {
     /// The caller adds `amountSats` to `reservedSats` before this call. This method removes it on each path.
     /// Gives nil when no wallet is connected. Then no payment starts.
     private func pay(
-        parts: [BoostPart], payload: LiveValuePayload, amountSats: Int, sender: BoostSender, context: BoostContext
+        parts: [BoostPart], payload: RelayValuePayload, amountSats: Int, sender: BoostSender, context: BoostContext
     ) async -> BoostResult? {
         defer { reservedSats -= amountSats }
         let connection: NWCConnection?

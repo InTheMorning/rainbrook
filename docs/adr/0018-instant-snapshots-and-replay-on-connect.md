@@ -34,7 +34,7 @@ Relay facts, examined in the relay source on 2026-10-06:
 
 ### The value snapshot
 
-- The value client reads its snapshot from `GET /v1/liveitems/{id}/metadata`. The app gives only the `metadata` object to `LiveValuePayload.decode`.
+- The value client reads its snapshot from `GET /v1/liveitems/{id}/metadata`. `decodeMetadataSnapshot` of the crate `musicindex-relay-client` decodes only the `metadata` object.
 - A `404` snapshot with the error code `metadata_not_found` is not an error. The client opens the stream with no snapshot.
 - A `404` with `event_not_found` and a `409` stop the client, as ADR 0008 says.
 - The display client keeps the ADR 0008 rules for its snapshot.
@@ -68,8 +68,9 @@ Relay facts, examined in the relay source on 2026-10-06:
 
 These rules apply while this decision is current.
 
-- The `/metadata` snapshot, its `metadata` object and the two `404` rules. `EventStreamClientTests` and `LiveValueTests` enforce them.
-- The replay start, the replay count and the mark of a replayed event. `EventStreamClientTests` enforces them.
+- The `/metadata` snapshot, its `metadata` object and the two `404` rules. The case files in `relay-client/cases/` of musicindex-lib enforce them.
+- The replay start, the replay count and the mark of a replayed event. The case file
+  `event-stream-client-cases.json` of musicindex-lib enforces them.
 - A replayed display state never applies to the screen. Manual check: examine `TrackInfoModel`.
 
 ## Acceptance criteria

@@ -104,7 +104,7 @@ public actor BoostPayer {
     /// A part with a retryable failure keeps the data to send it again.
     /// Each part of the boost gets the same `context` in its boost record (ADR 0023 §The boost record).
     public func pay(
-        parts: [BoostPart], payload: LiveValuePayload, amountSats: Int, sender: BoostSender, context: BoostContext
+        parts: [BoostPart], payload: RelayValuePayload, amountSats: Int, sender: BoostSender, context: BoostContext
     ) async -> BoostResult {
         let payments: [BoostRetryPayment] = parts.map { part in
             let amountMsat = part.msat

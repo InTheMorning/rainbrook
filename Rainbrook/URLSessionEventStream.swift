@@ -5,7 +5,7 @@ import RainbrookCore
 #endif
 
 /// Opens a server-sent event stream with `URLSession`.
-/// ADR 0008 §Transport: the app target supplies the byte stream for `EventStreamClient`.
+/// ADR 0008 §Transport: the app target supplies the byte stream for `RelayClientRunner`.
 struct URLSessionLineStreamOpener: LineStreamOpening {
     private let session: URLSession
 

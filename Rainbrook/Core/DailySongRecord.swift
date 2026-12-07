@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// The song identities that received an auto-boost on one local day (ADR 0036 §The limits).
 public struct DailySongRecord: Codable, Equatable, Sendable {
@@ -11,7 +12,7 @@ public struct DailySongRecord: Codable, Equatable, Sendable {
     }
 
     /// Gives the identity from `feedGuid` and `itemGuid`, or nil when either value is absent.
-    public static func songIdentity(of payload: LiveValuePayload) -> String? {
+    public static func songIdentity(of payload: RelayValuePayload) -> String? {
         guard let feedGuid = payload.feedGuid, !feedGuid.isEmpty,
               let itemGuid = payload.itemGuid, !itemGuid.isEmpty else { return nil }
         return "\(feedGuid) \(itemGuid)"

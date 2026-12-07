@@ -1,6 +1,7 @@
 #if os(iOS)
 import Combine
 import Foundation
+import MusicIndexFFI
 import UIKit
 #if SWIFT_PACKAGE
 import RainbrookCore
@@ -9,7 +10,7 @@ import RainbrookCore
 /// Connects the relay display, the ICY title and the artwork to the player screen and Now Playing.
 ///
 /// ADR 0008 owns the data rules. ADR 0011 owns the rules for a session with ICY.
-/// This model runs on the main actor and does no blocking work. `EventStreamClient`,
+/// This model runs on the main actor and does no blocking work. `RelayClientRunner`,
 /// `ArtworkLoader` and the URLSession types do the network, stream and image work.
 /// ADR 0012 owns the rules for the live value client and the inputs of `boost`.
 @MainActor
@@ -17,7 +18,7 @@ final class TrackInfoModel: ObservableObject {
     @Published private(set) var lines = TrackLines.select(relay: nil, icy: nil)
     /// ADR 0028: the shown image. It is the track image, or else the station image.
     @Published private(set) var image: UIImage?
-    @Published private(set) var relayStatus: EventStreamStatus?
+    @Published private(set) var relayStatus: RelayStatus?
     @Published private var infoFeed: FeedResponse?
     private var infoFeedGuid: String?
     private var infoFeedTask: Task<Void, Never>?
@@ -62,7 +63,7 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0011: the display states and the ICY text of this playback session.
     private var sync = IcySync()
     /// The display client of the relay, or the Socket.IO client that gives the display and the value (ADR 0032).
-    private var client: (any LiveUpdateClient)?
+    private var client: RelayClientRunner?
     /// ADR 0032 rule 3: the source of a query form address. Nil before the probe ends, and for the relay form.
     private var source: LiveSourceSelection?
     private var probeTask: Task<Void, Never>?
@@ -72,13 +73,13 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0032 rule 10: the last Socket.IO state. A repeated payload with the same state gives no apply.
     private var lastSocketTrack: TrackDisplay?
     /// ADR 0038 rule 7: the last song key and the reconnect gaps of the Socket.IO client.
-    private var socketKeys = SocketIOSongKeys()
+    private var socketKeys = SocketIoSongKeys()
     /// The value is yes when the display client stopped on a 404 or a 409. The client stays until playback stops or the event changes.
     private var relayStopped = false
     private var updatesTask: Task<Void, Never>?
     /// ADR 0036 and ADR 0018: the live value client. It runs while the display client runs.
     /// Auto-boost and the manual boost use its payloads, so the Auto-boost setting does not control it.
-    private var valueClient: (any LiveUpdateClient)?
+    private var valueClient: RelayClientRunner?
     private var valueUpdatesTask: Task<Void, Never>?
     private var pathTask: Task<Void, Never>?
     private var artworkTask: Task<Void, Never>?
@@ -93,7 +94,7 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0022 §The playback log: the last recorded relay track and value client status.
     private var recordedRelayTrack: TrackDisplay?
     private var recordedValueEnded = false
-    private var valueStatus: EventStreamStatus?
+    private var valueStatus: RelayStatus?
     private var pending: [PendingApply] = []
     /// ADR 0028 rule 13: the held value ends and their audio times, by key.
     /// `liveDueAt` is the monotonic time of arrival plus the delay (ADR 0035 §The HLS window item 10).
@@ -238,7 +239,7 @@ final class TrackInfoModel: ObservableObject {
 
     private var sourceEvent: RelayEvent? {
         if let liveItem {
-            return liveItem.liveValueURI.flatMap { try? RelayEvent(uri: $0) }
+            return liveItem.liveValueURI.flatMap { try? parseRelayEvent(uri: $0) }
         }
         return StationStore().selected?.event
     }
@@ -270,7 +271,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// Task stations-task-003: applies the event of the selected station. `RelayEventChange` holds the rule.
     private func applyEvent(_ newEvent: RelayEvent?) {
-        let change = RelayEventChange.decide(
+        let change = relayEventChange(
             current: event, new: newEvent, playbackActive: playbackActive,
             clientExists: client != nil || probeTask != nil
         )
@@ -339,14 +340,17 @@ final class TrackInfoModel: ObservableObject {
             probeSource(event)
             return
         }
-        let client: any LiveUpdateClient
+        let client: RelayClientRunner
         if isSocketSource {
             // ADR 0032 rule 7: the Socket.IO client replaces the two relay clients.
-            client = SocketIOEventClient(pollingURL: event.socketIOPollingURL, http: polling)
+            guard let socket = try? RelaySocketIoEventClient(config: RelaySocketIoConfig(
+                pollingUrl: event.socketIoPollingUrl, namespace: "/event", eventName: "remoteValue"
+            )) else { return }
+            client = RelayClientRunner(client: socket, http: polling)
         } else {
-            client = EventStreamClient(
-                snapshotURL: event.displayURL,
-                streamURL: event.displayEventsURL,
+            client = RelayClientRunner(
+                snapshotURL: event.displayUrl,
+                streamURL: event.displayEventsUrl,
                 eventName: "display",
                 // ADR 0018 §The replay on connect and ADR 0030 §The list: the replay count is IcySync.capacity.
                 // GET /display has no seq on 2026-10-06, so this replay does not occur at this time.
@@ -398,7 +402,8 @@ final class TrackInfoModel: ObservableObject {
         probeTask = Task { [weak self] in
             let selection: LiveSourceSelection
             do {
-                let response = try await fetcher.fetch(event.displayURL)
+                guard let url = URL(string: event.displayUrl) else { throw URLError(.badURL) }
+                let response = try await fetcher.fetch(url)
                 selection = LiveSourceSelection.decide(status: response.status, body: response.body)
             } catch {
                 selection = LiveSourceSelection.decide(status: nil, body: nil)
@@ -447,7 +452,7 @@ final class TrackInfoModel: ObservableObject {
         }
     }
 
-    private func handle(_ update: EventStreamUpdate) {
+    private func handle(_ update: RelayUpdate) {
         guard displaySource != .track else { return }
         switch update {
         case .snapshot(let data):
@@ -508,7 +513,7 @@ final class TrackInfoModel: ObservableObject {
             }
             relayStatus = status
             switch status {
-            case .stopped(.notFound), .stopped(.notReserved):
+            case .stopped(value: .notFound), .stopped(value: .notReserved):
                 pathTask?.cancel()
                 pathTask = nil
                 relayStopped = true
@@ -547,10 +552,10 @@ final class TrackInfoModel: ObservableObject {
     /// Starts one live value client for the configured event. It does nothing when a client exists.
     private func startValueClient() {
         guard valueClient == nil, let event else { return }
-        let valueClient = EventStreamClient(
+        let valueClient = RelayClientRunner(
             // ADR 0018 §The value snapshot: GET /metadata is on the instant timeline, as GET /display is.
-            snapshotURL: event.metadataURL,
-            streamURL: event.valueEventsURL,
+            snapshotURL: event.metadataUrl,
+            streamURL: event.valueEventsUrl,
             eventName: "remoteValue",
             // ADR 0018 §The replay on connect: the replay count is BoostPairing.capacity.
             replayCount: BoostPairing.capacity,
@@ -583,14 +588,14 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0018: a replayed payload goes into the pairing, as each other payload does.
     /// `holdForAudio` is true for the relay value client. Its payloads, also a snapshot and a replay, arrive before
     /// their audio (ADR 0036 §Manual boost). A Socket.IO payload already waits with its state.
-    private func handleValue(_ update: EventStreamUpdate, holdForAudio: Bool = false) {
+    private func handleValue(_ update: RelayUpdate, holdForAudio: Bool = false) {
         guard displaySource != .track else { return }
-        let decoded: LiveValuePayload?
+        let decoded: RelayValuePayload?
         switch update {
         case .snapshot(let snapshot):
-            decoded = try? LiveValuePayload.decodeMetadataSnapshot(snapshot)
+            decoded = try? decodeMetadataSnapshot(body: snapshot)
         case .event(let streamed), .replay(let streamed):
-            decoded = try? LiveValuePayload.decode(Data(streamed.data.utf8))
+            decoded = try? decodeLiveValue(body: Data(streamed.data.utf8))
         case .status(let status):
             if status != valueStatus {
                 PlaybackDiagnostics.record("Value client: \(Self.statusText(status))")
@@ -620,7 +625,7 @@ final class TrackInfoModel: ObservableObject {
     // MARK: - Socket.IO source
 
     /// ADR 0032: one Socket.IO update gives the value payload to the boost model and a display state to the screen.
-    private func handleSocket(_ update: EventStreamUpdate) {
+    private func handleSocket(_ update: RelayUpdate) {
         guard displaySource != .track else { return }
         switch update {
         case .event(let streamed):
@@ -642,7 +647,7 @@ final class TrackInfoModel: ObservableObject {
             // candidate with its own track, and the new state does not replace that track.
             let type = RemoteValueDisplay.blockType(fromPayload: Data(streamed.data.utf8)) ?? .other
             let key = RemoteValueDisplay.songKey(track: track, type: type, selection: BoostSettings().liveBlocks)
-            switch socketKeys.key(key) {
+            switch socketKeys.key(key: key) {
             case .none:
                 break
             case .give(let key):
@@ -657,7 +662,7 @@ final class TrackInfoModel: ObservableObject {
             handleValue(update)
             setRelayTrack(track)
         case .status(let status):
-            socketKeys.status(status)
+            socketKeys.status(status: status)
             if status != relayStatus {
                 PlaybackDiagnostics.record("Socket.IO client: \(Self.statusText(status))")
             }
@@ -1059,14 +1064,14 @@ final class TrackInfoModel: ObservableObject {
     }
 
     /// The log text for a relay client status.
-    private static func statusText(_ status: EventStreamStatus) -> String {
+    private static func statusText(_ status: RelayStatus) -> String {
         switch status {
         case .connecting: "connecting"
         case .live: "live"
         case .waiting(let seconds): "waiting \(seconds) s"
-        case .stopped(.requested): "stopped"
-        case .stopped(.notFound): "stopped, not found"
-        case .stopped(.notReserved): "stopped, not reserved"
+        case .stopped(value: .requested): "stopped"
+        case .stopped(value: .notFound): "stopped, not found"
+        case .stopped(value: .notReserved): "stopped, not reserved"
         }
     }
 

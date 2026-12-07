@@ -58,7 +58,7 @@
 
 ### The station identity
 
-1. `LiveValuePayload` decodes `image`. Only an `http` or `https` URL with a host is kept.
+1. The relay value decoder of the crate `musicindex-relay-client` decodes `image`. Only an `http` or `https` URL with a host is kept.
 2. A payload is the dead block when its title is "No V4V track playing". A payload is also the dead block when it has
    no payable destination, and its `value.destinations` is an empty array or has a lightning address destination
    with a reserved host (ADR 0026). An empty array is not an error.

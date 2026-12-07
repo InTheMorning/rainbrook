@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -32,8 +33,8 @@ final class StationIdentityTests: XCTestCase {
     }
     """
 
-    private func payload(_ json: String) throws -> LiveValuePayload {
-        try XCTUnwrap(LiveValuePayload.decode(Data(json.utf8)))
+    private func payload(_ json: String) throws -> RelayValuePayload {
+        try XCTUnwrap(decodeLiveValue(body: Data(json.utf8)))
     }
 
     func testTheDeadBlockGivesTheStationTitleAndImage() throws {
@@ -75,7 +76,7 @@ final class StationIdentityTests: XCTestCase {
     }
 
     func testTheDefaultDeadBlockTitleGivesNoStationTitle() throws {
-        let dead = try payload(deadJSON(title: LiveValuePayload.placeholderTitle, image: nil))
+        let dead = try payload(deadJSON(title: "No V4V track playing", image: nil))
         XCTAssertTrue(dead.isDeadBlock)
         XCTAssertEqual(StationIdentity(dead), StationIdentity(title: nil, image: nil))
     }
@@ -84,7 +85,7 @@ final class StationIdentityTests: XCTestCase {
         let song = try payload(songJSON)
         XCTAssertFalse(song.isDeadBlock)
         XCTAssertNil(StationIdentity(song))
-        XCTAssertEqual(song.image?.host, "music.behindthesch3m3s.com")
+        XCTAssertEqual(song.image.flatMap { URL(string: $0)?.host }, "music.behindthesch3m3s.com")
     }
 
     func testABlockWithNoPayableDestinationAndNoReservedHostIsNoDeadBlock() throws {

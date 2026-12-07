@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -18,14 +19,14 @@ final class BoostRecordTests: XCTestCase {
     { "title": "T", "eventGuid": "e", "blockGuid": "b", "value": { "destinations": [] } }
     """
 
-    private func payload(_ json: String) -> LiveValuePayload {
-        try! LiveValuePayload.decode(Data(json.utf8))!
+    private func payload(_ json: String) -> RelayValuePayload {
+        try! decodeLiveValue(body: Data(json.utf8))!
     }
 
     private func part(
         name: String?, sats: Int, customKey: String? = nil, customValue: String? = nil
     ) -> BoostPart {
-        let destination = LiveValueDestination(
+        let destination = RelayValueDestination(
             kind: .lightningAddress(name: "artist", host: "merchant.io"), name: name,
             split: 100, fee: false, customKey: customKey, customValue: customValue
         )
@@ -113,7 +114,7 @@ final class BoostRecordTests: XCTestCase {
 
     /// musicindex ADR 0114 R-AMOUNT-5 item 3: `value_msat` is the millisats of the part.
     func testValueMsatIsTheMillisatsOfThePart() throws {
-        let destination = LiveValueDestination(
+        let destination = RelayValueDestination(
             kind: .node(pubkey: String(repeating: "c", count: 66)), name: nil,
             split: 1, fee: false, customKey: nil, customValue: nil
         )

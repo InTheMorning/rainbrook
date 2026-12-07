@@ -3,17 +3,17 @@ import MusicIndexFFI
 
 /// One part of a boost: the destination and the millisats that the app pays.
 public struct BoostPart: Equatable, Sendable {
-    public let destination: LiveValueDestination
+    public let destination: RelayValueDestination
     public let msat: Int64
     /// The full sats of the part, rounded down.
     public var sats: Int { Int(wholeSats(msat: UInt64(max(0, msat)))) }
 
-    public init(destination: LiveValueDestination, msat: Int64) {
+    public init(destination: RelayValueDestination, msat: Int64) {
         self.destination = destination
         self.msat = msat
     }
 
-    public init(destination: LiveValueDestination, sats: Int) {
+    public init(destination: RelayValueDestination, sats: Int) {
         self.init(destination: destination, msat: Int64(sats) * 1000)
     }
 }
@@ -23,13 +23,13 @@ public struct BoostPart: Equatable, Sendable {
 /// `percent` is the percentage of the entry with the shares method (musicindex ADR 0075 R-VALUE-5). `msat` is what
 /// the app pays. It is 0 for a part that the app does not pay (ADR 0036 §The split item 4).
 public struct BoostShare: Equatable, Sendable {
-    public let destination: LiveValueDestination
+    public let destination: RelayValueDestination
     public let percent: Double
     public let msat: Int64
     /// The full sats of the share, rounded down.
     public var sats: Int { Int(wholeSats(msat: UInt64(max(0, msat)))) }
 
-    public init(destination: LiveValueDestination, percent: Double, msat: Int64) {
+    public init(destination: RelayValueDestination, percent: Double, msat: Int64) {
         self.destination = destination
         self.percent = percent
         self.msat = msat
@@ -39,7 +39,7 @@ public struct BoostShare: Equatable, Sendable {
 /// Divides a boost amount among the payable destinations of a live payload. ADR 0036 §The split names the rules.
 public enum BoostSplit {
     /// The parts of the boost, in destination order. It leaves out each part of 0 msat (ADR 0036 §The split item 4).
-    public static func parts(amountSats: Int, destinations: [LiveValueDestination]) -> [BoostPart] {
+    public static func parts(amountSats: Int, destinations: [RelayValueDestination]) -> [BoostPart] {
         shares(amountSats: amountSats, destinations: destinations)
             .filter { $0.msat > 0 }
             .map { BoostPart(destination: $0.destination, msat: $0.msat) }
@@ -49,7 +49,7 @@ public enum BoostSplit {
     ///
     /// The destinations are the entries of one episode block, with no app recipient and no song block (ADR 0036
     /// §The split item 1). An amount of 0 or less, or an amount in millisats that is too large, gives no share.
-    public static func shares(amountSats: Int, destinations: [LiveValueDestination]) -> [BoostShare] {
+    public static func shares(amountSats: Int, destinations: [RelayValueDestination]) -> [BoostShare] {
         guard amountSats > 0 else { return [] }
         let (amountMsat, overflow) = Int64(amountSats).multipliedReportingOverflow(by: 1000)
         guard !overflow else { return [] }

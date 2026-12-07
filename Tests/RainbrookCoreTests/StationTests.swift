@@ -110,7 +110,7 @@ final class StationTests: XCTestCase {
             alternateStreamText: "",
             trackInfoText: trackInfoText
         )
-        XCTAssertEqual(station.event?.eventID, "DFnUwDM1mzcljaF4pI9Q6w")
+        XCTAssertEqual(station.event?.eventId, "DFnUwDM1mzcljaF4pI9Q6w")
     }
 
     func testEventGivesNilWithNoTrackInfo() throws {

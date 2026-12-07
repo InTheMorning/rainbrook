@@ -1,3 +1,4 @@
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -6,10 +7,10 @@ final class BoostRoutesTests: XCTestCase {
 
     private func share(
         _ percent: Double, name: String? = "Name", split: Double? = nil, msat: Int64 = 1000,
-        fee: Bool = false, address: LiveValueDestination.Kind? = nil
+        fee: Bool = false, address: RelayDestinationKind? = nil
     ) -> BoostShare {
         BoostShare(
-            destination: LiveValueDestination(
+            destination: RelayValueDestination(
                 kind: address ?? .node(pubkey: key), name: name, split: split ?? percent,
                 fee: fee, customKey: "7629169", customValue: "value"
             ),

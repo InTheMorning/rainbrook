@@ -1,3 +1,4 @@
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -29,10 +30,10 @@ final class BoostRoutingFeeTests: XCTestCase {
 
     private func destination(
         _ index: Int, split: Double = 1,
-        kind: LiveValueDestination.Kind? = nil
-    ) -> LiveValueDestination {
+        kind: RelayDestinationKind? = nil
+    ) -> RelayValueDestination {
         let destinationKind = kind ?? .node(pubkey: "02" + String(repeating: String(index % 10), count: 64))
-        return LiveValueDestination(
+        return RelayValueDestination(
             kind: destinationKind, name: nil, split: split, fee: false, customKey: nil, customValue: nil
         )
     }

@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// The reason that the app does not pay a boost.
 public enum BoostSkipReason: Equatable, Sendable {
@@ -12,7 +13,7 @@ public enum BoostSkipReason: Equatable, Sendable {
 
 /// The decision for one completed track.
 public enum BoostDecision: Equatable, Sendable {
-    case pay(payload: LiveValuePayload, parts: [BoostPart])
+    case pay(payload: RelayValuePayload, parts: [BoostPart])
     case skip(BoostSkipReason)
 }
 
@@ -46,7 +47,7 @@ public enum BoostPlan {
 
     /// ADR 0036 §Auto-boost of an on-demand item items 6 and 7, §Overrides and §The limits.
     public static func decideOnDemand(
-        enabled: Bool, amount: AutoBoostAmount, payload: LiveValuePayload?, paidBlocks: Set<String>,
+        enabled: Bool, amount: AutoBoostAmount, payload: RelayValuePayload?, paidBlocks: Set<String>,
         limit: SpendingLimit, day: String, moment: OnDemandPlays.Moment, minimumPlaySeconds: Int,
         paidSongs: DailySongRecord?
     ) -> BoostDecision {
@@ -71,7 +72,7 @@ public enum BoostPlan {
     }
 
     private static func automaticPayment(
-        amountSats: Int, payload: LiveValuePayload, limit: SpendingLimit, day: String
+        amountSats: Int, payload: RelayValuePayload, limit: SpendingLimit, day: String
     ) -> BoostDecision {
         // ADR 0039 item 7: with no limit, no plan gives overDailyLimit.
         if !limit.permits(amountSats, on: day), let remainingSats = limit.remaining(on: day) {

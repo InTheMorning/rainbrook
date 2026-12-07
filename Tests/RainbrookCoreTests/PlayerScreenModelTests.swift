@@ -310,6 +310,32 @@ final class PlayerScreenModelTests: XCTestCase {
         XCTAssertFalse(actions.isSupportLinksActive)
     }
 
+    /// ADR 0036 §Manual boost: a queue track with a payable value has a manual target.
+    /// The input is the musicindex track of the fixture, through the map of the app and the crate.
+    func testOnDemandPlayWithPayableValueGivesBoostOn() throws {
+        let url = try XCTUnwrap(Bundle.module.url(
+            forResource: "track-payment-routes", withExtension: "json", subdirectory: "Vectors/musicindex"
+        ))
+        let track = try JSONDecoder().decode(MusicIndexObject<TrackResponse>.self, from: Data(contentsOf: url)).data
+        let payload = try XCTUnwrap(onDemandPayload(play: track.valuePlay(playID: UUID())))
+
+        let actions = TrackActions(onDemandTitle: "The Platform", artist: "HeyCitizen", payload: payload)
+
+        XCTAssertTrue(actions.isBoostActive)
+        XCTAssertEqual(
+            actions.boostTarget, .onDemand(title: "The Platform", artist: "HeyCitizen", payload: payload)
+        )
+        XCTAssertFalse(actions.isSupportLinksActive)
+    }
+
+    /// ADR 0036 §Manual boost: a queue track with no payable value, or with no value yet, has no manual target.
+    func testOnDemandPlayWithNoPayableValueGivesBoostOff() {
+        let unpayable = payablePayload(blockGuid: "block-c", payable: false)
+
+        XCTAssertFalse(TrackActions(onDemandTitle: "Song", artist: nil, payload: unpayable).isBoostActive)
+        XCTAssertFalse(TrackActions(onDemandTitle: "Song", artist: nil, payload: nil).isBoostActive)
+    }
+
     func testNoTrackGivesBothButtonsOff() {
         XCTAssertFalse(TrackActions.none.isBoostActive)
         XCTAssertFalse(TrackActions.none.isSupportLinksActive)

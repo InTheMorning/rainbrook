@@ -237,7 +237,7 @@ final class BoostPlanTests: XCTestCase {
     // MARK: - Manual boost
 
     private func decideManual(track: RelayTrackDisplay?, pairing: BoostPairing) -> BoostDecision {
-        BoostPlan.decideManual(amountSats: 100, track: track, pairing: pairing)
+        BoostPlan.decideManual(amountSats: 100, target: track.map(ManualBoostTarget.station), pairing: pairing)
     }
 
     func testManualNoTrackSkips() {

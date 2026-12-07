@@ -3,6 +3,8 @@
 - Status: accepted
 - Date: 2026-11-26
 - Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Revised: 2026-12-06. Rules 17 and 18 add the play of a queue track (ADR 0036 §Manual boost, operator choice of
+  2026-12-06).
 - Bar: crosses repositories. Publisher ADR 0042 and ADR 0043 send the keys `pubDate` and `funding`, and they wait for
   this record to know where the app shows them. Without this record, an agent can put the date on the album line, or
   show the links as a list that pushes the buttons down.
@@ -87,8 +89,9 @@
 ### The button states
 
 17. The states of **Boost** and **Support links** come from one display state. That state is the relay track that
-    ICY sync selected, with its value block. `TrackActions` in `RainbrookCore` holds this rule.
-18. **Boost** is active only when ADR 0036 §Manual boost gives a payable payload for that track. **Support links**
+    ICY sync selected, with its value block. While a queue track plays, the state is the play of that track, and
+    **Support links** is not active. `TrackActions` in `RainbrookCore` holds this rule.
+18. **Boost** is active only when ADR 0036 §Manual boost gives a payable payload for that track or that play. **Support links**
     is active only when that track has one link or more and its value block did not end (ADR 0028). Thus one
     button can be active while the other is not.
 19. `BoostModel` publishes the two states in one value. A track change thus changes the two buttons in the same

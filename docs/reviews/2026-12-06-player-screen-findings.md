@@ -18,20 +18,28 @@
 
 ## Finding 2: Boost Is Gray While An On-Demand Track Plays
 
-- Status: open. A fix needs a change of the decisions first.
-- Owner: [ADR 0031](../adr/0031-episode-date-and-support-links.md) rules 17 and 18, and
-  [ADR 0036](../adr/0036-boosts.md) §Manual boost.
+- Status: corrected. The operator selected option A on 2026-12-06 (relayed by the orchestrator session).
+- Owner: [ADR 0036](../adr/0036-boosts.md) §Manual boost and [ADR 0031](../adr/0031-episode-date-and-support-links.md)
+  rules 17 and 18. The two records are revised in place on 2026-12-06. No record got a new "Changed by" line, so
+  ADR 0036 needs no consolidation.
 - Evidence: the screenshot shows the track "The Platform" of the release "The Heycitizen Experience" at 0:07. The
   auto-boost line shows "333 sats when this song ends", so the play has a payable value. **Boost** is gray.
 - Cause, from the code at `7867a1c`:
   - `TrackInfoModel.updateLines` calls `boost.selectedTrack(nil, valueEnded: false)` while a queue track plays. The
     line came with commit `4a90ceb`.
   - `TrackActions(track: nil, ...)` gives no boost target, so `isBoostActive` is false.
-  - ADR 0031 rule 17 takes the condition of the button only from the relay track that ICY sync selected. ADR 0036 §Manual boost
-    gives a manual target only for a station track. No decision gives a manual boost for an on-demand item.
+  - ADR 0031 rule 17 took the condition of the button only from the relay track that ICY sync selected. The
+    conditions of ADR 0036 §Manual boost named only station tracks, and no rule gave the payload of a manual boost
+    of an on-demand item.
   - The auto-boost of an on-demand item uses its own value (`BoostModel.playValues`), so it works.
 - The commits `ed8f0ea`, `eb36210` and `7867a1c` did not cause this. `TrackResponse.valuePlay` gives the payload of
   the auto-boost, and the auto-boost line shows that this payload exists.
+- Correction: `ManualBoostTarget` in `RainbrookCore` is a station track or the play of a queue track. `BoostModel`
+  keeps the current play, and `TrackActions(onDemandTitle:artist:payload:)` gives a target only for a payable value.
+- Test: `PlayerScreenModelTests.testOnDemandPlayWithPayableValueGivesBoostOn` failed before the correction and
+  passes after it.
+- Acceptance criterion, visual: while an album track with a payable value plays, **Boost** is active, and a manual
+  boost pays the recipients of that track. This check is open until the operator does it on the iPhone.
 
 ## Finding 3: No Seek Bar On The HLS Test Station
 

@@ -30,7 +30,7 @@ final class BoostSheetTextTests: XCTestCase {
         for album in [nil, "", "Release"] as [String?] {
             let track = RelayTrackDisplay.fixture(artist: "Artist", title: "Track", artwork: nil, album: album)
             let name = album == "Release" ? "Release" : "Track"
-            XCTAssertEqual(BoostSheetText.paymentsFooter(track: track, amountSats: 42), "The split of \(name) for 42 sats.")
+            XCTAssertEqual(BoostSheetText.paymentsFooter(target: .station(track), amountSats: 42), "The split of \(name) for 42 sats.")
         }
     }
 

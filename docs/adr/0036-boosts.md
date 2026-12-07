@@ -21,11 +21,16 @@
 - Revised: 2026-12-04. §The value of an on-demand item item 5 names the route of a track. §Overrides item 11 gives
   the targets of a track of an album or a playlist. Stophammer `docs/API.md` at `e829451` and an answer of the live
   node on 2026-12-04 are the evidence.
+- Revised: 2026-12-06. §Manual boost gives the manual target of a queue track: the value of its play. Before this
+  change, **Boost** was gray while a queue track played
+  ([findings of 2026-12-06](../reviews/2026-12-06-player-screen-findings.md), finding 2).
 - Changes: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md) rule 7, and the **Boost** item of
   §Consequences. The dead block stops a manual boost only from the moment that the listener hears it
   (§Manual boost).
 - Operator choice, 2026-12-02: the operator stated that a **Boost** button that turns gray before the song ends for
   the listener is wrong.
+- Operator choice, 2026-12-06, relayed by the orchestrator session: a manual boost of a queue track pays the value
+  of its play. A play with no payable destination keeps **Boost** gray.
 - Operator choice, 2026-12-02: the operator approved the auto-boost defaults, the scope switches and the overrides of
   the playback mockup in this session (the private artifact "Rainbrook browser layout", boards 11 and 12).
 - Class: situational. Supersede this record when the app pays by a different trigger, by a different method, or from
@@ -246,6 +251,10 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
     also with the same `blockGuid`, as at the next jingle or in the replay after a snapshot.
   - The dead block that the listener hears stays in effect also when the list of payloads removes it.
 - A Socket.IO payload already waits with its state (ADR 0032 rule 11), so the listener hears it at once.
+- While a queue track plays, the manual target is the current play of that track. The payload is the value of the
+  play (§The value of an on-demand item), which the auto-boost of the play also uses. There is no manual target while
+  the app reads the value, when the value has no payable destination, and after the boost moment of the play. The
+  station conditions above do not apply to a queue track.
 - The pairing of a payload to a track does not wait. The auto-boost of the song that ended does not use these
   conditions.
 - The button opens a boost sheet with the amount, from **Boost amount**, and an empty message. The listener can
@@ -537,6 +546,9 @@ These rules apply while this decision is current.
   examine `BoostModel`, `BoostPayer` and the history store.
 - The scope of a station candidate is its value at the start, and **Once per song each day** uses the daily song
   record. `BoostTriggerTests`, `BoostPlanTests` and `DailySongRecordTests` enforce them.
+- The manual target of a queue track: a payable value gives a target, and a value with no payable destination or
+  no value gives none. `PlayerScreenModelTests` enforces it. The selection of the current play is in `BoostModel`
+  and `TrackInfoModel`, which use UIKit. Manual check: read the diff.
 - The rules of §Auto-boost of an on-demand item and §Overrides have no code. The change that adds them adds
   `PlayedAudioTests` and `BoostOverrideTests`.
 
@@ -581,6 +593,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - Set "Track duplicate distance" to 0 in Mixxx. Then a switch back to a V4V track gives an auto-boost, if the track
   plays for the minimum play time.
 - A manual boost with a message pays the track that plays. A recipient sees the message and the sender name.
+- While an album track plays, **Boost** is active, and the boost sheet shows the title and the recipients of that
+  track. A manual boost pays them.
 - The boost sheet shows each recipient with its split value, its percentage and its paid sats, and these change when
   the amount changes. A recipient under 1 sat shows 0 sats.
 - After a manual boost, **Payment details** opens the history entry of that boost.

@@ -9,7 +9,7 @@ import RainbrookCore
 @MainActor
 struct BoostSheet: View {
     @ObservedObject private var boost: BoostModel
-    @State private var track: RelayTrackDisplay?
+    @State private var target: ManualBoostTarget?
     @State private var overrideTargets: [BoostOverrideSheet.Target]
     let autoBoostLine: String?
     @State private var amountText = String(BoostSettings().amountSats)
@@ -25,19 +25,19 @@ struct BoostSheet: View {
         self.boost = boost
         _overrideTargets = State(initialValue: overrideTargets)
         self.autoBoostLine = autoBoostLine
-        _track = State(initialValue: boost.manualTarget)
+        _target = State(initialValue: boost.manualTarget)
     }
 
     private var amount: Int? { BoostSettings.parseAmount(amountText) }
 
     var body: some View {
-        let preview = boost.manualPreview(track: track, amountSats: amount ?? 0)
+        let preview = boost.manualPreview(target: target, amountSats: amount ?? 0)
         NavigationStack {
             Form {
-                if let track {
+                if let target {
                     Section {
-                        Text(track.title).font(.headline)
-                        if !track.artist.isEmpty { Text(track.artist).foregroundStyle(.secondary) }
+                        Text(target.title).font(.headline)
+                        if !target.artist.isEmpty { Text(target.artist).foregroundStyle(.secondary) }
                     }
                 }
                 BoostSendSection(
@@ -47,7 +47,7 @@ struct BoostSheet: View {
                 if !preview.shares.isEmpty {
                     BoostPaymentsSection(
                         routes: BoostRoutes(shares: preview.shares),
-                        footer: track.map { BoostSheetText.paymentsFooter(track: $0, amountSats: amount ?? 0) } ?? ""
+                        footer: target.map { BoostSheetText.paymentsFooter(target: $0, amountSats: amount ?? 0) } ?? ""
                     )
                 }
                 BoostAutoBoostSection(targets: overrideTargets, line: autoBoostLine, boost: boost)
@@ -70,10 +70,10 @@ struct BoostSheet: View {
         guard let amount, !isSending, resultText == nil else { return }
         isSending = true
         let boost = self.boost
-        let track = self.track
+        let target = self.target
         let message = self.message
         Task {
-            let outcome = await boost.sendManualBoost(track: track, amountSats: amount, message: message)
+            let outcome = await boost.sendManualBoost(target: target, amountSats: amount, message: message)
             resultText = outcome.text
             entryID = outcome.entryID
             isSending = false

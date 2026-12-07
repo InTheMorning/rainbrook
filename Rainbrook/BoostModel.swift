@@ -19,9 +19,10 @@ final class BoostModel: ObservableObject {
     /// ADR 0031 §The button states: the states of **Boost** and **Support links** for the current track.
     /// One published value holds the two states, so the two buttons change in the same update.
     @Published private(set) var actions = TrackActions.none
-    /// The relay track that a manual boost can pay now, or nil.
-    /// It is the current track when the pairing gives a payable payload for it (ADR 0036 §Manual boost).
-    var manualTarget: RelayTrackDisplay? { actions.boostTarget }
+    /// What a manual boost can pay now, or nil (ADR 0036 §Manual boost).
+    /// A station track is the target when the pairing gives a payable payload for it.
+    /// A queue track is the target when the value of its play is payable.
+    var manualTarget: ManualBoostTarget? { actions.boostTarget }
     /// The boost history, newest first (ADR 0036 §The history).
     @Published private(set) var history: [BoostHistoryEntry] = []
     /// The ids of the history entries with a retry that runs (ADR 0036 §The retry).
@@ -67,6 +68,8 @@ final class BoostModel: ObservableObject {
     private var currentTrack: RelayTrackDisplay?
     /// ADR 0028: true when the value block of `currentTrack` ended.
     private var currentValueEnded = false
+    /// The play of the queue track that plays, or nil. A station track clears it (ADR 0036 §Manual boost).
+    private var currentPlay: (id: UUID, title: String, artist: String?)?
 
     init(
         walletStore: WalletStore = WalletStore(secrets: KeychainSecretStore()),
@@ -146,10 +149,18 @@ final class BoostModel: ObservableObject {
         let completed = trigger.selectedTrack(track, at: time)
         currentTrack = track
         currentValueEnded = valueEnded
+        currentPlay = nil
         updateActions()
         if let completed {
             boost(completed)
         }
+    }
+
+    /// Keeps the play of the queue track that plays, or nil, for a manual boost (ADR 0036 §Manual boost).
+    /// The value of the play comes from `startOnDemandPlay`. Until it arrives, no manual target exists.
+    func selectedPlay(_ playID: UUID?, title: String, artist: String?) {
+        currentPlay = playID.map { (id: $0, title: title, artist: artist) }
+        updateActions()
     }
 
     /// Keeps a live value payload for the pairing.
@@ -202,7 +213,11 @@ final class BoostModel: ObservableObject {
     /// Sets `actions` from the current track and the pairing (ADR 0031 §The button states).
     /// The value changes only when it is different, so the views do not update without a change.
     private func updateActions() {
-        let next = TrackActions(track: currentTrack, valueEnded: currentValueEnded, pairing: pairing)
+        let next = if let play = currentPlay {
+            TrackActions(onDemandTitle: play.title, artist: play.artist, payload: playValues[play.id]?.payload)
+        } else {
+            TrackActions(track: currentTrack, valueEnded: currentValueEnded, pairing: pairing)
+        }
         if next != actions {
             actions = next
         }
@@ -288,6 +303,7 @@ final class BoostModel: ObservableObject {
             guard let self, self.playReads[play.id] != nil else { return }
             self.objectWillChange.send()
             self.playValues[play.id] = value
+            self.updateActions()
         }
     }
 
@@ -312,6 +328,7 @@ final class BoostModel: ObservableObject {
             )
             self.playReads[moment.playID] = nil
             self.playValues[moment.playID] = nil
+            self.updateActions()
         }
     }
 
@@ -403,8 +420,8 @@ final class BoostModel: ObservableObject {
     // MARK: - Manual boost
 
     /// Gives the split and routing fee estimate for a manual boost before Send (ADR 0036 §Manual boost).
-    func manualPreview(track: RelayTrackDisplay?, amountSats: Int) -> ManualBoostPreview {
-        guard case .pay(let payload, _) = BoostPlan.decideManual(amountSats: amountSats, track: track, pairing: pairing) else {
+    func manualPreview(target: ManualBoostTarget?, amountSats: Int) -> ManualBoostPreview {
+        guard case .pay(let payload, _) = BoostPlan.decideManual(amountSats: amountSats, target: target, pairing: pairing) else {
             return .empty
         }
         return ManualBoostPreview(amountSats: amountSats, destinations: payload.destinations)
@@ -417,13 +434,13 @@ final class BoostModel: ObservableObject {
         let entryID: UUID?
     }
 
-    /// Sends one manual boost for the given track, and gives the result text for the boost sheet.
+    /// Sends one manual boost for the given target, and gives the result text for the boost sheet.
     ///
-    /// The boost sheet gives the track of the moment that it opened. Usually this track is `manualTarget`.
+    /// The boost sheet gives the target of the moment that it opened. Usually this target is `manualTarget`.
     /// ADR 0036 §The limits: the daily limit does not stop a manual boost, but its sats count.
     /// A skipped boost gives no history entry.
-    func sendManualBoost(track: RelayTrackDisplay?, amountSats: Int, message: String) async -> ManualBoostOutcome {
-        let decision = BoostPlan.decideManual(amountSats: amountSats, track: track, pairing: pairing)
+    func sendManualBoost(target: ManualBoostTarget?, amountSats: Int, message: String) async -> ManualBoostOutcome {
+        let decision = BoostPlan.decideManual(amountSats: amountSats, target: target, pairing: pairing)
         switch decision {
         case .skip(let reason):
             Self.log.notice("Manual boost skipped: \(Self.reasonName(reason), privacy: .public)")
@@ -448,9 +465,9 @@ final class BoostModel: ObservableObject {
             let text = BoostStatusText.text(for: result)
             status = text
             var entryID: UUID?
-            if let track {
+            if let target {
                 entryID = await addHistoryEntry(
-                    kind: .manual, title: track.title, artist: track.artist,
+                    kind: .manual, title: target.title, artist: target.artist,
                     amountSats: amountSats, message: sender.message, result: result
                 )
             }

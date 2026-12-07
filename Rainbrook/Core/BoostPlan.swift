@@ -85,9 +85,16 @@ public enum BoostPlan {
 
     /// A manual boost: no enabled check, no paid block check and no daily limit check (ADR 0036 §The limits).
     /// The rules apply in this sequence: noTrack, noPayload, nothingToPay.
-    public static func decideManual(amountSats: Int, track: RelayTrackDisplay?, pairing: BoostPairing) -> BoostDecision {
-        guard let track else { return .skip(.noTrack) }
-        guard let payload = pairing.payload(for: track) else { return .skip(.noPayload) }
+    /// A station target pays the payload that the pairing gives for its track now. An on-demand target pays the value
+    /// of its play (ADR 0036 §Manual boost).
+    public static func decideManual(amountSats: Int, target: ManualBoostTarget?, pairing: BoostPairing) -> BoostDecision {
+        let payload: RelayValuePayload?
+        switch target {
+        case nil: return .skip(.noTrack)
+        case .station(let track): payload = pairing.payload(for: track)
+        case .onDemand(_, _, let value): payload = value.isPayable ? value : nil
+        }
+        guard let payload else { return .skip(.noPayload) }
         let parts = BoostSplit.parts(amountSats: amountSats, destinations: payload.destinations)
         guard !parts.isEmpty else { return .skip(.nothingToPay) }
         return .pay(payload: payload, parts: parts)

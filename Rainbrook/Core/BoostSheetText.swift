@@ -13,8 +13,12 @@ public enum BoostSheetText {
         return "Routing fees are extra: about \(preview.routingFeeSats) sats for \(payments)."
     }
 
-    public static func paymentsFooter(track: RelayTrackDisplay, amountSats: Int) -> String {
-        let name = track.album.flatMap { $0.isEmpty ? nil : $0 } ?? track.title
+    /// A station track names its album, or else its title. A queue track names its title.
+    public static func paymentsFooter(target: ManualBoostTarget, amountSats: Int) -> String {
+        let name = switch target {
+        case .station(let track): track.album.flatMap { $0.isEmpty ? nil : $0 } ?? track.title
+        case .onDemand(let title, _, _): title
+        }
         return "The split of \(name) for \(amountSats) sats."
     }
 

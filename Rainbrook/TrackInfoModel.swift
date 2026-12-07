@@ -158,7 +158,12 @@ final class TrackInfoModel: ObservableObject {
             .store(in: &subscriptions)
         player.$plays
             .sink { [weak self] plays in
-                guard let self, let play = plays.current,
+                guard let self else { return }
+                // ADR 0036 §Manual boost: a new play, or the end of a play, changes the manual target.
+                if self.displaySource == .track, let item = self.queueItem {
+                    self.boost.selectedPlay(Self.playID(plays, item: item), title: item.title, artist: item.artist)
+                }
+                guard let play = plays.current,
                       let item = self.player.queue.current, item.id == play.itemID else { return }
                 self.boost.startOnDemandPlay(play, item: item)
             }
@@ -895,10 +900,18 @@ final class TrackInfoModel: ObservableObject {
         }
     }
 
+    /// The id of the current play when it is a play of `item`, or nil.
+    private static func playID(_ plays: OnDemandPlays, item: QueueItem) -> UUID? {
+        guard let play = plays.current, play.itemID == item.id else { return nil }
+        return play.id
+    }
+
     private func updateLines() {
         updateInfoFeed()
         if displaySource == .track, let item = queueItem {
+            // ADR 0036 §Manual boost: the trigger gets no station track, and the play of the queue track is the target.
             boost.selectedTrack(nil, valueEnded: false)
+            boost.selectedPlay(Self.playID(player.plays, item: item), title: item.title, artist: item.artist)
             lines = TrackLines(
                 title: item.title, artist: item.artist, artwork: item.imageURL.map { .url(url: $0.absoluteString) }
             )

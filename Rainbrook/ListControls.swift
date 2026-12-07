@@ -202,7 +202,7 @@ struct FollowListRow: View {
         }
         .buttonStyle(.plain)
         .frame(minHeight: 44)
-        .accessibilityLabel("\(row.title), \(row.detail())")
+        .accessibilityLabel(row.detail().isEmpty ? row.title : "\(row.title), \(row.detail())")
     }
 }
 #endif

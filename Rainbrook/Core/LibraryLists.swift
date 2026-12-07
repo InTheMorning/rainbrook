@@ -9,6 +9,9 @@ public enum LibraryLists {
         public var curator: CuratorRow? = nil
         public var note: String? = nil
         public var artworkURL: URL? = nil
+        /// False for a public playlist of the index that the listener does not follow (ADR 0044 item 36).
+        public var isFollowed = true
+        public var sortDate: Date? = nil
         public var title: String { curator?.title ?? follow.name }
         public var sortName: String { title }
         public var entityColor: ColorTokens.Pair {
@@ -45,7 +48,6 @@ public enum LibraryLists {
             }
             return parts.joined(separator: " · ")
         }
-        public var sortDate: Date? { nil }
         public var route: BrowserRoute {
             switch follow.kind {
             case .artistName: .artistName(key: follow.key, name: follow.name)
@@ -129,6 +131,25 @@ public enum LibraryLists {
             return FollowRow(follow: follow, note: playlist?.unconfirmedPublisher == nil ? nil : "unverified link")
         }
         return detailedRows + plainRows + ListOrder.sorted(otherRows, by: sort)
+            + publicPlaylistRows(data.playlists, followed: playlistKeys, curators: curatorKeys, sort: sort)
+    }
+
+    /// ADR 0044 item 36: the public playlists of the index that the listener does not follow. They come after the
+    /// follows. A playlist that a followed curator confirms is on the row of that curator.
+    static func publicPlaylistRows(
+        _ playlists: [FeedSummaryRow], followed: Set<String>, curators: Set<String>, sort: ListSort
+    ) -> [FollowRow] {
+        let rows = playlists.compactMap { playlist -> FollowRow? in
+            guard !followed.contains(playlist.feedGuid) else { return nil }
+            if let publisher = playlist.confirmedPublisher, curators.contains(publisher.feedGuid) { return nil }
+            return FollowRow(
+                follow: Follow(kind: .playlist, key: playlist.feedGuid, name: playlist.title),
+                note: playlist.releaseArtist ?? "", artworkURL: playlist.imageURL.flatMap(URL.init(string:)),
+                isFollowed: false, sortDate: playlist.releaseDate.map { Date(timeIntervalSince1970: Double($0)) }
+            )
+        }
+        var seen = Set<String>()
+        return ListOrder.sorted(rows.filter { seen.insert($0.id).inserted }, by: sort)
     }
 }
 

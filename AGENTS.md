@@ -32,7 +32,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   - The Library and Playlists tabs, the selection with **More**, the downloads, the personal playlists and Search.
   - The page header, the player with the info menu, and the boost sheet.
   - **Public** shows the role label, the count and the date of each followed curator
-    ([mockup task 022](docs/tasks/mockup-task-022-curator-rows.md)).
+    ([mockup task 022](docs/tasks/mockup-task-022-curator-rows.md)). Below the follows, it shows the public playlists
+    of the index, also when the listener follows nothing (ADR 0044 item 36).
   - **Artists** of the Library shows one list with no group. Each row has the artist dot, and a release shows
     under each of its artist pages (ADR 0044 items 5 and 13).
   - The visual checks of the plan are open ([device checks](docs/runbooks/iphone-setup.md#device-checks)).

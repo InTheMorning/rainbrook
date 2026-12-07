@@ -90,6 +90,31 @@ extension LibraryListsTests {
         XCTAssertTrue(fallback.allSatisfy { $0.curator == nil && $0.detail() == "Following" })
     }
 
+    // Operator finding 1 of 2026-12-07: the Public segment was empty when the listener followed nothing.
+    func testPublicGivesPublicPlaylistsWithNoFollowsAndKeepsFollowsFirst() throws {
+        let data = LibraryLists.PublicData(curators: [
+            try publisher(#"{"feed_guid":"c","title":"Curator","agreed_roles":["curator"]}"#)
+        ], playlists: [
+            try playlist(#"{"feed_guid":"z","title":"Zulu","release_artist":"Someone","release_date":100}"#),
+            try playlist(#"{"feed_guid":"a","title":"Alpha","release_date":200}"#),
+            try playlist(#"{"feed_guid":"byCurator","title":"Bravo","confirmed_publisher":{"feed_guid":"c"}}"#),
+            try playlist(#"{"feed_guid":"a","title":"Alpha","release_date":200}"#)
+        ])
+        let rows = LibraryLists.publicRows(FollowList(), sort: .aToZ, data: data)
+        XCTAssertEqual(rows.map(\.follow.key), ["a", "byCurator", "z"])
+        XCTAssertTrue(rows.allSatisfy { !$0.isFollowed && $0.follow.kind == .playlist })
+        XCTAssertEqual(rows.last?.detail(), "Someone")
+        XCTAssertEqual(rows.first?.detail(), "")
+        XCTAssertEqual(LibraryLists.publicRows(FollowList(), sort: .newest, data: data).map(\.follow.key),
+                       ["a", "z", "byCurator"])
+        let follows = FollowList(follows: [
+            Follow(kind: .curator, key: "c", name: "Curator"), Follow(kind: .playlist, key: "z", name: "Zulu")
+        ])
+        let followed = LibraryLists.publicRows(follows, sort: .aToZ, data: data)
+        XCTAssertEqual(followed.map(\.follow.key), ["c", "z", "a"])
+        XCTAssertEqual(followed.map(\.isFollowed), [true, true, false])
+    }
+
     func testCuratorSortsUseBindingAndMissingDetailsHaveNoSeparators() throws {
         let follows = FollowList(follows: [
             Follow(kind: .curator, key: "old", name: "Old"),

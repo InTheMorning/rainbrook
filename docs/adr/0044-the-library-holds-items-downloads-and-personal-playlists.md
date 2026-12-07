@@ -14,6 +14,11 @@
 - Operator choice, 2026-12-07, relayed by the orchestrator session: "Rainbrook will have the proper color dots for
   its library items, but artist segregation by stated rel, verified, name only will only happen in search". The
   source is finding 3 of the operator findings of 2026-12-07 in musicindex-research.
+- Revised: 2026-12-07. Item 36 also shows the public playlists of the index that the listener does not follow, below
+  the follows. **Public** has no text that sends the listener to Search.
+- Operator choice, 2026-12-07, relayed by the orchestrator session: "Public playlists should not redirect user to
+  Search. It should show public playlists." The source is finding 1 of the operator findings of 2026-12-07 in
+  musicindex-research.
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Changes: [ADR 0034](0034-the-playback-queue.md) §Start, add and remove items 1 and 2. A personal playlist is a
@@ -156,8 +161,12 @@
     no sort menu and no view icons.
 36. **Public** shows the followed curators first, then the heading **Other playlists** with each followed playlist
     that has no confirmed curator (musicindex ADR 0119 R-CURATOR-7 and R-CURATOR-9). A curator row gives the role
-    label, the count and the date of its newest playlist (R-CURATOR-8). The footer is "The curators and the public
-    playlists that you follow."
+    label, the count and the date of its newest playlist (R-CURATOR-8). Below the followed playlists, the heading
+    **Other playlists** also has each public playlist of the index that the listener does not follow. The source is
+    `GET /v1/feeds/recent?medium=musicL`. A playlist that a followed curator confirms is not in that part. These rows
+    use the sort of the list, and show the release artist of the feed. **Public** shows them also when the listener
+    follows nothing. The footer is "The curators and the playlists that you follow are at the top. The other public
+    playlists are below them."
 37. **Personal** shows the playlists of the listener and **New Playlist**. The footer is "Your own playlists. They stay
     on this iPhone. Use More on a track or a list to add tracks."
 
@@ -285,6 +294,8 @@ puts the handle at the left side, and **Up Next** already has it there.
   gives back the state before.
 - A Core test: the **More** sheet model gives the actions of item 45 for each item kind.
 - A Core test: the message texts of item 47 for one item and for three items.
+- `LibraryListsTests`: with no follows, the model of **Public** gives the public playlists. The follows come before
+  the public playlists (item 36).
 - `PlaylistsSegmentTests`: the segments of item 35 in their sequence, the tab opens on **Public**, and **Queue** has
   no list for the sort menu and the view icons (item 35).
 - A search of the app target for `isExcludedFromBackup` finds the download folder.
@@ -303,5 +314,6 @@ A person must examine these items on an iPhone. Report each item as open until a
 - Playlists › Personal › **New Playlist** makes a playlist. **Add to Playlist…** on a track adds it. A drag of the
   handle moves a track.
 - The selection bar keeps its size when the selection changes.
+- With no follows, Playlists › **Public** shows public playlists and no text that sends the listener to Search.
 - Playlists › **Queue** shows the current item and **Up Next**, with no sort menu and no view icons. A drag in
   **Up Next** moves an item.

@@ -37,13 +37,18 @@ struct PlaylistsView: View {
                         }
                         if rows.contains(where: { $0.follow.kind == .playlist }) {
                             Section("Other playlists") {}
-                            LibraryListSections(rows: rows.filter { $0.follow.kind == .playlist }, sort: sort, view: view) { row in
+                            // ADR 0044 item 36: the followed playlists stay above the public playlists.
+                            LibraryListSections(rows: rows.filter { $0.follow.kind == .playlist && $0.isFollowed },
+                                                sort: sort, view: view, keepsOrder: true) { row in
+                                FollowListRow(row: row, view: view)
+                            }
+                            LibraryListSections(rows: rows.filter { !$0.isFollowed }, sort: sort, view: view) { row in
                                 FollowListRow(row: row, view: view)
                             }
                         }
-                        Section {
-                            if rows.isEmpty { Text("Follow a curator or a playlist in Search.").foregroundStyle(.secondary) }
-                        } footer: { Text("The curators and the public playlists that you follow.") }
+                        Section {} footer: {
+                            Text("The curators and the playlists that you follow are at the top. The other public playlists are below them.")
+                        }
                     }
                 }
             }

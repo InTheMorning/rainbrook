@@ -365,8 +365,7 @@ final class RadioPlayer: ObservableObject {
     }
 
     private func validDuration(_ duration: Double?) -> Double? {
-        guard let duration, duration.isFinite, duration > 0 else { return nil }
-        return duration
+        TrackTimes.validDuration(duration)
     }
 
     /// ADR 0034 §Persistence: saves each snapshot after the preceding write.
@@ -641,11 +640,17 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0035 §The HLS window item 1: reads the last seek range and the position of the item.
     private func updateWindow() {
         if transport.seekRange == .item {
-            window = nil
+            // Operator finding 10 of 2026-12-07: this runs each second, also while the track is paused.
+            // Set a published value only when it changes, so that no tick makes the views compute their body again.
+            if window != nil { window = nil }
             if let item = player?.currentItem {
-                trackDuration = validDuration(item.duration.seconds) ?? validDuration(queue.current?.durationSeconds)
-                let current = seekTarget ?? item.currentTime().seconds
-                if current.isFinite { position = max(0, current) }
+                let times = TrackTimes(duration: trackDuration, position: position).reading(
+                    itemDuration: item.duration.seconds,
+                    queueDuration: queue.current?.durationSeconds,
+                    currentTime: seekTarget ?? item.currentTime().seconds
+                )
+                if trackDuration != times.duration { trackDuration = times.duration }
+                if position != times.position { position = times.position }
             }
             return
         }

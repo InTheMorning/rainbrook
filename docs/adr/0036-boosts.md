@@ -253,8 +253,9 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
 - A Socket.IO payload already waits with its state (ADR 0032 rule 11), so the listener hears it at once.
 - While a queue track plays, the manual target is the current play of that track. The payload is the value of the
   play (§The value of an on-demand item), which the auto-boost of the play also uses. There is no manual target while
-  the app reads the value, when the value has no payable destination, and after the boost moment of the play. The
-  station conditions above do not apply to a queue track.
+  the app reads the value, and when the value has no payable destination. The auto-boost does not make **Boost**
+  gray. The target goes away only when the play ends: the track ends, or the listener goes to a different item. The
+  next play gives its own target. The station conditions above do not apply to a queue track.
 - The pairing of a payload to a track does not wait. The auto-boost of the song that ended does not use these
   conditions.
 - The button opens a boost sheet with the amount, from **Boost amount**, and an empty message. The listener can

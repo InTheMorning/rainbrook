@@ -167,6 +167,8 @@ final class RadioPlayer: ObservableObject {
     private var seekWait = SeekWait()
     /// The target of a seek that did not end yet, or nil.
     private var seekTarget: Double?
+    /// The seek bar state of the last log line. A new item logs again (hls-seek-window-brief part 1).
+    private var loggedSeekBar: Bool?
     /// Identifies the last seek. An older seek that ends does not clear the target of a newer seek.
     private var seekToken: UUID?
     /// The task that examines the wait again when the seek grace ends.
@@ -660,6 +662,7 @@ final class RadioPlayer: ObservableObject {
               let range = item.seekableTimeRanges.last?.timeRangeValue else {
             if window != nil { window = nil }
             if position != nil { position = nil }
+            if transport.hasWindow { logSeekBar(window: nil, range: nil, targetDuration: nil) }
             return
         }
         let start = range.start.seconds
@@ -671,6 +674,7 @@ final class RadioPlayer: ObservableObject {
             bufferSetting: Double(HLSBufferSetting().buffer.seconds)
         )
         let current = seekTarget ?? item.currentTime().seconds
+        logSeekBar(window: newWindow, range: range, targetDuration: target)
         if window != newWindow { window = newWindow }
         let newPosition: Double? = newWindow == nil || !current.isFinite ? nil : current
         if position != newPosition { position = newPosition }
@@ -926,6 +930,7 @@ final class RadioPlayer: ObservableObject {
         updateNowPlaying()
         PlaybackDiagnostics.record("New item: stream \(streamIndex), played \(hasPlayed), drop \(dropSeconds ?? -1) s")
         windowTask?.cancel()
+        loggedSeekBar = nil
         windowTask = Task { @MainActor [weak self] in
             while true {
                 guard let self, self.sessionID == expectedID else { return }
@@ -959,6 +964,17 @@ final class RadioPlayer: ObservableObject {
     /// Logs one event with the play position: the seconds behind the live edge and the buffered seconds.
     /// Task diagnosis-task-002: only an item with an indefinite duration (HLS live) has a live edge.
     /// For a progressive stream the seekable range is a byte count estimate, so the log writes "none".
+    /// hls-seek-window-brief part 1: one log line when the seek bar shows or goes, with the values.
+    private func logSeekBar(window: HlsWindow?, range: CMTimeRange?, targetDuration: Double?) {
+        let shows = SeekRangeText.showsBar(window)
+        guard loggedSeekBar != shows else { return }
+        loggedSeekBar = shows
+        PlaybackDiagnostics.record(SeekRangeText.barLine(
+            window: window, start: range?.start.seconds, end: range.map { CMTimeRangeGetEnd($0).seconds },
+            targetDuration: targetDuration
+        ))
+    }
+
     private func logPosition(_ event: String) {
         guard let item = player?.currentItem else {
             PlaybackDiagnostics.record("\(event): no item")
@@ -976,7 +992,11 @@ final class RadioPlayer: ObservableObject {
             behindText = "none"
         }
         let bufferedText = String(format: "%.1f", buffered)
-        PlaybackDiagnostics.record("\(event): status \(status), waiting \(reason), behind live \(behindText), buffered \(bufferedText) s, path \(pathSatisfied)")
+        let seekRange = item.seekableTimeRanges.last?.timeRangeValue
+        let rangeText = item.duration.isIndefinite
+            ? SeekRangeText.range(start: seekRange?.start.seconds, end: seekRange.map { CMTimeRangeGetEnd($0).seconds })
+            : "seek range none"
+        PlaybackDiagnostics.record("\(event): status \(status), waiting \(reason), behind live \(behindText), buffered \(bufferedText) s, \(rangeText), path \(pathSatisfied)")
     }
 
     private func refreshPlayback(expectedID: UUID) {

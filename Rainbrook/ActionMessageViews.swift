@@ -28,11 +28,14 @@ private struct ClearActionMessage<Value: Equatable>: ViewModifier {
 
     func body(content: Content) -> some View {
         let captured = value
+        // The tap gesture operates only while a message shows. A tap gesture on a List stops a single tap from
+        // opening a NavigationLink row: the row then opens only after a long press (operator report, 2026-12-06).
+        // The mask keeps the identity of the content, so the List keeps its scroll position.
         content
             .simultaneousGesture(TapGesture().onEnded {
                 // ADR 0040 item 64: the new message stays after its own tap.
                 if value == captured { value = nil }
-            })
+            }, including: value == nil ? .subviews : .all)
             .onDisappear { value = nil }
     }
 }

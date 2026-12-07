@@ -51,3 +51,20 @@
 - The check of 2026-12-06: the station `https://bastone.heycitizen.xyz/hls/live.m3u8`, with 30 segments, shows the bar on
   commit `7867a1c` (operator check, relayed by the orchestrator session).
 - No change to ADR 0035 item 3 was requested.
+
+## Finding 4: A Tap Does Not Open An Artist Or A Release In The Library
+
+- Status: corrected in the code. The phone check is open.
+- Owner: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 64 (the message stays until
+  the next action of the listener).
+- Operator words: "navigating the library, opening an artist row requires a long press, and opening a release
+  requires a long press and release".
+- Cause, from the code:
+  - `LibraryView.swift` line 113 applies `clearsActionMessage`. That modifier (`ActionMessageViews.swift`) put a
+    `TapGesture` on the full `List` at all times, also with no message. It came with commit `56947e9`.
+  - The artist row and the release row are `NavigationLink` rows. A track row is a `Button`, and the operator did
+    not report it.
+  - It is an inference, not measured, that the tap gesture on the `List` caused the long press.
+- Correction: the tap gesture operates only while a message shows (`including: .subviews` when no message shows).
+- No test: the cause is in the SwiftUI layer. A test on Linux cannot send a tap to a `List`. Manual check: on the
+  iPhone, one tap opens an artist row and a release row.

@@ -71,8 +71,8 @@ public enum LibraryLists {
 
     public static func artists(
         _ contents: LibraryContents, follows: FollowList, sort: ListSort, data: LibraryArtists.Data? = nil
-    ) -> [LibraryArtists.Section] {
-        LibraryArtists.sections(contents, follows: follows, sort: sort, data: data)
+    ) -> [LibraryArtists.Row] {
+        LibraryArtists.rows(contents, follows: follows, sort: sort, data: data)
     }
 
     public struct PublicData: Sendable {

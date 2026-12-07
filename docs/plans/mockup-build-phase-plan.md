@@ -1,7 +1,7 @@
 # The accepted mockups: phase plan
 
 - Status: the operator answered the questions on 2026-12-05. Each phase is done. The curator rows
-  ([mockup task 022](../tasks/mockup-task-022-curator-rows.md)) and the artist groups of ADR 0044 item 5
+  ([mockup task 022](../tasks/mockup-task-022-curator-rows.md)) and the artist list of ADR 0044 item 5
   ([mockup task 023](../tasks/mockup-task-023-library-artist-groups.md)) have code. The visual checks are open.
 - Decision: this plan does not make rules. These records own them:
   - [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, Settings, the pages, the

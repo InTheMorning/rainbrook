@@ -20,41 +20,24 @@ public struct LibraryArtistInputs: Codable, Hashable, Sendable {
 }
 
 public enum LibraryArtists {
-    public enum Group: String, CaseIterable, Sendable {
-        // musicindex docs/glossary.md, the row "Unknown artist" (ADR 0067 item 78), gives the word of `.noArtist`.
+    /// The kind of an artist row. It gives the dot of the row (ADR 0044 item 13) and puts `.noArtist` last.
+    /// The Library shows no group heading (ADR 0044 item 5).
+    public enum Kind: Sendable {
         case stated, inferred, names, other, noArtist
-
-        public var title: String {
-            switch self {
-            case .stated: "Stated artists"
-            case .inferred: "Inferred artists"
-            case .names: "Artist names with no feed"
-            case .other: "Other artists"
-            case .noArtist: "Unknown artist"
-            }
-        }
-
-        public var intro: String {
-            switch self {
-            case .stated: "These feeds state rel=\"artist\"."
-            case .inferred: "No feed states rel=\"artist\". The releases link back and credit this name."
-            case .names: "These names come only from release credits. No artist feed confirms them."
-            case .other: "The index gives no group for these artist feeds."
-            case .noArtist: "These releases name no artist."
-            }
-        }
     }
 
     public struct Row: ListSortable, Identifiable, Sendable {
         public let id: String
         public var title: String
-        public var group: Group
+        public var kind: Kind
         public var route: BrowserRoute?
         public var artworkURL: URL?
         public var feedGuids: Set<String> = []
         public var sortDate: Date?
         public var sortName: String { title }
         public var canSelect: Bool { !feedGuids.isEmpty }
+        /// ADR 0044 item 13: a hollow dot shows an inferred artist.
+        public var hollowDot: Bool { kind == .inferred }
         public var detail: String {
             feedGuids.isEmpty ? "Following" : ActionMessageText.count(feedGuids.count, unit: .release)
         }
@@ -64,16 +47,6 @@ public enum LibraryArtists {
             LibraryContents(releases: contents.releases.filter { feedGuids.contains($0.feedGuid) },
                             singleTracks: contents.singleTracks.filter { feedGuids.contains($0.feedGuid) })
         }
-    }
-
-    public struct Section: Identifiable, Sendable {
-        public let group: Group?
-        public let rows: [Row]
-        public init(group: Group?, rows: [Row]) {
-            self.group = group
-            self.rows = rows
-        }
-        public var id: String { group?.rawValue ?? "all" }
     }
 
     public struct Data: Sendable {
@@ -95,9 +68,10 @@ public enum LibraryArtists {
         }
     }
 
-    public static func sections(
+    /// ADR 0044 item 5: the rows of **Artists** in one list, in the sequence of the sort. "Unknown artist" is last.
+    public static func rows(
         _ contents: LibraryContents, follows: FollowList, sort: ListSort, data: Data? = nil
-    ) -> [Section] {
+    ) -> [Row] {
         var rows: [Row] = []
         let facts = Dictionary(data?.publishers.map { ($0.feedGuid, $0) } ?? [], uniquingKeysWith: { first, _ in first })
         let artistFollows = follows.follows.filter { $0.kind == .artistName || $0.kind == .artistPublisher }
@@ -108,15 +82,15 @@ public enum LibraryArtists {
             let title = facts[guid]?.title
                 ?? links.first { $0.publisherFeedGuid == guid && $0.remoteFeedTitle != nil }?.remoteFeedTitle
                 ?? follow?.name ?? guid
-            let group: Group
+            let kind: Kind
             switch facts[guid].flatMap({ artistGroup(rowKind: .publisher, facts: $0.facts,
                                                    playlistLinks: data?.playlistLinks ?? false) }) {
-            case .stated: group = .stated
-            case .inferred: group = .inferred
-            case .names: group = .names
-            case nil: group = .other
+            case .stated: kind = .stated
+            case .inferred: kind = .inferred
+            case .names: kind = .names
+            case nil: kind = .other
             }
-            return Row(id: "publisher:\(guid)", title: title, group: group,
+            return Row(id: "publisher:\(guid)", title: title, kind: kind,
                        route: .artistPublisher(feedGuid: guid, name: title),
                        artworkURL: facts[guid]?.imageURL.flatMap(URL.init(string:)))
         }
@@ -149,29 +123,21 @@ public enum LibraryArtists {
             case .publishers(let feedGuids):
                 for publisher in feedGuids { add(publisherRow(publisher), feedGuid: guid, date: date) }
             case .name(let key, let text):
-                add(Row(id: "name:\(key)", title: text, group: .names,
+                add(Row(id: "name:\(key)", title: text, kind: .names,
                         route: .artistName(key: key, name: text)), feedGuid: guid, date: date)
             case .noArtist:
-                add(Row(id: "noArtist", title: "Unknown artist", group: .noArtist, route: nil),
+                add(Row(id: "noArtist", title: "Unknown artist", kind: .noArtist, route: nil),
                     feedGuid: guid, date: date)
             }
         }
         for follow in artistFollows {
             if follow.kind == .artistPublisher { add(publisherRow(follow.key)) }
             else {
-                add(Row(id: "name:\(follow.key)", title: follow.name, group: .names,
+                add(Row(id: "name:\(follow.key)", title: follow.name, kind: .names,
                         route: .artistName(key: follow.key, name: follow.name)))
             }
         }
-        guard data != nil else {
-            let ordered = ListOrder.sorted(rows.filter { $0.group != .noArtist }, by: sort)
-                + rows.filter { $0.group == .noArtist }
-            return ordered.isEmpty ? [] : [Section(group: nil, rows: ordered)]
-        }
-        return Group.allCases.compactMap { group in
-            let members = rows.filter { $0.group == group }
-            return members.isEmpty ? nil : Section(group: group, rows: ListOrder.sorted(members, by: sort))
-        }
+        return ListOrder.sorted(rows.filter { $0.kind != .noArtist }, by: sort) + rows.filter { $0.kind == .noArtist }
     }
 
     public static func needsFacts(_ contents: LibraryContents, follows: FollowList) -> Bool {
@@ -191,7 +157,7 @@ public enum LibraryArtists {
     }
 }
 
-/// ADR 0044 item 5: keeps the publisher facts in memory for one hour.
+/// ADR 0044 item 13: keeps the publisher facts for the dots in memory for one hour.
 public actor LibraryArtistData {
     private var data: LibraryArtists.Data?
     private var readAt: Double?

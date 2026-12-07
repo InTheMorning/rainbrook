@@ -31,15 +31,17 @@ final class LibraryArtistsTests: XCTestCase {
          "music_names_publisher": false]
     }
 
-    func testReleaseBelongsToEachArtistAndGroupsKeepTrustOrder() throws {
+    // ADR 0044 items 5 and 13, operator finding 3 of 2026-12-07: one list with no group, and each row keeps its dot.
+    func testReleaseBelongsToEachArtistInOneListAndRowsKeepTheirDot() throws {
         let inputs = try inputs("Inferred", publishers: [link("Inferred"), link("Stated", role: "artist")])
         let contents = LibraryContents(releases: [release("r", inputs: inputs)])
         let data = LibraryArtists.Data(publishers: [try facts("Inferred"), try facts("Stated", role: "artist")],
                                       playlistLinks: false)
-        let sections = LibraryLists.artists(contents, follows: FollowList(), sort: .aToZ, data: data)
-        XCTAssertEqual(sections.map(\.group), [.stated, .inferred])
-        XCTAssertEqual(sections.flatMap(\.rows).map(\.title), ["Stated", "Inferred"])
-        XCTAssertEqual(sections.flatMap(\.rows).map(\.detail), ["1 release", "1 release"])
+        let rows = LibraryLists.artists(contents, follows: FollowList(), sort: .aToZ, data: data)
+        XCTAssertEqual(rows.map(\.title), ["Inferred", "Stated"])
+        XCTAssertEqual(rows.map(\.kind), [.inferred, .stated])
+        XCTAssertEqual(rows.map(\.hollowDot), [true, false])
+        XCTAssertEqual(rows.map(\.detail), ["1 release", "1 release"])
         XCTAssertTrue(LibraryArtists.needsFacts(contents, follows: FollowList()))
     }
 
@@ -51,38 +53,35 @@ final class LibraryArtistsTests: XCTestCase {
                                            Follow(kind: .curator, key: "ignore", name: "Ignore")])
         let contents = LibraryContents(releases: [release("r", inputs: input)])
         let data = LibraryArtists.Data(publishers: [], playlistLinks: false)
-        let sections = LibraryLists.artists(contents, follows: follows, sort: .aToZ, data: data)
-        XCTAssertEqual(sections.map(\.group), [.names])
-        XCTAssertEqual(sections[0].rows.map(\.title), ["Alone", "Band"])
-        XCTAssertEqual(sections[0].rows.map(\.detail), ["Following", "1 release"])
-        XCTAssertFalse(sections[0].rows[0].canSelect)
+        let rows = LibraryLists.artists(contents, follows: follows, sort: .aToZ, data: data)
+        XCTAssertEqual(rows.map(\.kind), [.names, .names])
+        XCTAssertEqual(rows.map(\.title), ["Alone", "Band"])
+        XCTAssertEqual(rows.map(\.detail), ["Following", "1 release"])
+        XCTAssertFalse(rows[0].canSelect)
         XCTAssertFalse(LibraryArtists.needsFacts(contents, follows: follows))
         let two = LibraryContents(releases: [release("r", inputs: input), release("s", inputs: input)])
-        XCTAssertEqual(LibraryArtists.sections(two, follows: FollowList(), sort: .aToZ)[0].rows[0].detail, "2 releases")
+        XCTAssertEqual(LibraryArtists.rows(two, follows: FollowList(), sort: .aToZ)[0].detail, "2 releases")
         XCTAssertEqual(ActionMessageText.count(1, unit: .artist), "1 artist")
         XCTAssertEqual(ActionMessageText.count(2, unit: .artist), "2 artists")
     }
 
-    func testMissingFactsOtherArtistsNoArtistAndFlatFallback() throws {
+    func testMissingFactsOtherArtistsAndNoArtistIsLast() throws {
         let input = try inputs(publishers: [link("Missing", role: "artist")])
         let contents = LibraryContents(releases: [release("r", inputs: input),
                                                 release("none", inputs: try inputs(nil)),
                                                 release("unread", inputs: nil)])
         let data = LibraryArtists.Data(publishers: [], playlistLinks: false)
-        let sections = LibraryArtists.sections(contents, follows: FollowList(), sort: .aToZ, data: data)
-        XCTAssertEqual(sections.map(\.group), [.other, .noArtist])
-        XCTAssertEqual(sections[0].rows[0].title, "Missing")
-        XCTAssertEqual(sections[1].rows[0].title, "Unknown artist")
-        XCTAssertEqual(sections[1].group?.title, "Unknown artist")
-        XCTAssertNil(sections[1].rows[0].route)
-        XCTAssertTrue(sections[1].rows[0].canSelect)
-        let flat = LibraryArtists.sections(contents, follows: FollowList(), sort: .aToZ)
-        XCTAssertEqual(flat.count, 1)
-        XCTAssertNil(flat[0].group)
-        XCTAssertEqual(flat[0].rows.count, 2)
-        XCTAssertEqual(flat[0].rows.last?.group, .noArtist)
+        for sort in [ListSort.aToZ, .zToA] {
+            let rows = LibraryArtists.rows(contents, follows: FollowList(), sort: sort, data: data)
+            XCTAssertEqual(rows.map(\.kind), [.other, .noArtist])
+            XCTAssertEqual(rows.map(\.title), ["Missing", "Unknown artist"])
+            XCTAssertNil(rows[1].route)
+            XCTAssertTrue(rows[1].canSelect)
+            XCTAssertEqual(rows.map(\.hollowDot), [false, false])
+        }
+        XCTAssertEqual(LibraryArtists.rows(contents, follows: FollowList(), sort: .aToZ).map(\.kind), [.other, .noArtist])
         let nilGroup = LibraryArtists.Data(publishers: [try facts("Missing", role: "label")], playlistLinks: false)
-        XCTAssertEqual(LibraryArtists.sections(contents, follows: FollowList(), sort: .aToZ, data: nilGroup)[0].group, .other)
+        XCTAssertEqual(LibraryArtists.rows(contents, follows: FollowList(), sort: .aToZ, data: nilGroup)[0].kind, .other)
     }
 
     func testNewestReleaseDateSortsInEachDirectionAndUndatedFollowIsLast() throws {
@@ -91,7 +90,7 @@ final class LibraryArtistsTests: XCTestCase {
                                                 release("r3", inputs: try inputs("Old"), date: 150)])
         let follows = FollowList(follows: [Follow(kind: .artistName, key: "alone", name: "Alone")])
         for (sort, titles) in [(ListSort.newest, ["New", "Old", "Alone"]), (.oldest, ["Old", "New", "Alone"])] {
-            let rows = LibraryArtists.sections(contents, follows: follows, sort: sort)[0].rows
+            let rows = LibraryArtists.rows(contents, follows: follows, sort: sort)
             XCTAssertEqual(rows.map(\.title), titles)
             XCTAssertEqual(rows.first { $0.title == "Old" }?.sortDate, Date(timeIntervalSince1970: 150))
         }
@@ -104,7 +103,7 @@ final class LibraryArtistsTests: XCTestCase {
                                  artistInputs: input)
         let contents = LibraryContents(releases: [release("r", inputs: input), release("s", inputs: input),
                                                 release("other", inputs: try inputs("Other"))], singleTracks: [track])
-        let row = try XCTUnwrap(LibraryArtists.sections(contents, follows: FollowList(), sort: .aToZ)[0].rows.first)
+        let row = try XCTUnwrap(LibraryArtists.rows(contents, follows: FollowList(), sort: .aToZ).first)
         XCTAssertEqual(row.detail, "2 releases")
         XCTAssertEqual(row.items(in: contents).releases.map(\.feedGuid), ["r", "s"])
         XCTAssertEqual(row.items(in: contents).singleTracks, [track])
@@ -116,7 +115,7 @@ final class LibraryArtistsTests: XCTestCase {
                                  releaseTitle: "Release", typeWord: "Album", releaseDate: Date(timeIntervalSince1970: 200),
                                  audioURL: URL(string: "https://example.org/t")!, artistInputs: try inputs("Old credit"))
         let contents = LibraryContents(releases: [release("r", inputs: input, date: 100)], singleTracks: [track])
-        let rows = LibraryArtists.sections(contents, follows: FollowList(), sort: .aToZ)[0].rows
+        let rows = LibraryArtists.rows(contents, follows: FollowList(), sort: .aToZ)
         XCTAssertEqual(rows.map(\.title), ["Band"])
         XCTAssertEqual(rows[0].sortDate, Date(timeIntervalSince1970: 200))
         XCTAssertEqual(rows[0].detail, "1 release")
@@ -126,17 +125,17 @@ final class LibraryArtistsTests: XCTestCase {
         let contents = LibraryContents(releases: [release("r", inputs: try inputs(publishers: [link("Linked", role: "artist")]))])
         let follows = FollowList(follows: [Follow(kind: .artistPublisher, key: "Linked", name: "Saved"),
                                            Follow(kind: .artistPublisher, key: "follow", name: "Follow title")])
-        let plain = LibraryArtists.sections(contents, follows: follows, sort: .aToZ)[0].rows
+        let plain = LibraryArtists.rows(contents, follows: follows, sort: .aToZ)
         XCTAssertEqual(plain.map(\.title), ["Follow title", "Linked"])
         let fact = try JSONDecoder().decode(PublisherFactsRow.self, from: Data(#"{"feed_guid":"Linked","title":"API title"}"#.utf8))
-        let grouped = LibraryArtists.sections(contents, follows: follows, sort: .aToZ,
-                                             data: .init(publishers: [fact], playlistLinks: false))
-        XCTAssertEqual(grouped[0].rows.map(\.title), ["API title", "Follow title"])
+        let withFacts = LibraryArtists.rows(contents, follows: follows, sort: .aToZ,
+                                            data: .init(publishers: [fact], playlistLinks: false))
+        XCTAssertEqual(withFacts.map(\.title), ["API title", "Follow title"])
         let missingTitle = try inputs(publishers: [["publisher_feed_guid": "guid", "direction": "music_to_publisher",
                                                   "two_way_validated": true, "role_agreement": "both",
                                                   "publisher_rel": "artist", "music_rel": "artist"]])
         let missing = LibraryContents(releases: [release("r", inputs: missingTitle)])
-        XCTAssertEqual(LibraryArtists.sections(missing, follows: FollowList(), sort: .aToZ)[0].rows[0].title, "guid")
+        XCTAssertEqual(LibraryArtists.rows(missing, follows: FollowList(), sort: .aToZ)[0].title, "guid")
     }
 
     func testMissingInputGuidsAreUniqueAndHydrationPreservesCurrentItems() throws {
@@ -175,7 +174,7 @@ final class LibraryArtistsTests: XCTestCase {
                        URLQueryItem(name: "cursor", value: "next"))
     }
 
-    func testFactsReadFailureAndAbsentCapabilityGiveNoGroups() async {
+    func testFactsReadFailureAndAbsentCapabilityGiveNoFacts() async {
         for answers in [
             [answer(#"{"capabilities":["link_facts"]}"#)],
             [answer(#"{"capabilities":[],"include_params":{"feed_list":["link_facts"]}}"#),

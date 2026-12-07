@@ -42,8 +42,6 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     let sort: ListSort
     let view: ListView
     var keepsOrder = false
-    var heading: String?
-    var intro: String?
     var trailingIDs: Set<String> = []
     var before: [Row] = []
     var message: ActionMessage?
@@ -51,11 +49,6 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     @ViewBuilder let content: (Row) -> Content
 
     var body: some View {
-        if let heading {
-            Section {
-                if let intro { Text(intro).font(.subheadline).foregroundStyle(.secondary) }
-            } header: { Text(heading) }
-        }
         ForEach(sections, id: \.key) { section in
             Section {
                 if view == .tiles {

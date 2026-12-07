@@ -9,6 +9,11 @@
   **Personal** and **Public**, in that sequence. The **Up Next** button of the full player (ADR 0040 item 39) stays.
 - Operator choice, 2026-12-06, relayed by the orchestrator session: "queue first, then personal then public". The
   label is **Queue**.
+- Revised: 2026-12-07. Item 5 shows the **Artists** rows in one list with no group. Each row keeps the dot of
+  item 13.
+- Operator choice, 2026-12-07, relayed by the orchestrator session: "Rainbrook will have the proper color dots for
+  its library items, but artist segregation by stated rel, verified, name only will only happen in search". The
+  source is finding 3 of the operator findings of 2026-12-07 in musicindex-research.
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Changes: [ADR 0034](0034-the-playback-queue.md) §Start, add and remove items 1 and 2. A personal playlist is a
@@ -19,7 +24,7 @@
 - Uses:
   - musicindex ADR 0053 R-LIST-8, R-LIST-10 and R-LIST-12, ADR 0054 R-LIST-13 and R-LIST-14: the sort, the reverse
     and the view of a list.
-  - musicindex ADR 0057 R-ARTIST-1 and R-SITE-15: the groups of an artist list.
+  - musicindex ADR 0057 R-ARTIST-1: the rules that give the dot of an artist row (item 13).
   - musicindex ADR 0080 R-LIST-1 and R-LIST-2: the letter row and the drag handle.
   - musicindex ADR 0110 R-ROWS-1: "Show all N".
   - musicindex ADR 0119 R-CURATOR-7 to R-CURATOR-9: the curator rows.
@@ -56,10 +61,9 @@
    - The titles, the artist name and the type word.
    - The release date and the duration.
    - The artwork URL and the audio URL.
-5. **Artists** shows the artists of the Library items and each followed artist, in the three groups of musicindex
-   ADR 0057 R-SITE-15: **Stated artists**, **Inferred artists** and **Artist names with no feed**. Each group has the
-   intro text of musicindex.org. A row shows the name and "N releases", or **Following** for a followed artist with
-   no Library item. A tap opens the artist page.
+5. **Artists** shows the artists of the Library items and each followed artist in one list, with no group heading.
+   The list follows the sort of item 10, and "Unknown artist" is last. A row shows the dot of item 13, the name and
+   "N releases", or **Following** for a followed artist with no Library item. A tap opens the artist page.
 6. **Releases** shows the releases of the Library. A row shows the artwork, the title, "TYPE · ARTIST" and the
    Library state. A tap opens the release page.
 7. **Tracks** shows the tracks of the Library. A row shows the artwork, the title, "ARTIST · RELEASE", the Library
@@ -92,7 +96,7 @@
     A**, a letter row starts the list at a letter (musicindex ADR 0080 R-LIST-1 item 2). The sequence is "#", then A
     to Z. **Z to A** gives Z to A, then "#" (musicindex ADR 0054 R-LIST-13 item 6).
 13. A tile list has two columns. A tile shows the artwork, the name, the dot line of the type color and the type and
-    date line. In **Artists**, a hollow dot shows an inferred artist.
+    date line. In **Artists**, a row and a tile show the dot, and a hollow dot shows an inferred artist.
 14. The app keeps the sort and the view of each list on the phone.
 
 ### The Library state
@@ -268,8 +272,8 @@ puts the handle at the left side, and **Up Next** already has it there.
 
 - A Core test: the Library store adds a release and a track, removes one track of a release (item 3), and keeps the
   items after a new start.
-- A Core test: the Library model gives the segments of item 1, the groups of item 5 and the sorts and views of
-  item 10, with the defaults.
+- A Core test: the Library model gives the segments of item 1, and the sorts and views of item 10 with the defaults.
+- `LibraryArtistsTests`: the Library model gives the one list of item 5, and each row keeps its dot (item 13).
 - A Core test: **A to Z** puts "Harbor Session 2" before "Harbor Session 10". **Z to A** gives the letters Z to A,
   then "#".
 - A Core test: the selection model gives the four icons of item 19, with the active state for each mix of Library
@@ -291,6 +295,8 @@ puts the handle at the left side, and **Up Next** already has it there.
 A person must examine these items on an iPhone. Report each item as open until a person completes that check.
 
 - Library shows **Artists**, **Releases** and **Tracks**, with the sort menu and the view icons in the title row.
+- **Artists** shows no group heading. Each artist row and tile shows the artist dot, and an inferred artist shows a
+  hollow dot.
 - On a release page, **Select**, then **Select all**, then **Download**: each row shows **Downloading**, then
   **Downloaded**. In flight mode, a downloaded track plays.
 - **Remove Download**, then **Undo**: the tracks stay downloaded.

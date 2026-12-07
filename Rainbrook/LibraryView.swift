@@ -46,10 +46,9 @@ private struct LibrarySegment: View {
 
     private var releases: [LibraryRelease] { LibraryLists.releases(library.contents, sort: sort) }
     private var tracks: [LibraryTrack] { LibraryLists.tracks(library.contents, sort: sort) }
-    private var artistSections: [LibraryArtists.Section] {
+    private var artists: [LibraryArtists.Row] {
         LibraryLists.artists(library.contents, follows: follows.list, sort: sort, data: library.artistData)
     }
-    private var artists: [LibraryArtists.Row] { artistSections.flatMap(\.rows) }
     private var actionUnit: ActionUnit { list == .artists ? .artist : list == .releases ? .release : .track }
     private var selectable: Set<String> {
         if list == .artists { return Set(artists.filter(\.canSelect).map(\.id)) }
@@ -68,17 +67,11 @@ private struct LibrarySegment: View {
         List {
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if list == .artists {
-                ForEach(displayedArtistSections) { section in
-                    LibraryListSections(rows: section.rows, sort: sort, view: view,
-                                        heading: section.group?.title, intro: section.group?.intro,
-                                        trailingIDs: section.group == nil ? ["noArtist"] : [],
-                                        before: beforeArtists.first { $0.id == section.id }?.rows ?? [],
-                                        message: message, undo: undo) { row in
-                        LibraryArtistRow(row: row, view: view, grouped: section.group != nil,
-                                         selecting: selection.isActive,
-                                         selected: selection.selected.contains(row.id)) {
-                            selection.toggle(row.id, selectable: selectable)
-                        }
+                LibraryListSections(rows: artists, sort: sort, view: view, trailingIDs: ["noArtist"],
+                                    before: beforeArtists, message: message, undo: undo) { row in
+                    LibraryArtistRow(row: row, view: view, selecting: selection.isActive,
+                                     selected: selection.selected.contains(row.id)) {
+                        selection.toggle(row.id, selectable: selectable)
                     }
                 }
             } else if list == .releases {
@@ -152,7 +145,7 @@ private struct LibrarySegment: View {
         .onChange(of: view) { _, value in message = nil; preferences.setView(value, for: list) }
     }
 
-    private var beforeArtists: [LibraryArtists.Section] {
+    private var beforeArtists: [LibraryArtists.Row] {
         guard let message else { return [] }
         let contents: LibraryContents
         switch message.undo {
@@ -160,21 +153,6 @@ private struct LibrarySegment: View {
         default: return []
         }
         return LibraryLists.artists(contents, follows: follows.list, sort: sort, data: library.artistData)
-    }
-
-    private var displayedArtistSections: [LibraryArtists.Section] {
-        var sections = artistSections
-        if let anchor = message?.anchorID,
-           let previous = beforeArtists.first(where: { $0.rows.contains { $0.id == anchor } }),
-           !sections.contains(where: { $0.id == previous.id }) {
-            sections.append(LibraryArtists.Section(group: previous.group, rows: []))
-            sections.sort { left, right in
-                let groups = LibraryArtists.Group.allCases
-                return (left.group.flatMap { groups.firstIndex(of: $0) } ?? 0)
-                    < (right.group.flatMap { groups.firstIndex(of: $0) } ?? 0)
-            }
-        }
-        return sections
     }
 
     private func undo(_ captured: ActionMessage) {
@@ -250,7 +228,6 @@ private struct ArtistReadID: Equatable {
 private struct LibraryArtistRow: View {
     let row: LibraryArtists.Row
     let view: ListView
-    let grouped: Bool
     let selecting: Bool
     let selected: Bool
     let toggle: () -> Void
@@ -275,13 +252,13 @@ private struct LibraryArtistRow: View {
         .buttonStyle(.plain)
         .frame(minHeight: 44)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([row.title, grouped ? row.group.title : nil, row.detail].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([row.title, row.detail].joined(separator: ", "))
     }
 
     private var label: some View {
         LibraryItemLabel(title: row.title, subtitle: row.detail, artworkURL: row.artworkURL,
                          typeWord: "Artist", color: ColorTokens.artist, date: row.sortDate, view: view,
-                         hollowDot: grouped && row.group == .inferred)
+                         showsTypeDotInRows: true, hollowDot: row.hollowDot)
     }
 }
 

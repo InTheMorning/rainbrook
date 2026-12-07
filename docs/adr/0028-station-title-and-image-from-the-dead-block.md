@@ -98,8 +98,8 @@
 ### The timing
 
 13. After the first ICY text, a value end from the event stream applies after the display delay of ADR 0008
-    (`DisplayTiming.delay(bufferedAhead:)`). At a jingle the stream title of the song does not change (publisher
-    ADR 0035 and ADR 0036), so no ICY text can release the value end. `IcySync.receive(_:holdValueEnd:)` holds it, and
+    (`displayDelayMilliseconds(bufferedAhead:)` of `musicindex-relay-client`). At a jingle the stream title of the
+    song does not change (publisher ADR 0035 and ADR 0036), so no ICY text can release the value end. `IcySync.receive(_:holdValueEnd:)` holds it, and
     `IcySync.releaseValueEnd(_:)` applies it. A newer state of the key with a value block, a different ICY text, or a
     clear cancels the hold. A snapshot state and a replayed state apply at once. Without ICY, the timed apply of
     ADR 0008 gives the delay. The playback log records each hold ("Value end held:") with its delay.

@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0011: display states are early, and the ICY text releases them.
 /// ADR 0024: the key of a state with a song line is that song line.
@@ -13,12 +14,12 @@ public struct IcySync: Equatable, Sendable {
     /// True after the first ICY text, also an empty one.
     public private(set) var hasIcy = false
     /// The newest state whose key matches the ICY text, or nil.
-    public private(set) var relayTrack: TrackDisplay?
+    public private(set) var relayTrack: RelayTrackDisplay?
     /// The parsed ICY text, or nil for an empty text or before the first ICY text.
     public private(set) var icyTrack: IcyTrack?
 
     /// The display states, newest first. The list holds a maximum of `capacity` states.
-    private var states: [TrackDisplay] = []
+    private var states: [RelayTrackDisplay] = []
     /// The raw text from the last call to `receiveIcyText`, or nil before that call.
     private var icyText: String?
     /// The ID3 title alone of the last ICY text, or nil (ADR 0027).
@@ -51,12 +52,12 @@ public struct IcySync: Equatable, Sendable {
     /// The relay track of the screen, the boost model and the log (task boost-pairing-task-002).
     /// After the first ICY text, the track that the ICY text selects.
     /// Before it, `timedTrack`: the relay track of the timed apply (ADR 0008), which the screen shows.
-    public func track(withoutIcy timedTrack: TrackDisplay?) -> TrackDisplay? {
+    public func track(withoutIcy timedTrack: RelayTrackDisplay?) -> RelayTrackDisplay? {
         hasIcy ? relayTrack : timedTrack
     }
 
     /// ADR 0028: true when the track has no value block and the value block of its key ended.
-    public func valueEnded(_ track: TrackDisplay?) -> Bool {
+    public func valueEnded(_ track: RelayTrackDisplay?) -> Bool {
         guard let track, track.value == nil else { return false }
         return valueEndedKeys.contains(Self.key(of: track))
     }
@@ -66,7 +67,7 @@ public struct IcySync: Equatable, Sendable {
     /// ADR 0028 rule 13: with `holdValueEnd`, a value end does not apply now. The result is the held value end,
     /// and `releaseValueEnd(_:)` applies it at the play time of the audio.
     @discardableResult
-    public mutating func receive(_ track: TrackDisplay?, holdValueEnd: Bool = false) -> HeldValueEnd? {
+    public mutating func receive(_ track: RelayTrackDisplay?, holdValueEnd: Bool = false) -> HeldValueEnd? {
         var held: HeldValueEnd?
         if let track {
             let newKey = Self.key(of: track)
@@ -177,7 +178,7 @@ public struct IcySync: Equatable, Sendable {
     }
 
     /// ADR 0030 §The selection: rules 9.1 to 9.3. With no play ID, the selection starts at rule 9.2.
-    private func frameSelection(playId: String?, normalizedIcyText: String) -> TrackDisplay? {
+    private func frameSelection(playId: String?, normalizedIcyText: String) -> RelayTrackDisplay? {
         // Rule 9.1: the frame releases the held state with the same play ID.
         if let playId, let released = states.first(where: { $0.playId == playId }) {
             return released
@@ -193,12 +194,12 @@ public struct IcySync: Equatable, Sendable {
     }
 
     /// ADR 0011 and ADR 0027: the match of the ICY text, else the match of the ID3 title alone.
-    private func icyMatch(_ normalizedIcyText: String, in states: [TrackDisplay]) -> TrackDisplay? {
+    private func icyMatch(_ normalizedIcyText: String, in states: [RelayTrackDisplay]) -> RelayTrackDisplay? {
         Self.match(normalizedIcyText, in: states) ?? titleAloneMatch(in: states)
     }
 
     /// ADR 0027: the match of the ID3 title alone, when the ICY text gives no match.
-    private func titleAloneMatch(in states: [TrackDisplay]) -> TrackDisplay? {
+    private func titleAloneMatch(in states: [RelayTrackDisplay]) -> RelayTrackDisplay? {
         guard let icyTitleAlone else { return nil }
         let normalizedTitle = Self.normalize(icyTitleAlone)
         guard !normalizedTitle.isEmpty else { return nil }
@@ -206,7 +207,7 @@ public struct IcySync: Equatable, Sendable {
     }
 
     /// Finds the newest state whose key equals the ICY text, or else starts with it.
-    private static func match(_ normalizedIcyText: String, in states: [TrackDisplay]) -> TrackDisplay? {
+    private static func match(_ normalizedIcyText: String, in states: [RelayTrackDisplay]) -> RelayTrackDisplay? {
         if let exact = states.first(where: { key(of: $0) == normalizedIcyText }) {
             return exact
         }
@@ -239,7 +240,7 @@ public struct IcySync: Equatable, Sendable {
 
     /// ADR 0030 §The list: the play ID when the state has one, else the key.
     /// A state replaces an older state with an equal identity.
-    static func identity(of track: TrackDisplay) -> String {
+    static func identity(of track: RelayTrackDisplay) -> String {
         if let playId = track.playId {
             return "playId:" + playId
         }
@@ -248,7 +249,7 @@ public struct IcySync: Equatable, Sendable {
 
     /// ADR 0024: normalize(songLine) when the state has a song line.
     /// Else ADR 0011: normalize("\(artist) - \(title)").
-    public static func key(of track: TrackDisplay) -> String {
+    public static func key(of track: RelayTrackDisplay) -> String {
         if let songLine = track.songLine {
             return normalize(songLine)
         }

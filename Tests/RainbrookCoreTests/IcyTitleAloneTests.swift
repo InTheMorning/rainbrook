@@ -1,9 +1,10 @@
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
 /// ADR 0027: when the joined ICY text gives no match, the ID3 title alone can give the match.
 final class IcyTitleAloneTests: XCTestCase {
-    private let malachi = TrackDisplay(artist: "Malachi", title: "Working Man", artwork: nil)
+    private let malachi = RelayTrackDisplay.fixture(artist: "Malachi", title: "Working Man", artwork: nil)
 
     // MARK: IcyTitle.icyText
 
@@ -37,7 +38,7 @@ final class IcyTitleAloneTests: XCTestCase {
 
     func testJoinedMatchWinsWhenBothMatch() {
         var sync = IcySync()
-        let joined = TrackDisplay(
+        let joined = RelayTrackDisplay.fixture(
             artist: "Behind The Sch3m3s", title: "Working Man", artwork: nil,
             songLine: "Behind The Sch3m3s - Malachi - Working Man"
         )
@@ -49,7 +50,7 @@ final class IcyTitleAloneTests: XCTestCase {
 
     func testNoMatchWhenNeitherMatches() {
         var sync = IcySync()
-        sync.receive(TrackDisplay(artist: "12 Rods", title: "Red", artwork: nil))
+        sync.receive(RelayTrackDisplay.fixture(artist: "12 Rods", title: "Red", artwork: nil))
         sync.receiveIcyText("Behind The Sch3m3s - Malachi - Working Man", titleAlone: "Malachi - Working Man")
         XCTAssertNil(sync.relayTrack)
         XCTAssertTrue(sync.hasIcy)

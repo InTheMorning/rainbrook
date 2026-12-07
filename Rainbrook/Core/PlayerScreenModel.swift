@@ -1,3 +1,5 @@
+import MusicIndexFFI
+
 public struct PlayerScreenModel: Equatable, Sendable {
     public struct SourceName: Equatable, Sendable {
         public let title: String
@@ -133,9 +135,9 @@ public struct PlayerScreenModel: Equatable, Sendable {
 /// The two states come from the same track, so they agree for each track and change in the same update.
 public struct TrackActions: Equatable, Sendable {
     /// The track that a manual boost can pay now, or nil. ADR 0036 §Manual boost owns the pairing rule.
-    public let boostTarget: TrackDisplay?
+    public let boostTarget: RelayTrackDisplay?
     /// The links that the **Support links** sheet shows. Empty when the button is not active.
-    public let supportLinks: [TrackDisplay.SupportLink]
+    public let supportLinks: [RelaySupportLink]
 
     public var isBoostActive: Bool { boostTarget != nil }
     public var isSupportLinksActive: Bool { !supportLinks.isEmpty }
@@ -145,7 +147,7 @@ public struct TrackActions: Equatable, Sendable {
 
     /// `track` is the relay track that ICY sync selected. `valueEnded` is true when its value block ended (ADR 0028).
     /// Then the lines show the station identity, so neither button is active for the track.
-    public init(track: TrackDisplay?, valueEnded: Bool, pairing: BoostPairing) {
+    public init(track: RelayTrackDisplay?, valueEnded: Bool, pairing: BoostPairing) {
         guard let track else {
             boostTarget = nil
             supportLinks = []

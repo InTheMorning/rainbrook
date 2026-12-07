@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -7,12 +8,12 @@ final class IcySyncSegmentFrameTests: XCTestCase {
     private let songLine = "Show Host - Episode 12"
     private let episodeText = "Show Host - Episode 12"
 
-    private func chapter(_ title: String, playId: String?, block: String? = nil) -> TrackDisplay {
-        TrackDisplay(
+    private func chapter(_ title: String, playId: String?, block: String? = nil) -> RelayTrackDisplay {
+        RelayTrackDisplay.fixture(
             artist: "Artist \(title)",
             title: title,
             artwork: nil,
-            value: block.map { TrackDisplay.ValueIdentity(eventGuid: "event", blockGuid: $0) },
+            value: block.map { RelayValueIdentity(eventGuid: "event", blockGuid: $0) },
             songLine: songLine,
             playId: playId
         )
@@ -184,7 +185,7 @@ final class IcySyncSegmentFrameTests: XCTestCase {
     /// The short segment at a track start has the track tags and no frame. A later chapter state must not show.
     func testTheShortSegmentAtATrackStartSelectsNoLaterChapterState() {
         var sync = IcySync()
-        let song = TrackDisplay(artist: "A", title: "Song", artwork: nil, songLine: "A - Song", playId: "ls-1-2")
+        let song = RelayTrackDisplay.fixture(artist: "A", title: "Song", artwork: nil, songLine: "A - Song", playId: "ls-1-2")
         sync.receive(song)
         sync.receiveIcyText("A - Song", segmentFrame: frame("ls-1-2"))
         XCTAssertEqual(sync.relayTrack, song)
@@ -219,7 +220,7 @@ final class IcySyncSegmentFrameTests: XCTestCase {
 
     func testAFrameUsesTheTitleAloneMatchForTheReleasedState() {
         var sync = IcySync()
-        let track = TrackDisplay(
+        let track = RelayTrackDisplay.fixture(
             artist: "Malachi", title: "Working Man", artwork: nil, songLine: "Malachi - Working Man", playId: "ls-1-3"
         )
         sync.receive(track)

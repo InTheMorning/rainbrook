@@ -78,8 +78,8 @@ value payload on `/events`, with SSE.
      the value identity. Its `line` is free text, for example "Text - click to edit", so the app does not show it.
    - A state has no `songLine`, `playId`, `funding` or `pubDate`.
 9. The app does not hold a Socket.IO state for an ICY match. The ICY title of a curiohoster show can name the show
-   and not the song. The app shows each new state after the delay of the buffered audio (`DisplayTiming`), as for a
-   relay stream with no ICY title. The first state of a playback session shows immediately, as a relay snapshot does
+   and not the song. The app shows each new state after the delay of the buffered audio (the display delay of
+   `musicindex-relay-client`), as for a relay stream with no ICY title. The first state of a playback session shows immediately, as a relay snapshot does
    (ADR 0008), because curiohoster sends the stored value at connect. Before the first state, the screen shows the
    ICY title.
 10. A payload with the same value identity as the last state gives no new apply. curiohoster sends the same payload

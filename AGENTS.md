@@ -19,8 +19,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - `docs/adr/README.md` is the index of the current decisions of this app. `docs/archive/adr/` holds the superseded
   decisions.
 - The app reads relay events, curiohoster Socket.IO events and ICY titles (`Rainbrook/Core/RelayClientRunner.swift`,
-  `TrackDisplay.swift`, `IcyTitle.swift`). The crate `musicindex-relay-client` decodes the relay events and the live
-  value. The app reads no feed and no file tags.
+  `IcyTitle.swift`). The crate `musicindex-relay-client` decodes the relay events, the display states and the live
+  value, and gives the display delay. The app reads no feed and no file tags.
 - ADR 0007 and ADR 0040 §The player screen have open visual acceptance criteria.
 - ADR 0040 to ADR 0044 and the [mockup build plan](docs/plans/mockup-build-phase-plan.md) give the screens of the
   mockups that the operator accepted on 2026-12-05. Each phase of the plan is done:

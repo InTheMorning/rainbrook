@@ -156,10 +156,8 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `WalletSettingsModel` | Selects the state and controls for the Wallet section of Settings. |
 | `WalletSettingsView` | Shows the paste, scan, test and disconnect controls for the wallet. |
 | `QRScannerView` | Scans a QR code and returns the wallet connection text. |
-| `RelayClientRunner` | Does the requests and the timers of the relay event stream client and the Socket.IO client of `musicindex-relay-client`, through `MusicIndexFFI` (musicindex ADR 0121). The crate parses the relay address and the lines, and applies the reconnect and backoff rules. |
-| `TrackDisplay` | Decodes the relay display state into a track with an artist, a title and artwork. |
+| `RelayClientRunner` | Does the requests and the timers of the relay event stream client and the Socket.IO client of `musicindex-relay-client`, through `MusicIndexFFI` (musicindex ADR 0121). The crate parses the relay address and the lines, and applies the reconnect and backoff rules. It also decodes the display states and the Socket.IO payloads, and gives the display delay. |
 | `IcyTitle` | Parses the Icecast StreamTitle text into an artist and a title. |
-| `DisplayTiming` | Computes the wait before the app applies a streamed display state. |
 | `TrackLines` | Selects the title, the artist and the artwork to display, with the relay track as the priority. |
 | `IcySync` | Keeps the last display states, and selects the relay track that the ICY text or the HLS segment frame names (ADR 0011, ADR 0024, ADR 0030). |
 | `ArtworkPolicy` | Accepts or rejects artwork data, and gives its cache key. |

@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// The rows and playable items of an album or playlist. ADR 0037 §The sources of a context.
 public struct BrowserContext: Equatable, Sendable {
@@ -35,7 +36,7 @@ public struct BrowserContext: Equatable, Sendable {
         }
     }
 
-    public let fundingLinks: [TrackDisplay.SupportLink]
+    public let fundingLinks: [RelaySupportLink]
     public let subtitle: PageHeader.Subtitle?
     public let imageURL: URL?
     public let releaseKind: String?

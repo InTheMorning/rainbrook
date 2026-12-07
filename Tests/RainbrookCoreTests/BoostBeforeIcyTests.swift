@@ -36,10 +36,10 @@ final class BoostBeforeIcyTests: XCTestCase {
         return pairing
     }
 
-    private func track(block: String) -> TrackDisplay {
-        TrackDisplay(
+    private func track(block: String) -> RelayTrackDisplay {
+        RelayTrackDisplay.fixture(
             artist: "Anni Powell", title: "Beyond the Hills", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: block)
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: block)
         )
     }
 
@@ -56,9 +56,9 @@ final class BoostBeforeIcyTests: XCTestCase {
 
     func testWithoutIcyTheDeadBlockIsNoBoostTarget() throws {
         var sync = IcySync()
-        let relay = TrackDisplay(
+        let relay = RelayTrackDisplay.fixture(
             artist: "HeyCitizen", title: "Station Jingle", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "dead-block")
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "dead-block")
         )
         sync.receive(relay)
 

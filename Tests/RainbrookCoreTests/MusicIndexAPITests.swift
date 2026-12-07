@@ -31,7 +31,7 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(feed.title, "Feed Title")
         XCTAssertEqual(feed.tracks?.first?.title, "Track")
         XCTAssertEqual(feed.sourceLinks?.count, 2)
-        XCTAssertEqual(feed.fundingLinks, [.init(url: URL(string: "https://artist.example.com/donate")!, label: "Support the artist")])
+        XCTAssertEqual(feed.fundingLinks, [.init(url: "https://artist.example.com/donate", label: "Support the artist", shownText: "Support the artist")])
         XCTAssertEqual(feed.websiteURL?.absoluteString, "https://artist.example.com")
         XCTAssertEqual(feed.npub, "npub1...")
 
@@ -257,7 +257,7 @@ extension MusicIndexAPITests {
         ]}
         """#.utf8)
         let feed = try JSONDecoder().decode(FeedResponse.self, from: data)
-        XCTAssertEqual(feed.fundingLinks.map(\.url.absoluteString),
+        XCTAssertEqual(feed.fundingLinks.map(\.url),
                        ["http://two.example", "https://three.example", "https://five.example"])
         XCTAssertEqual(feed.fundingLinks.map(\.label), ["Two", nil, "Five"])
         XCTAssertEqual(feed.websiteURL?.absoluteString, "https://site.example")
@@ -272,7 +272,7 @@ extension MusicIndexAPITests {
         ] + (3...6).map { ["position": $0, "link_type": "funding", "url": "https://example.com/\($0)", "label": ""] }
         let data = try JSONSerialization.data(withJSONObject: ["feed_guid": "f", "title": "Feed", "source_links": rows])
         let feed = try JSONDecoder().decode(FeedResponse.self, from: data)
-        XCTAssertEqual(feed.fundingLinks.map(\.url.path), ["/3", "/4", "/5"])
+        XCTAssertEqual(feed.fundingLinks.compactMap { URL(string: $0.url)?.path }, ["/3", "/4", "/5"])
         XCTAssertNil(feed.fundingLinks.first?.label)
         XCTAssertNil(feed.websiteURL)
         XCTAssertNil(feed.npub)

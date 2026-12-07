@@ -45,7 +45,7 @@ final class StationIdentityTests: XCTestCase {
             StationIdentity(dead),
             StationIdentity(title: "HeyCitizen Test Stream", image: URL(string: stationImage))
         )
-        XCTAssertEqual(StationIdentity(dead)?.artwork, .url(try XCTUnwrap(URL(string: stationImage))))
+        XCTAssertEqual(StationIdentity(dead)?.artwork, .url(url: stationImage))
     }
 
     /// The dead block of the operator decision of 2026-11-24: zero destinations, and no feedGuid or itemGuid.
@@ -68,9 +68,9 @@ final class StationIdentityTests: XCTestCase {
         )
         var pairing = BoostPairing()
         pairing.receive(dead)
-        let track = TrackDisplay(
+        let track = RelayTrackDisplay.fixture(
             artist: "", title: "HeyCitizen Test Stream", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "dead-block")
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "dead-block")
         )
         XCTAssertNil(pairing.payload(for: track))
     }
@@ -121,7 +121,7 @@ final class StationIdentityTests: XCTestCase {
 
     func testTrackLinesDoNotChange() {
         let station = StationIdentity(title: "HeyCitizen Test Stream", image: nil)
-        let relay = TrackDisplay(artist: "AzuraCast.com", title: "AzuraCast is Live!", artwork: nil, value: nil)
+        let relay = RelayTrackDisplay.fixture(artist: "AzuraCast.com", title: "AzuraCast is Live!", artwork: nil, value: nil)
         let relayLines = TrackLines.select(relay: relay, icy: nil)
         XCTAssertEqual(relayLines.withStation(station), relayLines)
         let icyLines = TrackLines.select(relay: nil, icy: IcyTitle.parse("Empath Eyes - Apathy"))
@@ -137,7 +137,7 @@ final class StationIdentityTests: XCTestCase {
     /// The jingle at 05:22 on 2026-11-24: an empty ICY text, then `{"track": null}`, then the dead block.
     func testAnEmptyIcyTextDuringAJingleShowsTheStationTitle() throws {
         var sync = IcySync()
-        sync.receive(TrackDisplay(artist: "Skatenigs", title: "PTSTD", artwork: nil, value: nil))
+        sync.receive(RelayTrackDisplay.fixture(artist: "Skatenigs", title: "PTSTD", artwork: nil, value: nil))
         sync.receiveIcyText("Skatenigs - PTSTD")
         sync.receiveIcyText("")
         sync.receive(nil)
@@ -145,10 +145,10 @@ final class StationIdentityTests: XCTestCase {
         XCTAssertEqual(sync.lines.withStation(station).title, "HeyCitizen Test Stream")
     }
 
-    private func anni(block: String?) -> TrackDisplay {
-        TrackDisplay(
-            artist: "Anni Powell", title: "Beyond the Hills", artwork: .url(URL(string: "https://example.org/anni.jpg")!),
-            value: block.map { TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: $0) },
+    private func anni(block: String?) -> RelayTrackDisplay {
+        RelayTrackDisplay.fixture(
+            artist: "Anni Powell", title: "Beyond the Hills", artwork: .url(url: "https://example.org/anni.jpg"),
+            value: block.map { RelayValueIdentity(eventGuid: "event-guid", blockGuid: $0) },
             songLine: "Anni Powell - Beyond the Hills"
         )
     }
@@ -172,9 +172,9 @@ final class StationIdentityTests: XCTestCase {
         let lines = sync.lines.withStation(station, valueEnded: valueEnded)
         XCTAssertEqual(lines, TrackLines(title: "HeyCitizen Test Stream", artist: nil, artwork: nil))
 
-        let rods = TrackDisplay(
+        let rods = RelayTrackDisplay.fixture(
             artist: "12 Rods", title: "Red", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "rods-block"), songLine: "12 Rods - Red"
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "rods-block"), songLine: "12 Rods - Red"
         )
         sync.receiveIcyText("12 Rods - Red")
         sync.receive(rods)
@@ -279,9 +279,9 @@ final class StationIdentityTests: XCTestCase {
         pairing.receive(try payload(deadJSON(title: "HeyCitizen Test Stream", image: stationImage)))
         XCTAssertNil(pairing.manualPayload(for: anni(block: "anni-block"), valueEnded: false))
         pairing.receive(try payload(rodsJSON))
-        let rods = TrackDisplay(
+        let rods = RelayTrackDisplay.fixture(
             artist: "12 Rods", title: "Red", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "rods-block")
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "rods-block")
         )
         XCTAssertEqual(pairing.manualPayload(for: rods, valueEnded: false)?.blockGuid, "rods-block")
     }
@@ -428,9 +428,9 @@ final class StationIdentityTests: XCTestCase {
     }
     """
 
-    private let rods = TrackDisplay(
+    private let rods = RelayTrackDisplay.fixture(
         artist: "12 Rods", title: "Red", artwork: nil,
-        value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "rods-block")
+        value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "rods-block")
     )
 
     /// Review of 713753d, item 1 with the display state: the value block ended, so no manual target exists,

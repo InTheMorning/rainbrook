@@ -101,7 +101,7 @@ final class JingleReplayTests: XCTestCase {
         }
 
         mutating func display(_ json: String) throws {
-            if let hold = sync.receive(try TrackDisplay.decode(Data(json.utf8)), holdValueEnd: holdValueEnds) {
+            if let hold = sync.receive(try decodeTrackDisplay(body: Data(json.utf8)), holdValueEnd: holdValueEnds) {
                 held.append(hold)
             }
         }
@@ -199,7 +199,7 @@ final class JingleReplayTests: XCTestCase {
         model.icy("Matt Finlay - Copenhagen Time")
         XCTAssertFalse(model.valueEnded)
         XCTAssertEqual(model.lines.title, "Copenhagen Time")
-        XCTAssertEqual(model.lines.artwork, .url(try XCTUnwrap(URL(string: mattArtwork))))
+        XCTAssertEqual(model.lines.artwork, .url(url: mattArtwork))
         // ADR 0036 §Manual boost, operator decision of 2026-12-02: the listener still hears the song, so Boost pays it.
         XCTAssertEqual(model.manualBlock, "c0ba21f0-2e8a-4f60-b568-7a15b46ecf9d")
 

@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0012 §The trigger: decides when the listener heard a track from its start to its end.
 /// ADR 0036 §The switch back: tells a real switch back from a reconnect repeat by the block.
@@ -14,13 +15,13 @@ public struct BoostTrigger: Equatable, Sendable {
         /// The ICY text of the completed candidate, as received.
         public let icyText: String
         /// The newest relay track that ICY sync selected while the track played, or nil.
-        public let track: TrackDisplay?
+        public let track: RelayTrackDisplay?
         /// The seconds from the ICY text of the candidate to the ICY text that completed it.
         public let playedSeconds: Double
         /// The value of `stationsAndLiveItems` when the candidate started.
         public let inScope: Bool
 
-        public init(icyText: String, track: TrackDisplay?, playedSeconds: Double, inScope: Bool = true) {
+        public init(icyText: String, track: RelayTrackDisplay?, playedSeconds: Double, inScope: Bool = true) {
             self.icyText = icyText
             self.track = track
             self.playedSeconds = playedSeconds
@@ -31,7 +32,7 @@ public struct BoostTrigger: Equatable, Sendable {
     /// Holds the ICY text of a candidate, its newest selected relay track, and its start time.
     private struct Candidate: Equatable, Sendable {
         let icyText: String
-        var track: TrackDisplay?
+        var track: RelayTrackDisplay?
         let startTime: Double
         let inScope: Bool
     }
@@ -62,7 +63,7 @@ public struct BoostTrigger: Equatable, Sendable {
     /// Gives a completed candidate, or nil.
     /// `track` is the relay track that ICY sync selects for `text`, or nil.
     /// `time` is seconds on a monotonic clock. The caller gives it.
-    public mutating func receiveIcyText(_ text: String, track: TrackDisplay?, at time: Double) -> Completed? {
+    public mutating func receiveIcyText(_ text: String, track: RelayTrackDisplay?, at time: Double) -> Completed? {
         let normalized = IcySync.normalize(text)
         let block = track?.value?.blockGuid
 
@@ -147,7 +148,7 @@ public struct BoostTrigger: Equatable, Sendable {
     /// Gives a completed candidate at a chapter change, or nil (ADR 0024 §The chapter change).
     /// `time` is seconds on a monotonic clock. The caller gives it.
     @discardableResult
-    public mutating func selectedTrack(_ track: TrackDisplay?, at time: Double) -> Completed? {
+    public mutating func selectedTrack(_ track: RelayTrackDisplay?, at time: Double) -> Completed? {
         guard let track else {
             return nil
         }
@@ -183,7 +184,7 @@ public struct BoostTrigger: Equatable, Sendable {
     }
 
     /// The normalized song line of a track with a known block, or nil.
-    private static func songLine(of track: TrackDisplay?) -> String? {
+    private static func songLine(of track: RelayTrackDisplay?) -> String? {
         guard track?.value?.blockGuid != nil, let line = track?.songLine else {
             return nil
         }

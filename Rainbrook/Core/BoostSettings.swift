@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0036 §Settings: the auto-boost settings stored in `UserDefaults`.
 public struct BoostSettings {
@@ -113,13 +114,15 @@ public struct BoostSettings {
     }
 
     /// ADR 0038 rule 9: the selected Socket.IO block types.
-    public var liveBlocks: LiveBlockSelection {
+    public var liveBlocks: RelayBlockSelection {
         get {
-            LiveBlockSelection(
-                music: defaults.object(forKey: liveMusicKey) as? Bool ?? LiveBlockSelection.defaults.music,
-                chapter: defaults.object(forKey: liveChapterKey) as? Bool ?? LiveBlockSelection.defaults.chapter,
-                podcast: defaults.object(forKey: livePodcastKey) as? Bool ?? LiveBlockSelection.defaults.podcast,
-                other: defaults.object(forKey: liveOtherKey) as? Bool ?? LiveBlockSelection.defaults.other
+            // The binding gives the default selection (musicindex-ffi `RelayBlockSelection`).
+            let initial = RelayBlockSelection()
+            return RelayBlockSelection(
+                music: defaults.object(forKey: liveMusicKey) as? Bool ?? initial.music,
+                chapter: defaults.object(forKey: liveChapterKey) as? Bool ?? initial.chapter,
+                podcast: defaults.object(forKey: livePodcastKey) as? Bool ?? initial.podcast,
+                other: defaults.object(forKey: liveOtherKey) as? Bool ?? initial.other
             )
         }
         nonmutating set {

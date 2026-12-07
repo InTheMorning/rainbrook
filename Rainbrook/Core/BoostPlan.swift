@@ -27,7 +27,7 @@ public enum BoostPlan {
     /// `playedSeconds` is the play time of the candidate. The `tooShort` rule applies when
     /// `minimumPlaySeconds` is more than 0 and `playedSeconds` is less than it.
     public static func decide(
-        enabled: Bool, amountSats: Int, track: TrackDisplay?, pairing: BoostPairing,
+        enabled: Bool, amountSats: Int, track: RelayTrackDisplay?, pairing: BoostPairing,
         paidBlocks: Set<String>, limit: SpendingLimit, day: String,
         playedSeconds: Double, minimumPlaySeconds: Int, inScope: Bool = true, paidSongs: DailySongRecord? = nil
     ) -> BoostDecision {
@@ -85,7 +85,7 @@ public enum BoostPlan {
 
     /// A manual boost: no enabled check, no paid block check and no daily limit check (ADR 0036 §The limits).
     /// The rules apply in this sequence: noTrack, noPayload, nothingToPay.
-    public static func decideManual(amountSats: Int, track: TrackDisplay?, pairing: BoostPairing) -> BoostDecision {
+    public static func decideManual(amountSats: Int, track: RelayTrackDisplay?, pairing: BoostPairing) -> BoostDecision {
         guard let track else { return .skip(.noTrack) }
         guard let payload = pairing.payload(for: track) else { return .skip(.noPayload) }
         let parts = BoostSplit.parts(amountSats: amountSats, destinations: payload.destinations)

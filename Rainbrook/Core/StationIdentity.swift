@@ -26,8 +26,8 @@ public struct StationIdentity: Equatable, Sendable {
     }
 
     /// The station image as an artwork, or nil.
-    public var artwork: TrackDisplay.Artwork? {
-        image.map { .url($0) }
+    public var artwork: RelayArtwork? {
+        image.map { .url(url: $0.absoluteString) }
     }
 }
 

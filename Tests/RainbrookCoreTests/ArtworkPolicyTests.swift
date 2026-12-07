@@ -1,12 +1,13 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
 final class ArtworkPolicyTests: XCTestCase {
     private let jpegStart: [UInt8] = [0xFF, 0xD8, 0xFF]
     private let pngStart: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
-    private let relayArtwork = TrackDisplay.Artwork.relay(sha256: "abc", mime: "image/jpeg")
-    private let urlArtwork = TrackDisplay.Artwork.url(URL(string: "https://example.com/artwork")!)
+    private let relayArtwork = RelayArtwork.relay(sha256: "abc", mime: "image/jpeg")
+    private let urlArtwork = RelayArtwork.url(url: "https://example.com/artwork")
 
     /// Gives data of the count, with the start bytes first and zero bytes after them.
     private func data(start: [UInt8], count: Int) -> Data {
@@ -105,7 +106,7 @@ final class ArtworkPolicyTests: XCTestCase {
     // MARK: - Cache key
 
     func testCacheKeyForRelayArtwork() {
-        let artwork = TrackDisplay.Artwork.relay(
+        let artwork = RelayArtwork.relay(
             sha256: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
             mime: "image/jpeg"
         )
@@ -117,8 +118,7 @@ final class ArtworkPolicyTests: XCTestCase {
     }
 
     func testCacheKeyForURLArtwork() {
-        let url = URL(string: "https://example.com/artwork.jpg")!
-        let artwork = TrackDisplay.Artwork.url(url)
+        let artwork = RelayArtwork.url(url: "https://example.com/artwork.jpg")
         let key = ArtworkPolicy.cacheKey(for: artwork)
         XCTAssertEqual(key, "url:https://example.com/artwork.jpg")
     }

@@ -37,7 +37,7 @@ final class TrackInfoModel: ObservableObject {
     /// One streamed display state that waits for the buffered audio.
     private struct PendingApply {
         let id: UInt64
-        let track: TrackDisplay?
+        let track: RelayTrackDisplay?
         /// The audio time when the state applies.
         var dueAt: Double
         /// The monotonic time of arrival plus the delay. A new item after a pause uses it (ADR 0035 item 10).
@@ -59,7 +59,7 @@ final class TrackInfoModel: ObservableObject {
     private var queueArtworkID: UUID?
     private var event: RelayEvent?
     private var playbackActive = false
-    private var relayTrack: TrackDisplay?
+    private var relayTrack: RelayTrackDisplay?
     /// ADR 0011: the display states and the ICY text of this playback session.
     private var sync = IcySync()
     /// The display client of the relay, or the Socket.IO client that gives the display and the value (ADR 0032).
@@ -71,7 +71,7 @@ final class TrackInfoModel: ObservableObject {
     /// It goes to the boost trigger only when the probe selects the relay.
     private var icyTextBeforeSource: String?
     /// ADR 0032 rule 10: the last Socket.IO state. A repeated payload with the same state gives no apply.
-    private var lastSocketTrack: TrackDisplay?
+    private var lastSocketTrack: RelayTrackDisplay?
     /// ADR 0038 rule 7: the last song key and the reconnect gaps of the Socket.IO client.
     private var socketKeys = SocketIoSongKeys()
     /// The value is yes when the display client stopped on a 404 or a 409. The client stays until playback stops or the event changes.
@@ -92,7 +92,7 @@ final class TrackInfoModel: ObservableObject {
     private var stationImage: UIImage?
     private var stationImageTask: Task<Void, Never>?
     /// ADR 0022 §The playback log: the last recorded relay track and value client status.
-    private var recordedRelayTrack: TrackDisplay?
+    private var recordedRelayTrack: RelayTrackDisplay?
     private var recordedValueEnded = false
     private var valueStatus: RelayStatus?
     private var pending: [PendingApply] = []
@@ -250,7 +250,7 @@ final class TrackInfoModel: ObservableObject {
         showImage()
         guard let row = liveItem, let url = row.imageURL else { return }
         liveItemImageTask = Task { [weak self, loader] in
-            let loaded = await loader.image(for: .url(url), event: nil)
+            let loaded = await loader.image(for: .url(url: url.absoluteString), event: nil)
             guard !Task.isCancelled, let self, self.liveItem?.id == row.id else { return }
             self.liveItemImage = loaded
             self.showImage()
@@ -456,9 +456,9 @@ final class TrackInfoModel: ObservableObject {
         guard displaySource != .track else { return }
         switch update {
         case .snapshot(let data):
-            let track: TrackDisplay?
+            let track: RelayTrackDisplay?
             do {
-                track = try TrackDisplay.decode(data)
+                track = try decodeTrackDisplay(body: data)
             } catch {
                 return
             }
@@ -472,16 +472,16 @@ final class TrackInfoModel: ObservableObject {
                 setRelayTrack(track)
             }
         case .event(let streamed):
-            let track: TrackDisplay?
+            let track: RelayTrackDisplay?
             do {
-                track = try TrackDisplay.decode(Data(streamed.data.utf8))
+                track = try decodeTrackDisplay(body: Data(streamed.data.utf8))
             } catch {
                 return
             }
             // ADR 0028 rule 13: with ICY, the stream title does not change at a jingle. So the value end waits
             // for the display delay. Without ICY, the timed apply of the state gives the delay.
             prefetchArtwork(track)
-            let delay = DisplayTiming.delay(bufferedAhead: player.bufferedAheadSeconds())
+            let delay = Duration.milliseconds(displayDelayMilliseconds(bufferedAhead: player.bufferedAheadSeconds()))
             let held = sync.receive(track, holdValueEnd: sync.hasIcy)
             if sync.hasIcy {
                 // ADR 0011: the ICY text releases the state. No timed apply.
@@ -495,9 +495,9 @@ final class TrackInfoModel: ObservableObject {
         case .replay(let streamed):
             // ADR 0018 §The replay on connect: a replayed state goes only into the ICY sync list.
             // It does not go to the timed apply, and it does not set the relay track.
-            let track: TrackDisplay?
+            let track: RelayTrackDisplay?
             do {
-                track = try TrackDisplay.decode(Data(streamed.data.utf8))
+                track = try decodeTrackDisplay(body: Data(streamed.data.utf8))
             } catch {
                 return
             }
@@ -613,7 +613,7 @@ final class TrackInfoModel: ObservableObject {
             boost.payload(payload)
             return
         }
-        let delay = DisplayTiming.delay(bufferedAhead: player.bufferedAheadSeconds())
+        let delay = Duration.milliseconds(displayDelayMilliseconds(bufferedAhead: player.bufferedAheadSeconds()))
         let seconds = Double(delay.components.seconds) + Double(delay.components.attoseconds) / 1e18
         if payload.isDeadBlock {
             PlaybackDiagnostics.record("Dead block held: \(String(format: "%.1f", seconds)) s")
@@ -631,7 +631,7 @@ final class TrackInfoModel: ObservableObject {
         case .event(let streamed):
             // ADR 0032 rule 8: a payload with no state keeps the shown state.
             // ADR 0032 rule 7: its value goes to the value path of ADR 0036 without a change.
-            guard let track = RemoteValueDisplay.track(fromPayload: Data(streamed.data.utf8)) else {
+            guard let track = remoteValueTrack(payload: Data(streamed.data.utf8)) else {
                 handleValue(update)
                 return
             }
@@ -645,8 +645,8 @@ final class TrackInfoModel: ObservableObject {
             lastSocketTrack = track
             // ADR 0038 rules 4 to 7: the key goes to the trigger before the state. Thus a key change completes the
             // candidate with its own track, and the new state does not replace that track.
-            let type = RemoteValueDisplay.blockType(fromPayload: Data(streamed.data.utf8)) ?? .other
-            let key = RemoteValueDisplay.songKey(track: track, type: type, selection: BoostSettings().liveBlocks)
+            let type = relayBlockType(payload: Data(streamed.data.utf8)) ?? .other
+            let key = relaySongKey(track: track, blockType: type, selection: BoostSettings().liveBlocks)
             switch socketKeys.key(key: key) {
             case .none:
                 break
@@ -682,7 +682,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// ADR 0032 rule 10: two states with a value identity are the same when the identities agree.
     /// Two states with no value identity are the same when all fields agree.
-    private static func isSameState(_ lhs: TrackDisplay, _ rhs: TrackDisplay) -> Bool {
+    private static func isSameState(_ lhs: RelayTrackDisplay, _ rhs: RelayTrackDisplay) -> Bool {
         if let left = lhs.value, let right = rhs.value {
             return left == right
         }
@@ -739,7 +739,7 @@ final class TrackInfoModel: ObservableObject {
     // MARK: - Delayed applies
 
     /// Applies a streamed display state after the delay. The delay counts on the audio clock.
-    private func schedule(_ track: TrackDisplay?, after delay: Duration) {
+    private func schedule(_ track: RelayTrackDisplay?, after delay: Duration) {
         nextApplyID &+= 1
         pending.append(PendingApply(
             id: nextApplyID,
@@ -841,7 +841,7 @@ final class TrackInfoModel: ObservableObject {
 
     // MARK: - Lines, artwork and Now Playing
 
-    private func setRelayTrack(_ track: TrackDisplay?) {
+    private func setRelayTrack(_ track: RelayTrackDisplay?) {
         relayTrack = track
         updateLines()
     }
@@ -899,7 +899,9 @@ final class TrackInfoModel: ObservableObject {
         updateInfoFeed()
         if displaySource == .track, let item = queueItem {
             boost.selectedTrack(nil, valueEnded: false)
-            lines = TrackLines(title: item.title, artist: item.artist, artwork: item.imageURL.map { .url($0) })
+            lines = TrackLines(
+                title: item.title, artist: item.artist, artwork: item.imageURL.map { .url(url: $0.absoluteString) }
+            )
             if queueArtworkID != item.id {
                 queueArtworkID = item.id
                 artworkTask?.cancel()
@@ -962,7 +964,7 @@ final class TrackInfoModel: ObservableObject {
     private func loadQueueArtwork(_ item: QueueItem) {
         guard let url = item.imageURL else { return }
         artworkTask = Task { [weak self, loader, event] in
-            let loaded = await loader.image(for: .url(url), event: event)
+            let loaded = await loader.image(for: .url(url: url.absoluteString), event: event)
             guard !Task.isCancelled, let self, self.displaySource == .track,
                   self.queueArtworkID == item.id else { return }
             self.trackImage = loaded
@@ -1009,7 +1011,7 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0033 §The early download: downloads the artwork of a relay display state into the cache when the state
     /// arrives. The relay can remove the image before the audio gets to the state (relay ADR 0011 §The Retention Rule).
     /// The result goes only into the cache. The screen load of ADR 0022 then gets it from the cache.
-    private func prefetchArtwork(_ track: TrackDisplay?) {
+    private func prefetchArtwork(_ track: RelayTrackDisplay?) {
         guard let artwork = track?.artwork, let event else { return }
         PlaybackDiagnostics.record("Artwork early download: \(Self.artworkKind(artwork))")
         Task { [loader] in
@@ -1019,7 +1021,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// Applies the result of load `attempt` (1 is the first load) of `artwork`.
     /// Gives the interval in seconds before the next load, or nil when no retry is necessary.
-    private func artworkLoadEnded(_ loaded: UIImage?, artwork: TrackDisplay.Artwork, attempt: Int) -> Int? {
+    private func artworkLoadEnded(_ loaded: UIImage?, artwork: RelayArtwork, attempt: Int) -> Int? {
         guard lines.artwork == artwork else { return nil }
         trackImage = loaded
         showImage()
@@ -1042,7 +1044,7 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0022 §The playback log: records a change of the selected relay track.
     /// The text has only the artist and the title.
     /// ADR 0028 rule 12: the line tells if the track has a value block, and if its value block ended.
-    private func recordRelayTrack(_ track: TrackDisplay?, valueEnded: Bool) {
+    private func recordRelayTrack(_ track: RelayTrackDisplay?, valueEnded: Bool) {
         guard track != recordedRelayTrack || valueEnded != recordedValueEnded else { return }
         recordedRelayTrack = track
         recordedValueEnded = valueEnded
@@ -1055,7 +1057,7 @@ final class TrackInfoModel: ObservableObject {
     }
 
     /// The log text for the type of an artwork: relay, URL or none.
-    private static func artworkKind(_ artwork: TrackDisplay.Artwork?) -> String {
+    private static func artworkKind(_ artwork: RelayArtwork?) -> String {
         switch artwork {
         case .relay?: "relay"
         case .url?: "URL"

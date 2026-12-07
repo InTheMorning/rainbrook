@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -7,7 +8,7 @@ final class IcySyncTests: XCTestCase {
 
     func testBeforeFirstIcyTextRelayTrackIsNilEvenWithStates() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Artist", title: "Title", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Artist", title: "Title", artwork: nil)
         sync.receive(track)
 
         XCTAssertFalse(sync.hasIcy)
@@ -19,7 +20,7 @@ final class IcySyncTests: XCTestCase {
 
     func testStateBeforeIcyTextIsNotRelayTrackUntilNamed() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         sync.receive(track)
 
         XCTAssertNil(sync.relayTrack)
@@ -37,7 +38,7 @@ final class IcySyncTests: XCTestCase {
 
         XCTAssertNil(sync.relayTrack)
 
-        let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         sync.receive(track)
 
         XCTAssertEqual(sync.relayTrack, track)
@@ -47,7 +48,7 @@ final class IcySyncTests: XCTestCase {
 
     func testEmptyIcyTextGivesNilSelectionWithStateInList() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         sync.receive(track)
 
         sync.receiveIcyText("")
@@ -70,7 +71,7 @@ final class IcySyncTests: XCTestCase {
 
     func testReceiveNilDoesNotClearRelayTrackWhileIcyTextNamesIt() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         sync.receive(track)
         sync.receiveIcyText("Miles Davis - So What")
 
@@ -95,7 +96,7 @@ final class IcySyncTests: XCTestCase {
 
     func testCaseWhitespaceAndNFCDifferencesMatch() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Caf\u{e9}", title: "Trio", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Caf\u{e9}", title: "Trio", artwork: nil)
         sync.receive(track)
 
         // "CAFE" plus a combining acute accent forms the same letter as "\u{e9}" after NFC.
@@ -108,7 +109,7 @@ final class IcySyncTests: XCTestCase {
 
     func testPrefixMatchWithEnoughCharactersAndTextAfterSeparator() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Miles Davis", title: "Pharaoh's Dance", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "Pharaoh's Dance", artwork: nil)
         sync.receive(track)
 
         sync.receiveIcyText("Miles Davis - Pharaoh")
@@ -118,7 +119,7 @@ final class IcySyncTests: XCTestCase {
 
     func testEightCharacterIcyTextMatchesByPrefix() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Mile", title: "Pharaoh's Dance", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Mile", title: "Pharaoh's Dance", artwork: nil)
         sync.receive(track)
 
         // "mile - p" has 8 characters, the minimum for a prefix match.
@@ -129,7 +130,7 @@ final class IcySyncTests: XCTestCase {
 
     func testSevenCharacterIcyTextDoesNotMatchByPrefix() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Abc", title: "Defg", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Abc", title: "Defg", artwork: nil)
         sync.receive(track)
 
         sync.receiveIcyText("Abc - d")
@@ -139,7 +140,7 @@ final class IcySyncTests: XCTestCase {
 
     func testHeyCitizenWithTrailingSeparatorDoesNotMatch() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "HeyCitizen", title: "How Bout You?", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "HeyCitizen", title: "How Bout You?", artwork: nil)
         sync.receive(track)
 
         sync.receiveIcyText("HeyCitizen - ")
@@ -149,7 +150,7 @@ final class IcySyncTests: XCTestCase {
 
     func testHeyCitizenWithNoSeparatorDoesNotMatch() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "HeyCitizen", title: "How Bout You?", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "HeyCitizen", title: "How Bout You?", artwork: nil)
         sync.receive(track)
 
         sync.receiveIcyText("HeyCitizen")
@@ -161,9 +162,9 @@ final class IcySyncTests: XCTestCase {
 
     func testExactMatchWinsOverPrefixMatch() {
         var sync = IcySync()
-        let older = TrackDisplay(artist: "Abc", title: "Def", artwork: nil)
+        let older = RelayTrackDisplay.fixture(artist: "Abc", title: "Def", artwork: nil)
         sync.receive(older)
-        let newer = TrackDisplay(artist: "Abc", title: "Defg", artwork: nil)
+        let newer = RelayTrackDisplay.fixture(artist: "Abc", title: "Defg", artwork: nil)
         sync.receive(newer)
 
         sync.receiveIcyText("Abc - Def")
@@ -176,7 +177,7 @@ final class IcySyncTests: XCTestCase {
     func testListKeepsEightStatesAndEvictsTheOldest() {
         var sync = IcySync()
         XCTAssertEqual(IcySync.capacity, 8)
-        let tracks = (1...9).map { TrackDisplay(artist: "Artist\($0)", title: "Title\($0)", artwork: nil) }
+        let tracks = (1...9).map { RelayTrackDisplay.fixture(artist: "Artist\($0)", title: "Title\($0)", artwork: nil) }
         for track in tracks {
             sync.receive(track)
         }
@@ -195,12 +196,12 @@ final class IcySyncTests: XCTestCase {
 
     func testNewerStateWithEqualKeyReplacesOlderState() {
         var sync = IcySync()
-        let older = TrackDisplay(
+        let older = RelayTrackDisplay.fixture(
             artist: "Miles Davis",
             title: "So What",
             artwork: .relay(sha256: String(repeating: "a", count: 64), mime: "image/jpeg")
         )
-        let newer = TrackDisplay(
+        let newer = RelayTrackDisplay.fixture(
             artist: "Miles Davis",
             title: "So What",
             artwork: .relay(sha256: String(repeating: "b", count: 64), mime: "image/jpeg")
@@ -218,7 +219,7 @@ final class IcySyncTests: XCTestCase {
 
     func testClearStatesGivesNilRelayTrackAndKeepsIcyTrack() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         sync.receive(track)
         sync.receiveIcyText("Miles Davis - So What")
 
@@ -234,7 +235,7 @@ final class IcySyncTests: XCTestCase {
 
     func testLinesMatchesTrackLinesSelectOfTheCurrentSelection() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         sync.receive(track)
         sync.receiveIcyText("Miles Davis - So What")
 
@@ -245,7 +246,7 @@ final class IcySyncTests: XCTestCase {
 
     func testResetIcyClearsHasIcyAndTheRelayTrack() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         sync.receive(track)
         sync.receiveIcyText("Miles Davis - So What")
         XCTAssertEqual(sync.relayTrack, track)
@@ -259,7 +260,7 @@ final class IcySyncTests: XCTestCase {
 
     func testResetIcyThenAMatchingIcyTextSelectsTheKeptState() {
         var sync = IcySync()
-        let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         sync.receive(track)
         sync.receiveIcyText("Miles Davis - So What")
 
@@ -279,17 +280,17 @@ final class IcySyncTests: XCTestCase {
     }
 
     func testKeyOfTrackJoinsArtistAndTitle() {
-        let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         XCTAssertEqual(IcySync.key(of: track), "miles davis - so what")
     }
 
     // MARK: - The song line (ADR 0024)
 
     /// Three chapter states of one episode file. Each has its own artist and title, and the same song line.
-    private func chapterState(_ index: Int) -> TrackDisplay {
-        TrackDisplay(
+    private func chapterState(_ index: Int) -> RelayTrackDisplay {
+        RelayTrackDisplay.fixture(
             artist: "Chapter Artist \(index)", title: "Chapter Song \(index)", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event", blockGuid: "block-\(index)"),
+            value: RelayValueIdentity(eventGuid: "event", blockGuid: "block-\(index)"),
             songLine: "Show Host - Episode 12"
         )
     }
@@ -332,7 +333,7 @@ final class IcySyncTests: XCTestCase {
 
     func testStateWithoutSongLineStillMatchesByArtistAndTitle() {
         var sync = IcySync()
-        let plain = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let plain = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         sync.receive(plain)
         sync.receive(chapterState(1))
 

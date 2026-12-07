@@ -262,11 +262,21 @@ public struct SourceIDRow: Decodable, Sendable {
 
 extension FeedResponse {
     /// ADR 0040 item 36: at most three funding links, in position sequence.
-    public var fundingLinks: [TrackDisplay.SupportLink] {
-        Array((sourceLinks ?? []).sorted { $0.position < $1.position }.compactMap { row in
+    /// The crate checks each link: musicindex-relay-client decodes the `funding` array of a display state, and
+    /// keeps each valid entry of the first three (ADR 0031 rule 2). The binding has no function for one link.
+    public var fundingLinks: [RelaySupportLink] {
+        let entries: [[String: String]] = (sourceLinks ?? []).sorted { $0.position < $1.position }.compactMap { row in
             guard row.linkType == "funding", let url = row.url else { return nil }
-            return TrackDisplay.SupportLink.decode(["url": url, "label": row.label ?? ""])
-        }.prefix(3))
+            return ["url": url, "label": row.label ?? ""]
+        }
+        var links: [RelaySupportLink] = []
+        for entry in entries where links.count < 3 {
+            let state: [String: Any] = ["track": ["funding": [entry]]]
+            guard let body = try? JSONSerialization.data(withJSONObject: state),
+                  let link = (try? decodeTrackDisplay(body: body))??.funding.first else { continue }
+            links.append(link)
+        }
+        return links
     }
 
     public var websiteURL: URL? {
@@ -420,6 +430,23 @@ public struct TrackResponse: Decodable, Sendable {
         case enclosureType = "enclosure_type", enclosureBytes = "enclosure_bytes", trackNumber = "track_number"
         case explicit, description, feedTitle = "feed_title", releaseArtist = "release_artist"
         case paymentRoutes = "payment_routes"
+    }
+}
+
+extension TrackResponse {
+    /// ADR 0036 §The value of an on-demand item: the play of this track for the crate. The crate keeps each
+    /// payable route and makes the payload (musicindex-relay-client `on_demand_payload`).
+    public func valuePlay(playID: UUID) -> RelayTrackPlay {
+        RelayTrackPlay(
+            title: title, feedGuid: feedGuid, itemGuid: trackGuid, feedTitle: feedTitle, playId: playID.uuidString,
+            destinations: (paymentRoutes ?? []).compactMap { route in
+                payableDestination(route: RelayRoute(
+                    kind: route.routeType, address: route.address, name: route.recipientName,
+                    split: route.split, fee: route.fee == true,
+                    customKey: route.customKey, customValue: route.customValue
+                ))
+            }
+        )
     }
 }
 

@@ -101,7 +101,7 @@ public struct BoostPairing: Equatable, Sendable {
     /// ADR 0036 §Manual boost: the payload of a manual boost for the track, or nil.
     /// It is nil while the value block of the track ended, and while the listener hears the dead block.
     /// The auto-boost does not use this function, so the auto-boost of the song that ended stays.
-    public func manualPayload(for track: TrackDisplay, valueEnded: Bool) -> RelayValuePayload? {
+    public func manualPayload(for track: RelayTrackDisplay, valueEnded: Bool) -> RelayValuePayload? {
         guard !valueEnded, !deadBlockIsHeard else { return nil }
         return payload(for: track)
     }
@@ -116,7 +116,7 @@ public struct BoostPairing: Equatable, Sendable {
 
     /// The payload to pay for this relay track, or nil.
     /// ADR 0036 §The pairing and ADR 0026 name the rules.
-    public func payload(for track: TrackDisplay) -> RelayValuePayload? {
+    public func payload(for track: RelayTrackDisplay) -> RelayValuePayload? {
         if let value = track.value {
             guard let match = payloads.first(where: { $0.blockGuid == value.blockGuid }),
                   match.isPayable else {

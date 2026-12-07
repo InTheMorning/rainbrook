@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -35,13 +36,13 @@ final class BoostSettingsTests: XCTestCase {
 
     func testLiveBlockDefaultsAndStoredValues() {
         let settings = BoostSettings(defaults: defaults)
-        XCTAssertEqual(settings.liveBlocks, .defaults)
-        XCTAssertEqual(settings.liveBlocks, LiveBlockSelection(music: true, chapter: false, podcast: false, other: false))
+        XCTAssertEqual(settings.liveBlocks, RelayBlockSelection())
+        XCTAssertEqual(settings.liveBlocks, RelayBlockSelection(music: true, chapter: false, podcast: false, other: false))
 
-        settings.liveBlocks = LiveBlockSelection(music: false, chapter: true, podcast: true, other: true)
+        settings.liveBlocks = RelayBlockSelection(music: false, chapter: true, podcast: true, other: true)
         XCTAssertEqual(
             BoostSettings(defaults: defaults).liveBlocks,
-            LiveBlockSelection(music: false, chapter: true, podcast: true, other: true)
+            RelayBlockSelection(music: false, chapter: true, podcast: true, other: true)
         )
     }
 

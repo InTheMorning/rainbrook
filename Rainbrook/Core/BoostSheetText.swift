@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// The boost sheet texts of ADR 0040 items 53, 55, 56 and 58.
 public enum BoostSheetText {
@@ -12,7 +13,7 @@ public enum BoostSheetText {
         return "Routing fees are extra: about \(preview.routingFeeSats) sats for \(payments)."
     }
 
-    public static func paymentsFooter(track: TrackDisplay, amountSats: Int) -> String {
+    public static func paymentsFooter(track: RelayTrackDisplay, amountSats: Int) -> String {
         let name = track.album.flatMap { $0.isEmpty ? nil : $0 } ?? track.title
         return "The split of \(name) for \(amountSats) sats."
     }

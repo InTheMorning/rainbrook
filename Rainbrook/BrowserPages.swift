@@ -1,4 +1,5 @@
 #if os(iOS)
+import MusicIndexFFI
 import SwiftUI
 #if SWIFT_PACKAGE
 import RainbrookCore
@@ -82,7 +83,7 @@ private struct BrowserPage: View {
     @State private var showsAll = false
     @State private var reversed = false
     @State private var pageImageURL: URL?
-    @State private var fundingLinks: [TrackDisplay.SupportLink] = []
+    @State private var fundingLinks: [RelaySupportLink] = []
     @State private var context: BrowserContext?
     @State private var links: [PageLink] = []
     @State private var isUnavailable = false
@@ -236,7 +237,7 @@ private struct BrowserPage: View {
         }
     }
 
-    private var supportLinks: [TrackDisplay.SupportLink] { context?.fundingLinks ?? fundingLinks }
+    private var supportLinks: [RelaySupportLink] { context?.fundingLinks ?? fundingLinks }
     private var imageURLs: [URL] {
         if let context { return [context.imageURL].compactMap { $0 } + context.rows.compactMap(\.imageURL) }
         return links.compactMap(\.imageURL)

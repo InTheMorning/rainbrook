@@ -26,7 +26,7 @@ actor ArtworkLoader {
     /// The image comes from the cache, from the download that runs for it, or from a new download and decode.
     /// Gives nil when a step fails. A relay artwork needs the event. A URL artwork, for example of a queue item,
     /// needs no event.
-    func image(for artwork: TrackDisplay.Artwork, event: RelayEvent?) async -> UIImage? {
+    func image(for artwork: RelayArtwork, event: RelayEvent?) async -> UIImage? {
         guard let url = sourceURL(for: artwork, event: event) else { return nil }
         return await loads.value(for: ArtworkPolicy.cacheKey(for: artwork)) { [self] in
             await self.downloadImage(from: url, artwork: artwork)
@@ -55,7 +55,7 @@ actor ArtworkLoader {
     }
 
     private func makeSample(for url: URL) async -> HeaderGlow.Sample? {
-        guard let image = await image(for: .url(url), event: nil), !Task.isCancelled,
+        guard let image = await image(for: .url(url: url.absoluteString), event: nil), !Task.isCancelled,
               let cgImage = image.cgImage ?? image.images?.first?.cgImage,
               let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let size = ColorTokens.glowSamplePixels
@@ -71,7 +71,7 @@ actor ArtworkLoader {
     }
 
     /// Downloads, examines and decodes one image. Gives nil when a step fails.
-    private func downloadImage(from url: URL, artwork: TrackDisplay.Artwork) async -> UIImage? {
+    private func downloadImage(from url: URL, artwork: RelayArtwork) async -> UIImage? {
         let clock = ContinuousClock()
         let start = clock.now
         guard let data = await download(from: url, maximumBytes: ArtworkPolicy.maximumBytes(for: artwork)) else {
@@ -103,12 +103,12 @@ actor ArtworkLoader {
         "\((count + 1023) / 1024) KB"
     }
 
-    private func sourceURL(for artwork: TrackDisplay.Artwork, event: RelayEvent?) -> URL? {
+    private func sourceURL(for artwork: RelayArtwork, event: RelayEvent?) -> URL? {
         switch artwork {
         case .relay(let sha256, _):
             return event.flatMap { relayArtworkUrl(event: $0, sha256: sha256) }.flatMap { URL(string: $0) }
         case .url(let url):
-            return url
+            return URL(string: url)
         }
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -6,11 +7,11 @@ import XCTest
 /// Each test uses fixed ICY texts, fixed blocks and fixed times, and a fixed expected result.
 final class BoostTriggerTests: XCTestCase {
     /// A track with the given block, or nil for a track with no block.
-    private func track(block: String?, title: String = "Track") -> TrackDisplay? {
+    private func track(block: String?, title: String = "Track") -> RelayTrackDisplay? {
         guard let block else { return nil }
-        return TrackDisplay(
+        return RelayTrackDisplay.fixture(
             artist: "Artist", title: title, artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-1", blockGuid: block)
+            value: RelayValueIdentity(eventGuid: "event-1", blockGuid: block)
         )
     }
 
@@ -148,8 +149,8 @@ final class BoostTriggerTests: XCTestCase {
 
     func testCompletedTrackIsNewestNonNilAndNilDoesNotClearIt() {
         var trigger = BoostTrigger()
-        let olderTrack = TrackDisplay(artist: "Older Artist", title: "Older Title", artwork: nil)
-        let newerTrack = TrackDisplay(artist: "Newer Artist", title: "Newer Title", artwork: nil)
+        let olderTrack = RelayTrackDisplay.fixture(artist: "Older Artist", title: "Older Title", artwork: nil)
+        let newerTrack = RelayTrackDisplay.fixture(artist: "Newer Artist", title: "Newer Title", artwork: nil)
 
         XCTAssertNil(trigger.receiveIcyText("Track A", track: nil, at: 0))
         XCTAssertNil(trigger.receiveIcyText("Track B", track: nil, at: 10))
@@ -257,10 +258,10 @@ final class BoostTriggerTests: XCTestCase {
     // MARK: - ADR 0024 §The chapter change
 
     /// A chapter state of an episode file: the song line is the ICY line of the file.
-    private func chapter(_ block: String, songLine: String? = "Show - Episode 7") -> TrackDisplay {
-        TrackDisplay(
+    private func chapter(_ block: String, songLine: String? = "Show - Episode 7") -> RelayTrackDisplay {
+        RelayTrackDisplay.fixture(
             artist: "Chapter Artist \(block)", title: "Chapter Title \(block)", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-1", blockGuid: block),
+            value: RelayValueIdentity(eventGuid: "event-1", blockGuid: block),
             songLine: songLine
         )
     }
@@ -314,9 +315,9 @@ final class BoostTriggerTests: XCTestCase {
 
     func testNewBlockWithoutTheSameSongLineIsNotAChapterChange() {
         var trigger = BoostTrigger()
-        let b2 = TrackDisplay(
+        let b2 = RelayTrackDisplay.fixture(
             artist: "Artist", title: "Track", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-1", blockGuid: "b2")
+            value: RelayValueIdentity(eventGuid: "event-1", blockGuid: "b2")
         )
 
         XCTAssertNil(trigger.receiveIcyText("Track A", track: nil, at: 0))

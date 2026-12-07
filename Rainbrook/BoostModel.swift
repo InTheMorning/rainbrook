@@ -21,7 +21,7 @@ final class BoostModel: ObservableObject {
     @Published private(set) var actions = TrackActions.none
     /// The relay track that a manual boost can pay now, or nil.
     /// It is the current track when the pairing gives a payable payload for it (ADR 0036 §Manual boost).
-    var manualTarget: TrackDisplay? { actions.boostTarget }
+    var manualTarget: RelayTrackDisplay? { actions.boostTarget }
     /// The boost history, newest first (ADR 0036 §The history).
     @Published private(set) var history: [BoostHistoryEntry] = []
     /// The ids of the history entries with a retry that runs (ADR 0036 §The retry).
@@ -64,7 +64,7 @@ final class BoostModel: ObservableObject {
     /// so two boosts at the same time cannot go over the daily limit (ADR 0012 §The limits).
     private var reservedSats = 0
     /// The relay track that ICY sync selected last, also nil.
-    private var currentTrack: TrackDisplay?
+    private var currentTrack: RelayTrackDisplay?
     /// ADR 0028: true when the value block of `currentTrack` ended.
     private var currentValueEnded = false
 
@@ -128,7 +128,7 @@ final class BoostModel: ObservableObject {
     /// Gives an ICY text and its relay track to the trigger. A completed track starts a boost.
     /// ADR 0036 §The minimum play time: the time is the audio time, which stops during a pause.
     /// So the trigger can give the play time of the candidate that the text completes.
-    func icyText(_ text: String, track: TrackDisplay?) {
+    func icyText(_ text: String, track: RelayTrackDisplay?) {
         let time = audioTime()
         trigger.stationsAndLiveItems = BoostSettings().stationsAndLiveItems
         guard let completed = trigger.receiveIcyText(text, track: track, at: time) else { return }
@@ -140,7 +140,7 @@ final class BoostModel: ObservableObject {
     /// ADR 0024 §The chapter change: a new chapter state can complete a candidate. That starts a boost.
     /// `valueEnded` is true when the value block of the track ended (ADR 0028). Then no manual target exists.
     /// The trigger gets the track with no change, so an auto-boost of the song that ended stays.
-    func selectedTrack(_ track: TrackDisplay?, valueEnded: Bool = false) {
+    func selectedTrack(_ track: RelayTrackDisplay?, valueEnded: Bool = false) {
         let time = audioTime()
         trigger.stationsAndLiveItems = BoostSettings().stationsAndLiveItems
         let completed = trigger.selectedTrack(track, at: time)
@@ -276,19 +276,7 @@ final class BoostModel: ObservableObject {
             let release = BoostOverrides.onDemandTargets(feedGuid: item.feedGuid)
             let named = [BoostOverrideSheet.Target(target: release, name: feed?.title ?? item.title)]
             let value = await track
-            let payload = value.flatMap { track in
-                onDemandPayload(play: RelayTrackPlay(
-                    title: track.title, feedGuid: track.feedGuid, itemGuid: track.trackGuid,
-                    feedTitle: track.feedTitle, playId: play.id.uuidString,
-                    destinations: (track.paymentRoutes ?? []).compactMap { route in
-                        payableDestination(route: RelayRoute(
-                            kind: route.routeType, address: route.address, name: route.recipientName,
-                            split: route.split, fee: route.fee == true,
-                            customKey: route.customKey, customValue: route.customValue
-                        ))
-                    }
-                ))
-            }
+            let payload = value.flatMap { onDemandPayload(play: $0.valuePlay(playID: play.id)) }
             return PlayValue(
                 payload: feed == nil ? nil : payload,
                 release: release, targets: named
@@ -415,7 +403,7 @@ final class BoostModel: ObservableObject {
     // MARK: - Manual boost
 
     /// Gives the split and routing fee estimate for a manual boost before Send (ADR 0036 §Manual boost).
-    func manualPreview(track: TrackDisplay?, amountSats: Int) -> ManualBoostPreview {
+    func manualPreview(track: RelayTrackDisplay?, amountSats: Int) -> ManualBoostPreview {
         guard case .pay(let payload, _) = BoostPlan.decideManual(amountSats: amountSats, track: track, pairing: pairing) else {
             return .empty
         }
@@ -434,7 +422,7 @@ final class BoostModel: ObservableObject {
     /// The boost sheet gives the track of the moment that it opened. Usually this track is `manualTarget`.
     /// ADR 0036 §The limits: the daily limit does not stop a manual boost, but its sats count.
     /// A skipped boost gives no history entry.
-    func sendManualBoost(track: TrackDisplay?, amountSats: Int, message: String) async -> ManualBoostOutcome {
+    func sendManualBoost(track: RelayTrackDisplay?, amountSats: Int, message: String) async -> ManualBoostOutcome {
         let decision = BoostPlan.decideManual(amountSats: amountSats, track: track, pairing: pairing)
         switch decision {
         case .skip(let reason):

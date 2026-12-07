@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -6,10 +7,10 @@ final class TrackLinesTests: XCTestCase {
     // MARK: - select with relay and ICY
 
     func testSelectGivesRelayTrackWhenBothRelayAndICYArePresent() {
-        let relay = TrackDisplay(
+        let relay = RelayTrackDisplay.fixture(
             artist: "Relay Artist",
             title: "Relay Title",
-            artwork: .url(URL(string: "https://example.com/art.jpg")!)
+            artwork: .url(url: "https://example.com/art.jpg")
         )
         let icy = IcyTrack(artist: "ICY Artist", title: "ICY Title")
 
@@ -45,7 +46,7 @@ final class TrackLinesTests: XCTestCase {
     // MARK: - empty relay title
 
     func testEmptyRelayTitleGivesDefaultTitle() {
-        let relay = TrackDisplay(artist: "Relay Artist", title: "", artwork: nil)
+        let relay = RelayTrackDisplay.fixture(artist: "Relay Artist", title: "", artwork: nil)
 
         let result = TrackLines.select(relay: relay, icy: nil)
 
@@ -55,7 +56,7 @@ final class TrackLinesTests: XCTestCase {
     // MARK: - empty relay artist
 
     func testEmptyRelayArtistGivesNil() {
-        let relay = TrackDisplay(artist: "", title: "Relay Title", artwork: nil)
+        let relay = RelayTrackDisplay.fixture(artist: "", title: "Relay Title", artwork: nil)
 
         let result = TrackLines.select(relay: relay, icy: nil)
 
@@ -79,7 +80,7 @@ final class TrackLinesTests: XCTestCase {
     // MARK: - album (ADR 0019)
 
     func testSelectCopiesAlbumFromRelayTrack() {
-        let relay = TrackDisplay(
+        let relay = RelayTrackDisplay.fixture(
             artist: "Relay Artist",
             title: "Relay Title",
             artwork: nil,
@@ -102,8 +103,8 @@ final class TrackLinesTests: XCTestCase {
     // MARK: - ADR 0031: the date line
 
     func testSelectGivesTheDateTextOfTheRelayTrack() {
-        let relay = TrackDisplay(
-            artist: "A", title: "T", artwork: nil, pubDate: TrackDisplay.PublicationDay(year: 2026, month: 11, day: 12)
+        let relay = RelayTrackDisplay.fixture(
+            artist: "A", title: "T", artwork: nil, pubDate: RelayPublicationDay(year: 2026, month: 11, day: 12)
         )
 
         let result = TrackLines.select(relay: relay, icy: nil)
@@ -115,7 +116,7 @@ final class TrackLinesTests: XCTestCase {
     }
 
     func testTrackWithNoDateGivesNoDateText() {
-        let result = TrackLines.select(relay: TrackDisplay(artist: "A", title: "T", artwork: nil), icy: nil)
+        let result = TrackLines.select(relay: RelayTrackDisplay.fixture(artist: "A", title: "T", artwork: nil), icy: nil)
 
         XCTAssertNil(result.dateText())
         XCTAssertNil(result.dateAccessibilityLabel())
@@ -125,5 +126,17 @@ final class TrackLinesTests: XCTestCase {
         let result = TrackLines.select(relay: nil, icy: IcyTrack(artist: "A", title: "T"))
 
         XCTAssertNil(result.date)
+    }
+
+    // MARK: - ADR 0031 rule 7: the date format
+
+    func testDateFormatGivesTheSameDayInEachTimeZone() throws {
+        let day = RelayPublicationDay(year: 2026, month: 11, day: 12)
+        let saved = NSTimeZone.default
+        defer { NSTimeZone.default = saved }
+        for zone in ["Pacific/Kiritimati", "Pacific/Pago_Pago"] {
+            NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: zone))
+            XCTAssertEqual(day.shownText(locale: Locale(identifier: "en_US")), "Nov 12, 2026", zone)
+        }
     }
 }

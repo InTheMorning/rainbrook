@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// An image format that the app accepts for track artwork.
 public enum ArtworkFormat: Equatable, Sendable {
@@ -36,7 +37,7 @@ public enum ArtworkPolicy {
     }
 
     /// Relay images: JPEG or PNG, a maximum of relayMaximumBytes. URL images: JPEG, PNG or GIF, a maximum of urlMaximumBytes.
-    public static func accepts(_ data: Data, for artwork: TrackDisplay.Artwork) -> Bool {
+    public static func accepts(_ data: Data, for artwork: RelayArtwork) -> Bool {
         guard data.count <= maximumBytes(for: artwork), let format = format(of: data) else {
             return false
         }
@@ -49,7 +50,7 @@ public enum ArtworkPolicy {
     }
 
     /// The largest number of bytes accepted for the artwork source.
-    public static func maximumBytes(for artwork: TrackDisplay.Artwork) -> Int {
+    public static func maximumBytes(for artwork: RelayArtwork) -> Int {
         switch artwork {
         case .relay:
             return relayMaximumBytes
@@ -60,12 +61,12 @@ public enum ArtworkPolicy {
 
     /// Gives the cache key for the artwork.
     /// A relay image uses its hash. A URL image uses its full address.
-    public static func cacheKey(for artwork: TrackDisplay.Artwork) -> String {
+    public static func cacheKey(for artwork: RelayArtwork) -> String {
         switch artwork {
         case .relay(let sha256, _):
             return "sha256:\(sha256)"
         case .url(let url):
-            return "url:\(url.absoluteString)"
+            return "url:\(url)"
         }
     }
 

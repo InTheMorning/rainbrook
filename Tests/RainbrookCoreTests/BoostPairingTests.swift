@@ -29,7 +29,7 @@ final class BoostPairingTests: XCTestCase {
         pairing.receive(payload(title: "Pharaoh's Dance", blockGuid: "older-block"))
         pairing.receive(payload(title: "PHARAOH'S DANCE", blockGuid: "newer-block"))
 
-        let track = TrackDisplay(artist: "Miles Davis", title: "pharaoh's dance", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "pharaoh's dance", artwork: nil)
         let matched = pairing.payload(for: track)
 
         XCTAssertEqual(matched?.blockGuid, "newer-block")
@@ -39,7 +39,7 @@ final class BoostPairingTests: XCTestCase {
         var pairing = BoostPairing()
         pairing.receive(payload(title: "Pharaoh's Dance", blockGuid: "block-1"))
 
-        let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
         XCTAssertNil(pairing.payload(for: track))
     }
 
@@ -47,7 +47,7 @@ final class BoostPairingTests: XCTestCase {
         var pairing = BoostPairing()
         pairing.receive(payload(title: "Pharaoh's Dance", blockGuid: "block-1", payable: false))
 
-        let track = TrackDisplay(artist: "Miles Davis", title: "Pharaoh's Dance", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "Pharaoh's Dance", artwork: nil)
         XCTAssertNil(pairing.payload(for: track))
     }
 
@@ -56,9 +56,9 @@ final class BoostPairingTests: XCTestCase {
         pairing.receive(payload(title: "Pharaoh's Dance", blockGuid: "block-old"))
         pairing.receive(payload(title: "Pharaoh's Dance", blockGuid: "block-new"))
 
-        let track = TrackDisplay(
+        let track = RelayTrackDisplay.fixture(
             artist: "Miles Davis", title: "Pharaoh's Dance", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "block-old")
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "block-old")
         )
         let matched = pairing.payload(for: track)
 
@@ -69,9 +69,9 @@ final class BoostPairingTests: XCTestCase {
         var pairing = BoostPairing()
         pairing.receive(payload(title: "Pharaoh's Dance", blockGuid: "block-1"))
 
-        let track = TrackDisplay(
+        let track = RelayTrackDisplay.fixture(
             artist: "Miles Davis", title: "Pharaoh's Dance", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "block-missing")
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "block-missing")
         )
         XCTAssertNil(pairing.payload(for: track))
     }
@@ -82,15 +82,15 @@ final class BoostPairingTests: XCTestCase {
             pairing.receive(payload(title: "Track \(index)", blockGuid: "block-\(index)"))
         }
 
-        let newest = TrackDisplay(
+        let newest = RelayTrackDisplay.fixture(
             artist: "Artist", title: "ignored", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "block-9")
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "block-9")
         )
         XCTAssertNotNil(pairing.payload(for: newest))
 
-        let oldest = TrackDisplay(
+        let oldest = RelayTrackDisplay.fixture(
             artist: "Artist", title: "ignored", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "block-1")
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "block-1")
         )
         XCTAssertNil(pairing.payload(for: oldest))
     }
@@ -100,9 +100,9 @@ final class BoostPairingTests: XCTestCase {
         pairing.receive(payload(title: "First Title", blockGuid: "block-1"))
         pairing.receive(payload(title: "Second Title", blockGuid: "block-1"))
 
-        let track = TrackDisplay(
+        let track = RelayTrackDisplay.fixture(
             artist: "Artist", title: "ignored", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "block-1")
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "block-1")
         )
         let matched = pairing.payload(for: track)
 
@@ -114,7 +114,7 @@ final class BoostPairingTests: XCTestCase {
         pairing.receive(payload(title: "Pharaoh's Dance", blockGuid: "block-1"))
         pairing.clear()
 
-        let track = TrackDisplay(artist: "Artist", title: "Pharaoh's Dance", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Artist", title: "Pharaoh's Dance", artwork: nil)
         XCTAssertNil(pairing.payload(for: track))
     }
 
@@ -138,9 +138,9 @@ final class BoostPairingTests: XCTestCase {
         var pairing = BoostPairing()
         pairing.receive(snapshot)
 
-        let track = TrackDisplay(
+        let track = RelayTrackDisplay.fixture(
             artist: "Miles Davis", title: "Pharaoh's Dance", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "block-b")
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "block-b")
         )
         XCTAssertEqual(pairing.payload(for: track), snapshot)
         XCTAssertEqual(pairing.payload(for: track)?.blockGuid, "block-b")
@@ -155,9 +155,9 @@ final class BoostPairingTests: XCTestCase {
         }
 
         for index in 1...3 {
-            let state = TrackDisplay(
+            let state = RelayTrackDisplay.fixture(
                 artist: "Chapter Artist \(index)", title: "Chapter Song \(index)", artwork: nil,
-                value: TrackDisplay.ValueIdentity(eventGuid: "event", blockGuid: "block-\(index)"),
+                value: RelayValueIdentity(eventGuid: "event", blockGuid: "block-\(index)"),
                 songLine: "Show Host - Episode 12"
             )
             XCTAssertEqual(pairing.payload(for: state)?.blockGuid, "block-\(index)")
@@ -169,7 +169,7 @@ final class BoostPairingTests: XCTestCase {
         var pairing = BoostPairing()
         pairing.receive(payload(title: "Anni Powell - Beyond the Hills", blockGuid: "block-1"))
 
-        let track = TrackDisplay(artist: "Anni Powell", title: "Beyond the Hills", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Anni Powell", title: "Beyond the Hills", artwork: nil)
         XCTAssertEqual(pairing.payload(for: track)?.blockGuid, "block-1")
     }
 
@@ -177,7 +177,7 @@ final class BoostPairingTests: XCTestCase {
         var pairing = BoostPairing()
         pairing.receive(payload(title: "Anni Powell - Beyond the Hills", blockGuid: "block-1"))
 
-        let track = TrackDisplay(
+        let track = RelayTrackDisplay.fixture(
             artist: "Other", title: "Other", artwork: nil, songLine: "anni powell -  Beyond the Hills"
         )
         XCTAssertEqual(pairing.payload(for: track)?.blockGuid, "block-1")
@@ -188,7 +188,7 @@ final class BoostPairingTests: XCTestCase {
         pairing.receive(payload(title: "Anni Powell - Beyond the Hills", blockGuid: "key-block"))
         pairing.receive(payload(title: "Beyond the Hills", blockGuid: "title-block"))
 
-        let track = TrackDisplay(artist: "Anni Powell", title: "Beyond the Hills", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Anni Powell", title: "Beyond the Hills", artwork: nil)
         XCTAssertEqual(pairing.payload(for: track)?.blockGuid, "key-block")
     }
 
@@ -196,7 +196,7 @@ final class BoostPairingTests: XCTestCase {
         var pairing = BoostPairing()
         pairing.receive(payload(title: "Anni Powell - Beyond the Hills", blockGuid: "block-1", payable: false))
 
-        let track = TrackDisplay(artist: "Anni Powell", title: "Beyond the Hills", artwork: nil)
+        let track = RelayTrackDisplay.fixture(artist: "Anni Powell", title: "Beyond the Hills", artwork: nil)
         XCTAssertNil(pairing.payload(for: track))
     }
 
@@ -218,13 +218,13 @@ final class BoostPairingTests: XCTestCase {
         var pairing = BoostPairing()
         pairing.receive(try XCTUnwrap(decodeLiveValue(body: Data(json.utf8))))
 
-        let byTitle = TrackDisplay(artist: "HeyCitizen", title: "HeyCitizen Test Stream", artwork: nil)
+        let byTitle = RelayTrackDisplay.fixture(artist: "HeyCitizen", title: "HeyCitizen Test Stream", artwork: nil)
         XCTAssertNil(pairing.payload(for: byTitle))
-        let byKey = TrackDisplay(artist: "Other", title: "Other", artwork: nil, songLine: "HeyCitizen Test Stream")
+        let byKey = RelayTrackDisplay.fixture(artist: "Other", title: "Other", artwork: nil, songLine: "HeyCitizen Test Stream")
         XCTAssertNil(pairing.payload(for: byKey))
-        let byGuid = TrackDisplay(
+        let byGuid = RelayTrackDisplay.fixture(
             artist: "HeyCitizen", title: "Jingle", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: "dead-block")
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "dead-block")
         )
         XCTAssertNil(pairing.payload(for: byGuid))
     }

@@ -5,8 +5,8 @@ import XCTest
 
 final class BoostPlanTests: XCTestCase {
     private let day = "2026-10-06"
-    private let track = TrackDisplay(artist: "Miles Davis", title: "So What", artwork: nil)
-    private let otherTrack = TrackDisplay(artist: "Miles Davis", title: "Blue in Green", artwork: nil)
+    private let track = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "So What", artwork: nil)
+    private let otherTrack = RelayTrackDisplay.fixture(artist: "Miles Davis", title: "Blue in Green", artwork: nil)
 
     private func pairing() -> BoostPairing {
         let json = """
@@ -53,7 +53,7 @@ final class BoostPlanTests: XCTestCase {
     }
 
     private func decide(
-        enabled: Bool = true, amountSats: Int = 100, track: TrackDisplay?,
+        enabled: Bool = true, amountSats: Int = 100, track: RelayTrackDisplay?,
         pairing: BoostPairing, paidBlocks: Set<String> = [], limit: SpendingLimit,
         playedSeconds: Double = 120, minimumPlaySeconds: Int = 0,
         inScope: Bool = true, paidSongs: DailySongRecord? = nil
@@ -236,7 +236,7 @@ final class BoostPlanTests: XCTestCase {
 
     // MARK: - Manual boost
 
-    private func decideManual(track: TrackDisplay?, pairing: BoostPairing) -> BoostDecision {
+    private func decideManual(track: RelayTrackDisplay?, pairing: BoostPairing) -> BoostDecision {
         BoostPlan.decideManual(amountSats: 100, track: track, pairing: pairing)
     }
 

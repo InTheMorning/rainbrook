@@ -249,15 +249,15 @@ final class PlayerScreenModelTests: XCTestCase {
         return try! decodeLiveValue(body: Data(json.utf8))!
     }
 
-    private func track(blockGuid: String, funding: [TrackDisplay.SupportLink] = []) -> TrackDisplay {
-        TrackDisplay(
+    private func track(blockGuid: String, funding: [RelaySupportLink] = []) -> RelayTrackDisplay {
+        RelayTrackDisplay.fixture(
             artist: "Artist", title: "Song", artwork: nil,
-            value: TrackDisplay.ValueIdentity(eventGuid: "event-guid", blockGuid: blockGuid),
+            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: blockGuid),
             funding: funding
         )
     }
 
-    private let link = TrackDisplay.SupportLink(url: URL(string: "https://host.example/support")!, label: "Support")
+    private let link = RelaySupportLink(url: "https://host.example/support", label: "Support", shownText: "Support")
 
     func testRoutesWithNoFundingGiveBoostOnAndSupportLinksOff() {
         var pairing = BoostPairing()

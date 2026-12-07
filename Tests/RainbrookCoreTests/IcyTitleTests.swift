@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -80,7 +81,7 @@ final class IcyTitleTests: XCTestCase {
 
     func testTextJoinMatchesTheSongLineKey() throws {
         let json = #"{"track":{"artist":"Rock'n'Roll Breakheart","title":"Games","artwork":null,"songLine":"Rock'n'Roll Breakheart - Games"}}"#
-        let track = try XCTUnwrap(TrackDisplay.decode(Data(json.utf8)))
+        let track = try XCTUnwrap(decodeTrackDisplay(body: Data(json.utf8)))
         var sync = IcySync()
         sync.receive(track)
         let text = try XCTUnwrap(IcyTitle.text(streamTitle: nil, artist: "Rock'n'Roll Breakheart", title: "Games"))

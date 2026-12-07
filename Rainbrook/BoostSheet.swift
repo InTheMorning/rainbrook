@@ -1,4 +1,5 @@
 #if os(iOS)
+import MusicIndexFFI
 import SwiftUI
 #if SWIFT_PACKAGE
 import RainbrookCore
@@ -8,7 +9,7 @@ import RainbrookCore
 @MainActor
 struct BoostSheet: View {
     @ObservedObject private var boost: BoostModel
-    @State private var track: TrackDisplay?
+    @State private var track: RelayTrackDisplay?
     @State private var overrideTargets: [BoostOverrideSheet.Target]
     let autoBoostLine: String?
     @State private var amountText = String(BoostSettings().amountSats)

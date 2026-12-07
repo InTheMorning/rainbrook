@@ -128,8 +128,8 @@ These rules apply while this decision is current.
   `testRoutesWithNoFundingGiveBoostOnAndSupportLinksOff`,
   `testFundingWithNoPayableRoutesGivesSupportLinksOnAndBoostOff`, `testTrackChangeChangesBothStatesInOneValue`,
   `testEndedValueBlockTurnsOffBothButtons` and `testNoTrackGivesBothButtonsOff`.
-- Rules 19 and 20. Manual check: examine `BoostModel.updateActions` and make sure that only `TrackDisplay.decode`
-  sets `funding`. A test cannot examine the iOS app target on Linux.
+- Rules 19 and 20. Manual check: examine `BoostModel.updateActions` and make sure that only `decodeTrackDisplay` of
+  `musicindex-relay-client` sets `funding`. A test cannot examine the iOS app target on Linux.
 - Rules 10, 11, 13, 15 and 16 describe the view. Manual check: open the app on an iPhone while an episode with links
   plays. A test cannot examine the SwiftUI view tree on Linux.
 

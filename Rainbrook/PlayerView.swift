@@ -1,5 +1,6 @@
 #if os(iOS)
 import AVKit
+import MusicIndexFFI
 import SwiftUI
 #if SWIFT_PACKAGE
 import RainbrookCore
@@ -448,7 +449,7 @@ struct PlayerView: View {
 private struct SupportLinksSelection: Identifiable {
     let id = UUID()
     let title: String
-    let links: [TrackDisplay.SupportLink]
+    let links: [RelaySupportLink]
 }
 
 /// The player screen draws again each second with the playback position. An open menu that draws again

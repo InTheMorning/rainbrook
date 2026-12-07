@@ -132,7 +132,7 @@ final class BrowserContextTests: XCTestCase {
             let context = try await BrowserContext.load(
                 kind: kind, feedGuid: "album", client: MusicIndexClient(http: http), now: 1
             )
-            XCTAssertEqual(context.fundingLinks.map(\.url.absoluteString), ["https://example.com/support"])
+            XCTAssertEqual(context.fundingLinks.map(\.url), ["https://example.com/support"])
             XCTAssertEqual(context.subtitle?.text, kind == .album ? "Artist" : "Curator")
             XCTAssertEqual(context.subtitle?.route, kind == .album
                            ? .artistPublisher(feedGuid: "publisher", name: "Artist")

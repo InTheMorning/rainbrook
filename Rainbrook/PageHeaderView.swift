@@ -172,7 +172,9 @@ private struct GlowImage: View {
                     .frame(width: geometry.size.width, height: geometry.size.height).clipped()
             }
         }
-        .task(id: url) { image = await HeaderArtworkLoader.loader.image(for: .url(url), event: nil) }
+        .task(id: url) {
+            image = await HeaderArtworkLoader.loader.image(for: .url(url: url.absoluteString), event: nil)
+        }
     }
 }
 

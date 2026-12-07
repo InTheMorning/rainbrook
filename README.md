@@ -39,7 +39,7 @@ The configuration selects the `Rainbrook` app product and includes the icon, pri
 The generated app is `xtool/Rainbrook.app`.
 Change `bundleID` in `xtool.yml` if Apple reports an identifier conflict.
 The deployment target is iOS 17.
-The project depends on swift-secp256k1 and swift-crypto for the wallet connection.
+The wallet connection calls the NWC functions of musicindex-lib through the binding `MusicIndexFFI`.
 
 Open the installed app and tap **Settings**.
 Tap **Add Station**, enter a name and a direct MP3 or AAC stream URL, then tap **Save**.

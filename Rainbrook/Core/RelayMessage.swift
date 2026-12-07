@@ -29,9 +29,9 @@ public struct NostrFilter: Codable, Equatable, Sendable {
 
 /// Builds the NIP-01 text messages that a client sends to a relay.
 public enum ClientMessage {
-    /// Builds `["EVENT",<event>]`.
-    public static func event(_ event: NostrEvent) -> String {
-        "[\"EVENT\"," + jsonText(event) + "]"
+    /// Builds `["EVENT",<event>]` from the JSON text of a signed event.
+    public static func event(json: String) -> String {
+        "[\"EVENT\"," + json + "]"
     }
 
     /// Builds `["REQ","<id>",<filter>]`.
@@ -46,8 +46,8 @@ public enum ClientMessage {
 
     /// Encodes one value as compact JSON text.
     ///
-    /// This gives `"null"` only on an encoding failure. A `String`, a
-    /// `NostrEvent` and a `NostrFilter` always encode without error.
+    /// This gives `"null"` only on an encoding failure. A `String` and a
+    /// `NostrFilter` always encode without error.
     private static func jsonText(_ value: some Encodable) -> String {
         guard let data = try? JSONEncoder().encode(value), let text = String(data: data, encoding: .utf8) else {
             return "null"
@@ -58,7 +58,8 @@ public enum ClientMessage {
 
 /// A NIP-01 text message that a relay sends to a client.
 public enum RelayMessage: Equatable, Sendable {
-    case event(subscriptionID: String, event: NostrEvent)
+    /// musicindex-lib reads and verifies the event (musicindex ADR 0123 R-NWC-2).
+    case event(subscriptionID: String, eventJSON: String)
     case ok(eventID: String, accepted: Bool, message: String)
     case endOfStoredEvents(subscriptionID: String)
     case notice(String)
@@ -92,13 +93,12 @@ public enum RelayMessage: Equatable, Sendable {
             guard array.count == 3, let subscriptionID = array[1] as? String else {
                 throw Error.malformed
             }
-            guard JSONSerialization.isValidJSONObject(array[2]),
-                  let eventData = try? JSONSerialization.data(withJSONObject: array[2]),
-                  let event = try? JSONDecoder().decode(NostrEvent.self, from: eventData)
+            guard array[2] is [String: Any],
+                  let eventData = try? JSONSerialization.data(withJSONObject: array[2])
             else {
                 throw Error.malformed
             }
-            self = .event(subscriptionID: subscriptionID, event: event)
+            self = .event(subscriptionID: subscriptionID, eventJSON: String(decoding: eventData, as: UTF8.self))
         case "OK":
             guard array.count == 4, let eventID = array[1] as? String,
                   let accepted = array[2] as? Bool, let message = array[3] as? String

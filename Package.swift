@@ -5,10 +5,6 @@ let package = Package(
     name: "Rainbrook",
     platforms: [.iOS(.v17)],
     products: [.library(name: "Rainbrook", targets: ["Rainbrook"])],
-    dependencies: [
-        .package(url: "https://github.com/21-DOT-DEV/swift-secp256k1", exact: "0.23.2"),
-        .package(url: "https://github.com/apple/swift-crypto", "4.0.0"..<"6.0.0")
-    ],
     targets: [
         .target(
             name: "Rainbrook",
@@ -24,12 +20,7 @@ let package = Package(
         ),
         .target(
             name: "RainbrookCore",
-            dependencies: [
-                "MusicIndexFFI",
-                .product(name: "P256K", package: "swift-secp256k1"),
-                .product(name: "Crypto", package: "swift-crypto"),
-                .product(name: "CryptoExtras", package: "swift-crypto")
-            ],
+            dependencies: ["MusicIndexFFI"],
             path: "Rainbrook/Core"
         ),
         // musicindex ADR 0117 R-CORE-7: the binding of musicindex-lib. scripts/build-musicindex-ffi.sh writes Vendor/.

@@ -133,6 +133,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   time, and the change that moves it deletes the Swift copy (R-CORE-6). The value subject has moved (R-CORE-8).
   The relay events have moved. The crate `musicindex-relay-client` makes no network call and gives a step function.
   `RelayClientRunner` does the requests and the timers (musicindex ADR 0121).
+- musicindex-lib parses the NWC URI, and it makes and reads each NWC event (musicindex ADR 0123).
+  `NWCClient` keeps the relay connection and the time limits (ADR 0007 §Module boundaries).
 - The data rules and the text rules of a row of the three apps apply here (musicindex ADR 0122 R-CLIENT-1). The
   search rows get their type word, their dot and their credit line from the binding functions of R-CLIENT-2.
   A release page header and a Library release get their type word from `releaseTypeWord` of R-CLIENT-2.

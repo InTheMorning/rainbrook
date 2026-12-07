@@ -50,7 +50,7 @@ sys.exit(1 if missing else 0)
 PY
 
 echo "==> Core tests (Linux)"
-# Without --build-system native, swift test cannot find the GCC 16 C++ headers for BoringSSL in swift-crypto. See ADR 0007.
+# ADR 0005 §Consequences: the native build system. The removal of the flag is open.
 swift test --build-system native
 
 echo "==> iOS build in Swift 6 language mode (xtool)"

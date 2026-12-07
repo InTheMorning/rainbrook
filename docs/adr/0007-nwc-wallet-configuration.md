@@ -4,6 +4,9 @@
 - Date: 2026-10-04
 - Changed by: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md)
 - Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Revised: 2026-12-07. musicindex ADR 0123 moved the URI parse, the events, the signatures and the ciphers to
+  musicindex-lib. §Validation, §Encryption and signatures, §Module boundaries, the Consequences, the Invariants and
+  the mechanical criteria changed in this record.
 - Class: situational. Supersede this record when the wallet connection method or its storage changes.
 - Related: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) puts all configuration in the settings sheet. [ADR 0006](0006-audio-session-off-main-thread.md) keeps blocking calls off the main thread.
 
@@ -67,12 +70,9 @@ The settings sheet gets a **Wallet** section with these items:
 
 ### Validation
 
-`NWCConnection` in `CitizenRadioCore` parses the URI. It accepts a URI only if it agrees with all these conditions:
-
-- The scheme is `nostr+walletconnect`.
-- The host is a valid public key: 64 hexadecimal characters.
-- The URI has a minimum of one `relay` parameter, and each relay uses `wss`.
-- The `secret` parameter is 64 hexadecimal characters and is not zero.
+`NWCConnection` in `RainbrookCore` calls `parseNwcUri` of musicindex-lib. musicindex ADR 0123 R-NWC-2 item 1 owns
+the conditions of a correct URI. `NWCConnection` gives the part that is not correct: the scheme, the wallet key, the
+relay or the secret.
 
 An invalid URI shows an error, and the stored connection does not change.
 The error message does not contain the URI or the secret.
@@ -97,28 +97,24 @@ The error message does not contain the URI or the secret.
 
 ### Encryption and signatures
 
-- NIP-47 requests need secp256k1 Schnorr signatures and NIP-44 encryption. Older wallets use NIP-04 encryption.
-- The app uses NIP-44 if the wallet's info event lists it. It uses NIP-04 only if the wallet supports nothing else.
-- The cryptography goes in `CitizenRadioCore`, so Linux tests can examine it with the NIP-44 test vectors.
-- The cryptography libraries must be SwiftPM packages that build with xtool and on Linux. A binary framework is not permitted, because Linux tests cannot use it.
-- The libraries are:
-  - `swift-secp256k1` from 21-DOT-DEV, version 0.23.2, product `P256K`: Schnorr signatures and ECDH.
-  - `swift-crypto` from Apple, versions 4.0.0 to 5.x, products `Crypto` and `CryptoExtras`: SHA-256, HKDF, HMAC, ChaCha20 and AES-CBC.
-- A probe build on 2026-10-04 confirmed these libraries:
-  - On Linux, a test signed and verified a Schnorr signature, derived an ECDH x-coordinate, and ran HKDF, ChaCha20 and AES-CBC.
-  - With xtool, the iOS app built and linked these functions. It also linked the iOS system `libc++`. The debug binary grew from 0.8 MB to 4.3 MB.
-  - On Linux, the default SwiftPM build system did not find the C++ headers of GCC 16 for BoringSSL in `swift-crypto`. The native build system (`swift test --build-system native`) worked.
+- musicindex-lib makes and reads each NIP-47 event through the binding `MusicIndexFFI` (musicindex ADR 0117 and
+  ADR 0123 R-NWC-2 items 2 to 4). That record owns the signatures, the selection of NIP-44 or NIP-04, and the checks
+  of an info event and of a response event.
+- The app has no Swift cryptography and no package dependency for the wallet.
 
 ### Module boundaries
 
-- `CitizenRadioCore` contains all logic that Linux tests can examine:
-  the URI parser, the wallet summary, the daily limit, Nostr events, NIP-44 and NIP-04, the relay messages and `NWCClient`.
-- `CitizenRadioCore` defines two protocols for the parts that need iOS:
+- `RainbrookCore` contains all logic that Linux tests can examine:
+  `NWCConnection`, the wallet summary, the daily limit, the relay messages and `NWCClient`.
+- `NWCClient` keeps the relay connection, the subscriptions and the time limits. It calls musicindex-lib through
+  the protocol `NWCMessages`. The app uses `BindingNWCMessages`. A test can give a request event with a known id.
+  Then a signed response event of the case file of musicindex-lib refers to that request.
+- `RainbrookCore` defines two protocols for the parts that need iOS:
   - `SecretStore` reads, writes and deletes the URI.
   - `RelayConnection` sends and receives relay text messages.
 - The app target supplies `KeychainSecretStore` and `URLSessionRelayConnection`. Tests use fakes of the two protocols.
 - `NWCClient` uses only these protocols. It does not import Security or use `URLSession` directly.
-- The Xcode project gets the new files and the two package dependencies in one task at the end. Only a Mac build can examine that project file.
+- The Xcode project lists each file of `RainbrookCore`. Only a Mac build can examine that project file.
 
 ### Test wallet
 
@@ -142,11 +138,12 @@ The tests use Alby Hub. It supports NWC with NIP-44 encryption and `pay_keysend`
 - **No daily limit in the app.** The wallet budget alone can be too high, because a person can set a large budget when they make the connection.
 - **Register the `nostr+walletconnect` URL scheme.** Other wallet apps can register the same scheme, and iOS does not guarantee which app opens it.
 - **A binary Nostr SDK, such as Rust bindings in an XCFramework.** Linux tests cannot load it, and it makes the xtool build larger.
+  musicindex ADR 0117 and ADR 0123 subsequently selected the Rust binding of musicindex-lib. Its artifact bundle has a
+  Linux library, so the Linux tests load it.
 
 ## Consequences
 
-- The app gets its first external dependencies: `swift-secp256k1` and `swift-crypto`.
-- `scripts/check.sh` must run `swift test --build-system native`, because the default build system fails on this computer. This changes the first step in [ADR 0005](0005-swift-6-and-check-script.md).
+- The wallet connection needs the binding of musicindex-lib. `scripts/build-musicindex-ffi.sh` builds it.
 - The app asks for camera access. The Info.plist and `Configuration/xtool-info.plist` get `NSCameraUsageDescription`.
 - The privacy manifest must be examined for the Keychain and network use before release.
 - Keychain access with an xtool free signing account is not tested.
@@ -159,7 +156,7 @@ These rules apply while this decision is current.
 - The URI and the secret are stored only through `SecretStore`, and the app implementation is the Keychain.
 - The URI and the secret do not appear in UserDefaults, logs or error messages.
 - Keychain, network and camera calls do not block the main thread.
-- `NWCClient` depends only on `SecretStore` and `RelayConnection`, not on iOS frameworks.
+- `NWCClient` depends only on `RelayConnection` and `NWCMessages`, not on iOS frameworks.
 
 The task that adds each rule also adds its test, or names the manual check.
 
@@ -167,15 +164,15 @@ The task that adds each rule also adds its test, or names the manual check.
 
 ### Mechanical
 
-Each criterion has a test in `Tests/CitizenRadioCoreTests/`.
+Each criterion has a test in `Tests/RainbrookCoreTests/`. The case file `nwc/cases/nwc-cases.json` of musicindex-lib
+tests the URI rules, the signatures and the ciphers.
 
-- `NWCConnection` accepts a valid URI with one relay, and a valid URI with two relays.
-- `NWCConnection` rejects a wrong scheme, a short public key, a missing relay, a `ws` relay, a missing secret, and a zero secret.
+- `NWCConnection` gives the error of an incorrect scheme, a short public key, a missing relay and a missing secret.
 - The `NWCConnection` error description does not contain the secret.
-- The NIP-44 encryption agrees with the published NIP-44 test vectors.
 - `SpendingLimit` permits a payment that fits in the remaining daily amount, rejects a payment that does not fit, and resets on a new local day.
 - The default daily limit is 1000 sats.
-- A `get_info` request event has kind 23194, the wallet `p` tag, and a valid Schnorr signature.
+- A `get_info` request event has kind 23194 and the wallet `p` tag.
+- `NWCClient` ignores a forged info event and a forged response event.
 - `scripts/check.sh` passes.
 
 ### Visual

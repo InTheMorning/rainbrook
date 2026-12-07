@@ -1,18 +1,9 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
 final class RelayMessageTests: XCTestCase {
-    /// A secret key known to be a correct secp256k1 scalar (BIP-340 vector 0).
-    private let sampleSecretKey = "0000000000000000000000000000000000000000000000000000000000000003"
-
-    private func sampleEventJSON() throws -> String {
-        let event = try NostrEvent.signed(
-            kind: 1, tags: [["p", "abc"]], content: "hello", createdAt: 1_700_000_000, secretKey: sampleSecretKey
-        )
-        let data = try JSONEncoder().encode(event)
-        return String(decoding: data, as: UTF8.self)
-    }
 
     // MARK: - NostrFilter and ClientMessage
 
@@ -37,24 +28,27 @@ final class RelayMessageTests: XCTestCase {
         XCTAssertEqual(ClientMessage.close(subscriptionID: "sub1"), "[\"CLOSE\",\"sub1\"]")
     }
 
-    func testEventWrapsTheEventJSON() throws {
-        let event = try NostrEvent.signed(
-            kind: 1, tags: [], content: "hello", createdAt: 1_700_000_000, secretKey: sampleSecretKey
-        )
-        let text = ClientMessage.event(event)
-        XCTAssertTrue(text.hasPrefix("[\"EVENT\","))
-        XCTAssertTrue(text.contains("\"kind\":1"))
+    func testEventWrapsTheEventJSON() {
+        XCTAssertEqual(ClientMessage.event(json: "{\"kind\":1}"), "[\"EVENT\",{\"kind\":1}]")
     }
 
     // MARK: - RelayMessage decoding
 
-    func testDecodesEvent() throws {
-        let text = "[\"EVENT\",\"sub1\",\(try sampleEventJSON())]"
-        guard case .event(let subscriptionID, let event) = try RelayMessage(text: text) else {
+    /// The client sends the event text of the message to musicindex-lib. The text must keep a valid signature.
+    func testDecodesEventAndTheEventTextKeepsItsSignature() throws {
+        let infoCase = try NWCCases.load().walletInfo("nip44_v2 listed")
+        let text = "[\"EVENT\",\"sub1\",\(infoCase.event)]"
+        guard case .event(let subscriptionID, let eventJSON) = try RelayMessage(text: text) else {
             return XCTFail("Expected an event message.")
         }
         XCTAssertEqual(subscriptionID, "sub1")
-        XCTAssertTrue(event.isValid())
+        XCTAssertEqual(try nwcWalletInfo(uri: infoCase.uri, eventJson: eventJSON).cipher, .nip44V2)
+    }
+
+    func testEventThatIsNotAnObjectIsMalformed() {
+        XCTAssertThrowsError(try RelayMessage(text: "[\"EVENT\",\"sub1\",[1]]")) { error in
+            XCTAssertEqual(error as? RelayMessage.Error, .malformed)
+        }
     }
 
     func testDecodesOK() throws {

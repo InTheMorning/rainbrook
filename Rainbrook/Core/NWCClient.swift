@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// The wallet facts that a NIP-47 `get_info` request returns.
 public struct WalletInfo: Equatable, Sendable {
@@ -8,11 +9,39 @@ public struct WalletInfo: Equatable, Sendable {
     public var supportsKeysend: Bool { methods.contains("pay_keysend") }
 }
 
+/// The NWC message functions of musicindex-lib (musicindex ADR 0123 R-NWC-2).
+///
+/// The app uses `BindingNWCMessages`. A test can give a request event with a known id,
+/// so that a signed response event of a case file refers to it.
+public protocol NWCMessages: Sendable {
+    func walletInfo(uri: String, eventJSON: String) throws -> NwcWalletInfo
+    func requestEvent(uri: String, info: NwcWalletInfo, request: NwcRequest, createdAt: UInt64) throws -> NwcRequestEvent
+    func response(uri: String, info: NwcWalletInfo, requestEventID: String, eventJSON: String) throws -> NwcResponse
+}
+
+/// The functions of the musicindex-lib binding.
+public struct BindingNWCMessages: NWCMessages {
+    public init() {}
+
+    public func walletInfo(uri: String, eventJSON: String) throws -> NwcWalletInfo {
+        try nwcWalletInfo(uri: uri, eventJson: eventJSON)
+    }
+
+    public func requestEvent(
+        uri: String, info: NwcWalletInfo, request: NwcRequest, createdAt: UInt64
+    ) throws -> NwcRequestEvent {
+        try nwcRequestEvent(uri: uri, info: info, request: request, createdAt: createdAt)
+    }
+
+    public func response(uri: String, info: NwcWalletInfo, requestEventID: String, eventJSON: String) throws -> NwcResponse {
+        try nwcResponse(uri: uri, info: info, requestEventId: requestEventID, eventJson: eventJSON)
+    }
+}
+
 /// A Nostr Wallet Connect (NIP-47) client over a relay.
 ///
-/// `NWCClient` depends only on `Foundation`, `NWCConnection` and
-/// `RelayConnecting`. It does not import Security, and it does not use
-/// `URLSession`. ADR 0007 §Module boundaries names this rule.
+/// `NWCClient` keeps the relay connection and the time limits. musicindex-lib makes and reads
+/// each event. ADR 0007 §Module boundaries names this rule.
 public actor NWCClient {
     public enum Error: Swift.Error, Equatable {
         case noInfoEvent
@@ -23,26 +52,19 @@ public actor NWCClient {
         case timeout
     }
 
-    /// The encryption that a wallet can use for a request.
-    private enum Encryption: String {
-        case nip44 = "nip44_v2"
-        case nip04 = "nip04"
-    }
-
-    /// The facts from the info event, before the signed request.
-    private struct WalletInfoEvent {
-        let methods: [String]
-        let encryption: Encryption
-    }
-
     private let connection: NWCConnection
     private let connector: any RelayConnecting
     private let timeout: Duration
+    private let messages: any NWCMessages
 
-    public init(connection: NWCConnection, connector: any RelayConnecting, timeout: Duration = .seconds(10)) {
+    public init(
+        connection: NWCConnection, connector: any RelayConnecting, timeout: Duration = .seconds(10),
+        messages: any NWCMessages = BindingNWCMessages()
+    ) {
         self.connection = connection
         self.connector = connector
         self.timeout = timeout
+        self.messages = messages
     }
 
     /// Asks the wallet for its alias, its methods and its preferred encryption.
@@ -97,22 +119,28 @@ public actor NWCClient {
 
     // MARK: - Steps 1 and 2: the info event
 
-    /// Reads the wallet methods and the preferred encryption from the kind 13194 info event.
-    private func readWalletInfo(over relayConnection: any RelayConnection) async throws -> WalletInfoEvent {
+    /// Reads the wallet methods and the cipher from the kind 13194 info event.
+    ///
+    /// A relay can send a forged event. musicindex-lib refuses it, and the client reads the next event.
+    /// The first event from the wallet key applies.
+    private func readWalletInfo(over relayConnection: any RelayConnection) async throws -> NwcWalletInfo {
         let subscriptionID = Self.randomSubscriptionID()
         let filter = NostrFilter(kinds: [13194], authors: [connection.walletPublicKey], limit: 1)
         try await relayConnection.send(ClientMessage.request(subscriptionID: subscriptionID, filter: filter))
 
-        var infoEvent: NostrEvent?
+        var info: Result<NwcWalletInfo, Error>?
         readLoop: while true {
             let text = try await relayConnection.receive()
             guard let message = try? RelayMessage(text: text) else { continue }
             switch message {
-            case .event(let sid, let event):
-                guard sid == subscriptionID else { continue }
-                // A relay can send a forged event. Accept the first valid one only.
-                if infoEvent == nil, event.isValid(), event.pubkey == connection.walletPublicKey {
-                    infoEvent = event
+            case .event(let sid, let eventJSON):
+                guard sid == subscriptionID, info == nil else { continue }
+                do {
+                    info = .success(try messages.walletInfo(uri: connection.uri, eventJSON: eventJSON))
+                } catch NwcError.UnsupportedEncryption {
+                    info = .failure(.unsupportedEncryption)
+                } catch {
+                    continue
                 }
             case .endOfStoredEvents(let sid):
                 if sid == subscriptionID { break readLoop }
@@ -122,50 +150,35 @@ public actor NWCClient {
         }
         try await relayConnection.send(ClientMessage.close(subscriptionID: subscriptionID))
 
-        guard let infoEvent else { throw Error.noInfoEvent }
-        let methods = infoEvent.content.split(separator: " ").map(String.init)
-        let listed = encryptionNames(in: infoEvent.tags)
-        if listed.contains(Encryption.nip44.rawValue) {
-            return WalletInfoEvent(methods: methods, encryption: .nip44)
-        }
-        if listed.contains(Encryption.nip04.rawValue) {
-            return WalletInfoEvent(methods: methods, encryption: .nip04)
-        }
-        throw Error.unsupportedEncryption
-    }
-
-    /// The encryption names from the event's `encryption` tag.
-    ///
-    /// Without that tag, the wallet supports only `nip04`.
-    private func encryptionNames(in tags: [[String]]) -> [String] {
-        guard let tag = tags.first(where: { $0.first == "encryption" }), tag.count >= 2 else {
-            return [Encryption.nip04.rawValue]
-        }
-        return tag[1].split(separator: " ").map(String.init)
+        guard let info else { throw Error.noInfoEvent }
+        return try info.get()
     }
 
     // MARK: - Steps 3, 4 and 5: the signed request
 
     /// Sends the signed `get_info` request event and reads the wallet's response.
-    private func requestGetInfo(over relayConnection: any RelayConnection, info: WalletInfoEvent) async throws -> WalletInfo {
-        let request = try await sendRequest(
-            "{\"method\":\"get_info\",\"params\":{}}", over: relayConnection, info: info
-        )
-        let requestEvent = request.event
-        let subscriptionID = request.subscriptionID
+    private func requestGetInfo(over relayConnection: any RelayConnection, info: NwcWalletInfo) async throws -> WalletInfo {
+        let request = try await sendRequest(.getInfo, over: relayConnection, info: info)
 
         while true {
             let text = try await relayConnection.receive()
             guard let message = try? RelayMessage(text: text) else { continue }
             switch message {
             case .ok(let eventID, let accepted, let okMessage):
-                guard eventID == requestEvent.id, !accepted else { continue }
+                guard eventID == request.eventID, !accepted else { continue }
                 throw Error.relayRejected(okMessage)
-            case .event(let sid, let event):
-                guard sid == subscriptionID else { continue }
-                // A relay can send a forged event. Ignore any event that fails this check.
-                guard event.isValid(), event.pubkey == connection.walletPublicKey else { continue }
-                return try decodeResponse(event, info: info)
+            case .event(let sid, let eventJSON):
+                guard sid == request.subscriptionID else { continue }
+                switch try response(to: request, eventJSON: eventJSON, info: info) {
+                case .notForRequest:
+                    continue
+                case .success(let alias, let methods):
+                    return WalletInfo(alias: alias, methods: methods, encryption: Self.cipherName(info.cipher))
+                case .walletError(let code, let message):
+                    throw Error.walletError(code: code, message: message)
+                case .invalidResponse:
+                    throw Error.invalidResponse
+                }
             default:
                 continue
             }
@@ -174,88 +187,39 @@ public actor NWCClient {
 
     /// A signed request event that the client sent, with the subscription for its response.
     private struct SentRequest {
-        let event: NostrEvent
+        let eventID: String
         let subscriptionID: String
     }
 
-    /// Encrypts and signs a request event, then subscribes to its response and sends it.
+    /// Makes the signed request event, then subscribes to its response and sends it.
     ///
     /// The subscription starts before the request, so the client cannot miss a fast response.
     private func sendRequest(
-        _ plainContent: String, over relayConnection: any RelayConnection, info: WalletInfoEvent
+        _ request: NwcRequest, over relayConnection: any RelayConnection, info: NwcWalletInfo
     ) async throws -> SentRequest {
-        let requestContent = try encrypt(plainContent, using: info.encryption)
-        var tags = [["p", connection.walletPublicKey]]
-        if info.encryption == .nip44 {
-            tags.append(["encryption", Encryption.nip44.rawValue])
-        }
-        let requestEvent = try NostrEvent.signed(
-            kind: 23194, tags: tags, content: requestContent,
-            createdAt: Int(Date().timeIntervalSince1970), secretKey: connection.secret
+        let event = try messages.requestEvent(
+            uri: connection.uri, info: info, request: request, createdAt: UInt64(Date().timeIntervalSince1970)
         )
-
         let subscriptionID = Self.randomSubscriptionID()
         let filter = NostrFilter(
-            kinds: [23195], authors: [connection.walletPublicKey], eventReferences: [requestEvent.id]
+            kinds: [23195], authors: [connection.walletPublicKey], eventReferences: [event.eventId]
         )
         try await relayConnection.send(ClientMessage.request(subscriptionID: subscriptionID, filter: filter))
-        try await relayConnection.send(ClientMessage.event(requestEvent))
-        return SentRequest(event: requestEvent, subscriptionID: subscriptionID)
+        try await relayConnection.send(ClientMessage.event(json: event.eventJson))
+        return SentRequest(eventID: event.eventId, subscriptionID: subscriptionID)
     }
 
-    /// Decrypts the response event and decodes its content as a JSON object.
-    ///
-    /// This method throws `Error.invalidResponse` if the decryption or the decoding fails.
-    private func decryptResponseObject(_ event: NostrEvent, info: WalletInfoEvent) throws -> [String: Any] {
-        let plaintext: String
-        do {
-            plaintext = try decrypt(event.content, using: info.encryption)
-        } catch {
-            throw Error.invalidResponse
-        }
-        guard let data = plaintext.data(using: .utf8),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else {
-            throw Error.invalidResponse
-        }
-        return object
+    /// Reads one relay event for the request. A forged event or a response to a different request
+    /// gives `notForRequest`.
+    private func response(to request: SentRequest, eventJSON: String, info: NwcWalletInfo) throws -> NwcResponse {
+        try messages.response(uri: connection.uri, info: info, requestEventID: request.eventID, eventJSON: eventJSON)
     }
 
-    /// Decrypts and decodes the wallet's response event.
-    private func decodeResponse(_ event: NostrEvent, info: WalletInfoEvent) throws -> WalletInfo {
-        let object = try decryptResponseObject(event, info: info)
-        if let errorObject = object["error"] as? [String: Any] {
-            let code = errorObject["code"] as? String ?? ""
-            let message = errorObject["message"] as? String ?? ""
-            throw Error.walletError(code: code, message: message)
-        }
-        guard let result = object["result"] as? [String: Any] else {
-            throw Error.invalidResponse
-        }
-        let alias = result["alias"] as? String
-        let methods = (result["methods"] as? [String]) ?? info.methods
-        return WalletInfo(alias: alias, methods: methods, encryption: info.encryption.rawValue)
-    }
-
-    // MARK: - Encryption
-
-    private func encrypt(_ plaintext: String, using encryption: Encryption) throws -> String {
-        switch encryption {
-        case .nip44:
-            let key = try NIP44.conversationKey(secretKey: connection.secret, publicKey: connection.walletPublicKey)
-            return try NIP44.encrypt(plaintext, conversationKey: key)
-        case .nip04:
-            return try NIP04.encrypt(plaintext, secretKey: connection.secret, publicKey: connection.walletPublicKey)
-        }
-    }
-
-    private func decrypt(_ payload: String, using encryption: Encryption) throws -> String {
-        switch encryption {
-        case .nip44:
-            let key = try NIP44.conversationKey(secretKey: connection.secret, publicKey: connection.walletPublicKey)
-            return try NIP44.decrypt(payload, conversationKey: key)
-        case .nip04:
-            return try NIP04.decrypt(payload, secretKey: connection.secret, publicKey: connection.walletPublicKey)
+    /// The NIP-47 name of the cipher.
+    private static func cipherName(_ cipher: NwcCipher) -> String {
+        switch cipher {
+        case .nip44V2: "nip44_v2"
+        case .nip04: "nip04"
         }
     }
 
@@ -310,7 +274,7 @@ extension NWCClient {
     /// This method is `nonisolated`, so the stream iterator stays in one isolation domain.
     /// On iOS 17, an actor method cannot call `next()` on an iterator without a data race error.
     private nonisolated func sendPayments(
-        _ payments: [NWCPayment], over relayConnection: any RelayConnection, info: WalletInfoEvent,
+        _ payments: [NWCPayment], over relayConnection: any RelayConnection, info: NwcWalletInfo,
         requestTimeout: Duration
     ) async throws -> [NWCPaymentOutcome] {
         let (inputs, continuation) = AsyncStream.makeStream(of: PaymentInput.self)
@@ -329,13 +293,15 @@ extension NWCClient {
         var iterator = inputs.makeAsyncIterator()
         var outcomes: [NWCPaymentOutcome] = []
         for (number, payment) in payments.enumerated() {
-            guard info.methods.contains(payment.method) else {
-                outcomes.append(.unsupported)
-                continue
-            }
             do {
-                let content = try payment.requestContent()
-                let request = try await sendRequest(content, over: relayConnection, info: info)
+                let request: SentRequest
+                do {
+                    request = try await sendRequest(payment.request, over: relayConnection, info: info)
+                } catch NwcError.Unsupported {
+                    // The wallet does not list the method. The client sent no request.
+                    outcomes.append(.unsupported)
+                    continue
+                }
                 let deadline = Task {
                     guard (try? await Task.sleep(for: requestTimeout)) != nil else { return }
                     continuation.yield(.deadline(number))
@@ -360,7 +326,7 @@ extension NWCClient {
 
     /// Reads the relay messages until the response to `request`, or until its time limit.
     private nonisolated func readPaymentOutcome(
-        for request: SentRequest, number: Int, info: WalletInfoEvent,
+        for request: SentRequest, number: Int, info: NwcWalletInfo,
         from iterator: inout AsyncStream<PaymentInput>.Iterator
     ) async throws -> NWCPaymentOutcome {
         while let input = await iterator.next() {
@@ -374,15 +340,16 @@ extension NWCClient {
                 guard let message = try? RelayMessage(text: text) else { continue }
                 switch message {
                 case .ok(let eventID, let accepted, let okMessage):
-                    guard eventID == request.event.id, !accepted else { continue }
+                    guard eventID == request.eventID, !accepted else { continue }
                     return .walletError(code: "RELAY_REJECTED", message: okMessage)
-                case .event(let sid, let event):
+                case .event(let sid, let eventJSON):
                     guard sid == request.subscriptionID else { continue }
-                    // A relay can send a forged event. Ignore any event that fails these checks.
-                    guard event.isValid(), event.pubkey == connection.walletPublicKey,
-                          event.tags.contains(where: { $0.count >= 2 && $0[0] == "e" && $0[1] == request.event.id })
-                    else { continue }
-                    return await paymentOutcome(of: event, info: info)
+                    switch try await response(to: request, eventJSON: eventJSON, info: info) {
+                    case .notForRequest: continue
+                    case .success: return .paid
+                    case .walletError(let code, let message): return .walletError(code: code, message: message)
+                    case .invalidResponse: return .invalidResponse
+                    }
                 default:
                     continue
                 }
@@ -390,17 +357,5 @@ extension NWCClient {
         }
         // The stream ends only when the caller cancels the task.
         throw CancellationError()
-    }
-
-    /// Decrypts and decodes the wallet's response to one payment request.
-    private func paymentOutcome(of event: NostrEvent, info: WalletInfoEvent) -> NWCPaymentOutcome {
-        guard let object = try? decryptResponseObject(event, info: info) else { return .invalidResponse }
-        if let errorObject = object["error"] as? [String: Any] {
-            let code = errorObject["code"] as? String ?? ""
-            let message = errorObject["message"] as? String ?? ""
-            return .walletError(code: code, message: message)
-        }
-        guard object["result"] is [String: Any] else { return .invalidResponse }
-        return .paid
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// One TLV record of a keysend payment.
 public struct TLVRecord: Codable, Equatable, Sendable {
@@ -32,33 +33,17 @@ public enum NWCPayment: Equatable, Sendable {
     case keysend(KeysendPayment)
     case invoice(String)
 
-    /// The NIP-47 method for this payment.
-    var method: String {
-        switch self {
-        case .keysend: "pay_keysend"
-        case .invoice: "pay_invoice"
-        }
-    }
-
-    /// The plaintext content of the NIP-47 request.
-    ///
-    /// The keys are in alphabetical sequence. A keysend payment with no TLV records
-    /// has no `tlv_records` key.
-    func requestContent() throws -> String {
-        let params: [String: Any]
+    /// The request for `nwcRequestEvent` of musicindex-lib (musicindex ADR 0123 R-NWC-2 item 3).
+    var request: NwcRequest {
         switch self {
         case .keysend(let payment):
-            var keysend: [String: Any] = ["amount": payment.amountMsat, "pubkey": payment.pubkey]
-            if !payment.tlvRecords.isEmpty {
-                keysend["tlv_records"] = payment.tlvRecords.map { ["type": $0.type, "value": $0.value] as [String: Any] }
-            }
-            params = keysend
+            .payKeysend(
+                amountMsat: UInt64(max(0, payment.amountMsat)), pubkey: payment.pubkey,
+                tlvRecords: payment.tlvRecords.map { NwcTlvRecord(tlvType: $0.type, value: $0.value) }
+            )
         case .invoice(let invoice):
-            params = ["invoice": invoice]
+            .payInvoice(invoice: invoice)
         }
-        let object: [String: Any] = ["method": method, "params": params]
-        let data = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
-        return String(decoding: data, as: UTF8.self)
     }
 }
 

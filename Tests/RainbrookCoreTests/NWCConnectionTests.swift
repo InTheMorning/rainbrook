@@ -2,6 +2,8 @@ import Foundation
 import XCTest
 @testable import RainbrookCore
 
+/// The case file of musicindex-lib tests the parse rules (musicindex ADR 0123 R-NWC-2 item 1).
+/// These tests examine the error map, the relay URLs and the descriptions of Rainbrook.
 final class NWCConnectionTests: XCTestCase {
     private let walletKey = String(repeating: "abcdef0123456789", count: 4)
     private let secret = String(repeating: "123456789abcdef0", count: 4)
@@ -10,24 +12,9 @@ final class NWCConnectionTests: XCTestCase {
         let uri = "nostr+walletconnect://\(walletKey.uppercased())?relay=wss://relay.example.com&secret=\(secret.uppercased())"
         let connection = try NWCConnection(uri: uri)
         XCTAssertEqual(connection.walletPublicKey, walletKey)
-        XCTAssertEqual(connection.secret, secret)
+        XCTAssertTrue(connection.uri.contains("secret=\(secret)"), "The canonical URI keeps the secret in lowercase.")
         XCTAssertEqual(connection.relays, [URL(string: "wss://relay.example.com")!])
         XCTAssertNil(connection.lud16)
-    }
-
-    func testParsesValidURIWithTwoRelaysInSequence() throws {
-        let uri = "nostr+walletconnect://\(walletKey)?relay=wss://relay-one.example.com&relay=wss://relay-two.example.com&secret=\(secret)"
-        let connection = try NWCConnection(uri: uri)
-        XCTAssertEqual(connection.relays, [
-            URL(string: "wss://relay-one.example.com")!,
-            URL(string: "wss://relay-two.example.com")!
-        ])
-    }
-
-    func testParsesPercentEncodedRelay() throws {
-        let uri = "nostr+walletconnect://\(walletKey)?relay=wss%3A%2F%2Frelay.example.com&secret=\(secret)"
-        let connection = try NWCConnection(uri: uri)
-        XCTAssertEqual(connection.relays, [URL(string: "wss://relay.example.com")!])
     }
 
     func testRejectsWrongScheme() {
@@ -52,33 +39,11 @@ final class NWCConnectionTests: XCTestCase {
         }
     }
 
-    func testRejectsInsecureRelay() {
-        let uri = "nostr+walletconnect://\(walletKey)?relay=ws://relay.example.com&secret=\(secret)"
-        XCTAssertThrowsError(try NWCConnection(uri: uri)) { error in
-            XCTAssertEqual(error as? NWCConnection.ParseError, .relay)
-        }
-    }
-
     func testRejectsMissingSecret() {
         let uri = "nostr+walletconnect://\(walletKey)?relay=wss://relay.example.com"
         XCTAssertThrowsError(try NWCConnection(uri: uri)) { error in
             XCTAssertEqual(error as? NWCConnection.ParseError, .secret)
         }
-    }
-
-    func testRejectsZeroSecret() {
-        let zeroSecret = String(repeating: "0", count: 64)
-        let uri = "nostr+walletconnect://\(walletKey)?relay=wss://relay.example.com&secret=\(zeroSecret)"
-        XCTAssertThrowsError(try NWCConnection(uri: uri)) { error in
-            XCTAssertEqual(error as? NWCConnection.ParseError, .secret)
-        }
-    }
-
-    func testRoundTripsThroughTheCanonicalURI() throws {
-        let uri = "nostr+walletconnect://\(walletKey)?relay=wss://relay-one.example.com&relay=wss://relay-two.example.com&secret=\(secret)&lud16=user@example.com"
-        let connection = try NWCConnection(uri: uri)
-        let roundTripped = try NWCConnection(uri: connection.uri)
-        XCTAssertEqual(roundTripped, connection)
     }
 
     func testRoundTripsARelayWithItsOwnQuery() throws {

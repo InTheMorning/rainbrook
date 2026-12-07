@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-10-04
+- Revised: 2026-12-07. The cause for `--build-system native` in the Consequences changed in this record.
 - Class: durable. These rules apply to all designs of the app.
 
 ## Context
@@ -38,7 +39,9 @@ The development computer is Linux. xtool compiles the app with the iOS SDK, so a
 - The script needs `xtool` and `llvm-nm` on the PATH.
 - The checks do not replace the device checks in the [setup runbook](../runbooks/iphone-setup.md). They do not run the app.
 - Xcode can report problems that these checks do not find. Add a guard for each such problem when it causes a defect.
-- Step 1 uses `--build-system native` because [ADR 0007](0007-nwc-wallet-configuration.md) needs it for `swift-crypto`.
+- Step 1 uses `--build-system native`. The first cause was `swift-crypto` of [ADR 0007](0007-nwc-wallet-configuration.md).
+  The app has no package dependency, and the default build system built the tests on 2026-12-07. The removal of
+  the flag is open.
 
 ## Invariants
 

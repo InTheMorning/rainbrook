@@ -54,3 +54,16 @@ public enum PageHeader {
         kind == .artist || kind == .curator
     }
 }
+
+/// The type word of a release page header and of a release in the library. The search rows read
+/// `searchRowTypeWord` of the binding (musicindex ADR 0122 R-CLIENT-2).
+public enum ReleaseTypeWord {
+    public static func word(releaseKind: String?) -> String {
+        switch releaseKind {
+        case "album": "Album"
+        case "ep": "EP"
+        case "single": "Single"
+        default: "Release"
+        }
+    }
+}

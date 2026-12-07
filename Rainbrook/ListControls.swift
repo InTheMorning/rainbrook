@@ -124,7 +124,7 @@ struct LibraryItemLabel: View {
     var body: some View {
         if view == .tiles {
             VStack(alignment: .leading, spacing: 6) {
-                BrowserArtwork(url: artworkURL, size: nil).aspectRatio(1, contentMode: .fit)
+                BrowserArtwork(url: artworkURL, color: color, size: nil).aspectRatio(1, contentMode: .fit)
                 Text(title).font(.headline).lineLimit(2)
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 HStack {
@@ -141,7 +141,7 @@ struct LibraryItemLabel: View {
             .contentShape(Rectangle())
         } else {
             HStack {
-                BrowserArtwork(url: artworkURL)
+                BrowserArtwork(url: artworkURL, color: color)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                     HStack {

@@ -28,9 +28,9 @@ struct PageHeaderView<Actions: View>: View {
     var body: some View {
         VStack(spacing: 12) {
             if PageHeader.artIsRound(kind: kind) {
-                BrowserArtwork(url: artworkURL, size: 160).clipShape(Circle())
+                BrowserArtwork(url: artworkURL, color: entity, size: 160).clipShape(Circle())
             } else {
-                BrowserArtwork(url: artworkURL, size: 160)
+                BrowserArtwork(url: artworkURL, color: entity, size: 160)
             }
             HStack {
                 Circle().fill(Color(token: entity)).frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize).accessibilityHidden(true)

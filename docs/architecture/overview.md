@@ -99,7 +99,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostRoutingFee` | BoostRoutingFee estimates the routing fee (ADR 0036 §The routing fee). |
 | `BrowserContext` | BrowserContext holds the tracks of a release or playlist (ADR 0037 §The sources of a context). |
 | `BrowserRoute` | BrowserRoute names a browser destination (ADR 0037 §The pages). |
-| `BrowserSearch` | BrowserSearch finds and groups search results (ADR 0037 §Search). |
+| `BrowserSearch` | BrowserSearch finds and groups search results (ADR 0037 §Search). The binding gives the type word and the credit line of each row (musicindex ADR 0122 R-CLIENT-2). |
 | `BrowserTabs` | BrowserTabs holds the tab selection (ADR 0037 §The tabs). |
 | `DailySongRecord` | DailySongRecord holds the daily song payment record (ADR 0036 §The limits). |
 | `Follows` | FollowList holds the follows and FollowFileStore stores them (ADR 0037 §Follows). |

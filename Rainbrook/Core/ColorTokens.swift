@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// The highlight and status colors of musicindex-assets `tokens.json`. Operator choice, 2026-12-05: Rainbrook
 /// uses the accent and the status colors of musicindex.org.
@@ -85,6 +86,24 @@ public enum ColorTokens {
     public static let network = Pair(dark: "#9a54c0", light: "#a05bc7")
     public static let sponsor = Pair(dark: "#a251b7", light: "#a957be")
     public static let typeDotSize: Double = 8
+
+    /// musicindex ADR 0032 R-DOT-1: the entity color of a row dot of the binding.
+    public static func entity(_ dot: RowDotColor) -> Pair {
+        switch dot {
+        case .feed: feed
+        case .playlist: playlist
+        case .track: track
+        case .artist: artist
+        case .label: label
+        case .hosting: hosting
+        case .curator: curator
+        case .producer: producer
+        case .host: host
+        case .author: author
+        case .network: network
+        case .sponsor: sponsor
+        }
+    }
 
     /// The parts of a color from 0 to 1.
     public struct Components: Equatable, Sendable {

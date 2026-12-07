@@ -22,6 +22,13 @@ final class BrowserSearchTests: XCTestCase {
          "agreed_roles": roles, "pub_date": index]
     }
 
+    /// A `publisher` row with the link facts of `include=link_facts` (Stophammer ADR 0076 §3).
+    private func publisher(_ index: Int, roles: [String] = []) -> [String: Any] {
+        var row = hit(index, type: "publisher", roles: roles)
+        row["two_way_link_count"] = 1
+        return row
+    }
+
     private func assertRequests(_ text: String, options: SearchPlanOptions) async throws {
         let plan = searchPlan(text: text, options: options)
         let http = FakeMusicIndexHTTP(try (0..<3).map { _ in try answer() })
@@ -38,6 +45,7 @@ final class BrowserSearchTests: XCTestCase {
                 var expected = [URLQueryItem(name: "type", value: pair.0)]
                 if let q = pair.1.q { expected.append(URLQueryItem(name: "q", value: q)) }
                 expected += pair.1.params.map { URLQueryItem(name: $0.name, value: $0.value) }
+                if pair.0 == "publisher" { expected.append(URLQueryItem(name: "include", value: "link_facts")) }
                 XCTAssertEqual(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems, expected)
             }
         case .skip:
@@ -59,10 +67,8 @@ final class BrowserSearchTests: XCTestCase {
     }
 
     func testScopesAndRoleCountsUseOnePage() async throws {
-        let publishers = [hit(0, type: "publisher", roles: ["artist"]),
-                          hit(1, type: "publisher", roles: ["label"]),
-                          hit(2, type: "publisher", roles: ["curator"]),
-                          hit(3, type: "publisher")]
+        let publishers = [publisher(0, roles: ["artist"]), publisher(1, roles: ["label"]),
+                          publisher(2, roles: ["curator"]), publisher(3)]
         let http = FakeMusicIndexHTTP([
             try answer((0..<20).map { hit($0) }),
             try answer((0..<20).map { hit($0, type: "track") }, more: true),
@@ -81,7 +87,14 @@ final class BrowserSearchTests: XCTestCase {
         XCTAssertEqual(search.shown(.artists).map(\.title), ["Title 0"])
         XCTAssertEqual(search.shown(.labels).map(\.title), ["Title 1"])
         XCTAssertEqual(search.countText(scope: .artists), "1+")
+        // musicindex ADR 0122 R-CLIENT-4 item 3: the words come from the link facts, not from the scope.
         XCTAssertEqual(search.shown(.all).suffix(4).map(\.typeWord), ["Artist", "Label", "Curator", "Feed"])
+        XCTAssertEqual(search.shown(.all).suffix(4).map(\.dot), [.artist, .label, .curator, .feed])
+        XCTAssertEqual(search.shown(.all).suffix(4).map(\.hollowDot), [false, false, false, true])
+        XCTAssertEqual(search.shown(.all).suffix(4).map(\.route), [
+            .artistPublisher(feedGuid: "id-0", name: "Title 0"), .artistPublisher(feedGuid: "id-1", name: "Title 1"),
+            .curator(feedGuid: "id-2", name: "Title 2"), .artistPublisher(feedGuid: "id-3", name: "Title 3")
+        ])
         XCTAssertEqual(search.shown(.all).count, 14)
         let urls = await http.requestedURLs()
         XCTAssertEqual(urls.count, 3)
@@ -105,7 +118,7 @@ final class BrowserSearchTests: XCTestCase {
 
     func testEmptyRolePageWithMoreHasNoCount() async throws {
         let http = FakeMusicIndexHTTP([
-            try answer(), try answer(), try answer([hit(0, type: "publisher", roles: ["curator"])], more: true)
+            try answer(), try answer(), try answer([publisher(0, roles: ["curator"])], more: true)
         ])
         var search = BrowserSearch()
         await search.search("Artist live", options: options, client: MusicIndexClient(http: http), now: 0)
@@ -166,8 +179,44 @@ final class BrowserSearchTests: XCTestCase {
         }
         XCTAssertEqual(search.shown(.releases).first?.typeWord, "Playlist")
         XCTAssertEqual(search.shown(.releases).first?.route, .playlist(feedGuid: "id-0", title: "Title 0"))
+        // musicindex ADR 0080 R-WORD-1 item 7: a music feed with no stated kind and no count has no type word.
+        XCTAssertEqual(search.shown(.releases).dropFirst().map(\.typeWord), [nil, nil])
         XCTAssertEqual(["album", "ep", "single", "unknown"].map { ReleaseTypeWord.word(releaseKind: $0) },
                        ["Album", "EP", "Single", "Release"])
         XCTAssertEqual(ReleaseTypeWord.word(releaseKind: nil), "Release")
+    }
+
+    /// musicindex ADR 0122 R-CLIENT-4 item 3: a publisher row with no link facts gives "Feed" with a ring.
+    func testPublisherRowWithNoLinkFactsIsAFeed() async throws {
+        let http = FakeMusicIndexHTTP([
+            try answer(), try answer(), try answer([hit(0, type: "publisher", roles: ["artist"])])
+        ])
+        var search = BrowserSearch()
+        await search.search("title", options: options, client: MusicIndexClient(http: http), now: 0)
+        let row = try XCTUnwrap(search.shown(.artists).first)
+        XCTAssertEqual(row.typeWord, "Feed")
+        XCTAssertEqual(row.dot, .feed)
+        XCTAssertTrue(row.hollowDot)
+    }
+
+    /// musicindex ADR 0122 R-CLIENT-3: the credit line of a track row and of a release row.
+    func testCreditLinesFollowTheBinding() async throws {
+        var noArtist = hit(0, type: "track")
+        noArtist["track_artist"] = NSNull()
+        noArtist["release_artist"] = "Release artist"
+        var placeholder = hit(1)
+        placeholder["release_artist"] = "Feed owner"
+        placeholder["release_artist_source"] = "placeholder"
+        var named = hit(2)
+        named["release_artist"] = "Release artist"
+        let http = FakeMusicIndexHTTP([
+            try answer([placeholder, named]), try answer([noArtist, hit(3, type: "track")]), try answer()
+        ])
+        var search = BrowserSearch()
+        await search.search("title", options: options, client: MusicIndexClient(http: http), now: 0)
+        XCTAssertEqual(search.shown(.tracks).map(\.subtitle), ["Unknown artist", "Track artist"])
+        XCTAssertEqual(search.shown(.tracks).map(\.subtitleIsFallback), [true, false])
+        XCTAssertEqual(search.shown(.releases).map(\.subtitle), ["Unknown artist", "Release artist"])
+        XCTAssertEqual(search.shown(.releases).map(\.subtitleIsFallback), [true, false])
     }
 }

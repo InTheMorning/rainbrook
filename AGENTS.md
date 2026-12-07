@@ -129,6 +129,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   time, and the change that moves it deletes the Swift copy (R-CORE-6). The value subject has moved (R-CORE-8).
   The relay events have moved. The crate `musicindex-relay-client` makes no network call and gives a step function.
   `RelayClientRunner` does the requests and the timers (musicindex ADR 0121).
+- The data rules and the text rules of a row of the three apps apply here (musicindex ADR 0122 R-CLIENT-1). The
+  search rows get their type word, their dot and their credit line from the binding functions of R-CLIENT-2.
+  Missing art shows the logo shape in the entity color (R-CLIENT-5).
 - `scripts/build-musicindex-ffi.sh` builds the binding and writes `Vendor/musicindex-ffi/`, which git ignores. It
   sets the musicindex-lib revision in one line. SwiftPM links the static library through a binary target with an
   artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). The Xcode

@@ -48,21 +48,52 @@ struct BrowserFollowButton: View {
     }
 }
 
+/// musicindex ADR 0021 R-ART-2 and ADR 0122 R-CLIENT-5: missing art shows the logo shape in the entity color of the
+/// item, at each dimension. The shape has no icon and no letters.
 struct BrowserArtwork: View {
     let url: URL?
+    let color: ColorTokens.Pair
     var size: CGFloat? = 44
 
     var body: some View {
         AsyncImage(url: url) { image in
             image.resizable().scaledToFill()
         } placeholder: {
-            Image(systemName: "music.note").frame(maxWidth: .infinity, maxHeight: .infinity)
-                .foregroundStyle(.secondary).background(.quaternary)
+            MarkShape()
+                .fill(Color(token: color).opacity(MarkShape.entityOpacity))
+                .aspectRatio(MarkShape.aspectRatio, contentMode: .fit)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: size, height: size)
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .accessibilityHidden(true)
+    }
+}
+
+/// The Music Index mark of `brand/musicindex-mark-shape.svg` in musicindex-assets, cropped to its box of 735 by 681.
+struct MarkShape: Shape {
+    /// The width of the box divided by its height.
+    static let aspectRatio: CGFloat = 735.0 / 681.0
+    /// The site mixes 45 percent of the entity color with its surface color.
+    static let entityOpacity = 0.45
+
+    private static let parts: [[(CGFloat, CGFloat)]] = [
+        [(132, 274), (177, 274), (249, 304), (249, 841), (132, 841)],
+        [(339, 160), (489, 160), (657, 280), (657, 841), (546, 841), (546, 388), (456, 331), (456, 841), (339, 841)],
+        [(867, 250), (867, 790), (759, 841), (750, 841), (750, 304), (858, 250)]
+    ]
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for part in Self.parts {
+            let points = part.map { x, y in
+                CGPoint(x: rect.minX + (x - 132) / 735 * rect.width, y: rect.minY + (y - 160) / 681 * rect.height)
+            }
+            path.addLines(points)
+            path.closeSubpath()
+        }
+        return path
     }
 }
 
@@ -163,7 +194,10 @@ private struct BrowserPage: View {
                         HStack {
                             NavigationLink(value: link.route) {
                                 HStack {
-                                    BrowserArtwork(url: link.imageURL)
+                                    BrowserArtwork(
+                                        url: link.imageURL,
+                                        color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed
+                                    )
                                     Text(link.title)
                                     Spacer(minLength: 0)
                                 }

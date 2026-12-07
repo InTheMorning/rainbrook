@@ -26,9 +26,15 @@ public struct BrowserSearch: Sendable {
     public struct Row: Equatable, Sendable, Identifiable, ListSortable {
         public let id: String
         public let scope: Scope
-        public let typeWord: String
+        /// musicindex ADR 0122 R-CLIENT-4: the type word and the dot of `search_row_type_word`. A nil word is a row
+        /// with no type word.
+        public let typeWord: String?
+        public let dot: RowDotColor
+        public let hollowDot: Bool
         public let title: String
         public let subtitle: String?
+        /// musicindex ADR 0122 R-CLIENT-3 item 3: the subtitle is "Unknown artist" and shows in the muted color.
+        public let subtitleIsFallback: Bool
         public let imageURL: URL?
         public let route: BrowserRoute
         public let sortDate: Date?
@@ -126,50 +132,42 @@ public struct BrowserSearch: Sendable {
         return "\(scope.title), \(count.rows)\(count.hasMore ? " or more" : "") results"
     }
 
+    /// musicindex ADR 0122 R-CLIENT-2: the type word and the credit line come from the binding.
     private static func row(_ hit: SearchRow, scope: Scope) -> Row? {
         guard let title = hit.title else { return nil }
-        let route: BrowserRoute
-        let word: String
+        let entity: SearchRowEntity
         switch hit.entityType {
-        case "feed":
-            if hit.medium == "musicL" {
-                route = .playlist(feedGuid: hit.entityID, title: title)
-                word = "Playlist"
-            } else {
-                route = .release(feedGuid: hit.entityID, title: title)
-                word = ReleaseTypeWord.word(releaseKind: hit.releaseKind)
-            }
-        case "track":
-            guard let guid = hit.feedGuid else { return nil }
-            route = .release(feedGuid: guid, title: hit.feedTitle ?? title)
-            word = "Track"
-        case "publisher":
-            let roles = hit.agreedRoles ?? []
-            route = roles.contains("curator") && !roles.contains("artist") && !roles.contains("label")
-                ? .curator(feedGuid: hit.entityID, name: title)
-                : .artistPublisher(feedGuid: hit.entityID, name: title)
-            if scope == .artists || (scope == .all && roles.contains("artist")) { word = "Artist" }
-            else if scope == .labels || roles.contains("label") { word = "Label" }
-            else if roles.contains("curator") { word = "Curator" }
-            else { word = "Feed" }
+        case "feed": entity = .feed
+        case "track": entity = .track
+        case "publisher": entity = .publisher
         default: return nil
         }
+        let type = searchRowTypeWord(row: hit.typeWordFacts(entity: entity), playlistLinks: false)
+        let route: BrowserRoute
+        var credit: RowCreditLine?
+        switch entity {
+        case .feed:
+            if type.dot == .playlist {
+                route = .playlist(feedGuid: hit.entityID, title: title)
+            } else {
+                route = .release(feedGuid: hit.entityID, title: title)
+                credit = releaseCreditLine(releaseArtist: hit.releaseArtist, releaseArtistSource: hit.releaseArtistSource)
+            }
+        case .track:
+            guard let guid = hit.feedGuid else { return nil }
+            route = .release(feedGuid: guid, title: hit.feedTitle ?? title)
+            credit = trackCreditLine(trackArtist: hit.trackArtist)
+        case .publisher:
+            route = type.dot == .curator
+                ? .curator(feedGuid: hit.entityID, name: title)
+                : .artistPublisher(feedGuid: hit.entityID, name: title)
+        }
         return Row(
-            id: "\(hit.entityType):\(hit.feedGuid ?? ""):\(hit.entityID)", scope: scope, typeWord: word,
-            title: title, subtitle: hit.entityType == "track" ? hit.trackArtist ?? hit.releaseArtist : hit.releaseArtist,
+            id: "\(hit.entityType):\(hit.feedGuid ?? ""):\(hit.entityID)", scope: scope, typeWord: type.word,
+            dot: type.dot, hollowDot: type.hollow, title: title, subtitle: credit?.text ?? hit.releaseArtist,
+            subtitleIsFallback: credit?.fallback ?? false,
             imageURL: (hit.trackImageURL ?? hit.feedImageURL).flatMap(URL.init(string:)), route: route,
             sortDate: hit.pubDate.map { Date(timeIntervalSince1970: Double($0)) }
         )
-    }
-}
-
-public enum ReleaseTypeWord {
-    public static func word(releaseKind: String?) -> String {
-        switch releaseKind {
-        case "album": "Album"
-        case "ep": "EP"
-        case "single": "Single"
-        default: "Release"
-        }
     }
 }

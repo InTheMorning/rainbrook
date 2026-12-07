@@ -51,6 +51,9 @@ public enum MusicIndexRoute: Equatable, Sendable {
             items.append(URLQueryItem(name: "type", value: type))
             if let q = request.q { items.append(URLQueryItem(name: "q", value: q)) }
             items += request.params.map { URLQueryItem(name: $0.name, value: $0.value) }
+            // musicindex ADR 0122 R-CLIENT-4 item 3: the type word of a publisher row needs its link facts
+            // (Stophammer ADR 0076 §3).
+            if entity == .publisher { items.append(URLQueryItem(name: "include", value: "link_facts")) }
         case .nodeCapabilities:
             path = "/v1/node/capabilities"
         case .artistNames(let from):
@@ -167,13 +170,37 @@ public struct SearchRow: Decodable, Sendable {
     public let pubDate: Int?
     public let trackArtist: String?
     public let durationSecs: Int?
+    public let rawMedium: String?
+    public let releaseArtistSource: String?
+    /// The link facts of a `publisher` row with `include=link_facts` (Stophammer ADR 0076 §3).
+    public let twoWayLinkCount: Int64?
+    public let twoWayPlaylistLinkCount: Int64?
+    public let confirmedReleaseArtists: [String]?
+    public let firstNamedCount: Int64?
     enum CodingKeys: String, CodingKey {
         case agreedRoles = "agreed_roles"
-        case releaseKind = "release_kind", medium
+        case releaseKind = "release_kind", medium, rawMedium = "raw_medium"
         case entityType = "entity_type", entityID = "entity_id", feedGuid = "feed_guid", href, title
         case feedTitle = "feed_title", feedImageURL = "feed_image_url", trackImageURL = "track_image_url"
-        case releaseArtist = "release_artist", episodeCount = "episode_count", pubDate = "pub_date"
+        case releaseArtist = "release_artist", releaseArtistSource = "release_artist_source"
+        case episodeCount = "episode_count", pubDate = "pub_date"
         case trackArtist = "track_artist", durationSecs = "duration_secs"
+        case twoWayLinkCount = "two_way_link_count", twoWayPlaylistLinkCount = "two_way_playlist_link_count"
+        case confirmedReleaseArtists = "confirmed_release_artists", firstNamedCount = "first_named_count"
+    }
+
+    /// The facts of `searchRowTypeWord` (musicindex ADR 0122 R-CLIENT-4).
+    public func typeWordFacts(entity: SearchRowEntity) -> SearchRowFacts {
+        SearchRowFacts(
+            entity: entity, medium: medium ?? rawMedium, releaseKind: releaseKind,
+            episodeCount: episodeCount.map(Int64.init),
+            publisher: PublisherFacts(
+                title: title ?? "", releaseArtist: releaseArtist, releaseArtistSource: releaseArtistSource,
+                twoWayLinkCount: twoWayLinkCount, twoWayPlaylistLinkCount: twoWayPlaylistLinkCount,
+                agreedRoles: agreedRoles, confirmedReleaseArtists: confirmedReleaseArtists,
+                firstNamedCount: firstNamedCount
+            )
+        )
     }
 }
 

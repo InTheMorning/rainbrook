@@ -50,8 +50,7 @@ sys.exit(1 if missing else 0)
 PY
 
 echo "==> Core tests (Linux)"
-# ADR 0005 §Consequences: the native build system. The removal of the flag is open.
-swift test --build-system native
+swift test
 
 echo "==> iOS build in Swift 6 language mode (xtool)"
 command -v xtool >/dev/null || fail "xtool is not on PATH. Install xtool, then run this script again."

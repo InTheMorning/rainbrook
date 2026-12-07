@@ -6,16 +6,21 @@ import RainbrookCore
 #endif
 
 @MainActor
-struct BrowserDestinations: ViewModifier {
+struct BrowserDestinations<MiniPlayerView: View>: ViewModifier {
     let player: RadioPlayer
+    /// ADR 0040 item 2: the inset of each page holds the mini player, below the bottom bar of the page.
+    let miniPlayer: MiniPlayerView
 
     func body(content: Content) -> some View {
         content.navigationDestination(for: BrowserRoute.self) { route in
-            if case .personalPlaylist(let id, let name) = route {
-                PersonalPlaylistPage(id: id, name: name, player: player)
-            } else {
-                BrowserPage(route: route, player: player).id(route)
+            Group {
+                if case .personalPlaylist(let id, let name) = route {
+                    PersonalPlaylistPage(id: id, name: name, player: player)
+                } else {
+                    BrowserPage(route: route, player: player).id(route)
+                }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
         }
     }
 }

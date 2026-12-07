@@ -33,23 +33,23 @@ struct RootView: View {
             get: { tabs.selected },
             set: { select($0) }
         )) {
-            BrowserTabRoot(title: "Live", settingsID: "settingsButtonLive", settingsPresented: $showingSettings, resetID: liveRootReset, player: player, trackInfo: trackInfo)
-                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+            BrowserTabRoot(title: "Live", settingsID: "settingsButtonLive", settingsPresented: $showingSettings, resetID: liveRootReset, player: player, trackInfo: trackInfo,
+                           miniPlayer: miniPlayer)
                 .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(BrowserTabs.Tab.live)
 
-            BrowserTabRoot(title: "Library", settingsID: "settingsButtonLibrary", settingsPresented: $showingSettings, resetID: libraryRootReset, player: player, trackInfo: trackInfo)
-                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+            BrowserTabRoot(title: "Library", settingsID: "settingsButtonLibrary", settingsPresented: $showingSettings, resetID: libraryRootReset, player: player, trackInfo: trackInfo,
+                           miniPlayer: miniPlayer)
                 .tabItem { Label("Library", systemImage: "square.stack") }
                 .tag(BrowserTabs.Tab.library)
 
-            BrowserTabRoot(title: "Playlists", settingsID: "settingsButtonPlaylists", settingsPresented: $showingSettings, resetID: playlistsRootReset, player: player, trackInfo: trackInfo)
-                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+            BrowserTabRoot(title: "Playlists", settingsID: "settingsButtonPlaylists", settingsPresented: $showingSettings, resetID: playlistsRootReset, player: player, trackInfo: trackInfo,
+                           miniPlayer: miniPlayer)
                 .tabItem { Label("Playlists", systemImage: "music.note.list") }
                 .tag(BrowserTabs.Tab.playlists)
 
-            BrowserTabRoot(title: "Search", settingsID: "settingsButtonSearch", settingsPresented: $showingSettings, resetID: searchRootReset, player: player, trackInfo: trackInfo)
-                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+            BrowserTabRoot(title: "Search", settingsID: "settingsButtonSearch", settingsPresented: $showingSettings, resetID: searchRootReset, player: player, trackInfo: trackInfo,
+                           miniPlayer: miniPlayer)
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
                 .tag(BrowserTabs.Tab.search)
         }
@@ -106,13 +106,17 @@ struct RootView: View {
 }
 
 @MainActor
-private struct BrowserTabRoot: View {
+private struct BrowserTabRoot<MiniPlayerView: View>: View {
     let title: String
     let settingsID: String
     @Binding var settingsPresented: Bool
     let resetID: Int
     let player: RadioPlayer
     let trackInfo: TrackInfoModel
+    /// ADR 0040 item 2. Each page of the stack puts the mini player in its own bottom inset. An inset outside the
+    /// NavigationStack does not reach the pages, so a bottom bar of a page showed behind the mini player
+    /// (operator report, 2026-12-06).
+    let miniPlayer: MiniPlayerView
     @State private var path: [BrowserRoute] = []
     @State private var previousResetID = 0
 
@@ -124,7 +128,8 @@ private struct BrowserTabRoot: View {
                 else if title == "Playlists" { PlaylistsView(path: $path, player: player) }
                 else { LibraryView(player: player) }
             }
-                .modifier(BrowserDestinations(player: player))
+                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+                .modifier(BrowserDestinations(player: player, miniPlayer: miniPlayer))
                 .navigationTitle(title)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {

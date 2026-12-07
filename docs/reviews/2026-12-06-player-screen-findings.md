@@ -55,7 +55,7 @@
 
 ## Finding 4: A Tap Does Not Open An Artist Or A Release In The Library
 
-- Status: corrected in the code. The phone check is open.
+- Status: corrected and checked on the iPhone.
 - Owner: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 64 (the message stays until
   the next action of the listener).
 - Operator words: "navigating the library, opening an artist row requires a long press, and opening a release
@@ -69,3 +69,32 @@
 - Correction: the tap gesture operates only while a message shows (`including: .subviews` when no message shows).
 - No test: the cause is in the SwiftUI layer. A test on Linux cannot send a tap to a `List`. Manual check: on the
   iPhone, one tap opens an artist row and a release row.
+- Passed: the operator did the 4 steps on the iPhone on 2026-12-06, on commit `89d3219` (relayed by the
+  orchestrator session). One tap opens an artist row and a release row. A tap clears the action message. One tap
+  opens a row while a message shows.
+
+## Finding 5: The Mini Player Covers The Selection Bar
+
+- Status: corrected in the code. The phone check is open.
+- Owner: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) §The tabs item 2 and
+  [ADR 0044](../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md) §Selection items 19 and 20.
+  Item 2 keeps the mini player above the tabs while a source is loaded, with no exception for the selection. So the
+  selection bar must show fully above the mini player. To hide the mini player during the selection needs an operator
+  decision and a change of item 2.
+- Operator words: "Mini player covers the selection done."
+- Evidence: a screenshot of the release page "The Heycitizen Experience" in the selection. The selection bar ends at
+  the top of the tab bar. The mini player covers all of the bar except the top of the text, so the listener cannot
+  tap **Done**.
+- Cause, from the code at `ebcee9d`:
+  - `RootView.swift` put the mini player in a `safeAreaInset` on each `BrowserTabRoot`, outside its
+    `NavigationStack`.
+  - The selection bar is a `safeAreaInset` on the page (`BrowserPages.swift`, `LibraryView.swift` and
+    `PersonalPlaylistPage.swift`), inside the stack.
+  - The screenshot shows that the inset outside the stack did not move the bottom edge of the page. It is an
+    inference, not measured, that each page in the stack has the same fault.
+- Correction: the root view of each tab and each page of `BrowserDestinations` put the mini player in their own
+  bottom inset. The selection bar of a page is then above the mini player. The mini player now moves with a page when
+  a page opens or closes.
+- No test: the cause is in the SwiftUI layout. A test on Linux cannot measure a safe area. Manual check: on the
+  iPhone, the selection bar shows fully above the mini player. Do the check on a release page, on the Library root
+  and on a personal playlist page.

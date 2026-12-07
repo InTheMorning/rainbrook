@@ -797,7 +797,10 @@ final class RadioPlayer: ObservableObject {
                 group.addTask {
                     let text = await readMasterText(url, session: session)
                     // The crate gives no variant for a base URL that it cannot read.
-                    let variants = text.flatMap { try? hlsMasterVariants(text: $0, baseUrl: url.absoluteString) } ?? []
+                    // The player plays a Foundation URL. A variant that gives no Foundation URL is not a candidate,
+                    // so the selection goes to the next variant that the player can play.
+                    let variants = (text.flatMap { try? hlsMasterVariants(text: $0, baseUrl: url.absoluteString) } ?? [])
+                        .filter { URL(string: $0.url) != nil }
                     let maximum = quality.maximumBandwidth.map(Int64.init)
                     if let variant = hlsSelectVariant(maximumBandwidth: maximum, variants: variants),
                        let variantURL = URL(string: variant.url) {

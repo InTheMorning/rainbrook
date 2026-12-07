@@ -720,6 +720,9 @@ final class TrackInfoModel: ObservableObject {
         stationImage = nil
         showImage()
         guard let artwork = station.flatMap({ stationIdentityArtwork(station: $0) }), let event else { return }
+        // A URL text that gives no Foundation URL cannot load. No load starts, so the next dead block payload
+        // does not start a load again for it.
+        if case .url(let text) = artwork, URL(string: text) == nil { return }
         let loader = self.loader
         stationImageTask = Task { [weak self] in
             let loaded = await loader.image(for: artwork, event: event)

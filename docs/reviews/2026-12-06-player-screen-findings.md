@@ -18,7 +18,7 @@
 
 ## Finding 2: Boost Is Gray While An On-Demand Track Plays
 
-- Status: corrected. The operator selected option A on 2026-12-06 (relayed by the orchestrator session).
+- Status: corrected and checked on the iPhone. The operator selected option A on 2026-12-06 (relayed by the orchestrator session).
 - Owner: [ADR 0036](../adr/0036-boosts.md) §Manual boost and [ADR 0031](../adr/0031-episode-date-and-support-links.md)
   rules 17 and 18. The two records are revised in place on 2026-12-06. No record got a new "Changed by" line, so
   ADR 0036 needs no consolidation.
@@ -39,7 +39,8 @@
 - Test: `PlayerScreenModelTests.testOnDemandPlayWithPayableValueGivesBoostOn` failed before the correction and
   passes after it.
 - Acceptance criterion, visual: while an album track with a payable value plays, **Boost** is active, and a manual
-  boost pays the recipients of that track. This check is open until the operator does it on the iPhone.
+  boost pays the recipients of that track. Passed: the operator did the 4 steps on the iPhone on 2026-12-06, on
+  commit `a7232ca` (relayed by the orchestrator session).
 
 ## Finding 3: No Seek Bar On The HLS Test Station
 

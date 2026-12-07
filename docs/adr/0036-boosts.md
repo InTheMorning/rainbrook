@@ -595,7 +595,8 @@ A person must examine these items on an iPhone. Report each item as open until a
   plays for the minimum play time.
 - A manual boost with a message pays the track that plays. A recipient sees the message and the sender name.
 - While an album track plays, **Boost** is active, and the boost sheet shows the title and the recipients of that
-  track. A manual boost pays them.
+  track. A manual boost pays them. Passed on 2026-12-06, on commit `a7232ca` (operator check, relayed by the
+  orchestrator session).
 - The boost sheet shows each recipient with its split value, its percentage and its paid sats, and these change when
   the amount changes. A recipient under 1 sat shows 0 sats.
 - After a manual boost, **Payment details** opens the history entry of that boost.

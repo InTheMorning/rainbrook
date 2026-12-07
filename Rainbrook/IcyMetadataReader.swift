@@ -1,5 +1,6 @@
 #if os(iOS)
 import AVFoundation
+import MusicIndexFFI
 import os
 #if SWIFT_PACKAGE
 import RainbrookCore
@@ -55,7 +56,7 @@ final class IcyMetadataReader: NSObject, AVPlayerItemMetadataOutputPushDelegate,
 
     /// The ICY text of one metadata group, or nil when the group gives no ICY text.
     /// ADR 0025: a StreamTitle item gives the ICY text. Else the ID3 artist and title items
-    /// of an HLS stream give it. IcyTitle.icyText holds the rule.
+    /// of an HLS stream give it. The crate musicindex-stream holds the rule.
     /// ADR 0030: the first TXXX item whose value is a musicindex.hls/2 frame gives the segment frame.
     private static func icyText(of candidates: [AVMetadataItem]) async -> IcyText? {
         let streamTitleItem = candidates.first { $0.identifier == .icyMetadataStreamTitle }
@@ -72,17 +73,18 @@ final class IcyMetadataReader: NSObject, AVPlayerItemMetadataOutputPushDelegate,
             ?? candidates.first { $0.commonKey == .commonKeyTitle }
         let artist = await string(of: artistItem)
         let title = await string(of: titleItem)
-        guard let text = IcyTitle.icyText(streamTitle: streamTitle, artist: artist, title: title) else {
+        guard var text = icyTitleIcyText(streamTitle: streamTitle, artist: artist, title: title) else {
             return nil
         }
         var segmentFrame: SegmentFrame?
         for item in candidates where item.identifier == .id3MetadataUserText {
-            if let value = await string(of: item), let frame = SegmentFrame.parse(value) {
+            if let value = await string(of: item), let frame = segmentFrameParse(value: value) {
                 segmentFrame = frame
                 break
             }
         }
-        return text.with(segmentFrame: segmentFrame)
+        text.segmentFrame = segmentFrame
+        return text
     }
 
     /// The string value of an item, or nil when there is no item or no string value.

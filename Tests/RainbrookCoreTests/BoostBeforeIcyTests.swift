@@ -4,7 +4,7 @@ import XCTest
 @testable import RainbrookCore
 
 /// Task boost-pairing-task-002: before the first ICY text, the boost model gets the relay track of the screen.
-/// `TrackInfoModel.updateLines` gives `IcySync.track(withoutIcy:)` to `BoostModel.selectedTrack`.
+/// `TrackInfoModel.updateLines` gives `IcySync.trackWithoutIcy(timedTrack:)` to `BoostModel.selectedTrack`.
 /// `BoostModel` sets the manual target when `BoostPairing.payload(for:)` gives a payload.
 final class BoostBeforeIcyTests: XCTestCase {
     private let payableJSON = """
@@ -44,37 +44,37 @@ final class BoostBeforeIcyTests: XCTestCase {
     }
 
     func testWithoutIcyThePayableRelayTrackIsTheBoostTarget() throws {
-        var sync = IcySync()
+        let sync = IcySync()
         let relay = track(block: "song-block")
-        sync.receive(relay)
+        _ = sync.receive(track: relay, holdValueEnd: false)
 
-        let selected = sync.track(withoutIcy: relay)
-        XCTAssertFalse(sync.hasIcy)
+        let selected = sync.trackWithoutIcy(timedTrack: relay)
+        XCTAssertFalse(sync.hasIcy())
         XCTAssertEqual(selected, relay)
         XCTAssertEqual(try pairing(payableJSON).payload(for: try XCTUnwrap(selected))?.blockGuid, "song-block")
     }
 
     func testWithoutIcyTheDeadBlockIsNoBoostTarget() throws {
-        var sync = IcySync()
+        let sync = IcySync()
         let relay = RelayTrackDisplay.fixture(
             artist: "HeyCitizen", title: "Station Jingle", artwork: nil,
             value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "dead-block")
         )
-        sync.receive(relay)
+        _ = sync.receive(track: relay, holdValueEnd: false)
 
-        let selected = try XCTUnwrap(sync.track(withoutIcy: relay))
+        let selected = try XCTUnwrap(sync.trackWithoutIcy(timedTrack: relay))
         XCTAssertNil(try pairing(payableJSON, deadJSON).payload(for: selected))
     }
 
     func testWithIcyTheTrackThatTheIcyTextSelectsWins() {
-        var sync = IcySync()
+        let sync = IcySync()
         let relay = track(block: "song-block")
-        sync.receive(relay)
-        sync.receiveIcyText("Other Artist - Other Song")
+        _ = sync.receive(track: relay, holdValueEnd: false)
+        sync.receiveIcyText(icy: IcyText(text: "Other Artist - Other Song", titleAlone: nil, segmentFrame: nil))
 
-        XCTAssertNil(sync.track(withoutIcy: relay))
-        sync.receiveIcyText("Anni Powell - Beyond the Hills")
-        XCTAssertEqual(sync.track(withoutIcy: nil), relay)
+        XCTAssertNil(sync.trackWithoutIcy(timedTrack: relay))
+        sync.receiveIcyText(icy: IcyText(text: "Anni Powell - Beyond the Hills", titleAlone: nil, segmentFrame: nil))
+        XCTAssertEqual(sync.trackWithoutIcy(timedTrack: nil), relay)
     }
 
     func testRelayTracksBeforeTheFirstIcyTextStartNoAutoBoost() {

@@ -15,7 +15,7 @@ import RainbrookCore
 /// ADR 0012 owns the rules for the live value client and the inputs of `boost`.
 @MainActor
 final class TrackInfoModel: ObservableObject {
-    @Published private(set) var lines = TrackLines.select(relay: nil, icy: nil)
+    @Published private(set) var lines = trackLinesSelect(relay: nil, icy: nil)
     /// ADR 0028: the shown image. It is the track image, or else the station image.
     @Published private(set) var image: UIImage?
     @Published private(set) var relayStatus: RelayStatus?
@@ -98,7 +98,7 @@ final class TrackInfoModel: ObservableObject {
     private var pending: [PendingApply] = []
     /// ADR 0028 rule 13: the held value ends and their audio times, by key.
     /// `liveDueAt` is the monotonic time of arrival plus the delay (ADR 0035 §The HLS window item 10).
-    private var valueEnds: [String: (held: IcySync.HeldValueEnd, dueAt: Double, liveDueAt: Double)] = [:]
+    private var valueEnds: [String: (held: HeldValueEnd, dueAt: Double, liveDueAt: Double)] = [:]
     /// The one task that waits for the earliest audio time: a display state, a value end or a relay payload
     /// (ADR 0036 §Manual boost).
     private var timerTask: Task<Void, Never>?
@@ -357,9 +357,9 @@ final class TrackInfoModel: ObservableObject {
                 snapshotURL: event.displayUrl,
                 streamURL: event.displayEventsUrl,
                 eventName: "display",
-                // ADR 0018 §The replay on connect and ADR 0030 §The list: the replay count is IcySync.capacity.
+                // ADR 0018 §The replay on connect and ADR 0030 §The list: the replay count is the capacity of the ICY sync.
                 // GET /display has no seq on 2026-10-06, so this replay does not occur at this time.
-                replayCount: IcySync.capacity,
+                replayCount: Int(icySyncCapacity()),
                 opener: opener,
                 fetcher: fetcher
             )
@@ -419,7 +419,7 @@ final class TrackInfoModel: ObservableObject {
             PlaybackDiagnostics.record("Live value source: \(selection == .socketIO ? "Socket.IO" : "relay")")
             // ADR 0038 rule 5: a Socket.IO source gives song keys to the boost trigger, not ICY texts.
             if selection == .relay, let text = self.icyTextBeforeSource {
-                self.boost.icyText(text, track: self.sync.relayTrack)
+                self.boost.icyText(text, track: self.sync.relayTrack())
             }
             self.icyTextBeforeSource = nil
             guard self.playbackActive else { return }
@@ -468,8 +468,8 @@ final class TrackInfoModel: ObservableObject {
                 return
             }
             prefetchArtwork(track)
-            sync.receive(track)
-            if sync.hasIcy {
+            _ = sync.receive(track: track, holdValueEnd: false)
+            if sync.hasIcy() {
                 // ADR 0011: the ICY text releases the state. No timed apply.
                 updateLines()
             } else {
@@ -487,8 +487,8 @@ final class TrackInfoModel: ObservableObject {
             // for the display delay. Without ICY, the timed apply of the state gives the delay.
             prefetchArtwork(track)
             let delay = Duration.milliseconds(displayDelayMilliseconds(bufferedAhead: player.bufferedAheadSeconds()))
-            let held = sync.receive(track, holdValueEnd: sync.hasIcy)
-            if sync.hasIcy {
+            let held = sync.receive(track: track, holdValueEnd: sync.hasIcy())
+            if sync.hasIcy() {
                 // ADR 0011: the ICY text releases the state. No timed apply.
                 if let held {
                     scheduleValueEnd(held, after: delay)
@@ -507,8 +507,8 @@ final class TrackInfoModel: ObservableObject {
                 return
             }
             prefetchArtwork(track)
-            sync.receive(track)
-            if sync.hasIcy {
+            _ = sync.receive(track: track, holdValueEnd: false)
+            if sync.hasIcy() {
                 // ADR 0011: the ICY text releases the state.
                 updateLines()
             }
@@ -530,7 +530,7 @@ final class TrackInfoModel: ObservableObject {
                 boost.sessionEnded()
             case .waiting:
                 // ADR 0011 §The session: with ICY, backoff keeps the list and the selection.
-                guard !sync.hasIcy else { break }
+                guard !sync.hasIcy() else { break }
                 // ADR 0008 §Fallback: without ICY, backoff gives no relay track.
                 // The next snapshot gives the relay track again.
                 cancelPendingApplies()
@@ -609,7 +609,7 @@ final class TrackInfoModel: ObservableObject {
             return
         }
         guard let payload = decoded else { return }
-        if let identity = StationIdentity(payload) {
+        if let identity = stationIdentity(payload: payload) {
             stationChanged(identity)
         }
         // ADR 0036 §Manual boost: a relay payload arrives before its audio. It waits for the display delay.
@@ -719,11 +719,13 @@ final class TrackInfoModel: ObservableObject {
         stationImageTask = nil
         stationImage = nil
         showImage()
-        guard let artwork = station?.artwork, let event else { return }
+        guard let artwork = station.flatMap({ stationIdentityArtwork(station: $0) }), let event else { return }
         let loader = self.loader
         stationImageTask = Task { [weak self] in
             let loaded = await loader.image(for: artwork, event: event)
-            guard !Task.isCancelled, let self, self.station?.artwork == artwork else { return }
+            guard !Task.isCancelled, let self, self.station.flatMap({ stationIdentityArtwork(station: $0) }) == artwork else {
+                return
+            }
             self.stationImageTask = nil
             self.stationImage = loaded
             PlaybackDiagnostics.record(loaded == nil ? "Station image load: failed" : "Station image load: ok")
@@ -770,7 +772,7 @@ final class TrackInfoModel: ObservableObject {
     }
 
     /// ADR 0028 rule 13: applies a held value end after the delay, on the audio clock.
-    private func scheduleValueEnd(_ held: IcySync.HeldValueEnd, after delay: Duration) {
+    private func scheduleValueEnd(_ held: HeldValueEnd, after delay: Duration) {
         PlaybackDiagnostics.record("Value end held: \(String(format: "%.1f", delay.seconds)) s")
         valueEnds[held.key] = (held, player.audioTime + delay.seconds, Self.uptime + delay.seconds)
         armTimer()
@@ -838,9 +840,9 @@ final class TrackInfoModel: ObservableObject {
         armTimer()
     }
 
-    private func releaseValueEnd(_ held: IcySync.HeldValueEnd) {
+    private func releaseValueEnd(_ held: HeldValueEnd) {
         valueEnds[held.key] = nil
-        guard sync.releaseValueEnd(held) else { return }
+        guard sync.releaseValueEnd(held: held) else { return }
         updateLines()
     }
 
@@ -860,10 +862,10 @@ final class TrackInfoModel: ObservableObject {
         } else {
             PlaybackDiagnostics.record("ICY: \(text)")
         }
-        let firstIcyText = !sync.hasIcy
+        let firstIcyText = !sync.hasIcy()
         // ADR 0027: the sync tries the ID3 title alone when the text gives no match.
         // ADR 0030: a segment frame with a play ID releases the held state with the same play ID.
-        sync.receiveIcyText(text, titleAlone: icyText.titleAlone, segmentFrame: icyText.segmentFrame)
+        sync.receiveIcyText(icy: icyText)
         // ADR 0032 rule 9 and ADR 0038 rule 5: a Socket.IO source holds no state for ICY. The trigger gets its song keys.
         guard !isSocketSource else {
             updateLines()
@@ -876,7 +878,7 @@ final class TrackInfoModel: ObservableObject {
             return
         }
         // ADR 0036 §The switch back: give the relay track that the sync selects for this text.
-        boost.icyText(text, track: sync.relayTrack)
+        boost.icyText(text, track: sync.relayTrack())
         if firstIcyText {
             // ADR 0011 §The session: the first ICY text cancels the pending timed applies.
             cancelPendingApplies()
@@ -913,7 +915,8 @@ final class TrackInfoModel: ObservableObject {
             boost.selectedTrack(nil, valueEnded: false)
             boost.selectedPlay(Self.playID(player.plays, item: item), title: item.title, artist: item.artist)
             lines = TrackLines(
-                title: item.title, artist: item.artist, artwork: item.imageURL.map { .url(url: $0.absoluteString) }
+                title: item.title, artist: item.artist, artwork: item.imageURL.map { .url(url: $0.absoluteString) },
+                album: nil, date: nil
             )
             if queueArtworkID != item.id {
                 queueArtworkID = item.id
@@ -929,7 +932,7 @@ final class TrackInfoModel: ObservableObject {
             queueArtworkID = nil
             artworkTask?.cancel()
             trackImage = nil
-            lines = TrackLines.select(relay: nil, icy: nil)
+            lines = trackLinesSelect(relay: nil, icy: nil)
             showImage()
         }
         // ADR 0036 §The trigger: give each change of the selected relay track to the boost model.
@@ -940,28 +943,28 @@ final class TrackInfoModel: ObservableObject {
         // so the title pairing of ADR 0026 cannot select an older block.
         let selected = isSocketSource
             ? relayTrack.flatMap { $0.value == nil ? nil : $0 }
-            : sync.track(withoutIcy: relayTrack)
+            : sync.trackWithoutIcy(timedTrack: relayTrack)
         // ADR 0028: a track whose value block ended is a jingle or the time between songs.
         // The Boost button is gray, and the station lines show.
-        let valueEnded = sync.valueEnded(selected)
+        let valueEnded = sync.valueEnded(track: selected)
         boost.selectedTrack(selected, valueEnded: valueEnded)
         recordRelayTrack(selected, valueEnded: valueEnded)
         let baseLines: TrackLines
         if isSocketSource {
             // ADR 0032 rule 9: before the first state, the ICY title shows.
-            baseLines = TrackLines.select(relay: relayTrack, icy: sync.icyTrack)
+            baseLines = trackLinesSelect(relay: relayTrack, icy: sync.icyTrack())
         } else {
-            baseLines = sync.hasIcy ? sync.lines : TrackLines.select(relay: relayTrack, icy: nil)
+            baseLines = sync.hasIcy() ? sync.lines() : trackLinesSelect(relay: relayTrack, icy: nil)
         }
         let newLines: TrackLines
         if let liveItem {
-            if valueEnded || (relayTrack == nil && sync.icyTrack == nil) {
-                newLines = TrackLines(title: liveItem.title, artist: liveItem.feedTitle, artwork: nil)
+            if valueEnded || (relayTrack == nil && sync.icyTrack() == nil) {
+                newLines = TrackLines(title: liveItem.title, artist: liveItem.feedTitle, artwork: nil, album: nil, date: nil)
             } else {
                 newLines = baseLines
             }
         } else {
-            newLines = baseLines.withStation(station, valueEnded: valueEnded)
+            newLines = trackLinesWithStation(lines: baseLines, station: station, valueEnded: valueEnded)
         }
         guard newLines != lines else { return }
         let artworkChanged = newLines.artwork != lines.artwork
@@ -1095,7 +1098,7 @@ final class TrackInfoModel: ObservableObject {
         // ADR 0019: Now Playing gets the album of the lines, or nil when there is no album.
         player.setNowPlayingTrack(
             title: lines.title,
-            artist: displaySource == .track ? (lines.artist ?? "") : lines.nowPlayingArtist,
+            artist: displaySource == .track ? (lines.artist ?? "") : trackLinesNowPlayingArtist(lines: lines),
             album: lines.album,
             image: image?.images?.first ?? image
         )

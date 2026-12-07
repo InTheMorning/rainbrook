@@ -126,9 +126,9 @@ public struct BoostPairing: Equatable, Sendable {
         }
 
         // ADR 0026 §The title pairing: the key of the track first, then its title.
-        // The key is the song line, or "artist - title" (IcySync.key).
-        for text in [IcySync.key(of: track), IcySync.normalize(track.title)] {
-            if let match = payloads.first(where: { $0.isPayable && IcySync.normalize($0.title) == text }) {
+        // The key is the song line, or "artist - title" (`icyStateKey(track:)`).
+        for text in [icyStateKey(track: track), icyNormalize(text: track.title)] {
+            if let match = payloads.first(where: { $0.isPayable && icyNormalize(text: $0.title) == text }) {
                 return match
             }
         }

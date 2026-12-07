@@ -33,7 +33,7 @@ public struct PlayerScreenModel: Equatable, Sendable {
 
     /// ADR 0035 §The HLS window: the seek bar, **Back 15 s**, **Go live** and the distance line.
     public struct WindowRow: Equatable, Sendable {
-        public let window: HLSWindow
+        public let window: HlsWindow
         /// The play position. During a pause it can be before the start of the window (item 10).
         public let position: Double
         /// Item 8: for example "1:05 behind live". Nil at a distance that does not show **Go live**.
@@ -42,14 +42,14 @@ public struct PlayerScreenModel: Equatable, Sendable {
         public let spokenBehindLive: String?
 
         public var showsGoLive: Bool { behindLive != nil }
-        /// The position of the seek bar, in `window.start...window.latestPosition`.
-        public var barPosition: Double { window.clamp(position) }
+        /// The position of the seek bar, in `window.start()...window.latestPosition()`.
+        public var barPosition: Double { window.clamp(position: position) }
 
-        public init(window: HLSWindow, position: Double) {
+        public init(window: HlsWindow, position: Double) {
             self.window = window
             self.position = position
-            if window.showsGoLive(at: position) {
-                let distance = window.distanceBehind(position)
+            if window.showsGoLive(position: position) {
+                let distance = window.distanceBehind(position: position)
                 behindLive = PlayTimeText.behindLive(seconds: distance)
                 spokenBehindLive = PlayTimeText.spoken(seconds: distance) + " behind live"
             } else {
@@ -97,7 +97,7 @@ public struct PlayerScreenModel: Equatable, Sendable {
         hasSavedStream: Bool,
         waitingForNetwork: Bool = false,
         transport: TransportModel = TransportModel(source: .icecastStation),
-        window: HLSWindow? = nil,
+        window: HlsWindow? = nil,
         position: Double? = nil,
         durationSeconds: Double? = nil
     ) {
@@ -188,5 +188,14 @@ public struct TrackActions: Equatable, Sendable {
             boostTarget = nil
         }
         supportLinks = []
+    }
+}
+
+/// ADR 0035 §The HLS window: the binding gives the window as an object. Two windows are equal when their inputs are
+/// equal, so the screen model and the player compare a window as a value.
+extension HlsWindow: Equatable {
+    public static func == (lhs: HlsWindow, rhs: HlsWindow) -> Bool {
+        lhs.start() == rhs.start() && lhs.liveEdge() == rhs.liveEdge()
+            && lhs.targetDuration() == rhs.targetDuration() && lhs.bufferSetting() == rhs.bufferSetting()
     }
 }

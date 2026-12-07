@@ -87,21 +87,21 @@ final class JingleReplayTests: XCTestCase {
 
     /// The state of `TrackInfoModel` that the rules use, with the order of its handlers.
     private struct Model {
-        var sync = IcySync()
+        let sync = IcySync()
         var pairing = BoostPairing()
         var station: StationIdentity?
         /// ADR 0028 rule 13: true for a stream state of the event stream after the first ICY text, as in the app.
         var holdValueEnds = false
-        var held: [IcySync.HeldValueEnd] = []
+        var held: [HeldValueEnd] = []
         /// ADR 0036 §Manual boost: the clock of the audio. Each `play()` moves it one step.
         var clock = 0.0
 
         mutating func icy(_ text: String) {
-            sync.receiveIcyText(text)
+            sync.receiveIcyText(icy: IcyText(text: text, titleAlone: nil, segmentFrame: nil))
         }
 
         mutating func display(_ json: String) throws {
-            if let hold = sync.receive(try decodeTrackDisplay(body: Data(json.utf8)), holdValueEnd: holdValueEnds) {
+            if let hold = sync.receive(track: try decodeTrackDisplay(body: Data(json.utf8)), holdValueEnd: holdValueEnds) {
                 held.append(hold)
             }
         }
@@ -112,22 +112,22 @@ final class JingleReplayTests: XCTestCase {
             clock += 1
             pairing.hear(at: clock)
             defer { held.removeAll() }
-            return held.filter { sync.releaseValueEnd($0) }.count
+            return held.filter { sync.releaseValueEnd(held: $0) }.count
         }
 
         mutating func value(_ json: String) throws {
             let payload = try XCTUnwrap(decodeLiveValue(body: Data(json.utf8)))
-            if let identity = StationIdentity(payload) {
+            if let identity = stationIdentity(payload: payload) {
                 station = identity
             }
             // ADR 0036 §Manual boost: with the hold of the app, the payload waits for the next play.
             pairing.receive(payload, audioAt: holdValueEnds ? clock + 1 : nil)
         }
 
-        var valueEnded: Bool { sync.valueEnded(sync.relayTrack) }
-        var lines: TrackLines { sync.lines.withStation(station, valueEnded: valueEnded) }
+        var valueEnded: Bool { sync.valueEnded(track: sync.relayTrack()) }
+        var lines: TrackLines { trackLinesWithStation(lines: sync.lines(), station: station, valueEnded: valueEnded) }
         var manualBlock: String? {
-            sync.relayTrack.flatMap { pairing.manualPayload(for: $0, valueEnded: valueEnded)?.blockGuid }
+            sync.relayTrack().flatMap { pairing.manualPayload(for: $0, valueEnded: valueEnded)?.blockGuid }
         }
     }
 
@@ -156,8 +156,8 @@ final class JingleReplayTests: XCTestCase {
             try model.display(mattDisplay(block: nil))
         }
         XCTAssertTrue(model.valueEnded)
-        XCTAssertEqual(model.station, StationIdentity(title: "HeyCitizen Test Stream", image: URL(string: stationImage)))
-        XCTAssertEqual(model.lines, TrackLines(title: "HeyCitizen Test Stream", artist: nil, artwork: nil))
+        XCTAssertEqual(model.station, StationIdentity(title: "HeyCitizen Test Stream", image: stationImage))
+        XCTAssertEqual(model.lines, TrackLines(title: "HeyCitizen Test Stream", artist: nil, artwork: nil, album: nil, date: nil))
         XCTAssertNil(model.manualBlock)
 
         // 16:34:20: the next song.
@@ -206,7 +206,7 @@ final class JingleReplayTests: XCTestCase {
         // The display delay ends: the jingle plays.
         XCTAssertEqual(model.play(), 1)
         XCTAssertTrue(model.valueEnded)
-        XCTAssertEqual(model.lines, TrackLines(title: "HeyCitizen Test Stream", artist: nil, artwork: nil))
+        XCTAssertEqual(model.lines, TrackLines(title: "HeyCitizen Test Stream", artist: nil, artwork: nil, album: nil, date: nil))
         XCTAssertNil(model.manualBlock)
 
         // The next song: its stream title clears the value end.

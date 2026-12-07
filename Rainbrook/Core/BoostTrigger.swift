@@ -8,7 +8,7 @@ import MusicIndexFFI
 ///
 /// The inputs are the ICY texts of the session, the relay track of each text, and the end of
 /// the session. The trigger has no clock of its own. The caller gives the time of each text, on
-/// a monotonic clock. The trigger compares texts after `IcySync.normalize`.
+/// a monotonic clock. The trigger compares texts after `icyNormalize(text:)` of the binding.
 public struct BoostTrigger: Equatable, Sendable {
     /// A candidate that reached its end.
     public struct Completed: Equatable, Sendable {
@@ -64,7 +64,7 @@ public struct BoostTrigger: Equatable, Sendable {
     /// `track` is the relay track that ICY sync selects for `text`, or nil.
     /// `time` is seconds on a monotonic clock. The caller gives it.
     public mutating func receiveIcyText(_ text: String, track: RelayTrackDisplay?, at time: Double) -> Completed? {
-        let normalized = IcySync.normalize(text)
+        let normalized = icyNormalize(text: text)
         let block = track?.value?.blockGuid
 
         // The first ICY text of a session starts no candidate. It becomes the current text.
@@ -188,7 +188,7 @@ public struct BoostTrigger: Equatable, Sendable {
         guard track?.value?.blockGuid != nil, let line = track?.songLine else {
             return nil
         }
-        return IcySync.normalize(line)
+        return icyNormalize(text: line)
     }
 
     /// Stop, a playback error or a change of the live value address. Drops the candidate,

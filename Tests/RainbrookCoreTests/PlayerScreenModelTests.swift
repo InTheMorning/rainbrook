@@ -123,7 +123,7 @@ final class PlayerScreenModelTests: XCTestCase {
 
     private let hls = TransportModel(source: .hlsStation)
     /// The station of 2026-12-02: a window of 120 s, a target duration of 4 s and a buffer of 30 s.
-    private let window = HLSWindow(start: 1000, liveEdge: 1120, targetDuration: 4, bufferSetting: 30)!
+    private let window = try! HlsWindow(start: 1000, liveEdge: 1120, targetDuration: 4, bufferSetting: 30)
 
     func testHLSStationShowsPauseWhilePlayingAndPlayWhilePaused() {
         XCTAssertEqual(PlayerScreenModel(state: .playing, hasSavedStream: true, transport: hls).control, .pause)

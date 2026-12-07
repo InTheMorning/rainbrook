@@ -2,6 +2,7 @@
 import AVFoundation
 import Combine
 import MediaPlayer
+import MusicIndexFFI
 import UIKit
 #if SWIFT_PACKAGE
 import RainbrookCore
@@ -44,7 +45,7 @@ final class RadioPlayer: ObservableObject {
         didSet { updateRemoteCommands() }
     }
     /// ADR 0035 §The HLS window: the seek range of the item, or nil when the item has no window.
-    @Published private(set) var window: HLSWindow?
+    @Published private(set) var window: HlsWindow?
     /// The play position in seconds, or nil when the source has no seek range.
     @Published private(set) var position: Double?
     /// ADR 0035 and ADR 0036: the clock of the audio. A pause stops it, and a seek moves it.
@@ -130,8 +131,8 @@ final class RadioPlayer: ObservableObject {
     // Audio session activation can block, so it never runs on the main thread.
     private let sessionQueue = DispatchQueue(label: "org.rainbrook.Rainbrook.audio-session")
     private var sessionActive = false
-    private var nowPlayingTitle = TrackLines.defaultTitle
-    private var nowPlayingArtist = TrackLines.defaultNowPlayingArtist
+    private var nowPlayingTitle = trackLinesDefaultTitle()
+    private var nowPlayingArtist = trackLinesDefaultNowPlayingArtist()
     /// ADR 0019: the album for Now Playing, or nil when the track has no album.
     private var nowPlayingAlbum: String?
     private var nowPlayingImage: UIImage?
@@ -514,7 +515,7 @@ final class RadioPlayer: ObservableObject {
         let current = seekTarget ?? item.currentTime().seconds
         // With no target duration there is no window. Then the raw seek range tells if the position left it.
         let rawStart = item.seekableTimeRanges.last?.timeRangeValue.start.seconds
-        let left = window.map { !$0.contains(current) } ?? rawStart.map { current < $0 } ?? false
+        let left = window.map { !$0.contains(position: current) } ?? rawStart.map { current < $0 } ?? false
         if item.status == .failed || (transport.hasWindow && left) {
             newItemAfterPause()
             return
@@ -587,7 +588,7 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0035 §The HLS window items 5 and 6: moves the position in the window.
     func seek(to target: Double) {
         guard let window, request.wantsPlayback else { return }
-        let clamped = window.clamp(target)
+        let clamped = window.clamp(position: target)
         seekItem(to: clamped)
     }
 
@@ -598,7 +599,7 @@ final class RadioPlayer: ObservableObject {
             seekWait.seekStarted(at: Self.uptime)
         }
         if let window {
-            PlaybackDiagnostics.record(String(format: "Seek: %.1f s behind live", window.distanceBehind(clamped)))
+            PlaybackDiagnostics.record(String(format: "Seek: %.1f s behind live", window.distanceBehind(position: clamped)))
         }
         // ADR 0035 and ADR 0036: the waiting display states and payloads move with the audio.
         // A seek that did not end yet has its target as the position, so a second seek measures from that target.
@@ -625,13 +626,13 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0035 §The HLS window item 5: **Back 15 s**.
     func goBack() {
         guard let window, let position else { return }
-        seek(to: window.backPosition(from: position))
+        seek(to: window.backPosition(position: position))
     }
 
     /// ADR 0035 §The HLS window item 7: **Go live** moves to the effective offset behind the live edge.
     func goLive() {
         guard let window else { return }
-        seek(to: window.goLivePosition)
+        seek(to: window.goLivePosition())
     }
 
     /// A monotonic time in seconds for `SeekWait`.
@@ -657,7 +658,8 @@ final class RadioPlayer: ObservableObject {
             return
         }
         let start = range.start.seconds
-        let newWindow = HLSWindow(
+        // The binding gives an error for inputs that give no window.
+        let newWindow = try? HlsWindow(
             start: start,
             liveEdge: start + range.duration.seconds,
             targetDuration: target,
@@ -794,18 +796,21 @@ final class RadioPlayer: ObservableObject {
             for (index, url) in urls.enumerated() {
                 group.addTask {
                     let text = await readMasterText(url, session: session)
-                    let variants = text.map { HLSMasterPlaylist.variants(in: $0, baseURL: url) } ?? []
-                    if let variant = HLSMasterPlaylist.select(quality, from: variants) {
+                    // The crate gives no variant for a base URL that it cannot read.
+                    let variants = text.flatMap { try? hlsMasterVariants(text: $0, baseUrl: url.absoluteString) } ?? []
+                    let maximum = quality.maximumBandwidth.map(Int64.init)
+                    if let variant = hlsSelectVariant(maximumBandwidth: maximum, variants: variants),
+                       let variantURL = URL(string: variant.url) {
                         // ADR 0035 §The HLS window item 2: the target duration is in the media playlist.
-                        let media = await readMasterText(variant.url, session: session)
-                        let target = media.flatMap(HLSMediaPlaylist.targetDuration(in:)).map(Double.init)
+                        let media = await readMasterText(variantURL, session: session)
+                        let target = media.flatMap { hlsTargetDuration(text: $0) }.map(Double.init)
                         return (index, PlaybackStream(
-                            url: variant.url, bandwidth: variant.bandwidth, peakBitRate: 0,
+                            url: variantURL, bandwidth: Int(variant.bandwidth), peakBitRate: 0,
                             isHLS: true, targetDuration: target
                         ))
                     }
                     // A playlist with no variants can be the media playlist.
-                    let target = text.flatMap(HLSMediaPlaylist.targetDuration(in:)).map(Double.init)
+                    let target = text.flatMap { hlsTargetDuration(text: $0) }.map(Double.init)
                     return (index, PlaybackStream(
                         url: url, bandwidth: nil, peakBitRate: quality.peakBitRate,
                         // A failed read of an .m3u8 address is still HLS. The window then waits for no target duration.

@@ -57,7 +57,7 @@ struct PlayerView: View {
     private var isAtLiveOffset: Bool {
         guard player.transport.hasWindow, let window = player.window,
               let position = player.position, position.isFinite else { return false }
-        return window.distanceBehind(position) <= window.effectiveOffset
+        return window.distanceBehind(position: position) <= window.effectiveOffset()
     }
 
     var body: some View {
@@ -402,14 +402,14 @@ struct PlayerView: View {
     /// ADR 0035 §The HLS window: the seek bar and the distance line. With no row, the space stays and shows nothing.
     private func windowRow(_ row: PlayerScreenModel.WindowRow?) -> some View {
         VStack(spacing: 4) {
-            if let row, row.window.latestPosition > row.window.start {
+            if let row, row.window.latestPosition() > row.window.start() {
                 Slider(
                     value: Binding(
                         // The window moves during a drag, so the draft stays in the window.
-                        get: { row.window.clamp(seekDraft ?? row.barPosition) },
+                        get: { row.window.clamp(position: seekDraft ?? row.barPosition) },
                         set: { seekDraft = $0 }
                     ),
-                    in: row.window.start...row.window.latestPosition
+                    in: row.window.start()...row.window.latestPosition()
                 ) { editing in
                     // Item 6: the seek occurs when the listener releases the bar.
                     if !editing, let draft = seekDraft {
@@ -420,11 +420,11 @@ struct PlayerView: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel("Position")
                 .accessibilityValue(
-                    PlayTimeText.spoken(seconds: row.window.distanceBehind(row.position)) + " behind live"
+                    PlayTimeText.spoken(seconds: row.window.distanceBehind(position: row.position)) + " behind live"
                 )
                 .accessibilityAdjustableAction { direction in
                     switch direction {
-                    case .increment: player.seek(to: row.position + HLSWindow.backSeconds)
+                    case .increment: player.seek(to: row.position + hlsWindowBackSeconds())
                     case .decrement: player.goBack()
                     @unknown default: break
                     }

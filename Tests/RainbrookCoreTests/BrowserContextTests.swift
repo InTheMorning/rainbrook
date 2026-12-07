@@ -120,6 +120,19 @@ final class BrowserContextTests: XCTestCase {
         XCTAssertNil(LibraryRelease(feedGuid: "album", context: BrowserContext(kind: .album, feed: feed, tracks: [:])))
     }
 
+    /// musicindex ADR 0122 R-CLIENT-2: with no stated kind, the track count of the feed gives the word.
+    func testReleaseWithNoStatedKindUsesTheTrackCountOfTheFeed() throws {
+        let threeTracks = try decodeFeed(json(["data": [
+            "feed_guid": "album", "title": "T",
+            "tracks": [["track_guid": "a", "title": "A"], ["track_guid": "b", "title": "B"], ["track_guid": "c", "title": "C"]]
+        ]]))
+        let context = BrowserContext(kind: .album, feed: threeTracks, tracks: [:])
+        XCTAssertEqual(context.release?.typeWord, "Album")
+        XCTAssertEqual(context.trackCount, 3)
+        let noTracks = try decodeFeed(json(["data": ["feed_guid": "album", "title": "T"]]))
+        XCTAssertEqual(BrowserContext(kind: .album, feed: noTracks, tracks: [:]).release?.typeWord, "")
+    }
+
     func testLoadKeepsHeaderValuesFromTheSameFeedRead() async throws {
         let body = json(["data": [
             "feed_guid": "album", "title": "Album", "release_artist": "Artist",

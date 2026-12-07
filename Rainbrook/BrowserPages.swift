@@ -148,7 +148,7 @@ private struct BrowserPage: View {
 
     var body: some View {
         List {
-            PageHeaderView(kind: headerKind, title: title, releaseKind: context?.releaseKind,
+            PageHeaderView(kind: headerKind, title: title, releaseKind: context?.releaseKind, trackCount: context?.trackCount,
                            subtitle: context?.subtitle, artworkURL: context?.imageURL ?? pageImageURL ?? imageURLs.first,
                            imageURLs: imageURLs) {
                 ForEach(Array(PageHeader.actions(kind: headerKind, canPlay: context?.canPlay == true,

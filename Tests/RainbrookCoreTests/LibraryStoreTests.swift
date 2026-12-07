@@ -54,7 +54,8 @@ final class LibraryStoreTests: XCTestCase {
         let emptyRelease = BrowserContext.Release(feed: emptyFeed)
         let empty = LibraryTrack(item: minimal, release: emptyRelease)
         XCTAssertEqual(empty.artist, "")
-        XCTAssertEqual(empty.typeWord, "Release")
+        // musicindex ADR 0080 R-WORD-1 item 7: no stated kind and no count give no type word.
+        XCTAssertEqual(empty.typeWord, "")
         XCTAssertNil(empty.releaseDate)
         XCTAssertNil(empty.artworkURL)
     }

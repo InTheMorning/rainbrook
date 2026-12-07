@@ -181,9 +181,6 @@ final class BrowserSearchTests: XCTestCase {
         XCTAssertEqual(search.shown(.releases).first?.route, .playlist(feedGuid: "id-0", title: "Title 0"))
         // musicindex ADR 0080 R-WORD-1 item 7: a music feed with no stated kind and no count has no type word.
         XCTAssertEqual(search.shown(.releases).dropFirst().map(\.typeWord), [nil, nil])
-        XCTAssertEqual(["album", "ep", "single", "unknown"].map { ReleaseTypeWord.word(releaseKind: $0) },
-                       ["Album", "EP", "Single", "Release"])
-        XCTAssertEqual(ReleaseTypeWord.word(releaseKind: nil), "Release")
     }
 
     /// musicindex ADR 0122 R-CLIENT-4 item 3: a publisher row with no link facts gives "Feed" with a ring.

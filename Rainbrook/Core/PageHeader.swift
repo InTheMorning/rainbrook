@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0040 items 31 and 32: the shared header values of a browser page.
 public enum PageHeader {
@@ -26,10 +27,12 @@ public enum PageHeader {
         return result
     }
 
-    public static func typeWord(kind: Kind, releaseKind: String? = nil) -> String {
+    /// A release reads `releaseTypeWord` of the binding (musicindex ADR 0122 R-CLIENT-2). Nil: the release has no
+    /// type word (musicindex ADR 0080 R-WORD-1 items 2 and 7).
+    public static func typeWord(kind: Kind, releaseKind: String? = nil, trackCount: Int? = nil) -> String? {
         switch kind {
         case .artist: "Artist"
-        case .release: ReleaseTypeWord.word(releaseKind: releaseKind)
+        case .release: releaseTypeWord(releaseKind: releaseKind, trackCount: trackCount.map(Int64.init))
         case .publicPlaylist: "Playlist"
         case .curator: "Curator"
         case .personalPlaylist: "Personal playlist"
@@ -52,18 +55,5 @@ public enum PageHeader {
 
     public static func artIsRound(kind: Kind) -> Bool {
         kind == .artist || kind == .curator
-    }
-}
-
-/// The type word of a release page header and of a release in the library. The search rows read
-/// `searchRowTypeWord` of the binding (musicindex ADR 0122 R-CLIENT-2).
-public enum ReleaseTypeWord {
-    public static func word(releaseKind: String?) -> String {
-        switch releaseKind {
-        case "album": "Album"
-        case "ep": "EP"
-        case "single": "Single"
-        default: "Release"
-        }
     }
 }

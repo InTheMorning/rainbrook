@@ -22,14 +22,15 @@ final class PageHeaderTests: XCTestCase {
     }
 
     func testTypeWordsAndArtworkShape() {
-        let words = ["Artist", "Release", "Playlist", "Curator", "Personal playlist"]
+        let words: [String?] = ["Artist", nil, "Playlist", "Curator", "Personal playlist"]
         for (kind, word) in zip(PageHeader.Kind.allCases, words) {
             XCTAssertEqual(PageHeader.typeWord(kind: kind), word)
             XCTAssertEqual(PageHeader.artIsRound(kind: kind), kind == .artist || kind == .curator)
         }
-        for (releaseKind, word) in [("album", "Album"), ("ep", "EP"), ("single", "Single"), ("unknown", "Release")] {
-            XCTAssertEqual(PageHeader.typeWord(kind: .release, releaseKind: releaseKind), word)
-        }
+        // musicindex ADR 0122 R-CLIENT-2: the binding gives the word. The cases of musicindex-lib test the rule.
+        XCTAssertEqual(PageHeader.typeWord(kind: .release, releaseKind: "ep", trackCount: 1), "EP")
+        XCTAssertEqual(PageHeader.typeWord(kind: .release, releaseKind: nil, trackCount: 1), "Single")
+        XCTAssertEqual(PageHeader.typeWord(kind: .release, releaseKind: "unknown", trackCount: 3), "Album")
     }
 
     func testSubtitlesWithAndWithoutPublisherRoute() throws {

@@ -291,7 +291,7 @@ private struct LibraryReleaseRow: View {
     }
 
     private var label: some View {
-        LibraryItemLabel(title: release.title, subtitle: "\(release.typeWord) · \(release.artist)",
+        LibraryItemLabel(title: release.title, subtitle: [release.typeWord, release.artist].filter { !$0.isEmpty }.joined(separator: " · "),
                          artworkURL: release.artworkURL, typeWord: release.typeWord, color: ColorTokens.feed,
                          date: release.releaseDate, view: view, inLibrary: true,
                          downloadState: downloads.state(release: release))

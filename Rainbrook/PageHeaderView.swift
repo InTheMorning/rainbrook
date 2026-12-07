@@ -9,6 +9,7 @@ struct PageHeaderView<Actions: View>: View {
     let kind: PageHeader.Kind
     let title: String
     let releaseKind: String?
+    var trackCount: Int?
     let subtitle: PageHeader.Subtitle?
     let artworkURL: URL?
     let imageURLs: [URL]
@@ -34,7 +35,9 @@ struct PageHeaderView<Actions: View>: View {
             }
             HStack {
                 Circle().fill(Color(token: entity)).frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize).accessibilityHidden(true)
-                Text(PageHeader.typeWord(kind: kind, releaseKind: releaseKind)).font(.caption.bold())
+                if let word = PageHeader.typeWord(kind: kind, releaseKind: releaseKind, trackCount: trackCount) {
+                    Text(word).font(.caption.bold())
+                }
             }
             Text(title).font(.title2.bold()).multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)

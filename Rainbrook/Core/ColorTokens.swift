@@ -18,6 +18,14 @@ public enum ColorTokens {
     /// `color.dark.accent-tint` and `color.light.accent-tint`: the fill of a selected chip.
     public static let accentTint = Pair(dark: "rgba(45, 123, 255, .18)", light: "rgba(10, 91, 214, .12)")
 
+    /// `color.dark.share` and `color.light.share`: the fill of a split bar and of a summary bar segment
+    /// (musicindex ADR 0082 R-ROUTES-1 item 5, R-ROUTES-4 item 3 and R-ROUTES-7).
+    public static let share = Pair(dark: "#2d7bff", light: "#1a56c0")
+
+    /// `color.dark.share-track` and `color.light.share-track`: the track of a split bar and the second stripe
+    /// color of a fee segment.
+    public static let shareTrack = Pair(dark: "rgba(45, 123, 255, .2)", light: "rgba(26, 86, 192, .16)")
+
     /// `status.dark.danger` and `status.light-icon-and-text.danger`: the text of an error.
     public static let danger = Pair(dark: "#ff6961", light: "#c41e3a")
 

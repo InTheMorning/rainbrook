@@ -92,8 +92,31 @@ final class ColorTokensTests: XCTestCase {
         XCTAssertEqual(ColorTokens.danger.light, try group(tokens, "status", "light-icon-and-text")["danger"] as? String, message)
     }
 
+    // Operator finding 8 of 2026-12-07: the split bars used the track entity color.
+    func testShareMatchesTokenCopy() throws {
+        let tokens = try tokens()
+        for (scheme, keyPath) in [("dark", \ColorTokens.Pair.dark), ("light", \ColorTokens.Pair.light)] {
+            let colors = try group(tokens, "color", scheme)
+            XCTAssertEqual(ColorTokens.share[keyPath: keyPath], colors["share"] as? String, message)
+            XCTAssertEqual(ColorTokens.shareTrack[keyPath: keyPath], colors["share-track"] as? String, message)
+        }
+    }
+
+    func testBoostSheetBarsUseNoEntityColor() throws {
+        let source = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Rainbrook/BoostSheetSections.swift")
+        let text = try String(contentsOf: source, encoding: .utf8)
+        XCTAssertFalse(
+            text.contains("ColorTokens.track"),
+            "musicindex ADR 0082 R-ROUTES-7: a split bar uses ColorTokens.share and ColorTokens.shareTrack, "
+                + "not the track entity color. Change Rainbrook/BoostSheetSections.swift."
+        )
+    }
+
     func testEachTokenValueParses() {
         for pair in [ColorTokens.accent, ColorTokens.accentTint, ColorTokens.danger,
+                     ColorTokens.share, ColorTokens.shareTrack,
                      ColorTokens.selectedTop, ColorTokens.selectedBottom, ColorTokens.selectedEdge,
                      ColorTokens.selectedHighlight, ColorTokens.fillSoft] {
             XCTAssertNotNil(ColorTokens.components(pair.dark), pair.dark)

@@ -85,7 +85,7 @@ private struct BoostShareFill: View {
     let fee: Bool
 
     var body: some View {
-        Color(token: ColorTokens.track)
+        Color(token: ColorTokens.share)
             .overlay {
                 if fee {
                     Canvas { context, size in
@@ -95,7 +95,7 @@ private struct BoostShareFill: View {
                             stripes.addLine(to: CGPoint(x: x + size.height, y: 0))
                         }
                         // musicindex ADR 0082 R-ROUTES-1 item 5: the stripes have the share track color.
-                        context.stroke(stripes, with: .color(Color(uiColor: .systemFill)), lineWidth: BoostRouteSize.stripe)
+                        context.stroke(stripes, with: .color(Color(token: ColorTokens.shareTrack)), lineWidth: BoostRouteSize.stripe)
                     }
                 }
             }
@@ -139,9 +139,10 @@ private struct BoostRouteRow: View {
                     Text(row.name).fontWeight(.bold).lineLimit(1).truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     GeometryReader { geometry in
-                        Capsule().fill(Color(uiColor: .systemFill))
+                        // musicindex ADR 0082 R-ROUTES-4 item 3: the share track color and the share color.
+                        Capsule().fill(Color(token: ColorTokens.shareTrack))
                             .overlay(alignment: .leading) {
-                                Capsule().fill(Color(token: ColorTokens.track))
+                                Capsule().fill(Color(token: ColorTokens.share))
                                     .frame(width: geometry.size.width * row.fraction)
                             }
                     }

@@ -262,21 +262,12 @@ public struct SourceIDRow: Decodable, Sendable {
 
 extension FeedResponse {
     /// ADR 0040 item 36: at most three funding links, in position sequence.
-    /// The crate checks each link: musicindex-relay-client decodes the `funding` array of a display state, and
-    /// keeps each valid entry of the first three (ADR 0031 rule 2). The binding has no function for one link.
+    /// The crate musicindex-relay-client checks each link (`relaySupportLink(url:label:)`). An invalid link is
+    /// skipped, and the next valid link takes its place.
     public var fundingLinks: [RelaySupportLink] {
-        let entries: [[String: String]] = (sourceLinks ?? []).sorted { $0.position < $1.position }.compactMap { row in
-            guard row.linkType == "funding", let url = row.url else { return nil }
-            return ["url": url, "label": row.label ?? ""]
-        }
-        var links: [RelaySupportLink] = []
-        for entry in entries where links.count < 3 {
-            let state: [String: Any] = ["track": ["funding": [entry]]]
-            guard let body = try? JSONSerialization.data(withJSONObject: state),
-                  let link = (try? decodeTrackDisplay(body: body))??.funding.first else { continue }
-            links.append(link)
-        }
-        return links
+        let rows = (sourceLinks ?? []).sorted { $0.position < $1.position }.filter { $0.linkType == "funding" }
+        let links = rows.lazy.compactMap { row in row.url.flatMap { relaySupportLink(url: $0, label: row.label) } }
+        return Array(links.prefix(3))
     }
 
     public var websiteURL: URL? {

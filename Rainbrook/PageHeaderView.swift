@@ -14,6 +14,7 @@ struct PageHeaderView<Actions: View>: View {
     let imageURLs: [URL]
     @ViewBuilder let actions: () -> Actions
     @State private var actionsWidth: CGFloat = 0
+    @Environment(\.openBrowserRoute) private var openRoute
 
     private var entity: ColorTokens.Pair {
         switch kind {
@@ -39,7 +40,9 @@ struct PageHeaderView<Actions: View>: View {
                 .accessibilityAddTraits(.isHeader)
             if let subtitle {
                 if let route = subtitle.route {
-                    NavigationLink(value: route) { Text(subtitle.text).underline() }
+                    // A NavigationLink in a List row fills the row and gets a disclosure arrow. The header row has
+                    // no insets, so the link went to the edges of the screen (operator screenshot, 2026-12-06).
+                    Button { openRoute(route) } label: { Text(subtitle.text).underline() }
                         .buttonStyle(.plain)
                         .frame(minHeight: 44)
                         .foregroundStyle(Color(token: ColorTokens.textMuted))
@@ -194,5 +197,23 @@ private enum GrainImage {
         else { return nil }
         return UIImage(cgImage: image, scale: 1, orientation: .up)
     }()
+}
+
+/// Opens a page in the navigation stack of the tab. `BrowserTabRoot` sets it.
+struct OpenBrowserRoute {
+    var action: @MainActor @Sendable (BrowserRoute) -> Void = { _ in }
+
+    @MainActor func callAsFunction(_ route: BrowserRoute) { action(route) }
+}
+
+private struct OpenBrowserRouteKey: EnvironmentKey {
+    static let defaultValue = OpenBrowserRoute()
+}
+
+extension EnvironmentValues {
+    var openBrowserRoute: OpenBrowserRoute {
+        get { self[OpenBrowserRouteKey.self] }
+        set { self[OpenBrowserRouteKey.self] = newValue }
+    }
 }
 #endif

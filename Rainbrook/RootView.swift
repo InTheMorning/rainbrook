@@ -140,6 +140,7 @@ private struct BrowserTabRoot<MiniPlayerView: View>: View {
                     }
                 }
         }
+        .environment(\.openBrowserRoute, OpenBrowserRoute { path.append($0) })
         .onChange(of: resetID) { _, value in
             guard previousResetID != value else { return }
             previousResetID = value

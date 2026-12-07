@@ -98,3 +98,20 @@
 - No test: the cause is in the SwiftUI layout. A test on Linux cannot measure a safe area. Manual check: on the
   iPhone, the selection bar shows fully above the mini player. Do the check on a release page, on the Library root
   and on a personal playlist page.
+
+## Finding 6: The Subtitle Link Of A Page Header Goes To The Edges Of The Screen
+
+- Status: corrected in the code. The phone check is open.
+- Source: the screenshot of finding 5. The operator did not report this fault. The orchestrator session found it.
+- Owner: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) §The page header items 31 to 33.
+- Evidence: "HeyCitizen" starts at the left edge of the screen, and a disclosure arrow shows at the right edge.
+- Cause: `PageHeaderView.swift` showed the subtitle as a `NavigationLink`. A `NavigationLink` in a `List` row fills
+  the row and gets a disclosure arrow. The header row has no insets, so the link went to the edges of the screen.
+- Correction: the subtitle is a `Button` that adds the route to the path of the tab. `BrowserTabRoot` gives that
+  action in the environment value `openBrowserRoute`.
+- The action row is not part of this fault. The row is wider than the screen at this text size. ADR 0040 item 33
+  lets it scroll to the side. The screenshot shows the row scrolled to its end, so the left button is cut. It is an
+  inference, not measured, that a scroll by the operator caused that position. If the row opens at its end, that is
+  a different fault.
+- No test: the cause is in the SwiftUI layout. A test on Linux cannot measure a `List` row. Manual check: on the
+  iPhone, the subtitle is centered below the title with no arrow, and one tap opens the artist page.

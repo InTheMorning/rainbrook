@@ -7,6 +7,8 @@
 - Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
 - Changed by: [ADR 0042](0042-search-reads-the-shared-query-text.md)
 - Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
+- Revised: 2026-12-07. §A live item item 4 names ADR 0032 §The live value of a live item. A live item can have more
+  than one live value (stophammer ADR 0125).
 - Operator choice, 2026-12-02: the operator accepted this record after the review of the same day.
 - Bar: crosses repositories. The browser reads the stophammer HTTP API, which stophammer ADR 0045 §5 owns. It shows
   words that need rows in the musicindex glossary. It fills the queue of
@@ -161,8 +163,8 @@ address for a track, so the app reads each track with `GET /v1/feeds/{guid}/trac
 2. The transport follows the stream: an HLS stream has the window of ADR 0035, and an Icecast stream has **Stop**.
 3. The live dot and **Live now** show only while the row is in `view=now`. A station never shows them (ADR 0035
    §The HLS window item 9).
-4. When the row has a `live_value_uri`, the app reads the live value as it reads a station event
-   ([ADR 0032](0032-curiohoster-socket-io-live-value.md)).
+4. When the row has a live value, the app reads it as
+   [ADR 0032](0032-curiohoster-socket-io-live-value.md) §The live value of a live item states.
 
 ### The words
 

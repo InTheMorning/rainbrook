@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0037 §The Live tab.
 public struct LiveTab: Sendable {
@@ -15,7 +16,8 @@ public struct LiveTab: Sendable {
         public let scheduledStart: Int?
         public let scheduledEnd: Int?
         public let streamURL: URL?
-        public let liveValueURI: String?
+        /// ADR 0032 item 13: the live values of the item, in the sequence of the feed.
+        public let liveValues: [LiveValueTag]
         /// ADR 0037 §A live item item 3: true only for a row of `view=now`.
         public var showsLiveDot: Bool { section == .liveNow }
         /// ADR 0037 §A live item item 1: true only with a stream.
@@ -120,7 +122,7 @@ public struct LiveTab: Sendable {
         return values.filter { feeds?.contains($0.feedGuid) ?? true }.map { value in
             Row(id: value.liveItemGuid, section: section, feedGuid: value.feedGuid, title: value.title,
                 feedTitle: value.feedTitle, imageURL: url(value.feedImageURL), scheduledStart: value.scheduledStart,
-                scheduledEnd: value.scheduledEnd, streamURL: url(value.enclosureURL), liveValueURI: value.liveValueURI)
+                scheduledEnd: value.scheduledEnd, streamURL: url(value.enclosureURL), liveValues: value.liveValueTags)
         }
     }
 

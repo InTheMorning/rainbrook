@@ -49,7 +49,7 @@ final class PlayerScreenModelTests: XCTestCase {
         LiveTab.Row(
             id: "live", section: .liveNow, feedGuid: "feed", title: "Episode", feedTitle: feedTitle,
             imageURL: nil, scheduledStart: nil, scheduledEnd: nil,
-            streamURL: URL(string: "https://example.org/live"), liveValueURI: nil
+            streamURL: URL(string: "https://example.org/live"), liveValues: []
         )
     }
 

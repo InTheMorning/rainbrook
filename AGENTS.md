@@ -83,7 +83,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   artists, releases, tracks, playlists and curators, and opens their pages. A page has **Follow**, and a release page
   or a playlist page starts the queue (app task 003). The player opens the queue screen, and the Playback screen of Settings has
   **Then play the station** (app task 005). **Live** shows the live items and the new releases of the follows, and a tap
-  plays a live item on the station path. **Live** also has the **Stations** section, with **Undo** after a delete
+  plays a live item on the station path. A `musicindex` live value gives the URLs of its document (ADR 0032 items 13
+  to 15). **Live** also has the **Stations** section, with **Undo** after a delete
   (ADR 0040 items 5 to 10). **Library** has the segments **Artists**, **Releases** and **Tracks**, with the sort
   and the view of each list (ADR 0044). A Library list and the **Tracks** of a page have **Select** and the selection bar.
   A release page, a playlist page and each track row have **More**. Each Library and queue action shows its message

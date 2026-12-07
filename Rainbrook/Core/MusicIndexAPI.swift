@@ -126,6 +126,9 @@ public struct LiveItemRow: Decodable, Sendable {
     public let contentLink: String?
     public let scheduledStart: Int?
     public let scheduledEnd: Int?
+    /// stophammer ADR 0125: each `podcast:liveValue` of the live item, in the sequence of the feed.
+    public let liveValues: [LiveValueEntry]?
+    /// The first live value. A node before stophammer ADR 0125 gives only this value.
     public let liveValueURI: String?
     public let liveValueProtocol: String?
     public let confirmingRelay: Bool?
@@ -140,11 +143,29 @@ public struct LiveItemRow: Decodable, Sendable {
         case feedGuid = "feed_guid", feedTitle = "feed_title", feedImageURL = "feed_image_url"
         case liveItemGuid = "live_item_guid", title, status, contentLink = "content_link"
         case scheduledStart = "scheduled_start", scheduledEnd = "scheduled_end"
+        case liveValues = "live_values"
         case liveValueURI = "live_value_uri", liveValueProtocol = "live_value_protocol"
         case confirmingRelay = "confirming_relay", inNowView = "in_now_view", inUpcomingView = "in_upcoming_view"
         case link, linkSchemeAdded = "link_scheme_added", enclosureURL = "enclosure_url"
         case enclosureType = "enclosure_type", alternateEnclosures = "alternate_enclosures"
     }
+}
+
+extension LiveItemRow {
+    /// The live values for `selectLiveValue`. A null protocol gives an empty text, so the value is not selected.
+    public var liveValueTags: [LiveValueTag] {
+        if let liveValues {
+            return liveValues.map { LiveValueTag(uri: $0.uri, protocol: $0.protocol ?? "") }
+        }
+        guard let liveValueURI else { return [] }
+        return [LiveValueTag(uri: liveValueURI, protocol: liveValueProtocol ?? "")]
+    }
+}
+
+/// One live value of a live item (stophammer ADR 0125).
+public struct LiveValueEntry: Decodable, Sendable {
+    public let uri: String
+    public let `protocol`: String?
 }
 
 public struct AlternateEnclosure: Decodable, Sendable {

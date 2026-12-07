@@ -49,12 +49,16 @@ final class TrackInfoModel: ObservableObject {
     private let monitor: NetworkPathMonitor
     private let opener: any LineStreamOpening
     private let fetcher: any SnapshotFetching
+    private let documents: any DocumentFetching
     private let polling: any PollingHTTP
 
     private var displaySource: TransportModel.Source = .icecastStation
     private var liveItem: LiveTab.Row?
     private var liveItemImage: UIImage?
     private var liveItemImageTask: Task<Void, Never>?
+    /// ADR 0032 §The live value of a live item: the event of the live item. Nil while the app reads the document.
+    private var liveItemEvent: LiveItemEvent?
+    private var liveValueTask: Task<Void, Never>?
     private var queueItem: QueueItem?
     private var queueArtworkID: UUID?
     private var event: RelayEvent?
@@ -116,6 +120,7 @@ final class TrackInfoModel: ObservableObject {
         opener: any LineStreamOpening = URLSessionLineStreamOpener(),
         fetcher: any SnapshotFetching = URLSessionSnapshotFetcher(),
         polling: any PollingHTTP = URLSessionSnapshotFetcher(),
+        documents: any DocumentFetching = URLSessionSnapshotFetcher(),
         musicIndex: MusicIndexClient
     ) {
         self.boost = BoostModel()
@@ -125,6 +130,7 @@ final class TrackInfoModel: ObservableObject {
         self.opener = opener
         self.fetcher = fetcher
         self.polling = polling
+        self.documents = documents
         self.musicIndex = musicIndex
         // ADR 0017 §The station: the live value address of the selected station gives the event.
         self.event = StationStore().selected?.event
@@ -176,6 +182,7 @@ final class TrackInfoModel: ObservableObject {
                 guard let self, self.liveItem != row else { return }
                 self.liveItem = row
                 self.loadLiveItemImage()
+                self.resolveLiveValue()
                 self.applyEvent(self.sourceEvent)
                 self.updateLines()
             }
@@ -232,6 +239,7 @@ final class TrackInfoModel: ObservableObject {
         pathTask?.cancel()
         artworkTask?.cancel()
         liveItemImageTask?.cancel()
+        liveValueTask?.cancel()
         stationImageTask?.cancel()
         timerTask?.cancel()
         if let client {
@@ -243,10 +251,41 @@ final class TrackInfoModel: ObservableObject {
     }
 
     private var sourceEvent: RelayEvent? {
-        if let liveItem {
-            return liveItem.liveValueURI.flatMap { try? parseRelayEvent(uri: $0) }
+        if liveItem != nil {
+            return liveItemEvent?.event
         }
         return StationStore().selected?.event
+    }
+
+    /// ADR 0032 items 13 to 15: selects the live value of the live item. A `musicindex` value needs a read of its
+    /// document before the app has an event.
+    private func resolveLiveValue() {
+        liveValueTask?.cancel()
+        liveValueTask = nil
+        liveItemEvent = nil
+        guard let row = liveItem else { return }
+        switch LiveItemEvent.plan(values: row.liveValues) {
+        case .none:
+            break
+        case .event(let value):
+            liveItemEvent = value
+        case .document(let url, let fallback):
+            let documents = self.documents
+            liveValueTask = Task { [weak self] in
+                let value = await LiveItemEvent.resolve(document: url, fallback: fallback, fetcher: documents)
+                guard !Task.isCancelled, let self, self.liveItem == row else { return }
+                self.liveValueTask = nil
+                self.liveItemEvent = value
+                PlaybackDiagnostics.record("Live value document: \(Self.diagnosticText(value, fallback: fallback))")
+                self.applyEvent(self.sourceEvent)
+            }
+        }
+    }
+
+    private static func diagnosticText(_ value: LiveItemEvent?, fallback: LiveItemEvent?) -> String {
+        guard let value else { return "no live data" }
+        if value == fallback { return "not read, Socket.IO value" }
+        return value.source == .socketIO ? "Socket.IO" : "relay"
     }
 
     private func loadLiveItemImage() {
@@ -340,6 +379,10 @@ final class TrackInfoModel: ObservableObject {
     /// So a change between `connecting` and `playing` does not send the same request again.
     private func startRelay() {
         guard client == nil, probeTask == nil, let event else { return }
+        // ADR 0032 item 15: the document of a live item selects the source, so no probe occurs.
+        if source == nil, liveItem != nil, let value = liveItemEvent, value.event == event {
+            source = value.source
+        }
         // ADR 0032 rule 3: a query form address needs the probe before the first client.
         if event.form == .eventQuery, source == nil {
             probeSource(event)

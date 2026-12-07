@@ -86,7 +86,7 @@ struct URLSessionLineStreamOpener: LineStreamOpening {
 }
 
 /// Fetches one JSON snapshot with `URLSession`.
-struct URLSessionSnapshotFetcher: SnapshotFetching, PollingHTTP {
+struct URLSessionSnapshotFetcher: SnapshotFetching, PollingHTTP, DocumentFetching {
     private let session: URLSession
 
     init(session: URLSession = .shared) {
@@ -94,14 +94,17 @@ struct URLSessionSnapshotFetcher: SnapshotFetching, PollingHTTP {
     }
 
     func fetch(_ url: URL) async throws -> (status: Int, body: Data) {
+        let response = try await fetchDocument(url)
+        return (response.status, response.body)
+    }
+
+    func fetchDocument(_ url: URL) async throws -> (status: Int, body: Data, url: URL) {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-
         let (body, response) = try await session.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        return (status, body)
+        return ((response as? HTTPURLResponse)?.statusCode ?? 0, body, response.url ?? url)
     }
 
     func get(_ url: URL, timeout: TimeInterval) async throws -> (status: Int, body: Data) {

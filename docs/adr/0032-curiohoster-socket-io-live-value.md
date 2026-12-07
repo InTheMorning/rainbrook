@@ -3,6 +3,8 @@
 - Status: accepted
 - Date: 2026-11-26
 - Changed by: [ADR 0038](0038-socket-io-timing-and-auto-boost.md)
+- Revised: 2026-12-07. §The live value of a live item adds items 13 to 15. They read the `musicindex` value of
+  Studio ADR 0323 item 4 and relay ADR 0015. The orchestrator session relayed the task.
 - Bar: opposite choice by mistake. The musicindex relay and curiohoster use the same address form
   `https://HOST/event?event_id=ID`. Without this record, an agent can send each such address to Socket.IO. Then the
   relay display features stop. An agent can also send each such address to the relay routes, as the app did before.
@@ -97,6 +99,24 @@ value payload on `/events`, with SSE.
 12. A Socket.IO source gives no ICY text to the boost trigger, so it starts no auto-boost. The trigger of ADR 0036
     needs an ICY text for each song, and a curiohoster show does not give one.
 
+### The live value of a live item
+
+13. A live item can have more than one live value. The app reads `live_values` of the stophammer row (stophammer
+    ADR 0125). A row with no `live_values` gives the one value of `live_value_uri` and `live_value_protocol`. A null
+    protocol gives an empty text. `selectLiveValue` of musicindex-lib selects the value (Studio ADR 0323 item 4). The
+    app has no rule of its own for the selection.
+14. A `socket.io` value gives the event of its address, the same as a station event (items 1 to 4). For a
+    `musicindex` value, the app sends `GET` to the `uri` before it starts a client:
+    - `parseLiveItemDocument` of musicindex-lib reads a `200` answer. The document URL is the URL of the response
+      after each redirect (relay ADR 0015 R-MI-2).
+    - A `404` with the error code `event_not_found` gives no event. The app then uses the static `podcast:value` of
+      the item, and does not use the parser.
+    - A transport error, a different answer or a document that the parser refuses gives the first `socket.io` value
+      of the item. With no such value, the app has no event.
+15. The URLs of the document replace the URLs that the app makes from the event id. The `socket_io_url` gives the
+    origin and the polling URL of rule 5. A document with `display_url` and `display_events_url` selects the relay.
+    A document with no display URL selects Socket.IO. No probe of rule 3 occurs.
+
 ## Consequences
 
 - The app shows and pays a curiohoster show with no musicindex relay.
@@ -126,6 +146,8 @@ value payload on `/events`, with SSE.
   tests).
 - The display state from a `music`, a `chapter`, a `podcast` and an empty payload of the 2026-11-26 capture follows
   rule 8 (Core tests).
+- Items 13 to 15: `LiveItemEventTests` examines the plan of a live item and the event of each document. It also
+  examines the `404`, the fallback and the URL after redirects.
 - `scripts/check.sh` passes.
 
 ### Visual
@@ -133,4 +155,6 @@ value payload on `/events`, with SSE.
 - A station with the curiohoster address of a live show shows the song, the artist, the album and the image of each
   `music` block, at approximately the time that the song plays.
 - A manual boost on such a station pays the recipients of the shown block.
+- A live item with a `musicindex` value shows the relay display, and the playback log has the line
+  "Live value document".
 - A station with a relay address of the query form shows the relay display, as before this record.

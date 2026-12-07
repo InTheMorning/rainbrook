@@ -5,6 +5,10 @@
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype". This record gives
   their Library, selection, downloads and Playlists tab in words.
+- Revised: 2026-12-06. Item 35 gives the Playlists tab a **Queue** segment. The segments are **Queue**,
+  **Personal** and **Public**, in that sequence. The **Up Next** button of the full player (ADR 0040 item 39) stays.
+- Operator choice, 2026-12-06, relayed by the orchestrator session: "queue first, then personal then public". The
+  label is **Queue**.
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Changes: [ADR 0034](0034-the-playback-queue.md) §Start, add and remove items 1 and 2. A personal playlist is a
@@ -141,8 +145,11 @@
 
 ### The Playlists tab
 
-35. The Playlists tab has the title **Playlists**, the sort menu and the view icons, and a segmented control with
-    **Public** and **Personal**.
+35. The Playlists tab has the title **Playlists** and a segmented control with **Queue**, **Personal** and
+    **Public**, in that sequence. The tab opens on **Public**. **Personal** and **Public** show the sort menu and the
+    view icons. **Queue** shows the list of the queue of ADR 0034: the current item, **Up Next**, **Playing from** and the
+    history. The listener can reorder and remove an item of **Up Next** there, as in the queue sheet. **Queue** shows
+    no sort menu and no view icons.
 36. **Public** shows the followed curators first, then the heading **Other playlists** with each followed playlist
     that has no confirmed curator (musicindex ADR 0119 R-CURATOR-7 and R-CURATOR-9). A curator row gives the role
     label, the count and the date of its newest playlist (R-CURATOR-8). The footer is "The curators and the public
@@ -250,6 +257,10 @@ puts the handle at the left side, and **Up Next** already has it there.
   **More** sheet (item 45). The mockup gives them only in the selection bar.
 - Operator choice, selected by Rainbrook, 2026-12-05: the message "1 track play next" of the mockup becomes
   "NAME plays next." (item 47).
+- Orchestrator choice, 2026-12-06, open for the operator: **Queue** shows no sort menu and no view icons (item 35).
+  The queue has its own sequence, so a sort does not apply.
+- Orchestrator choice, 2026-12-06, open for the operator: the tab opens on **Public**, as before (item 35). The app
+  does not keep the last segment.
 
 ## Acceptance Criteria
 
@@ -270,6 +281,8 @@ puts the handle at the left side, and **Up Next** already has it there.
   gives back the state before.
 - A Core test: the **More** sheet model gives the actions of item 45 for each item kind.
 - A Core test: the message texts of item 47 for one item and for three items.
+- `PlaylistsSegmentTests`: the segments of item 35 in their sequence, the tab opens on **Public**, and **Queue** has
+  no list for the sort menu and the view icons (item 35).
 - A search of the app target for `isExcludedFromBackup` finds the download folder.
 - `scripts/check.sh` passes.
 
@@ -284,3 +297,5 @@ A person must examine these items on an iPhone. Report each item as open until a
 - Playlists › Personal › **New Playlist** makes a playlist. **Add to Playlist…** on a track adds it. A drag of the
   handle moves a track.
 - The selection bar keeps its size when the selection changes.
+- Playlists › **Queue** shows the current item and **Up Next**, with no sort menu and no view icons. A drag in
+  **Up Next** moves an item.

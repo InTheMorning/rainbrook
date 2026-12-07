@@ -121,7 +121,7 @@ private struct BrowserTabRoot: View {
             Group {
                 if title == "Search" { SearchView(player: player) }
                 else if title == "Live" { LiveView(player: player, trackInfo: trackInfo) }
-                else if title == "Playlists" { PlaylistsView(path: $path) }
+                else if title == "Playlists" { PlaylistsView(path: $path, player: player) }
                 else { LibraryView(player: player) }
             }
                 .modifier(BrowserDestinations(player: player))

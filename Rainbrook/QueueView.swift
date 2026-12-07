@@ -4,6 +4,7 @@ import SwiftUI
 import RainbrookCore
 #endif
 
+/// The queue screen as a sheet of the full player (ADR 0040 item 39).
 @MainActor
 struct QueueView: View {
     @ObservedObject var player: RadioPlayer
@@ -11,37 +12,47 @@ struct QueueView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    if let current = player.queue.current {
-                        QueueItemRow(item: current)
+            QueueList(player: player)
+                .navigationTitle("Up Next")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                            .frame(minWidth: 44, minHeight: 44)
                     }
                 }
-                UpNextSection(player: player)
-                Section {
-                    let remaining = player.queue.context.dropFirst((player.queue.contextPosition ?? -1) + 1)
-                    ForEach(remaining) { item in
-                        QueueItemRow(item: item)
-                    }
-                } header: {
-                    VStack(alignment: .leading) {
-                        Text("Playing from")
-                        if let title = player.queue.contextTitle {
-                            Text(title)
-                        }
-                    }
-                    .textCase(nil)
-                }
-                QueueHistorySection(items: player.queue.history)
-            }
-            .navigationTitle("Up Next")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .frame(minWidth: 44, minHeight: 44)
+        }
+    }
+}
+
+/// The list of the queue (ADR 0034). The sheet of the player and the Queue segment of the Playlists tab show it.
+@MainActor
+struct QueueList: View {
+    @ObservedObject var player: RadioPlayer
+
+    var body: some View {
+        List {
+            Section {
+                if let current = player.queue.current {
+                    QueueItemRow(item: current)
                 }
             }
+            UpNextSection(player: player)
+            Section {
+                let remaining = player.queue.context.dropFirst((player.queue.contextPosition ?? -1) + 1)
+                ForEach(remaining) { item in
+                    QueueItemRow(item: item)
+                }
+            } header: {
+                VStack(alignment: .leading) {
+                    Text("Playing from")
+                    if let title = player.queue.contextTitle {
+                        Text(title)
+                    }
+                }
+                .textCase(nil)
+            }
+            QueueHistorySection(items: player.queue.history)
         }
     }
 }

@@ -7,8 +7,9 @@ import RainbrookCore
 @MainActor
 struct PlaylistsView: View {
     @Binding var path: [BrowserRoute]
+    let player: RadioPlayer
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
-    @State private var selected = ListID.publicPlaylists
+    @State private var selected = PlaylistsSegment.initial
     @State private var creating = false
     @State private var publicData: LibraryLists.PublicData?
     @EnvironmentObject private var follows: FollowsModel
@@ -19,26 +20,31 @@ struct PlaylistsView: View {
     var body: some View {
         let rows = LibraryLists.publicRows(follows.list, sort: sort, data: publicData)
         VStack(spacing: 0) {
-            SegmentedControl(selection: $selected, segments: [(.publicPlaylists, "Public"), (.personalPlaylists, "Personal")])
+            SegmentedControl(selection: $selected, segments: PlaylistsSegment.ordered.map { ($0, $0.title) })
                 .padding(.horizontal)
-            List {
-                if selected == .personalPlaylists {
-                    personal
-                } else {
-                    if publicData == nil { Section("Public") {} }
-                    LibraryListSections(rows: rows.filter { $0.follow.kind == .curator }, sort: sort, view: view,
-                                        keepsOrder: publicData != nil) { row in
-                        FollowListRow(row: row, view: view)
-                    }
-                    if rows.contains(where: { $0.follow.kind == .playlist }) {
-                        Section("Other playlists") {}
-                        LibraryListSections(rows: rows.filter { $0.follow.kind == .playlist }, sort: sort, view: view) { row in
+            if selected == .queue {
+                // ADR 0044 item 35: the Queue segment shows the list of the queue (ADR 0034).
+                QueueList(player: player)
+            } else {
+                List {
+                    if selected == .personalPlaylists {
+                        personal
+                    } else {
+                        if publicData == nil { Section("Public") {} }
+                        LibraryListSections(rows: rows.filter { $0.follow.kind == .curator }, sort: sort, view: view,
+                                            keepsOrder: publicData != nil) { row in
                             FollowListRow(row: row, view: view)
                         }
+                        if rows.contains(where: { $0.follow.kind == .playlist }) {
+                            Section("Other playlists") {}
+                            LibraryListSections(rows: rows.filter { $0.follow.kind == .playlist }, sort: sort, view: view) { row in
+                                FollowListRow(row: row, view: view)
+                            }
+                        }
+                        Section {
+                            if rows.isEmpty { Text("Follow a curator or a playlist in Search.").foregroundStyle(.secondary) }
+                        } footer: { Text("The curators and the public playlists that you follow.") }
                     }
-                    Section {
-                        if rows.isEmpty { Text("Follow a curator or a playlist in Search.").foregroundStyle(.secondary) }
-                    } footer: { Text("The curators and the public playlists that you follow.") }
                 }
             }
         }
@@ -59,18 +65,28 @@ struct PlaylistsView: View {
             NewPlaylistSheet(tracks: [], anchorID: nil, anchorCreatedPlaylist: true) { playlists.message = $0 }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                ListControls(list: selected, sort: $sort, view: $view)
+            // The queue has no sort menu and no view icons (PlaylistsSegment.list).
+            if let list = selected.list {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ListControls(list: list, sort: $sort, view: $view)
+                }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: selected) { _, value in
             playlists.message = nil
-            sort = preferences.sort(for: value)
-            view = preferences.view(for: value)
+            guard let list = value.list else { return }
+            sort = preferences.sort(for: list)
+            view = preferences.view(for: list)
         }
-        .onChange(of: sort) { _, value in playlists.message = nil; preferences.setSort(value, for: selected) }
-        .onChange(of: view) { _, value in playlists.message = nil; preferences.setView(value, for: selected) }
+        .onChange(of: sort) { _, value in
+            playlists.message = nil
+            if let list = selected.list { preferences.setSort(value, for: list) }
+        }
+        .onChange(of: view) { _, value in
+            playlists.message = nil
+            if let list = selected.list { preferences.setView(value, for: list) }
+        }
     }
 
     private var personal: some View {

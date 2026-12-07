@@ -193,16 +193,9 @@ private struct BrowserPage: View {
                     ForEach(links) { link in
                         HStack {
                             NavigationLink(value: link.route) {
-                                HStack {
-                                    BrowserArtwork(
-                                        url: link.imageURL,
-                                        color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed
-                                    )
-                                    Text(link.title)
-                                    Spacer(minLength: 0)
-                                }
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
+                                ReleaseRowLabel(route: link.route, title: link.title, subtitle: "",
+                                                artworkURL: link.imageURL,
+                                                color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed)
                             }
                             .buttonStyle(.plain)
                             if let follow = link.route.follow { BrowserFollowButton(follow: follow) }
@@ -571,20 +564,11 @@ private struct BrowserTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    Text("\(row.id + 1)").monospacedDigit().foregroundStyle(.secondary)
-                    VStack(alignment: .leading) {
-                        Text(row.title).multilineTextAlignment(.leading)
-                        if let artist, !artist.isEmpty { Text(artist).font(.caption).foregroundStyle(.secondary) }
-                    }
-                    Spacer()
-                    if inLibrary { InLibraryIcon() }
-                    if let downloadState { DownloadStateIcon(state: downloadState) }
-                    if let duration = row.durationSeconds {
-                        Text(PlayTimeText.text(seconds: duration)).monospacedDigit()
-                    }
+                    LibraryItemLabel(title: row.title, subtitle: artist ?? "", artworkURL: row.imageURL,
+                                     typeWord: "Track", color: ColorTokens.track, date: nil, view: .rows,
+                                     inLibrary: inLibrary, duration: row.durationSeconds.map { Int($0) },
+                                     downloadState: downloadState, number: row.id + 1)
                 }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])

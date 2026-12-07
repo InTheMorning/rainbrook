@@ -41,6 +41,7 @@
   has four tabs. **Stations** is a section of the Live tab. Each page has a header.
 - Changes: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md) §Decision item 6. The daily limit is only on the
   Auto-boost screen.
+- Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Operator choice, 2026-12-05: each setting applies at once. Settings has no **Save** and no **Cancel**.
 - Operator choice, 2026-12-05: the artist page has no **Auto-boost**.
 - Operator choice, selected by the orchestrator session, 2026-12-05: an override has no artist target, and the app

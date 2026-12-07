@@ -100,6 +100,8 @@ where Row.ID == String {
     var sortDate: Date? { row.sortDate }
 }
 
+/// ADR 0044 items 50 to 53: the one label of a release row and a track row on each screen. A wrapper view adds the
+/// tap action, the selection circle and **More**.
 struct LibraryItemLabel: View {
     let title: String
     let subtitle: String
@@ -113,6 +115,12 @@ struct LibraryItemLabel: View {
     var inLibrary = false
     var duration: Int?
     var downloadState: DownloadDisplay?
+    /// The track number of a page or the position in a personal playlist.
+    var number: Int?
+    /// Search shows the type word before the subtitle (musicindex ADR 0122 R-CLIENT-4).
+    var showsTypeWordInRows = false
+    /// musicindex ADR 0122 R-CLIENT-3 item 3: a fallback credit has the muted color.
+    var subtitleIsMuted = false
 
     var body: some View {
         if view == .tiles {
@@ -123,32 +131,58 @@ struct LibraryItemLabel: View {
                 HStack {
                     typeDot
                     Text(typeWord)
-                    if inLibrary { InLibraryIcon() }
-                    if let downloadState { DownloadStateIcon(state: downloadState) }
+                    stateIcons
                 }
                 .font(.caption)
                 if let date { Text(date, format: .dateTime.year().month().day()).font(.caption).foregroundStyle(.secondary) }
-                if let duration { Text(PlayTimeText.text(seconds: Double(duration))).font(.caption).monospacedDigit() }
+                durationText
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .contentShape(Rectangle())
         } else {
             HStack {
+                if let number {
+                    Text("\(number)").monospacedDigit().foregroundStyle(.secondary)
+                }
                 BrowserArtwork(url: artworkURL, color: color)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                    HStack {
-                        if showsTypeDotInRows { typeDot }
-                        Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    Text(title).lineLimit(1)
+                    if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
+                        HStack(spacing: 6) {
+                            if showsTypeDotInRows { typeDot }
+                            subtitleLine.font(.caption).lineLimit(1)
+                        }
                     }
                 }
                 Spacer(minLength: 0)
-                if inLibrary { InLibraryIcon() }
-                if let downloadState { DownloadStateIcon(state: downloadState) }
-                if let duration { Text(PlayTimeText.text(seconds: Double(duration))).font(.caption).monospacedDigit() }
+                stateIcons
+                durationText
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: ItemRow.height)
             .contentShape(Rectangle())
+        }
+    }
+
+    private var subtitleLine: Text {
+        let style = subtitleIsMuted ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
+        let credit = Text(subtitle).foregroundStyle(style)
+        guard showsTypeWordInRows, !typeWord.isEmpty else { return credit }
+        let word = Text(typeWord).foregroundStyle(.secondary)
+        return subtitle.isEmpty ? word : word + Text(" · ").foregroundStyle(.secondary) + credit
+    }
+
+    @ViewBuilder
+    private var stateIcons: some View {
+        if inLibrary { InLibraryIcon() }
+        if let downloadState { DownloadStateIcon(state: downloadState) }
+    }
+
+    @ViewBuilder
+    private var durationText: some View {
+        if let duration {
+            Text(PlayTimeText.text(seconds: Double(duration)))
+                .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                .accessibilityLabel(PlayTimeText.spoken(seconds: Double(duration)))
         }
     }
 
@@ -158,6 +192,67 @@ struct LibraryItemLabel: View {
             .overlay { if hollowDot { Circle().strokeBorder(Color(token: color), lineWidth: 1.5) } }
             .frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize)
             .accessibilityHidden(true)
+    }
+}
+
+/// ADR 0044 item 51: a track row reads the Library state of its track. A track that is not in the Library and has no
+/// download shows no icon.
+@MainActor
+struct TrackRowLabel: View {
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    let trackGuid: String?
+    let title: String
+    let subtitle: String
+    let artworkURL: URL?
+    let duration: Int?
+    var number: Int?
+    var color = ColorTokens.track
+    var typeWord = "Track"
+    var showsTypeDotInRows = false
+    var hollowDot = false
+    var showsTypeWordInRows = false
+    var subtitleIsMuted = false
+
+    var body: some View {
+        LibraryItemLabel(
+            title: title, subtitle: subtitle, artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
+            view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot,
+            inLibrary: trackGuid.map { library.contents.contains(trackGuid: $0) } ?? false, duration: duration,
+            downloadState: trackGuid.flatMap { downloads.state(trackGuid: $0) }, number: number,
+            showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted
+        )
+    }
+}
+
+/// ADR 0044 item 52: a release row reads the Library state of the release of its route.
+@MainActor
+struct ReleaseRowLabel: View {
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    let route: BrowserRoute
+    let title: String
+    let subtitle: String
+    let artworkURL: URL?
+    var color = ColorTokens.feed
+    var typeWord = ""
+    var showsTypeDotInRows = false
+    var hollowDot = false
+    var showsTypeWordInRows = false
+    var subtitleIsMuted = false
+
+    private var release: LibraryRelease? {
+        guard case .release(let guid, _) = route else { return nil }
+        return library.contents.release(feedGuid: guid)
+    }
+
+    var body: some View {
+        LibraryItemLabel(
+            title: title, subtitle: subtitle, artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
+            view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, inLibrary: release != nil,
+            downloadState: release.flatMap { downloads.state(release: $0) },
+            showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted
+        )
     }
 }
 

@@ -209,8 +209,6 @@ private struct PersonalEntryRow: Identifiable, Sendable {
 }
 
 private struct PersonalTrackRow: View {
-    @EnvironmentObject private var library: LibraryModel
-    @EnvironmentObject private var downloads: DownloadModel
     let row: PersonalEntryRow
     let entries: [PersonalPlaylistEntry]
     let selecting: Bool
@@ -243,20 +241,10 @@ private struct PersonalTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    if let index { Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary) }
-                    VStack(alignment: .leading) {
-                        Text(row.entry.track.title)
-                        Text(row.entry.track.artist).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    if library.contents.contains(trackGuid: row.entry.track.trackGuid) { InLibraryIcon() }
-                    if let state = downloads.state(trackGuid: row.entry.track.trackGuid) { DownloadStateIcon(state: state) }
-                    if let duration = row.entry.track.durationSeconds {
-                        Text(PlayTimeText.text(seconds: Double(duration))).monospacedDigit()
-                    }
+                    TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
+                                  subtitle: row.entry.track.artist, artworkURL: row.entry.track.artworkURL,
+                                  duration: row.entry.track.durationSeconds, number: index.map { $0 + 1 })
                 }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])

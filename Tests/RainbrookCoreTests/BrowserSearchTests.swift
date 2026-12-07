@@ -219,4 +219,17 @@ final class BrowserSearchTests: XCTestCase {
         XCTAssertEqual(search.shown(.releases).map(\.subtitle), ["Unknown artist", "Release artist"])
         XCTAssertEqual(search.shown(.releases).map(\.subtitleIsFallback), [true, false])
     }
+
+    /// ADR 0044 item 51: a track row gives its track GUID and duration, for the Library state and the duration.
+    func testTrackRowsGiveTheTrackAndTheDuration() async throws {
+        var track = hit(0, type: "track")
+        track["duration_secs"] = 235
+        let http = FakeMusicIndexHTTP([try answer([hit(1)]), try answer([track]), try answer()])
+        var search = BrowserSearch()
+        await search.search("title", options: options, client: MusicIndexClient(http: http), now: 0)
+        XCTAssertEqual(search.shown(.tracks).map(\.trackGuid), ["id-0"])
+        XCTAssertEqual(search.shown(.tracks).map(\.durationSeconds), [235])
+        XCTAssertEqual(search.shown(.releases).map(\.trackGuid), [nil])
+        XCTAssertEqual(search.shown(.releases).map(\.durationSeconds), [nil])
+    }
 }

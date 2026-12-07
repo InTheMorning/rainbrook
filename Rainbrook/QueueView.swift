@@ -92,26 +92,11 @@ private struct QueueHistorySection: View {
 private struct QueueItemRow: View {
     let item: QueueItem
 
+    // ADR 0044 item 51: the queue shows the shared track row.
     var body: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(item.title)
-                if let artist = item.artist {
-                    Text(artist)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-            if let duration = item.durationSeconds {
-                Text(PlayTimeText.text(seconds: duration))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .accessibilityLabel(PlayTimeText.spoken(seconds: duration))
-            }
-        }
-        .frame(minHeight: 44)
-        .accessibilityElement(children: .combine)
+        TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.artist ?? "",
+                      artworkURL: item.imageURL, duration: item.durationSeconds.map { Int($0) })
+            .accessibilityElement(children: .combine)
     }
 }
 

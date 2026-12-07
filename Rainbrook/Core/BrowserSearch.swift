@@ -38,6 +38,9 @@ public struct BrowserSearch: Sendable {
         public let imageURL: URL?
         public let route: BrowserRoute
         public let sortDate: Date?
+        /// ADR 0044 item 50: a track row shows the Library state and the duration of its track.
+        public var trackGuid: String? = nil
+        public var durationSeconds: Int? = nil
         public var sortName: String { title }
     }
 
@@ -167,7 +170,8 @@ public struct BrowserSearch: Sendable {
             dot: type.dot, hollowDot: type.hollow, title: title, subtitle: credit?.text ?? hit.releaseArtist,
             subtitleIsFallback: credit?.fallback ?? false,
             imageURL: (hit.trackImageURL ?? hit.feedImageURL).flatMap(URL.init(string:)), route: route,
-            sortDate: hit.pubDate.map { Date(timeIntervalSince1970: Double($0)) }
+            sortDate: hit.pubDate.map { Date(timeIntervalSince1970: Double($0)) },
+            trackGuid: entity == .track ? hit.entityID : nil, durationSeconds: entity == .track ? hit.durationSecs : nil
         )
     }
 }

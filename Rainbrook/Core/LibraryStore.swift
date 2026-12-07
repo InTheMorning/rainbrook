@@ -107,6 +107,10 @@ public struct LibraryContents: Codable, Equatable, Sendable {
         return (releases.flatMap(\.tracks) + singleTracks).filter { seen.insert($0.trackGuid).inserted }
     }
 
+    public func release(feedGuid: String) -> LibraryRelease? {
+        releases.first { $0.feedGuid == feedGuid }
+    }
+
     public func contains(feedGuid: String) -> Bool {
         releases.contains { $0.feedGuid == feedGuid }
     }

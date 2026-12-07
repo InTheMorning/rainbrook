@@ -208,16 +208,10 @@ private struct RecentSearchReleaseRow: View {
     let row: FeedSummaryRow
 
     var body: some View {
-        NavigationLink(value: BrowserRoute.release(feedGuid: row.feedGuid, title: row.title)) {
-            HStack {
-                BrowserArtwork(url: row.imageURL.flatMap(URL.init(string:)), color: ColorTokens.feed)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(row.title)
-                    if let artist = row.releaseArtist { Text(artist).font(.subheadline).foregroundStyle(.secondary) }
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(minHeight: 44)
+        let route = BrowserRoute.release(feedGuid: row.feedGuid, title: row.title)
+        NavigationLink(value: route) {
+            ReleaseRowLabel(route: route, title: row.title, subtitle: row.releaseArtist ?? "",
+                            artworkURL: row.imageURL.flatMap(URL.init(string:)))
         }
         .buttonStyle(.plain)
     }
@@ -258,38 +252,28 @@ private struct BrowserResultRow: View {
     var body: some View {
         HStack {
             NavigationLink(value: row.route) {
-                HStack {
-                    BrowserArtwork(url: row.imageURL, color: ColorTokens.entity(row.dot))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(row.title)
-                        if let subtitle = row.subtitle {
-                            // musicindex ADR 0122 R-CLIENT-3 item 3: a fallback credit has the muted color.
-                            Text(subtitle).font(.subheadline)
-                                .foregroundStyle(row.subtitleIsFallback ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary))
-                        }
-                        HStack(spacing: 6) {
-                            typeDot
-                            if let word = row.typeWord { Text(word).font(.caption).foregroundStyle(.secondary) }
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                label
             }
             .buttonStyle(.plain)
             if let follow = row.route.follow { BrowserFollowButton(follow: follow) }
         }
     }
 
-    /// musicindex ADR 0122 R-CLIENT-4 item 4: the dot has the entity color, and a ring for a role that nothing confirms.
-    private var typeDot: some View {
-        let color = Color(token: ColorTokens.entity(row.dot))
-        return Circle()
-            .fill(row.hollowDot ? Color.clear : color)
-            .overlay { if row.hollowDot { Circle().strokeBorder(color, lineWidth: 1.5) } }
-            .frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize)
-            .accessibilityHidden(true)
+    /// ADR 0044 items 51 and 52: a track row and a release row use the shared label. musicindex ADR 0122 R-CLIENT-4
+    /// item 4: the dot has the entity color, and a ring for a role that nothing confirms.
+    @ViewBuilder
+    private var label: some View {
+        let color = ColorTokens.entity(row.dot)
+        if row.trackGuid != nil {
+            TrackRowLabel(trackGuid: row.trackGuid, title: row.title, subtitle: row.subtitle ?? "",
+                          artworkURL: row.imageURL, duration: row.durationSeconds, color: color,
+                          typeWord: row.typeWord ?? "", showsTypeDotInRows: true, hollowDot: row.hollowDot,
+                          showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback)
+        } else {
+            ReleaseRowLabel(route: row.route, title: row.title, subtitle: row.subtitle ?? "", artworkURL: row.imageURL,
+                            color: color, typeWord: row.typeWord ?? "", showsTypeDotInRows: true,
+                            hollowDot: row.hollowDot, showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback)
+        }
     }
 }
 #endif

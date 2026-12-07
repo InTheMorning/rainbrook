@@ -19,6 +19,12 @@
 - Operator choice, 2026-12-07, relayed by the orchestrator session: "Public playlists should not redirect user to
   Search. It should show public playlists." The source is finding 1 of the operator findings of 2026-12-07 in
   musicindex-research.
+- Revised: 2026-12-07. Items 50 to 53 give one row for each release and each track in the app, 56 points high.
+  Item 15 applies to each of these rows.
+- Operator choices, 2026-12-07, relayed by the orchestrator session, for finding 4 of the operator findings of
+  2026-12-07 in musicindex-research: "Each track row shows the artwork, also on the release page." "A Rainbrook row
+  is 56 points high." "Each track row shows the Library or download icon and the duration, also in Search and in
+  the queue. A row of an item that is not in the Library shows no icon."
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Changes: [ADR 0034](0034-the-playback-queue.md) §Start, add and remove items 1 and 2. A personal playlist is a
@@ -26,6 +32,8 @@
 - Changes: [ADR 0037](0037-the-musicindex-browser.md) §The data source item 6 and §Follows item 6. The app keeps the
   Library items and the personal playlists on the phone. The Library has **Artists**, **Releases** and **Tracks**.
   The followed playlists and curators are in the Playlists tab.
+- Changes: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 35. A track row of a page also
+  shows the artwork (item 51).
 - Uses:
   - musicindex ADR 0053 R-LIST-8, R-LIST-10 and R-LIST-12, ADR 0054 R-LIST-13 and R-LIST-14: the sort, the reverse
     and the view of a list.
@@ -106,9 +114,9 @@
 
 ### The Library state
 
-15. A release row, a track row and the release page show the Library state of the item with an icon and a word for
-    VoiceOver: **In Library**, **Downloading**, **Downloaded**, a part count such as "2 of 3" for a release with some
-    tracks downloaded, or **Download failed**. Color is not the only sign (musicindex ADR 0068 R-STATUS-1).
+15. A release row and a track row of items 51 and 52 show the Library state of the item. The release page also shows
+    it. The state has an icon and a word for VoiceOver: **In Library**, **Downloading**, **Downloaded**, a part count
+    such as "2 of 3" for a release with some tracks downloaded, or **Download failed**. Color is not the only sign (musicindex ADR 0068 R-STATUS-1).
 16. On a release page, the Library action of ADR 0040 item 32 is **Add to Library** when the release is not in the
     Library. Else it shows the state: **In Library**, **Downloading**, **Partly downloaded** or **Downloaded**. A tap
     on the state opens the **More** sheet.
@@ -222,6 +230,22 @@
 48. NAME is the title in quotation marks for one item, or a count such as "2 tracks" for more than one.
 49. **Undo** gives back the state before the change. **Undo** of **Delete Playlist** also opens the page again.
 
+### The item rows
+
+50. The content of a release row and a track row is 56 points high, as one constant (`ItemRow.height`). The list
+    adds its system margins. A larger text size makes a row taller. Each row is taller than a row of HitIt, because
+    a phone row gets a tap. musicindex ADR 0045 R-SYSTEM-1 lets each app keep its own dimensions.
+51. A track row shows, in this sequence: the track number or the playlist position where the screen has one, the
+    artwork, the title, the second line, the Library icon of item 15, the download icon, and the duration. Each
+    track row has this content: in the Library, on a release page, on a public or personal playlist page, in Search,
+    in the **Queue** segment and in the queue sheet. A track that is not in the Library and has no download shows no
+    icon. The title and the second line have one line each.
+52. A release row has the content of item 51 with no number and no duration. It shows the Library icon and the
+    download icon of its release. This applies in the Library, in Search, on an artist page, on a curator page and
+    in **New from your artists**.
+53. A row has one label view, `LibraryItemLabel`. A wrapper adds the tap action, the selection circle, **More** and
+    **Follow**. A screen does not draw the artwork, the icons or the duration of a row itself.
+
 ## Alternatives Considered
 
 ### The follows stay the Library
@@ -296,6 +320,9 @@ puts the handle at the left side, and **Up Next** already has it there.
 - A Core test: the message texts of item 47 for one item and for three items.
 - `LibraryListsTests`: with no follows, the model of **Public** gives the public playlists. The follows come before
   the public playlists (item 36).
+- `ItemRowTests`: the row height is one constant of 56 points, and only `LibraryItemLabel` draws the artwork, the
+  Library icon, the download icon and the duration of a row (items 50 and 53). `BrowserSearchTests`: a Search track
+  row gives its track and its duration (item 51).
 - `PlaylistsSegmentTests`: the segments of item 35 in their sequence, the tab opens on **Public**, and **Queue** has
   no list for the sort menu and the view icons (item 35).
 - A search of the app target for `isExcludedFromBackup` finds the download folder.
@@ -315,5 +342,8 @@ A person must examine these items on an iPhone. Report each item as open until a
   handle moves a track.
 - The selection bar keeps its size when the selection changes.
 - With no follows, Playlists › **Public** shows public playlists and no text that sends the listener to Search.
+- On each screen of item 51, a track row shows the artwork, the icons and the duration in the same position. A
+  release row shows the artwork and the icons in the same position. A track that is not in the Library shows no
+  icon.
 - Playlists › **Queue** shows the current item and **Up Next**, with no sort menu and no view icons. A drag in
   **Up Next** moves an item.

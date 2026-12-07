@@ -115,7 +115,7 @@ struct LiveItemLabel: View {
                     .accessibilityHidden(true)
             }
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: ItemRow.height)
         .contentShape(Rectangle())
     }
 }
@@ -127,17 +127,9 @@ private struct NewArtistReleases: View {
         if !rows.isEmpty {
             Section("New from your artists") {
                 ForEach(rows) { row in
-                    NavigationLink(value: BrowserRoute.release(feedGuid: row.id, title: row.title)) {
-                        HStack(spacing: 12) {
-                            BrowserArtwork(url: row.imageURL, color: ColorTokens.feed)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(row.title)
-                                if let artist = row.artist {
-                                    Text(artist).font(.subheadline).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        .frame(minHeight: 44)
+                    let route = BrowserRoute.release(feedGuid: row.id, title: row.title)
+                    NavigationLink(value: route) {
+                        ReleaseRowLabel(route: route, title: row.title, subtitle: row.artist ?? "", artworkURL: row.imageURL)
                     }
                 }
             }

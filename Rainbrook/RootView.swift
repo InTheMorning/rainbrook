@@ -53,10 +53,6 @@ struct RootView: View {
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
                 .tag(BrowserTabs.Tab.search)
         }
-        .environmentObject(follows)
-        .environmentObject(library)
-        .environmentObject(playlists)
-        .environmentObject(DownloadModel.shared)
         .task {
             trackInfo.boost.musicIndex = follows.client
             if let play = player.plays.current, let item = player.queue.current {
@@ -79,6 +75,11 @@ struct RootView: View {
         }) {
             PlayerView(player: player, trackInfo: trackInfo)
         }
+        // ADR 0044 item 50: the sheets also get the models, because the queue sheet shows the Library state.
+        .environmentObject(follows)
+        .environmentObject(library)
+        .environmentObject(playlists)
+        .environmentObject(DownloadModel.shared)
     }
 
     private func select(_ tab: BrowserTabs.Tab) {

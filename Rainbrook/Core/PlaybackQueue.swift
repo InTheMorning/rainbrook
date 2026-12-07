@@ -151,6 +151,18 @@ public struct PlaybackQueue: Codable, Equatable, Sendable {
         return nil
     }
 
+    /// ADR 0034 §The end of the queue item 2: Repeat starts the context again.
+    @discardableResult
+    public mutating func restartContext() -> QueueItem? {
+        guard let first = context.first else { return nil }
+        recordCurrent()
+        contextPosition = 0
+        current = first
+        currentOrigin = .context
+        resumeSeconds = 0
+        return first
+    }
+
     /// Replays the newest history item and removes it from the history. ADR 0035 §Previous and Next of a track
     /// items 1, 2 and 4. The item that the listener leaves goes back to its place, not into the history. An item
     /// from an earlier context plays with the origin Up Next.

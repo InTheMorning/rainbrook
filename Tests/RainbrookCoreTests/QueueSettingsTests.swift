@@ -15,15 +15,35 @@ final class QueueSettingsTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    func testStationDoesNotPlayByDefault() {
-        XCTAssertFalse(QueueSettings(defaults: defaults).thenPlayStation)
+    func testDefaultIsStopAndIsStored() {
+        XCTAssertEqual(QueueSettings(defaults: defaults).endAction, .stop)
+        XCTAssertEqual(defaults.string(forKey: QueueSettings.endActionKey), QueueEndAction.stop.rawValue)
     }
 
-    func testStationChoicePersists() {
-        QueueSettings(defaults: defaults).thenPlayStation = true
-        XCTAssertTrue(QueueSettings(defaults: defaults).thenPlayStation)
-        XCTAssertTrue(defaults.bool(forKey: QueueSettings.thenPlayStationKey))
-        QueueSettings(defaults: defaults).thenPlayStation = false
-        XCTAssertFalse(QueueSettings(defaults: defaults).thenPlayStation)
+    func testEachActionPersists() {
+        for action in QueueEndAction.allCases {
+            QueueSettings(defaults: defaults).endAction = action
+            XCTAssertEqual(QueueSettings(defaults: defaults).endAction, action)
+            XCTAssertEqual(defaults.string(forKey: QueueSettings.endActionKey), action.rawValue)
+        }
+    }
+
+    func testEarlierSwitchMovesOnlyOnce() {
+        for enabled in [true, false] {
+            defaults.removeObject(forKey: QueueSettings.endActionKey)
+            defaults.set(enabled, forKey: QueueSettings.thenPlayStationKey)
+            let expected: QueueEndAction = enabled ? .playStation : .stop
+            XCTAssertEqual(QueueSettings(defaults: defaults).endAction, expected)
+            XCTAssertNil(defaults.object(forKey: QueueSettings.thenPlayStationKey))
+            XCTAssertEqual(defaults.string(forKey: QueueSettings.endActionKey), expected.rawValue)
+            defaults.set(!enabled, forKey: QueueSettings.thenPlayStationKey)
+            XCTAssertEqual(QueueSettings(defaults: defaults).endAction, expected)
+        }
+    }
+
+    func testUnknownActionGivesStopWithoutReadingEarlierSwitch() {
+        defaults.set("unknown", forKey: QueueSettings.endActionKey)
+        defaults.set(true, forKey: QueueSettings.thenPlayStationKey)
+        XCTAssertEqual(QueueSettings(defaults: defaults).endAction, .stop)
     }
 }

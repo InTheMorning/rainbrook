@@ -4,6 +4,8 @@
   and app task 008). The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
+- Revised: 2026-12-07. §The end of the queue item 2: the switch **Then play the station** becomes the setting
+  **At end of queue**, with three options. Operator choice of 2026-12-07, Finding 2 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0036](0036-boosts.md)).
@@ -69,8 +71,12 @@ item of the context plays.
 
 1. When the last item of the context ends and **Up Next** is empty, playback stops. The player shows the last item,
    stopped at its end.
-2. Settings has the switch **Then play the station**. The default is off. When it is on, the selected station starts
-   at the end of the queue.
+2. Settings has the setting **At end of queue**, with three options. Item 1 describes the first option:
+   - **Stop** is the default. Playback stops.
+   - **Play selected station** starts the selected station. With no selected station, playback stops.
+   - **Repeat** plays the context again from its first item. With an empty context, playback stops.
+3. The app moves the stored value of the earlier switch **Then play the station** one time: on gives
+   **Play selected station**, and off gives **Stop**.
 
 ### Persistence
 
@@ -80,9 +86,10 @@ the same items and the same position. Playback does not start by itself.
 ### The words
 
 The queue shows these words: **Up Next**, **Playing from**, **Play Next**, **Add to Queue**, **Clear**,
-**History** and **Then play the station**. Each word needs a glossary row, or an entry in "Shown Words With No Row",
-before it ships (musicindex ADR 0087 R-WORD-13). musicindex commit `78d20a0` puts these words in "Shown Words With No Row"
-([request](../reviews/2026-12-02-shown-words-of-adr-0034-to-0036.md)).
+**History**, **At end of queue**, **Stop**, **Play selected station** and **Repeat**. Each word needs a glossary row, or an entry in "Shown Words With No Row",
+before it ships (musicindex ADR 0087 R-WORD-13). musicindex commit `78d20a0` puts the first six words in "Shown Words With No Row"
+([request](../reviews/2026-12-02-shown-words-of-adr-0034-to-0036.md)). The words of the setting **At end of queue**
+are open until musicindex records them.
 
 ### The shared interface rules
 
@@ -121,7 +128,8 @@ a station and on the end of the queue. The app task that starts a station or the
 - **Up Next** plays before the next item of the context.
 - A new context keeps **Up Next**.
 - A station or a live item does not enter the queue, and it does not change the queue.
-- The end of the queue stops playback when **Then play the station** is off, and starts the station when it is on.
+- At the end of the queue, **Stop** stops playback, **Play selected station** starts the station and **Repeat**
+  plays the first item of the context.
 - An item from **Up Next** does not change the context position.
 - The history keeps a maximum of 50 items.
 
@@ -142,5 +150,6 @@ A person must examine these items on an iPhone. Report each item as open until a
 - **Play Next** and **Add to Queue** put the item in the correct position of **Up Next**.
 - A drag from the handle at the left side reorders **Up Next**, with an insertion line.
 - A station that starts and stops leaves the queue as it was.
-- With **Then play the station** off, playback stops at the end of the queue.
-- With **Then play the station** on, the selected station starts at the end of the queue.
+- With **At end of queue** set to **Stop**, playback stops at the end of the queue.
+- With **Play selected station**, the selected station starts at the end of the queue.
+- With **Repeat**, the first track of the context starts at the end of the queue.

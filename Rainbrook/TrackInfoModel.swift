@@ -66,6 +66,7 @@ final class TrackInfoModel: ObservableObject {
     private var relayTrack: RelayTrackDisplay?
     /// ADR 0011: the display states and the ICY text of this playback session.
     private var sync = IcySync()
+    private var icyLogLine = IcyLogLine()
     /// The display client of the relay, or the Socket.IO client that gives the display and the value (ADR 0032).
     private var client: RelayClientRunner?
     /// ADR 0032 rule 3: the source of a query form address. Nil before the probe ends, and for the relay form.
@@ -342,6 +343,7 @@ final class TrackInfoModel: ObservableObject {
             playbackActive = false
             stopRelay()
             sync = IcySync()
+            icyLogLine = IcyLogLine()
             relayTrack = nil
             boost.sessionEnded()
             updateLines()
@@ -356,6 +358,7 @@ final class TrackInfoModel: ObservableObject {
             stopRelay()
             // ADR 0011 §The session: Stop starts a new session with no ICY.
             sync = IcySync()
+            icyLogLine = IcyLogLine()
             cancelPendingApplies()
             setRelayTrack(nil)
             // ADR 0012 §The trigger: Stop and a playback error end the session.
@@ -903,10 +906,8 @@ final class TrackInfoModel: ObservableObject {
     private func icyTextChanged(_ icyText: IcyText?) {
         guard displaySource != .track, let icyText else { return }
         let text = icyText.text
-        if let frame = icyText.segmentFrame {
-            PlaybackDiagnostics.record("ICY: \(text), segment \(frame.playId ?? "null")")
-        } else {
-            PlaybackDiagnostics.record("ICY: \(text)")
+        if let line = icyLogLine.line(for: icyText) {
+            PlaybackDiagnostics.record(line)
         }
         let firstIcyText = !sync.hasIcy()
         // ADR 0027: the sync tries the ID3 title alone when the text gives no match.

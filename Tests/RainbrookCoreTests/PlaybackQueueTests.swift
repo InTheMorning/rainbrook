@@ -158,6 +158,50 @@ final class PlaybackQueueTests: XCTestCase {
         XCTAssertEqual(queue.history, [])
     }
 
+    func testRestartEmptyContextChangesNothing() {
+        var queue = PlaybackQueue()
+        queue.addToQueue(item("extra"))
+        queue.advance()
+        queue.resumeSeconds = 12
+        let before = queue
+        XCTAssertNil(queue.restartContext())
+        XCTAssertEqual(queue, before)
+    }
+
+    func testRestartContextAtEndRecordsLastItemAndResetsPosition() {
+        var queue = PlaybackQueue()
+        let context = [item("A"), item("B"), item("C")]
+        queue.startContext(context, at: 0, title: "Album")
+        queue.advance()
+        queue.advance()
+        XCTAssertNil(queue.advance())
+        queue.resumeSeconds = 42
+
+        XCTAssertEqual(queue.restartContext(), context[0])
+        XCTAssertEqual(queue.current, context[0])
+        XCTAssertEqual(queue.contextPosition, 0)
+        XCTAssertEqual(queue.currentOrigin, .context)
+        XCTAssertEqual(queue.resumeSeconds, 0)
+        XCTAssertEqual(queue.history, [context[2], context[1], context[0]])
+        XCTAssertEqual(queue.context, context)
+        XCTAssertEqual(queue.contextTitle, "Album")
+        XCTAssertEqual(queue.previousFromHistory(), context[2])
+        XCTAssertEqual(queue.contextPosition, 2)
+    }
+
+    func testRestartContextFromUpNextKeepsRemainingItems() {
+        var queue = PlaybackQueue()
+        let context = [item("A")]
+        let extra = item("extra"), remaining = item("remaining")
+        queue.startContext(context, at: 0)
+        queue.addToQueue([extra, remaining])
+        queue.advance()
+        XCTAssertEqual(queue.restartContext(), context[0])
+        XCTAssertEqual(queue.currentOrigin, .context)
+        XCTAssertEqual(queue.history.first, extra)
+        XCTAssertEqual(queue.upNext, [remaining])
+    }
+
     func testHistoryKeepsFiftyNewestItemsFirst() {
         var queue = PlaybackQueue()
         let items = (0..<52).map { item("\($0)") }

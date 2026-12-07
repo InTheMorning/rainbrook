@@ -385,7 +385,7 @@ Complete these checks before normal use of the automation.
 | App task 005, item 1: Open the queue screen. | The current item, **Up Next**, **Playing from** with its title, and **History** show. |
 | App task 005, item 2: Reorder, swipe and clear rows in **Up Next**. | The drag shows an insertion line. Swipe removes a row. **Clear** removes all rows and keeps the context. |
 | App task 005, item 3: Empty **Up Next**. | The screen shows "Play Next and Add to Queue put a track here." |
-| App task 005, item 4: Play the last track with **Then play the station** on and off. | The station starts when on. Playback stops on the last track when off. |
+| ADR 0034 §The end of the queue: Play the last track with each option of **At end of queue**. | **Stop**: playback stops on the last track. **Play selected station**: the station starts. **Repeat**: the first track of the context starts. |
 | App task 005, item 5: Examine the queue with VoiceOver. | Each row and button has a 44-point touch target and a VoiceOver label. |
 | App task 007, item 1: Turn on **Auto-boost** and play an album track to its end. | One auto-boost occurs. The wallet shows payment and **Boost history** shows the track title. |
 | App task 007, item 2: Monitor the auto-boost line before and after the threshold and track end. | The boost quantity and remaining time show before the threshold, and the time decreases. After the threshold, "N sats when this song ends" shows. After the track, the second line shows the result. |

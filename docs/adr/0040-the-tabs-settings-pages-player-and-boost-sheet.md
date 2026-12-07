@@ -6,6 +6,8 @@
   active without a payable target (item 2), so the boost sheet cannot always show the history.
 - Revised: 2026-12-07. Items 54, 57 and 58: on the boost sheet, **Boost history** is one closed row. Each entry
   has one of four results, and each result mark has its own color.
+- Revised: 2026-12-07. Items 22 and 23: the row **At end of queue**, and one line below each row name in place of
+  the footer. Operator choice of 2026-12-07, Findings 1 and 2 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
 - Operator choice, 2026-12-07, relayed by the orchestrator session: "Boost history should be a collapsed row.
   Opening it should show color-coded items instead of all-flat color successes, partial and failure icons." The
   source is finding 7 of the operator findings of 2026-12-07 in musicindex-research.
@@ -146,9 +148,10 @@ the version line. A survey of HitIt, Studio and musicindex.org on the same day f
 
 ### The Playback screen
 
-22. The screen has these rows, in this sequence: **Chime while connecting**, **Then play the station** (ADR 0034),
+22. The screen has these rows, in this sequence: **Chime while connecting**, **At end of queue** (ADR 0034),
     **Download what you add** (ADR 0044), **Stream quality** and **HLS buffer** (ADR 0020).
-23. The footer tells when each change applies.
+23. Each row has one short line below its name. The line tells what the row does and, if it is not at once, when a
+    change applies. The screen has no footer.
 
 ### The Wallet screen
 

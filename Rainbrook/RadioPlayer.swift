@@ -321,12 +321,21 @@ final class RadioPlayer: ObservableObject {
         case .play:
             startTrack()
         case .endOfQueue:
-            // ADR 0034 §The end of the queue item 2: the selected station can follow the queue.
-            // The queue stays at its end, so a later Play of the queue starts the track at 0 s.
-            if QueueSettings().thenPlayStation, StationStore().selected != nil {
-                queueEnded = true
-                playStationFromControls()
-                return
+            switch QueueSettings().endAction {
+            case .playStation:
+                if StationStore().selected != nil {
+                    queueEnded = true
+                    playStationFromControls()
+                    return
+                }
+            case .repeatContext:
+                // The queue observer saves the new position, as it does after advance().
+                if queue.restartContext() != nil {
+                    startTrack()
+                    return
+                }
+            case .stop:
+                break
             }
             let end = trackDuration ?? position ?? queue.resumeSeconds
             stop()

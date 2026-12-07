@@ -5,6 +5,8 @@
 - Class: situational. Supersede this record when the diagnosis tools or the artwork load rules change.
 - Changed by: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md)
 - Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Revised: 2026-12-07. §The playback log: a repeated ICY text of the same stream gives no event.
+  Operator choice of 2026-12-07, Finding 3 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
 - Related:
   - [ADR 0015](0015-artwork-from-url-and-animated-gif.md): the artwork load.
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md): the ICY text and the relay track selection.
@@ -31,7 +33,8 @@ The operator does not always have the development computer. A log that the app k
 - The app keeps the last 500 playback events, oldest first. Each event has the time and one line of text.
 - The events:
   - each event of the `playback` log category of `RadioPlayer`.
-  - each ICY text, each change of the selected relay track (its key, or none), and each change of the artwork of the lines.
+  - each ICY text, but not a repeat: an ICY text with the same text and the same segment play ID as the last
+    ICY event of the same stream gives no event. Each change of the selected relay track (its key, or none), and each change of the artwork of the lines.
   - each artwork load result: the source kind (relay or URL), success or failure, and the attempt number.
   - each status change of the display client and of the value client.
 - The log is in a file in the Application Support folder of the app. The file write occurs off the main actor, a maximum of one time each 5 seconds, and when the app goes to the background.

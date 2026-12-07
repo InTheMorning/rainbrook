@@ -109,7 +109,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `OnDemandPlays` | OnDemandPlays tracks on-demand plays and their boost moments (ADR 0036 §Auto-boost of an on-demand item). |
 | `PlaybackQueue` | PlaybackQueue holds the current item, context, **Up Next** and history (ADR 0034 §The parts of the queue). |
 | `PlayedAudio` | PlayedAudio counts the audio heard in a play (ADR 0036 §Auto-boost of an on-demand item). |
-| `QueueSettings` | QueueSettings stores **Then play the station** (ADR 0034 §The end of the queue). |
+| `QueueSettings` | QueueSettings stores **At end of queue** (ADR 0034 §The end of the queue). |
 | `TransportModel` | TransportModel selects the transport for the audio source (ADR 0035 §The sources). |
 | `AutoBoostSettingsView` | AutoBoostSettingsView shows the auto-boost settings and overrides (ADR 0036 §Settings). |
 | `BoostOverrideSheet` | BoostOverrideSheet changes an override (ADR 0036 §Overrides). |

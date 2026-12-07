@@ -7,7 +7,7 @@ import RainbrookCore
 /// ADR 0040 items 22 and 23: the Playback screen. Each change is stored at once (item 16).
 struct PlaybackSettingsView: View {
     @State private var chimeEnabled = ChimeSetting().isEnabled
-    @State private var thenPlayStation = QueueSettings().thenPlayStation
+    @State private var endAction = QueueSettings().endAction
     @State private var downloadWhatYouAdd = DownloadWhatYouAddSetting().isEnabled
     @State private var streamQuality = StreamQualitySetting().quality
     @State private var hlsBuffer = HLSBufferSetting().buffer
@@ -15,29 +15,46 @@ struct PlaybackSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Chime while connecting", isOn: $chimeEnabled)
-                    .accessibilityIdentifier("chimeToggle")
-                Toggle("Then play the station", isOn: $thenPlayStation)
-                    .accessibilityIdentifier("thenPlayStationToggle")
-                Toggle("Download what you add", isOn: $downloadWhatYouAdd)
-                Picker("Stream quality", selection: $streamQuality) {
+                Toggle(isOn: $chimeEnabled) {
+                    Text("Chime while connecting")
+                    Text("Plays a sound until the stream starts.")
+                }
+                .accessibilityIdentifier("chimeToggle")
+                Picker(selection: $endAction) {
+                    ForEach(QueueEndAction.allCases, id: \.self) { action in
+                        Text(action.label).tag(action)
+                    }
+                } label: {
+                    Text("At end of queue")
+                    Text("What plays after the last track of the queue.")
+                }
+                .accessibilityIdentifier("queueEndPicker")
+                Toggle(isOn: $downloadWhatYouAdd) {
+                    Text("Download what you add")
+                    Text("Downloads each release and track that you add to the Library.")
+                }
+                Picker(selection: $streamQuality) {
                     ForEach(StreamQuality.allCases, id: \.self) { quality in
                         Text(quality.label).tag(quality)
                     }
+                } label: {
+                    Text("Stream quality")
+                    Text("Sets one fixed bitrate for HLS streams. Applies at the next Play.")
                 }
                 .accessibilityIdentifier("streamQualityPicker")
-                Picker("HLS buffer", selection: $hlsBuffer) {
+                Picker(selection: $hlsBuffer) {
                     ForEach(HLSBuffer.allCases, id: \.self) { buffer in
                         Text(buffer.label).tag(buffer)
                     }
+                } label: {
+                    Text("HLS buffer")
+                    Text("A larger buffer survives a longer network gap, but you hear the stream later. Applies at the next Play.")
                 }
                 .accessibilityIdentifier("hlsBufferPicker")
-            } footer: {
-                Text("The chime plays until the stream starts. Download what you add also downloads each release and track that you add to the Library. High, Medium and Low each play one fixed bitrate, with no jumps after a network gap. A change applies at the next Play. This applies to HLS streams. A larger HLS buffer survives a longer network problem, but you hear the stream later. A buffer change applies at the next Play.")
             }
         }
         .onChange(of: chimeEnabled) { _, value in ChimeSetting().isEnabled = value }
-        .onChange(of: thenPlayStation) { _, value in QueueSettings().thenPlayStation = value }
+        .onChange(of: endAction) { _, value in QueueSettings().endAction = value }
         .onChange(of: downloadWhatYouAdd) { _, value in DownloadWhatYouAddSetting().isEnabled = value }
         .onChange(of: streamQuality) { _, value in StreamQualitySetting().quality = value }
         .onChange(of: hlsBuffer) { _, value in HLSBufferSetting().buffer = value }

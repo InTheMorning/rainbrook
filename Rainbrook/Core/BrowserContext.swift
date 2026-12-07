@@ -25,14 +25,18 @@ public struct BrowserContext: Equatable, Sendable {
         public let date: Date?
         public let artworkURL: URL?
         public let artistInputs: LibraryArtistInputs
+        /// The stated kind and the track count of the feed. The Library keeps them for its type word.
+        public let releaseKind: String?
+        public let trackCount: Int?
 
         public init(feed: FeedResponse) {
             artistInputs = LibraryArtistInputs(feed: feed)
             title = feed.title
             artist = feed.releaseArtist ?? ""
             // An empty text: the release has no type word (musicindex ADR 0080 R-WORD-1 item 7).
-            typeWord = PageHeader.typeWord(kind: .release, releaseKind: feed.releaseKind, trackCount: feed.tracks?.count)
-                ?? ""
+            releaseKind = feed.releaseKind
+            trackCount = feed.tracks?.count
+            typeWord = PageHeader.typeWord(kind: .release, releaseKind: releaseKind, trackCount: trackCount) ?? ""
             date = feed.releaseDate.map { Date(timeIntervalSince1970: Double($0)) }
             artworkURL = feed.imageURL.flatMap(URL.init(string:))
         }

@@ -25,6 +25,9 @@
   2026-12-07 in musicindex-research: "Each track row shows the artwork, also on the release page." "A Rainbrook row
   is 56 points high." "Each track row shows the Library or download icon and the duration, also in Search and in
   the queue. A row of an item that is not in the Library shows no icon."
+- Revised: 2026-12-07. Item 4 keeps the stated kind and the track count of a release. The app computes each type
+  word again when it loads the Library.
+- Operator choice, 2026-12-07, relayed by the orchestrator session: "fix on load".
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Changes: [ADR 0034](0034-the-playback-queue.md) §Start, add and remove items 1 and 2. A personal playlist is a
@@ -72,6 +75,10 @@
    no network:
    - The feed GUID and the track GUID.
    - The titles, the artist name and the type word.
+   - The stated kind and the track count of the release feed. When the app loads the Library, it computes each type
+     word again with `releaseTypeWord` of musicindex ADR 0122 R-CLIENT-2. It saves a changed word. An item from
+     before 2026-12-07 has no kind and no count. Its "Album", "EP" or "Single" stays. Its "Release" gets the count of
+     its stored tracks, and a single track gets no type word.
    - The release date and the duration.
    - The artwork URL and the audio URL.
 5. **Artists** shows the artists of the Library items and each followed artist in one list, with no group heading.

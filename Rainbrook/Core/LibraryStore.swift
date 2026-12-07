@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0044 item 4: the stored data of a Library track.
 public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable {
@@ -9,7 +10,10 @@ public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable
     public let artist: String
     public var artistInputs: LibraryArtistInputs?
     public let releaseTitle: String
-    public let typeWord: String
+    public var typeWord: String
+    /// The stated kind and the track count of the release feed. A file from before 2026-12-07 has neither.
+    public var releaseKind: String?
+    public var trackCount: Int?
     public let releaseDate: Date?
     public let durationSeconds: Int?
     public let artworkURL: URL?
@@ -19,8 +23,10 @@ public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable
         feedGuid: String, trackGuid: String, title: String, artist: String,
         releaseTitle: String, typeWord: String, releaseDate: Date? = nil,
         durationSeconds: Int? = nil, artworkURL: URL? = nil, audioURL: URL,
-        artistInputs: LibraryArtistInputs? = nil
+        artistInputs: LibraryArtistInputs? = nil, releaseKind: String? = nil, trackCount: Int? = nil
     ) {
+        self.releaseKind = releaseKind
+        self.trackCount = trackCount
         self.feedGuid = feedGuid
         self.trackGuid = trackGuid
         self.title = title
@@ -41,7 +47,7 @@ public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable
             artist: item.artist ?? release.artist, releaseTitle: release.title, typeWord: release.typeWord,
             releaseDate: release.date, durationSeconds: item.durationSeconds.map(Int.init),
             artworkURL: item.imageURL ?? release.artworkURL, audioURL: item.audioURL,
-            artistInputs: release.artistInputs
+            artistInputs: release.artistInputs, releaseKind: release.releaseKind, trackCount: release.trackCount
         )
     }
 
@@ -61,7 +67,10 @@ public struct LibraryRelease: Codable, Equatable, Sendable, Identifiable {
     public let title: String
     public let artist: String
     public var artistInputs: LibraryArtistInputs?
-    public let typeWord: String
+    public var typeWord: String
+    /// The stated kind and the track count of the feed. A file from before 2026-12-07 has neither.
+    public var releaseKind: String?
+    public var trackCount: Int?
     public let releaseDate: Date?
     public let artworkURL: URL?
     public var tracks: [LibraryTrack]
@@ -69,8 +78,10 @@ public struct LibraryRelease: Codable, Equatable, Sendable, Identifiable {
     public init(
         feedGuid: String, title: String, artist: String, typeWord: String,
         releaseDate: Date? = nil, artworkURL: URL? = nil, tracks: [LibraryTrack],
-        artistInputs: LibraryArtistInputs? = nil
+        artistInputs: LibraryArtistInputs? = nil, releaseKind: String? = nil, trackCount: Int? = nil
     ) {
+        self.releaseKind = releaseKind
+        self.trackCount = trackCount
         self.feedGuid = feedGuid
         self.title = title
         self.artist = artist
@@ -86,7 +97,8 @@ public struct LibraryRelease: Codable, Equatable, Sendable, Identifiable {
         self.init(
             feedGuid: feedGuid, title: release.title, artist: release.artist, typeWord: release.typeWord,
             releaseDate: release.date, artworkURL: release.artworkURL,
-            tracks: context.items.map { LibraryTrack(item: $0, release: release) }, artistInputs: release.artistInputs
+            tracks: context.items.map { LibraryTrack(item: $0, release: release) }, artistInputs: release.artistInputs,
+            releaseKind: release.releaseKind, trackCount: release.trackCount
         )
     }
 
@@ -118,6 +130,46 @@ public struct LibraryContents: Codable, Equatable, Sendable {
     public func contains(trackGuid: String) -> Bool {
         singleTracks.contains { $0.trackGuid == trackGuid }
             || releases.contains { $0.tracks.contains { $0.trackGuid == trackGuid } }
+    }
+
+    /// Operator choice, 2026-12-07: the Library computes each type word again with `releaseTypeWord` of the binding
+    /// (musicindex ADR 0122 R-CLIENT-2) when it loads.
+    public func withTypeWordsAgain() -> LibraryContents {
+        var contents = self
+        for index in contents.releases.indices {
+            let release = contents.releases[index]
+            let word = Self.typeWord(
+                stored: release.typeWord, releaseKind: release.releaseKind, trackCount: release.trackCount,
+                storedTrackCount: release.tracks.count
+            )
+            contents.releases[index].typeWord = word
+            for (position, track) in release.tracks.enumerated() {
+                contents.releases[index].tracks[position].typeWord = Self.typeWord(
+                    stored: track.typeWord, releaseKind: track.releaseKind, trackCount: track.trackCount,
+                    storedTrackCount: release.tracks.count
+                )
+            }
+        }
+        for index in contents.singleTracks.indices {
+            let track = contents.singleTracks[index]
+            contents.singleTracks[index].typeWord = Self.typeWord(
+                stored: track.typeWord, releaseKind: track.releaseKind, trackCount: track.trackCount, storedTrackCount: 0
+            )
+        }
+        return contents
+    }
+
+    /// An item with a stated kind or a count uses them. An item from a file before 2026-12-07 has neither:
+    /// - Its "Album", "EP" or "Single" came from a stated kind, so the word stays.
+    /// - Its "Release" came from no stated kind. The stored tracks of a release give the count. A single track has no
+    ///   count, so it gets no type word.
+    static func typeWord(stored: String, releaseKind: String?, trackCount: Int?, storedTrackCount: Int) -> String {
+        guard releaseKind == nil, trackCount == nil else {
+            return releaseTypeWord(releaseKind: releaseKind, trackCount: trackCount.map(Int64.init)) ?? ""
+        }
+        guard stored == "Release" else { return stored }
+        let count = storedTrackCount > 0 ? Int64(storedTrackCount) : nil
+        return releaseTypeWord(releaseKind: nil, trackCount: count) ?? ""
     }
 
     public mutating func add(_ release: LibraryRelease) {
@@ -198,8 +250,12 @@ public struct LibraryStore: Sendable {
         LibraryStore(store: .standard(name: "library.json", empty: LibraryContents()))
     }
 
+    /// Operator choice, 2026-12-07: a type word that changes on load is saved.
     public func read() -> LibraryContents {
-        store.read()
+        let stored = store.read()
+        let contents = stored.withTypeWordsAgain()
+        if contents != stored { try? store.write(contents) }
+        return contents
     }
 
     public func write(_ contents: LibraryContents) throws {

@@ -209,3 +209,32 @@ extension LibraryStoreTests {
         XCTAssertEqual(track.artistInputs?.releaseArtist, "Release artist")
     }
 }
+
+/// Operator choice, 2026-12-07: the Library computes each type word again when it loads.
+extension LibraryStoreTests {
+    func testStoredReleaseWordBecomesSingleOnLoadAndIsSaved() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("library.json")
+        // A file from before 2026-12-07: no kind, no count, and the word "Release" for a feed with no stated kind.
+        let json = #"{"releases":[{"feedGuid":"r","title":"R","artist":"A","typeWord":"Release","tracks":[{"feedGuid":"r","trackGuid":"t","title":"T","artist":"A","releaseTitle":"R","typeWord":"Release","audioURL":"https://example.org/t"}]},{"feedGuid":"e","title":"E","artist":"A","typeWord":"EP","tracks":[]}],"singleTracks":[{"feedGuid":"s","trackGuid":"u","title":"U","artist":"A","releaseTitle":"S","typeWord":"Release","audioURL":"https://example.org/u"}]}"#
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: url)
+        let contents = LibraryStore(fileURL: url).read()
+        XCTAssertEqual(contents.releases[0].typeWord, "Single")
+        XCTAssertEqual(contents.releases[0].tracks[0].typeWord, "Single")
+        XCTAssertEqual(contents.releases[1].typeWord, "EP")
+        XCTAssertEqual(contents.singleTracks[0].typeWord, "")
+        let saved = try JSONDecoder().decode(LibraryContents.self, from: Data(contentsOf: url))
+        XCTAssertEqual(saved, contents)
+    }
+
+    func testStoredKindAndCountGiveTheWordAgain() {
+        var stored = LibraryRelease(
+            feedGuid: "r", title: "R", artist: "A", typeWord: "Release", tracks: [track("a")], trackCount: 2
+        )
+        XCTAssertEqual(LibraryContents(releases: [stored]).withTypeWordsAgain().releases[0].typeWord, "Album")
+        stored.releaseKind = "single"
+        XCTAssertEqual(LibraryContents(releases: [stored]).withTypeWordsAgain().releases[0].typeWord, "Single")
+    }
+}

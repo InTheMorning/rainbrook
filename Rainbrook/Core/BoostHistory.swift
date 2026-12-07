@@ -178,6 +178,11 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
     }
 }
 
+/// The result of one boost history entry. ADR 0040 item 57 gives the four results and their marks.
+public enum BoostEntryResult: Equatable, Sendable {
+    case confirmed, partlyFailed, failed, notKnownYet
+}
+
 /// One entry of the boost history.
 ///
 /// ADR 0036 §The history names the stored fields.
@@ -206,6 +211,16 @@ public struct BoostHistoryEntry: Codable, Equatable, Sendable, Identifiable {
         self.amountSats = amountSats
         self.message = message
         self.parts = parts
+    }
+
+    /// ADR 0040 item 57: the result of the entry. Failed parts take precedence over parts with no known result.
+    /// A failed entry has only failed parts. A partly failed entry has one or more failed parts and one or more
+    /// other parts.
+    public var result: BoostEntryResult {
+        let failed = parts.filter { $0.result == .failed }.count
+        if failed > 0 { return failed == parts.count ? .failed : .partlyFailed }
+        if parts.contains(where: { $0.result == .unknown }) { return .notKnownYet }
+        return .confirmed
     }
 
     /// The sum of the sats of the parts with the result confirmed.
@@ -337,14 +352,41 @@ public actor BoostHistoryFileStore: BoostHistoryStoring {
 
 /// The user texts for one boost history entry.
 public enum BoostHistoryText {
-    /// ADR 0040 item 57: failed parts take precedence over parts with no known result.
+    /// ADR 0040 item 57: the mark and the words of the result line of an entry.
     public static func resultLine(for entry: BoostHistoryEntry) -> String {
+        "\(mark(for: entry.result)) \(resultWords(for: entry))"
+    }
+
+    /// ADR 0040 item 57: the words of the result line, with no mark.
+    public static func resultWords(for entry: BoostHistoryEntry) -> String {
         let total = entry.parts.count
-        let failed = entry.parts.filter { $0.result == .failed }.count
-        if failed > 0 { return "✕ \(failed) of \(total) payments failed" }
-        let unknown = entry.parts.filter { $0.result == .unknown }.count
-        if unknown > 0 { return "? \(unknown) of \(total) payments not known yet" }
-        return total == 1 ? "✓ Payment confirmed" : "✓ All \(total) payments confirmed"
+        switch entry.result {
+        case .failed, .partlyFailed:
+            return "\(entry.parts.filter { $0.result == .failed }.count) of \(total) payments failed"
+        case .notKnownYet:
+            return "\(entry.parts.filter { $0.result == .unknown }.count) of \(total) payments not known yet"
+        case .confirmed:
+            return total == 1 ? "Payment confirmed" : "All \(total) payments confirmed"
+        }
+    }
+
+    /// ADR 0040 item 57: the mark of an entry result. The words of the line tell a failed entry from a partly
+    /// failed entry, so color is not the only sign (musicindex ADR 0068 R-STATUS-1).
+    public static func mark(for result: BoostEntryResult) -> String {
+        switch result {
+        case .confirmed: "✓"
+        case .partlyFailed, .failed: "✕"
+        case .notKnownYet: "?"
+        }
+    }
+
+    /// ADR 0040 item 58: the mark of the result of one part.
+    public static func mark(for result: BoostPaymentResult) -> String {
+        switch result {
+        case .confirmed: "✓"
+        case .failed: "✕"
+        case .unknown: "?"
+        }
     }
 
     /// The result word of one part (ADR 0040 item 58).

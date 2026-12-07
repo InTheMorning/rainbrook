@@ -357,6 +357,31 @@ final class BoostHistoryTests: XCTestCase {
         XCTAssertEqual(BoostHistoryText.resultLine(for: entry(sats: 3, parts: parts)), "? 2 of 3 payments not known yet")
     }
 
+    // Operator finding 7 of 2026-12-07: each entry gives one of four results, and each result has its mark.
+    func testEntryGivesEachOfTheFourResults() {
+        func parts(_ results: [BoostPaymentResult]) -> [BoostPartResult] {
+            results.map { BoostPartResult(name: nil, kind: .keysend, sats: 1, result: $0) }
+        }
+        let cases: [([BoostPaymentResult], BoostEntryResult, String)] = [
+            ([.confirmed, .confirmed], .confirmed, "✓ All 2 payments confirmed"),
+            ([.confirmed, .failed], .partlyFailed, "✕ 1 of 2 payments failed"),
+            ([.unknown, .failed], .partlyFailed, "✕ 1 of 2 payments failed"),
+            ([.failed, .failed], .failed, "✕ 2 of 2 payments failed"),
+            ([.failed], .failed, "✕ 1 of 1 payments failed"),
+            ([.confirmed, .unknown], .notKnownYet, "? 1 of 2 payments not known yet")
+        ]
+        for (results, expected, line) in cases {
+            let entry = entry(sats: results.count, parts: parts(results))
+            XCTAssertEqual(entry.result, expected, "\(results)")
+            XCTAssertEqual(BoostHistoryText.resultLine(for: entry), line)
+            XCTAssertEqual(BoostHistoryText.resultLine(for: entry),
+                           "\(BoostHistoryText.mark(for: expected)) \(BoostHistoryText.resultWords(for: entry))")
+        }
+        XCTAssertEqual(BoostHistoryText.mark(for: BoostPaymentResult.confirmed), "✓")
+        XCTAssertEqual(BoostHistoryText.mark(for: BoostPaymentResult.failed), "✕")
+        XCTAssertEqual(BoostHistoryText.mark(for: BoostPaymentResult.unknown), "?")
+    }
+
     func testResultLineForConfirmedPayments() {
         let part = BoostPartResult(name: nil, kind: .keysend, sats: 1, result: .confirmed)
         XCTAssertEqual(BoostHistoryText.resultLine(for: entry(sats: 1, parts: [part])), "✓ Payment confirmed")

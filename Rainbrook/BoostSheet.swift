@@ -51,7 +51,7 @@ struct BoostSheet: View {
                     )
                 }
                 BoostAutoBoostSection(targets: overrideTargets, line: autoBoostLine, boost: boost)
-                BoostHistoryList(openedEntryID: entryID)
+                BoostHistoryList(openedEntryID: entryID, closedRow: true)
             }
             .environmentObject(boost)
             .keyboardDismissal(.screen)

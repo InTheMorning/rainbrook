@@ -1,42 +1,83 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
 #if SWIFT_PACKAGE
 import RainbrookCore
 #endif
 
 /// The shared history section of ADR 0040 items 57 and 58.
+/// On the boost sheet, `closedRow` makes **Boost history** one closed row that a tap opens (ADR 0040 item 57).
 @MainActor
 struct BoostHistoryList: View {
     @EnvironmentObject private var boost: BoostModel
     var openedEntryID: UUID?
+    var closedRow = false
     @State private var expandedEntries: Set<UUID> = []
+    @State private var listOpen = false
 
     var body: some View {
         Section {
-            if boost.history.isEmpty {
-                Text("No boosts yet.").foregroundStyle(.secondary)
-            }
-            ForEach(boost.history) { entry in
-                DisclosureGroup(isExpanded: Binding(
-                    get: { expandedEntries.contains(entry.id) },
-                    set: { expanded in
-                        if expanded { expandedEntries.insert(entry.id) }
-                        else { expandedEntries.remove(entry.id) }
-                    }
-                )) {
-                    BoostHistoryPayments(entry: entry)
+            if closedRow {
+                DisclosureGroup(isExpanded: $listOpen) {
+                    entries
                 } label: {
-                    BoostHistoryRow(entry: entry)
-                        .frame(minHeight: 44, alignment: .leading)
+                    Text("Boost history").frame(minHeight: 44, alignment: .leading)
                 }
+            } else {
+                entries
             }
         } header: {
-            Text("Boost history")
+            if !closedRow { Text("Boost history") }
         } footer: {
             Text(BoostSheetText.historyFooter())
         }
         .onChange(of: openedEntryID, initial: true) { _, id in
-            if let id { expandedEntries.insert(id) }
+            guard let id else { return }
+            // ADR 0040 item 54: after Send, the new entry is open.
+            listOpen = true
+            expandedEntries.insert(id)
+        }
+    }
+
+    @ViewBuilder private var entries: some View {
+        if boost.history.isEmpty {
+            Text("No boosts yet.").foregroundStyle(.secondary)
+        }
+        ForEach(boost.history) { entry in
+            DisclosureGroup(isExpanded: Binding(
+                get: { expandedEntries.contains(entry.id) },
+                set: { expanded in
+                    if expanded { expandedEntries.insert(entry.id) }
+                    else { expandedEntries.remove(entry.id) }
+                }
+            )) {
+                BoostHistoryPayments(entry: entry)
+            } label: {
+                BoostHistoryRow(entry: entry)
+                    .frame(minHeight: 44, alignment: .leading)
+            }
+        }
+    }
+}
+
+/// ADR 0040 items 57 and 58: the color of a result mark. The mark and the word stay, so the color is an added sign
+/// (musicindex ADR 0068 R-STATUS-1). Failed uses the `danger` token. musicindex-assets has no token for the other
+/// results, so they use system colors.
+extension Color {
+    static func boostResult(_ result: BoostEntryResult) -> Color {
+        switch result {
+        case .confirmed: Color(uiColor: .systemGreen)
+        case .partlyFailed: Color(uiColor: .systemOrange)
+        case .failed: .danger
+        case .notKnownYet: Color(uiColor: .systemGray)
+        }
+    }
+
+    static func boostResult(_ result: BoostPaymentResult) -> Color {
+        switch result {
+        case .confirmed: boostResult(BoostEntryResult.confirmed)
+        case .failed: boostResult(BoostEntryResult.failed)
+        case .unknown: boostResult(BoostEntryResult.notKnownYet)
         }
     }
 }
@@ -54,7 +95,10 @@ private struct BoostHistoryRow: View {
                 Spacer()
                 Text("\(entry.amountSats) sats")
             }
-            Text(BoostHistoryText.resultLine(for: entry))
+            HStack(spacing: 4) {
+                Text(BoostHistoryText.mark(for: entry.result)).foregroundStyle(Color.boostResult(entry.result))
+                Text(BoostHistoryText.resultWords(for: entry))
+            }
         }
         .font(.subheadline)
         .accessibilityElement(children: .combine)
@@ -72,7 +116,10 @@ private struct BoostHistoryPayments: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(part.name ?? "Recipient").font(.headline)
                     Text("\((Double(part.msat) / 1000).formatted(.number.precision(.fractionLength(0...3)))) sats")
-                    Text("\(mark(for: part.result)) \(BoostHistoryText.label(for: part.result))")
+                    HStack(spacing: 4) {
+                        Text(BoostHistoryText.mark(for: part.result)).foregroundStyle(Color.boostResult(part.result))
+                        Text(BoostHistoryText.label(for: part.result))
+                    }
                     Text(kindText(for: part)).foregroundStyle(.secondary)
                     if let reason = BoostHistoryText.reason(for: part) {
                         Text(reason).foregroundStyle(.secondary)
@@ -94,14 +141,6 @@ private struct BoostHistoryPayments: View {
         }
         .font(.subheadline)
         .padding(.vertical, 8)
-    }
-
-    private func mark(for result: BoostPaymentResult) -> String {
-        switch result {
-        case .confirmed: "✓"
-        case .failed: "✕"
-        case .unknown: "?"
-        }
     }
 
     private func kindText(for part: BoostPartResult) -> String {

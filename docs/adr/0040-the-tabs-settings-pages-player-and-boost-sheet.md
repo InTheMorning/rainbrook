@@ -4,6 +4,11 @@
 - Date: 2026-12-05
 - Revised: 2026-12-06. Item 28: the Boosts screen keeps a **Boost history** row. The cause: **Boost** is not
   active without a payable target (item 2), so the boost sheet cannot always show the history.
+- Revised: 2026-12-07. Items 54, 57 and 58: on the boost sheet, **Boost history** is one closed row. Each entry
+  has one of four results, and each result mark has its own color.
+- Operator choice, 2026-12-07, relayed by the orchestrator session: "Boost history should be a collapsed row.
+  Opening it should show color-coded items instead of all-flat color successes, partial and failure icons." The
+  source is finding 7 of the operator findings of 2026-12-07 in musicindex-research.
 - Operator choice, 2026-12-06: the edit button of a station row shows three dots in a circle
   (`ellipsis.circle`), not the info symbol. The operator rejected the wrench and the pencil. The cause: the
   player uses the info button for a menu, and the gear is the Settings button of the tab. Items 6 and 7 give the
@@ -289,8 +294,8 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 53. The send group has **Amount** (from **Boost amount**), **Message** (empty), the routing fee estimate of
     ADR 0036 §The routing fee, and the main button "Send N sats". The estimate text is "Routing fees are extra:
     about N sats for N payments."
-54. After **Send**, the sheet stays open. The send group shows the result of ADR 0036 §Manual boost. The new entry
-    is at the top of **Boost history**, open. This replaces **Payment details**.
+54. After **Send**, the sheet stays open. The send group shows the result of ADR 0036 §Manual boost. **Boost
+    history** opens, and the new entry is at the top, open. This replaces **Payment details**.
 55. **Payments** shows the split of the target for the amount of the sheet. It uses the look of the value routes of
     musicindex.org (musicindex ADR 0082 R-ROUTES-1 to R-ROUTES-5), with these values:
     - A bar with one segment for each recipient, in the width of each part. A fee segment has stripes.
@@ -309,14 +314,22 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
       override sheet of that target.
     - **Auto-boost settings**, with "On, N sats" or "Off". A tap opens Settings at the Auto-boost screen (item 14).
     - The footer "The amount, the daily limit and the minimum play time are in Auto-boost settings."
-57. **Boost history** lists the entries of ADR 0036 §The history, newest first. A row shows the title, the artist,
-    the time, **Auto** or **Manual**, the amount and one result line:
-    - "✓ All N payments confirmed" or "✓ Payment confirmed".
-    - "✕ N of M payments failed".
-    - "? N of M payments not known yet".
+57. **Boost history** lists the entries of ADR 0036 §The history, newest first. On the boost sheet, **Boost
+    history** is one closed row, and a tap opens the list. Each entry has one result, and a row shows the title, the
+    artist, the time, **Auto** or **Manual**, the amount and one result line:
+    - Confirmed: "✓ All N payments confirmed" or "✓ Payment confirmed".
+    - Partly failed, with one or more failed parts and one or more other parts: "✕ N of M payments failed".
+    - Failed, with only failed parts: "✕ N of M payments failed".
+    - Not known yet, with no failed part and one or more parts with no known result: "? N of M payments not known
+      yet".
 58. A tap on an entry opens it in place: each part with its name, its sats and its result, **Confirmed**,
     **Failed** or **Not known yet**, and the message. Each result has a mark and a word (musicindex ADR 0068
-    R-STATUS-1). The footer is "The app keeps the last 200 boosts. A tap on a boost shows each payment."
+    R-STATUS-1). The footer is "The app keeps the last 200 boosts. A tap on a boost shows each payment." Each result
+    mark of items 57 and 58 has its own color, as an added sign. musicindex-assets has no token for three of them:
+    - Confirmed: the system green.
+    - Partly failed: the system orange.
+    - Failed: the `danger` token of musicindex-assets.
+    - Not known yet: the system gray.
 
 ### The message of an action
 
@@ -413,6 +426,7 @@ follows that rule.
   percentage text with one decimal and the sats for 1,000 sats.
 - A Core test: the history model gives the result lines of item 57 for an entry with all parts confirmed, one part
   failed and one part unknown.
+- `BoostHistoryTests`: the history model gives each of the four results of item 57, with its mark.
 - A Core test: a delete of a station and its **Undo** give back the station list and the selection.
 - A Core test: the action message model keeps the removed row in its place with the message until the next action.
   The model has no timer. A scroll keeps the message, and a tap on a different control removes the row.
@@ -436,3 +450,5 @@ A person must examine these items on an iPhone. Report each item as open until a
 - The player screen has no **Settings** button. The info button opens the menu of item 49.
 - The boost sheet shows the four sections. A tap on a split row shows the full address. After **Send**, the result
   shows and the new entry is open in **Boost history**.
+- On the boost sheet, **Boost history** is closed until a tap. In the open list, each of the four results of item 57
+  shows a different color, and each mark keeps its word.

@@ -44,4 +44,4 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0042](0042-search-reads-the-shared-query-text.md) | Search reads the shared query text of musicindex | accepted. Phase 8 of the mockup build plan gives the code. The visual criteria are open. |
 | [ADR 0043](0043-the-on-screen-keyboard-closes-as-in-system-apps.md) | The on-screen keyboard closes as in the system apps | accepted. Phase 1 of the mockup build plan gives the code. The visual criteria are open. |
 | [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) | The Library holds items, with downloads and personal playlists | accepted. Phases 4 to 7 of the mockup build plan give the code. The visual criteria are open. |
-| [ADR 0045](0045-a-private-feed-in-the-library.md) | A private feed in the Library | proposed. It applies musicindex ADR 0124 to the Library. No code. |
+| [ADR 0045](0045-a-private-feed-in-the-library.md) | A private feed in the Library | accepted. It applies musicindex ADR 0124 to the Library. The visual criteria are open. |

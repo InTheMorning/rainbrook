@@ -1,7 +1,16 @@
 # ADR 0045: A private feed in the Library
 
-- Status: proposed. No code. Step 2 of the brief starts after the operator accepts this record.
+- Status: accepted on 2026-12-07 by the operator. The orchestrator session relayed the answers.
 - Date: 2026-12-07
+- Operator choice, 2026-12-07, question 1: option B. A show is in **Releases** with the type word "Show", and its
+  episodes are only on the show page (items 9 and 10).
+- Operator choice, 2026-12-07, question 2: a refresh that fails keeps the stored item and shows no alert (item 19).
+- Operator choice, 2026-12-07, question 3: an item that left the feed leaves the Library, and an item with a
+  downloaded file stays (item 20).
+- Operator choice, 2026-12-07, question 5: the URL stays in the Library file and in the iCloud backup, with no
+  Keychain item (item 22).
+- Changes: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) items 2, 4, 5, 6, 7 and 45,
+  and §Consequences. A Library item has a source, and a private item has its own key, page and actions.
 - Owner: operator
 - Bar: difficult to change. The record adds the source of an item and the fetch values to the Library file on the
   phone. A later change of that format needs a migration of the data of the listener.
@@ -12,9 +21,7 @@
 - Source: the brief `research_notes/client-apps/private-feed-rainbrook-brief.md` of `../musicindex-research`, at
   commit `f8134fe`, §Step 1.
 - Class: situational. Supersede this record when ADR 0124 is superseded, or when the Library moves to an account.
-- Related: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) gives the Library. When the
-  operator accepts this record, this record changes these items of ADR 0044: items 2, 4, 5, 6, 7 and 45, and
-  §Consequences. The two link lines and the back-link go into the commit that sets the status to accepted.
+- Related: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) gives the message of an action.
 
 ## Terms
 
@@ -94,14 +101,27 @@ These facts are from Rainbrook at `e2f08a7` and musicindex-lib at `16077c6`:
 15. When the add fails, the sheet stays open with the URL in the field. The app shows the alert **Rainbrook cannot
     add this feed** with the text of the error. The texts are in the brief §Screen Words.
 
+### The More sheet of a private item
+
+18. **More** on a private release, a show and a private track adds **Copy RSS URL** after **Add to Playlist…**
+    (ADR 0044 item 45). It copies the feed URL (musicindex ADR 0124 R-PRIVATE-3 item 3). **Remove from Library**
+    of a private release or a show removes the feed and its fetch values.
+
+### The refresh
+
+19. A refresh that fails, or that gets an error of the parse function, keeps the stored item. The app shows no
+    alert. The stored item plays from its audio URLs while those URLs work.
+20. When a refresh gives a feed with fewer items, an item that left the feed leaves the Library. An item with a
+    downloaded file stays until the listener removes it.
+
 ### The stored fetch values
 
-16. A private item keeps these fetch values with its source:
+21. A private item keeps these fetch values with its source:
     - The feed URL.
     - The `ETag` of the last answer with the status 200, when the answer had one.
     - The `Last-Modified` value of the last answer with the status 200, when the answer had one.
     - The time of the last fetch, with each result.
-17. The fetch values stay in the Library file on the phone (musicindex ADR 0124 R-PRIVATE-3 item 1). The Library
+22. The fetch values stay in the Library file on the phone (musicindex ADR 0124 R-PRIVATE-3 item 1). The Library
     folder is not excluded from backup, so an iCloud backup of the phone contains the URL.
 
 ## Options For The Place Of A Show
@@ -170,14 +190,10 @@ phone. The `plus` symbol is the iOS sign for an add action, and VoiceOver reads 
 
 ## Open Points
 
-- Rainbrook choice, open for the operator: the place of a show (option B).
-- Rainbrook choice, open for the operator: a refresh that fails, or that gives an error of the parse function,
-  keeps the stored item and shows no alert. The stored item can play from its audio URLs while those URLs work.
-- Rainbrook choice, open for the operator: when a refresh gives a feed with fewer items, an item that left the feed
-  leaves the Library. An item with a downloaded file stays until the listener removes it.
-- Rainbrook choice, open for the operator: the leading `plus` button of item 11.
-- Rainbrook choice, open for the operator: the URL is in the iCloud backup of the phone (item 17). The other choice
-  is a Keychain item for each URL that is not in a backup.
+- Orchestrator choice, 2026-12-07, open for the operator: the leading `plus` button of item 11. It is the
+  recommendation of this record. The operator was not asked.
+- The shown words of items 11 to 18 have no glossary row on 2026-12-07. The website session writes them (musicindex
+  ADR 0087 R-WORD-13). The texts come from the brief §Screen Words.
 
 ## Acceptance Criteria
 

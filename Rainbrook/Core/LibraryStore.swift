@@ -165,11 +165,11 @@ public struct LibraryContents: Codable, Equatable, Sendable {
     ///   count, so it gets no type word.
     static func typeWord(stored: String, releaseKind: String?, trackCount: Int?, storedTrackCount: Int) -> String {
         guard releaseKind == nil, trackCount == nil else {
-            return releaseTypeWord(releaseKind: releaseKind, trackCount: trackCount.map(Int64.init)) ?? ""
+            return releaseTypeWord(medium: "music", releaseKind: releaseKind, trackCount: trackCount.map(Int64.init)) ?? ""
         }
         guard stored == "Release" else { return stored }
         let count = storedTrackCount > 0 ? Int64(storedTrackCount) : nil
-        return releaseTypeWord(releaseKind: nil, trackCount: count) ?? ""
+        return releaseTypeWord(medium: "music", releaseKind: nil, trackCount: count) ?? ""
     }
 
     public mutating func add(_ release: LibraryRelease) {

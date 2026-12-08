@@ -154,12 +154,12 @@ public struct BrowserSearch: Sendable {
                 route = .playlist(feedGuid: hit.entityID, title: title)
             } else {
                 route = .release(feedGuid: hit.entityID, title: title)
-                credit = releaseCreditLine(releaseArtist: hit.releaseArtist, releaseArtistSource: hit.releaseArtistSource)
+                credit = releaseCreditLine(medium: "music", releaseArtist: hit.releaseArtist, releaseArtistSource: hit.releaseArtistSource)
             }
         case .track:
             guard let guid = hit.feedGuid else { return nil }
             route = .release(feedGuid: guid, title: hit.feedTitle ?? title)
-            credit = trackCreditLine(trackArtist: hit.trackArtist)
+            credit = trackCreditLine(medium: "music", trackArtist: hit.trackArtist)
         case .publisher:
             route = type.dot == .curator
                 ? .curator(feedGuid: hit.entityID, name: title)

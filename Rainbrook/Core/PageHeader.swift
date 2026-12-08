@@ -32,7 +32,7 @@ public enum PageHeader {
     public static func typeWord(kind: Kind, releaseKind: String? = nil, trackCount: Int? = nil) -> String? {
         switch kind {
         case .artist: "Artist"
-        case .release: releaseTypeWord(releaseKind: releaseKind, trackCount: trackCount.map(Int64.init))
+        case .release: releaseTypeWord(medium: "music", releaseKind: releaseKind, trackCount: trackCount.map(Int64.init))
         case .publicPlaylist: "Playlist"
         case .curator: "Curator"
         case .personalPlaylist: "Personal playlist"

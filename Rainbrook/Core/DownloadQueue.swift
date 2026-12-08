@@ -105,38 +105,94 @@ public struct DownloadQueue: Codable, Equatable, Sendable {
     }
 }
 
-/// ADR 0044 items 15 and 16: the download state of a track or release.
-public enum DownloadDisplay: Equatable, Sendable {
-    case downloading, downloaded, failed
+/// musicindex ADR 0126: one state for the Library and the download.
+public enum LibraryItemState: Equatable, Sendable {
+    case notInLibrary, inLibrary, queued
+    case downloading(fraction: Double)
     case partly(downloaded: Int, of: Int)
+    case downloaded, failed
+
+    public enum ColorRole: Equatable, Sendable { case secondary, accent, warning }
+    public enum Tap: Equatable, Sendable { case addToLibrary, more, stopDownload, retryDownload }
+
+    public var symbol: String? {
+        switch self {
+        case .notInLibrary: "plus.circle"
+        case .inLibrary: "checkmark.circle"
+        case .queued: "circle.dashed"
+        case .downloading, .partly: nil
+        case .downloaded: "arrow.down.circle.fill"
+        case .failed: "exclamationmark.circle"
+        }
+    }
+
+    public var colorRole: ColorRole {
+        switch self {
+        case .notInLibrary: .secondary
+        case .failed: .warning
+        default: .accent
+        }
+    }
+
+    public var tap: Tap {
+        switch self {
+        case .notInLibrary: .addToLibrary
+        case .queued, .downloading: .stopDownload
+        case .failed: .retryDownload
+        default: .more
+        }
+    }
 
     public var word: String {
         switch self {
-        case .downloading: "Downloading"
+        case .notInLibrary: "Not in Library"
+        case .inLibrary: "In Library"
+        case .queued: "Queued"
+        case .downloading(let fraction): "Downloading, \(Int((Self.bounded(fraction) * 100).rounded())) percent"
+        case .partly(let downloaded, let total): "\(downloaded) of \(total) downloaded"
         case .downloaded: "Downloaded"
         case .failed: "Download failed"
-        case .partly(let downloaded, let total): "\(downloaded) of \(total)"
         }
     }
 
     public var pageWord: String {
-        if case .partly = self { return "Partly downloaded" }
-        return word
-    }
-
-    public static func track(hasFile: Bool, job: DownloadJobState?) -> DownloadDisplay? {
-        switch job {
-        case .queued, .running: .downloading
-        case .failed: .failed
-        case nil: hasFile ? .downloaded : nil
+        switch self {
+        case .notInLibrary: "Add to Library"
+        case .partly: "Partly downloaded"
+        case .downloading: "Downloading"
+        default: word
         }
     }
 
-    public static func release(_ tracks: [DownloadDisplay?]) -> DownloadDisplay? {
-        if tracks.contains(.downloading) { return .downloading }
-        if tracks.contains(.failed) { return .failed }
+    public static func track(
+        inLibrary: Bool, hasFile: Bool, job: DownloadJobState?, fraction: Double?
+    ) -> LibraryItemState {
+        switch job {
+        case .queued: .queued
+        case .running: .downloading(fraction: bounded(fraction ?? 0))
+        case .failed: .failed
+        case nil: hasFile ? .downloaded : (inLibrary ? .inLibrary : .notInLibrary)
+        }
+    }
+
+    public static func release(inLibrary: Bool, tracks: [LibraryItemState]) -> LibraryItemState {
         let downloaded = tracks.filter { $0 == .downloaded }.count
-        guard downloaded > 0 else { return nil }
-        return downloaded == tracks.count ? .downloaded : .partly(downloaded: downloaded, of: tracks.count)
+        let running = tracks.compactMap { state -> Double? in
+            if case .downloading(let fraction) = state { return bounded(fraction) }
+            return nil
+        }
+        if !running.isEmpty {
+            return .downloading(fraction: (Double(downloaded) + running.reduce(0, +)) / Double(tracks.count))
+        }
+        if tracks.contains(.queued) { return .queued }
+        if tracks.contains(.failed) { return .failed }
+        if downloaded > 0 {
+            return downloaded == tracks.count ? .downloaded : .partly(downloaded: downloaded, of: tracks.count)
+        }
+        return inLibrary ? .inLibrary : .notInLibrary
+    }
+
+    private static func bounded(_ fraction: Double) -> Double {
+        fraction.isFinite ? min(1, max(0, fraction)) : 0
     }
 }

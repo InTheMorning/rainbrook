@@ -68,18 +68,87 @@ extension View {
 }
 
 @MainActor
-func undoAction(_ message: ActionMessage, library: LibraryModel, player: RadioPlayer,
+func undoAction(_ message: ActionMessage, library: LibraryModel, player: RadioPlayer?,
                 playlists: PersonalPlaylistsModel, downloads: DownloadModel = .shared) {
     switch message.undo {
     case .playlists(let before, _): playlists.restore(before)
     case .library(let before):
         library.restore(before)
         downloads.keep(message)
-    case .queue(let ids): player.removeUpNext(ids: ids)
+    case .queue(let ids): player?.removeUpNext(ids: ids)
     case .download(let before, let guids):
         library.restore(before)
         downloads.cancelAndDelete(guids)
     case .keepDownloads: downloads.keep(message)
     }
 }
+
+private struct LibraryRowActionsKey: EnvironmentKey {
+    static let defaultValue: LibraryRowActions? = nil
+}
+
+extension EnvironmentValues {
+    var libraryRowActions: LibraryRowActions? {
+        get { self[LibraryRowActionsKey.self] }
+        set { self[LibraryRowActionsKey.self] = newValue }
+    }
+}
+
+private struct LibraryRowActionMessages: ViewModifier {
+    @StateObject private var actions = LibraryRowActions()
+    @EnvironmentObject private var downloads: DownloadModel
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.libraryRowActions, actions)
+            .clearsActionMessage($actions.result)
+            .commitsDownloadDeletions(actions.result?.message, downloads: downloads)
+            .onDisappear { actions.cancel() }
+    }
+}
+
+private struct LibraryRowMessage: ViewModifier {
+    @Environment(\.libraryRowActions) private var actions
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var playlists: PersonalPlaylistsModel
+    let anchorID: String
+
+    func body(content: Content) -> some View {
+        if let actions { observed(content: content, actions: actions) }
+        else { content }
+    }
+
+    private func observed(content: Content, actions: LibraryRowActions) -> some View {
+        LibraryRowMessageContent(actions: actions, library: library, downloads: downloads, playlists: playlists,
+                                 anchorID: anchorID, content: content)
+    }
+}
+
+private struct LibraryRowMessageContent<Content: View>: View {
+    @ObservedObject var actions: LibraryRowActions
+    @ObservedObject var library: LibraryModel
+    @ObservedObject var downloads: DownloadModel
+    let playlists: PersonalPlaylistsModel
+    let anchorID: String
+    let content: Content
+
+    var body: some View {
+        if let result = actions.result, result.anchorID == anchorID {
+            ActionMessageRow(text: result.text, undo: result.message.map { message in
+                {
+                    // The message of an add has no queue undo, so the row gives no player.
+                    undoAction(message, library: library, player: nil, playlists: playlists, downloads: downloads)
+                    actions.result = nil
+                }
+            })
+        } else { content }
+    }
+}
+
+extension View {
+    func libraryRowActionMessages() -> some View { modifier(LibraryRowActionMessages()) }
+    func libraryRowMessage(anchorID: String) -> some View { modifier(LibraryRowMessage(anchorID: anchorID)) }
+}
+
 #endif

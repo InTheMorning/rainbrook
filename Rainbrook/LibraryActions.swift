@@ -1,5 +1,6 @@
 #if os(iOS)
 import Foundation
+import Combine
 #if SWIFT_PACKAGE
 import RainbrookCore
 #endif
@@ -59,6 +60,64 @@ func libraryActionMessage(
         return ActionMessage(anchorID: anchorID, text: ActionMessageText.removedDownload(name),
                              undo: .keepDownloads, deleteOnClear: guids)
     default: return nil
+    }
+}
+
+/// ADR 0044 item 15: the add from the tap of "Not in Library" on a row.
+@MainActor
+func addToLibrary(
+    target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
+    library: LibraryModel, downloads: DownloadModel
+) async throws -> ActionMessage? {
+    let items = try await LibraryTrackSource.items(for: target, client: client, now: ProcessInfo.processInfo.systemUptime)
+    try Task.checkCancellation()
+    let release: LibraryRelease?
+    let tracks: [LibraryTrack]
+    switch items {
+    case .release(let value): release = value; tracks = value.tracks
+    case .tracks(let values): release = nil; tracks = values
+    }
+    let message = libraryActionMessage(.addToLibrary, release: release, tracks: tracks,
+                                      titles: release.map { [$0.title] } ?? tracks.map(\.title),
+                                      unit: release == nil ? .track : .release, anchorID: anchorID,
+                                      library: library, downloads: downloads)
+    if let error = library.error { throw NSError(domain: error, code: 1) }
+    return message
+}
+
+@MainActor
+final class LibraryRowActions: ObservableObject {
+    struct Result: Equatable {
+        let anchorID: String
+        let text: String
+        let message: ActionMessage?
+    }
+
+    @Published var result: Result?
+    private var operations: [String: Task<Void, Never>] = [:]
+
+    func add(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
+             library: LibraryModel, downloads: DownloadModel) {
+        guard operations[anchorID] == nil else { return }
+        result = nil
+        operations[anchorID] = Task { @MainActor in
+            defer { operations.removeValue(forKey: anchorID) }
+            do {
+                if let message = try await addToLibrary(target: target, anchorID: anchorID, client: client,
+                                                       library: library, downloads: downloads) {
+                    result = Result(anchorID: anchorID, text: message.text, message: message)
+                }
+            } catch {
+                if !Task.isCancelled {
+                    result = Result(anchorID: anchorID, text: library.error ?? "musicindex is not available", message: nil)
+                }
+            }
+        }
+    }
+
+    func cancel() {
+        for operation in operations.values { operation.cancel() }
+        operations.removeAll()
     }
 }
 #endif

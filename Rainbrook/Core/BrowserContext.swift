@@ -128,7 +128,7 @@ public struct BrowserContext: Equatable, Sendable {
         return BrowserContext(kind: kind, feed: feed, tracks: tracks)
     }
 
-    private static func queueItem(_ track: TrackResponse) -> QueueItem? {
+    static func queueItem(_ track: TrackResponse) -> QueueItem? {
         guard let enclosure = track.enclosureURL,
               let audioURL = URL(string: enclosure),
               let scheme = audioURL.scheme?.lowercased(), scheme == "http" || scheme == "https" else {

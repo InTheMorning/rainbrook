@@ -102,6 +102,7 @@ struct SearchView: View {
                 }, submit: submit)
             }
         }
+        .libraryRowActionMessages()
         .keyboardDismissal(.screen)
         .toolbar {
             if !query.isEmpty {
@@ -282,9 +283,11 @@ private struct RecentSearchReleaseRow: View {
         let route = BrowserRoute.release(feedGuid: row.feedGuid, title: row.title)
         NavigationLink(value: route) {
             ReleaseRowLabel(route: route, title: row.title, subtitle: row.releaseArtist ?? "",
-                            artworkURL: row.imageURL.flatMap(URL.init(string:)))
+                            artworkURL: row.imageURL.flatMap(URL.init(string:)),
+                            addTarget: .releaseFeed(feedGuid: row.feedGuid))
         }
         .buttonStyle(.plain)
+        .libraryRowMessage(anchorID: row.feedGuid)
     }
 }
 
@@ -328,6 +331,7 @@ private struct BrowserResultRow: View {
             .buttonStyle(.plain)
             if let follow = row.target.route.follow { BrowserFollowButton(follow: follow) }
         }
+        .libraryRowMessage(anchorID: row.id)
     }
 
     /// ADR 0044 items 51 and 52: a track row and a release row use the shared label. musicindex ADR 0122 R-CLIENT-4
@@ -339,12 +343,20 @@ private struct BrowserResultRow: View {
             TrackRowLabel(trackGuid: row.trackGuid, title: row.title, subtitle: row.subtitle ?? "",
                           artworkURL: row.imageURL, duration: row.durationSecs.map { Int(clamping: $0) }, color: color,
                           typeWord: row.typeWord ?? "", showsTypeDotInRows: true, hollowDot: row.hollow,
-                          showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback)
+                          showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
+                          addTarget: addTarget, anchorID: row.id)
         } else {
             ReleaseRowLabel(route: row.target.route, title: row.title, subtitle: row.subtitle ?? "", artworkURL: row.imageURL,
                             color: color, typeWord: row.typeWord ?? "", showsTypeDotInRows: true,
-                            hollowDot: row.hollow, showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback)
+                            hollowDot: row.hollow, showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
+                            addTarget: addTarget, anchorID: row.id)
         }
     }
+    private var addTarget: LibraryAddTarget? {
+        guard case .release(let guid, _) = row.target.route else { return nil }
+        if let trackGuid = row.trackGuid { return .track(feedGuid: guid, trackGuid: trackGuid) }
+        return .releaseFeed(feedGuid: guid)
+    }
+
 }
 #endif

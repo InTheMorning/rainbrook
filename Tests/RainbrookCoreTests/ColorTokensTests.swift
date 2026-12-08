@@ -86,6 +86,12 @@ final class ColorTokensTests: XCTestCase {
         XCTAssertEqual(ColorTokens.accentTint.light, try group(tokens, "color", "light")["accent-tint"] as? String, message)
     }
 
+    func testWarningMatchesTokenCopy() throws {
+        let tokens = try tokens()
+        XCTAssertEqual(ColorTokens.warning.dark, try group(tokens, "status", "dark")["warning"] as? String, message)
+        XCTAssertEqual(ColorTokens.warning.light, try group(tokens, "status", "light-icon-and-text")["warning"] as? String, message)
+    }
+
     func testDangerMatchesTokenCopy() throws {
         let tokens = try tokens()
         XCTAssertEqual(ColorTokens.danger.dark, try group(tokens, "status", "dark")["danger"] as? String, message)

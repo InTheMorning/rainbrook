@@ -171,9 +171,9 @@ private struct BrowserPage: View {
             if let context {
                 PageTracksSection(
                     rows: ActionRows.rows(before: beforeRows, after: shownRows, message: message),
-                    section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: context.kind,
+                    releaseContext: context.release, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: context.kind,
                     hasGrayTrack: pageRows.contains { $0.row.item == nil },
-                    contents: library.contents, selection: $selection, selectable: selectable,
+                    selection: $selection, selectable: selectable,
                     select: {
                         clear()
                         if selection.isActive { selection.toggleAll(selectable: selectable) }
@@ -197,11 +197,16 @@ private struct BrowserPage: View {
                             NavigationLink(value: link.route) {
                                 ReleaseRowLabel(route: link.route, title: link.title, subtitle: "",
                                                 artworkURL: link.imageURL,
-                                                color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed)
+                                                color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed,
+                                                addTarget: {
+                                                    if case .release(let guid, _) = link.route { return .releaseFeed(feedGuid: guid) }
+                                                    return nil
+                                                }(), anchorID: link.id)
                             }
                             .buttonStyle(.plain)
                             if let follow = link.route.follow { BrowserFollowButton(follow: follow) }
                         }
+                        .libraryRowMessage(anchorID: link.id)
                     }
                 }
             }
@@ -210,6 +215,7 @@ private struct BrowserPage: View {
         .scrollContentBackground(.hidden)
         .background(Color(uiColor: .systemBackground))
         .navigationBarTitleDisplayMode(.inline)
+        .libraryRowActionMessages()
         .clearsActionMessage($message)
         .commitsDownloadDeletions(message, downloads: downloads)
         .clearsActionMessage($failure)
@@ -303,9 +309,9 @@ private struct BrowserPage: View {
                 .buttonStyle(.borderedProminent)
         case .library:
             if case .release(let guid, _) = route {
-                ReleaseLibraryAction(inLibrary: library.contents.contains(feedGuid: guid),
-                                     canAdd: context?.canPlay == true,
-                                     downloadState: release.flatMap { downloads.state(release: $0) },
+                ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
+                                     ?? .release(inLibrary: library.contents.contains(feedGuid: guid), tracks: []),
+                                     release: release, canAdd: context?.canPlay == true,
                                      add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
                                      more: { openMore(anchorID: nil) })
             }
@@ -480,14 +486,13 @@ private struct PageTrack: Identifiable, Sendable {
 }
 
 private struct PageTracksSection: View {
-    @EnvironmentObject private var downloads: DownloadModel
     let rows: [ActionRow<PageTrack>]
+    let releaseContext: BrowserContext.Release?
     let section: TrackSection
     @Binding var showsAll: Bool
     @Binding var reversed: Bool
     let kind: BrowserContext.Kind
     let hasGrayTrack: Bool
-    let contents: LibraryContents
     @Binding var selection: ListSelection
     let selectable: Set<String>
     let select: () -> Void
@@ -502,8 +507,10 @@ private struct PageTracksSection: View {
                 switch actionRow {
                 case .row(let track):
                     BrowserTrackRow(row: track.row, artist: kind == .playlist ? track.row.artist : nil,
-                                    inLibrary: track.row.item.map { contents.contains(trackGuid: $0.trackGuid) } ?? false,
-                                    downloadState: track.row.item.flatMap { downloads.state(trackGuid: $0.trackGuid) },
+                                    addTarget: track.row.item.map { item in
+                                        if let releaseContext { return .tracks([LibraryTrack(item: item, release: releaseContext)]) }
+                                        return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid)
+                                    },
                                     selecting: selection.isActive, selected: selection.selected.contains(track.id),
                                     play: { play(track) }, more: { more(track) },
                                     perform: { perform($0, track) })
@@ -534,27 +541,38 @@ private struct PageTracksSection: View {
 }
 
 private struct ReleaseLibraryAction: View {
-    let inLibrary: Bool
+    @EnvironmentObject private var downloads: DownloadModel
+    let state: LibraryItemState
+    let release: LibraryRelease?
     let canAdd: Bool
-    let downloadState: DownloadDisplay?
     let add: () -> Void
     let more: () -> Void
 
     var body: some View {
-        Button(action: inLibrary ? more : add) {
-            Label(inLibrary ? (downloadState?.pageWord ?? "In Library") : "Add to Library",
-                  systemImage: inLibrary ? (downloadState?.symbol ?? "checkmark.circle.fill") : "plus.circle")
-                .frame(minHeight: 44)
+        Button {
+            switch state.tap {
+            case .addToLibrary: add()
+            case .more: more()
+            case .stopDownload: downloads.stop(Set(release?.tracks.map(\.trackGuid) ?? []))
+            case .retryDownload: _ = downloads.enqueue(release?.tracks ?? [])
+            }
+        } label: {
+            HStack {
+                LibraryStateIcon(state: state, showsCount: false).accessibilityHidden(true)
+                Text(state.pageWord)
+            }
+            .frame(minHeight: 44)
         }
-        .disabled(!inLibrary && !canAdd)
+        .accessibilityLabel(state.word)
+        .accessibilityHint(state.tap.hint)
+        .disabled(state == .notInLibrary && !canAdd)
     }
 }
 
 private struct BrowserTrackRow: View {
     let row: BrowserContext.Row
     let artist: String?
-    let inLibrary: Bool
-    let downloadState: DownloadDisplay?
+    let addTarget: LibraryAddTarget?
     let selecting: Bool
     let selected: Bool
     let play: () -> Void
@@ -566,10 +584,9 @@ private struct BrowserTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    LibraryItemLabel(title: row.title, subtitle: artist ?? "", artworkURL: row.imageURL,
-                                     typeWord: "Track", color: ColorTokens.track, date: nil, view: .rows,
-                                     inLibrary: inLibrary, duration: row.durationSeconds.map { Int($0) },
-                                     downloadState: downloadState, number: row.id + 1)
+                    TrackRowLabel(trackGuid: row.item?.trackGuid, title: row.title, subtitle: artist ?? "",
+                                  artworkURL: row.imageURL, duration: row.durationSeconds.map { Int($0) }, number: row.id + 1,
+                                  addTarget: addTarget, anchorID: String(row.id), more: more, selecting: selecting)
                 }
             }
             .buttonStyle(.plain)
@@ -577,6 +594,7 @@ private struct BrowserTrackRow: View {
             .disabled(row.item == nil)
             if !selecting { MoreButton(action: more) }
         }
+        .libraryRowMessage(anchorID: String(row.id))
         .foregroundStyle(row.item == nil ? .secondary : .primary)
         .contextMenu { if !selecting { queueActions } }
         .swipeActions(edge: .leading) { if !selecting { queueActions } }

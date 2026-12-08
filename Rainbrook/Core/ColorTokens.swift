@@ -29,6 +29,9 @@ public enum ColorTokens {
     /// `status.dark.danger` and `status.light-icon-and-text.danger`: the text of an error.
     public static let danger = Pair(dark: "#ff6961", light: "#c41e3a")
 
+    /// `status.dark.warning` and `status.light-icon-and-text.warning`: the failed download icon.
+    public static let warning = Pair(dark: "#ff9f0a", light: "#a05a00")
+
     /// ADR 0041 item 9: the selected segment colors.
     public static let selectedTop = Pair(dark: "rgba(45, 123, 255, .24)", light: "rgba(10, 91, 214, .2)")
     public static let selectedBottom = Pair(dark: "rgba(45, 123, 255, .12)", light: "rgba(10, 91, 214, .1)")

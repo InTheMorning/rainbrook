@@ -78,26 +78,12 @@ final class DownloadQueueTests: XCTestCase {
         XCTAssertTrue(queue.start(now: 0).isEmpty)
     }
 
-    func testDownloadDisplayPrecedenceAndWords() {
-        XCTAssertNil(DownloadDisplay.track(hasFile: false, job: nil))
-        XCTAssertEqual(DownloadDisplay.track(hasFile: true, job: nil), .downloaded)
-        for hasFile in [false, true] {
-            XCTAssertEqual(DownloadDisplay.track(hasFile: hasFile, job: .queued), .downloading)
-            XCTAssertEqual(DownloadDisplay.track(hasFile: hasFile, job: .running), .downloading)
-            XCTAssertEqual(DownloadDisplay.track(hasFile: hasFile, job: .failed), .failed)
-        }
-        XCTAssertNil(DownloadDisplay.release([]))
-        XCTAssertNil(DownloadDisplay.release([nil, nil]))
-        XCTAssertEqual(DownloadDisplay.release([.downloaded, .failed, .downloading]), .downloading)
-        XCTAssertEqual(DownloadDisplay.release([.downloaded, .failed, nil]), .failed)
-        XCTAssertEqual(DownloadDisplay.release([.downloaded, .downloaded]), .downloaded)
-        XCTAssertEqual(DownloadDisplay.release([.downloaded, nil, .downloaded]), .partly(downloaded: 2, of: 3))
-        XCTAssertEqual(DownloadDisplay.downloading.word, "Downloading")
-        XCTAssertEqual(DownloadDisplay.downloaded.word, "Downloaded")
-        XCTAssertEqual(DownloadDisplay.failed.word, "Download failed")
-        XCTAssertEqual(DownloadDisplay.partly(downloaded: 2, of: 3).word, "2 of 3")
-        XCTAssertEqual(DownloadDisplay.partly(downloaded: 2, of: 3).pageWord, "Partly downloaded")
-        XCTAssertEqual(DownloadDisplay.failed.pageWord, "Download failed")
+    func testLibraryItemStatePrecedenceAndWords() {
+        XCTAssertEqual(LibraryItemState.track(inLibrary: false, hasFile: false, job: nil, fraction: nil), .notInLibrary)
+        XCTAssertEqual(LibraryItemState.track(inLibrary: true, hasFile: true, job: nil, fraction: nil), .downloaded)
+        XCTAssertEqual(LibraryItemState.release(inLibrary: true, tracks: [.downloaded, .queued, .failed]), .queued)
+        XCTAssertEqual(LibraryItemState.partly(downloaded: 2, of: 3).word, "2 of 3 downloaded")
+        XCTAssertEqual(LibraryItemState.partly(downloaded: 2, of: 3).pageWord, "Partly downloaded")
     }
 
     func testRetryAfterPreservesWholeSecondParsing() {

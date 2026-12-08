@@ -69,6 +69,7 @@ struct PersonalPlaylistPage: View {
         .background(Color(uiColor: .systemBackground))
         .navigationTitle(playlist?.name ?? name)
         .navigationBarTitleDisplayMode(.inline)
+        .libraryRowActionMessages()
         .clearsActionMessage($message)
         .commitsDownloadDeletions(message, downloads: downloads)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -248,13 +249,16 @@ private struct PersonalTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
                                   subtitle: row.entry.track.isPrivate ? PrivateFeedText.row(row.entry.track).secondLine : row.entry.track.artist, artworkURL: row.entry.track.artworkURL,
-                                  duration: row.entry.track.durationSeconds, number: index.map { $0 + 1 }, isPrivate: row.entry.track.isPrivate)
+                                  duration: row.entry.track.durationSeconds, number: index.map { $0 + 1 }, isPrivate: row.entry.track.isPrivate,
+                                  addTarget: .tracks([row.entry.track]), anchorID: row.id,
+                                  more: more, selecting: selecting)
                 }
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
             if !selecting { MoreButton(action: more) }
         }
+        .libraryRowMessage(anchorID: row.id)
     }
 }
 #endif

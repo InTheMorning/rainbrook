@@ -112,9 +112,9 @@ struct LibraryItemLabel: View {
     let view: ListView
     var showsTypeDotInRows = false
     var hollowDot = false
-    var inLibrary = false
     var duration: Int?
-    var downloadState: DownloadDisplay?
+    var state: LibraryItemState?
+    var stateTap: ((LibraryItemState.Tap) -> Void)?
     /// The track number of a page or the position in a personal playlist.
     var number: Int?
     /// Search shows the type word before the subtitle (musicindex ADR 0122 R-CLIENT-4).
@@ -176,8 +176,7 @@ struct LibraryItemLabel: View {
 
     @ViewBuilder
     private var stateIcons: some View {
-        if inLibrary { InLibraryIcon() }
-        if let downloadState { DownloadStateIcon(state: downloadState) }
+        if let state { LibraryStateIcon(state: state, tap: stateTap) }
     }
 
     @ViewBuilder
@@ -198,12 +197,13 @@ struct LibraryItemLabel: View {
     }
 }
 
-/// ADR 0044 item 51: a track row reads the Library state of its track. A track that is not in the Library and has no
-/// download shows no icon.
+/// musicindex ADR 0126: the shared track label reads one state.
 @MainActor
 struct TrackRowLabel: View {
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var follows: FollowsModel
+    @Environment(\.libraryRowActions) private var actions
     let trackGuid: String?
     let title: String
     let subtitle: String
@@ -217,27 +217,55 @@ struct TrackRowLabel: View {
     var showsTypeWordInRows = false
     var subtitleIsMuted = false
     var isPrivate = false
+    var addTarget: LibraryAddTarget?
+    var anchorID: String?
+    var more: (() -> Void)?
+    var selecting = false
 
     private var privateTrack: LibraryTrack? {
         library.contents.allTracks.first { $0.trackGuid == trackGuid && $0.isPrivate }
     }
 
     var body: some View {
+        let state = trackGuid.map { downloads.state(trackGuid: $0, library: library) }
         LibraryItemLabel(
-            title: title, subtitle: privateTrack.map { PrivateFeedText.row($0).secondLine } ?? subtitle, artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
-            view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot,
-            inLibrary: trackGuid.map { library.contents.contains(trackGuid: $0) } ?? false, duration: duration,
-            downloadState: trackGuid.flatMap { downloads.state(trackGuid: $0) }, number: number,
+            title: title, subtitle: privateTrack.map { PrivateFeedText.row($0).secondLine } ?? subtitle,
+            artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
+            view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, duration: duration,
+            state: state, stateTap: handler(state), number: number,
             showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted, isPrivate: isPrivate || privateTrack != nil
         )
     }
+
+    private func handler(_ state: LibraryItemState?) -> ((LibraryItemState.Tap) -> Void)? {
+        guard !selecting, let state, state.tap != .more || more != nil else { return nil }
+        if state.tap == .addToLibrary && (addTarget == nil || actions == nil) { return nil }
+        return { tap in
+            switch tap {
+            case .addToLibrary:
+                if let addTarget {
+                    actions?.add(addTarget, anchorID: anchorID ?? trackGuid ?? title, client: follows.client,
+                                 library: library, downloads: downloads)
+                }
+            case .more: more?()
+            case .stopDownload: if let trackGuid { downloads.stop([trackGuid]) }
+            case .retryDownload:
+                let tracks: [LibraryTrack]
+                if case .tracks(let values) = addTarget { tracks = values }
+                else { tracks = library.contents.allTracks.filter { $0.trackGuid == trackGuid } }
+                _ = downloads.enqueue(tracks)
+            }
+        }
+    }
 }
 
-/// ADR 0044 item 52: a release row reads the Library state of the release of its route.
+/// ADR 0044 item 52: the release route gives the Library state.
 @MainActor
 struct ReleaseRowLabel: View {
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var follows: FollowsModel
+    @Environment(\.libraryRowActions) private var actions
     let route: BrowserRoute
     let title: String
     let subtitle: String
@@ -248,44 +276,111 @@ struct ReleaseRowLabel: View {
     var hollowDot = false
     var showsTypeWordInRows = false
     var subtitleIsMuted = false
+    var addTarget: LibraryAddTarget?
+    var anchorID: String?
+    var more: (() -> Void)?
 
-    private var release: LibraryRelease? {
+    private var feedGuid: String? {
         guard case .release(let guid, _) = route else { return nil }
-        return library.contents.release(feedGuid: guid)
+        return guid
     }
 
+    private var release: LibraryRelease? { feedGuid.flatMap { library.contents.release(feedGuid: $0) } }
+
     var body: some View {
+        let state = feedGuid.map { _ in release.map { downloads.state(release: $0, library: library) } ?? .notInLibrary }
         LibraryItemLabel(
             title: title, subtitle: subtitle, artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
-            view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, inLibrary: release != nil,
-            downloadState: release.flatMap { downloads.state(release: $0) },
+            view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot,
+            state: state, stateTap: handler(state),
             showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted
         )
     }
-}
 
-struct DownloadStateIcon: View {
-    let state: DownloadDisplay
-
-    var body: some View {
-        Image(systemName: state.symbol).accessibilityLabel(state.word)
-    }
-}
-
-extension DownloadDisplay {
-    var symbol: String {
-        switch self {
-        case .downloading: "arrow.down.circle"
-        case .downloaded: "arrow.down.circle.fill"
-        case .partly: "circle.lefthalf.filled"
-        case .failed: "exclamationmark.circle"
+    private func handler(_ state: LibraryItemState?) -> ((LibraryItemState.Tap) -> Void)? {
+        guard let state, state.tap != .more || more != nil else { return nil }
+        if state.tap == .addToLibrary && (addTarget == nil || actions == nil) { return nil }
+        return { tap in
+            switch tap {
+            case .addToLibrary:
+                if let addTarget {
+                    actions?.add(addTarget, anchorID: anchorID ?? feedGuid ?? title, client: follows.client,
+                                 library: library, downloads: downloads)
+                }
+            case .more: more?()
+            case .stopDownload: downloads.stop(Set(release?.tracks.map(\.trackGuid) ?? []))
+            case .retryDownload: _ = downloads.enqueue(release?.tracks ?? [])
+            }
         }
     }
 }
 
-struct InLibraryIcon: View {
+struct LibraryStateIcon: View {
+    @ScaledMetric private var iconSize = 16.0
+    let state: LibraryItemState
+    var tap: ((LibraryItemState.Tap) -> Void)?
+    var showsCount = true
+
     var body: some View {
-        Image(systemName: "checkmark.circle.fill").accessibilityLabel("In Library")
+        Group {
+            if let tap {
+                Button { tap(state.tap) } label: {
+                    picture.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityHint(state.tap.hint)
+            } else { picture }
+        }
+        .foregroundStyle(color)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(state.word)
+    }
+
+    @ViewBuilder
+    private var picture: some View {
+        if let symbol = state.symbol { Image(systemName: symbol).font(.system(size: iconSize)) }
+        else {
+            HStack(spacing: 4) {
+                ZStack {
+                    Circle().stroke(lineWidth: 2).opacity(isDownloading ? 0.25 : 1)
+                    if case .downloading(let fraction) = state {
+                        Circle().trim(from: 0, to: min(1, max(0, fraction)))
+                            .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        Rectangle().frame(width: iconSize * 0.3, height: iconSize * 0.3)
+                    }
+                }
+                .frame(width: iconSize, height: iconSize)
+                if showsCount, case .partly(let count, let total) = state {
+                    Text("\(count) of \(total)").font(.caption).monospacedDigit()
+                }
+            }
+        }
+    }
+
+    private var isDownloading: Bool {
+        if case .downloading = state { return true }
+        return false
+    }
+
+    private var color: Color {
+        switch state.colorRole {
+        case .secondary: .secondary
+        case .accent: Color(token: ColorTokens.accent)
+        case .warning: Color(token: ColorTokens.warning)
+        }
+    }
+}
+
+extension LibraryItemState.Tap {
+    /// The VoiceOver hint of the tap of a state icon.
+    var hint: String {
+        switch self {
+        case .addToLibrary: "Adds to the Library"
+        case .more: "Opens More"
+        case .stopDownload: "Stops the download"
+        case .retryDownload: "Starts the download again"
+        }
     }
 }
 

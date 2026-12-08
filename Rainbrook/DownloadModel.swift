@@ -14,6 +14,7 @@ final class DownloadModel: ObservableObject {
     @Published private var queue: DownloadQueue
     @Published private var files: Set<String>
     @Published private var pending: Set<String> = []
+    @Published private var fractions: [String: Double] = [:]
     private let store = DownloadStore.standard
     private var tasks: [String: URLSessionTask] = [:]
     private var wake: Task<Void, Never>?
@@ -77,13 +78,32 @@ final class DownloadModel: ObservableObject {
         }
     }
 
-    func state(trackGuid: String) -> DownloadDisplay? {
-        guard !pending.contains(trackGuid) else { return nil }
-        return DownloadDisplay.track(hasFile: files.contains(trackGuid), job: queue.state(trackGuid: trackGuid))
+    func state(trackGuid: String, library: LibraryModel) -> LibraryItemState {
+        let inLibrary = library.contents.contains(trackGuid: trackGuid)
+        return LibraryItemState.track(inLibrary: inLibrary,
+                                      hasFile: !pending.contains(trackGuid) && files.contains(trackGuid),
+                                      job: pending.contains(trackGuid) ? nil : queue.state(trackGuid: trackGuid),
+                                      fraction: fractions[trackGuid])
     }
 
-    func state(release: LibraryRelease) -> DownloadDisplay? {
-        DownloadDisplay.release(release.tracks.map { state(trackGuid: $0.trackGuid) })
+    func state(release: LibraryRelease, library: LibraryModel) -> LibraryItemState {
+        LibraryItemState.release(inLibrary: library.contents.contains(feedGuid: release.feedGuid),
+                                 tracks: release.tracks.map { state(trackGuid: $0.trackGuid, library: library) })
+    }
+
+    func stop(_ guids: Set<String>) {
+        cancelAndDelete(Set(guids.filter {
+            let state = queue.state(trackGuid: $0)
+            return state == .queued || state == .running
+        }))
+    }
+
+    fileprivate func progress(guid: String, taskID: Int, fraction: Double?) {
+        guard tasks[guid]?.taskIdentifier == taskID, queue.state(trackGuid: guid) == .running else { return }
+        if let fraction {
+            let percent = (fraction * 100).rounded()
+            if fractions[guid].map({ ($0 * 100).rounded() }) != percent { fractions[guid] = fraction }
+        } else if fractions[guid] != nil { fractions.removeValue(forKey: guid) }
     }
 
     func canDownload(_ guid: String) -> Bool {
@@ -121,6 +141,7 @@ final class DownloadModel: ObservableObject {
     func cancelAndDelete(_ guids: Set<String>) {
         delegate.block(trackGuids: guids)
         for guid in guids {
+            fractions.removeValue(forKey: guid)
             if let task = tasks.removeValue(forKey: guid) {
                 delegate.cancel(taskID: task.taskIdentifier)
                 task.cancel()
@@ -142,6 +163,7 @@ final class DownloadModel: ObservableObject {
         guard tasks[guid]?.taskIdentifier == taskID
                 || (recovering && tasks[guid] == nil && queue.state(trackGuid: guid) == .running) else { return }
         tasks.removeValue(forKey: guid)
+        fractions.removeValue(forKey: guid)
         if succeeded {
             queue.finished(trackGuid: guid)
             files.insert(guid)
@@ -202,6 +224,17 @@ private final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegat
     func cancel(taskID: Int) {
         // ADR 0044 item 33: prevent the canceled task from writing before the model deletes its file.
         _ = access.withLock { $0.canceledTasks.insert(taskID) }
+    }
+
+    func urlSession(
+        _ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+        totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
+    ) {
+        guard let guid = downloadTask.taskDescription else { return }
+        let fraction = totalBytesExpectedToWrite > 0
+            ? min(1, max(0, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite))) : nil
+        let taskID = downloadTask.taskIdentifier
+        Task { @MainActor in DownloadModel.shared.progress(guid: guid, taskID: taskID, fraction: fraction) }
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {

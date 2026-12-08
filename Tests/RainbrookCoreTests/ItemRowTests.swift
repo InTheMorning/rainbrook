@@ -26,8 +26,9 @@ final class ItemRowTests: XCTestCase {
 
     func testNoSecondRowViewDrawsTheRowParts() throws {
         // PageHeaderView shows the large artwork of a page. LiveItemLabel shows a live item, not a release or a track.
-        let allowed: [String: Set<String>] = ["BrowserArtwork(": ["PageHeaderView.swift", "LiveView.swift"]]
-        for part in ["BrowserArtwork(", "InLibraryIcon()", "DownloadStateIcon(", "PlayTimeText.text("] {
+        let allowed: [String: Set<String>] = ["BrowserArtwork(": ["PageHeaderView.swift", "LiveView.swift"],
+                                             "LibraryStateIcon(": ["BrowserPages.swift"]]
+        for part in ["BrowserArtwork(", "LibraryStateIcon(", "PlayTimeText.text("] {
             for source in try sources() where source.name != "ListControls.swift" {
                 XCTAssertFalse(
                     source.text.contains(part) && !(allowed[part] ?? []).contains(source.name),

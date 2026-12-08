@@ -296,6 +296,7 @@ private struct LibraryArtistRow: View {
 
 @MainActor
 private struct LibraryReleaseRow: View {
+    @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
     let release: LibraryRelease
     let view: ListView
@@ -327,13 +328,22 @@ private struct LibraryReleaseRow: View {
     private var label: some View {
         LibraryItemLabel(title: release.title, subtitle: PrivateFeedText.row(release).secondLine,
                          artworkURL: release.artworkURL, typeWord: release.typeWord, color: ColorTokens.feed,
-                         date: release.releaseDate, view: view, inLibrary: true,
-                         downloadState: downloads.state(release: release), isPrivate: release.isPrivate)
+                         date: release.releaseDate, view: view,
+                         state: downloads.state(release: release, library: library),
+                         stateTap: selecting || downloads.state(release: release, library: library).tap == .more ? nil : { tap in
+                             switch tap {
+                             case .stopDownload: downloads.stop(Set(release.tracks.map(\.trackGuid)))
+                             case .retryDownload: _ = downloads.enqueue(release.tracks)
+                             case .more: break
+                             case .addToLibrary: break
+                             }
+                         }, isPrivate: release.isPrivate)
     }
 }
 
 @MainActor
 struct LibraryTrackRow: View {
+    @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
     let track: LibraryTrack
     let tracks: [LibraryTrack]
@@ -358,8 +368,16 @@ struct LibraryTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     LibraryItemLabel(title: track.title, subtitle: PrivateFeedText.row(track).secondLine,
                                      artworkURL: track.artworkURL, typeWord: track.isPrivate ? track.typeWord : "Track", color: ColorTokens.track,
-                                     date: track.releaseDate, view: view, inLibrary: true, duration: track.durationSeconds,
-                                     downloadState: downloads.state(trackGuid: track.trackGuid), isPrivate: track.isPrivate)
+                                     date: track.releaseDate, view: view, duration: track.durationSeconds,
+                                     state: downloads.state(trackGuid: track.trackGuid, library: library),
+                                     stateTap: selecting ? nil : { tap in
+                                         switch tap {
+                                         case .more: showingMore = true
+                                         case .stopDownload: downloads.stop([track.trackGuid])
+                                         case .retryDownload: _ = downloads.enqueue([track])
+                                         case .addToLibrary: break
+                                         }
+                                     }, isPrivate: track.isPrivate)
                 }
             }
             .buttonStyle(.plain)

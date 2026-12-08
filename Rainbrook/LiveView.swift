@@ -33,6 +33,7 @@ struct LiveView: View {
                 NewArtistReleases(rows: follows.liveTab.newReleases)
             }
         }
+        .libraryRowActionMessages()
         .clearsActionMessage($pendingDeletion)
         .stationEditorSheet(
             target: $stationEditorTarget, player: player, trackInfo: trackInfo, pending: $pendingDeletion
@@ -129,8 +130,10 @@ private struct NewArtistReleases: View {
                 ForEach(rows) { row in
                     let route = BrowserRoute.release(feedGuid: row.id, title: row.title)
                     NavigationLink(value: route) {
-                        ReleaseRowLabel(route: route, title: row.title, subtitle: row.artist ?? "", artworkURL: row.imageURL)
+                        ReleaseRowLabel(route: route, title: row.title, subtitle: row.artist ?? "", artworkURL: row.imageURL,
+                                        addTarget: .releaseFeed(feedGuid: row.id))
                     }
+                    .libraryRowMessage(anchorID: row.id)
                 }
             }
         }

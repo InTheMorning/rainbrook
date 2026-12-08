@@ -182,6 +182,16 @@ final class SearchListRunnerTests: XCTestCase {
         XCTAssertEqual(scope.countLabel, "Tracks")
         await runner.send(.closed)
     }
+
+    func testScopeCountLabelUsesThePluralRule() {
+        XCTAssertEqual(SearchListScopeView.countLabel(title: "Tracks", count: 0, hasMore: false), "Tracks, 0 results")
+        XCTAssertEqual(SearchListScopeView.countLabel(title: "Tracks", count: 1, hasMore: false), "Tracks, 1 result")
+        XCTAssertEqual(SearchListScopeView.countLabel(title: "Tracks", count: 12, hasMore: false), "Tracks, 12 results")
+        XCTAssertEqual(SearchListScopeView.countLabel(title: "Tracks", count: 1, hasMore: true),
+                       "Tracks, 1 or more results")
+        XCTAssertEqual(SearchListScopeView.countLabel(title: "Tracks", count: 20, hasMore: true),
+                       "Tracks, 20 or more results")
+    }
 }
 
 private final class SearchClock: @unchecked Sendable {

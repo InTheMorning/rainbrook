@@ -75,7 +75,7 @@ public enum LibraryArtists {
         var rows: [Row] = []
         let facts = Dictionary(data?.publishers.map { ($0.feedGuid, $0) } ?? [], uniquingKeysWith: { first, _ in first })
         let artistFollows = follows.follows.filter { $0.kind == .artistName || $0.kind == .artistPublisher }
-        let allInputs = contents.releases.compactMap(\.artistInputs) + contents.singleTracks.compactMap(\.artistInputs)
+        let allInputs = contents.releases.filter { !$0.isPrivate }.compactMap(\.artistInputs) + contents.singleTracks.filter { !$0.isPrivate }.compactMap(\.artistInputs)
         let links = allInputs.flatMap(\.publishers)
         func publisherRow(_ guid: String) -> Row {
             let follow = artistFollows.first { $0.kind == .artistPublisher && $0.key == guid }
@@ -103,8 +103,8 @@ public enum LibraryArtists {
                 rows[index].sortDate = max(rows[index].sortDate ?? date, date)
             }
         }
-        let items = contents.releases.map { ($0.feedGuid, $0.artistInputs, $0.releaseDate) }
-            + contents.singleTracks.map { ($0.feedGuid, $0.artistInputs, $0.releaseDate) }
+        let items = contents.releases.filter { !$0.isPrivate }.map { ($0.feedGuid, $0.artistInputs, $0.releaseDate) }
+            + contents.singleTracks.filter { !$0.isPrivate }.map { ($0.feedGuid, $0.artistInputs, $0.releaseDate) }
         var feedOrder: [String] = []
         var feeds: [String: (inputs: LibraryArtistInputs?, date: Date?)] = [:]
         for (guid, inputs, date) in items {
@@ -142,7 +142,7 @@ public enum LibraryArtists {
 
     public static func needsFacts(_ contents: LibraryContents, follows: FollowList) -> Bool {
         if follows.follows.contains(where: { $0.kind == .artistPublisher }) { return true }
-        let inputs = contents.releases.compactMap(\.artistInputs) + contents.singleTracks.compactMap(\.artistInputs)
+        let inputs = contents.releases.filter { !$0.isPrivate }.compactMap(\.artistInputs) + contents.singleTracks.filter { !$0.isPrivate }.compactMap(\.artistInputs)
         return inputs.contains {
             if case .publishers = $0.artistRow { return true }
             return false
@@ -151,8 +151,8 @@ public enum LibraryArtists {
 
     public static func missingFeedGuids(_ contents: LibraryContents) -> [String] {
         var seen = Set<String>()
-        return (contents.releases.filter { $0.artistInputs == nil }.map(\.feedGuid)
-            + contents.singleTracks.filter { $0.artistInputs == nil }.map(\.feedGuid))
+        return (contents.releases.filter { !$0.isPrivate && $0.artistInputs == nil }.map(\.feedGuid)
+            + contents.singleTracks.filter { !$0.isPrivate && $0.artistInputs == nil }.map(\.feedGuid))
             .filter { seen.insert($0).inserted }
     }
 }

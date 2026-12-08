@@ -14,17 +14,30 @@ public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable
     /// The stated kind and the track count of the release feed. A file from before 2026-12-07 has neither.
     public var releaseKind: String?
     public var trackCount: Int?
+    public var source: LibrarySource?
+    public var medium: String?
+    public var podcastGuid: String?
+    public var valueBlocks: [StoredPrivateFeedValueBlock]?
     public let releaseDate: Date?
     public let durationSeconds: Int?
     public let artworkURL: URL?
     public let audioURL: URL
+    public var match: String?
+    public var itemGuid: String?
+    public var channelValueBlocks: [StoredPrivateFeedValueBlock]?
 
     public init(
         feedGuid: String, trackGuid: String, title: String, artist: String,
         releaseTitle: String, typeWord: String, releaseDate: Date? = nil,
         durationSeconds: Int? = nil, artworkURL: URL? = nil, audioURL: URL,
-        artistInputs: LibraryArtistInputs? = nil, releaseKind: String? = nil, trackCount: Int? = nil
+        artistInputs: LibraryArtistInputs? = nil, releaseKind: String? = nil, trackCount: Int? = nil,
+        source: LibrarySource? = nil, medium: String? = nil, podcastGuid: String? = nil,
+        valueBlocks: [StoredPrivateFeedValueBlock]? = nil
     ) {
+        self.source = source
+        self.medium = medium
+        self.podcastGuid = podcastGuid
+        self.valueBlocks = valueBlocks
         self.releaseKind = releaseKind
         self.trackCount = trackCount
         self.feedGuid = feedGuid
@@ -71,6 +84,10 @@ public struct LibraryRelease: Codable, Equatable, Sendable, Identifiable {
     /// The stated kind and the track count of the feed. A file from before 2026-12-07 has neither.
     public var releaseKind: String?
     public var trackCount: Int?
+    public var source: LibrarySource?
+    public var medium: String?
+    public var podcastGuid: String?
+    public var valueBlocks: [StoredPrivateFeedValueBlock]?
     public let releaseDate: Date?
     public let artworkURL: URL?
     public var tracks: [LibraryTrack]
@@ -78,8 +95,14 @@ public struct LibraryRelease: Codable, Equatable, Sendable, Identifiable {
     public init(
         feedGuid: String, title: String, artist: String, typeWord: String,
         releaseDate: Date? = nil, artworkURL: URL? = nil, tracks: [LibraryTrack],
-        artistInputs: LibraryArtistInputs? = nil, releaseKind: String? = nil, trackCount: Int? = nil
+        artistInputs: LibraryArtistInputs? = nil, releaseKind: String? = nil, trackCount: Int? = nil,
+        source: LibrarySource? = nil, medium: String? = nil, podcastGuid: String? = nil,
+        valueBlocks: [StoredPrivateFeedValueBlock]? = nil
     ) {
+        self.source = source
+        self.medium = medium
+        self.podcastGuid = podcastGuid
+        self.valueBlocks = valueBlocks
         self.releaseKind = releaseKind
         self.trackCount = trackCount
         self.feedGuid = feedGuid
@@ -138,6 +161,7 @@ public struct LibraryContents: Codable, Equatable, Sendable {
         var contents = self
         for index in contents.releases.indices {
             let release = contents.releases[index]
+            if release.isPrivate { continue }
             let word = Self.typeWord(
                 stored: release.typeWord, releaseKind: release.releaseKind, trackCount: release.trackCount,
                 storedTrackCount: release.tracks.count
@@ -152,6 +176,7 @@ public struct LibraryContents: Codable, Equatable, Sendable {
         }
         for index in contents.singleTracks.indices {
             let track = contents.singleTracks[index]
+            if track.isPrivate { continue }
             contents.singleTracks[index].typeWord = Self.typeWord(
                 stored: track.typeWord, releaseKind: track.releaseKind, trackCount: track.trackCount, storedTrackCount: 0
             )

@@ -68,7 +68,7 @@ public enum LibraryLists {
     }
 
     public static func tracks(_ contents: LibraryContents, sort: ListSort) -> [LibraryTrack] {
-        ListOrder.sorted(contents.allTracks, by: sort)
+        ListOrder.sorted(contents.allTracks.filter { !$0.isPrivateShow }, by: sort)
     }
 
     public static func artists(

@@ -26,6 +26,20 @@ public enum MusicIndexRoute: Equatable, Sendable {
     case track(feedGuid: String, trackGuid: String)
     case trackValue(feedGuid: String, trackGuid: String)
 
+    /// ADR 0045 item 7 and musicindex ADR 0124 R-PRIVATE-3 item 4: true when a feed key, a track key or an artist
+    /// key of the route is a local key. A search text is not a key, so this value does not examine it.
+    public var holdsPrivateKey: Bool {
+        let keys: [String?]
+        switch self {
+        case .feed(let guid): keys = [guid]
+        case .feedsByName(let artistKey): keys = [artistKey]
+        case .recentFeeds(let artistKey, _, _): keys = [artistKey]
+        case .track(let feedGuid, let trackGuid), .trackValue(let feedGuid, let trackGuid): keys = [feedGuid, trackGuid]
+        case .liveItems, .search, .nodeCapabilities, .artistNames, .playlistPublishers, .artistFacts: keys = []
+        }
+        return keys.contains { $0?.hasPrefix("private:") == true }
+    }
+
     public func url(base: URL, cursor: String?) -> URL {
         var components = URLComponents(url: base, resolvingAgainstBaseURL: false)!
         var path: String
@@ -544,12 +558,8 @@ public actor MusicIndexClient {
     }
 
     private func response(_ route: MusicIndexRoute, cursor: String?, now: Double) async throws -> Data {
+        guard !route.holdsPrivateKey else { throw MusicIndexError.privateItem }
         let url = route.url(base: base, cursor: cursor)
-        var decodedURL = url.absoluteString
-        while let decoded = decodedURL.removingPercentEncoding, decoded != decodedURL { decodedURL = decoded }
-        guard !decodedURL.contains("private:") else {
-            throw MusicIndexError.privateItem
-        }
         if let stoppedUntil, now < stoppedUntil { throw MusicIndexError.stopped(untilSeconds: stoppedUntil) }
         let answer = try await http.get(url)
         if answer.status == 429 {

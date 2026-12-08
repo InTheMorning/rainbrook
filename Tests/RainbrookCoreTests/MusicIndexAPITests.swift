@@ -34,6 +34,17 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(calls, 0)
     }
 
+    func testSearchTextWithPrivateWordReachesHTTP() async throws {
+        let http = FakeMusicIndexHTTP([response(status: 200, body: "{}")])
+        let client = MusicIndexClient(http: http)
+        let route = MusicIndexRoute.search(entity: .feed, request: SearchRequest(q: "private:", params: []))
+        XCTAssertFalse(route.holdsPrivateKey)
+        do { let _: FeedResponse = try await client.object(route, now: 0) }
+        catch { XCTAssertNotEqual(error as? MusicIndexError, .privateItem) }
+        let calls = await http.callCount()
+        XCTAssertEqual(calls, 1)
+    }
+
     func testDocumentedResponsesDecode() throws {
         let live = try JSONDecoder().decode(MusicIndexPage<LiveItemRow>.self, from: fixture("live-items"))
         XCTAssertEqual(live.rows.first?.title, "Tonight's Listening Party")

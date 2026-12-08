@@ -31,16 +31,9 @@ public struct SearchFields: Sendable {
 
     public var error: String? { list.error }
 
-    /// ADR 0042 §Open Points: only artist names have a recorded source.
-    public mutating func readNames(client: MusicIndexClient, now: Double) async throws {
-        guard let names = list.names, names.token == "artist:" else { return }
-        let prefix = sortKey(text: names.prefix)
-        let page: MusicIndexPage<ArtistNameRow> = try await client.page(
-            .artistNames(from: orderKey(text: names.prefix)), cursor: nil, now: now
-        )
-        guard !Task.isCancelled else { return }
+    public mutating func setNames(_ names: [ArtistNameListRow]) {
         rows = rows.filter { if case .name = $0 { false } else { true } }
-        rows += page.rows.filter { $0.sortName.hasPrefix(prefix) }.prefix(8).map { .name($0.name) }
+        rows += names.map { .name($0.name) }
     }
 
     public func apply(row: Row, to text: String) -> Edit? {

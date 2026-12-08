@@ -72,15 +72,15 @@ final class RadioPlayer: ObservableObject {
     private var trackTimePlayer: AVPlayer?
 
     @Published private(set) var trackDuration: Double?
-    @Published private(set) var liveItem: LiveTab.Row?
+    @Published private(set) var liveItem: LiveTabRow?
     @Published private(set) var liveItemIsLiveNow = false
 
-    func updateLiveItemStatus(_ rows: [LiveTab.Row]) {
+    func updateLiveItemStatus(_ rows: [LiveTabRow]) {
         liveItemIsLiveNow = rows.contains { $0.id == liveItem?.id }
     }
 
     /// ADR 0037 §A live item item 1: uses the station playback path.
-    func playLiveItem(_ row: LiveTab.Row) {
+    func playLiveItem(_ row: LiveTabRow) {
         guard row.canPlay else { return }
         if paused, liveItem?.id == row.id, activeURL == row.streamURL {
             resume()
@@ -726,7 +726,7 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
-    private func play(liveRow: LiveTab.Row? = nil) throws {
+    private func play(liveRow: LiveTabRow? = nil) throws {
         let station = StationStore().selected
         guard let primaryURL = liveRow?.streamURL ?? station?.stream else {
             throw PlaybackError(message: "Open Rainbrook and add a station first.")

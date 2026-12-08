@@ -60,10 +60,10 @@ public enum LibraryArtists {
 
         public static func read(client: MusicIndexClient, now: Double) async -> Data? {
             do {
-                let capabilities: NodeCapabilities = try await client.document(.nodeCapabilities, now: now)
+                let capabilities = await client.readNodeOptions(now: now)
                 guard capabilities.linkFacts else { return nil }
                 let publishers: [PublisherFactsRow] = try await client.all(.artistFacts, now: now)
-                return Data(publishers: publishers, playlistLinks: capabilities.playlistLinks)
+                return Data(publishers: publishers, playlistLinks: capabilities.list.playlistLinks)
             } catch { return nil }
         }
     }

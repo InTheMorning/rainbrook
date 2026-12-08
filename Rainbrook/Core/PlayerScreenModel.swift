@@ -8,7 +8,7 @@ public struct PlayerScreenModel: Equatable, Sendable {
 
     /// ADR 0040 item 40: the live item, queue context or station gives the source name.
     public static func sourceName(
-        liveItem: LiveTab.Row?, queueContextTitle: String?, stationName: String?
+        liveItem: LiveTabRow?, queueContextTitle: String?, stationName: String?
     ) -> SourceName {
         if let liveItem {
             if let show = liveItem.feedTitle, !show.isEmpty {

@@ -53,7 +53,7 @@ final class TrackInfoModel: ObservableObject {
     private let polling: any PollingHTTP
 
     private var displaySource: TransportModel.Source = .icecastStation
-    private var liveItem: LiveTab.Row?
+    private var liveItem: LiveTabRow?
     private var liveItemImage: UIImage?
     private var liveItemImageTask: Task<Void, Never>?
     /// ADR 0032 §The live value of a live item: the event of the live item. Nil while the app reads the document.

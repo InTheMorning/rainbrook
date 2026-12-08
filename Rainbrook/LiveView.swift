@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 #if SWIFT_PACKAGE
 import RainbrookCore
 #endif
@@ -18,8 +19,8 @@ struct LiveView: View {
             if LiveTab.needsFollow(follows.list) {
                 Text("Follow an artist in Search to see their live items here.")
             } else {
-                if follows.liveTab.isUnavailable {
-                    Text("musicindex is not available")
+                if case .failed(let text) = follows.liveTab.state {
+                    Text(text)
                         .foregroundStyle(.secondary)
                 }
                 LiveItemsSection(title: "Live now", rows: follows.liveTab.liveNow, player: player)
@@ -38,18 +39,23 @@ struct LiveView: View {
         .stationEditorSheet(
             target: $stationEditorTarget, player: player, trackInfo: trackInfo, pending: $pendingDeletion
         )
-        .task(id: FollowReadID(follows: follows.list.follows, isActive: scenePhase == .active)) {
-            await refreshWhileVisible()
+        .task {
+            await follows.openLive(isActive: scenePhase == .active)
+            for await view in await follows.liveRunner.views {
+                guard !Task.isCancelled else { break }
+                follows.receiveLive(view)
+                player.updateLiveItemStatus(view.liveNow)
+            }
         }
-    }
-
-    private func refreshWhileVisible() async {
-        while !Task.isCancelled, scenePhase == .active {
-            await follows.refresh(includeLive: true)
-            guard !Task.isCancelled else { return }
-            player.updateLiveItemStatus(follows.liveTab.liveNow)
-            do { try await Task.sleep(for: .seconds(LiveTab.readInterval)) }
-            catch { return }
+        .task(id: follows.list.follows) { await follows.refreshLiveFollows() }
+        .onDisappear { Task { await follows.liveRunner.send(.closed) } }
+        .onChange(of: scenePhase) { oldPhase, newPhase in
+            Task {
+                if newPhase == .active {
+                    await follows.liveRunner.send(.appResumed(nowMs: SearchListRunner.nowMs(),
+                                                              unixSecs: Int64(Date().timeIntervalSince1970)))
+                } else if oldPhase == .active { await follows.liveRunner.send(.appPaused) }
+            }
         }
     }
 }
@@ -57,7 +63,7 @@ struct LiveView: View {
 @MainActor
 struct LiveItemsSection: View {
     let title: LocalizedStringKey
-    let rows: [LiveTab.Row]
+    let rows: [LiveTabRow]
     let player: RadioPlayer
 
     var body: some View {
@@ -73,7 +79,7 @@ struct LiveItemsSection: View {
 
 @MainActor
 struct LiveItemPlaybackRow: View {
-    let row: LiveTab.Row
+    let row: LiveTabRow
     let player: RadioPlayer
 
     var body: some View {
@@ -90,7 +96,7 @@ struct LiveItemPlaybackRow: View {
 }
 
 struct LiveItemLabel: View {
-    let row: LiveTab.Row
+    let row: LiveTabRow
 
     var body: some View {
         HStack(spacing: 12) {
@@ -122,7 +128,7 @@ struct LiveItemLabel: View {
 }
 
 private struct NewArtistReleases: View {
-    let rows: [LiveTab.Release]
+    let rows: [RecentFeedRow]
 
     var body: some View {
         if !rows.isEmpty {
@@ -130,7 +136,8 @@ private struct NewArtistReleases: View {
                 ForEach(rows) { row in
                     let route = BrowserRoute.release(feedGuid: row.id, title: row.title)
                     NavigationLink(value: route) {
-                        ReleaseRowLabel(route: route, title: row.title, subtitle: row.artist ?? "", artworkURL: row.imageURL,
+                        ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "", artworkURL: row.imageURL,
+                                        subtitleIsMuted: row.subtitleIsFallback,
                                         addTarget: .releaseFeed(feedGuid: row.id))
                     }
                     .libraryRowMessage(anchorID: row.id)

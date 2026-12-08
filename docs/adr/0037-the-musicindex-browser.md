@@ -9,6 +9,9 @@
 - Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Revised: 2026-12-07. §A live item item 4 names ADR 0032 §The live value of a live item. A live item can have more
   than one live value (stophammer ADR 0125).
+- Revised: 2026-12-08. The rules of §The Live tab items 1 to 5 moved to the crate `musicindex-api`, list
+  `LiveTabList` (musicindex ADR 0125 R-VIEW-4). The mechanical checks of the Live tab model and of the list reader
+  are now in the case file of that crate.
 - Operator choice, 2026-12-02: the operator accepted this record after the review of the same day.
 - Bar: crosses repositories. The browser reads the stophammer HTTP API, which stophammer ADR 0045 §5 owns. It shows
   words that need rows in the musicindex glossary. It fills the queue of

@@ -3,6 +3,7 @@
 // They contain two top-level feed rows. by-name-feeds.json adds sort_name from the row definition at lines 1629–1633.
 // track.json is the GET /v1/tracks/{guid} example (line 2239). The API.md text has "payment_routes": [...], which is
 // not valid JSON. The fixture has an empty list there.
+// The live_values fields follow the current node schema.
 import Foundation
 import MusicIndexFFI
 import XCTest
@@ -35,14 +36,6 @@ final class MusicIndexAPITests: XCTestCase {
     }
 
     func testDocumentedResponsesDecode() throws {
-        let live = try JSONDecoder().decode(MusicIndexPage<LiveItemRow>.self, from: fixture("live-items"))
-        XCTAssertEqual(live.rows.first?.title, "Tonight's Listening Party")
-        XCTAssertEqual(live.rows.first?.enclosureURL, "https://stream.example.com/live.mp3")
-
-        let names = try JSONDecoder().decode(MusicIndexPage<ArtistNameRow>.self, from: fixture("artist-names"))
-        XCTAssertEqual(names.rows.first?.kind, "name")
-        XCTAssertEqual(names.rows.first?.sortName, "a sorted artist")
-
         let feed = try JSONDecoder().decode(MusicIndexObject<FeedResponse>.self, from: fixture("feed")).data
         XCTAssertEqual(feed.title, "Feed Title")
         XCTAssertEqual(feed.tracks?.first?.title, "Track")
@@ -64,12 +57,6 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(track.enclosureURL, "https://example.com/track.mp3")
     }
 
-    func testLiveItemAllowsNullEnclosureURL() throws {
-        let data = Data(#"{"data":[{"feed_guid":"f","live_item_guid":"l","title":"Show","status":"live","enclosure_url":null}],"pagination":{"cursor":null,"has_more":false}}"#.utf8)
-        let page = try JSONDecoder().decode(MusicIndexPage<LiveItemRow>.self, from: data)
-        XCTAssertNil(page.rows.first?.enclosureURL)
-    }
-
     func testRecentFeedsWithoutArtistKey() {
         let url = MusicIndexRoute.recentFeeds(artistKey: nil).url(
             base: URL(string: "https://api.musicindex.org")!, cursor: nil
@@ -85,15 +72,11 @@ final class MusicIndexAPITests: XCTestCase {
             let values = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
             return (url.path, Dictionary(uniqueKeysWithValues: values.map { ($0.name, $0.value!) }))
         }
-        XCTAssertEqual(query(.liveItems(view: .now)).0, "/v1/live-items")
-        XCTAssertEqual(query(.liveItems(view: .upcoming)).1["view"], "upcoming")
-        XCTAssertEqual(query(.liveItems(view: .allEnded)).1, ["view": "all", "status": "ended"])
-        XCTAssertEqual(query(.artistNames(from: "Mara")).1["from"], "Mara")
         XCTAssertEqual(query(.feed(guid: "feed-id")).1["include"], "tracks,remote_items,publisher,source_links,source_ids")
         XCTAssertEqual(query(.feedsByName(artistKey: "artist-key")).1["artist_key"], "artist-key")
         XCTAssertEqual(query(.recentFeeds(artistKey: "artist-key")).1["artist_key"], "artist-key")
         XCTAssertEqual(query(.track(feedGuid: "f", trackGuid: "t")).0, "/v1/feeds/f/tracks/t")
-        XCTAssertEqual(query(.liveItems(view: .now), cursor: "next").1["cursor"], "next")
+        XCTAssertEqual(query(.feed(guid: "f"), cursor: "next").1["cursor"], "next")
     }
 
     func testAllFollowsCursorAcrossEmptyPageAndStopsAtTenPages() async throws {
@@ -102,7 +85,7 @@ final class MusicIndexAPITests: XCTestCase {
         }
         let http = FakeMusicIndexHTTP(threePages)
         let client = MusicIndexClient(http: http)
-        let rows: [ValueRow] = try await client.all(.artistNames(from: "a"), now: 0)
+        let rows: [ValueRow] = try await client.all(.feedsByName(artistKey: "a"), now: 0)
         XCTAssertEqual(rows.map(\.value), [1, 2, 3])
         let threePageCalls = await http.callCount()
         XCTAssertEqual(threePageCalls, 3)
@@ -113,14 +96,14 @@ final class MusicIndexAPITests: XCTestCase {
             response(status: 200, body: #"{"data":[{"value":3}],"pagination":{"cursor":null,"has_more":false}}"#)
         ])
         let emptyClient = MusicIndexClient(http: emptyMiddle)
-        let values: [ValueRow] = try await emptyClient.all(.artistNames(from: "a"), now: 0)
+        let values: [ValueRow] = try await emptyClient.all(.feedsByName(artistKey: "a"), now: 0)
         XCTAssertEqual(values.map(\.value), [1, 3])
 
         let ten = FakeMusicIndexHTTP((1...11).map { _ in
             response(status: 200, body: #"{"data":[],"pagination":{"cursor":"more","has_more":true}}"#)
         })
         let tenClient = MusicIndexClient(http: ten)
-        let _: [ValueRow] = try await tenClient.all(.artistNames(from: "a"), now: 0)
+        let _: [ValueRow] = try await tenClient.all(.feedsByName(artistKey: "a"), now: 0)
         let tenPageCalls = await ten.callCount()
         XCTAssertEqual(tenPageCalls, 10)
     }
@@ -136,7 +119,7 @@ final class MusicIndexAPITests: XCTestCase {
             XCTFail("Expected 429 stop")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 112)) }
         do {
-            let _: [LiveItemRow] = try await client.all(.liveItems(view: .now), now: 111)
+            let _: [FeedSummaryRow] = try await client.all(.feedsByName(artistKey: "a"), now: 111)
             XCTFail("Expected active stop")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 112)) }
         let callsDuringStop = await http.callCount()
@@ -205,37 +188,6 @@ extension MusicIndexAPITests {
         XCTAssertEqual(track.paymentRoutes?.first?.routeType, "node")
         XCTAssertEqual(track.paymentRoutes?.first?.split, 100)
         XCTAssertEqual(track.paymentRoutes?.first?.fee, false)
-    }
-}
-
-extension MusicIndexAPITests {
-    func testCapabilitiesRouteAndOptions() async throws {
-        let http = FakeMusicIndexHTTP([
-            response(status: 200, body: #"{"capabilities":["search_exclusion_only","search_medium","search_role_filter","playlist_links"]}"#),
-            response(status: 200, body: #"{"capabilities":["search_medium"]}"#),
-            response(status: 503, body: ""),
-            response(status: 200, body: "{}")
-        ])
-        let client = MusicIndexClient(http: http)
-        let enabled = await NodeCapabilities.read(client: client, now: 0)
-        XCTAssertEqual(enabled.plan, SearchPlanOptions(
-            sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: true
-        ))
-        XCTAssertTrue(enabled.playlistLinks)
-        let partial = await NodeCapabilities.read(client: client, now: 1)
-        XCTAssertEqual(partial.plan, SearchPlanOptions(
-            sendExclusionsOnly: false, searchMedium: true, searchRoleFilter: false
-        ))
-        XCTAssertFalse(partial.playlistLinks)
-        for now in [2.0, 3.0] {
-            let disabled = await NodeCapabilities.read(client: client, now: now)
-            XCTAssertFalse(disabled.playlistLinks)
-            XCTAssertEqual(disabled.plan, SearchPlanOptions(
-                sendExclusionsOnly: false, searchMedium: false, searchRoleFilter: false
-            ))
-        }
-        let urls = await http.requestedURLs()
-        XCTAssertTrue(urls.allSatisfy { $0.path == "/v1/node/capabilities" })
     }
 }
 
@@ -317,14 +269,6 @@ extension MusicIndexAPITests {
         XCTAssertNil(old.confirmedPublisher)
         XCTAssertNil(old.unconfirmedPublisher)
     }
-
-    func testPlaylistLinksCapabilityRequiresExactName() throws {
-        for (names, expected) in [(["playlist_links"], true), ([], false),
-                                  (["playlist_link", "PLAYLIST_LINKS", "search_medium"], false)] {
-            let data = try JSONSerialization.data(withJSONObject: ["capabilities": names])
-            XCTAssertEqual(try JSONDecoder().decode(NodeCapabilities.self, from: data).playlistLinks, expected)
-        }
-    }
 }
 
 extension MusicIndexAPITests {
@@ -354,17 +298,5 @@ extension MusicIndexAPITests {
             twoWayLinkCount: 3, twoWayPlaylistLinkCount: 2, agreedRoles: ["artist"],
             confirmedReleaseArtists: ["Artist"], firstNamedCount: 1
         ))
-    }
-
-    func testLinkFactsRequiresTheFeedListIncludeCapability() throws {
-        for (json, expected) in [
-            (#"{"capabilities":[]}"#, false),
-            (#"{"capabilities":["link_facts"]}"#, false),
-            (#"{"capabilities":[],"include_params":{"artist_list":["link_facts"]}}"#, false),
-            (#"{"capabilities":[],"include_params":{"feed_list":["named_feeds"]}}"#, false),
-            (#"{"capabilities":[],"include_params":{"feed_list":["link_facts"]}}"#, true)
-        ] {
-            XCTAssertEqual(try JSONDecoder().decode(NodeCapabilities.self, from: Data(json.utf8)).linkFacts, expected)
-        }
     }
 }

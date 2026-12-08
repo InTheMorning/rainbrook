@@ -88,8 +88,8 @@ public enum LibraryLists {
 
         public static func read(client: MusicIndexClient, now: Double) async -> PublicData? {
             do {
-                let capabilities: NodeCapabilities = try await client.document(.nodeCapabilities, now: now)
-                guard capabilities.playlistLinks else { return nil }
+                let capabilities = await client.readNodeOptions(now: now)
+                guard capabilities.list.playlistLinks else { return nil }
                 let curators: [PlaylistPublisherRow] = try await client.all(.playlistPublishers, now: now)
                 let playlists: [FeedSummaryRow] = try await client.all(
                     .recentFeeds(artistKey: nil, medium: "musicL", limit: 200), now: now

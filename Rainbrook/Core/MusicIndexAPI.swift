@@ -6,17 +6,8 @@ public protocol MusicIndexHTTP: Sendable {
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data)
 }
 
-public enum LiveItemsView: Equatable, Sendable {
-    case now
-    case upcoming
-    case allEnded
-}
-
 /// ADR 0037 §The data source: the routes of the browser.
 public enum MusicIndexRoute: Equatable, Sendable {
-    case liveItems(view: LiveItemsView)
-    case nodeCapabilities
-    case artistNames(from: String)
     case feed(guid: String)
     case feedsByName(artistKey: String)
     case recentFeeds(artistKey: String?, medium: String? = nil, limit: Int? = nil)
@@ -34,7 +25,7 @@ public enum MusicIndexRoute: Equatable, Sendable {
         case .feedsByName(let artistKey): keys = [artistKey]
         case .recentFeeds(let artistKey, _, _): keys = [artistKey]
         case .track(let feedGuid, let trackGuid), .trackValue(let feedGuid, let trackGuid): keys = [feedGuid, trackGuid]
-        case .liveItems, .nodeCapabilities, .artistNames, .playlistPublishers, .artistFacts: keys = []
+        case .playlistPublishers, .artistFacts: keys = []
         }
         return keys.contains { $0?.hasPrefix("private:") == true }
     }
@@ -44,20 +35,6 @@ public enum MusicIndexRoute: Equatable, Sendable {
         var path: String
         var items: [URLQueryItem] = []
         switch self {
-        case .liveItems(let view):
-            path = "/v1/live-items"
-            switch view {
-            case .now: items.append(URLQueryItem(name: "view", value: "now"))
-            case .upcoming: items.append(URLQueryItem(name: "view", value: "upcoming"))
-            case .allEnded:
-                items.append(URLQueryItem(name: "view", value: "all"))
-                items.append(URLQueryItem(name: "status", value: "ended"))
-            }
-        case .nodeCapabilities:
-            path = "/v1/node/capabilities"
-        case .artistNames(let from):
-            path = "/v1/artist-names"
-            items.append(URLQueryItem(name: "from", value: from))
         case .feed(let guid):
             path = "/v1/feeds/\(Self.pathComponent(guid))"
             items.append(URLQueryItem(name: "include", value: "tracks,remote_items,publisher,source_links,source_ids"))
@@ -113,79 +90,6 @@ public struct MusicIndexPage<Row: Decodable & Sendable>: Decodable, Sendable {
 
 public struct MusicIndexObject<Value: Decodable & Sendable>: Decodable, Sendable {
     public let data: Value
-}
-
-public struct LiveItemRow: Decodable, Sendable {
-    public let feedGuid: String
-    public let feedTitle: String?
-    public let feedImageURL: String?
-    public let liveItemGuid: String
-    public let title: String
-    public let status: String
-    public let contentLink: String?
-    public let scheduledStart: Int?
-    public let scheduledEnd: Int?
-    /// stophammer ADR 0125: each `podcast:liveValue` of the live item, in the sequence of the feed.
-    public let liveValues: [LiveValueEntry]?
-    /// The first live value. A node before stophammer ADR 0125 gives only this value.
-    public let liveValueURI: String?
-    public let liveValueProtocol: String?
-    public let confirmingRelay: Bool?
-    public let inNowView: Bool?
-    public let inUpcomingView: Bool?
-    public let link: String?
-    public let linkSchemeAdded: Bool?
-    public let enclosureURL: String?
-    public let enclosureType: String?
-    public let alternateEnclosures: [AlternateEnclosure]?
-    enum CodingKeys: String, CodingKey {
-        case feedGuid = "feed_guid", feedTitle = "feed_title", feedImageURL = "feed_image_url"
-        case liveItemGuid = "live_item_guid", title, status, contentLink = "content_link"
-        case scheduledStart = "scheduled_start", scheduledEnd = "scheduled_end"
-        case liveValues = "live_values"
-        case liveValueURI = "live_value_uri", liveValueProtocol = "live_value_protocol"
-        case confirmingRelay = "confirming_relay", inNowView = "in_now_view", inUpcomingView = "in_upcoming_view"
-        case link, linkSchemeAdded = "link_scheme_added", enclosureURL = "enclosure_url"
-        case enclosureType = "enclosure_type", alternateEnclosures = "alternate_enclosures"
-    }
-}
-
-extension LiveItemRow {
-    /// The live values for `selectLiveValue`. A null protocol gives an empty text, so the value is not selected.
-    public var liveValueTags: [LiveValueTag] {
-        if let liveValues {
-            return liveValues.map { LiveValueTag(uri: $0.uri, protocol: $0.protocol ?? "") }
-        }
-        guard let liveValueURI else { return [] }
-        return [LiveValueTag(uri: liveValueURI, protocol: liveValueProtocol ?? "")]
-    }
-}
-
-/// One live value of a live item (stophammer ADR 0125).
-public struct LiveValueEntry: Decodable, Sendable {
-    public let uri: String
-    public let `protocol`: String?
-}
-
-public struct AlternateEnclosure: Decodable, Sendable {
-    public let url: String?
-    public let type: String?
-    public let length: Int?
-}
-
-public struct ArtistNameRow: Decodable, Sendable {
-    public let kind: String
-    public let name: String
-    public let sortName: String
-    public let key: String
-    public let feedGuid: String?
-    public let imageURL: String?
-    public let releaseCount: Int?
-    public let newestReleaseAt: Int?
-    enum CodingKeys: String, CodingKey {
-        case kind, name, sortName = "sort_name", key, feedGuid = "feed_guid", imageURL = "image_url"
-        case releaseCount = "release_count", newestReleaseAt = "newest_release_at"
-    }
 }
 
 public struct FeedTrackRow: Decodable, Sendable {
@@ -485,15 +389,26 @@ public actor MusicIndexClient {
         catch { throw MusicIndexError.decode }
     }
 
-    public func document<Value: Decodable & Sendable>(_ route: MusicIndexRoute, now: Double) async throws -> Value {
-        let data = try await response(route, cursor: nil, now: now)
-        do { return try JSONDecoder().decode(Value.self, from: data) }
-        catch { throw MusicIndexError.decode }
+    /// Reads the node options through the shared HTTP pause.
+    public func readNodeOptions(now: Double) async -> NodeOptions {
+        do {
+            let url = URL(string: nodeOptionsUrl(baseUrl: base.absoluteString))!
+            let answer = try await response(url: url, now: now)
+            return nodeOptions(status: UInt16(clamping: answer.status), body: answer.body)
+        } catch {
+            return nodeOptions(status: 0, body: Data())
+        }
     }
 
     private func response(_ route: MusicIndexRoute, cursor: String?, now: Double) async throws -> Data {
         guard !route.holdsPrivateKey else { throw MusicIndexError.privateItem }
         let url = route.url(base: base, cursor: cursor)
+        let answer = try await response(url: url, now: now)
+        guard answer.status == 200 else { throw MusicIndexError.status(answer.status) }
+        return answer.body
+    }
+
+    private func response(url: URL, now: Double) async throws -> (status: Int, retryAfter: String?, body: Data) {
         if let stoppedUntil, now < stoppedUntil { throw MusicIndexError.stopped(untilSeconds: stoppedUntil) }
         let answer = try await http.get(url)
         if answer.status == 429 {
@@ -501,8 +416,7 @@ public actor MusicIndexClient {
             stoppedUntil = until
             throw MusicIndexError.stopped(untilSeconds: until)
         }
-        guard answer.status == 200 else { throw MusicIndexError.status(answer.status) }
-        return answer.body
+        return answer
     }
 }
 

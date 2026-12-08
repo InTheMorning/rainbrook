@@ -36,35 +36,16 @@ final class SearchFieldsTests: XCTestCase {
         XCTAssertNil(values.apply(row: value, to: ""))
     }
 
-    func testArtistNamesUseBindingKeysFilterAndLimit() async throws {
-        let names = (0..<10).map { index in
-            ["kind": "name", "name": "Béa \(index)", "sort_name": "bea \(index)", "key": "bea \(index)"]
-        } + [["kind": "name", "name": "Bee", "sort_name": "bee", "key": "bee"]]
-        let data = try JSONSerialization.data(withJSONObject: [
-            "data": names, "pagination": ["cursor": NSNull(), "has_more": false]
-        ])
-        let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: data)])
+    func testArtistNamesKeepTheCrateRowsAndApplyTheEdit() throws {
         let text = "é 🖖 artist:Be"
         var fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
-        try await fields.readNames(client: MusicIndexClient(http: http), now: 0)
-        let rows = fields.rows.filter { if case .name = $0 { true } else { false } }
-        XCTAssertEqual(rows.count, 8)
-        let edit = try XCTUnwrap(fields.apply(row: try XCTUnwrap(rows.first), to: text))
-        XCTAssertEqual(edit.text, "é 🖖 artist:\"Béa 0\" ")
+        let rows = [ArtistNameListRow(id: "name:bea", name: "Béa", feedGuid: nil, imageUrl: nil)]
+        fields.setNames(rows)
+        XCTAssertEqual(fields.rows.last, .name("Béa"))
+        let edit = try XCTUnwrap(fields.apply(row: .name("Béa"), to: text))
+        XCTAssertEqual(edit.text, "é 🖖 artist:Béa ")
         XCTAssertEqual(edit.cursor, edit.text.utf16.count)
-        let urls = await http.requestedURLs()
-        XCTAssertEqual(urls.first?.path, "/v1/artist-names")
-        XCTAssertEqual(URLComponents(url: urls[0], resolvingAgainstBaseURL: false)?.queryItems,
-                       [URLQueryItem(name: "from", value: orderKey(text: "Be"))])
-    }
-
-    func testOtherNameSourcesSendNothing() async throws {
-        let http = FakeMusicIndexHTTP([])
-        for text in ["release:ab", "host:ab", "playlist:ab"] {
-            var fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
-            try await fields.readNames(client: MusicIndexClient(http: http), now: 0)
-        }
-        let calls = await http.callCount()
-        XCTAssertEqual(calls, 0)
+        fields.setNames([])
+        XCTAssertFalse(fields.rows.contains { if case .name = $0 { true } else { false } })
     }
 }

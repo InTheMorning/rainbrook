@@ -1,6 +1,7 @@
 #if os(iOS)
 import Foundation
 import Combine
+import MusicIndexFFI
 #if SWIFT_PACKAGE
 import RainbrookCore
 #endif
@@ -14,17 +15,22 @@ struct FollowReadID: Hashable {
 final class FollowsModel: ObservableObject {
     @Published private(set) var list = FollowList()
     @Published private(set) var isLoaded = false
-    @Published private(set) var liveTab = LiveTab()
+    @Published private(set) var liveTab: LiveTabView
+    let liveRunner: ListRunner<LiveTabList>
     private var followedFeeds = FollowedFeeds()
     private var feedsList: FollowList?
-    private var liveList: FollowList?
     private var reading = false
-    let client = MusicIndexClient(http: BrowserHTTP())
+    let client: MusicIndexClient
     private let store: FollowFileStore
     private var loading: Task<FollowList, Never>?
     private var saving: Task<Void, Never>?
 
     init() {
+        let client = MusicIndexClient(http: BrowserHTTP())
+        self.client = client
+        let live = LiveTabList(baseUrl: client.base.absoluteString)
+        liveTab = live.view()
+        liveRunner = ListRunner(list: live, http: client.http)
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         store = FollowFileStore(fileURL: folder.appendingPathComponent("Rainbrook", isDirectory: true)
@@ -42,9 +48,10 @@ final class FollowsModel: ObservableObject {
         self.loading = nil
     }
 
-    /// ADR 0037 §Follows item 5 and §The Live tab item 5: reads only while the tab shows.
-    func refresh(includeLive: Bool) async {
+    /// Reads the followed feeds when the follows change.
+    func refreshLiveFollows() async {
         await load()
+        await sendLiveFollows()
         while reading {
             do { try await Task.sleep(for: .milliseconds(50)) }
             catch { return }
@@ -53,10 +60,7 @@ final class FollowsModel: ObservableObject {
         reading = true
         defer { reading = false }
         let snapshot = list
-        // MusicIndexClient keeps its Retry-After stop on the uptime clock, as SearchView gives it.
-        // The wall clock gives only the Unix time of the Live tab.
         let now = ProcessInfo.processInfo.systemUptime
-        let unixNow = Int(Date().timeIntervalSince1970)
         if feedsList != snapshot || followedFeeds.isDue(now: now) {
             var feeds = followedFeeds
             await feeds.read(snapshot, client: client, now: now)
@@ -64,24 +68,38 @@ final class FollowsModel: ObservableObject {
             followedFeeds = feeds
             feedsList = snapshot
         }
-        guard includeLive, liveList != snapshot || liveTab.isDue(now: now) else { return }
-        var tab = liveTab
-        await tab.refresh(
-            feeds: followedFeeds.allFeeds,
-            artistKeys: snapshot.follows.filter { $0.kind == .artistName }.map(\.key),
-            client: client, now: now, unixNow: unixNow
-        )
-        guard !Task.isCancelled, list == snapshot else { return }
-        liveTab = tab
-        liveList = snapshot
+        await sendLiveFollows()
     }
+
+    private var liveFeeds: [String] {
+        Array(followedFeeds.feeds.filter { list.follows.contains($0.key) }.values.flatMap { $0 })
+    }
+
+    private var artistKeys: [String] { list.follows.filter { $0.kind == .artistName }.map(\.key) }
+
+    func openLive(isActive: Bool) async {
+        if !isActive { await liveRunner.send(.appPaused) }
+        else {
+            await liveRunner.send(.appResumed(nowMs: SearchListRunner.nowMs(),
+                                              unixSecs: Int64(Date().timeIntervalSince1970)))
+        }
+        await liveRunner.send(.open(feeds: liveFeeds, artistKeys: artistKeys,
+                                    nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)))
+    }
+
+    private func sendLiveFollows() async {
+        await liveRunner.send(.follows(feeds: liveFeeds, artistKeys: artistKeys,
+                                       nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)))
+    }
+
+    func receiveLive(_ view: LiveTabView) { liveTab = view }
 
     func contains(_ follow: Follow) -> Bool {
         list.contains(kind: follow.kind, key: follow.key)
     }
 
     /// ADR 0037 §The pages item 1: gives the live rows of a followed artist.
-    func liveRows(for follow: Follow) -> [LiveTab.Row] {
+    func liveRows(for follow: Follow) -> [LiveTabRow] {
         guard contains(follow), let feeds = followedFeeds.feeds.first(where: {
             $0.key.kind == follow.kind && $0.key.key == follow.key
         })?.value else { return [] }

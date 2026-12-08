@@ -45,11 +45,11 @@ final class PlayerScreenModelTests: XCTestCase {
         }
     }
 
-    private func liveItem(feedTitle: String?) -> LiveTab.Row {
-        LiveTab.Row(
+    private func liveItem(feedTitle: String?) -> LiveTabRow {
+        LiveTabRow(
             id: "live", section: .liveNow, feedGuid: "feed", title: "Episode", feedTitle: feedTitle,
-            imageURL: nil, scheduledStart: nil, scheduledEnd: nil,
-            streamURL: URL(string: "https://example.org/live"), liveValues: []
+            imageUrl: nil, scheduledStart: nil, scheduledEnd: nil,
+            streamUrl: "https://example.org/live", liveValues: [], showsLiveDot: true, canPlay: true
         )
     }
 

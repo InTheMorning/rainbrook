@@ -29,8 +29,9 @@ relay /events (remoteValue) -> RelayClientRunner (musicindex-relay-client) -> Bo
 ICY text -> TrackInfoModel -> BoostModel (BoostTrigger) -> BoostPlan -> BoostPayer -> NWCClient and LNURL -> BoostHistory
 Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayer -> BoostHistory
 
-api.musicindex.org -> MusicIndexClient -> FollowsModel (Follows, LiveTab) -> LiveView and PlaylistsView
-SearchView -> SearchListRunner -> SearchList (musicindex-api) -> MusicIndexHTTP of MusicIndexClient
+api.musicindex.org -> MusicIndexClient -> FollowsModel (Follows) -> PlaylistsView
+LiveView -> FollowsModel -> ListRunner -> LiveTabList (musicindex-api) -> MusicIndexHTTP of MusicIndexClient
+SearchView and SearchFieldPanel -> ListRunner -> SearchList, RecentFeedsList and ArtistNamesList (musicindex-api)
 BrowserPages -> BrowserContext -> RadioPlayer.playContext -> PlaybackQueue
 LibraryView and LibraryActions -> LibraryModel -> LibraryStore -> LibraryTrackSource -> PlaybackQueue
 LibraryActions -> DownloadModel -> DownloadQueue and DownloadStore -> local audio files -> RadioPlayer
@@ -65,11 +66,10 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `ListPreferences.swift` | ListPreferences stores list preferences. |
 | `ListSelection.swift` | ListSelection holds the selected list items. |
 | `ListSort.swift` | ListSort sorts list items. |
-| `NodeCapabilities.swift` | NodeCapabilities selects available node actions. |
 | `PageHeader.swift` | PageHeader selects the page header content. |
 | `PersonalPlaylists.swift` | PersonalPlaylists stores personal playlists and their tracks. |
 | `SearchFields.swift` | SearchFields gives the search field list. |
-| `SearchListRunner.swift` | SearchListRunner runs the effects of the crate search list and gives its view (musicindex ADR 0125). |
+| `SearchListRunner.swift` | ListRunner runs the effects of each crate list and gives its view (musicindex ADR 0125). |
 | `SettingsRoot.swift` | SettingsRoot selects the Settings root rows. |
 | `StationList.swift` | StationList selects station list actions. |
 | `TrackSection.swift` | TrackSection selects the visible track rows. |
@@ -104,7 +104,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `DailySongRecord` | DailySongRecord holds the daily song payment record (ADR 0036 §The limits). |
 | `Follows` | FollowList holds the follows and FollowFileStore stores them (ADR 0037 §Follows). |
 | `LiveDotStyle` | LiveDotStyle gives the live dot style (ADR 0037 §The shared interface rules). |
-| `LiveTab` | LiveTab selects the live items and releases of follows (ADR 0037 §The Live tab). |
+| `LiveTab` | LiveTab gives the URLs of a crate Live tab row and the empty follow test (musicindex ADR 0125). |
 | `MusicIndexAPI` | MusicIndexClient reads the musicindex API (ADR 0037 §The data source). |
 | `OnDemandPlays` | OnDemandPlays tracks on-demand plays and their boost moments (ADR 0036 §Auto-boost of an on-demand item). |
 | `PlaybackQueue` | PlaybackQueue holds the current item, context, **Up Next** and history (ADR 0034 §The parts of the queue). |

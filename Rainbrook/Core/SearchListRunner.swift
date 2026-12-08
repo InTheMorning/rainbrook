@@ -1,31 +1,49 @@
 import Foundation
 import MusicIndexFFI
 
-/// Runs the search effects. The crate owns the search list (musicindex ADR 0125).
-public actor SearchListRunner {
-    public var views: AsyncStream<SearchListView> {
-        let (stream, continuation) = AsyncStream.makeStream(of: SearchListView.self)
+/// The crate list events that the platform runner sends (musicindex ADR 0125).
+public protocol CrateList: Sendable {
+    associatedtype Event: Sendable
+    associatedtype View: Sendable
+    func update(event: Event) -> [ListEffect]
+    func view() -> View
+    static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event
+    static func networkFailed(request: UInt64) -> Event
+    static func clock(nowMs: UInt64, unixSecs: Int64) -> Event
+    static var closed: Event { get }
+    static func isClosed(_ event: Event) -> Bool
+}
+
+public typealias SearchListRunner = ListRunner<SearchList>
+
+/// Runs the effects of a crate list. The crate owns the list rules.
+public actor ListRunner<List: CrateList> {
+    public var views: AsyncStream<List.View> {
+        let (stream, continuation) = AsyncStream.makeStream(of: List.View.self)
         self.continuation?.finish()
         self.continuation = continuation
         continuation.yield(list.view())
         return stream
     }
 
-    private var continuation: AsyncStream<SearchListView>.Continuation?
-    private let list: SearchList
+    private var continuation: AsyncStream<List.View>.Continuation?
+    private let list: List
     private let http: any MusicIndexHTTP
+    private let unixClock: @Sendable () -> Int64
     private let clock: @Sendable () -> UInt64
     private let sleep: @Sendable (Duration) async throws -> Void
     private var operations: [UUID: Task<Void, Never>] = [:]
 
     public init(
-        http: any MusicIndexHTTP, base: URL, options: SearchListOptions,
-        clock: @escaping @Sendable () -> UInt64 = SearchListRunner.nowMs,
+        list: List, http: any MusicIndexHTTP,
+        clock: @escaping @Sendable () -> UInt64 = ListRunner.nowMs,
+        unixClock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970) },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.http = http
-        self.list = SearchList(baseUrl: base.absoluteString, options: options)
+        self.list = list
         self.clock = clock
+        self.unixClock = unixClock
         self.sleep = sleep
     }
 
@@ -38,17 +56,17 @@ public actor SearchListRunner {
         UInt64(ProcessInfo.processInfo.systemUptime * 1_000)
     }
 
-    public func send(_ event: SearchListEvent) {
+    public func send(_ event: List.Event) {
         let effects = list.update(event: event)
         for effect in effects { run(effect) }
         continuation?.yield(list.view())
-        if case .closed = event {
+        if List.isClosed(event) {
             for task in operations.values { task.cancel() }
             operations.removeAll()
         }
     }
 
-    private func run(_ effect: SearchListEffect) {
+    private func run(_ effect: ListEffect) {
         let token = UUID()
         switch effect {
         case .send(let request, let text):
@@ -58,12 +76,12 @@ public actor SearchListRunner {
                     let response = try await http.get(url)
                     guard !Task.isCancelled else { return }
                     operations[token] = nil
-                    send(.response(request: request, status: UInt16(clamping: response.status),
+                    send(List.response(request: request, status: UInt16(clamping: response.status),
                                    retryAfter: response.retryAfter, body: response.body, nowMs: clock()))
                 } catch {
                     guard !Task.isCancelled else { return }
                     operations[token] = nil
-                    send(.networkFailed(request: request))
+                    send(List.networkFailed(request: request))
                 }
             }
         case .wakeAt(let atMs):
@@ -76,10 +94,68 @@ public actor SearchListRunner {
                 }
                 guard !Task.isCancelled else { return }
                 operations[token] = nil
-                send(.clock(nowMs: clock()))
+                send(List.clock(nowMs: clock(), unixSecs: unixClock()))
             }
         }
     }
+}
+
+extension ListRunner where List == SearchList {
+    public init(
+        http: any MusicIndexHTTP, base: URL, options: SearchListOptions,
+        clock: @escaping @Sendable () -> UInt64 = ListRunner.nowMs,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) {
+        self.init(list: SearchList(baseUrl: base.absoluteString, options: options), http: http, clock: clock, sleep: sleep)
+    }
+}
+
+extension SearchList: CrateList {
+    public typealias Event = SearchListEvent
+    public typealias View = SearchListView
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static var closed: Event { .closed }
+    public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+}
+
+extension RecentFeedsList: CrateList {
+    public typealias Event = RecentFeedsEvent
+    public typealias View = RecentFeedsView
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static var closed: Event { .closed }
+    public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+}
+
+extension ArtistNamesList: CrateList {
+    public typealias Event = ArtistNamesEvent
+    public typealias View = ArtistNamesView
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static var closed: Event { .closed }
+    public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+}
+
+extension LiveTabList: CrateList {
+    public typealias Event = LiveTabEvent
+    public typealias View = LiveTabView
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs, unixSecs: unixSecs) }
+    public static var closed: Event { .closed }
+    public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 
 extension SearchListRowTarget {

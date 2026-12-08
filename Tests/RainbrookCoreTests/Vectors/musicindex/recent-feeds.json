@@ -50,6 +50,12 @@
               "title": "HLS",
               "extraction_path": "live_item.podcast:alternateEnclosure[0]"
             }
+          ],
+          "live_values": [
+            {
+              "uri": "https://relay.example.com/events/abc",
+              "protocol": "socket.io"
+            }
           ]
         }
       ]
@@ -103,6 +109,12 @@
               "rel": null,
               "title": "HLS",
               "extraction_path": "live_item.podcast:alternateEnclosure[0]"
+            }
+          ],
+          "live_values": [
+            {
+              "uri": "https://relay.example.com/events/abc",
+              "protocol": "socket.io"
             }
           ]
         }

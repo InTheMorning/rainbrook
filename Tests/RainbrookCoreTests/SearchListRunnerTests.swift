@@ -37,95 +37,134 @@ final class SearchListRunnerTests: XCTestCase {
         }
     }
 
-    func testOpenRunsPlanRequestsAndPublishesResponseRows() async throws {
-        let http = ControlledSearchHTTP()
-        let runner = runner(http)
-        await runner.send(.open(text: "title"))
-        await http.waitForCalls(3)
-        let urls = await http.urls()
-        let plan = searchPlan(text: "title", options: options.plan)
-        guard case .send(let feed, let track, let publisher) = plan else { return XCTFail("Expected requests") }
-        let expected = [("feed", feed), ("track", track), ("publisher", publisher)].compactMap { type, request in
-            request.map { (type, $0) }
-        }
-        XCTAssertEqual(urls.count, expected.count)
-        for (type, request) in expected {
-            let url = try XCTUnwrap(urls.first { url in
-                URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(URLQueryItem(name: "type", value: type)) == true
-            })
-            XCTAssertEqual(url.host, base.host)
-            XCTAssertEqual(url.path, "/v1/search")
-            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
-            if let q = request.q { XCTAssertTrue(items.contains(URLQueryItem(name: "q", value: q))) }
-            for param in request.params { XCTAssertTrue(items.contains(URLQueryItem(name: param.name, value: param.value))) }
-            if type == "publisher" { XCTAssertTrue(items.contains(URLQueryItem(name: "include", value: "link_facts"))) }
-        }
-        await http.answerAll(body: try fixture())
-        let result = try await view(runner) { $0.scopes.allSatisfy { $0.state == .idle } }
-        XCTAssertEqual(result.all.releases.first?.title, "Album Title")
-        XCTAssertFalse(result.all.tracks.isEmpty)
-        XCTAssertFalse(result.all.publishers.isEmpty)
-        await runner.send(.closed)
+    func testOpenRunsPlanRequestsAndPublishesResponseRows() async throws { try await checkSearch(.open) }
+    func testClosedCancelsRequestsAndRejectsLateResponse() async throws { try await checkSearch(.closed) }
+    func testPausedOpenWaitsForResume() async throws { try await checkSearch(.paused) }
+    func testWakeAtSleepsUntilTimeAndSendsClock() async throws { try await checkSearch(.wake) }
+
+    func testRecentFeedsOpen() async throws { try await checkRecent(.open) }
+    func testRecentFeedsClosed() async throws { try await checkRecent(.closed) }
+    func testRecentFeedsPaused() async throws { try await checkRecent(.paused) }
+    func testRecentFeedsWake() async throws { try await checkRecent(.wake) }
+    func testArtistNamesOpen() async throws { try await checkNames(.open) }
+    func testArtistNamesClosed() async throws { try await checkNames(.closed) }
+    func testArtistNamesPaused() async throws { try await checkNames(.paused) }
+    func testArtistNamesWake() async throws { try await checkNames(.wake) }
+    func testLiveTabOpen() async throws { try await checkLive(.open) }
+    func testLiveTabClosed() async throws { try await checkLive(.closed) }
+    func testLiveTabPaused() async throws { try await checkLive(.paused) }
+    func testLiveTabWake() async throws { try await checkLive(.wake) }
+
+    private enum Scenario { case open, closed, paused, wake }
+
+    private func checkSearch(_ scenario: Scenario) async throws {
+        try await check(scenario, make: { SearchList(baseUrl: base.absoluteString, options: options) },
+                        open: .open(text: "title"), paused: .appPaused, resumed: .appResumed(nowMs: 100),
+                        states: { $0.scopes.map(\.state) },
+                        titles: { $0.all.releases.map(\.title) + $0.all.tracks.map(\.title) + $0.all.publishers.map(\.title) },
+                        expected: Array(repeating: ["Album Title", "Track Title", "Publisher Name"], count: 3).flatMap { $0 })
     }
 
-    func testClosedCancelsRequestsAndRejectsLateResponse() async throws {
-        let http = ControlledSearchHTTP()
-        let runner = runner(http)
-        await runner.send(.open(text: "title"))
-        await http.waitForCalls(3)
-        await runner.send(.closed)
-        let result = try await view(runner) { $0.scopes.allSatisfy { $0.rows.isEmpty && $0.state == .idle } }
-        XCTAssertTrue(result.all.releases.isEmpty)
-        await http.answerAll(body: try fixture())
-        let completed = await http.waitForCompletions(3)
-        XCTAssertEqual(completed, 3)
-        await runner.send(.clock(nowMs: 0))
-        let late = try await view(runner) { $0.scopes.allSatisfy { $0.rows.isEmpty && $0.state == .idle } }
-        XCTAssertTrue(late.all.releases.isEmpty)
-        XCTAssertTrue(late.all.tracks.isEmpty)
-        XCTAssertTrue(late.all.publishers.isEmpty)
-        let cancellations = await http.cancellations()
-        XCTAssertEqual(cancellations, 3)
+    private func checkRecent(_ scenario: Scenario) async throws {
+        try await check(scenario, make: { RecentFeedsList(baseUrl: base.absoluteString) },
+                        open: .open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)),
+                        paused: .appPaused, resumed: .appResumed(nowMs: 100),
+                        states: { [$0.state] }, titles: { $0.rows.map(\.title) }, expected: ["Feed Title", "Second Feed"])
     }
 
-    func testPausedOpenWaitsForResume() async throws {
-        let http = ControlledSearchHTTP()
-        let clock = SearchClock(40)
-        let runner = runner(http, clock: clock)
-        await runner.send(.appPaused)
-        await runner.send(.open(text: "title"))
-        _ = try await view(runner) { $0.scopes.allSatisfy { $0.state == .loading } }
-        let before = await http.urls()
-        XCTAssertTrue(before.isEmpty)
-        await runner.send(.appResumed(nowMs: clock.read()))
-        await http.waitForCalls(3)
-        let after = await http.urls()
-        XCTAssertEqual(after.count, 3)
-        await runner.send(.closed)
-        await http.answerAll(body: try fixture())
+    private func checkNames(_ scenario: Scenario) async throws {
+        try await check(scenario, make: { ArtistNamesList(baseUrl: base.absoluteString) },
+                        open: .open(prefix: "a"), paused: .appPaused, resumed: .appResumed(nowMs: 100),
+                        states: { [$0.state] }, titles: { $0.rows.map(\.name) },
+                        expected: ["A Sorted Artist", "A Sorted Publisher"])
     }
 
-    func testWakeAtSleepsUntilTimeAndSendsClock() async throws {
+    private func checkLive(_ scenario: Scenario) async throws {
+        try await check(scenario, make: { LiveTabList(baseUrl: base.absoluteString) },
+                        open: .open(feeds: ["feed-guid"], artistKeys: ["artist"], nowMs: 100, unixSecs: 1_710_299_000),
+                        paused: .appPaused, resumed: .appResumed(nowMs: 100, unixSecs: 1_710_299_000),
+                        states: { [$0.state] }, titles: { $0.liveNow.map(\.title) + $0.newReleases.map(\.title) },
+                        expected: ["Tonight's Listening Party", "Feed Title", "Second Feed"])
+    }
+
+    private func check<List: CrateList>(
+        _ scenario: Scenario, make: () -> List, open: List.Event, paused: List.Event, resumed: List.Event,
+        states: @escaping @Sendable (List.View) -> [ListState],
+        titles: @escaping @Sendable (List.View) -> [String], expected: [String]
+    ) async throws {
         let http = ControlledSearchHTTP()
         let clock = SearchClock(100)
         let timer = SearchSleep()
-        let runner = SearchListRunner(http: http, base: base, options: options, clock: { clock.read() }, sleep: {
-            try await timer.sleep($0)
-        })
-        await runner.send(.open(text: "title"))
-        await http.waitForCalls(3)
-        await http.answerFirst(status: 429, retryAfter: "2", body: Data())
-        let duration = await timer.waitForSleep()
-        XCTAssertEqual(duration, .milliseconds(2_000))
-        clock.set(2_100)
+        let runner = ListRunner(list: make(), http: http, clock: { clock.read() },
+                                unixClock: { 1_710_299_000 }, sleep: { try await timer.sleep($0) })
+        let expectedURLs = make().update(event: open).compactMap { effect -> String? in
+            if case .send(_, let url) = effect { url } else { nil }
+        }.sorted()
+        XCTAssertFalse(expectedURLs.isEmpty)
+        let count = expectedURLs.count
+        if scenario == .paused { await runner.send(paused) }
+        await runner.send(open)
+        if scenario == .paused {
+            let before = await http.urls()
+            XCTAssertTrue(before.isEmpty)
+            await runner.send(resumed)
+        }
+        await http.waitForCalls(count)
+        let urls = await http.urls()
+        XCTAssertEqual(urls.map(\.absoluteString).sorted(), expectedURLs)
+        if scenario == .closed { await runner.send(List.closed) }
+        if scenario == .wake {
+            await http.answerFirst(status: 429, retryAfter: "2", body: Data())
+            let duration = await timer.waitForSleep()
+            XCTAssertEqual(duration, .milliseconds(2_000))
+            clock.set(2_100)
+            await timer.wake()
+            await http.waitForCalls(count + 1)
+            let calls = await timer.count()
+            XCTAssertEqual(calls, 1)
+        }
+        let bodies = try [
+            "/v1/search": fixture(),
+            "/v1/feeds/recent": data("recent-feeds"),
+            "/v1/artist-names": data("artist-names"),
+            "/v1/live-items": data("live-items")
+        ]
+        await http.answerAll(bodyFor: { bodies[$0.path]! })
+        if scenario == .closed {
+            let completed = await http.waitForCompletions(count)
+            XCTAssertEqual(completed, count)
+            await runner.send(List.clock(nowMs: clock.read(), unixSecs: 1_710_299_000))
+            let result = try await listView(runner) { states($0).allSatisfy { $0 == .idle } }
+            XCTAssertTrue(titles(result).isEmpty)
+            let cancellations = await http.cancellations()
+            XCTAssertEqual(cancellations, count)
+        } else {
+            let result = try await listView(runner) { states($0).allSatisfy { $0 == .idle } }
+            XCTAssertEqual(titles(result), expected)
+        }
+        await runner.send(List.closed)
         await timer.wake()
-        await http.waitForCalls(4)
-        let result = try await view(runner) { $0.scopes.contains { $0.state == .loading } }
-        XCTAssertFalse(result.scopes.isEmpty)
-        let timerCalls = await timer.count()
-        XCTAssertEqual(timerCalls, 1)
-        await runner.send(.closed)
-        await http.answerAll(body: try fixture())
+    }
+
+    private func data(_ name: String) throws -> Data {
+        try Data(contentsOf: Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Vectors/musicindex")!)
+    }
+
+    private func listView<List: CrateList>(
+        _ runner: ListRunner<List>, matching predicate: @escaping @Sendable (List.View) -> Bool
+    ) async throws -> List.View {
+        try await withThrowingTaskGroup(of: List.View.self) { group in
+            group.addTask {
+                for await view in await runner.views { if predicate(view) { return view } }
+                throw CancellationError()
+            }
+            group.addTask {
+                try await Task.sleep(for: .seconds(3))
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            return try await group.next()!
+        }
     }
 
     func testReopenedScreenKeepsSortAndPublishesViews() async throws {
@@ -205,7 +244,7 @@ private final class SearchClock: @unchecked Sendable {
 private actor ControlledSearchHTTP: MusicIndexHTTP {
     private typealias Answer = (status: Int, retryAfter: String?, body: Data)
     private var requests: [URL] = []
-    private var pending: [CheckedContinuation<Answer, Error>] = []
+    private var pending: [(URL, CheckedContinuation<Answer, Error>)] = []
     private var callWaiters: [(Int, CheckedContinuation<Void, Never>)] = []
     private var completionWaiters: [(Int, CheckedContinuation<Int, Never>)] = []
     private var completed = 0
@@ -214,7 +253,7 @@ private actor ControlledSearchHTTP: MusicIndexHTTP {
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         requests.append(url)
         let result = try await withCheckedThrowingContinuation { continuation in
-            pending.append(continuation)
+            pending.append((url, continuation))
             let ready = callWaiters.filter { requests.count >= $0.0 }
             callWaiters.removeAll { requests.count >= $0.0 }
             for (_, waiter) in ready { waiter.resume() }
@@ -238,17 +277,20 @@ private actor ControlledSearchHTTP: MusicIndexHTTP {
         return await withCheckedContinuation { completionWaiters.append((count, $0)) }
     }
     func answerFirst(status: Int, retryAfter: String?, body: Data) {
-        pending.removeFirst().resume(returning: (status, retryAfter, body))
+        pending.removeFirst().1.resume(returning: (status, retryAfter, body))
     }
     func answerAll(body: Data) {
+        answerAll(bodyFor: { _ in body })
+    }
+    func answerAll(bodyFor: @Sendable (URL) -> Data) {
         let current = pending
         pending = []
-        for continuation in current { continuation.resume(returning: (200, nil, body)) }
+        for (url, continuation) in current { continuation.resume(returning: (200, nil, bodyFor(url))) }
     }
     func failAll() {
         let current = pending
         pending = []
-        for continuation in current { continuation.resume(throwing: URLError(.notConnectedToInternet)) }
+        for (_, continuation) in current { continuation.resume(throwing: URLError(.notConnectedToInternet)) }
     }
 }
 
@@ -273,4 +315,44 @@ private actor SearchSleep {
     }
     func wake() { sleeper?.resume(); sleeper = nil }
     func count() -> Int { calls }
+}
+
+extension SearchListRunnerTests {
+    func testNodeOptionsReadAndNetworkFailureDefaults() async throws {
+        let body = Data(#"{"capabilities":["search_exclusion_only","search_medium","search_role_filter","playlist_links"],"include_params":{"feed_list":["link_facts"]}}"#.utf8)
+        let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
+        let client = MusicIndexClient(http: http, base: base)
+        let options = await client.readNodeOptions(now: 0)
+        XCTAssertEqual(options, nodeOptions(status: 200, body: body))
+        XCTAssertTrue(options.list.playlistLinks)
+        XCTAssertTrue(options.linkFacts)
+        let urls = await http.requestedURLs()
+        XCTAssertEqual(urls.map(\.absoluteString), [nodeOptionsUrl(baseUrl: base.absoluteString)])
+        let failed = MusicIndexClient(http: FailedOptionsHTTP())
+        let defaults = await failed.readNodeOptions(now: 0)
+        XCTAssertEqual(defaults, nodeOptions(status: 0, body: Data()))
+    }
+
+    func testNodeOptionsSharesTheClient429Pause() async throws {
+        let http = FakeMusicIndexHTTP([
+            .init(status: 429, retryAfter: "2", body: Data()),
+            .init(status: 200, retryAfter: nil, body: Data(#"{"data":{"feed_guid":"f","title":"Feed"}}"#.utf8))
+        ])
+        let client = MusicIndexClient(http: http)
+        _ = await client.readNodeOptions(now: 10)
+        do {
+            let _: FeedResponse = try await client.object(.feed(guid: "f"), now: 11)
+            XCTFail("Expected the HTTP pause")
+        } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 12)) }
+        let feed: FeedResponse = try await client.object(.feed(guid: "f"), now: 12)
+        XCTAssertEqual(feed.feedGuid, "f")
+        let calls = await http.callCount()
+        XCTAssertEqual(calls, 2)
+    }
+}
+
+private struct FailedOptionsHTTP: MusicIndexHTTP {
+    func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
+        throw URLError(.notConnectedToInternet)
+    }
 }

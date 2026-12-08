@@ -12,8 +12,15 @@ struct SearchFieldPanel: View {
     let client: MusicIndexClient
     let apply: (String) -> Void
     let submit: (String) -> Void
-    @State private var namedFields: SearchFields?
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var runner: ListRunner<ArtistNamesList>?
+    @State private var namesView: ArtistNamesView?
     @State private var namedRequest: Request?
+
+    private struct NameRequest: Equatable {
+        let request: Request
+        let hasRunner: Bool
+    }
 
     private struct Request: Equatable {
         let text: String
@@ -22,8 +29,9 @@ struct SearchFieldPanel: View {
 
     private var request: Request { Request(text: text, options: options) }
     private var fields: SearchFields {
-        if namedRequest == request, let namedFields { return namedFields }
-        return SearchFields(text: text, cursor: text.utf16.count, options: options)
+        var result = SearchFields(text: text, cursor: text.utf16.count, options: options)
+        if namedRequest == request, let namesView { result.setNames(namesView.rows) }
+        return result
     }
 
     var body: some View {
@@ -58,16 +66,36 @@ struct SearchFieldPanel: View {
         }
         .frame(maxHeight: 220)
         .background(.regularMaterial)
-        .task(id: request) {
+        .task {
+            let current = runner ?? ListRunner(list: ArtistNamesList(baseUrl: client.base.absoluteString), http: client.http)
+            runner = current
+            if scenePhase != .active { await current.send(.appPaused) }
+            else { await current.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
+            for await view in await current.views {
+                guard !Task.isCancelled else { break }
+                namesView = view
+            }
+        }
+        .task(id: NameRequest(request: request, hasRunner: runner != nil)) {
+            guard let runner else { return }
+            let result = SearchFields(text: text, cursor: text.utf16.count, options: options)
             let current = request
-            var result = SearchFields(text: text, cursor: text.utf16.count, options: options)
-            guard result.error == nil, result.list.names != nil else { return }
+            namesView = nil
+            namedRequest = nil
+            await runner.send(.closed)
+            guard result.error == nil, let names = result.list.names, names.token == "artist:" else { return }
             do { try await Task.sleep(for: .milliseconds(500)) }
             catch { return }
-            try? await result.readNames(client: client, now: ProcessInfo.processInfo.systemUptime)
             guard !Task.isCancelled, current == request else { return }
-            namedFields = result
             namedRequest = current
+            await runner.send(.open(prefix: names.prefix))
+        }
+        .onDisappear { Task { await runner?.send(.closed) } }
+        .onChange(of: scenePhase) { oldPhase, newPhase in
+            Task {
+                if newPhase == .active { await runner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
+                else if oldPhase == .active { await runner?.send(.appPaused) }
+            }
         }
     }
 }

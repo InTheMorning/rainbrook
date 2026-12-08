@@ -79,7 +79,7 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - ADR 0034 (the playback queue), ADR 0035 (transport, seek and the HLS window) and ADR 0036 (Boosts) are accepted.
   ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. Core has the models of the browser and
   queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows (`Follows.swift`), the context of an album and a
-  playlist (`BrowserContext`), the track source of `TransportModel`, `PlayedAudio`, the Live tab model (`LiveTab`),
+  playlist (`BrowserContext`), the track source of `TransportModel`, `PlayedAudio`, the Live tab runner (`LiveTab`),
   the overrides (`BoostOverrides`), the plays of a track (`OnDemandPlays`) and the auto-boost line
   (`AutoBoostLine`).
 - The app opens on the tabs **Live**, **Library**, **Playlists** and **Search** (`RootView`, ADR 0040 item 1). **Search** finds
@@ -139,9 +139,10 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - musicindex-lib parses the NWC URI, and it makes and reads each NWC event (musicindex ADR 0123).
   `NWCClient` keeps the relay connection and the time limits (ADR 0007 §Module boundaries).
 - The data rules and the text rules of a row of the three apps apply here (musicindex ADR 0122 R-CLIENT-1).
-- The search list comes from the crate `musicindex-api` (musicindex ADR 0125). The crate gives the rows, the sort,
-  the pages and the load state. `SearchListRunner` runs its effects, and `SearchView` shows its view. The other
-  lists of `MusicIndexClient` move in the order of ADR 0125 R-VIEW-4.
+- The search list, the Live tab, the recent feeds, the artist names and the node options come from the crate
+  `musicindex-api` (musicindex ADR 0125). The crate gives the rows, the sort, the pages, the timers and the load
+  state. One generic `ListRunner` runs the effects of each list, and the screens show its view. The other lists of
+  `MusicIndexClient` move in the order of ADR 0125 R-VIEW-4.
   A release page header and a Library release get their type word from `releaseTypeWord` of R-CLIENT-2.
   Missing art shows the logo shape in the entity color (R-CLIENT-5).
 - `scripts/build-musicindex-ffi.sh` builds the binding and writes `Vendor/musicindex-ffi/`, which git ignores. It

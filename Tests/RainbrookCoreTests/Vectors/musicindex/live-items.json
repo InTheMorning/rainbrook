@@ -19,9 +19,21 @@
       "link_scheme_added": false,
       "enclosure_url": "https://stream.example.com/live.mp3",
       "enclosure_type": "audio/mpeg",
-      "alternate_enclosures": []
+      "alternate_enclosures": [],
+      "live_values": [
+        {
+          "uri": "https://relay.example.com/events/abc",
+          "protocol": "socket.io"
+        }
+      ]
     }
   ],
-  "pagination": { "cursor": null, "has_more": false },
-  "meta": { "api_version": "v1", "node_pubkey": "hex-pubkey" }
+  "pagination": {
+    "cursor": null,
+    "has_more": false
+  },
+  "meta": {
+    "api_version": "v1",
+    "node_pubkey": "hex-pubkey"
+  }
 }

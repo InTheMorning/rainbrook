@@ -22,10 +22,8 @@ struct SearchView: View {
     @State private var submission = 0
     @State private var immediateRequest: Request?
     @State private var cursorRevision = 0
-    @State private var recent: [FeedSummaryRow] = []
-    @State private var recentUnavailable = false
-    @State private var recentLoading = true
-    @State private var didLoad = false
+    @State private var recent: RecentFeedsView?
+    @State private var recentRunner: ListRunner<RecentFeedsList>?
 
     private struct Request: Equatable {
         let text: String
@@ -78,10 +76,10 @@ struct SearchView: View {
             }
             List {
                 if query.isEmpty {
-                    if recentUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
-                    if recentLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search") }
+                    if case .failed(let text) = recent?.state { Text(text).foregroundStyle(.secondary) }
+                    if recent?.state == .loading && recent?.rows.isEmpty == true { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search") }
                     Section("Releases") {
-                        ForEach(recent, id: \.feedGuid) { row in RecentSearchReleaseRow(row: row) }
+                        ForEach(recent?.rows ?? []) { row in RecentSearchReleaseRow(row: row) }
                     }
                 } else if let search {
                     SearchResults(
@@ -112,22 +110,27 @@ struct SearchView: View {
             }
         }
         .task {
-            guard !didLoad else { return }
-            didLoad = true
-            do {
-                let page: MusicIndexPage<FeedSummaryRow> = try await follows.client.page(
-                    .recentFeeds(artistKey: nil), cursor: nil, now: ProcessInfo.processInfo.systemUptime
-                )
-                recent = page.rows
-            } catch { recentUnavailable = true }
-            recentLoading = false
+            // The recent releases stay open while the screen lives, so a page that the listener opens and closes
+            // does not read them again.
+            let current = recentRunner ?? ListRunner(
+                list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http
+            )
+            if recentRunner == nil {
+                recentRunner = current
+                await current.send(.open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)))
+            }
+            if scenePhase != .active { await current.send(.appPaused) }
+            for await view in await current.views {
+                guard !Task.isCancelled else { break }
+                recent = view
+            }
         }
         .task {
             if runner == nil {
-                let capabilities = await NodeCapabilities.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
+                let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
                 guard !Task.isCancelled else { return }
-                options = capabilities
-                runner = SearchListRunner(http: follows.client.http, base: follows.client.base, options: capabilities)
+                options = capabilities.list
+                runner = SearchListRunner(http: follows.client.http, base: follows.client.base, options: capabilities.list)
             }
             guard let runner else { return }
             if scenePhase != .active { await runner.send(.appPaused) }
@@ -162,6 +165,10 @@ struct SearchView: View {
         .onChange(of: scenePhase) { oldPhase, newPhase in
             if newPhase == .active { send(.appResumed(nowMs: SearchListRunner.nowMs())) }
             else if oldPhase == .active { send(.appPaused) }
+            Task {
+                if newPhase == .active { await recentRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
+                else if oldPhase == .active { await recentRunner?.send(.appPaused) }
+            }
         }
     }
 
@@ -222,7 +229,7 @@ private struct SearchResults: View {
 
     private var selected: SearchListScopeView? { search.scopes.first { $0.scope == scope } }
     private var note: SearchNote? { scope == nil ? search.all.note : selected?.note }
-    private var states: [SearchListScopeState] {
+    private var states: [ListState] {
         if let selected { return [selected.state] }
         return search.scopes.map(\.state)
     }
@@ -277,13 +284,13 @@ private struct SearchResultSection: View {
 }
 
 private struct RecentSearchReleaseRow: View {
-    let row: FeedSummaryRow
+    let row: RecentFeedRow
 
     var body: some View {
         let route = BrowserRoute.release(feedGuid: row.feedGuid, title: row.title)
         NavigationLink(value: route) {
-            ReleaseRowLabel(route: route, title: row.title, subtitle: row.releaseArtist ?? "",
-                            artworkURL: row.imageURL.flatMap(URL.init(string:)),
+            ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "",
+                            artworkURL: row.imageURL, subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: .releaseFeed(feedGuid: row.feedGuid))
         }
         .buttonStyle(.plain)

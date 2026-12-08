@@ -13,6 +13,8 @@
 - Changes: ADR 0037 §Search items 1, 2 and 4.
 - Revised: 2026-12-08. The search list moved to the crate `musicindex-api` (musicindex ADR 0125 R-API-2). The
   mechanical checks of the requests and the role query are now in the case file of that crate.
+- Revised: 2026-12-08. The node options, the artist names of the field panel and the **Releases** of the empty
+  search moved to the same crate (musicindex ADR 0125 R-VIEW-2 and R-VIEW-4).
 - Uses:
   - musicindex ADR 0049 R-QUERY-1 to R-QUERY-6.
   - musicindex ADR 0118 R-QUERY-7 to R-QUERY-9 and R-QUERY-21.
@@ -118,7 +120,8 @@ Visual, for the operator:
   of the crate are for a full local library, as in HitIt. A later record can give the Library fields to Search.
 - Operator choice, selected by Rainbrook, 2026-12-05: item 9. **Curators** is not a scope of R-SCOPE-1, and
   R-SCOPE-1 item 4 shows a publisher feed with no known role only under **All**.
-- The node capabilities. The app reads `GET /v1/node/capabilities` and sets two options of `SearchPlanOptions`:
+- The node capabilities. The crate reads `GET /v1/node/capabilities` (`node_options`, musicindex ADR 0125 R-VIEW-2)
+  and sets these options of `SearchPlanOptions`:
   - `sendExclusionsOnly` for the capability of musicindex ADR 0112 R-QUERY-18.
   - `searchMedium` when the list has `search_medium` (Stophammer ADR 0100 item 9). Without it, a feed search finds
     no playlists.

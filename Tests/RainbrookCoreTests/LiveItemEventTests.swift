@@ -94,16 +94,6 @@ final class LiveItemEventTests: XCTestCase {
         XCTAssertEqual(failed, fallback)
     }
 
-    func testRowGivesTheLiveValuesAndFallsBackToTheFirstValue() throws {
-        let json = #"""
-        [{"feed_guid":"f","live_item_guid":"l","title":"T","status":"live","live_value_uri":"a","live_value_protocol":null,
-          "live_values":[{"uri":"a","protocol":null},{"uri":"b","protocol":"musicindex"}]},
-         {"feed_guid":"f","live_item_guid":"m","title":"T","status":"live","live_value_uri":"a","live_value_protocol":"socket.io"}]
-        """#
-        let rows = try JSONDecoder().decode([LiveItemRow].self, from: Data(json.utf8))
-        XCTAssertEqual(rows[0].liveValueTags, [LiveValueTag(uri: "a", protocol: ""), LiveValueTag(uri: "b", protocol: "musicindex")])
-        XCTAssertEqual(rows[1].liveValueTags, [LiveValueTag(uri: "a", protocol: "socket.io")])
-    }
 }
 
 private struct FakeDocuments: DocumentFetching {

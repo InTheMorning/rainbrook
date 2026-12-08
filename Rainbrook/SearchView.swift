@@ -12,11 +12,13 @@ struct SearchView: View {
     @EnvironmentObject private var follows: FollowsModel
     @State private var text = ""
     @FocusState private var fieldFocused: Bool
-    @State private var scope = BrowserSearch.Scope.all
-    @State private var search = BrowserSearch()
-    @State private var options: SearchPlanOptions?
-    @State private var isLoading = false
-    @State private var completedText: String?
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var scope: SearchListScope?
+    @State private var runner: SearchListRunner?
+    @State private var search: SearchListView?
+    @State private var options: SearchListOptions?
+    @State private var typingDelay = false
+    @State private var openedText: String?
     @State private var submission = 0
     @State private var immediateRequest: Request?
     @State private var cursorRevision = 0
@@ -27,12 +29,12 @@ struct SearchView: View {
 
     private struct Request: Equatable {
         let text: String
-        let options: SearchPlanOptions?
+        let hasRunner: Bool
         let submission: Int
     }
 
     private var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var request: Request { Request(text: query, options: options, submission: submission) }
+    private var request: Request { Request(text: query, hasRunner: runner != nil, submission: submission) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -65,10 +67,12 @@ struct SearchView: View {
             if !query.isEmpty {
                 SegmentedControl(
                     selection: $scope,
-                    segments: BrowserSearch.Scope.allCases.map { value in
-                        (value: value, title: search.countText(scope: value).map { "\(value.title) \($0)" } ?? value.title)
+                    segments: [(value: nil, title: "All")] + (search?.scopes ?? []).map { value in
+                        (value: Optional(value.scope), title: value.countText.map { "\(value.scope.title) \($0)" } ?? value.scope.title)
                     },
-                    accessibilityName: { search.countLabel(scope: $0) }
+                    accessibilityName: { value in
+                        search?.scopes.first { $0.scope == value }?.countLabel ?? value?.title ?? "All"
+                    }
                 )
                 .padding(.horizontal)
             }
@@ -79,18 +83,19 @@ struct SearchView: View {
                     Section("Releases") {
                         ForEach(recent, id: \.feedGuid) { row in RecentSearchReleaseRow(row: row) }
                     }
-                } else {
+                } else if let search {
                     SearchResults(
                         search: search, scope: scope, query: query,
-                        isLoading: isLoading, isCompleted: completedText == query,
-                        examples: options.map { SearchFields.examples(options: $0) } ?? [], submit: submit
+                        typingDelay: typingDelay, isCompleted: openedText == query,
+                        examples: options.map { SearchFields.examples(options: $0.plan) } ?? [], submit: submit,
+                        loadMore: { value in send(.loadMore(scope: value)) }
                     )
                 }
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if fieldFocused, let options {
-                SearchFieldPanel(text: text, options: options, client: follows.client, apply: { edited in
+                SearchFieldPanel(text: text, options: options.plan, client: follows.client, apply: { edited in
                     text = edited
                     fieldFocused = true
                     cursorRevision += 1
@@ -100,13 +105,14 @@ struct SearchView: View {
         .keyboardDismissal(.screen)
         .toolbar {
             if !query.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) { SearchSortMenu(sort: $search.sort) }
+                ToolbarItem(placement: .topBarTrailing) {
+                    SearchSortMenu(sort: search?.sort ?? .relevance) { send(.sort(sort: $0)) }
+                }
             }
         }
         .task {
             guard !didLoad else { return }
             didLoad = true
-            options = await NodeCapabilities.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
             do {
                 let page: MusicIndexPage<FeedSummaryRow> = try await follows.client.page(
                     .recentFeeds(artistKey: nil), cursor: nil, now: ProcessInfo.processInfo.systemUptime
@@ -115,22 +121,52 @@ struct SearchView: View {
             } catch { recentUnavailable = true }
             recentLoading = false
         }
+        .task {
+            if runner == nil {
+                let capabilities = await NodeCapabilities.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
+                guard !Task.isCancelled else { return }
+                options = capabilities
+                runner = SearchListRunner(http: follows.client.http, base: follows.client.base, options: capabilities)
+            }
+            guard let runner else { return }
+            if scenePhase != .active { await runner.send(.appPaused) }
+            for await view in await runner.views {
+                guard !Task.isCancelled else { break }
+                search = view
+            }
+        }
         .task(id: request) {
             let current = request
-            guard !current.text.isEmpty, let options = current.options else { isLoading = false; return }
-            isLoading = true
+            guard let runner else { typingDelay = false; return }
+            // musicindex ADR 0125 R-VIEW-3: the search list leaves the screen when the text is empty. A row that
+            // opens a page does not close the list, so the rows stay when the listener comes back.
+            guard !current.text.isEmpty else {
+                typingDelay = false
+                if openedText != nil {
+                    openedText = nil
+                    await runner.send(.closed)
+                }
+                return
+            }
+            typingDelay = true
             if current != immediateRequest {
                 do { try await Task.sleep(for: .milliseconds(500)) }
                 catch { return }
             }
-            var result = search
-            await result.search(current.text, options: options, client: follows.client, now: ProcessInfo.processInfo.systemUptime)
             guard !Task.isCancelled, current == request else { return }
-            result.sort = search.sort
-            search = result
-            completedText = current.text
-            isLoading = false
+            openedText = current.text
+            await runner.send(.open(text: current.text))
+            typingDelay = false
         }
+        .onChange(of: scenePhase) { oldPhase, newPhase in
+            if newPhase == .active { send(.appResumed(nowMs: SearchListRunner.nowMs())) }
+            else if oldPhase == .active { send(.appPaused) }
+        }
+    }
+
+    private func send(_ event: SearchListEvent) {
+        guard let runner else { return }
+        Task { await runner.send(event) }
     }
 
     private func submit(_ value: String) {
@@ -142,51 +178,86 @@ struct SearchView: View {
 }
 
 private struct SearchSortMenu: View {
-    @Binding var sort: BrowserSearch.Sort
+    let sort: SearchListSort
+    let select: (SearchListSort) -> Void
+
+    private let sorts: [SearchListSort] = [.relevance, .aToZ, .zToA, .newest, .oldest]
+
+    private func title(_ value: SearchListSort) -> String {
+        switch value {
+        case .relevance: "Relevance"
+        case .aToZ: ListSort.aToZ.title
+        case .zToA: ListSort.zToA.title
+        case .newest: ListSort.newest.title
+        case .oldest: ListSort.oldest.title
+        }
+    }
 
     var body: some View {
         Menu {
-            ForEach(BrowserSearch.Sort.allCases, id: \.self) { value in
-                Button { sort = value } label: {
-                    if sort == value { Label(value.title, systemImage: "checkmark") }
-                    else { Text(value.title) }
+            ForEach(sorts, id: \.self) { value in
+                Button { select(value) } label: {
+                    if sort == value { Label(title(value), systemImage: "checkmark") }
+                    else { Text(title(value)) }
                 }
             }
         } label: {
             Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44)
         }
         .accessibilityLabel("Sort")
-        .accessibilityValue(sort.title)
+        .accessibilityValue(title(sort))
     }
 }
 
 private struct SearchResults: View {
-    let search: BrowserSearch
-    let scope: BrowserSearch.Scope
+    let search: SearchListView
+    let scope: SearchListScope?
     let query: String
-    let isLoading: Bool
+    let typingDelay: Bool
     let isCompleted: Bool
     let examples: [String]
     let submit: (String) -> Void
+    let loadMore: (SearchListScope) -> Void
+
+    private var selected: SearchListScopeView? { search.scopes.first { $0.scope == scope } }
+    private var note: SearchNote? { scope == nil ? search.all.note : selected?.note }
+    private var states: [SearchListScopeState] {
+        if let selected { return [selected.state] }
+        return search.scopes.map(\.state)
+    }
+    private var failure: String? {
+        for state in states { if case .failed(let text) = state { return text } }
+        return nil
+    }
+    private var isEmpty: Bool {
+        if let selected { return selected.rows.isEmpty }
+        return search.all.releases.isEmpty && search.all.tracks.isEmpty && search.all.publishers.isEmpty
+    }
 
     var body: some View {
-        if let note = search.notes[scope] {
+        if let note {
             VStack(alignment: .leading, spacing: 8) {
                 Text(note.title).font(.headline)
                 Text(note.text).foregroundStyle(.secondary)
             }
         }
-        if search.isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
-        if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search") }
-        if scope == .all {
-            let rows = search.shown(.all)
-            SearchResultSection(title: "Releases", rows: rows.filter { $0.scope == .releases })
-            SearchResultSection(title: "Tracks", rows: rows.filter { $0.scope == .tracks })
-            SearchResultSection(title: "Artists and labels", rows: rows.filter { $0.scope == .all })
-        } else {
-            ForEach(search.shown(scope)) { row in BrowserResultRow(row: row) }
+        if let failure { Text(failure).foregroundStyle(.secondary) }
+        if typingDelay || states.contains(.loading) {
+            ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search")
         }
-        if !isLoading && isCompleted && search.shown(scope).isEmpty && search.notes[scope] == nil && !search.isUnavailable {
+        if let selected {
+            ForEach(selected.rows, id: \.id) { row in
+                BrowserResultRow(row: row)
+                    .onAppear {
+                        if row.id == selected.rows.last?.id, selected.canLoadMore { loadMore(selected.scope) }
+                    }
+            }
+        } else {
+            SearchResultSection(title: "Releases", rows: search.all.releases)
+            SearchResultSection(title: "Tracks", rows: search.all.tracks)
+            SearchResultSection(title: "Artists and labels", rows: search.all.publishers)
+        }
+        if !typingDelay && isCompleted && states.allSatisfy({ $0 == .idle }) && isEmpty && note == nil {
             Text("No results for \(query).").foregroundStyle(.secondary)
             SearchExamples(examples: examples, submit: submit)
         }
@@ -195,11 +266,11 @@ private struct SearchResults: View {
 
 private struct SearchResultSection: View {
     let title: String
-    let rows: [BrowserSearch.Row]
+    let rows: [SearchListRow]
 
     var body: some View {
         if !rows.isEmpty {
-            Section(title) { ForEach(rows) { row in BrowserResultRow(row: row) } }
+            Section(title) { ForEach(rows, id: \.id) { row in BrowserResultRow(row: row) } }
         }
     }
 }
@@ -247,15 +318,15 @@ private struct SearchCursorEnd: UIViewRepresentable {
 
 @MainActor
 private struct BrowserResultRow: View {
-    let row: BrowserSearch.Row
+    let row: SearchListRow
 
     var body: some View {
         HStack {
-            NavigationLink(value: row.route) {
+            NavigationLink(value: row.target.route) {
                 label
             }
             .buttonStyle(.plain)
-            if let follow = row.route.follow { BrowserFollowButton(follow: follow) }
+            if let follow = row.target.route.follow { BrowserFollowButton(follow: follow) }
         }
     }
 
@@ -266,13 +337,13 @@ private struct BrowserResultRow: View {
         let color = ColorTokens.entity(row.dot)
         if row.trackGuid != nil {
             TrackRowLabel(trackGuid: row.trackGuid, title: row.title, subtitle: row.subtitle ?? "",
-                          artworkURL: row.imageURL, duration: row.durationSeconds, color: color,
-                          typeWord: row.typeWord ?? "", showsTypeDotInRows: true, hollowDot: row.hollowDot,
+                          artworkURL: row.imageURL, duration: row.durationSecs.map { Int(clamping: $0) }, color: color,
+                          typeWord: row.typeWord ?? "", showsTypeDotInRows: true, hollowDot: row.hollow,
                           showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback)
         } else {
-            ReleaseRowLabel(route: row.route, title: row.title, subtitle: row.subtitle ?? "", artworkURL: row.imageURL,
+            ReleaseRowLabel(route: row.target.route, title: row.title, subtitle: row.subtitle ?? "", artworkURL: row.imageURL,
                             color: color, typeWord: row.typeWord ?? "", showsTypeDotInRows: true,
-                            hollowDot: row.hollowDot, showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback)
+                            hollowDot: row.hollow, showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback)
         }
     }
 }

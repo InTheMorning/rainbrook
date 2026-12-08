@@ -856,7 +856,7 @@
 		"000000000000000000000240" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "Core/BrowserSearch.swift";
+			"path" = "Core/SearchListRunner.swift";
 			"sourceTree" = "<group>";
 		};
 		"000000000000000000000241" = {

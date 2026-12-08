@@ -11,6 +11,8 @@
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups show the Search tab of this record.
 - Changes: ADR 0037 §Search items 1, 2 and 4.
+- Revised: 2026-12-08. The search list moved to the crate `musicindex-api` (musicindex ADR 0125 R-API-2). The
+  mechanical checks of the requests and the role query are now in the case file of that crate.
 - Uses:
   - musicindex ADR 0049 R-QUERY-1 to R-QUERY-6.
   - musicindex ADR 0118 R-QUERY-7 to R-QUERY-9 and R-QUERY-21.
@@ -93,9 +95,10 @@ Mechanical:
 
 - In musicindex-lib: the Swift test of `musicindex-ffi` passes `query-text-cases.json` and
   `order-key-vectors.json`.
-- In Rainbrook: a Core test gives the requests of `BrowserSearch` for `artist:"mira quell" kind:single` and for
-  `-host:"wavlake.com"`, with a stub client.
-- A Core test gives the count text of a scope: "20", "20+" and no number for a count that did not load.
+- In musicindex-lib: the case file of the search list of `musicindex-api` gives the requests of the search plan
+  (musicindex ADR 0125 R-VIEW-1 item 5).
+- A Core test gives the count text of a scope: "20", "20+" and no number for a count that did not load
+  (`SearchListRunnerTests.testScopeCountTextAndVoiceOverName`).
 - A Core test gives `Library::Absent` and no row of `is:`, `playlist:`, `has:` or `in:`.
 - A search of `Rainbrook/` for `sortKey` gives no Swift copy of the order key.
 - A Core test gives no live row in a search result for a text that matches the title of a live item.
@@ -127,7 +130,7 @@ Visual, for the operator:
   the note of the crate.
 - The live node lists `search_medium`, `search_exclusion_only` and `search_role_filter`. Stophammer v0.26.0-rc.5
   (commit `dd804fe`) adds `search_role_filter`. On 2026-12-05, `role:curator` gives four publisher feeds on the live
-  node. `BrowserSearchTests.testRoleQueryFollowsTheCapability` sends `role=curator` only with the capability.
+  node. The crate sends `role=curator` only with the capability.
 - The minimum musicindex-lib commit for this record is `c03b25a`. It holds `3f16698`, in which `SearchSkip` has the value
   `tooManyExclusions`, with the note "Music Index takes up to 10 exclusions". The app shows it as it shows each other
   note of item 14. In `c03b25a`, the example query for playlists is "kind:playlist songs", which gives rows on the

@@ -137,8 +137,10 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   `RelayClientRunner` does the requests and the timers (musicindex ADR 0121).
 - musicindex-lib parses the NWC URI, and it makes and reads each NWC event (musicindex ADR 0123).
   `NWCClient` keeps the relay connection and the time limits (ADR 0007 §Module boundaries).
-- The data rules and the text rules of a row of the three apps apply here (musicindex ADR 0122 R-CLIENT-1). The
-  search rows get their type word, their dot and their credit line from the binding functions of R-CLIENT-2.
+- The data rules and the text rules of a row of the three apps apply here (musicindex ADR 0122 R-CLIENT-1).
+- The search list comes from the crate `musicindex-api` (musicindex ADR 0125). The crate gives the rows, the sort,
+  the pages and the load state. `SearchListRunner` runs its effects, and `SearchView` shows its view. The other
+  lists of `MusicIndexClient` move in the order of ADR 0125 R-VIEW-4.
   A release page header and a Library release get their type word from `releaseTypeWord` of R-CLIENT-2.
   Missing art shows the logo shape in the entity color (R-CLIENT-5).
 - `scripts/build-musicindex-ffi.sh` builds the binding and writes `Vendor/musicindex-ffi/`, which git ignores. It

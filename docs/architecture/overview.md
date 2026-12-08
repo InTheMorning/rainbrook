@@ -30,7 +30,7 @@ ICY text -> TrackInfoModel -> BoostModel (BoostTrigger) -> BoostPlan -> BoostPay
 Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayer -> BoostHistory
 
 api.musicindex.org -> MusicIndexClient -> FollowsModel (Follows, LiveTab) -> LiveView and PlaylistsView
-SearchView -> BrowserSearch -> MusicIndexFFI -> shared query parser -> MusicIndexClient
+SearchView -> SearchListRunner -> SearchList (musicindex-api) -> MusicIndexHTTP of MusicIndexClient
 BrowserPages -> BrowserContext -> RadioPlayer.playContext -> PlaybackQueue
 LibraryView and LibraryActions -> LibraryModel -> LibraryStore -> LibraryTrackSource -> PlaybackQueue
 LibraryActions -> DownloadModel -> DownloadQueue and DownloadStore -> local audio files -> RadioPlayer
@@ -69,6 +69,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `PageHeader.swift` | PageHeader selects the page header content. |
 | `PersonalPlaylists.swift` | PersonalPlaylists stores personal playlists and their tracks. |
 | `SearchFields.swift` | SearchFields gives the search field list. |
+| `SearchListRunner.swift` | SearchListRunner runs the effects of the crate search list and gives its view (musicindex ADR 0125). |
 | `SettingsRoot.swift` | SettingsRoot selects the Settings root rows. |
 | `StationList.swift` | StationList selects station list actions. |
 | `TrackSection.swift` | TrackSection selects the visible track rows. |
@@ -99,7 +100,6 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostRoutingFee` | BoostRoutingFee estimates the routing fee (ADR 0036 §The routing fee). |
 | `BrowserContext` | BrowserContext holds the tracks of a release or playlist (ADR 0037 §The sources of a context). |
 | `BrowserRoute` | BrowserRoute names a browser destination (ADR 0037 §The pages). |
-| `BrowserSearch` | BrowserSearch finds and groups search results (ADR 0037 §Search). The binding gives the type word and the credit line of each row (musicindex ADR 0122 R-CLIENT-2). |
 | `BrowserTabs` | BrowserTabs holds the tab selection (ADR 0037 §The tabs). |
 | `DailySongRecord` | DailySongRecord holds the daily song payment record (ADR 0036 §The limits). |
 | `Follows` | FollowList holds the follows and FollowFileStore stores them (ADR 0037 §Follows). |

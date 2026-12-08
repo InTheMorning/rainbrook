@@ -15,7 +15,6 @@ public enum LiveItemsView: Equatable, Sendable {
 /// ADR 0037 §The data source: the routes of the browser.
 public enum MusicIndexRoute: Equatable, Sendable {
     case liveItems(view: LiveItemsView)
-    case search(entity: SearchEntity, request: SearchRequest)
     case nodeCapabilities
     case artistNames(from: String)
     case feed(guid: String)
@@ -35,7 +34,7 @@ public enum MusicIndexRoute: Equatable, Sendable {
         case .feedsByName(let artistKey): keys = [artistKey]
         case .recentFeeds(let artistKey, _, _): keys = [artistKey]
         case .track(let feedGuid, let trackGuid), .trackValue(let feedGuid, let trackGuid): keys = [feedGuid, trackGuid]
-        case .liveItems, .search, .nodeCapabilities, .artistNames, .playlistPublishers, .artistFacts: keys = []
+        case .liveItems, .nodeCapabilities, .artistNames, .playlistPublishers, .artistFacts: keys = []
         }
         return keys.contains { $0?.hasPrefix("private:") == true }
     }
@@ -54,20 +53,6 @@ public enum MusicIndexRoute: Equatable, Sendable {
                 items.append(URLQueryItem(name: "view", value: "all"))
                 items.append(URLQueryItem(name: "status", value: "ended"))
             }
-        case .search(let entity, let request):
-            path = "/v1/search"
-            let type: String
-            switch entity {
-            case .feed: type = "feed"
-            case .track: type = "track"
-            case .publisher: type = "publisher"
-            }
-            items.append(URLQueryItem(name: "type", value: type))
-            if let q = request.q { items.append(URLQueryItem(name: "q", value: q)) }
-            items += request.params.map { URLQueryItem(name: $0.name, value: $0.value) }
-            // musicindex ADR 0122 R-CLIENT-4 item 3: the type word of a publisher row needs its link facts
-            // (Stophammer ADR 0076 §3).
-            if entity == .publisher { items.append(URLQueryItem(name: "include", value: "link_facts")) }
         case .nodeCapabilities:
             path = "/v1/node/capabilities"
         case .artistNames(let from):
@@ -186,57 +171,6 @@ public struct AlternateEnclosure: Decodable, Sendable {
     public let url: String?
     public let type: String?
     public let length: Int?
-}
-
-public struct SearchRow: Decodable, Sendable {
-    public let releaseKind: String?
-    public let medium: String?
-    public let agreedRoles: [String]?
-    public let entityType: String
-    public let entityID: String
-    public let feedGuid: String?
-    public let href: String?
-    public let title: String?
-    public let feedTitle: String?
-    public let feedImageURL: String?
-    public let trackImageURL: String?
-    public let releaseArtist: String?
-    public let episodeCount: Int?
-    public let pubDate: Int?
-    public let trackArtist: String?
-    public let durationSecs: Int?
-    public let rawMedium: String?
-    public let releaseArtistSource: String?
-    /// The link facts of a `publisher` row with `include=link_facts` (Stophammer ADR 0076 §3).
-    public let twoWayLinkCount: Int64?
-    public let twoWayPlaylistLinkCount: Int64?
-    public let confirmedReleaseArtists: [String]?
-    public let firstNamedCount: Int64?
-    enum CodingKeys: String, CodingKey {
-        case agreedRoles = "agreed_roles"
-        case releaseKind = "release_kind", medium, rawMedium = "raw_medium"
-        case entityType = "entity_type", entityID = "entity_id", feedGuid = "feed_guid", href, title
-        case feedTitle = "feed_title", feedImageURL = "feed_image_url", trackImageURL = "track_image_url"
-        case releaseArtist = "release_artist", releaseArtistSource = "release_artist_source"
-        case episodeCount = "episode_count", pubDate = "pub_date"
-        case trackArtist = "track_artist", durationSecs = "duration_secs"
-        case twoWayLinkCount = "two_way_link_count", twoWayPlaylistLinkCount = "two_way_playlist_link_count"
-        case confirmedReleaseArtists = "confirmed_release_artists", firstNamedCount = "first_named_count"
-    }
-
-    /// The facts of `searchRowTypeWord` (musicindex ADR 0122 R-CLIENT-4).
-    public func typeWordFacts(entity: SearchRowEntity) -> SearchRowFacts {
-        SearchRowFacts(
-            entity: entity, medium: medium ?? rawMedium, releaseKind: releaseKind,
-            episodeCount: episodeCount.map(Int64.init),
-            publisher: PublisherFacts(
-                title: title ?? "", releaseArtist: releaseArtist, releaseArtistSource: releaseArtistSource,
-                twoWayLinkCount: twoWayLinkCount, twoWayPlaylistLinkCount: twoWayPlaylistLinkCount,
-                agreedRoles: agreedRoles, confirmedReleaseArtists: confirmedReleaseArtists,
-                firstNamedCount: firstNamedCount
-            )
-        )
-    }
 }
 
 public struct ArtistNameRow: Decodable, Sendable {
@@ -513,8 +447,8 @@ public enum MusicIndexError: Error, Equatable, Sendable {
 /// ADR 0037 §The data source items 4 and 5.
 public actor MusicIndexClient {
     public static let defaultBase = URL(string: "https://api.musicindex.org")!
-    private let http: any MusicIndexHTTP
-    private let base: URL
+    public nonisolated let http: any MusicIndexHTTP
+    public nonisolated let base: URL
     private var stoppedUntil: Double?
 
     public init(http: any MusicIndexHTTP, base: URL = defaultBase) {

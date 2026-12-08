@@ -79,9 +79,9 @@ public enum LibraryLists {
 
     public struct PublicData: Sendable {
         public let curators: [PlaylistPublisherRow]
-        public let playlists: [FeedSummaryRow]
+        public let playlists: [RecentFeedRow]
 
-        public init(curators: [PlaylistPublisherRow], playlists: [FeedSummaryRow]) {
+        public init(curators: [PlaylistPublisherRow], playlists: [RecentFeedRow]) {
             self.curators = curators
             self.playlists = playlists
         }
@@ -91,9 +91,10 @@ public enum LibraryLists {
                 let capabilities = await client.readNodeOptions(now: now)
                 guard capabilities.list.playlistLinks else { return nil }
                 let curators: [PlaylistPublisherRow] = try await client.all(.playlistPublishers, now: now)
-                let playlists: [FeedSummaryRow] = try await client.all(
-                    .recentFeeds(artistKey: nil, medium: "musicL", limit: 200), now: now
-                )
+                let runner = ListRunner(list: RecentFeedsList(baseUrl: client.base.absoluteString), http: client.http)
+                guard let playlists = await runner.all(
+                    query: RecentFeedsQuery(artistKey: nil, medium: "musicL", limit: 200)
+                ) else { return nil }
                 return PublicData(curators: curators, playlists: playlists)
             } catch { return nil }
         }
@@ -137,14 +138,14 @@ public enum LibraryLists {
     /// ADR 0044 item 36: the public playlists of the index that the listener does not follow. They come after the
     /// follows. A playlist that a followed curator confirms is on the row of that curator.
     static func publicPlaylistRows(
-        _ playlists: [FeedSummaryRow], followed: Set<String>, curators: Set<String>, sort: ListSort
+        _ playlists: [RecentFeedRow], followed: Set<String>, curators: Set<String>, sort: ListSort
     ) -> [FollowRow] {
         let rows = playlists.compactMap { playlist -> FollowRow? in
             guard !followed.contains(playlist.feedGuid) else { return nil }
             if let publisher = playlist.confirmedPublisher, curators.contains(publisher.feedGuid) { return nil }
             return FollowRow(
                 follow: Follow(kind: .playlist, key: playlist.feedGuid, name: playlist.title),
-                note: playlist.releaseArtist ?? "", artworkURL: playlist.imageURL.flatMap(URL.init(string:)),
+                note: playlist.subtitle ?? "", artworkURL: playlist.imageUrl.flatMap(URL.init(string:)),
                 isFollowed: false, sortDate: playlist.releaseDate.map { Date(timeIntervalSince1970: Double($0)) }
             )
         }
@@ -156,4 +157,10 @@ public enum LibraryLists {
 extension PersonalPlaylist: ListSortable {
     public var sortName: String { name }
     public var sortDate: Date? { created }
+}
+
+extension PublisherLink {
+    public var curatorLink: CuratorPlaylistLink {
+        CuratorPlaylistLink(feedGuid: feedGuid, role: role, roleAgreement: roleAgreement)
+    }
 }

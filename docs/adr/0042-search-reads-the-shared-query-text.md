@@ -14,7 +14,9 @@
 - Revised: 2026-12-08. The search list moved to the crate `musicindex-api` (musicindex ADR 0125 R-API-2). The
   mechanical checks of the requests and the role query are now in the case file of that crate.
 - Revised: 2026-12-08. The node options, the artist names of the field panel and the **Releases** of the empty
-  search moved to the same crate (musicindex ADR 0125 R-VIEW-2 and R-VIEW-4).
+  search moved to the same crate (musicindex ADR 0125 R-VIEW-2 and R-VIEW-4). The edit of the text for a field
+  panel row, with the quote and escape rule of a name, moved to the binding function `apply_field_row` (musicindex
+  ADR 0117 R-CORE-1).
 - Uses:
   - musicindex ADR 0049 R-QUERY-1 to R-QUERY-6.
   - musicindex ADR 0118 R-QUERY-7 to R-QUERY-9 and R-QUERY-21.

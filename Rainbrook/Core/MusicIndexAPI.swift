@@ -10,7 +10,6 @@ public protocol MusicIndexHTTP: Sendable {
 public enum MusicIndexRoute: Equatable, Sendable {
     case feed(guid: String)
     case feedsByName(artistKey: String)
-    case recentFeeds(artistKey: String?, medium: String? = nil, limit: Int? = nil)
     case playlistPublishers
     case artistFacts
     case track(feedGuid: String, trackGuid: String)
@@ -23,7 +22,6 @@ public enum MusicIndexRoute: Equatable, Sendable {
         switch self {
         case .feed(let guid): keys = [guid]
         case .feedsByName(let artistKey): keys = [artistKey]
-        case .recentFeeds(let artistKey, _, _): keys = [artistKey]
         case .track(let feedGuid, let trackGuid), .trackValue(let feedGuid, let trackGuid): keys = [feedGuid, trackGuid]
         case .playlistPublishers, .artistFacts: keys = []
         }
@@ -49,11 +47,6 @@ public enum MusicIndexRoute: Equatable, Sendable {
         case .playlistPublishers:
             path = "/v1/feeds/playlist-publishers"
             items.append(URLQueryItem(name: "limit", value: "200"))
-        case .recentFeeds(let artistKey, let medium, let limit):
-            path = "/v1/feeds/recent"
-            if let artistKey { items.append(URLQueryItem(name: "artist_key", value: artistKey)) }
-            if let medium { items.append(URLQueryItem(name: "medium", value: medium)) }
-            if let limit { items.append(URLQueryItem(name: "limit", value: String(limit))) }
         case .trackValue(let feedGuid, let trackGuid):
             path = "/v1/feeds/\(Self.pathComponent(feedGuid))/tracks/\(Self.pathComponent(trackGuid))"
             items.append(URLQueryItem(name: "include", value: "payment_routes"))
@@ -252,27 +245,9 @@ public struct FeedSummaryRow: Decodable, Sendable {
     public let releaseDate: Int?
     public let imageURL: String?
     public let sortName: String?
-    public var confirmedPublisher: PlaylistPublisherLink? = nil
-    public var unconfirmedPublisher: PlaylistPublisherLink? = nil
     enum CodingKeys: String, CodingKey {
         case feedGuid = "feed_guid", title, releaseArtist = "release_artist", releaseDate = "release_date"
         case imageURL = "image_url", sortName = "sort_name"
-        case confirmedPublisher = "confirmed_publisher", unconfirmedPublisher = "unconfirmed_publisher"
-    }
-}
-
-public struct PlaylistPublisherLink: Decodable, Sendable {
-    public let feedGuid: String
-    public let title: String?
-    public let role: String?
-    public let roleAgreement: String?
-
-    enum CodingKeys: String, CodingKey {
-        case feedGuid = "feed_guid", title, role, roleAgreement = "role_agreement"
-    }
-
-    public var curatorLink: CuratorPlaylistLink {
-        CuratorPlaylistLink(feedGuid: feedGuid, role: role, roleAgreement: roleAgreement)
     }
 }
 

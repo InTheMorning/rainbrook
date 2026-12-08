@@ -7,11 +7,14 @@ public struct SearchFields: Sendable {
         case field(SearchField)
         case value(token: String, value: SearchFixedValue)
         case name(String)
-    }
 
-    public struct Edit: Equatable, Sendable {
-        public let text: String
-        public let cursor: Int
+        public var choice: SearchFieldChoice {
+            switch self {
+            case let .field(field): .row(row: .field(field: field))
+            case let .value(token, value): .row(row: .value(token: token, value: value))
+            case let .name(name): .name(name: name)
+            }
+        }
     }
 
     public let list: SearchFieldList
@@ -34,27 +37,6 @@ public struct SearchFields: Sendable {
     public mutating func setNames(_ names: [ArtistNameListRow]) {
         rows = rows.filter { if case .name = $0 { false } else { true } }
         rows += names.map { .name($0.name) }
-    }
-
-    public func apply(row: Row, to text: String) -> Edit? {
-        guard let edit = list.edit else { return nil }
-        let range = NSRange(location: Int(edit.start), length: Int(edit.end) - Int(edit.start))
-        guard let swiftRange = Range(range, in: text) else { return nil }
-        let replacement: String
-        // ADR 0042 item 17: the binding range for a value excludes the field token.
-        switch row {
-        case let .field(field): replacement = field.token
-        case let .value(_, value): replacement = value.word + " "
-        case let .name(name):
-            let escaped = name.replacingOccurrences(of: "\\", with: "\\\\")
-                .replacingOccurrences(of: "\"", with: "\\\"")
-            let quoted = name.contains(where: { $0.isWhitespace }) || name.contains("\"") || name.contains("\\")
-            replacement = (quoted ? "\"\(escaped)\"" : escaped) + " "
-        }
-        return Edit(
-            text: text.replacingCharacters(in: swiftRange, with: replacement),
-            cursor: range.location + replacement.utf16.count
-        )
     }
 
     public static func examples(options: SearchPlanOptions) -> [String] {

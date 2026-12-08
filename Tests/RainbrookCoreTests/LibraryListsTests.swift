@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -53,8 +54,19 @@ extension LibraryListsTests {
         try JSONDecoder().decode(PlaylistPublisherRow.self, from: Data(json.utf8))
     }
 
-    private func playlist(_ json: String) throws -> FeedSummaryRow {
-        try JSONDecoder().decode(FeedSummaryRow.self, from: Data(json.utf8))
+    private func playlist(
+        _ guid: String, title: String, subtitle: String? = nil, date: Int64? = nil,
+        confirmed: PublisherLink? = nil, unconfirmed: PublisherLink? = nil
+    ) -> RecentFeedRow {
+        RecentFeedRow(
+            id: guid, feedGuid: guid, title: title, imageUrl: nil, releaseDate: date,
+            subtitle: subtitle, subtitleIsFallback: false,
+            confirmedPublisher: confirmed, unconfirmedPublisher: unconfirmed
+        )
+    }
+
+    private func link(_ guid: String, role: String? = nil, agreement: String? = nil) -> PublisherLink {
+        PublisherLink(feedGuid: guid, title: nil, role: role, roleAgreement: agreement)
     }
 
     func testCuratorDetailsPrecedeMissingRouteFollowAndKeepOtherPlaylists() throws {
@@ -71,11 +83,11 @@ extension LibraryListsTests {
             try publisher(#"{"feed_guid":"c","title":"Zulu","agreed_roles":["artist"],"two_way_playlist_link_count":4,"newest_playlist_at":1764720000}"#),
             try publisher(#"{"feed_guid":"notFollowed","title":"Ignore"}"#)
         ], playlists: [
-            try playlist(#"{"feed_guid":"linked","title":"Linked","confirmed_publisher":{"feed_guid":"c","role":"curator","role_agreement":"both"}}"#),
-            try playlist(#"{"feed_guid":"outside","title":"Outside","confirmed_publisher":{"feed_guid":"other"}}"#),
-            try playlist(#"{"feed_guid":"unverified","title":"Unverified","unconfirmed_publisher":{"feed_guid":"c"}}"#),
-            try playlist(#"{"feed_guid":"plain","title":"Plain"}"#),
-            try playlist(#"{"feed_guid":"notFollowed","title":"Ignore","confirmed_publisher":{"feed_guid":"c","role":"label","role_agreement":"both"}}"#)
+            playlist("linked", title: "Linked", confirmed: link("c", role: "curator", agreement: "both")),
+            playlist("outside", title: "Outside", confirmed: link("other")),
+            playlist("unverified", title: "Unverified", unconfirmed: link("c")),
+            playlist("plain", title: "Plain"),
+            playlist("notFollowed", title: "Ignore", confirmed: link("c", role: "label", agreement: "both"))
         ])
         let rows = LibraryLists.publicRows(follows, sort: .aToZ, data: data)
         XCTAssertEqual(rows.map(\.follow.key), ["c", "missing", "notLoaded", "outside", "plain", "unverified"])
@@ -95,10 +107,10 @@ extension LibraryListsTests {
         let data = LibraryLists.PublicData(curators: [
             try publisher(#"{"feed_guid":"c","title":"Curator","agreed_roles":["curator"]}"#)
         ], playlists: [
-            try playlist(#"{"feed_guid":"z","title":"Zulu","release_artist":"Someone","release_date":100}"#),
-            try playlist(#"{"feed_guid":"a","title":"Alpha","release_date":200}"#),
-            try playlist(#"{"feed_guid":"byCurator","title":"Bravo","confirmed_publisher":{"feed_guid":"c"}}"#),
-            try playlist(#"{"feed_guid":"a","title":"Alpha","release_date":200}"#)
+            playlist("z", title: "Zulu", subtitle: "Someone", date: 100),
+            playlist("a", title: "Alpha", date: 200),
+            playlist("byCurator", title: "Bravo", confirmed: link("c")),
+            playlist("a", title: "Alpha", date: 200)
         ])
         let rows = LibraryLists.publicRows(FollowList(), sort: .aToZ, data: data)
         XCTAssertEqual(rows.map(\.follow.key), ["a", "byCurator", "z"])
@@ -146,8 +158,8 @@ extension LibraryListsTests {
             publicAnswer(#"{"capabilities":["playlist_links"]}"#),
             publicAnswer(#"{"data":[{"feed_guid":"c1","title":"One"}],"pagination":{"has_more":true,"cursor":"c2"}}"#),
             publicAnswer(#"{"data":[{"feed_guid":"c2","title":"Two"}],"pagination":{"has_more":false}}"#),
-            publicAnswer(#"{"data":[{"feed_guid":"p1","title":"One"}],"pagination":{"has_more":true,"cursor":"p2"}}"#),
-            publicAnswer(#"{"data":[{"feed_guid":"p2","title":"Two"}],"pagination":{"has_more":false}}"#)
+            publicAnswer(#"{"data":[{"feed_guid":"p1","title":"One","feed_url":"https://example.com/p1","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"musicL"}],"pagination":{"has_more":true,"cursor":"p2"},"meta":{"api_version":"v1","node_pubkey":"test"}}"#),
+            publicAnswer(#"{"data":[{"feed_guid":"p2","title":"Two","feed_url":"https://example.com/p2","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"musicL"}],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#)
         ])
         let loaded = await LibraryLists.PublicData.read(client: MusicIndexClient(http: http), now: 0)
         XCTAssertEqual(loaded?.curators.map(\.feedGuid), ["c1", "c2"])

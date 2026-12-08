@@ -43,7 +43,9 @@ struct SearchFieldPanel: View {
                     let current = fields
                     ForEach(current.rows.map(SearchFieldPanelRow.init)) { item in
                         Button {
-                            if let edit = current.apply(row: item.row, to: text) { apply(edit.text) }
+                            if let edit = applyFieldRow(
+                                text: text, cursor: UInt32(clamping: text.utf16.count), choice: item.row.choice
+                            ) { apply(edit.text) }
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(item.title).font(.subheadline.weight(.semibold))

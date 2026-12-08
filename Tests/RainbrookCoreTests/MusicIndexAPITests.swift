@@ -16,14 +16,13 @@ final class MusicIndexAPITests: XCTestCase {
     }
 
     func testPrivateKeysNeverReachHTTP() async throws {
-        let http = FakeMusicIndexHTTP(Array(repeating: response(status: 200, body: "{}"), count: 5))
+        let http = FakeMusicIndexHTTP(Array(repeating: response(status: 200, body: "{}"), count: 4))
         let client = MusicIndexClient(http: http)
         let routes: [MusicIndexRoute] = [
             .feed(guid: "private:feed"),
             .track(feedGuid: "private:feed", trackGuid: "track"),
             .trackValue(feedGuid: "feed", trackGuid: "private:track"),
-            .feedsByName(artistKey: "private:artist"),
-            .recentFeeds(artistKey: "private:artist")
+            .feedsByName(artistKey: "private:artist")
         ]
         for route in routes {
             do {
@@ -57,14 +56,6 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(track.enclosureURL, "https://example.com/track.mp3")
     }
 
-    func testRecentFeedsWithoutArtistKey() {
-        let url = MusicIndexRoute.recentFeeds(artistKey: nil).url(
-            base: URL(string: "https://api.musicindex.org")!, cursor: nil
-        )
-        XCTAssertEqual(url.path, "/v1/feeds/recent")
-        XCTAssertTrue((URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).isEmpty)
-    }
-
     func testRouteURLs() throws {
         let base = URL(string: "https://api.musicindex.org")!
         func query(_ route: MusicIndexRoute, cursor: String? = nil) -> (String, [String: String]) {
@@ -74,7 +65,6 @@ final class MusicIndexAPITests: XCTestCase {
         }
         XCTAssertEqual(query(.feed(guid: "feed-id")).1["include"], "tracks,remote_items,publisher,source_links,source_ids")
         XCTAssertEqual(query(.feedsByName(artistKey: "artist-key")).1["artist_key"], "artist-key")
-        XCTAssertEqual(query(.recentFeeds(artistKey: "artist-key")).1["artist_key"], "artist-key")
         XCTAssertEqual(query(.track(feedGuid: "f", trackGuid: "t")).0, "/v1/feeds/f/tracks/t")
         XCTAssertEqual(query(.feed(guid: "f"), cursor: "next").1["cursor"], "next")
     }
@@ -237,9 +227,7 @@ extension MusicIndexAPITests {
     func testCuratorRoutesAndFields() throws {
         let base = URL(string: "https://example.com")!
         let routes: [(MusicIndexRoute, String, [String: String])] = [
-            (.playlistPublishers, "/v1/feeds/playlist-publishers", ["limit": "200", "cursor": "next"]),
-            (.recentFeeds(artistKey: nil, medium: "musicL", limit: 200), "/v1/feeds/recent",
-             ["medium": "musicL", "limit": "200", "cursor": "next"])
+            (.playlistPublishers, "/v1/feeds/playlist-publishers", ["limit": "200", "cursor": "next"])
         ]
         for (route, path, query) in routes {
             let url = route.url(base: base, cursor: "next")
@@ -254,20 +242,6 @@ extension MusicIndexAPITests {
         XCTAssertEqual(publisher.imageURL, "https://example.com/art.jpg")
         XCTAssertEqual(publisher.curatorItem, CuratorRouteItem(feedGuid: "c", title: "Curator", agreedRoles: ["artist"],
                                                             twoWayPlaylistLinkCount: 4, newestPlaylistAt: 1764720000))
-        let playlist = try JSONDecoder().decode(FeedSummaryRow.self, from: Data(#"""
-        {"feed_guid":"p","title":"Playlist",
-         "confirmed_publisher":{"feed_guid":"c","title":"Curator","role":"curator","role_agreement":"both"},
-         "unconfirmed_publisher":{"feed_guid":"u","title":"Unconfirmed"}}
-        """#.utf8))
-        XCTAssertEqual(playlist.confirmedPublisher?.title, "Curator")
-        XCTAssertEqual(playlist.confirmedPublisher?.curatorLink,
-                       CuratorPlaylistLink(feedGuid: "c", role: "curator", roleAgreement: "both"))
-        XCTAssertEqual(playlist.unconfirmedPublisher?.feedGuid, "u")
-        XCTAssertEqual(playlist.unconfirmedPublisher?.title, "Unconfirmed")
-        XCTAssertNil(playlist.unconfirmedPublisher?.role)
-        let old = try JSONDecoder().decode(FeedSummaryRow.self, from: Data(#"{"feed_guid":"p","title":"Playlist"}"#.utf8))
-        XCTAssertNil(old.confirmedPublisher)
-        XCTAssertNil(old.unconfirmedPublisher)
     }
 }
 

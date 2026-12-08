@@ -110,6 +110,25 @@ extension ListRunner where List == SearchList {
     }
 }
 
+extension ListRunner where List == RecentFeedsList {
+    /// Reads all pages through the crate events and closes the list when the read ends.
+    public func all(query: RecentFeedsQuery) async -> [RecentFeedRow]? {
+        send(.open(query: query))
+        defer { send(.closed) }
+        for await view in views {
+            guard !Task.isCancelled else { return nil }
+            switch view.state {
+            case .idle:
+                if !view.hasMore { return view.rows }
+                if view.canLoadMore { send(.loadMore) }
+            case .failed: return nil
+            case .loading, .paused: continue
+            }
+        }
+        return nil
+    }
+}
+
 extension SearchList: CrateList {
     public typealias Event = SearchListEvent
     public typealias View = SearchListView

@@ -55,6 +55,33 @@ final class SearchListRunnerTests: XCTestCase {
     func testLiveTabPaused() async throws { try await checkLive(.paused) }
     func testLiveTabWake() async throws { try await checkLive(.wake) }
 
+    func testRecentFeedsAllReadsTwoPagesAndReturnsNilOnThrow() async throws {
+        let http = FakeMusicIndexHTTP([
+            .init(status: 200, retryAfter: nil, body: Data(#"{"data":[{"feed_guid":"p1","title":"One","feed_url":"https://example.com/p1","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"musicL"}],"pagination":{"has_more":true,"cursor":"p2"},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)),
+            .init(status: 200, retryAfter: nil, body: Data(#"{"data":[{"feed_guid":"p2","title":"Two","feed_url":"https://example.com/p2","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"musicL"}],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8))
+        ])
+        let query = RecentFeedsQuery(artistKey: nil, medium: "musicL", limit: 200)
+        let list = RecentFeedsList(baseUrl: base.absoluteString)
+        let runner = ListRunner(list: list, http: http)
+        let rows = await runner.all(query: query)
+        XCTAssertEqual(rows?.map(\.feedGuid), ["p1", "p2"])
+        let urls = await http.requestedURLs()
+        XCTAssertEqual(urls.count, 2)
+        let parameters = urls.map {
+            Dictionary(uniqueKeysWithValues: URLComponents(url: $0, resolvingAgainstBaseURL: false)!
+                .queryItems!.map { ($0.name, $0.value!) })
+        }
+        XCTAssertEqual(parameters[0], ["medium": "musicL", "limit": "200"])
+        XCTAssertEqual(parameters[1], ["medium": "musicL", "limit": "200", "cursor": "p2"])
+        XCTAssertTrue(list.view().rows.isEmpty)
+
+        let failedList = RecentFeedsList(baseUrl: base.absoluteString)
+        let failed = ListRunner(list: failedList, http: FailedOptionsHTTP())
+        let missing = await failed.all(query: query)
+        XCTAssertNil(missing)
+        XCTAssertTrue(failedList.view().rows.isEmpty)
+    }
+
     private enum Scenario { case open, closed, paused, wake }
 
     private func checkSearch(_ scenario: Scenario) async throws {

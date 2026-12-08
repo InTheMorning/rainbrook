@@ -40,7 +40,7 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
     under each of its artist pages (ADR 0044 items 5 and 13).
   - The visual checks of the plan are open ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - ADR 0045 (a private feed in the Library) is accepted. It applies musicindex ADR 0124 to the Library. Its code is
-  in progress.
+  complete. Its visual checks are open. Its shown words have no glossary row yet.
 - ADR 0029 has open items. A person must run `scripts/generate-app-intents-metadata.sh` on a Mac, because the
   committed App Intents metadata still names the module `CitizenRadio`. The visual checks of ADR 0029 are open.
 - `~/build/musicindex/docs/glossary.md` has each word that the app shows, as a row or in its section "Shown Words

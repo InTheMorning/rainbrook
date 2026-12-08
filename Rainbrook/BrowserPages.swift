@@ -16,6 +16,8 @@ struct BrowserDestinations<MiniPlayerView: View>: ViewModifier {
             Group {
                 if case .personalPlaylist(let id, let name) = route {
                     PersonalPlaylistPage(id: id, name: name, player: player)
+                } else if case .privateRelease(let guid, let title) = route {
+                    PrivateReleasePage(feedGuid: guid, title: title, player: player)
                 } else {
                     BrowserPage(route: route, player: player).id(route)
                 }
@@ -135,7 +137,7 @@ private struct BrowserPage: View {
     private var title: String {
         switch route {
         case .artistName(_, let title), .artistPublisher(_, let title), .release(_, let title),
-             .playlist(_, let title), .personalPlaylist(_, let title), .curator(_, let title): title
+             .privateRelease(_, let title), .playlist(_, let title), .personalPlaylist(_, let title), .curator(_, let title): title
         }
     }
 
@@ -262,7 +264,7 @@ private struct BrowserPage: View {
     private var headerKind: PageHeader.Kind {
         switch route {
         case .artistName, .artistPublisher: .artist
-        case .release: .release
+        case .release, .privateRelease: .release
         case .playlist: .publicPlaylist
         case .curator: .curator
         case .personalPlaylist: .personalPlaylist
@@ -425,7 +427,7 @@ private struct BrowserPage: View {
         let now = ProcessInfo.processInfo.systemUptime
         do {
             switch route {
-            case .personalPlaylist: break
+            case .personalPlaylist, .privateRelease: break
             case .release(let guid, _), .playlist(let guid, _):
                 let kind: BrowserContext.Kind
                 if case .playlist = route { kind = .playlist } else { kind = .album }

@@ -8,6 +8,8 @@ import RainbrookCore
 struct LibraryView: View {
     let player: RadioPlayer
     @State private var selected = ListID.artists
+    @State private var showingPrivateFeed = false
+    @State private var addedMessage: ActionMessage?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -15,7 +17,14 @@ struct LibraryView: View {
                 (.artists, "Artists"), (.releases, "Releases"), (.tracks, "Tracks")
             ])
             .padding(.horizontal)
-            LibrarySegment(list: selected, player: player).id(selected)
+            LibrarySegment(list: selected, player: player, addedMessage: $addedMessage,
+                           addFeed: { showingPrivateFeed = true }).id(selected)
+        }
+        .sheet(isPresented: $showingPrivateFeed) {
+            PrivateFeedSheet { result in
+                selected = .releases
+                addedMessage = result
+            }
         }
     }
 }
@@ -28,6 +37,8 @@ private struct LibrarySegment: View {
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var follows: FollowsModel
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
+    @Binding private var addedMessage: ActionMessage?
+    let addFeed: () -> Void
     @State private var playlistTracks: [LibraryTrack]?
     @State private var sort: ListSort
     @State private var view: ListView
@@ -37,7 +48,9 @@ private struct LibrarySegment: View {
     @State private var beforeTracks: [LibraryTrack] = []
     private let preferences = ListPreferences()
 
-    init(list: ListID, player: RadioPlayer) {
+    init(list: ListID, player: RadioPlayer, addedMessage: Binding<ActionMessage?>, addFeed: @escaping () -> Void) {
+        _addedMessage = addedMessage
+        self.addFeed = addFeed
         self.list = list
         self.player = player
         _sort = State(initialValue: ListPreferences().sort(for: list))
@@ -103,6 +116,8 @@ private struct LibrarySegment: View {
                 AddToPlaylistSheet(tracks: playlistTracks, anchorID: playlistTracks.first?.id) { message = $0 }
             }
         }
+        .onAppear { showAddedMessage() }
+        .onChange(of: addedMessage) { _, _ in showAddedMessage() }
         .clearsActionMessage($message)
         .commitsDownloadDeletions(message, downloads: downloads)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -117,6 +132,14 @@ private struct LibrarySegment: View {
             }
         }
         .toolbar {
+            if !selection.isActive {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: addFeed) {
+                        Image(systemName: "plus").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel(PrivateFeedText.addAction)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 0) {
                     Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
@@ -137,12 +160,21 @@ private struct LibrarySegment: View {
             await follows.load()
             await library.loadArtists(client: follows.client, follows: follows.list)
         }
+        .task { await library.refreshPrivateFeeds() }
         .refreshable {
+            await library.refreshPrivateFeeds()
             guard list == .artists else { return }
             await library.loadArtists(client: follows.client, follows: follows.list, refresh: true)
         }
         .onChange(of: sort) { _, value in message = nil; preferences.setSort(value, for: list) }
         .onChange(of: view) { _, value in message = nil; preferences.setView(value, for: list) }
+    }
+
+    private func showAddedMessage() {
+        guard list == .releases, let addedMessage else { return }
+        if let message { downloads.commit(message) }
+        message = addedMessage
+        self.addedMessage = nil
     }
 
     private var beforeArtists: [LibraryArtists.Row] {
@@ -283,7 +315,9 @@ private struct LibraryReleaseRow: View {
                 .disabled(release.tracks.isEmpty)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             } else {
-                NavigationLink(value: BrowserRoute.release(feedGuid: release.feedGuid, title: release.title)) { label }
+                NavigationLink(value: release.isPrivate
+                               ? BrowserRoute.privateRelease(feedGuid: release.feedGuid, title: release.title)
+                               : BrowserRoute.release(feedGuid: release.feedGuid, title: release.title)) { label }
             }
         }
         .buttonStyle(.plain)
@@ -291,15 +325,15 @@ private struct LibraryReleaseRow: View {
     }
 
     private var label: some View {
-        LibraryItemLabel(title: release.title, subtitle: [release.typeWord, release.artist].filter { !$0.isEmpty }.joined(separator: " · "),
+        LibraryItemLabel(title: release.title, subtitle: PrivateFeedText.row(release).secondLine,
                          artworkURL: release.artworkURL, typeWord: release.typeWord, color: ColorTokens.feed,
                          date: release.releaseDate, view: view, inLibrary: true,
-                         downloadState: downloads.state(release: release))
+                         downloadState: downloads.state(release: release), isPrivate: release.isPrivate)
     }
 }
 
 @MainActor
-private struct LibraryTrackRow: View {
+struct LibraryTrackRow: View {
     @EnvironmentObject private var downloads: DownloadModel
     let track: LibraryTrack
     let tracks: [LibraryTrack]
@@ -309,6 +343,7 @@ private struct LibraryTrackRow: View {
     let selected: Bool
     let toggle: () -> Void
     let perform: (MoreAction) -> Void
+    var contextTitle = "Tracks"
     @State private var showingMore = false
 
     var body: some View {
@@ -316,15 +351,15 @@ private struct LibraryTrackRow: View {
             Button {
                 if selecting { toggle() }
                 else if let index = tracks.firstIndex(where: { $0.id == track.id }) {
-                    player.playContext(tracks.map(\.queueItem), at: index, title: "Tracks")
+                    player.playContext(tracks.map(\.queueItem), at: index, title: contextTitle)
                 }
             } label: {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    LibraryItemLabel(title: track.title, subtitle: "\(track.artist) · \(track.releaseTitle)",
-                                     artworkURL: track.artworkURL, typeWord: "Track", color: ColorTokens.track,
+                    LibraryItemLabel(title: track.title, subtitle: PrivateFeedText.row(track).secondLine,
+                                     artworkURL: track.artworkURL, typeWord: track.isPrivate ? track.typeWord : "Track", color: ColorTokens.track,
                                      date: track.releaseDate, view: view, inLibrary: true, duration: track.durationSeconds,
-                                     downloadState: downloads.state(trackGuid: track.trackGuid))
+                                     downloadState: downloads.state(trackGuid: track.trackGuid), isPrivate: track.isPrivate)
                 }
             }
             .buttonStyle(.plain)
@@ -341,7 +376,9 @@ private struct LibraryTrackRow: View {
                             canAdd: false, canRemove: true,
                             canDownload: downloads.canDownload(track.trackGuid),
                             canRemoveDownload: downloads.hasDownload(track.trackGuid),
-                            canAddToPlaylist: true, perform: perform))
+                            canAddToPlaylist: true,
+                            copyURL: { if case .privateFeed(let source) = track.source { source.url } else { nil } }(),
+                            perform: perform))
     }
 }
 #endif

@@ -493,6 +493,7 @@ public enum MusicIndexError: Error, Equatable, Sendable {
     case stopped(untilSeconds: Double)
     case status(Int)
     case decode
+    case privateItem
 }
 
 /// ADR 0037 §The data source items 4 and 5.
@@ -543,8 +544,14 @@ public actor MusicIndexClient {
     }
 
     private func response(_ route: MusicIndexRoute, cursor: String?, now: Double) async throws -> Data {
+        let url = route.url(base: base, cursor: cursor)
+        var decodedURL = url.absoluteString
+        while let decoded = decodedURL.removingPercentEncoding, decoded != decodedURL { decodedURL = decoded }
+        guard !decodedURL.contains("private:") else {
+            throw MusicIndexError.privateItem
+        }
         if let stoppedUntil, now < stoppedUntil { throw MusicIndexError.stopped(untilSeconds: stoppedUntil) }
-        let answer = try await http.get(route.url(base: base, cursor: cursor))
+        let answer = try await http.get(url)
         if answer.status == 429 {
             let until = now + RetryAfter.seconds(header: answer.retryAfter)
             stoppedUntil = until

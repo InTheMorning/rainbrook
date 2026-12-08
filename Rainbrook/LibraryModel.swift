@@ -12,11 +12,46 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var artistData: LibraryArtists.Data?
     private let artistCache = LibraryArtistData()
     private var loadingArtists = false
+    private let privateFeeds: PrivateFeedFetcher
+    private var refreshingPrivateFeeds = false
     private let store: LibraryStore
 
-    init(store: LibraryStore = .standard) {
+    init(store: LibraryStore = .standard, privateFeedHTTP: any PrivateFeedHTTP = URLSessionPrivateFeedHTTP()) {
+        privateFeeds = PrivateFeedFetcher(http: privateFeedHTTP)
         self.store = store
         contents = store.read()
+    }
+
+    func addPrivateFeed(url: String) async throws -> ActionMessage? {
+        let outcome = try await privateFeeds.add(url: url, now: Date())
+        try Task.checkCancellation()
+        guard let feed = outcome.feed else { throw PrivateFeedFetchError.unreadable }
+        let release = LibraryRelease(privateFeed: feed, source: outcome.source)
+        let message = change(titles: [release.title], unit: .release, anchorID: release.id, removing: false) {
+            $0.add(release)
+        }
+        if message == nil { throw CocoaError(.fileWriteUnknown) }
+        return message
+    }
+
+    func refreshPrivateFeeds() async {
+        guard !refreshingPrivateFeeds else { return }
+        refreshingPrivateFeeds = true
+        defer { refreshingPrivateFeeds = false }
+        for release in contents.releases where release.isPrivate {
+            guard !Task.isCancelled, case .privateFeed(let source) = release.source else { continue }
+            let outcome = await privateFeeds.refresh(source: source, now: Date())
+            guard !Task.isCancelled,
+                  let index = contents.releases.firstIndex(where: { $0.id == release.id }),
+                  contents.releases[index] == release else { continue }
+            let downloaded = Set(contents.allTracks.filter { DownloadModel.shared.hasDownload($0.trackGuid) }.map(\.trackGuid))
+            let refreshed = release.applying(outcome, downloadedTrackKeys: downloaded)
+            var updated = contents
+            updated.releases[index] = refreshed
+            let removed = Set(release.tracks.map(\.trackGuid)).subtracting(refreshed.tracks.map(\.trackGuid))
+            updated.singleTracks.removeAll { removed.contains($0.trackGuid) }
+            if updated != contents { save(updated) }
+        }
     }
 
     func loadArtists(client: MusicIndexClient, follows: FollowList, refresh: Bool = false) async {

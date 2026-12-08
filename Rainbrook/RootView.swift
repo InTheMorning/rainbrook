@@ -55,6 +55,7 @@ struct RootView: View {
         }
         .task {
             trackInfo.boost.musicIndex = follows.client
+            trackInfo.boost.library = library
             if let play = player.plays.current, let item = player.queue.current {
                 trackInfo.boost.startOnDemandPlay(play, item: item)
             }

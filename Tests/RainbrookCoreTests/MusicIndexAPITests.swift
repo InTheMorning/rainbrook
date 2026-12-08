@@ -14,6 +14,26 @@ final class MusicIndexAPITests: XCTestCase {
         return try Data(contentsOf: url)
     }
 
+    func testPrivateKeysNeverReachHTTP() async throws {
+        let http = FakeMusicIndexHTTP(Array(repeating: response(status: 200, body: "{}"), count: 5))
+        let client = MusicIndexClient(http: http)
+        let routes: [MusicIndexRoute] = [
+            .feed(guid: "private:feed"),
+            .track(feedGuid: "private:feed", trackGuid: "track"),
+            .trackValue(feedGuid: "feed", trackGuid: "private:track"),
+            .feedsByName(artistKey: "private:artist"),
+            .recentFeeds(artistKey: "private:artist")
+        ]
+        for route in routes {
+            do {
+                let _: FeedResponse = try await client.object(route, now: 0)
+                XCTFail("A private key must not reach HTTP")
+            } catch { XCTAssertEqual(error as? MusicIndexError, .privateItem) }
+        }
+        let calls = await http.callCount()
+        XCTAssertEqual(calls, 0)
+    }
+
     func testDocumentedResponsesDecode() throws {
         let live = try JSONDecoder().decode(MusicIndexPage<LiveItemRow>.self, from: fixture("live-items"))
         XCTAssertEqual(live.rows.first?.title, "Tonight's Listening Party")

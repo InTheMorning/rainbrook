@@ -30,6 +30,7 @@ final class BoostModel: ObservableObject {
 
     @Published private(set) var autoBoostResultLine: String?
     var musicIndex: MusicIndexClient?
+    weak var library: LibraryModel?
     private struct PlayValue: Sendable {
         let payload: RelayValuePayload?
         let release: BoostOverrideTarget
@@ -267,7 +268,19 @@ final class BoostModel: ObservableObject {
 
     /// ADR 0036 §The value of an on-demand item item 5: reads the value and the override targets when a play starts.
     func startOnDemandPlay(_ play: OnDemandPlays.Play, item: QueueItem) {
-        guard playReads[play.id] == nil, let client = musicIndex else { return }
+        guard playReads[play.id] == nil else { return }
+        if item.feedGuid.hasPrefix("private:") {
+            guard let library else { return }
+            let track = library.contents.allTracks.first { $0.trackGuid == item.trackGuid && $0.feedGuid == item.feedGuid }
+            let release = BoostOverrides.onDemandTargets(feedGuid: item.feedGuid)
+            let value = PlayValue(payload: track?.valuePayload(playID: play.id), release: release,
+                                  targets: [.init(target: release, name: track?.releaseTitle ?? item.title)])
+            playReads[play.id] = Task { value }
+            playValues[play.id] = value
+            updateActions()
+            return
+        }
+        guard let client = musicIndex else { return }
         let feedRead: Task<FeedResponse?, Never>
         if let existing = feedReads[item.feedGuid] {
             feedRead = existing

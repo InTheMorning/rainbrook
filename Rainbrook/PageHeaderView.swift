@@ -13,6 +13,7 @@ struct PageHeaderView<Actions: View>: View {
     let subtitle: PageHeader.Subtitle?
     let artworkURL: URL?
     let imageURLs: [URL]
+    var typeWord: String?
     @ViewBuilder let actions: () -> Actions
     @State private var actionsWidth: CGFloat = 0
     @Environment(\.openBrowserRoute) private var openRoute
@@ -35,7 +36,7 @@ struct PageHeaderView<Actions: View>: View {
             }
             HStack {
                 Circle().fill(Color(token: entity)).frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize).accessibilityHidden(true)
-                if let word = PageHeader.typeWord(kind: kind, releaseKind: releaseKind, trackCount: trackCount) {
+                if let word = typeWord ?? PageHeader.typeWord(kind: kind, releaseKind: releaseKind, trackCount: trackCount) {
                     Text(word).font(.caption.bold())
                 }
             }

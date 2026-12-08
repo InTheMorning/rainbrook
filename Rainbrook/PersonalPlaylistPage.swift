@@ -78,6 +78,11 @@ struct PersonalPlaylistPage: View {
                             isPresented: $showingMore, canPlay: !moreRows.isEmpty, canAdd: false, canRemove: false,
                             canAddToPlaylist: !moreRows.isEmpty, canDeletePlaylist: moreAnchor == nil,
                             canRemoveFromPlaylist: moreAnchor != nil,
+                            copyURL: {
+                                guard moreAnchor != nil,
+                                      case .privateFeed(let source) = moreRows.first?.entry.track.source else { return nil }
+                                return source.url
+                            }(),
                             perform: { act($0, on: moreRows, anchorID: moreAnchor) }))
         .sheet(isPresented: Binding(get: { addingTracks != nil }, set: { if !$0 { addingTracks = nil } })) {
             if let addingTracks {
@@ -242,8 +247,8 @@ private struct PersonalTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
-                                  subtitle: row.entry.track.artist, artworkURL: row.entry.track.artworkURL,
-                                  duration: row.entry.track.durationSeconds, number: index.map { $0 + 1 })
+                                  subtitle: row.entry.track.isPrivate ? PrivateFeedText.row(row.entry.track).secondLine : row.entry.track.artist, artworkURL: row.entry.track.artworkURL,
+                                  duration: row.entry.track.durationSeconds, number: index.map { $0 + 1 }, isPrivate: row.entry.track.isPrivate)
                 }
             }
             .buttonStyle(.plain)

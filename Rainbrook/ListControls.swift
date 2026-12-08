@@ -121,12 +121,14 @@ struct LibraryItemLabel: View {
     var showsTypeWordInRows = false
     /// musicindex ADR 0122 R-CLIENT-3 item 3: a fallback credit has the muted color.
     var subtitleIsMuted = false
+    var isPrivate = false
 
     var body: some View {
         if view == .tiles {
             VStack(alignment: .leading, spacing: 6) {
                 BrowserArtwork(url: artworkURL, color: color, size: nil).aspectRatio(1, contentMode: .fit)
                 Text(title).font(.headline).lineLimit(2)
+                if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 HStack {
                     typeDot
@@ -147,6 +149,7 @@ struct LibraryItemLabel: View {
                 BrowserArtwork(url: artworkURL, color: color)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).lineLimit(1)
+                    if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
                     if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
                         HStack(spacing: 6) {
                             if showsTypeDotInRows { typeDot }
@@ -213,14 +216,19 @@ struct TrackRowLabel: View {
     var hollowDot = false
     var showsTypeWordInRows = false
     var subtitleIsMuted = false
+    var isPrivate = false
+
+    private var privateTrack: LibraryTrack? {
+        library.contents.allTracks.first { $0.trackGuid == trackGuid && $0.isPrivate }
+    }
 
     var body: some View {
         LibraryItemLabel(
-            title: title, subtitle: subtitle, artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
+            title: title, subtitle: privateTrack.map { PrivateFeedText.row($0).secondLine } ?? subtitle, artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
             view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot,
             inLibrary: trackGuid.map { library.contents.contains(trackGuid: $0) } ?? false, duration: duration,
             downloadState: trackGuid.flatMap { downloads.state(trackGuid: $0) }, number: number,
-            showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted
+            showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted, isPrivate: isPrivate || privateTrack != nil
         )
     }
 }

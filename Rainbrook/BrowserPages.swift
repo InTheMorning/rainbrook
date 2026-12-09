@@ -40,7 +40,7 @@ struct BrowserFollowButton: View {
             .padding(.horizontal, 8)
             .frame(minWidth: 44, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.tinted)
         .disabled(!follows.isLoaded)
         .accessibilityLabel(selected ? "Following" : "Follow")
         .accessibilityValue(follow.name)

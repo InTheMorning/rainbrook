@@ -80,32 +80,55 @@ final class ColorTokensTests: XCTestCase {
         XCTAssertEqual(ColorTokens.accent.light, try group(tokens, "color", "light")["accent"] as? String, message)
     }
 
-    func testOnAccentMatchesAdr0063() throws {
-        let rule = "musicindex ADR 0063 R-CHECK-5: the on-accent color is dark #0b0d13 and light #ffffff. "
-            + "Change ColorTokens.onAccent in Rainbrook/Core/ColorTokens.swift."
+    func testOnAccentAndAccentOnTintMatchTokenCopy() throws {
         let tokens = try tokens()
         for theme in ["dark", "light"] {
-            let value = theme == "dark" ? ColorTokens.onAccent.dark : ColorTokens.onAccent.light
-            if let copy = try group(tokens, "color", theme)["on-accent"] as? String {
-                XCTAssertEqual(value, copy, message)
-            } else {
-                XCTAssertEqual(value, theme == "dark" ? "#0b0d13" : "#ffffff", rule)
+            let colors = try group(tokens, "color", theme)
+            let onAccent = theme == "dark" ? ColorTokens.onAccent.dark : ColorTokens.onAccent.light
+            let onTint = theme == "dark" ? ColorTokens.accentOnTint.dark : ColorTokens.accentOnTint.light
+            XCTAssertEqual(onAccent, colors["on-accent"] as? String, message)
+            XCTAssertEqual(onTint, colors["accent-on-tint"] as? String, message)
+        }
+    }
+
+    /// musicindex ADR 0130 How This Decision Is Checked, mechanical item 1.
+    func testAccentOnTintHasTextContrastOnEachTintBackground() throws {
+        let tokens = try tokens()
+        for theme in ["dark", "light"] {
+            let colors = try group(tokens, "color", theme)
+            let label = theme == "dark" ? ColorTokens.accentOnTint.dark : ColorTokens.accentOnTint.light
+            let tint = try XCTUnwrap(ColorTokens.components(theme == "dark" ? ColorTokens.accentTint.dark
+                                                                             : ColorTokens.accentTint.light))
+            for surface in ["background", "sidebar", "surface", "surface-raised"] {
+                let below = try XCTUnwrap(ColorTokens.components(try XCTUnwrap(colors[surface] as? String)))
+                func blend(_ top: Double, _ bottom: Double) -> Double { top * tint.alpha + bottom * (1 - tint.alpha) }
+                let fill = (blend(tint.red, below.red), blend(tint.green, below.green), blend(tint.blue, below.blue))
+                let labelParts = try XCTUnwrap(ColorTokens.components(label))
+                let ratio = Self.ratio((labelParts.red, labelParts.green, labelParts.blue), fill)
+                XCTAssertGreaterThanOrEqual(ratio, 4.5,
+                    "musicindex ADR 0130 R-ACT-13: the tinted label \(label) on the \(theme) tint over \(surface) has "
+                    + "\(ratio):1. Change ColorTokens.accentOnTint to the accent-on-tint value of tokens.json.")
             }
         }
     }
 
-    func testOnAccentLabelHasTextContrastOnAccent() throws {
-        func luminance(_ hex: String) throws -> Double {
-            let parts = try XCTUnwrap(ColorTokens.components(hex))
-            func channel(_ value: Double) -> Double {
-                value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-            }
-            return 0.2126 * channel(parts.red) + 0.7152 * channel(parts.green) + 0.0722 * channel(parts.blue)
+    private static func ratio(_ first: (Double, Double, Double), _ second: (Double, Double, Double)) -> Double {
+        func channel(_ value: Double) -> Double {
+            value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
         }
+        func luminance(_ color: (Double, Double, Double)) -> Double {
+            0.2126 * channel(color.0) + 0.7152 * channel(color.1) + 0.0722 * channel(color.2)
+        }
+        let values = [luminance(first), luminance(second)].sorted()
+        return (values[1] + 0.05) / (values[0] + 0.05)
+    }
+
+    func testOnAccentLabelHasTextContrastOnAccent() throws {
         for (label, fill) in [(ColorTokens.onAccent.dark, ColorTokens.accent.dark),
                               (ColorTokens.onAccent.light, ColorTokens.accent.light)] {
-            let values = [try luminance(label), try luminance(fill)].sorted()
-            let ratio = (values[1] + 0.05) / (values[0] + 0.05)
+            let first = try XCTUnwrap(ColorTokens.components(label))
+            let second = try XCTUnwrap(ColorTokens.components(fill))
+            let ratio = Self.ratio((first.red, first.green, first.blue), (second.red, second.green, second.blue))
             XCTAssertGreaterThanOrEqual(ratio, 4.5,
                 "musicindex ADR 0042 R-ACT-4: the Filled label \(label) on the accent \(fill) has \(ratio):1. "
                 + "Use the on-accent token of musicindex ADR 0063 R-CHECK-5.")

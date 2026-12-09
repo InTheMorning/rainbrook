@@ -60,7 +60,7 @@ struct PageHeaderView<Actions: View>: View {
             }
             ScrollView(.horizontal) {
                 HStack(spacing: 10) { actions() }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.tinted)
                     .labelStyle(.titleAndIcon)
                     .padding(.horizontal, 16)
                     .frame(minWidth: actionsWidth)

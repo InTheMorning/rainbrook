@@ -17,7 +17,31 @@ extension Color {
     /// The label color of a Filled button on the accent (musicindex ADR 0042 R-ACT-4).
     static let onAccent = Color(token: ColorTokens.onAccent)
 
+    /// The label and icon color of a tinted button (musicindex ADR 0130 R-ACT-13).
+    static let accentOnTint = Color(token: ColorTokens.accentOnTint)
+
     /// The text color of an error.
     static let danger = Color(token: ColorTokens.danger)
+}
+
+/// A tinted button of musicindex ADR 0042 R-ACT-4: the label and the icon in `accentOnTint` on a capsule of
+/// `accentTint` (musicindex ADR 0130 R-ACT-13). The system bordered fill is darker than `accentTint`, and the light
+/// Follow label had 4.45:1 on it (agent screenshot, 2026-12-09).
+struct TintedButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Color.accentOnTint)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(Color(token: ColorTokens.accentTint)))
+            .contentShape(Capsule())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
+    }
+}
+
+extension ButtonStyle where Self == TintedButtonStyle {
+    static var tinted: TintedButtonStyle { TintedButtonStyle() }
 }
 #endif

@@ -60,3 +60,14 @@ Status: done.
 - `LibraryTrackSource.tracks(for:)` sends the GUID of the first item of each feed. The release record does not
   change with the GUID, so the cache of one release for each feed stays correct.
 - A second model (gpt-6-astra, high) examined the diff and found no defect.
+
+## Screenshots
+
+The app is at commit `3eaa615`, and the version line in Settings has no "-dirty" mark. Mock answers gave the live
+API, feed and image data, because the simulator phone p3 has no internet.
+
+- `docs/reviews/2026-12-09-browser-task-006/light-playlist-not-indexed.png`
+- `docs/reviews/2026-12-09-browser-task-006/dark-playlist-not-indexed.png`
+
+Rows 33 and 35 show "Track not indexed". Visual criterion 1 stays open until the orchestrator examines the
+screenshots.

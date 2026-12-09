@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 /// The Auto-boost screen. ADR 0036 §Where auto-boost applies gives the groups.

@@ -93,6 +93,7 @@ Intents metadata.
 - Criteria 1 to 5 pass. The gate ran with test wrappers that send the `aarch64-apple-ios-sim` builds to the
   toolchain `stable` (rustc 1.99.1, the same build). In the sandbox, the toolchain 1.99.1 has no
   `aarch64-apple-ios-sim` target, and the rustup folder is read-only.
+- After the operator added the target to the toolchain 1.99.1, the gate passed again without the wrappers.
 - The x86sim xcodebuild builds `Rainbrook.xcodeproj` for the simulator. The app installs and starts on x86sim.
 - Spotlight and the Shortcuts app show "Play Rainbrook" and "Stop Rainbrook".
 - Open: a Play or Stop run from the Shortcuts app does not perform the intent on x86sim. Stop shows "There was a

@@ -43,6 +43,7 @@ struct PersonalPlaylistPage: View {
                         if action == .play {
                             Button { clear(); play(at: 0) } label: {
                                 Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44)
+                                    .foregroundStyle(Color.onAccent)
                             }
                             .buttonStyle(.borderedProminent)
                         } else if action == .more {

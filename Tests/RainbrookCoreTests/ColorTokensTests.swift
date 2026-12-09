@@ -80,6 +80,38 @@ final class ColorTokensTests: XCTestCase {
         XCTAssertEqual(ColorTokens.accent.light, try group(tokens, "color", "light")["accent"] as? String, message)
     }
 
+    func testOnAccentMatchesAdr0063() throws {
+        let rule = "musicindex ADR 0063 R-CHECK-5: the on-accent color is dark #0b0d13 and light #ffffff. "
+            + "Change ColorTokens.onAccent in Rainbrook/Core/ColorTokens.swift."
+        let tokens = try tokens()
+        for theme in ["dark", "light"] {
+            let value = theme == "dark" ? ColorTokens.onAccent.dark : ColorTokens.onAccent.light
+            if let copy = try group(tokens, "color", theme)["on-accent"] as? String {
+                XCTAssertEqual(value, copy, message)
+            } else {
+                XCTAssertEqual(value, theme == "dark" ? "#0b0d13" : "#ffffff", rule)
+            }
+        }
+    }
+
+    func testOnAccentLabelHasTextContrastOnAccent() throws {
+        func luminance(_ hex: String) throws -> Double {
+            let parts = try XCTUnwrap(ColorTokens.components(hex))
+            func channel(_ value: Double) -> Double {
+                value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * channel(parts.red) + 0.7152 * channel(parts.green) + 0.0722 * channel(parts.blue)
+        }
+        for (label, fill) in [(ColorTokens.onAccent.dark, ColorTokens.accent.dark),
+                              (ColorTokens.onAccent.light, ColorTokens.accent.light)] {
+            let values = [try luminance(label), try luminance(fill)].sorted()
+            let ratio = (values[1] + 0.05) / (values[0] + 0.05)
+            XCTAssertGreaterThanOrEqual(ratio, 4.5,
+                "musicindex ADR 0042 R-ACT-4: the Filled label \(label) on the accent \(fill) has \(ratio):1. "
+                + "Use the on-accent token of musicindex ADR 0063 R-CHECK-5.")
+        }
+    }
+
     func testAccentTintMatchesTokenCopy() throws {
         let tokens = try tokens()
         XCTAssertEqual(ColorTokens.accentTint.dark, try group(tokens, "color", "dark")["accent-tint"] as? String, message)

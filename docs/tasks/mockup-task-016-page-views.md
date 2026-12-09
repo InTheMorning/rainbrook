@@ -38,6 +38,11 @@ Each choice is selected by Rainbrook on 2026-12-05.
 - Operator choice, 2026-12-09, defect correction: the text token goes on the type line and the title only, not on
   the container of the header. On the container, it replaced the label colour of each bordered action. The Play
   label was near black on the accent, with a contrast of 2.8:1. Each action now has its system label colour.
+- Operator choice, 2026-12-09, defect correction for musicindex ADR 0042 R-ACT-4: the label of the Filled
+  header action (Play) uses `ColorTokens.onAccent`, with the values of musicindex ADR 0063 R-CHECK-5 (dark
+  `#0b0d13`, light `#ffffff`). In dark mode the system white label had a contrast of 3.90:1 on the accent. The
+  on-accent label has 4.98:1. The accent token does not change. At this time `tokens.json` has no on-accent entry, so
+  `ColorTokensTests` compares the token with the ADR values and checks 4.5:1 on the accent.
 - A release page and a playlist page get the funding links and the subtitle from the feed read that
   `BrowserContext.load` already makes. No page makes a second read of the same feed.
 

@@ -303,7 +303,10 @@ private struct BrowserPage: View {
             Button {
                 clear()
                 if let context { player.playContext(context.items, at: 0, title: title) }
-            } label: { Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44) }
+            } label: {
+                Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44)
+                    .foregroundStyle(Color.onAccent)
+            }
                 .buttonStyle(.borderedProminent)
         case .library:
             if case .release(let guid, _) = route {

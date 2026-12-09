@@ -34,7 +34,9 @@ struct PrivateReleasePage: View {
                     Button {
                         clear()
                         player.playContext(tracks.map(\.queueItem), at: 0, title: release.title)
-                    } label: { Label("Play", systemImage: "play.fill").frame(minHeight: 44) }
+                    } label: {
+                        Label("Play", systemImage: "play.fill").frame(minHeight: 44).foregroundStyle(Color.onAccent)
+                    }
                     .buttonStyle(.borderedProminent)
                     .disabled(tracks.isEmpty)
                     MoreButton { showingMore = true }

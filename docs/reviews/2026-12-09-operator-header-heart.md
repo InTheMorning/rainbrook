@@ -43,6 +43,22 @@ come from the shared accent token, not from this change. The values of the
 shared tokens are in `tokens/tokens.json` of musicindex-assets, and a
 musicindex ADR owns them. This change does not change a token.
 
+## Dark Play Label
+
+A second correction (musicindex ADR 0042 R-ACT-4) gives the Play label the
+on-accent color of musicindex ADR 0063 R-CHECK-5. The stamp in Settings shows
+7c8bf70 with no "-dirty" text. That commit had the same code as the commit
+that adds these screenshots. The phone is in dark mode.
+
+| Screenshot | Label | Fill | Contrast |
+| --- | --- | --- | --- |
+| [Release header](2026-12-09-operator-header-heart/dark-play-release-header.png) | `#0b0d13` | `#2d7bff` | 4.98:1 |
+| [Personal playlist header](2026-12-09-operator-header-heart/dark-play-playlist-header.png) | `#0b0d13` | `#2d7bff` | 4.98:1 |
+
+The light label stays white at 6.03:1. The public playlist page uses the same
+code as the release page, but the phone has no network route, so this check
+did not open it.
+
 ## Header Results
 
 - Play, In Library, Auto-boost and More on the release page: the labels show

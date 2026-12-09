@@ -18,6 +18,11 @@ public enum ColorTokens {
     /// `color.dark.accent-tint` and `color.light.accent-tint`: the fill of a selected chip.
     public static let accentTint = Pair(dark: "rgba(45, 123, 255, .18)", light: "rgba(10, 91, 214, .12)")
 
+    /// musicindex ADR 0063 R-CHECK-5: the on-accent color, the label of a Filled button on the accent
+    /// (musicindex ADR 0042 R-ACT-4). `tokens.json` has no entry for it yet, so `ColorTokensTests` compares it with
+    /// the values of the ADR.
+    public static let onAccent = Pair(dark: "#0b0d13", light: "#ffffff")
+
     /// `color.dark.share` and `color.light.share`: the fill of a split bar and of a summary bar segment
     /// (musicindex ADR 0082 R-ROUTES-1 item 5, R-ROUTES-4 item 3 and R-ROUTES-7).
     public static let share = Pair(dark: "#2d7bff", light: "#1a56c0")

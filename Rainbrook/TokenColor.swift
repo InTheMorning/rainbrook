@@ -14,6 +14,9 @@ extension Color {
         })
     }
 
+    /// The label color of a Filled button on the accent (musicindex ADR 0042 R-ACT-4).
+    static let onAccent = Color(token: ColorTokens.onAccent)
+
     /// The text color of an error.
     static let danger = Color(token: ColorTokens.danger)
 }

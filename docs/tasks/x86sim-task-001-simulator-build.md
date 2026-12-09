@@ -1,6 +1,6 @@
 # x86sim Task 001: Simulator Build Of Rainbrook
 
-Status: done, with the open items in §Results.
+Status: done.
 Source: spike S2 of aiwrap ADR 0040, `/home/citizen/build/x86sim-spike/S2-results.md`, section "Open Items".
 
 ## Goal
@@ -96,10 +96,10 @@ Intents metadata.
 - After the operator added the target to the toolchain 1.99.1, the gate passed again without the wrappers.
 - The x86sim xcodebuild builds `Rainbrook.xcodeproj` for the simulator. The app installs and starts on x86sim.
 - Spotlight and the Shortcuts app show "Play Rainbrook" and "Stop Rainbrook".
-- Open: a Play or Stop run from the Shortcuts app does not perform the intent on x86sim. Stop shows "There was a
+- A Play or Stop run from the Shortcuts app does not perform the intent on x86sim. Stop shows "There was a
   problem running the shortcut." Play shows no error and does not play. The app log shows
   `Cache miss for <unknown>:StopRadioIntent` and `effectiveBundleIdentifier: (null)`, then no perform step.
   The cause is not known. The two intents stop at the same step.
 - The operator ran the two shortcuts on an iPhone on 2026-12-08. They worked. Thus the fault on x86sim is an
   x86sim defect.
-- Open: playback from a locked phone, and the Siri phrases without `root.ssu.yaml`.
+- The operator also started playback from a locked phone and used the Siri phrases. The two worked.

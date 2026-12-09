@@ -45,15 +45,14 @@ The binary had no intent types and did not link AppIntents.
 - The phrase training step of Xcode writes `root.ssu.yaml`. The x86sim xcodebuild stops in that step, so an x86sim run sets
   `APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING=NO`, and the result has no `root.ssu.yaml`.
   The committed metadata comes from x86sim and has no `root.ssu.yaml`.
-  It is not known if Siri then accepts only the exact phrases. A Bluetooth automation does not use a phrase.
+  On 2026-12-08, the Siri phrases worked on an iPhone with this metadata.
 - A `root.ssu.yaml` from Xcode contains `org.rainbrook.Rainbrook`, but xtool installs the app as `XTL-<team>.org.rainbrook.Rainbrook`.
   This difference can stop the Siri voice phrases. It is not known if it does.
 - A change to the intents without new metadata gives no build error. The actions can then fail on the iPhone.
   The gate finds a changed provider type name, but not a changed phrase or parameter.
 - The x86sim metadata processor writes no system protocol for an action.
   The Xcode output had `com.apple.link.systemProtocol.AudioStarting` for each `AudioPlaybackIntent`.
-  On 2026-12-08, the two shortcuts with this metadata worked on an iPhone.
-  It is not known if iOS needs this protocol to start playback from a locked phone. This point is open until a device test.
+  On 2026-12-08, the two shortcuts with this metadata worked on an iPhone, also from a locked phone.
 
 ## Invariants
 

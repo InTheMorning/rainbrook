@@ -44,8 +44,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   complete. Its visual checks are open. Its shown words have no glossary row yet.
 - The visual checks of ADR 0029 are open. The committed App Intents metadata comes from the x86sim xcodebuild and
   has no `AudioStarting` system protocol and no `root.ssu.yaml` (ADR 0003 §Consequences). On an iPhone, "Play
-  Rainbrook" and "Stop Rainbrook" work. On x86sim, a Shortcuts run of the two intents fails. The checks of playback
-  from a locked phone and of the Siri phrases are open ([task](docs/tasks/x86sim-task-001-simulator-build.md)).
+  Rainbrook" and "Stop Rainbrook" work, also from a locked phone and with the Siri phrases. On x86sim, a Shortcuts
+  run of the two intents fails ([task](docs/tasks/x86sim-task-001-simulator-build.md)).
 - `~/build/musicindex/docs/glossary.md` has each word that the app shows, as a row or in its section "Shown Words
   With No Row". The app shows "track" for each item that plays, because the relay event gives no medium (musicindex ADR 0087 R-WORD-11
   item 5).

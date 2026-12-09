@@ -1,11 +1,13 @@
 #if os(iOS)
 import Foundation
 import Combine
+import OSLog
 import MusicIndexFFI
 import RainbrookCore
 
 @MainActor
 final class FollowsModel: ObservableObject {
+    private static let log = Logger(subsystem: "org.rainbrook.Rainbrook", category: "musicindex")
     @Published private(set) var list = FollowList()
     @Published private(set) var isLoaded = false
     @Published private(set) var liveTab: LiveTabView
@@ -19,7 +21,17 @@ final class FollowsModel: ObservableObject {
     private var saving: Task<Void, Never>?
 
     init() {
-        let client = MusicIndexClient(http: BrowserHTTP())
+        // Only a debug build reads the test argument for the base address. A release build uses defaultBase.
+        #if DEBUG
+        let choice = MusicIndexClient.base(
+            argument: UserDefaults.standard.string(forKey: MusicIndexClient.baseArgumentKey), debugBuild: true)
+        #else
+        let choice = MusicIndexClient.base(argument: nil, debugBuild: false)
+        #endif
+        if let rejected = choice.rejected {
+            Self.log.error("Rejected musicindex API base \(rejected, privacy: .public). The app uses the default.")
+        }
+        let client = MusicIndexClient(http: BrowserHTTP(), base: choice.base)
         self.client = client
         let live = LiveTabList(baseUrl: client.base.absoluteString)
         liveTab = live.view()

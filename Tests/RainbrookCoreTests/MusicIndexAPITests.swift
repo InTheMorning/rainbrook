@@ -273,4 +273,32 @@ extension MusicIndexAPITests {
             confirmedReleaseArtists: ["Artist"], firstNamedCount: 1
         ))
     }
+
+    func testBaseArgumentAcceptsHTTPAndHTTPSInDebugBuild() {
+        for value in ["http://192.168.1.20:8008", "https://test.example/api"] {
+            let choice = MusicIndexClient.base(argument: value, debugBuild: true)
+            XCTAssertEqual(choice.base, URL(string: value), "Operator choice 2026-12-09, test-tools task 001.")
+            XCTAssertNil(choice.rejected)
+        }
+    }
+
+    func testBaseArgumentRejectsOtherValues() {
+        for value in ["", "api.musicindex.org", "ftp://host/x", "file:///tmp/x", "http://", "/relative/path"] {
+            let choice = MusicIndexClient.base(argument: value, debugBuild: true)
+            XCTAssertEqual(choice.base, MusicIndexClient.defaultBase,
+                           "Operator choice 2026-12-09, test-tools task 001: reject \(value) and use defaultBase.")
+            XCTAssertEqual(choice.rejected, value)
+        }
+    }
+
+    func testNoBaseArgumentGivesDefaultBase() {
+        XCTAssertEqual(MusicIndexClient.base(argument: nil, debugBuild: true),
+                       .init(base: MusicIndexClient.defaultBase, rejected: nil))
+    }
+
+    func testReleaseBuildIgnoresBaseArgument() {
+        XCTAssertEqual(MusicIndexClient.base(argument: "http://192.168.1.20:8008", debugBuild: false),
+                       .init(base: MusicIndexClient.defaultBase, rejected: nil),
+                       "Operator choice 2026-12-09, test-tools task 001: a release build uses defaultBase.")
+    }
 }

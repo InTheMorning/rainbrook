@@ -326,6 +326,28 @@ public enum MusicIndexError: Error, Equatable, Sendable {
 /// ADR 0037 §The data source items 4 and 5.
 public actor MusicIndexClient {
     public static let defaultBase = URL(string: "https://api.musicindex.org")!
+
+    /// The launch argument that sets the base address for a test run, for example
+    /// `-rainbrook.musicIndexAPIBase http://192.168.1.20:8008`. Operator choice, 2026-12-09, in
+    /// `docs/tasks/test-tools-task-001-api-base-argument.md`.
+    public static let baseArgumentKey = "rainbrook.musicIndexAPIBase"
+
+    /// The base address that the app uses, and the argument value that it did not accept.
+    public struct BaseChoice: Equatable, Sendable {
+        public let base: URL
+        public let rejected: String?
+    }
+
+    /// Gives the base address from the launch argument. Only a debug build reads the argument. A release build
+    /// always gets `defaultBase`. A value that is not an absolute `http` or `https` address with a host gives
+    /// `defaultBase` and the rejected value.
+    public static func base(argument: String?, debugBuild: Bool) -> BaseChoice {
+        guard debugBuild, let argument else { return BaseChoice(base: defaultBase, rejected: nil) }
+        guard let url = URL(string: argument), let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https", let host = url.host, !host.isEmpty
+        else { return BaseChoice(base: defaultBase, rejected: argument) }
+        return BaseChoice(base: url, rejected: nil)
+    }
     public nonisolated let http: any MusicIndexHTTP
     public nonisolated let base: URL
     private var stoppedUntil: Double?

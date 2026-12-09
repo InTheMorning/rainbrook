@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0036 §The signals items 1 to 4.
+/// ADR 0047 §The signals items 1 to 4.
 public enum AutoBoostLine {
     public static func before(
         enabled: Bool, amount: AutoBoostAmount, hasValue: Bool?, playedSeconds: Double, thresholdSeconds: Double

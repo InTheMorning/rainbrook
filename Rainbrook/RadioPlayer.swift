@@ -46,7 +46,7 @@ final class RadioPlayer: ObservableObject {
     @Published private(set) var window: HlsWindow?
     /// The play position in seconds, or nil when the source has no seek range.
     @Published private(set) var position: Double?
-    /// ADR 0035 and ADR 0036: the clock of the audio. A pause stops it, and a seek moves it.
+    /// ADR 0035 and ADR 0047: the clock of the audio. A pause stops it, and a seek moves it.
     /// `audioClockChanges` sends each new value after the change.
     private(set) var audioClock = AudioClock() {
         didSet { audioClockChanges.send(audioClock) }
@@ -543,7 +543,7 @@ final class RadioPlayer: ObservableObject {
     }
 
     /// ADR 0035 §The HLS window item 10: a new item for the same stream, with the offset of ADR 0020 (item 4).
-    /// ADR 0036 §The trigger item 6: the new position drops the boost candidate.
+    /// ADR 0047 §The trigger item 6: the new position drops the boost candidate.
     private func newItemAfterPause() {
         if lastSource == .track {
             keepTrackPosition()
@@ -609,7 +609,7 @@ final class RadioPlayer: ObservableObject {
         if let window {
             PlaybackDiagnostics.record(String(format: "Seek: %.1f s behind live", window.distanceBehind(position: clamped)))
         }
-        // ADR 0035 and ADR 0036: the waiting display states and payloads move with the audio.
+        // ADR 0035 and ADR 0047: the waiting display states and payloads move with the audio.
         // A seek that did not end yet has its target as the position, so a second seek measures from that target.
         let current = seekTarget ?? player.currentItem?.currentTime().seconds ?? clamped
         audioClock.jump(by: current.isFinite ? clamped - current : 0)

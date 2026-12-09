@@ -3,7 +3,7 @@ import MusicIndexFFI
 
 /// The result of one payment of a boost part.
 ///
-/// ADR 0036 §The history names the three results.
+/// ADR 0047 §The history names the three results.
 public enum BoostPaymentResult: String, Codable, Equatable, Sendable {
     case confirmed, failed, unknown
 
@@ -22,7 +22,7 @@ public enum BoostPaymentResult: String, Codable, Equatable, Sendable {
     }
 }
 
-/// The reason of one failed part. ADR 0036 §The failure reason.
+/// The reason of one failed part. ADR 0047 §The failure reason.
 public enum BoostFailure: Codable, Equatable, Sendable {
     /// The wallet sent an error. The message has a maximum of 200 characters.
     case walletError(code: String, message: String)
@@ -39,7 +39,7 @@ public enum BoostFailure: Codable, Equatable, Sendable {
     public static let maximumMessageLength = 200
 
     /// True for walletError, notSent and lightningAddress.
-    /// ADR 0036 §The retry names the retryable reasons.
+    /// ADR 0047 §The retry names the retryable reasons.
     public var isRetryable: Bool {
         switch self {
         case .walletError, .notSent, .lightningAddress:
@@ -67,7 +67,7 @@ public enum BoostFailure: Codable, Equatable, Sendable {
     }
 }
 
-/// The data to send one part again. ADR 0036 §The retry.
+/// The data to send one part again. ADR 0047 §The retry.
 public enum BoostRetryPayment: Codable, Equatable, Sendable {
     /// A keysend part. A retry sends the same TLV records.
     case keysend(pubkey: String, amountMsat: Int64, tlvRecords: [TLVRecord])
@@ -95,7 +95,7 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
     /// The recipient name. Nil when the part has no name.
     public let name: String?
     public let kind: Kind
-    /// The millisats of the part (ADR 0036 §The history). A history file with no `msat` key gives `sats` × 1000.
+    /// The millisats of the part (ADR 0047 §The history). A history file with no `msat` key gives `sats` × 1000.
     public let msat: Int64
     /// The full sats of the part, rounded down.
     public var sats: Int { Int(wholeSats(msat: UInt64(max(0, msat)))) }
@@ -129,7 +129,7 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
     public var isRetryable: Bool { result == .failed && retry != nil }
 
     /// Removes a failure from a part that did not fail.
-    /// Removes the retry data from a part that is not retryable (ADR 0036 §The retry).
+    /// Removes the retry data from a part that is not retryable (ADR 0047 §The retry).
     /// A keysend part always gets the path keysend (ADR 0023).
     public init(
         name: String?, kind: Kind, msat: Int64, result: BoostPaymentResult,
@@ -185,7 +185,7 @@ public enum BoostEntryResult: Equatable, Sendable {
 
 /// One entry of the boost history.
 ///
-/// ADR 0036 §The history names the stored fields.
+/// ADR 0047 §The history names the stored fields.
 public struct BoostHistoryEntry: Codable, Equatable, Sendable, Identifiable {
     /// Auto marks a boost that the trigger sent. Manual marks a boost that the listener sent.
     public enum Kind: String, Codable, Sendable { case auto, manual }
@@ -249,7 +249,7 @@ public struct BoostHistoryEntry: Codable, Equatable, Sendable, Identifiable {
 
 /// The last 200 boosts, newest first.
 ///
-/// ADR 0036 §The history owns this list and its file store.
+/// ADR 0047 §The history owns this list and its file store.
 public struct BoostHistory: Equatable, Sendable {
     /// The maximum number of entries that the history keeps.
     public static let capacity = 200
@@ -302,7 +302,7 @@ public protocol BoostHistoryStoring: Sendable {
     func update(_ entry: BoostHistoryEntry) async -> BoostHistory
 }
 
-/// Stores the boost history in a file. ADR 0036 §The history names this store.
+/// Stores the boost history in a file. ADR 0047 §The history names this store.
 ///
 /// The app keeps the file in its Application Support folder, off the main actor (ADR 0006).
 public actor BoostHistoryFileStore: BoostHistoryStoring {
@@ -416,7 +416,7 @@ public enum BoostHistoryText {
     }
 
     /// The text of the failure reason of one part. Nil when the part has no failure.
-    /// ADR 0036 §The failure reason names the reasons.
+    /// ADR 0047 §The failure reason names the reasons.
     public static func reason(for part: BoostPartResult) -> String? {
         switch part.failure {
         case nil:

@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// The song identities that received an auto-boost on one local day (ADR 0036 §The limits).
+/// The song identities that received an auto-boost on one local day (ADR 0047 §The limits).
 public struct DailySongRecord: Codable, Equatable, Sendable {
     public private(set) var day: String?
     private var identities: Set<String>

@@ -19,7 +19,7 @@
 ## Finding 2: Boost Is Gray While An On-Demand Track Plays
 
 - Status: corrected and checked on the iPhone. The operator selected option A on 2026-12-06 (relayed by the orchestrator session).
-- Owner: [ADR 0036](../adr/0036-boosts.md) §Manual boost and [ADR 0031](../adr/0031-episode-date-and-support-links.md)
+- Owner: [ADR 0036](../archive/adr/0036-boosts.md) §Manual boost and [ADR 0031](../adr/0031-episode-date-and-support-links.md)
   rules 17 and 18. The two records are revised in place on 2026-12-06. No record got a new "Changed by" line, so
   ADR 0036 needs no consolidation.
 - Evidence: the screenshot shows the track "The Platform" of the release "The Heycitizen Experience" at 0:07. The

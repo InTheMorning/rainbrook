@@ -3,7 +3,7 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
-/// ADR 0028 and ADR 0036 §Manual boost: the boost pairing of a dead block payload. The case file
+/// ADR 0028 and ADR 0047 §Manual boost: the boost pairing of a dead block payload. The case file
 /// `station-identity-cases.json` of musicindex-lib tests the station identity of the payload.
 /// The payloads copy the relay event of the HeyCitizen test station on 2026-11-24.
 final class DeadBlockPairingTests: XCTestCase {
@@ -87,7 +87,7 @@ final class DeadBlockPairingTests: XCTestCase {
     """
 
     /// Review of 713753d, item 1: the dead block payload arrives, and no display state with no value block follows.
-    /// The current track is the song with its value block. ADR 0036 §Manual boost: the song keeps its manual target
+    /// The current track is the song with its value block. ADR 0047 §Manual boost: the song keeps its manual target
     /// until the audio of the dead block plays. Then no manual target exists.
     func testTheDeadBlockPayloadAloneGivesNoManualTargetWhenItsAudioPlays() throws {
         var pairing = BoostPairing()
@@ -141,7 +141,7 @@ final class DeadBlockPairingTests: XCTestCase {
         XCTAssertEqual(pairing.manualPayload(for: rods, valueEnded: false)?.blockGuid, "rods-block")
     }
 
-    /// ADR 0036 §Manual boost, review of 2026-12-02: the payload of the next song arrives while the dead block waits.
+    /// ADR 0047 §Manual boost, review of 2026-12-02: the payload of the next song arrives while the dead block waits.
     /// The jingle still stops a manual boost when its audio plays, and the next song gives the target when it plays.
     func testTheNextSongPayloadDoesNotCancelTheJingle() throws {
         var pairing = BoostPairing()
@@ -182,7 +182,7 @@ final class DeadBlockPairingTests: XCTestCase {
         XCTAssertTrue(pairing.deadBlockIsHeard)
     }
 
-    /// ADR 0036 §Manual boost, review of 2026-12-02: a repeat of a waiting payload, as from a snapshot after a
+    /// ADR 0047 §Manual boost, review of 2026-12-02: a repeat of a waiting payload, as from a snapshot after a
     /// reconnect, keeps the first audio time. It does not apply at once, and it does not move the time later.
     func testARepeatOfAWaitingDeadBlockKeepsItsFirstTime() throws {
         var pairing = BoostPairing()
@@ -198,7 +198,7 @@ final class DeadBlockPairingTests: XCTestCase {
         XCTAssertNil(pairing.nextAudioTime)
     }
 
-    /// ADR 0036 §Manual boost, second review of 2026-12-02: after a reconnect, the snapshot gives the current song,
+    /// ADR 0047 §Manual boost, second review of 2026-12-02: after a reconnect, the snapshot gives the current song,
     /// and the replay gives older payloads and then the current song again. The current song is heard last.
     func testAReplayAfterTheSnapshotKeepsTheCurrentSongHeard() throws {
         var pairing = BoostPairing()
@@ -211,7 +211,7 @@ final class DeadBlockPairingTests: XCTestCase {
         XCTAssertEqual(pairing.manualPayload(for: rods, valueEnded: false)?.blockGuid, "rods-block")
     }
 
-    /// ADR 0036 §Manual boost, second review of 2026-12-02: a second jingle with the same blockGuid arrives while the
+    /// ADR 0047 §Manual boost, second review of 2026-12-02: a second jingle with the same blockGuid arrives while the
     /// first one waits. Each jingle stops a manual boost when its audio plays.
     func testASecondJingleWhileTheFirstWaitsIsKept() throws {
         var pairing = BoostPairing()
@@ -226,7 +226,7 @@ final class DeadBlockPairingTests: XCTestCase {
         XCTAssertTrue(pairing.deadBlockIsHeard)
     }
 
-    /// ADR 0036 §Manual boost: the audio plays in the sequence of arrival. When a later payload gets an earlier time,
+    /// ADR 0047 §Manual boost: the audio plays in the sequence of arrival. When a later payload gets an earlier time,
     /// for example after the buffer became shorter, the earlier payload played before it.
     func testALaterPayloadWithAnEarlierTimeEndsTheWaitOfTheEarlierPayload() throws {
         var pairing = BoostPairing()
@@ -239,7 +239,7 @@ final class DeadBlockPairingTests: XCTestCase {
         XCTAssertEqual(pairing.manualPayload(for: rods, valueEnded: false)?.blockGuid, "rods-block")
     }
 
-    /// ADR 0036 §Manual boost, second review of 2026-12-02: the list of payloads has a capacity. When it removes the
+    /// ADR 0047 §Manual boost, second review of 2026-12-02: the list of payloads has a capacity. When it removes the
     /// dead block that the listener hears, the dead block still stops a manual boost.
     func testTheHeardDeadBlockStaysWhenTheListRemovesIt() throws {
         var pairing = BoostPairing()
@@ -260,7 +260,7 @@ final class DeadBlockPairingTests: XCTestCase {
         XCTAssertNil(pairing.manualPayload(for: anni(block: "anni-block"), valueEnded: false))
     }
 
-    /// ADR 0036 §Manual boost: a station can send the same dead block blockGuid at each jingle.
+    /// ADR 0047 §Manual boost: a station can send the same dead block blockGuid at each jingle.
     /// The second jingle waits for its own audio.
     func testTheSameDeadBlockAtTheNextJingleWaitsForItsAudio() throws {
         var pairing = BoostPairing()

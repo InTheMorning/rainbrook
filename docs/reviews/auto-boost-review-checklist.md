@@ -1,7 +1,7 @@
 # Auto-boost review checklist
 
 - Plan: [auto-boost phase plan](../plans/auto-boost-plan.md).
-- Decision: [ADR 0036](../adr/0036-boosts.md). This checklist does not make rules.
+- Decision: [ADR 0036](../archive/adr/0036-boosts.md). This checklist does not make rules.
 - The general items of the [relay display review checklist](relay-display-review-checklist.md) also apply: scope, threading, module boundaries, SwiftUI, privacy and documents.
 
 Use this checklist for the diff of each task. Give one result: pass, or fail with the required fixes.

@@ -25,7 +25,7 @@
 
 ### The dead block
 
-1. The reserved host rule of ADR 0036 §Payable destinations is the rule that excludes the dead block. It applies for
+1. The reserved host rule of ADR 0047 §Payable destinations is the rule that excludes the dead block. It applies for
    each title, also for a title that the station sets.
 2. The app also does not pay a payload with the default title "No V4V track playing". This rule is not sufficient
    alone, because the title can change.
@@ -39,7 +39,7 @@ When the relay track has no `value.blockGuid`, `BoostPairing` selects the payabl
 2. Else the newest payable payload with a normalized `title` that is equal to the normalized title of the relay track.
    This keeps a publisher that sends the title alone.
 
-The `blockGuid` pairing of ADR 0036 does not change. Each path that pays (the **Boost** sheet and Auto-boost) gets its
+The `blockGuid` pairing of ADR 0047 does not change. Each path that pays (the **Boost** sheet and Auto-boost) gets its
 payload from `BoostPairing`, so these rules apply to each path.
 
 ## Options

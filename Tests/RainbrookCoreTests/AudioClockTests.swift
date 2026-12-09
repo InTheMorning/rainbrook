@@ -8,7 +8,7 @@ final class AudioClockTests: XCTestCase {
         XCTAssertFalse(clock.isPaused)
     }
 
-    /// ADR 0036 §The minimum play time: a pause on HLS stops the count, and Play continues it.
+    /// ADR 0047 §The minimum play time: a pause on HLS stops the count, and Play continues it.
     func testPauseStopsTheClockAndResumeContinuesIt() {
         var clock = AudioClock()
         clock.pause(at: 100)

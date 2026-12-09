@@ -133,11 +133,11 @@ public struct PlayerScreenModel: Equatable, Sendable {
 
 /// ADR 0031 §The button states: the states of **Boost** and **Support links** for one display state.
 /// The two states come from the same track, so they agree for each track and change in the same update.
-/// What a manual boost pays (ADR 0036 §Manual boost).
+/// What a manual boost pays (ADR 0047 §Manual boost).
 public enum ManualBoostTarget: Equatable, Sendable {
     /// The relay track that ICY sync selected. The pairing gives its payload.
     case station(RelayTrackDisplay)
-    /// The queue track that plays. The payload is the value of the play (ADR 0036 §The value of an on-demand item).
+    /// The queue track that plays. The payload is the value of the play (ADR 0047 §The value of an on-demand item).
     case onDemand(title: String, artist: String, payload: RelayValuePayload)
 
     public var title: String {
@@ -156,7 +156,7 @@ public enum ManualBoostTarget: Equatable, Sendable {
 }
 
 public struct TrackActions: Equatable, Sendable {
-    /// What a manual boost can pay now, or nil. ADR 0036 §Manual boost owns the rule.
+    /// What a manual boost can pay now, or nil. ADR 0047 §Manual boost owns the rule.
     public let boostTarget: ManualBoostTarget?
     /// The links that the **Support links** sheet shows. Empty when the button is not active.
     public let supportLinks: [RelaySupportLink]

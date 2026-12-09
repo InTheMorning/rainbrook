@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// Estimates the routing fees for the parts that Rainbrook pays (ADR 0036 §The routing fee item 2).
+/// Estimates the routing fees for the parts that Rainbrook pays (ADR 0047 §The routing fee item 2).
 public enum BoostRoutingFee {
     /// For each part with more than 0 msat: 1,000 msat plus 1 millionth of the part, rounded down to a full msat, as
     /// LND calculates a fee with the defaults of 1 sat and 1 ppm. The total is rounded up to full sats.
@@ -15,7 +15,7 @@ public enum BoostRoutingFee {
     }
 }
 
-/// The state of the boost sheet for one amount, before Send (ADR 0036 §Manual boost).
+/// The state of the boost sheet for one amount, before Send (ADR 0047 §Manual boost).
 public struct ManualBoostPreview: Equatable, Sendable {
     public let shares: [BoostShare]
     /// The estimate for the shares that Rainbrook pays. It is 0 when no share is paid.

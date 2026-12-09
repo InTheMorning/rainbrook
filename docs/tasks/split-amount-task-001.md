@@ -2,7 +2,7 @@
 
 - Decision: musicindex ADR 0114 R-AMOUNT-1 to R-AMOUNT-5 and R-VALUE-4 item 9, in
   `~/build/musicindex/docs/adr/0114-a-split-amount-is-calculated-in-millisats.md`. Rainbrook
-  [ADR 0036](../adr/0036-boosts.md) §The split, §The limits and §The history give the Rainbrook choices.
+  [ADR 0036](../archive/adr/0036-boosts.md) §The split, §The limits and §The history give the Rainbrook choices.
 - Reference: `~/build/musicindex-lib/value/src/amount.rs` and `value/src/lib.rs` (`fractions`, `valid`,
   `parse_share`) at musicindex-lib `d58c134`. `value/tests/amounts.rs` shows how the Rust test reads the case file.
 - Depends on: nothing.

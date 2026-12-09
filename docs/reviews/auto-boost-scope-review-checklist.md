@@ -1,7 +1,7 @@
 # Auto-boost scope: review checklist
 
 - Plan: [auto-boost scope plan](../plans/auto-boost-scope-plan.md).
-- Rules: [ADR 0036](../adr/0036-boosts.md) §Where auto-boost applies and §The limits.
+- Rules: [ADR 0036](../archive/adr/0036-boosts.md) §Where auto-boost applies and §The limits.
   [ADR 0038](../adr/0038-socket-io-timing-and-auto-boost.md) rules 8 to 11. This list makes no rule.
 
 ## Each task

@@ -60,7 +60,7 @@ Xcode project:
 
 Documents:
 
-- ADR 0008 §Display data, the display delay item: add `With ICY in the session, [ADR 0011](0011-icy-sync-of-the-relay-display.md) replaces this rule.`
+- ADR 0008 §Display data, the display delay item: add `With ICY in the session, [ADR 0011](../adr/0011-icy-sync-of-the-relay-display.md) replaces this rule.`
 - ADR 0008 §Fallback, the backoff item: add "With ICY in the session, backoff keeps the relay track (ADR 0011)."
 - ADR 0011 §Changes at implementation: mark each item "Done:".
 - Architecture overview: a row for `IcySync`. The ICY flow becomes `AVPlayer ICY metadata -> IcyMetadataReader -> RadioPlayer.icyText -> IcySync in TrackInfoModel`. Change the file count sentence.

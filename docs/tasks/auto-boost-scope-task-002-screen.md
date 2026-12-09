@@ -1,6 +1,6 @@
 # Auto-boost scope task 002: The Auto-boost screen and the wiring in the app
 
-- Decision: [ADR 0036](../adr/0036-boosts.md) §Settings, §Where auto-boost applies and §The limits.
+- Decision: [ADR 0036](../archive/adr/0036-boosts.md) §Settings, §Where auto-boost applies and §The limits.
   [ADR 0038](../adr/0038-socket-io-timing-and-auto-boost.md) rules 8 to 11. ADR 0005 for Swift 6 and the gate.
 - Plan: [auto-boost scope plan](../plans/auto-boost-scope-plan.md).
 - Depends on: [task 001](auto-boost-scope-task-001-core.md). Start this task only after the main session commits

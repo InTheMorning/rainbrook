@@ -30,7 +30,7 @@
   - [ADR 0034](0034-the-playback-queue.md): the queue that the browser fills.
   - [ADR 0035](0035-transport-seek-and-the-hls-window.md): the transport of each source. Item 9 of §The HLS window
     gives the live dot.
-  - [ADR 0036](0036-boosts.md): the auto-boost of a track from the browser.
+  - [ADR 0047](0047-boosts.md): the auto-boost of a track from the browser.
   - [ADR 0017](0017-stations-with-alternate-stream.md): the stations that the Library keeps.
 
 ## Context

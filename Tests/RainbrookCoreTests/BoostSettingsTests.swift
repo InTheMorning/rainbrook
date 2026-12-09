@@ -3,7 +3,7 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
-/// ADR 0036 §Settings.
+/// ADR 0047 §Settings.
 final class BoostSettingsTests: XCTestCase {
     private var defaults: UserDefaults!
     private var suiteName: String!
@@ -155,7 +155,7 @@ final class BoostSettingsTests: XCTestCase {
         XCTAssertEqual(settings.appName, "MyRadio")
     }
 
-    // MARK: - Minimum play time (ADR 0036 §The minimum play time)
+    // MARK: - Minimum play time (ADR 0047 §The minimum play time)
 
     func testMinimumPlaySecondsDefaultIsSixty() {
         let settings = BoostSettings(defaults: defaults)

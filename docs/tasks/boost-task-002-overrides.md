@@ -1,6 +1,6 @@
 # Boost task 002: The overrides of a release, an artist and a station in Core
 
-- Decision: [ADR 0036](../adr/0036-boosts.md) §Overrides items 1 to 3 and 5 to 10, §Where auto-boost applies and
+- Decision: [ADR 0036](../archive/adr/0036-boosts.md) §Overrides items 1 to 3 and 5 to 10, §Where auto-boost applies and
   §The limits.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 3. The episode and the show are
   not targets in this phase (plan §Non-goals). §Overrides item 4 waits for the later plan.

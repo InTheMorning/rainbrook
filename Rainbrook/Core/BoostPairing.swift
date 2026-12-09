@@ -2,7 +2,7 @@ import Foundation
 import MusicIndexFFI
 
 /// Pairs a completed relay track with its live value payload.
-/// ADR 0036 §The pairing and ADR 0026 name the rules this type enforces.
+/// ADR 0047 §The pairing and ADR 0026 name the rules this type enforces.
 public struct BoostPairing: Equatable, Sendable {
     /// The highest number of payloads that the list keeps.
     public static let capacity = 8
@@ -21,7 +21,7 @@ public struct BoostPairing: Equatable, Sendable {
     /// It does not depend on the list of payloads, so the capacity of that list cannot change it.
     private var heardIsDeadBlock = false
 
-    /// A payload that waits for its audio. ADR 0036 §Manual boost.
+    /// A payload that waits for its audio. ADR 0047 §Manual boost.
     private struct WaitingPayload: Equatable, Sendable {
         let blockGuid: String
         let isDeadBlock: Bool
@@ -35,7 +35,7 @@ public struct BoostPairing: Equatable, Sendable {
     /// Adds a payload as the newest. A payload with an equal blockGuid replaces the older one.
     /// `audioAt` is the audio time in seconds when the audio of the payload plays. With nil, it plays now.
     /// `liveAt` is the monotonic time of arrival plus the delay. With nil, it is `audioAt`.
-    /// ADR 0036 §Manual boost: a repeat of the last payload keeps its place. A payload after a different payload is a
+    /// ADR 0047 §Manual boost: a repeat of the last payload keeps its place. A payload after a different payload is a
     /// new occurrence, also with the same blockGuid, as at the next jingle or in a replay after a snapshot.
     public mutating func receive(_ payload: RelayValuePayload, audioAt: Double? = nil, liveAt: Double? = nil) {
         payloads.removeAll { $0.blockGuid == payload.blockGuid }
@@ -92,13 +92,13 @@ public struct BoostPairing: Equatable, Sendable {
         waiting.map(\.audioAt).min()
     }
 
-    /// ADR 0036 §Manual boost: true while the newest payload that the listener hears is the dead block.
+    /// ADR 0047 §Manual boost: true while the newest payload that the listener hears is the dead block.
     /// Then a jingle or the time between songs plays.
     public var deadBlockIsHeard: Bool {
         heardIsDeadBlock
     }
 
-    /// ADR 0036 §Manual boost: the payload of a manual boost for the track, or nil.
+    /// ADR 0047 §Manual boost: the payload of a manual boost for the track, or nil.
     /// It is nil while the value block of the track ended, and while the listener hears the dead block.
     /// The auto-boost does not use this function, so the auto-boost of the song that ended stays.
     public func manualPayload(for track: RelayTrackDisplay, valueEnded: Bool) -> RelayValuePayload? {
@@ -115,7 +115,7 @@ public struct BoostPairing: Equatable, Sendable {
     }
 
     /// The payload to pay for this relay track, or nil.
-    /// ADR 0036 §The pairing and ADR 0026 name the rules.
+    /// ADR 0047 §The pairing and ADR 0026 name the rules.
     public func payload(for track: RelayTrackDisplay) -> RelayValuePayload? {
         if let value = track.value {
             guard let match = payloads.first(where: { $0.blockGuid == value.blockGuid }),

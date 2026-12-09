@@ -35,7 +35,6 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0033](0033-early-artwork-download.md) | The early artwork download | accepted. The visual acceptance criteria are open. |
 | [ADR 0034](0034-the-playback-queue.md) | The playback queue | accepted. The queue, its screen and its actions have code. The visual acceptance criteria are open. |
 | [ADR 0035](0035-transport-seek-and-the-hls-window.md) | Transport, seek and the HLS window | accepted. The stations and the queue track have code. The episode source has no code. The visual acceptance criteria are open. |
-| [ADR 0036](0036-boosts.md) | Boosts | accepted. It supersedes ADR 0013 and ADR 0016. The station switches, the auto-boost of a queue track and the overrides have code. The route of an episode song has no code. The visual acceptance criteria are open. |
 | [ADR 0037](0037-the-musicindex-browser.md) | The musicindex browser | accepted. The tabs, Search, the pages, the follows and the Library have code. The stream of a live item comes from stophammer ADR 0120. The visual acceptance criteria are open. |
 | [ADR 0038](0038-socket-io-timing-and-auto-boost.md) | The timing and the auto-boost of a Socket.IO source | accepted. The visual acceptance criteria are open. |
 | [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md) | A custom daily limit and no limit | accepted. The visual acceptance criteria are open. |
@@ -46,3 +45,4 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) | The Library holds items, with downloads and personal playlists | accepted. Phases 4 to 7 of the mockup build plan give the code. The visual criteria are open. |
 | [ADR 0045](0045-a-private-feed-in-the-library.md) | A private feed in the Library | accepted. It applies musicindex ADR 0124 to the Library. The visual criteria are open. |
 | [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md) | Design B: four tabs with Settings, four Library segments and one list menu | accepted. It changes ADR 0040, ADR 0042, ADR 0044 and ADR 0045. The packets of design B give the code. The visual criteria are open. |
+| [ADR 0047](0047-boosts.md) | Boosts | accepted. It supersedes ADR 0036 and keeps its section names. The heart of §The signals comes in a packet of design B. The route of an episode song has no code. The visual acceptance criteria are open. |

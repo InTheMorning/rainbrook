@@ -166,7 +166,7 @@ actor FakeMusicIndexHTTP: MusicIndexHTTP {
 }
 
 extension MusicIndexAPITests {
-    // ADR 0036 §The value of an on-demand item item 5.
+    // ADR 0047 §The value of an on-demand item item 5.
     func testTrackValueRouteAndLiveFixture() throws {
         let url = MusicIndexRoute.trackValue(feedGuid: "feed", trackGuid: "track")
             .url(base: URL(string: "https://api.musicindex.org")!, cursor: nil)

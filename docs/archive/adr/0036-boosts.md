@@ -1,17 +1,17 @@
 # ADR 0036: Boosts
 
-- Status: accepted. §Where auto-boost applies has code for a station and a live item, and **Once per song each
+- Status: superseded by [ADR 0047](../../adr/0047-boosts.md) on 2026-12-09. Before that: accepted. §Where auto-boost applies has code for a station and a live item, and **Once per song each
   day** has code. §Auto-boost of an on-demand item, §Overrides and §The signals have code for a queue track (app
   task 007). The route of an episode song has no code. The visual acceptance criteria are open.
 - Date: 2026-12-02
-- Supersedes: [ADR 0013](../archive/adr/0013-boosts.md), Boosts. ADR 0013 had three "Changed by" lines (ADR 0024,
+- Supersedes: [ADR 0013](0013-boosts.md), Boosts. ADR 0013 had three "Changed by" lines (ADR 0024,
   ADR 0026 and ADR 0028). The on-demand trigger and the overrides are a fourth change. This record restates each live
   rule of ADR 0013, with the changes of those three records, and keeps its section names.
-- Supersedes: [ADR 0016](../archive/adr/0016-boost-switch-back-play-time-and-retry.md), Boost switch back, minimum
+- Supersedes: [ADR 0016](0016-boost-switch-back-play-time-and-retry.md), Boost switch back, minimum
   play time and retry. This record restates each of its rules and keeps its section names.
-- Changed by: [ADR 0038](0038-socket-io-timing-and-auto-boost.md)
-- Changed by: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md)
-- Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Changed by: [ADR 0038](../../adr/0038-socket-io-timing-and-auto-boost.md)
+- Changed by: [ADR 0039](../../adr/0039-a-custom-daily-limit-and-no-limit.md)
+- Changed by: [ADR 0040](../../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md)
 - Revised: 2026-12-04. §The split, §The limits and §The history give each part in millisats (musicindex ADR 0114).
 - Revised: 2026-12-04. §The routing fee: the listener pays each routing fee on top of the boost, and the boost sheet
   and the Auto-boost screen show an estimate (musicindex ADR 0114 R-AMOUNT-6 and R-AMOUNT-7).
@@ -23,8 +23,8 @@
   node on 2026-12-04 are the evidence.
 - Revised: 2026-12-06. §Manual boost gives the manual target of a queue track: the value of its play. Before this
   change, **Boost** was gray while a queue track played
-  ([findings of 2026-12-06](../reviews/2026-12-06-player-screen-findings.md), finding 2).
-- Changes: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md) rule 7, and the **Boost** item of
+  ([findings of 2026-12-06](../../reviews/2026-12-06-player-screen-findings.md), finding 2).
+- Changes: [ADR 0028](../../adr/0028-station-title-and-image-from-the-dead-block.md) rule 7, and the **Boost** item of
   §Consequences. The dead block stops a manual boost only from the moment that the listener hears it
   (§Manual boost).
 - Operator choice, 2026-12-02: the operator stated that a **Boost** button that turns gray before the song ends for
@@ -35,19 +35,19 @@
   the playback mockup in this session (the private artifact "Rainbrook browser layout", boards 11 and 12).
 - Class: situational. Supersede this record when the app pays by a different trigger, by a different method, or from
   a different value source.
-- Plan: [auto-boost phase plan](../plans/auto-boost-plan.md)
+- Plan: [auto-boost phase plan](../../plans/auto-boost-plan.md)
 - Related:
-  - [ADR 0007](0007-nwc-wallet-configuration.md): the wallet connection, the secret and the daily limit.
-  - [ADR 0011](0011-icy-sync-of-the-relay-display.md): the ICY text tells when the listener hears a track.
-  - [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md): the player screen and its **Boost** button.
-  - [ADR 0023](0023-boost-metadata-for-each-recipient.md): the keys `podcast`, `uuid` and `action`, and the keysend
+  - [ADR 0007](../../adr/0007-nwc-wallet-configuration.md): the wallet connection, the secret and the daily limit.
+  - [ADR 0011](../../adr/0011-icy-sync-of-the-relay-display.md): the ICY text tells when the listener hears a track.
+  - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen and its **Boost** button.
+  - [ADR 0023](../../adr/0023-boost-metadata-for-each-recipient.md): the keys `podcast`, `uuid` and `action`, and the keysend
     path of a lightning address.
-  - [ADR 0024](0024-song-line-is-the-icy-key.md) §The Chapter Change: a chapter change of an episode file.
-  - [ADR 0026](0026-dead-block-title-and-artist-title-payload.md): the dead block and the title pairing.
-  - [ADR 0028](0028-station-title-and-image-from-the-dead-block.md): the manual target when a value block ended.
-  - [ADR 0032](0032-curiohoster-socket-io-live-value.md): a Socket.IO source starts no auto-boost.
-  - [ADR 0034](0034-the-playback-queue.md): the queue of on-demand items.
-  - [ADR 0035](0035-transport-seek-and-the-hls-window.md): Previous, Next, seek and the songs of an episode.
+  - [ADR 0024](../../adr/0024-song-line-is-the-icy-key.md) §The Chapter Change: a chapter change of an episode file.
+  - [ADR 0026](../../adr/0026-dead-block-title-and-artist-title-payload.md): the dead block and the title pairing.
+  - [ADR 0028](../../adr/0028-station-title-and-image-from-the-dead-block.md): the manual target when a value block ended.
+  - [ADR 0032](../../adr/0032-curiohoster-socket-io-live-value.md): a Socket.IO source starts no auto-boost.
+  - [ADR 0034](../../adr/0034-the-playback-queue.md): the queue of on-demand items.
+  - [ADR 0035](../../adr/0035-transport-seek-and-the-hls-window.md): Previous, Next, seek and the songs of an episode.
 - Evidence:
   - musicindex `docs/glossary.md`: "Auto-boost" is a payment with the bLIP-10 field `action` `auto`, that the app
     sends at the end of a track.
@@ -481,7 +481,7 @@ override words are **Overrides**, **Use the default**, **A different amount** an
 meaning of "Auto-boost" says "at the end of a track". The boost moment of §Auto-boost of an on-demand item also
 includes Next and a seek, so the request also asks for a change of that meaning. Each word needs a glossary row, or an entry in "Shown
 Words With No Row", before it ships (musicindex ADR 0087 R-WORD-13). musicindex commit `78d20a0` changes the meaning of "Auto-boost" and puts the other words in "Shown Words With
-No Row" ([request](../reviews/2026-12-02-shown-words-of-adr-0034-to-0036.md)).
+No Row" ([request](../../reviews/2026-12-02-shown-words-of-adr-0034-to-0036.md)).
 
 ## Alternatives considered
 

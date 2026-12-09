@@ -90,7 +90,7 @@
 
 - **The ICY rule for each group with no frame.** This is the request of publisher ADR 0038. But in the short segment
   at a track start, it can select a later chapter state that is already in the list. The frame of the next segment
-  then gives a false chapter change. With a minimum play time of 0 (ADR 0036), auto-boost pays that chapter before
+  then gives a false chapter change. With a minimum play time of 0 (ADR 0047), auto-boost pays that chapter before
   the listener hears it. Rule 11 prevents this.
 - **Keep the last frame for a group with no frame.** Then the app releases no state at a new track until its frame
   arrives. Rule 11 gives the same result, because rule 9.3 selects only states with no play ID.

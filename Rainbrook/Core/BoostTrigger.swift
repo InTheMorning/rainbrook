@@ -2,8 +2,8 @@ import Foundation
 import MusicIndexFFI
 
 /// ADR 0012 §The trigger: decides when the listener heard a track from its start to its end.
-/// ADR 0036 §The switch back: tells a real switch back from a reconnect repeat by the block.
-/// ADR 0036 §The minimum play time: gives the play time of the completed candidate.
+/// ADR 0047 §The switch back: tells a real switch back from a reconnect repeat by the block.
+/// ADR 0047 §The minimum play time: gives the play time of the completed candidate.
 /// ADR 0024 §The chapter change: a new chapter state of the present text completes the candidate.
 ///
 /// The inputs are the ICY texts of the session, the relay track of each text, and the end of
@@ -55,7 +55,7 @@ public struct BoostTrigger: Equatable, Sendable {
     private var previousSongLine: String?
     /// The candidate that runs, or nil.
     private var candidate: Candidate?
-    /// ADR 0036 §Where auto-boost applies, ADR 0038 rule 11: the station scope switch.
+    /// ADR 0047 §Where auto-boost applies, ADR 0038 rule 11: the station scope switch.
     public var stationsAndLiveItems = true
 
     public init() {}
@@ -87,7 +87,7 @@ public struct BoostTrigger: Equatable, Sendable {
         }
 
         if let runningCandidate = candidate, normalized == previousText {
-            // A change back to the text before the running candidate (ADR 0036 §The switch back).
+            // A change back to the text before the running candidate (ADR 0047 §The switch back).
             if let earlierBlock = previousBlock, let newBlock = block, earlierBlock != newBlock {
                 // Both blocks are known and different: a real switch back, not a reconnect
                 // repeat. Complete the candidate with its play time. The texts and the blocks
@@ -105,7 +105,7 @@ public struct BoostTrigger: Equatable, Sendable {
                 presentText = normalized
                 presentBlock = newBlock
                 presentSongLine = Self.songLine(of: track)
-                // ADR 0036 §The trigger item 2: an empty text starts no candidate, also after a switch back.
+                // ADR 0047 §The trigger item 2: an empty text starts no candidate, also after a switch back.
                 candidate = normalized.isEmpty ? nil : Candidate(
                     icyText: text, track: track, startTime: time, inScope: stationsAndLiveItems
                 )
@@ -144,7 +144,7 @@ public struct BoostTrigger: Equatable, Sendable {
     }
 
     /// The relay track that ICY sync selects now. Nil is a valid input and keeps the last non-nil track.
-    /// A track with a block sets the block of the present text (ADR 0036 §The switch back).
+    /// A track with a block sets the block of the present text (ADR 0047 §The switch back).
     /// Gives a completed candidate at a chapter change, or nil (ADR 0024 §The chapter change).
     /// `time` is seconds on a monotonic clock. The caller gives it.
     @discardableResult

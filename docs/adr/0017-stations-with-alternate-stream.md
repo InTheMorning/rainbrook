@@ -8,7 +8,7 @@
 - Class: situational. Supersede this record when the station data, the fallback rule or the place of the station list changes.
 - Related:
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md): a fallback starts a new ICY session.
-  - [ADR 0036](0036-boosts.md): a fallback ends the trigger session.
+  - [ADR 0047](0047-boosts.md): a fallback ends the trigger session.
   - [ADR 0006](0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
   - [Upstream live metadata plan](../plans/upstream-live-metadata-plan.md): the HLS stream and its checks.
 - Tasks: [stations task 001](../tasks/stations-task-001-station-store.md), [stations task 002](../tasks/stations-task-002-fallback-and-list.md).

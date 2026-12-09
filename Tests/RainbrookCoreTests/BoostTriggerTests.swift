@@ -3,7 +3,7 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
-/// ADR 0012 §The trigger and ADR 0036 §The switch back and §The minimum play time.
+/// ADR 0012 §The trigger and ADR 0047 §The switch back and §The minimum play time.
 /// Each test uses fixed ICY texts, fixed blocks and fixed times, and a fixed expected result.
 final class BoostTriggerTests: XCTestCase {
     /// A track with the given block, or nil for a track with no block.
@@ -179,7 +179,7 @@ final class BoostTriggerTests: XCTestCase {
         )
     }
 
-    // MARK: - ADR 0036 §The switch back
+    // MARK: - ADR 0047 §The switch back
 
     func testSwitchBackWithTwoDifferentKnownBlocksCompletesAndStartsACandidate() {
         var trigger = BoostTrigger()
@@ -202,7 +202,7 @@ final class BoostTriggerTests: XCTestCase {
         )
     }
 
-    /// ADR 0036 §The trigger item 2 and ADR 0038 rule 4: a switch back to an empty text starts no candidate.
+    /// ADR 0047 §The trigger item 2 and ADR 0038 rule 4: a switch back to an empty text starts no candidate.
     /// Two Socket.IO blocks of a type that is off both give the empty key, with different blocks.
     func testSwitchBackToAnEmptyTextCompletesAndStartsNoCandidate() {
         var trigger = BoostTrigger()
@@ -242,7 +242,7 @@ final class BoostTriggerTests: XCTestCase {
         XCTAssertNil(trigger.receiveIcyText("Track A", track: nil, at: 20))
     }
 
-    // MARK: - ADR 0036 §The minimum play time
+    // MARK: - ADR 0047 §The minimum play time
 
     func testPlayedSecondsIsTheTimeFromTheTextToTheTextThatCompletesIt() {
         var trigger = BoostTrigger()

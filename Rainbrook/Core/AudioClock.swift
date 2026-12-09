@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0035 §Pause and Stop and §The HLS window, and ADR 0036 §The minimum play time and §Manual boost:
+/// ADR 0035 §Pause and Stop and §The HLS window, and ADR 0047 §The minimum play time and §Manual boost:
 /// a time in seconds that moves only with the audio. A pause stops it. A seek moves it by the distance of the seek.
 ///
 /// The app gives each display state, value end and relay payload a time on this clock: the time when its audio plays.
@@ -10,7 +10,7 @@ public struct AudioClock: Equatable, Sendable {
     public private(set) var offset: Double = 0
     /// The monotonic time of the pause, or nil when the clock moves.
     public private(set) var pausedAt: Double?
-    /// The count of seeks and new items after a pause. A change drops the boost candidate (ADR 0036 §The trigger).
+    /// The count of seeks and new items after a pause. A change drops the boost candidate (ADR 0047 §The trigger).
     public private(set) var jumpCount = 0
     /// The count of new items after a pause. A change moves each waiting time to its live time.
     public private(set) var lostCount = 0

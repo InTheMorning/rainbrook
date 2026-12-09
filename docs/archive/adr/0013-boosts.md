@@ -1,8 +1,8 @@
-> Archived: superseded by [ADR 0036](../../adr/0036-boosts.md) on 2026-12-02.
+> Archived: superseded by [ADR 0036](0036-boosts.md) on 2026-12-02.
 
 # ADR 0013: Boosts
 
-- Status: superseded by [ADR 0036](../../adr/0036-boosts.md)
+- Status: superseded by [ADR 0036](0036-boosts.md)
 - Date: 2026-10-06
 - Revised: 2026-11-22. The field **Track info** has the shown word **Live value address** (musicindex `docs/glossary.md` at `b6cdb6a`). The orchestrator session relayed the operator choice.
 - Revised: 2026-11-25. The boost sheet shows each payable recipient with its split value, its percentage and its paid sats, also a recipient with 0 sats. Operator choice in the session of 2026-11-25.

@@ -1,6 +1,6 @@
 # Auto-boost scope task 001: The scope switches and the daily song record in Core
 
-- Decision: [ADR 0036](../adr/0036-boosts.md) §Where auto-boost applies and §The limits.
+- Decision: [ADR 0036](../archive/adr/0036-boosts.md) §Where auto-boost applies and §The limits.
   [ADR 0038](../adr/0038-socket-io-timing-and-auto-boost.md) rules 8, 10 and 11. ADR 0005 for Swift 6 and the gate.
 - Plan: [auto-boost scope plan](../plans/auto-boost-scope-plan.md).
 - Depends on: nothing.

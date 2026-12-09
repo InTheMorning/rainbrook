@@ -1,8 +1,8 @@
-> Archived: superseded by [ADR 0036](../../adr/0036-boosts.md) on 2026-12-02.
+> Archived: superseded by [ADR 0036](0036-boosts.md) on 2026-12-02.
 
 # ADR 0016: Boost switch back, minimum play time and retry
 
-- Status: superseded by [ADR 0036](../../adr/0036-boosts.md)
+- Status: superseded by [ADR 0036](0036-boosts.md)
 - Date: 2026-10-06
 - Class: situational. Supersede this record when the trigger, the retry rules or the stored part data change.
 - Related:

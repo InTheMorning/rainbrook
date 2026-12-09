@@ -81,7 +81,7 @@ final class BoostBeforeIcyTests: XCTestCase {
         var trigger = BoostTrigger()
         XCTAssertNil(trigger.selectedTrack(track(block: "song-block"), at: 0))
         XCTAssertNil(trigger.selectedTrack(track(block: "next-block"), at: 200))
-        // The first ICY text starts no candidate (ADR 0036 trigger rule 1), so no boost follows.
+        // The first ICY text starts no candidate (ADR 0047 trigger rule 1), so no boost follows.
         XCTAssertNil(trigger.receiveIcyText("Anni Powell - Beyond the Hills", track: track(block: "next-block"), at: 210))
         XCTAssertNil(trigger.selectedTrack(track(block: "third-block"), at: 400))
     }

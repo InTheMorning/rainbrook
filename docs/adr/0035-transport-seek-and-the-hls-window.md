@@ -3,6 +3,7 @@
 - Status: accepted. The station sources and the queue track have code (app task 002). The episode source has no
   code. The visual acceptance criteria are open.
 - Date: 2026-12-02
+- Changed by: [ADR 0047](0047-boosts.md). The player shows the auto-boost heart, not the line (item 8).
 - Revised: 2026-12-03. §Previous and Next of a track items 2 and 4: with **Previous**, the item that the listener leaves goes back to its place, not into the history. Before this change, two taps on **Previous** went back and forth between two items. The operator chose this in this session.
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
   the stall rules and the auto-boost moment.
@@ -21,7 +22,7 @@
   station changes its form.
 - Related:
   - [ADR 0034](0034-the-playback-queue.md): the queue that Previous and Next move in.
-  - [ADR 0036](0036-boosts.md): a seek and a skip change the counted play time of an auto-boost.
+  - [ADR 0047](0047-boosts.md): a seek and a skip change the counted play time of an auto-boost.
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md) and [ADR 0030](0030-the-hls-segment-frame-releases-the-display-state.md):
     the display sync after a seek.
 - Evidence:
@@ -85,7 +86,7 @@ An episode has songs when musicindex gives a minimum of one value time split wit
 1. Each value time split with a remote item gives one song. The song starts at `start_time_secs`.
 2. For Previous, Next and the song list, a song ends at the start of the next song, or at the end of the episode.
    This is the navigation range. Adjacent splits overlap, so `duration_secs` does not give it.
-3. The payable range of a song is different. ADR 0036 §Auto-boost of an on-demand item owns it.
+3. The payable range of a song is different. ADR 0047 §Auto-boost of an on-demand item owns it.
 4. The app gets the title and the artist of a song from its remote item. A remote item that musicindex cannot
    resolve still gives a song. Its row shows the start time and no title.
 5. **Previous** goes to the start of the current song when the position is more than 3 s after that start. Else it
@@ -147,7 +148,7 @@ An episode has songs when musicindex gives a minimum of one value time split wit
    stops the audio clock until the audio plays again. A seek moves it by the distance of the seek.
 5. A new item after a pause (§The HLS window item 10) plays at the start offset, as at the first **Play**. Each
    waiting time then changes to its time of arrival plus its delay.
-6. After a seek, the app does not know which relay payload plays. A heard dead block of ADR 0036 §Manual boost stops
+6. After a seek, the app does not know which relay payload plays. A heard dead block of ADR 0047 §Manual boost stops
    until its audio plays again, because a disabled Boost during a song is incorrect.
 
 ### The lock screen
@@ -180,7 +181,7 @@ For an on-demand item, Now Playing gives the elapsed time, the duration and the 
    `~/build/musicindex-assets/tokens/tokens.json`. Red is only for a live item that is live now (musicindex ADR 0067
    items 39 to 48). With Reduce Motion, no item pulses (musicindex ADR 0068 R-A11Y-1).
 7. VoiceOver reads the elapsed time and the remaining time as the value of the seek bar.
-8. Below the controls, the player shows the auto-boost line of ADR 0036 §The signals.
+8. Below the controls, the player shows the auto-boost heart of ADR 0047 §The signals.
 
 ### The words
 

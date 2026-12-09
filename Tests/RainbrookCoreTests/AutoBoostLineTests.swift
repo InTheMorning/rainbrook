@@ -3,7 +3,7 @@ import XCTest
 @testable import RainbrookCore
 
 final class AutoBoostLineTests: XCTestCase {
-    // ADR 0036 §The signals items 1 and 2.
+    // ADR 0047 §The signals items 1 and 2.
     func testBeforeTextConditionsAndPrecedence() {
         func line(_ enabled: Bool = true, _ amount: AutoBoostAmount = .amount(100), _ value: Bool? = true,
                   _ played: Double = 34, _ threshold: Double = 60) -> String? {
@@ -30,7 +30,7 @@ final class AutoBoostLineTests: XCTestCase {
         XCTAssertEqual(line(true, .amount(100), true, 0, 0), "100 sats when this song ends")
     }
 
-    // ADR 0036 §The signals items 3 and 4.
+    // ADR 0047 §The signals items 3 and 4.
     func testAfterWithAndWithoutRecipientNames() {
         let result = BoostResult(parts: [])
         XCTAssertEqual(AutoBoostLine.after(title: "Song", amountSats: 100, recipients: ["A", "B"], result: result),

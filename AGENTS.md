@@ -46,8 +46,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   Library segments **Releases**, **Artists**, **Tracks** and **Playlists**, one **Sort and View** menu, the row
   **Add Private Feed…** and the Library matches first in Search. Its code comes in packets. The text below gives the
   screens that the app has now. The Library matches of Search wait for a match function in musicindex-lib
-  (ADR 0046 item 29). The auto-boost heart of design B (P-8) needs a consolidated boosts record first, because
-  ADR 0036 has three "Changed by" lines.
+  (ADR 0046 item 29).
+- ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
+  design B (§The signals). The heart has no code, so the player screen shows the auto-boost line.
 - The visual checks of ADR 0029 are open. The committed App Intents metadata comes from the x86sim xcodebuild and
   has no `AudioStarting` system protocol and no `root.ssu.yaml` (ADR 0003 §Consequences). On an iPhone, "Play
   Rainbrook" and "Stop Rainbrook" work, also from a locked phone and with the Siri phrases. On x86sim, a Shortcuts
@@ -84,8 +85,7 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - The app downloads the artwork of each relay display state when the state arrives, because the relay can remove
   the image before the audio gets to the state (ADR 0033). The loader runs one download for each image. The visual
   checks of ADR 0033 are open.
-- ADR 0034 (the playback queue), ADR 0035 (transport, seek and the HLS window) and ADR 0036 (Boosts) are accepted.
-  ADR 0036 supersedes ADR 0013 and ADR 0016 and keeps their section names. Core has the models of the browser and
+- ADR 0034 (the playback queue) and ADR 0035 (transport, seek and the HLS window) are accepted. Core has the models of the browser and
   queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows (`Follows.swift`), the context of an album and a
   playlist (`BrowserContext`), the track source of `TransportModel`, `PlayedAudio`, the Live tab runner (`LiveTab`),
   the overrides (`BoostOverrides`), the plays of a track (`OnDemandPlays`) and the auto-boost line
@@ -111,10 +111,10 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). `LiveDot` shows the
   live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file with musicindex-assets (app task
   006). The visual checks of the two tasks are open.
-- The Auto-boost screen has the station switches of ADR 0036 §Where auto-boost applies, **Once per song each
+- The Auto-boost screen has the station switches of ADR 0047 §Where auto-boost applies, **Once per song each
   day** and the section **Overrides**. It does not show the episode switches, because the app plays no episode
   ([plan](docs/plans/auto-boost-scope-plan.md)). A queue track gets an auto-boost at its boost moment with the value
-  of the track (ADR 0036 §Auto-boost of an on-demand item). The player screen shows the auto-boost line, and a
+  of the track (ADR 0047 §Auto-boost of an on-demand item). The player screen shows the auto-boost line, and a
   release page and an artist page have **Auto-boost** for an override (app task 007). The visual checks are open.
 - [The browser and queue plan](docs/plans/browser-and-queue-phase-plan.md) is implemented. Its visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
@@ -125,10 +125,10 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   words (musicindex ADR 0087 R-WORD-13).
 - `BoostSplit` gets each boost part in millisats from `musicindex-value` through the binding `MusicIndexFFI`
   (musicindex ADR 0114, ADR 0117 R-CORE-8). A keysend part pays millisats, and a lightning address part pays full
-  sats (ADR 0036 §The split). The wallet pays each routing fee on top of the parts,
-  and the boost sheet shows an estimate (ADR 0036 §The routing fee). Its visual checks are open.
+  sats (ADR 0047 §The split). The wallet pays each routing fee on top of the parts,
+  and the boost sheet shows an estimate (ADR 0047 §The routing fee). Its visual checks are open.
 - The manual **Boost** button follows the audio that the listener hears. A dead block payload from the relay stops it
-  only after the display delay (ADR 0036 §Manual boost). The phone check of that delay on HLS is open
+  only after the display delay (ADR 0047 §Manual boost). The phone check of that delay on HLS is open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - The last row of Settings shows the version line of musicindex ADR 0083 R-VERSION-4. The SwiftPM plugin
   `BuildValuesPlugin` gives the git revision and the build time in the xtool build and in the Xcode build. The

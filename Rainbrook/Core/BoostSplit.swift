@@ -21,7 +21,7 @@ public struct BoostPart: Equatable, Sendable {
 /// One payable destination in the split that the boost sheet shows.
 ///
 /// `percent` is the percentage of the entry with the shares method (musicindex ADR 0075 R-VALUE-5). `msat` is what
-/// the app pays. It is 0 for a part that the app does not pay (ADR 0036 §The split item 4).
+/// the app pays. It is 0 for a part that the app does not pay (ADR 0047 §The split item 4).
 public struct BoostShare: Equatable, Sendable {
     public let destination: RelayValueDestination
     public let percent: Double
@@ -36,9 +36,9 @@ public struct BoostShare: Equatable, Sendable {
     }
 }
 
-/// Divides a boost amount among the payable destinations of a live payload. ADR 0036 §The split names the rules.
+/// Divides a boost amount among the payable destinations of a live payload. ADR 0047 §The split names the rules.
 public enum BoostSplit {
-    /// The parts of the boost, in destination order. It leaves out each part of 0 msat (ADR 0036 §The split item 4).
+    /// The parts of the boost, in destination order. It leaves out each part of 0 msat (ADR 0047 §The split item 4).
     public static func parts(amountSats: Int, destinations: [RelayValueDestination]) -> [BoostPart] {
         shares(amountSats: amountSats, destinations: destinations)
             .filter { $0.msat > 0 }
@@ -47,7 +47,7 @@ public enum BoostSplit {
 
     /// Each payable destination with its percentage and its paid millisats, in destination order.
     ///
-    /// The destinations are the entries of one episode block, with no app recipient and no song block (ADR 0036
+    /// The destinations are the entries of one episode block, with no app recipient and no song block (ADR 0047
     /// §The split item 1). An amount of 0 or less, or an amount in millisats that is too large, gives no share.
     public static func shares(amountSats: Int, destinations: [RelayValueDestination]) -> [BoostShare] {
         guard amountSats > 0 else { return [] }
@@ -70,7 +70,7 @@ public enum BoostSplit {
         return destinations.indices.map { index in
             let destination = destinations[index]
             let msat = divided.episode[index]
-            // ADR 0036 §The split items 2 and 3: a keysend part pays millisats. A lightning address part pays full sats.
+            // ADR 0047 §The split items 2 and 3: a keysend part pays millisats. A lightning address part pays full sats.
             let paid: UInt64
             switch destination.kind {
             case .node: paid = msat

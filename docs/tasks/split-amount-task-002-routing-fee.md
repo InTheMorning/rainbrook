@@ -2,7 +2,7 @@
 
 - Decision: musicindex ADR 0114 R-AMOUNT-6 and R-AMOUNT-7, at musicindex `046a7df`, in
   `~/build/musicindex/docs/adr/0114-a-split-amount-is-calculated-in-millisats.md`. Rainbrook
-  [ADR 0036](../adr/0036-boosts.md) §The routing fee gives the estimate method and the Rainbrook choices.
+  [ADR 0036](../archive/adr/0036-boosts.md) §The routing fee gives the estimate method and the Rainbrook choices.
 - Correction by the main session, 2026-12-04: the first text of this file gave
   ceil for the 1 ppm part, and criterion 2 needs floor. The delegate followed criterion 2. Floor is the LND rule.
 - Depends on: [split amount task 001](split-amount-task-001.md), committed as `a061a63`.

@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// ADR 0036 §Settings: the auto-boost settings stored in `UserDefaults`.
+/// ADR 0047 §Settings: the auto-boost settings stored in `UserDefaults`.
 public struct BoostSettings {
     /// The correct range of the boost amount, in sats.
     public static let amountRange = 1...100_000
@@ -13,7 +13,7 @@ public struct BoostSettings {
     public static let maxNameLength = 64
     /// The default app name.
     public static let defaultAppName = "Rainbrook"
-    /// The correct range of the minimum play time, in seconds. ADR 0036 §The minimum play time.
+    /// The correct range of the minimum play time, in seconds. ADR 0047 §The minimum play time.
     public static let minimumPlaySecondsRange = 0...600
     /// The default minimum play time, in seconds. The value 0 turns off the check.
     public static let defaultMinimumPlaySeconds = 60
@@ -79,7 +79,7 @@ public struct BoostSettings {
         defaults.string(forKey: appNameKey) ?? Self.defaultAppName
     }
 
-    /// ADR 0036 §Settings: an empty app name gives the default when a boost is sent.
+    /// ADR 0047 §Settings: an empty app name gives the default when a boost is sent.
     public var appName: String {
         get {
             let trimmed = storedAppName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -101,7 +101,7 @@ public struct BoostSettings {
 
     /// The minimum play time for an auto-boost, in seconds. The default is 60.
     /// A stored value that is not in `minimumPlaySecondsRange` gives the default.
-    /// ADR 0036 §The minimum play time.
+    /// ADR 0047 §The minimum play time.
     public var minimumPlaySeconds: Int {
         get {
             guard let stored = defaults.object(forKey: minimumPlaySecondsKey) as? Int,
@@ -133,19 +133,19 @@ public struct BoostSettings {
         }
     }
 
-    /// ADR 0036 §Where auto-boost applies: the default scope for stations and live items is on.
+    /// ADR 0047 §Where auto-boost applies: the default scope for stations and live items is on.
     public var stationsAndLiveItems: Bool {
         get { defaults.object(forKey: stationsAndLiveItemsKey) as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: stationsAndLiveItemsKey) }
     }
 
-    /// ADR 0036 §Where auto-boost applies: the daily song check is on by default.
+    /// ADR 0047 §Where auto-boost applies: the daily song check is on by default.
     public var oncePerSongEachDay: Bool {
         get { defaults.object(forKey: oncePerSongEachDayKey) as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: oncePerSongEachDayKey) }
     }
 
-    /// ADR 0036 §Where auto-boost applies: episodes without songs are off by default.
+    /// ADR 0047 §Where auto-boost applies: episodes without songs are off by default.
     public var episodesWithoutSongs: Bool {
         get { defaults.object(forKey: episodesWithoutSongsKey) as? Bool ?? false }
         nonmutating set { defaults.set(newValue, forKey: episodesWithoutSongsKey) }

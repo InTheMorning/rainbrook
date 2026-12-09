@@ -300,7 +300,7 @@ public struct TrackResponse: Decodable, Sendable {
 }
 
 extension TrackResponse {
-    /// ADR 0036 §The value of an on-demand item: the play of this track for the crate. The crate keeps each
+    /// ADR 0047 §The value of an on-demand item: the play of this track for the crate. The crate keeps each
     /// payable route and makes the payload (musicindex-relay-client `on_demand_payload`).
     public func valuePlay(playID: UUID) -> RelayTrackPlay {
         RelayTrackPlay(

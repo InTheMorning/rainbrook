@@ -14,7 +14,7 @@
 - Supersedes: [ADR 0010](0010-player-screen-without-extra-buffer.md)
 - Related:
   - [ADR 0008](../../adr/0008-relay-display-metadata.md) owns the rules for the track data, the artwork and the relay connection.
-  - [ADR 0036](../../adr/0036-boosts.md) owns the boost rules and the boost settings.
+  - [ADR 0036](0036-boosts.md) owns the boost rules and the boost settings.
 
 ## Context
 
@@ -42,7 +42,7 @@ The settings sheet contains:
 - The stream URL.
 - **Live value address**: the relay event address. The section also shows the relay status text, if there is one.
 - **Chime while connecting**. The default is on.
-- The Wallet section. [ADR 0007](../../adr/0007-nwc-wallet-configuration.md) owns the wallet items. [ADR 0036](../../adr/0036-boosts.md) owns the boost items.
+- The Wallet section. [ADR 0007](../../adr/0007-nwc-wallet-configuration.md) owns the wallet items. [ADR 0036](0036-boosts.md) owns the boost items.
 
 ### Playback
 

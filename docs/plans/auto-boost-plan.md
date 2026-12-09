@@ -1,7 +1,7 @@
 # Auto-boost: phase plan
 
 - Status: implemented, 2026-10-06. The visual checks are open.
-- Decision: this plan does not make rules. [ADR 0036](../adr/0036-boosts.md) owns them. It supersedes [ADR 0013](../archive/adr/0013-boosts.md) and [ADR 0016](../archive/adr/0016-boost-switch-back-play-time-and-retry.md), which the tasks cite. Tasks 001 to 006 implemented the archived [ADR 0012](../archive/adr/0012-auto-boost.md).
+- Decision: this plan does not make rules. [ADR 0036](../archive/adr/0036-boosts.md) owns them. It supersedes [ADR 0013](../archive/adr/0013-boosts.md) and [ADR 0016](../archive/adr/0016-boost-switch-back-play-time-and-retry.md), which the tasks cite. Tasks 001 to 006 implemented the archived [ADR 0012](../archive/adr/0012-auto-boost.md).
 - Review: [auto-boost review checklist](../reviews/auto-boost-review-checklist.md).
 
 ## Goal

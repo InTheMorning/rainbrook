@@ -93,7 +93,7 @@ final class JingleReplayTests: XCTestCase {
         /// ADR 0028 rule 13: true for a stream state of the event stream after the first ICY text, as in the app.
         var holdValueEnds = false
         var held: [HeldValueEnd] = []
-        /// ADR 0036 §Manual boost: the clock of the audio. Each `play()` moves it one step.
+        /// ADR 0047 §Manual boost: the clock of the audio. Each `play()` moves it one step.
         var clock = 0.0
 
         mutating func icy(_ text: String) {
@@ -120,7 +120,7 @@ final class JingleReplayTests: XCTestCase {
             if let identity = stationIdentity(payload: payload) {
                 station = identity
             }
-            // ADR 0036 §Manual boost: with the hold of the app, the payload waits for the next play.
+            // ADR 0047 §Manual boost: with the hold of the app, the payload waits for the next play.
             pairing.receive(payload, audioAt: holdValueEnds ? clock + 1 : nil)
         }
 
@@ -200,7 +200,7 @@ final class JingleReplayTests: XCTestCase {
         XCTAssertFalse(model.valueEnded)
         XCTAssertEqual(model.lines.title, "Copenhagen Time")
         XCTAssertEqual(model.lines.artwork, .url(url: mattArtwork))
-        // ADR 0036 §Manual boost, operator decision of 2026-12-02: the listener still hears the song, so Boost pays it.
+        // ADR 0047 §Manual boost, operator decision of 2026-12-02: the listener still hears the song, so Boost pays it.
         XCTAssertEqual(model.manualBlock, "c0ba21f0-2e8a-4f60-b568-7a15b46ecf9d")
 
         // The display delay ends: the jingle plays.
@@ -216,7 +216,7 @@ final class JingleReplayTests: XCTestCase {
         XCTAssertEqual(model.lines.title, "Hermetic Drifter")
     }
 
-    /// ADR 0036 §Manual boost, review of 2026-12-02: the dead block payload alone, with no display state.
+    /// ADR 0047 §Manual boost, review of 2026-12-02: the dead block payload alone, with no display state.
     /// So no value end occurs, and only the audio of the dead block stops the manual boost.
     func testTheDeadBlockAloneStopsTheManualBoostWhenItsAudioPlays() throws {
         var model = try songWithValue()

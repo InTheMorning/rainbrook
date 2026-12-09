@@ -170,7 +170,7 @@ final class BoostPlanTests: XCTestCase {
         )
     }
 
-    // MARK: - The minimum play time (ADR 0036 §The minimum play time)
+    // MARK: - The minimum play time (ADR 0047 §The minimum play time)
 
     func testPlayedSecondsBelowTheMinimumGivesTooShort() {
         XCTAssertEqual(
@@ -289,7 +289,7 @@ final class BoostPlanTests: XCTestCase {
 }
 
 extension BoostPlanTests {
-    // ADR 0036 §Overrides items 3, 6 and 8, §The limits and §The minimum play time.
+    // ADR 0047 §Overrides items 3, 6 and 8, §The limits and §The minimum play time.
     func testOnDemandDecisionOrderAndOverrideLimit() throws {
         let payload = try XCTUnwrap(pairing().payload(for: track))
         let target = BoostOverrideTarget.release(feedGuid: "feed-1")
@@ -321,7 +321,7 @@ extension BoostPlanTests {
         XCTAssertEqual(decision(amount: .amount(200), value: payload, blocks: [], record: nil, seconds: 45.2, limit: openLimit), expected)
     }
 
-    // ADR 0036 §The limits: the play record and the daily song record have different identities.
+    // ADR 0047 §The limits: the play record and the daily song record have different identities.
     func testOnDemandSecondPlayAndDailySongRecord() throws {
         let data = Data(#"{"feed_guid":"f","track_guid":"t","title":"Song","payment_routes":[{"route_type":"lnaddress","address":"a@merchant.io","split":100}]}"#.utf8)
         let track = try JSONDecoder().decode(TrackResponse.self, from: data)

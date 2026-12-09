@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0036 §Auto-boost of an on-demand item items 1, 3 and 6 to 9.
+/// ADR 0047 §Auto-boost of an on-demand item items 1, 3 and 6 to 9.
 public struct OnDemandPlays: Sendable {
     public struct Play: Equatable, Sendable {
         public let id: UUID

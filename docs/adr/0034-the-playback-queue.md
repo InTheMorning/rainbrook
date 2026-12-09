@@ -8,14 +8,14 @@
   **At end of queue**, with three options. Operator choice of 2026-12-07, Finding 2 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
-  ([ADR 0036](0036-boosts.md)).
+  ([ADR 0047](0047-boosts.md)).
 - Operator choice, 2026-12-02: the operator approved the queue concept of the playback mockup in this session. The
   mockup is the private artifact "Rainbrook browser layout", boards 6 to 12.
 - Class: situational. Supersede this record when the app plays from a different list model, for example a shared
   queue across devices.
 - Related:
   - [ADR 0035](0035-transport-seek-and-the-hls-window.md): Previous, Next and seek for each source.
-  - [ADR 0036](0036-boosts.md): the auto-boost of a track that the queue plays.
+  - [ADR 0047](0047-boosts.md): the auto-boost of a track that the queue plays.
   - [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md): the player screen.
   - [ADR 0037](0037-the-musicindex-browser.md): the browser that fills the queue, and the sources of a context.
 

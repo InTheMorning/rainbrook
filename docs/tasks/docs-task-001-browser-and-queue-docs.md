@@ -1,7 +1,7 @@
 # Docs task 001: the overview, the README and the runbook of the browser and the queue
 
 - Decision: [ADR 0034](../adr/0034-the-playback-queue.md), [ADR 0035](../adr/0035-transport-seek-and-the-hls-window.md),
-  [ADR 0036](../adr/0036-boosts.md), [ADR 0037](../adr/0037-the-musicindex-browser.md). This task makes no rule.
+  [ADR 0036](../archive/adr/0036-boosts.md), [ADR 0037](../adr/0037-the-musicindex-browser.md). This task makes no rule.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 5, step C.
 - Depends on: each other task of the plan, committed. No other task runs at the same time.
 - Operator choice by the main session, 2026-12-04: the main session changes the ADR status lines, the ADR index

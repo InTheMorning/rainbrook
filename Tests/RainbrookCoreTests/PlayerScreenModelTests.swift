@@ -310,7 +310,7 @@ final class PlayerScreenModelTests: XCTestCase {
         XCTAssertFalse(actions.isSupportLinksActive)
     }
 
-    /// ADR 0036 §Manual boost: a queue track with a payable value has a manual target.
+    /// ADR 0047 §Manual boost: a queue track with a payable value has a manual target.
     /// The input is the musicindex track of the fixture, through the map of the app and the crate.
     func testOnDemandPlayWithPayableValueGivesBoostOn() throws {
         let url = try XCTUnwrap(Bundle.module.url(
@@ -328,7 +328,7 @@ final class PlayerScreenModelTests: XCTestCase {
         XCTAssertFalse(actions.isSupportLinksActive)
     }
 
-    /// ADR 0036 §Manual boost: a queue track with no payable value, or with no value yet, has no manual target.
+    /// ADR 0047 §Manual boost: a queue track with no payable value, or with no value yet, has no manual target.
     func testOnDemandPlayWithNoPayableValueGivesBoostOff() {
         let unpayable = payablePayload(blockGuid: "block-c", payable: false)
 

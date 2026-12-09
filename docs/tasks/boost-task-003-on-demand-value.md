@@ -1,6 +1,6 @@
 # Boost task 003: The value, the plays and the auto-boost line of an on-demand track in Core
 
-- Decision: [ADR 0036](../adr/0036-boosts.md) §Auto-boost of an on-demand item, §The value of an on-demand item
+- Decision: [ADR 0036](../archive/adr/0036-boosts.md) §Auto-boost of an on-demand item, §The value of an on-demand item
   items 1, 4 and 5, §Overrides items 3, 6 and 11, §The signals items 1 to 4, §The limits and §The minimum play time.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 5, step A.
 - Depends on: wave 4, committed. No other task runs at the same time.

@@ -4,9 +4,9 @@ import MusicIndexFFI
 /// The reason that the app does not pay a boost.
 public enum BoostSkipReason: Equatable, Sendable {
     case disabled, outOfScope, noTrack, noPayload, alreadyPaid, songPaidToday
-    /// ADR 0036 §Overrides item 6: the override of the target is **Never auto-boost**.
+    /// ADR 0047 §Overrides item 6: the override of the target is **Never auto-boost**.
     case never(BoostOverrideTarget)
-    /// ADR 0036 §The minimum play time: the track played for less than the setting.
+    /// ADR 0047 §The minimum play time: the track played for less than the setting.
     case tooShort(minimumSeconds: Int)
     case overDailyLimit(remainingSats: Int), nothingToPay
 }
@@ -18,8 +18,8 @@ public enum BoostDecision: Equatable, Sendable {
 }
 
 /// Decides if the app pays a boost for a completed track.
-/// ADR 0036 §The pairing, §The split, §Manual boost and §The limits name the rules.
-/// ADR 0036 §The minimum play time names the `tooShort` rule.
+/// ADR 0047 §The pairing, §The split, §Manual boost and §The limits name the rules.
+/// ADR 0047 §The minimum play time names the `tooShort` rule.
 public enum BoostPlan {
     /// The decision. The rules apply in this sequence:
     /// disabled, outOfScope, noTrack, noPayload, alreadyPaid, songPaidToday, tooShort, overDailyLimit, nothingToPay.
@@ -45,7 +45,7 @@ public enum BoostPlan {
         return automaticPayment(amountSats: amountSats, payload: payload, limit: limit, day: day)
     }
 
-    /// ADR 0036 §Auto-boost of an on-demand item items 6 and 7, §Overrides and §The limits.
+    /// ADR 0047 §Auto-boost of an on-demand item items 6 and 7, §Overrides and §The limits.
     public static func decideOnDemand(
         enabled: Bool, amount: AutoBoostAmount, payload: RelayValuePayload?, paidBlocks: Set<String>,
         limit: SpendingLimit, day: String, moment: OnDemandPlays.Moment, minimumPlaySeconds: Int,
@@ -83,10 +83,10 @@ public enum BoostPlan {
         return .pay(payload: payload, parts: parts)
     }
 
-    /// A manual boost: no enabled check, no paid block check and no daily limit check (ADR 0036 §The limits).
+    /// A manual boost: no enabled check, no paid block check and no daily limit check (ADR 0047 §The limits).
     /// The rules apply in this sequence: noTrack, noPayload, nothingToPay.
     /// A station target pays the payload that the pairing gives for its track now. An on-demand target pays the value
-    /// of its play (ADR 0036 §Manual boost).
+    /// of its play (ADR 0047 §Manual boost).
     public static func decideManual(amountSats: Int, target: ManualBoostTarget?, pairing: BoostPairing) -> BoostDecision {
         let payload: RelayValuePayload?
         switch target {

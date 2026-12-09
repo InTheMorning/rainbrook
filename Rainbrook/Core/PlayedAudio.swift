@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0036 §Auto-boost of an on-demand item: audio that played in one play of one item.
+/// ADR 0047 §Auto-boost of an on-demand item: audio that played in one play of one item.
 public struct PlayedAudio: Equatable, Sendable {
     /// The largest step between positions that counts as play.
     public static let maximumStepSeconds: Double = 5
@@ -15,20 +15,20 @@ public struct PlayedAudio: Equatable, Sendable {
     private var lastPosition: Double?
     private var isPlaying = false
 
-    /// Starts a play with a count of zero (ADR 0036 §Auto-boost of an on-demand item, item 7).
+    /// Starts a play with a count of zero (ADR 0047 §Auto-boost of an on-demand item, item 7).
     public init(itemID: UUID, durationSeconds: Double?) {
         self.itemID = itemID
         self.durationSeconds = durationSeconds
     }
 
-    /// Starts counting from the current position during play (ADR 0036 §Auto-boost of an on-demand item, item 8).
+    /// Starts counting from the current position during play (ADR 0047 §Auto-boost of an on-demand item, item 8).
     public mutating func resume(at position: Double) {
         guard position.isFinite else { return }
         lastPosition = position
         isPlaying = true
     }
 
-    /// Adds a valid position step while the player plays (ADR 0036 §Auto-boost of an on-demand item, item 1).
+    /// Adds a valid position step while the player plays (ADR 0047 §Auto-boost of an on-demand item, item 1).
     public mutating func played(to position: Double) {
         guard position.isFinite else { return }
         if isPlaying, let lastPosition {
@@ -37,13 +37,13 @@ public struct PlayedAudio: Equatable, Sendable {
         lastPosition = position
     }
 
-    /// Stops counting and keeps the play count (ADR 0036 §Auto-boost of an on-demand item, item 8).
+    /// Stops counting and keeps the play count (ADR 0047 §Auto-boost of an on-demand item, item 8).
     public mutating func pause() {
         isPlaying = false
         lastPosition = nil
     }
 
-    /// Sets a new position without adding time (ADR 0036 §Auto-boost of an on-demand item, item 1).
+    /// Sets a new position without adding time (ADR 0047 §Auto-boost of an on-demand item, item 1).
     public mutating func seek(to position: Double) {
         guard position.isFinite else { return }
         if isPlaying {
@@ -51,7 +51,7 @@ public struct PlayedAudio: Equatable, Sendable {
         }
     }
 
-    /// Adds the final valid step and stops the play (ADR 0036 §Auto-boost of an on-demand item, item 6).
+    /// Adds the final valid step and stops the play (ADR 0047 §Auto-boost of an on-demand item, item 6).
     public mutating func ended() {
         if isPlaying, let lastPosition, let durationSeconds, durationSeconds.isFinite {
             addStep(from: lastPosition, to: durationSeconds)
@@ -59,14 +59,14 @@ public struct PlayedAudio: Equatable, Sendable {
         pause()
     }
 
-    /// Gives the smaller of the setting and the duration (ADR 0036 §Auto-boost of an on-demand item, item 6).
+    /// Gives the smaller of the setting and the duration (ADR 0047 §Auto-boost of an on-demand item, item 6).
     public func thresholdSeconds(minimumPlaySeconds: Int) -> Double {
         let minimum = Double(max(0, minimumPlaySeconds))
         guard let durationSeconds, durationSeconds.isFinite else { return minimum }
         return min(minimum, max(0, durationSeconds))
     }
 
-    /// Gives true once when the count reaches the threshold (ADR 0036 §Auto-boost of an on-demand item, items 6 and 7).
+    /// Gives true once when the count reaches the threshold (ADR 0047 §Auto-boost of an on-demand item, items 6 and 7).
     public mutating func takeBoostMoment(minimumPlaySeconds: Int) -> Bool {
         guard !boosted, playedSeconds >= thresholdSeconds(minimumPlaySeconds: minimumPlaySeconds) else {
             return false

@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 @testable import RainbrookCore
 
-/// ADR 0036 §Overrides.
+/// ADR 0047 §Overrides.
 final class BoostOverrideTests: XCTestCase {
     private var defaults: UserDefaults!
     private var suiteName: String!

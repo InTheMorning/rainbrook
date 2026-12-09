@@ -80,7 +80,7 @@ final class TrackInfoModel: ObservableObject {
     /// The value is yes when the display client stopped on a 404 or a 409. The client stays until playback stops or the event changes.
     private var relayStopped = false
     private var updatesTask: Task<Void, Never>?
-    /// ADR 0036 and ADR 0018: the live value client. It runs while the display client runs.
+    /// ADR 0047 and ADR 0018: the live value client. It runs while the display client runs.
     /// Auto-boost and the manual boost use its payloads, so the Auto-boost setting does not control it.
     private var valueClient: RelayClientRunner?
     private var valueUpdatesTask: Task<Void, Never>?
@@ -103,9 +103,9 @@ final class TrackInfoModel: ObservableObject {
     /// `liveDueAt` is the monotonic time of arrival plus the delay (ADR 0035 §The HLS window item 10).
     private var valueEnds: [String: (held: HeldValueEnd, dueAt: Double, liveDueAt: Double)] = [:]
     /// The one task that waits for the earliest audio time: a display state, a value end or a relay payload
-    /// (ADR 0036 §Manual boost).
+    /// (ADR 0047 §Manual boost).
     private var timerTask: Task<Void, Never>?
-    /// The jump count of the last audio clock. A change drops the boost candidate (ADR 0036 §The trigger item 6).
+    /// The jump count of the last audio clock. A change drops the boost candidate (ADR 0047 §The trigger item 6).
     private var audioJumpCount = 0
     /// The lost count of the last audio clock. A change moves each waiting time to its live time.
     private var audioLostCount = 0
@@ -164,7 +164,7 @@ final class TrackInfoModel: ObservableObject {
         player.$plays
             .sink { [weak self] plays in
                 guard let self else { return }
-                // ADR 0036 §Manual boost: a new play, or the end of a play, changes the manual target.
+                // ADR 0047 §Manual boost: a new play, or the end of a play, changes the manual target.
                 if self.displaySource == .track, let item = self.queueItem {
                     self.boost.selectedPlay(Self.playID(plays, item: item), title: item.title, artist: item.artist)
                 }
@@ -215,7 +215,7 @@ final class TrackInfoModel: ObservableObject {
                 self?.icyTextChanged(text)
             }
             .store(in: &subscriptions)
-        // ADR 0035 and ADR 0036: a pause stops the waiting times, and a seek moves them.
+        // ADR 0035 and ADR 0047: a pause stops the waiting times, and a seek moves them.
         boost.audioTime = { [weak player] in player?.audioTime ?? ProcessInfo.processInfo.systemUptime }
         player.audioClockChanges
             .sink { [weak self] clock in
@@ -326,7 +326,7 @@ final class TrackInfoModel: ObservableObject {
             setRelayTrack(nil)
             // ADR 0028: the station identity belongs to the event.
             stationChanged(nil)
-            // ADR 0036 §The trigger: a change of the live value address ends the session.
+            // ADR 0047 §The trigger: a change of the live value address ends the session.
             boost.sessionEnded()
         }
         if change.startsClient {
@@ -636,7 +636,7 @@ final class TrackInfoModel: ObservableObject {
     /// Gives each live value payload to the boost model. An empty or invalid payload is ignored.
     /// ADR 0018: a replayed payload goes into the pairing, as each other payload does.
     /// `holdForAudio` is true for the relay value client. Its payloads, also a snapshot and a replay, arrive before
-    /// their audio (ADR 0036 §Manual boost). A Socket.IO payload already waits with its state.
+    /// their audio (ADR 0047 §Manual boost). A Socket.IO payload already waits with its state.
     private func handleValue(_ update: RelayUpdate, holdForAudio: Bool = false) {
         guard displaySource != .track else { return }
         let decoded: RelayValuePayload?
@@ -656,7 +656,7 @@ final class TrackInfoModel: ObservableObject {
         if let identity = stationIdentity(payload: payload) {
             stationChanged(identity)
         }
-        // ADR 0036 §Manual boost: a relay payload arrives before its audio. It waits for the display delay.
+        // ADR 0047 §Manual boost: a relay payload arrives before its audio. It waits for the display delay.
         // A Socket.IO payload already waited with its state, so its audio plays now.
         guard holdForAudio else {
             boost.payload(payload)
@@ -679,7 +679,7 @@ final class TrackInfoModel: ObservableObject {
         switch update {
         case .event(let streamed):
             // ADR 0032 rule 8: a payload with no state keeps the shown state.
-            // ADR 0032 rule 7: its value goes to the value path of ADR 0036 without a change.
+            // ADR 0032 rule 7: its value goes to the value path of ADR 0047 without a change.
             guard let track = remoteValueTrack(payload: Data(streamed.data.utf8)) else {
                 handleValue(update)
                 return
@@ -922,7 +922,7 @@ final class TrackInfoModel: ObservableObject {
             updateLines()
             return
         }
-        // ADR 0036 §The switch back: give the relay track that the sync selects for this text.
+        // ADR 0047 §The switch back: give the relay track that the sync selects for this text.
         boost.icyText(text, track: sync.relayTrack())
         if firstIcyText {
             // ADR 0011 §The session: the first ICY text cancels the pending timed applies.
@@ -956,7 +956,7 @@ final class TrackInfoModel: ObservableObject {
     private func updateLines() {
         updateInfoFeed()
         if displaySource == .track, let item = queueItem {
-            // ADR 0036 §Manual boost: the trigger gets no station track, and the play of the queue track is the target.
+            // ADR 0047 §Manual boost: the trigger gets no station track, and the play of the queue track is the target.
             boost.selectedTrack(nil, valueEnded: false)
             boost.selectedPlay(Self.playID(player.plays, item: item), title: item.title, artist: item.artist)
             lines = TrackLines(
@@ -980,7 +980,7 @@ final class TrackInfoModel: ObservableObject {
             lines = trackLinesSelect(relay: nil, icy: nil)
             showImage()
         }
-        // ADR 0036 §The trigger: give each change of the selected relay track to the boost model.
+        // ADR 0047 §The trigger: give each change of the selected relay track to the boost model.
         // Before the first ICY text, that is the relay track of the screen, so the Boost button has a target.
         // The trigger starts no candidate before the first ICY text, so this starts no auto-boost.
         // ADR 0032 rule 9: a Socket.IO source holds no state for ICY.

@@ -2,7 +2,7 @@
 
 - Date: 2026-12-02
 - Decisions: [ADR 0034](../adr/0034-the-playback-queue.md), [ADR 0035](../adr/0035-transport-seek-and-the-hls-window.md)
-  and [ADR 0036](../adr/0036-boosts.md), commit `af8e386`
+  and [ADR 0036](../archive/adr/0036-boosts.md), commit `af8e386`
 - Glossary: `~/build/musicindex/docs/glossary.md`, as on 2026-12-02
 - Rule: musicindex ADR 0087 R-WORD-13
 - Request: the website session, which owns the glossary

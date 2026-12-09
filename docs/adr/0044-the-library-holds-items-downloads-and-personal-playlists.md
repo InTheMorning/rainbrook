@@ -189,8 +189,8 @@
 33. After a **Remove Download** or a **Remove from Library**, the app deletes the files when the message of the
     action goes. The message goes at the next action of the listener (ADR 0040 item 64). **Undo** before that time keeps the files. If the
     app stops before that time, it deletes the files at the next start.
-34. An auto-boost of a track that plays from a file uses the trigger of ADR 0036. Without the network, the payment
-    follows ADR 0036 §The retry and §The failure reason.
+34. An auto-boost of a track that plays from a file uses the trigger of ADR 0047. Without the network, the payment
+    follows ADR 0047 §The retry and §The failure reason.
 
 ### The Playlists tab
 

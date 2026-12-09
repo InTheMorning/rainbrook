@@ -3,7 +3,7 @@ import MusicIndexFFI
 import SwiftUI
 import RainbrookCore
 
-/// The boost sheet keeps the target from the time it opens (ADR 0036 §Manual boost).
+/// The boost sheet keeps the target from the time it opens (ADR 0047 §Manual boost).
 @MainActor
 struct BoostSheet: View {
     @ObservedObject private var boost: BoostModel

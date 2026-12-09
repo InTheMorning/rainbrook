@@ -3,7 +3,7 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
-/// ADR 0036 §The value of an on-demand item: the map from a musicindex track to the play of the crate.
+/// ADR 0047 §The value of an on-demand item: the map from a musicindex track to the play of the crate.
 /// The case files of musicindex-relay-client test the payload. This test checks only the field map of the app.
 final class TrackValuePlayTests: XCTestCase {
     private func track(_ json: String) throws -> TrackResponse {

@@ -1,6 +1,6 @@
 # Boost task 001: `PlayedAudio` for a track in Core
 
-- Decision: [ADR 0036](../adr/0036-boosts.md) §Auto-boost of an on-demand item items 1, 3 and 5 to 9.
+- Decision: [ADR 0036](../archive/adr/0036-boosts.md) §Auto-boost of an on-demand item items 1, 3 and 5 to 9.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 2.
 - Depends on: nothing. Browser task 002 can run at the same time. The two tasks change different files.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.

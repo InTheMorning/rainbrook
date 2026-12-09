@@ -1,6 +1,6 @@
 # App task 007: The auto-boost of an on-demand track, the override sheet and the auto-boost line
 
-- Decision: [ADR 0036](../adr/0036-boosts.md) §Auto-boost of an on-demand item, §The value of an on-demand item
+- Decision: [ADR 0036](../archive/adr/0036-boosts.md) §Auto-boost of an on-demand item, §The value of an on-demand item
   items 1, 4 and 5, §Where auto-boost applies group 4, §Overrides items 3, 5, 6, 9 and 11, §The signals, §The limits,
   §The history and §The shared interface rules.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 5, step B.

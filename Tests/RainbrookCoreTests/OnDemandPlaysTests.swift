@@ -3,7 +3,7 @@ import XCTest
 @testable import RainbrookCore
 
 final class OnDemandPlaysTests: XCTestCase {
-    // ADR 0036 §Auto-boost of an on-demand item items 1, 3, 7 and 8.
+    // ADR 0047 §Auto-boost of an on-demand item items 1, 3, 7 and 8.
     func testSeekRestartAndPauseKeepOnePlay() throws {
         var plays = OnDemandPlays()
         let item = UUID()
@@ -30,7 +30,7 @@ final class OnDemandPlaysTests: XCTestCase {
         XCTAssertNil(plays.leave(ended: true))
     }
 
-    // ADR 0036 §Auto-boost of an on-demand item items 3 and 7.
+    // ADR 0047 §Auto-boost of an on-demand item items 3 and 7.
     func testDifferentItemGivesEarlierMomentAndStartsFromZero() throws {
         var plays = OnDemandPlays()
         let first = UUID(), second = UUID()
@@ -53,7 +53,7 @@ final class OnDemandPlaysTests: XCTestCase {
         XCTAssertEqual(plays.current?.audio.playedSeconds, 0)
     }
 
-    // ADR 0036 §Auto-boost of an on-demand item item 6 and §Acceptance criteria.
+    // ADR 0047 §Auto-boost of an on-demand item item 6 and §Acceptance criteria.
     func testShortSongCountsFinalStepAndReachesDefaultThreshold() throws {
         var plays = OnDemandPlays()
         plays.start(itemID: UUID(), durationSeconds: 45, at: 0)

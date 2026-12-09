@@ -9,7 +9,7 @@ public protocol WalletPaying: Sendable {
 }
 
 extension NWCClient: WalletPaying {
-    /// Sends the payments with the time limit of ADR 0036 §The payment for each request.
+    /// Sends the payments with the time limit of ADR 0047 §The payment for each request.
     public func pay(_ payments: [NWCPayment]) async throws -> [NWCPaymentOutcome] {
         try await pay(payments, requestTimeout: .seconds(30))
     }
@@ -28,7 +28,7 @@ public struct BoostResult: Equatable, Sendable {
     public let paidParts: Int
     public let unknownParts: Int
     public let totalParts: Int
-    /// One result for each part, in the part sequence. ADR 0036 §The history names the results.
+    /// One result for each part, in the part sequence. ADR 0047 §The history names the results.
     public let parts: [BoostPartResult]
 
     /// A result with the part results. The counts come from the part results:
@@ -45,15 +45,15 @@ public struct BoostResult: Equatable, Sendable {
     }
 }
 
-/// Pays the parts of one boost. ADR 0036 §The payment and ADR 0023 §A lightning address part name the sequence.
+/// Pays the parts of one boost. ADR 0047 §The payment and ADR 0023 §A lightning address part name the sequence.
 ///
 /// The payer reads the keysend answer of each lightning address part. A part with a correct answer gets
 /// a keysend payment. Each other lightning address part gets an invoice. All first payments go through
 /// the wallet in one call. Then a lightning address keysend with a wallet error or "not supported" gets
 /// an invoice. All these invoices go through the wallet in a second call.
-/// `retry(parts:)` sends the retryable parts again (ADR 0036 §The retry).
+/// `retry(parts:)` sends the retryable parts again (ADR 0047 §The retry).
 /// The payer does not record the spending. The caller records `paidMsat + unknownMsat`, rounded up to full sats,
-/// in `SpendingLimitStore` (ADR 0036 §The limits).
+/// in `SpendingLimitStore` (ADR 0047 §The limits).
 public actor BoostPayer {
     /// The result, the failure reason and the path of one part that the payer tried to pay.
     private struct Attempt {

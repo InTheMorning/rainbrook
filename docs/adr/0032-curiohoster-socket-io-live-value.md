@@ -25,7 +25,7 @@
   - A request on 2026-11-27 at 01:40 UTC: curiohoster gave HTTP 404 with an HTML body for
     `/v1/liveitems/ID/display`, `/metadata` and `/events`.
 - Related: [ADR 0008](0008-relay-display-metadata.md) (relay display), [ADR 0011](0011-icy-sync-of-the-relay-display.md)
-  (ICY sync), [ADR 0036](0036-boosts.md) (boosts), [ADR 0015](0015-artwork-from-url-and-animated-gif.md) (URL
+  (ICY sync), [ADR 0047](0047-boosts.md) (boosts), [ADR 0015](0015-artwork-from-url-and-animated-gif.md) (URL
   artwork), [ADR 0017](0017-stations-with-alternate-stream.md) (stations), [ADR 0018](0018-instant-snapshots-and-replay-on-connect.md)
   (value snapshot).
 
@@ -66,7 +66,7 @@ value payload on `/events`, with SSE.
    The client connects
    again after the backoff of ADR 0008 (1, 2, 4, 8, 16 and 30 seconds). A live connection sets the backoff to its start. A
    network change connects again immediately.
-7. The client gives the same updates as the event stream client. Thus the value path of ADR 0036 and ADR 0018
+7. The client gives the same updates as the event stream client. Thus the value path of ADR 0047 and ADR 0018
    (`decodeLiveValue`, `BoostPairing`) does not change. The client replaces the two relay clients for this
    source. It does not run in addition to them.
 
@@ -89,14 +89,14 @@ value payload on `/events`, with SSE.
 
 ### The boost
 
-11. The manual boost pays the block of the shown state through the pairing of ADR 0036. The state and the payload
+11. The manual boost pays the block of the shown state through the pairing of ADR 0047. The state and the payload
     have the same `blockGuid`.
     - A state with no value identity gives the boost model no track. Thus the title pairing of ADR 0026 cannot select
       an older block with the same title.
     - The payload of a new state goes to the boost model when the state shows, not when it arrives. Thus a dead block
       (ADR 0028) cannot stop the boost of the shown state during the display delay. While a state waits, a repeat of
       its payload does not go to the boost model.
-12. A Socket.IO source gives no ICY text to the boost trigger, so it starts no auto-boost. The trigger of ADR 0036
+12. A Socket.IO source gives no ICY text to the boost trigger, so it starts no auto-boost. The trigger of ADR 0047
     needs an ICY text for each song, and a curiohoster show does not give one.
 
 ### The live value of a live item

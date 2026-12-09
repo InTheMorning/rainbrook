@@ -112,7 +112,7 @@ final class BoostSplitTests: XCTestCase {
         XCTAssertEqual(BoostSplit.shares(amountSats: 100, destinations: [a, fee1, fee2]).map(\.msat), [47_000, 28_000, 23_000])
     }
 
-    /// ADR 0036 §The split items 2 to 4: a keysend part pays millisats. A lightning address part pays full sats.
+    /// ADR 0047 §The split items 2 to 4: a keysend part pays millisats. A lightning address part pays full sats.
     func testKeysendPartPaysMillisatsAndLightningAddressPartPaysFullSats() {
         let node = RelayValueDestination(
             kind: .node(pubkey: String(repeating: "a", count: 66)), name: "node",
@@ -126,7 +126,7 @@ final class BoostSplitTests: XCTestCase {
         XCTAssertEqual(BoostSplit.parts(amountSats: 3, destinations: [node, address]).map(\.msat), [1_500, 1_000])
     }
 
-    /// ADR 0036 §The split item 4: a lightning address part below 1 sat is not paid. A keysend part of 500 msat is paid.
+    /// ADR 0047 §The split item 4: a lightning address part below 1 sat is not paid. A keysend part of 500 msat is paid.
     func testPartBelowOneSatIsPaidOnlyByKeysend() {
         let node = RelayValueDestination(
             kind: .node(pubkey: String(repeating: "b", count: 66)), name: "node",

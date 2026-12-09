@@ -2,7 +2,7 @@ import XCTest
 @testable import RainbrookCore
 
 final class PlayedAudioTests: XCTestCase {
-    // ADR 0036 §Auto-boost of an on-demand item, item 1.
+    // ADR 0047 §Auto-boost of an on-demand item, item 1.
     func testHalfSecondStepsCountThirtySeconds() {
         var audio = PlayedAudio(itemID: UUID(), durationSeconds: 30)
         audio.resume(at: 0)
@@ -10,7 +10,7 @@ final class PlayedAudioTests: XCTestCase {
         XCTAssertEqual(audio.playedSeconds, 30, accuracy: 0.0001)
     }
 
-    // ADR 0036 §Auto-boost of an on-demand item, item 1.
+    // ADR 0047 §Auto-boost of an on-demand item, item 1.
     func testSeekAddsNoTimeAndUnreportedForwardJumpAddsNoTime() {
         var audio = PlayedAudio(itemID: UUID(), durationSeconds: 120)
         audio.resume(at: 0)
@@ -24,7 +24,7 @@ final class PlayedAudioTests: XCTestCase {
         XCTAssertEqual(audio.playedSeconds, 20)
     }
 
-    // ADR 0036 §Auto-boost of an on-demand item, item 1.
+    // ADR 0047 §Auto-boost of an on-demand item, item 1.
     func testSeekBackAndReplayCountAgain() {
         var audio = PlayedAudio(itemID: UUID(), durationSeconds: 20)
         audio.resume(at: 0)
@@ -34,7 +34,7 @@ final class PlayedAudioTests: XCTestCase {
         XCTAssertEqual(audio.playedSeconds, 40)
     }
 
-    // ADR 0036 §Auto-boost of an on-demand item, item 3.
+    // ADR 0047 §Auto-boost of an on-demand item, item 3.
     func testPreviousRestartKeepsCountAndCanReachBoostMoment() {
         var audio = PlayedAudio(itemID: UUID(), durationSeconds: 60)
         audio.resume(at: 0)
@@ -57,7 +57,7 @@ final class PlayedAudioTests: XCTestCase {
         XCTAssertTrue(audio.takeBoostMoment(minimumPlaySeconds: 60))
     }
 
-    // ADR 0036 §Auto-boost of an on-demand item, item 8.
+    // ADR 0047 §Auto-boost of an on-demand item, item 8.
     func testPauseAndStationWaitKeepCountWithoutAddingTime() {
         var audio = PlayedAudio(itemID: UUID(), durationSeconds: 60)
         audio.resume(at: 0)
@@ -70,7 +70,7 @@ final class PlayedAudioTests: XCTestCase {
         XCTAssertEqual(audio.playedSeconds, 60)
     }
 
-    // ADR 0036 §Auto-boost of an on-demand item, item 6.
+    // ADR 0047 §Auto-boost of an on-demand item, item 6.
     func testShortTrackReachesThresholdAtEnd() {
         var audio = PlayedAudio(itemID: UUID(), durationSeconds: 45)
         audio.resume(at: 0)
@@ -82,7 +82,7 @@ final class PlayedAudioTests: XCTestCase {
         XCTAssertTrue(audio.takeBoostMoment(minimumPlaySeconds: 60))
     }
 
-    // ADR 0036 §Auto-boost of an on-demand item, item 7.
+    // ADR 0047 §Auto-boost of an on-demand item, item 7.
     func testBoostMomentCanGiveTrueOnlyOnce() {
         var audio = PlayedAudio(itemID: UUID(), durationSeconds: 1)
         audio.resume(at: 0)
@@ -91,7 +91,7 @@ final class PlayedAudioTests: XCTestCase {
         XCTAssertFalse(audio.takeBoostMoment(minimumPlaySeconds: 1))
     }
 
-    // ADR 0036 §Auto-boost of an on-demand item, item 7.
+    // ADR 0047 §Auto-boost of an on-demand item, item 7.
     func testNewPlayOfSameItemStartsAtZero() {
         let itemID = UUID()
         var first = PlayedAudio(itemID: itemID, durationSeconds: 10)
@@ -103,7 +103,7 @@ final class PlayedAudioTests: XCTestCase {
         XCTAssertFalse(second.boosted)
     }
 
-    // ADR 0036 §Auto-boost of an on-demand item, item 6.
+    // ADR 0047 §Auto-boost of an on-demand item, item 6.
     func testBelowThresholdAndZeroThreshold() {
         var audio = PlayedAudio(itemID: UUID(), durationSeconds: 60)
         audio.resume(at: 0)

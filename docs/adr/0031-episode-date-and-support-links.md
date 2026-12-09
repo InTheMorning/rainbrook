@@ -29,7 +29,7 @@
   - musicindex ADR 0100: the website shows the label of a link as its text. With no label, it shows the host name.
     It shows only `http` and `https` links.
   - [ADR 0019](0019-album-in-the-display.md): the album line. The date line is below it.
-  - [ADR 0036](0036-boosts.md): the boost sheet. This record changes only the size of the **Boost** button.
+  - [ADR 0047](0047-boosts.md): the boost sheet. This record changes only the size of the **Boost** button.
 
 ## Context
 
@@ -81,7 +81,7 @@
 13. The **Boost** button is larger than the other two buttons. The other two buttons are not larger than the
     **Boost** button.
 14. A tap on the **Support links** button opens a sheet with the title "Support links". The sheet keeps the links of
-    the moment that it opened, the same as the boost sheet (ADR 0036 §Manual boost).
+    the moment that it opened, the same as the boost sheet (ADR 0047 §Manual boost).
 15. The sheet shows one row for each link, in the sequence of `funding`. A row with a label shows the label and,
     below it, the host name. A row with no label shows the host name only.
 16. A tap on a row opens the URL in the default browser of the iPhone. The app does not load the URL itself.
@@ -91,7 +91,7 @@
 17. The states of **Boost** and **Support links** come from one display state. That state is the relay track that
     ICY sync selected, with its value block. While a queue track plays, the state is the play of that track, and
     **Support links** is not active. `TrackActions` in `RainbrookCore` holds this rule.
-18. **Boost** is active only when ADR 0036 §Manual boost gives a payable payload for that track or that play. **Support links**
+18. **Boost** is active only when ADR 0047 §Manual boost gives a payable payload for that track or that play. **Support links**
     is active only when that track has one link or more and its value block did not end (ADR 0028). Thus one
     button can be active while the other is not.
 19. `BoostModel` publishes the two states in one value. A track change thus changes the two buttons in the same

@@ -14,7 +14,7 @@
   choice.
 - Class: situational. Supersede this record when the app gets the time of a track change from a different signal.
 - Related:
-  - [ADR 0036](0036-boosts.md): the trigger and the pairing of a boost. Its §The trigger rule 8 restates the chapter change.
+  - [ADR 0047](0047-boosts.md): the trigger and the pairing of a boost. Its §The trigger rule 8 restates the chapter change.
   - Relay ADR 0005 (`~/build/musicindex-live-relay/docs/adr/0005-display-song-line-and-value.md`): the key
     `songLine` is the line that the station sends as the ICY `StreamTitle`.
   - Publisher ADR 0025: the station producer gives a new display state at each chapter change of an episode file.
@@ -44,12 +44,12 @@
 
 ## The Boost Pairing
 
-`BoostPairing` pairs a relay track with its payload by `blockGuid` (ADR 0036). Each chapter state has its own block, so
+`BoostPairing` pairs a relay track with its payload by `blockGuid` (ADR 0047). Each chapter state has its own block, so
 each chapter state pairs with its own payload. This record does not change the pairing.
 
 ## The Chapter Change
 
-This adds a rule to ADR 0036 §The trigger. The other rules of ADR 0036 do not change.
+This adds a rule to ADR 0047 §The trigger. The other rules of ADR 0047 do not change.
 
 1. A chapter change occurs when the sync selects a track with a known block and a song line, and these two
    conditions are true:

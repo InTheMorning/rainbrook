@@ -3,7 +3,7 @@ import SwiftUI
 import MusicIndexFFI
 import RainbrookCore
 
-/// The Auto-boost screen. ADR 0036 §Where auto-boost applies gives the groups.
+/// The Auto-boost screen. ADR 0047 §Where auto-boost applies gives the groups.
 /// The auto-boost scope plan gives the rows of this phase. ADR 0038 rule 10 disables the live show blocks.
 @MainActor
 struct AutoBoostSettingsView: View {

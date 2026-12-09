@@ -12,7 +12,7 @@
   R-WORD-13).
 - Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Decision item "Daily limit", §Daily limit, the
   alternative "No daily limit in the app", and the consequence "The default daily limit is 1000 sats".
-- Changes: [ADR 0036](0036-boosts.md) §The limits, §The limits of a retry and the fact "The daily limit has the choices".
+- Changes: [ADR 0036](../archive/adr/0036-boosts.md) §The limits, §The limits of a retry and the fact "The daily limit has the choices".
 - Class: situational. Supersede this record when the app gets a different spending control.
 - Related:
   - [ADR 0012](../archive/adr/0012-auto-boost.md) and ADR 0036: the daily limit stops an auto-boost and an automatic
@@ -26,11 +26,11 @@ cannot set it.
 
 ADR 0007 rejected "No daily limit in the app", because a person can set a large wallet budget. The operator chose
 **No limit** as the default. The wallet budget is then the limit until the listener sets an amount. Auto-boost is
-off by default (ADR 0036 §Settings), so a new install pays nothing by itself.
+off by default (ADR 0047 §Settings), so a new install pays nothing by itself.
 
 ## Decision
 
-1. The daily limit has these choices: the six amounts of ADR 0036, **Custom** and **No limit**. The default is
+1. The daily limit has these choices: the six amounts of ADR 0047, **Custom** and **No limit**. The default is
    **No limit**.
 2. **Custom** shows one number field for the sats of each day. It accepts a whole number from 1 to 1,000,000. The
    field keeps the last valid value while the listener types an invalid value.
@@ -42,7 +42,7 @@ off by default (ADR 0036 §Settings), so a new install pays nothing by itself.
    default of item 1. A stored amount reads as the same amount, so an installed app keeps the amount that the
    listener saved. A stored amount out of the range of item 2 reads as 1,000 sats, because only bad data gives it.
    **Custom** starts at 1,000 sats when no amount is stored.
-6. The Wallet section and the Auto-boost screen show the same setting (ADR 0036 §Where auto-boost applies item 3).
+6. The Wallet section and the Auto-boost screen show the same setting (ADR 0047 §Where auto-boost applies item 3).
 7. With **No limit**, the status line never says that the daily limit stopped an auto-boost.
 
 ## Alternatives considered

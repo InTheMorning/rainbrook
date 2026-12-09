@@ -37,9 +37,9 @@ in two places: the Playlists tab and the **Up Next** sheet of the player.
 The operator compared three designs on 2026-12-09 and selected design B. Design B keeps the look of Rainbrook
 (ADR 0041) and the player (ADR 0040 §The player screen). It changes the tabs, the Library and one Search section.
 
-The README of design B also gives item P-8, the auto-boost heart of the player. P-8 changes ADR 0036 §The signals.
-ADR 0036 has three "Changed by" lines, so a fourth change needs a consolidated boosts record first (global
-`CLAUDE.md` §Consolidate A Changed Decision). This record does not give P-8.
+The README of design B also gives item P-8, the auto-boost heart of the player. P-8 changes the boost signals.
+ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidated boosts record (global
+`CLAUDE.md` §Consolidate A Changed Decision). [ADR 0047](0047-boosts.md) gives P-8. This record does not give P-8.
 
 ## Decision
 
@@ -172,8 +172,7 @@ match and a Kotlin match can give different rows. musicindex ADR 0117 R-CORE-1 p
   23, design B open item 2).
 - Open for the operator, selected by the orchestrator session, 2026-12-09: the Library opens on **Releases** (item
   6, design B open item 3).
-- Open for the operator: §Auto-boost items 1 to 6 of design B (open item 4). This record does not give P-8 (see
-  §Context).
+- Open for the operator: §Auto-boost items 1 to 6 of design B (open item 4). [ADR 0047](0047-boosts.md) gives P-8.
 - Design B open item 5 is about HitIt, Studio and musicindex.org. It does not apply to Rainbrook.
 - Operator choice, selected by Rainbrook, 2026-12-09: the **Auto-boost settings** row of the boost sheet opens the
   Auto-boost screen in a sheet with **Done** (item 4). The cause: a switch to the Settings tab closes the boost sheet

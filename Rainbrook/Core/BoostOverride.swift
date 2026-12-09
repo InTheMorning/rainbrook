@@ -1,12 +1,12 @@
 import Foundation
 
-/// ADR 0036 §Overrides item 2. The episode and the show wait for a later plan.
+/// ADR 0047 §Overrides item 2. The episode and the show wait for a later plan.
 public enum BoostOverrideTarget: Codable, Hashable, Sendable {
     case release(feedGuid: String)
     case station(id: UUID)
 }
 
-/// ADR 0036 §Overrides item 1. Use the default means no override.
+/// ADR 0047 §Overrides item 1. Use the default means no override.
 public enum BoostOverrideChoice: Codable, Equatable, Sendable {
     case amount(Int)
     case never
@@ -24,7 +24,7 @@ public struct BoostOverride: Codable, Equatable, Sendable {
     }
 }
 
-/// Stores the overrides in UserDefaults. ADR 0036 §Overrides item 10.
+/// Stores the overrides in UserDefaults. ADR 0047 §Overrides item 10.
 public struct BoostOverrides {
     private let defaults: UserDefaults
     private let key = "rainbrook.autoBoost.overrides"
@@ -54,7 +54,7 @@ public struct BoostOverrides {
         all.first { $0.target == target }?.choice
     }
 
-    /// Sets a target choice. Nil removes the override. ADR 0036 §Overrides items 1 and 7.
+    /// Sets a target choice. Nil removes the override. ADR 0047 §Overrides items 1 and 7.
     @discardableResult
     public func set(_ choice: BoostOverrideChoice?, for target: BoostOverrideTarget, name: String) -> Bool {
         if case .amount(let amount) = choice, !BoostSettings.amountRange.contains(amount) { return false }
@@ -86,7 +86,7 @@ public enum AutoBoostAmount: Equatable, Sendable {
 }
 
 extension BoostOverrides {
-    /// Selects the most specific permitted override. ADR 0036 §Overrides item 3.
+    /// Selects the most specific permitted override. ADR 0047 §Overrides item 3.
     public func amount(
         permitted: Bool,
         release: BoostOverrideTarget?,

@@ -12,7 +12,7 @@
   A different block after a reconnect drops the candidate. The operator accepted this record on the same day.
 - Changes: [ADR 0032](0032-curiohoster-socket-io-live-value.md) rules 9, 11 and 12, and its open item "Auto-boost on
   a Socket.IO source".
-- Changes: [ADR 0036](0036-boosts.md) §The trigger item 9, the Socket.IO item of §Manual boost, and §Where
+- Changes: [ADR 0036](../archive/adr/0036-boosts.md) §The trigger item 9, the Socket.IO item of §Manual boost, and §Where
   auto-boost applies.
 - Class: situational. Supersede this record when curiohoster stops to delay its payloads. Also supersede it when the
   app gets a signal that puts a block on the audio of the listener.
@@ -32,7 +32,7 @@ ADR 0032 shows each Socket.IO state after the delay of the buffered audio, as fo
 before its audio, so the app must wait. curiohoster waits for the broadcast delay of the host before it sends a
 payload. Thus a second delay in the app shows the state late.
 
-ADR 0032 also gives no auto-boost to a Socket.IO source. The trigger of ADR 0036 needs an ICY text for each song.
+ADR 0032 also gives no auto-boost to a Socket.IO source. The trigger of ADR 0047 needs an ICY text for each song.
 The ICY title of a curiohoster show names the show and not the song. A payload that arrives with its audio can
 tell the trigger when a song starts and when it ends.
 
@@ -55,12 +55,12 @@ tell the trigger when a song starts and when it ends.
    - Each other state gives an empty key. Examples are a state with a block type that is off, and a state with no
      value identity.
    - A payload that gives no state gives no key (ADR 0032 rule 8).
-5. The app gives each new key to the trigger of ADR 0036. The trigger uses the key as it uses an ICY text. The
+5. The app gives each new key to the trigger of ADR 0047. The trigger uses the key as it uses an ICY text. The
    state is the selected track of that key.
 
 ### The trigger
 
-6. The rules of ADR 0036 §The trigger, §The switch back and §The minimum play time apply to the key with no change:
+6. The rules of ADR 0047 §The trigger, §The switch back and §The minimum play time apply to the key with no change:
    - The first key of a session starts no candidate, because the listener joined in the middle of that block.
    - A change to a non-empty key starts a candidate. A change to a different key or to an empty key completes it.
    - The play time starts when the key arrives and stops when the key that completes it arrives. The count includes
@@ -68,13 +68,13 @@ tell the trigger when a song starts and when it ends.
    - A change back to the key before the current key is a repeat, because the two blocks are the same. The candidate is
      dropped.
 7. When the Socket.IO client connects again, curiohoster sends its stored value. A key that does not change keeps the
-   candidate (ADR 0036 §The trigger item 7). A different key ends the session of the trigger. The candidate is
+   candidate (ADR 0047 §The trigger item 7). A different key ends the session of the trigger. The candidate is
    dropped, and the new key starts no candidate, because the app does not know when the block changed.
-8. The switch **Stations and live items** of ADR 0036 §Where auto-boost applies controls this auto-boost.
+8. The switch **Stations and live items** of ADR 0047 §Where auto-boost applies controls this auto-boost.
 
 ### The block types
 
-9. The Auto-boost screen gets the group **Live show blocks** in §Where it applies of ADR 0036, below **Stations and
+9. The Auto-boost screen gets the group **Live show blocks** in §Where it applies of ADR 0047, below **Stations and
    live items**. It has one switch for each block type of a Socket.IO source:
    - **Songs**: the type `music`. The default is on.
    - **Chapters**: the type `chapter`. The default is off.

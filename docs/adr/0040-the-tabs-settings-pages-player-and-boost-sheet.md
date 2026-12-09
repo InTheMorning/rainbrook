@@ -35,7 +35,7 @@
   The path is **Settings › Diagnostics › Playback log**.
 - Changes: [ADR 0031](0031-episode-date-and-support-links.md) §The Support links button. The button row has the
   info button between AirPlay and **Support links**.
-- Changes: [ADR 0036](0036-boosts.md) §Settings, §Overrides items 2, 3, 5, 9, 10 and 11, §Manual boost (the split bullet and the
+- Changes: [ADR 0036](../archive/adr/0036-boosts.md) §Settings, §Overrides items 2, 3, 5, 9, 10 and 11, §Manual boost (the split bullet and the
   **Payment details** bullet), §The split item 5 and §The history. The boost items are
   on the **Boosts** screen. The boost sheet has the splits, the auto-boost rows and the boost history. An override
   has no artist target (item 29).
@@ -46,6 +46,7 @@
 - Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). Settings is a tab, and no tab root has a
   **Settings** button (items 1, 3, 12, 13 and 14).
+- Changed by: [ADR 0047](0047-boosts.md). The player shows the auto-boost heart, not the auto-boost line (item 39).
 - Operator choice, 2026-12-05: each setting applies at once. Settings has no **Save** and no **Cancel**.
 - Operator choice, 2026-12-05: the artist page has no **Auto-boost**.
 - Operator choice, selected by the orchestrator session, 2026-12-05: an override has no artist target, and the app
@@ -171,7 +172,7 @@ the version line. A survey of HitIt, Studio and musicindex.org on the same day f
 27. The screen has these rows, in this sequence:
     1. **Auto-boost**: a row that opens the Auto-boost screen. It shows "On" or "Off".
     2. The group **Each boost**: **Boost amount**, **Boost message**, **From** and **App name**, with the ranges, the
-       limits and the defaults of ADR 0036 §Settings. An invalid **Boost amount** shows "Enter 1 to 100,000 sats.
+       limits and the defaults of ADR 0047 §Settings. An invalid **Boost amount** shows "Enter 1 to 100,000 sats.
        The amount stays N sats."
     3. The group **Last boost**: the result of the last boost, if there is one.
 28. The screen has the row **Boost history** last. It opens the same history as the boost sheet (items 57 and 58),
@@ -180,7 +181,7 @@ the version line. A survey of HitIt, Studio and musicindex.org on the same day f
 
 ### The Auto-boost screen
 
-29. The screen keeps the groups of ADR 0036 §Where auto-boost applies, with these changes:
+29. The screen keeps the groups of ADR 0047 §Where auto-boost applies, with these changes:
     - The first group has **Auto-boost**, **Minimum play time** and **Once per song each day**. It has no **Boost
       amount** row. Its footer gives the amount: "Auto-boost pays your boost amount of 100 sats, unless an override
       applies."
@@ -214,7 +215,7 @@ the version line. A survey of HitIt, Studio and musicindex.org on the same day f
     3. **Follow**, or **Following** when the listener follows the page, on an artist page, a playlist page and a
        curator page (ADR 0037 §Follows).
     4. **Auto-boost**, on a release page. It shows the override, for example "Auto-boost: 200 sats" or "Auto-boost:
-       Off". A tap opens the override sheet (ADR 0036 §Overrides).
+       Off". A tap opens the override sheet (ADR 0047 §Overrides).
     5. **Support links**, when the feed of the page has one funding link or more.
     6. **More**, on a release page, a playlist page and a personal playlist page. It opens the **More** sheet of
        ADR 0044.
@@ -246,7 +247,7 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
     - The title: the track title, else the station title, else "Rainbrook" (ADR 0028 item 4, ADR 0029).
     - The artist, if there is one.
     - The album and the date line of ADR 0031 §The date line.
-    - The live line of ADR 0035 §The HLS window and the auto-boost line of ADR 0036 §The signals.
+    - The live line of ADR 0035 §The HLS window and the auto-boost line of ADR 0047 §The signals.
     - One status line. It shows while the app waits for the network, is interrupted or fails, and when no station
       is selected. It does not show while the stream plays, because the main control shows that state. It does not
       show while the app is stopped with a selected station, because **Play** shows that state.
@@ -298,9 +299,9 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
     Then the sheet has four sections, in this sequence: the send group, **Payments**, **Auto-boost** and **Boost
     history**.
 53. The send group has **Amount** (from **Boost amount**), **Message** (empty), the routing fee estimate of
-    ADR 0036 §The routing fee, and the main button "Send N sats". The estimate text is "Routing fees are extra:
+    ADR 0047 §The routing fee, and the main button "Send N sats". The estimate text is "Routing fees are extra:
     about N sats for N payments."
-54. After **Send**, the sheet stays open. The send group shows the result of ADR 0036 §Manual boost. **Boost
+54. After **Send**, the sheet stays open. The send group shows the result of ADR 0047 §Manual boost. **Boost
     history** opens, and the new entry is at the top, open. This replaces **Payment details**.
 55. **Payments** shows the split of the target for the amount of the sheet. It uses the look of the value routes of
     musicindex.org (musicindex ADR 0082 R-ROUTES-1 to R-ROUTES-5), with these values:
@@ -309,18 +310,18 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
     - The groups **Recipients** and **Fees**, each with the largest part first.
     - A row shows the name, the tag **fee** for a fee, the short form of the address (musicindex ADR 0076
       R-ADDRESS-1), a bar of the part, the percentage with one decimal (R-ROUTES-4 item 4) and the sats.
-    - The percentage comes from the shares method. The sats are what the app pays after ADR 0036 §The split, with 0
+    - The percentage comes from the shares method. The sats are what the app pays after ADR 0047 §The split, with 0
       to 3 decimals.
     - A tap on a row opens it in place: the full address with **Copy**, and "Type: TYPE · Shares: N of TOTAL". A fee
       row shows "N % of the total".
     - The footer names the feed of the split and the amount.
 56. **Auto-boost** has these rows:
-    - The auto-boost line of ADR 0036 §The signals.
+    - The auto-boost line of ADR 0047 §The signals.
     - "For this release", "For this station" or "For this show", with the override or "Default". A tap opens the
       override sheet of that target.
     - **Auto-boost settings**, with "On, N sats" or "Off". A tap opens Settings at the Auto-boost screen (item 14).
     - The footer "The amount, the daily limit and the minimum play time are in Auto-boost settings."
-57. **Boost history** lists the entries of ADR 0036 §The history, newest first. On the boost sheet, **Boost
+57. **Boost history** lists the entries of ADR 0047 §The history, newest first. On the boost sheet, **Boost
     history** is one closed row, and a tap opens the list. Each entry has one result, and a row shows the title, the
     artist, the time, **Auto** or **Manual**, the amount and one result line:
     - Confirmed: "✓ All N payments confirmed" or "✓ Payment confirmed".
@@ -402,7 +403,7 @@ follows that rule.
 - Operator choice, selected by Rainbrook, 2026-12-05: **Recently live** stays in the Live tab, after **Stations**.
   The mockup has no sample row for it, and ADR 0037 §The Live tab item 3 gives it.
 - Operator choice, selected by Rainbrook, 2026-12-05: after **Send**, the boost sheet stays open with the result
-  (item 54). The mockup closes the sheet, but it has no result state. ADR 0036 §Manual boost shows the result in the
+  (item 54). The mockup closes the sheet, but it has no result state. ADR 0047 §Manual boost shows the result in the
   sheet.
 - Operator choice, selected by Rainbrook, 2026-12-05: the version line stays at the end of the Settings root
   (item 13), because Rainbrook follows musicindex ADR 0083 R-VERSION-4.

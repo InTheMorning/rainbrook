@@ -19,7 +19,7 @@
 - Changes: [ADR 0022](0022-playback-log-and-artwork-retry.md) §The playback log item 2, and §The artwork retry items
   1 and 3.
 - Changed by: [ADR 0030](0030-the-hls-segment-frame-releases-the-display-state.md)
-- Changed by: [ADR 0036](0036-boosts.md)
+- Changed by: [ADR 0036](../archive/adr/0036-boosts.md)
 - Operator choice, 2026-11-24, relayed by the orchestrator session: during a jingle the app shows the dead block title
   and image. The other option was the art and the title of the last live item.
 - Class: situational. Supersede this record when the publisher changes the dead block, or when the app gets the
@@ -81,7 +81,7 @@
    and while the newest live value payload is the dead block. `BoostPairing.manualPayload(for:valueEnded:)` holds the
    rule. The dead block payload can arrive before the display state with no value block, or with no such state. The
    trigger and the auto-boost use the pairing with no change, so the auto-boost of the song that ended stays as
-   ADR 0036 states.
+   ADR 0047 states.
 8. Each other relay track or ICY track keeps its own title and artist. The app cannot tell a jingle with its own tags
    from a song with no value block. A song that starts with no value block shows its own lines.
 
@@ -99,7 +99,7 @@
 
 13. After the first ICY text, a value end from the event stream applies after the display delay of ADR 0008
     (`displayDelayMilliseconds(bufferedAhead:)` of `musicindex-relay-client`). At a jingle the stream title of the
-    song does not change (publisher ADR 0035 and ADR 0036), so no ICY text can release the value end. `IcySync.receive(_:holdValueEnd:)` holds it, and
+    song does not change (publisher ADR 0035 and ADR 0047), so no ICY text can release the value end. `IcySync.receive(_:holdValueEnd:)` holds it, and
     `IcySync.releaseValueEnd(_:)` applies it. A newer state of the key with a value block, a different ICY text, or a
     clear cancels the hold. A snapshot state and a replayed state apply at once. Without ICY, the timed apply of
     ADR 0008 gives the delay. The playback log records each hold ("Value end held:") with its delay.

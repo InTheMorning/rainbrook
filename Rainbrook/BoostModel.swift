@@ -27,6 +27,10 @@ final class BoostModel: ObservableObject {
     @Published private(set) var retryingEntries: Set<UUID> = []
 
     @Published private(set) var autoBoostResultLine: String?
+    @Published private(set) var autoBoostSends = 0
+    @Published private(set) var heartMark = AutoBoostHeartMark()
+
+    var heartMarkShown: Bool { heartMark.isShown }
     var musicIndex: MusicIndexClient?
     weak var library: LibraryModel?
     private struct PlayValue: Sendable {
@@ -159,6 +163,7 @@ final class BoostModel: ObservableObject {
     /// The value of the play comes from `startOnDemandPlay`. Until it arrives, no manual target exists.
     func selectedPlay(_ playID: UUID?, title: String, artist: String?) {
         currentPlay = playID.map { (id: $0, title: title, artist: artist) }
+        if let playID { heartMark.playStarted(playID) }
         updateActions()
     }
 
@@ -366,6 +371,18 @@ final class BoostModel: ObservableObject {
         )
     }
 
+    func autoBoostHeart(for play: OnDemandPlays.Play?, reduceMotion: Bool) -> AutoBoostHeart {
+        guard let play else { return .none }
+        let settings = BoostSettings()
+        let value = playValues[play.id]
+        return AutoBoostHeart.make(
+            enabled: settings.isEnabled, amount: onDemandAmount(value, settings: settings),
+            hasValue: value.map { $0.payload != nil }, playedSeconds: play.audio.playedSeconds,
+            thresholdSeconds: play.audio.thresholdSeconds(minimumPlaySeconds: settings.minimumPlaySeconds),
+            reduceMotion: reduceMotion
+        )
+    }
+
     /// The shared steps of the station auto-boost and the on-demand auto-boost after the decision.
     private func completeAutoBoost(
         _ decision: BoostDecision, amountSats: Int, day: String, title: String?, artist: String?, onDemand: Bool
@@ -408,14 +425,18 @@ final class BoostModel: ObservableObject {
     ) async {
         let sender = BoostSender(settings: BoostSettings())
         let context = Self.context(action: .auto)
+        // ADR 0047 §The signals item 4: the heart pulses at the send, not when no wallet is connected.
         guard let result = await pay(
-            parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context
+            parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context,
+            onSend: onDemand ? { [weak self] in self?.autoBoostSends += 1 } : nil
         ) else {
             status = BoostStatusText.noWallet
+            if onDemand { heartMark.record(failed: true, currentPlayID: currentPlay?.id) }
             if onDemand, let title { autoBoostResultLine = title + ". " + BoostStatusText.noWallet }
             return
         }
         status = BoostStatusText.text(for: result)
+        if onDemand { heartMark.record(failed: AutoBoostHeartMark.failed(result), currentPlayID: currentPlay?.id) }
         if onDemand, let title {
             autoBoostResultLine = AutoBoostLine.after(
                 title: title, amountSats: amountSats, recipients: payload.destinations.compactMap(\.name), result: result
@@ -498,8 +519,10 @@ final class BoostModel: ObservableObject {
     ///
     /// The caller adds `amountSats` to `reservedSats` before this call. This method removes it on each path.
     /// Gives nil when no wallet is connected. Then no payment starts.
+    /// `onSend` runs when the wallet is connected, before the payment starts.
     private func pay(
-        parts: [BoostPart], payload: RelayValuePayload, amountSats: Int, sender: BoostSender, context: BoostContext
+        parts: [BoostPart], payload: RelayValuePayload, amountSats: Int, sender: BoostSender, context: BoostContext,
+        onSend: (() -> Void)? = nil
     ) async -> BoostResult? {
         defer { reservedSats -= amountSats }
         let connection: NWCConnection?
@@ -512,6 +535,7 @@ final class BoostModel: ObservableObject {
             Self.log.notice("Boost not paid: no wallet")
             return nil
         }
+        onSend?()
         let client = NWCClient(connection: connection, connector: connector, timeout: .seconds(30))
         let payer = BoostPayer(wallet: client, fetcher: fetcher)
         let result = await payer.pay(
@@ -669,6 +693,10 @@ final class BoostModel: ObservableObject {
             "Boost retry done: \(attemptText, privacy: .public), \(result.paidParts, privacy: .public) of \(result.totalParts, privacy: .public) parts paid, \(result.unknownParts, privacy: .public) unknown, \(spent, privacy: .public) sats recorded"
         )
         status = BoostStatusText.retryText(for: result)
+        // ADR 0047 §The signals item 5: the result of a retry is the next result of the mark.
+        if entry.kind == .auto {
+            heartMark.record(failed: AutoBoostHeartMark.failed(result), currentPlayID: currentPlay?.id)
+        }
         return updatedEntry.hasRetryableParts
     }
 

@@ -1,7 +1,7 @@
 # ADR 0047: Boosts
 
-- Status: accepted. The rules of ADR 0036 have code, as ADR 0036 gave. The heart of §The signals items 1 to 8 comes
-  in a packet of design B. The route of an episode song has no code. The visual acceptance criteria are open.
+- Status: accepted. The rules of ADR 0036 have code, as ADR 0036 gave. The heart of §The signals items 1 to 8 has code
+  for an on-demand play (design B task 004). The route of an episode song has no code. The visual acceptance criteria are open.
 - Date: 2026-12-09
 - Supersedes: [ADR 0036](../archive/adr/0036-boosts.md), Boosts. ADR 0036 had three "Changed by" lines (ADR 0038,
   ADR 0039 and ADR 0040). The auto-boost heart of design B is a fourth change. This record restates each live rule of
@@ -546,8 +546,9 @@ commit `78d20a0` changes the meaning of "Auto-boost". It also puts the other wor
   result (§The signals item 5). The fill of Reduce Motion has steps of one quarter (item 8).
 - Operator choice, selected by Rainbrook, 2026-12-09: the mini player keeps its heart with no fill. Design B item
   P-8 names only the player screen.
-- The app gives the play time of an on-demand play to the screen. It does not give the play time of a station
-  candidate yet. Until it does, the heart of a station track has the amount and no fill.
+- Operator choice, selected by Rainbrook, 2026-12-09: the app gives the play time of an on-demand play to the
+  screen. It does not give the play time of a station candidate yet, and the scope of a station candidate is known
+  only at its start. Until the app gives both, the heart of a station track has no fill and no amount.
 
 ## Alternatives considered
 

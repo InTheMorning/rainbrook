@@ -202,7 +202,22 @@ struct BoostAutoBoostSection: View {
 
     var body: some View {
         Section {
-            if let line { Text(line).frame(minHeight: 44) }
+            if let line {
+                if let target = targets.first {
+                    Button { selectedTarget = target } label: {
+                        Text(line)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Auto-boost")
+                } else {
+                    Text(line).frame(minHeight: 44)
+                }
+            }
+            if let result = boost.autoBoostResultLine {
+                Text(result).frame(minHeight: 44)
+            }
             ForEach(targets) { target in
                 Button { selectedTarget = target } label: {
                     LabeledContent(

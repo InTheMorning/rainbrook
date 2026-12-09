@@ -54,7 +54,10 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   answers, because the simulator has no network route. The check with a live network and the human visual checks
   are open ([review 3](docs/reviews/2026-12-09-design-b-packet-3.md)).
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
-  design B (§The signals). The heart has no code, so the player screen shows the auto-boost line.
+  design B (§The signals). The player screen shows the heart of an on-demand play
+  ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). A station track has a heart with no fill and no amount
+  (ADR 0047 §Open Points).
+- The heart of ADR 0047 does not know if a wallet is connected. Its agent visual checks are open.
 - The visual checks of ADR 0029 are open. The committed App Intents metadata comes from the x86sim xcodebuild and
   has no `AudioStarting` system protocol and no `root.ssu.yaml` (ADR 0003 §Consequences). On an iPhone, "Play
   Rainbrook" and "Stop Rainbrook" work, also from a locked phone and with the Siri phrases. On x86sim, a Shortcuts

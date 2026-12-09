@@ -13,14 +13,13 @@ struct PlayerView: View {
     @State private var showingQueue = false
     @State private var editedStation: Station?
     @State private var showingBoost = false
-    @State private var showingOverride = false
-    @State private var overrideTargets: [BoostOverrideSheet.Target] = []
     /// ADR 0031 rule 14: the links of the moment that the sheet opened, or nil while the sheet is closed.
     @State private var shownSupportLinks: SupportLinksSelection?
     /// ADR 0035 §The HLS window item 6: the bar position during a drag. The seek occurs when the listener releases the bar.
     @State private var seekDraft: Double?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(player: RadioPlayer, trackInfo: TrackInfoModel) {
         self.player = player
@@ -109,9 +108,6 @@ struct PlayerView: View {
                     }
                 }
             }
-            .sheet(isPresented: $showingOverride) {
-                BoostOverrideSheet(targets: overrideTargets)
-            }
             .sheet(isPresented: $showingQueue) {
                 QueueView(player: player)
             }
@@ -166,9 +162,6 @@ struct PlayerView: View {
                 if player.liveItem != nil, player.liveItemIsLiveNow,
                    player.transport.source == .icecastStation || isAtLiveOffset {
                     LiveDot()
-                }
-                if player.transport.source == .track {
-                    autoBoostLines
                 }
                 // ADR 0014 §Player screen: no status line while the stream plays.
                 if let status = model.status {
@@ -285,12 +278,15 @@ struct PlayerView: View {
                 Button {
                     showingBoost = true
                 } label: {
-                    Label("Boost", systemImage: "bolt.heart")
-                        .labelStyle(.iconOnly)
-                        .font(.system(size: 34))
-                        .frame(width: 60, height: 60)
+                    PlayerBoostHeart(
+                        heart: autoBoostHeart,
+                        showsMark: player.transport.source == .track && trackInfo.boost.heartMarkShown,
+                        sends: trackInfo.boost.autoBoostSends, reduceMotion: reduceMotion
+                    )
                 }
                 .disabled(!trackInfo.boost.actions.isBoostActive)
+                .accessibilityLabel("Boost")
+                .accessibilityValue(autoBoostHeart.accessibilityValue ?? "")
                 .accessibilityIdentifier("boostButton")
                 // ADR 0047 §Manual boost: the sheet keeps the track of the moment that it opened.
                 .sheet(isPresented: $showingBoost) {
@@ -304,15 +300,9 @@ struct PlayerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var autoBoostLines: some View {
-        VStack(spacing: 0) {
-            if let text = trackInfo.boost.autoBoostLine(for: player.plays.current) {
-                autoBoostButton(text)
-            }
-            if let text = trackInfo.boost.autoBoostResultLine {
-                autoBoostButton(text)
-            }
-        }
+    private var autoBoostHeart: AutoBoostHeart {
+        guard player.transport.source == .track else { return .none }
+        return trackInfo.boost.autoBoostHeart(for: player.plays.current, reduceMotion: reduceMotion)
     }
 
     private func currentOverrideTargets() -> [BoostOverrideSheet.Target] {
@@ -321,21 +311,6 @@ struct PlayerView: View {
             return [.init(target: .release(feedGuid: item.feedGuid), name: trackInfo.lines.album ?? item.title)]
         }
         return targets
-    }
-
-    private func autoBoostButton(_ text: String) -> some View {
-        Button {
-            overrideTargets = currentOverrideTargets()
-            showingOverride = !overrideTargets.isEmpty
-        } label: {
-            Text(text)
-                .font(.footnote)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint("Auto-boost")
     }
 
     private func trackSeekRow(_ row: PlayerScreenModel.SeekRow?) -> some View {
@@ -440,6 +415,60 @@ struct PlayerView: View {
                 .accessibilityHidden(row?.behindLive == nil)
                 .accessibilityIdentifier("behindLive")
         }
+    }
+}
+
+private struct PlayerBoostHeart: View {
+    let heart: AutoBoostHeart
+    let showsMark: Bool
+    let sends: Int
+    let reduceMotion: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Group {
+                if reduceMotion {
+                    PlayerBoostHeartSymbol(fill: heart.fill)
+                } else {
+                    PlayerBoostHeartSymbol(fill: heart.fill)
+                        .symbolEffect(.bounce, value: sends)
+                }
+            }
+            .frame(width: 60, height: 60)
+            .overlay(alignment: .topTrailing) {
+                if showsMark {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(Color.danger)
+                }
+            }
+            if let amount = heart.amount {
+                Text(amount, format: .number)
+                    .font(.caption)
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct PlayerBoostHeartSymbol: View {
+    let fill: Double
+
+    var body: some View {
+        Image(systemName: "bolt.heart")
+            .overlay {
+                Image(systemName: "bolt.heart.fill")
+                    .mask {
+                        GeometryReader { geometry in
+                            Rectangle()
+                                .frame(height: geometry.size.height * fill)
+                                .frame(maxHeight: .infinity, alignment: .bottom)
+                        }
+                    }
+            }
+            // The outline and the fill use the same size.
+            .font(.system(size: 34))
     }
 }
 

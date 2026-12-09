@@ -278,7 +278,7 @@ private struct BrowserPage: View {
                 // With no runner, the load task has not started the page yet.
                 guard let pageRunner else { return }
                 await pageRunner.send(.closed)
-                await pageRunner.send(.open(kind: feedPageKind, feedGuid: guid))
+                await pageRunner.send(.open(kind: feedPageKind, feedGuid: guid, trackGuid: nil))
             default: await load()
             }
         }
@@ -485,7 +485,7 @@ private struct BrowserPage: View {
                 let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
                 pageRunner = runner
                 let updates = await runner.views
-                await runner.send(.open(kind: feedPageKind, feedGuid: guid))
+                await runner.send(.open(kind: feedPageKind, feedGuid: guid, trackGuid: nil))
                 await withTaskCancellationHandler {
                     for await view in updates {
                         guard !Task.isCancelled else { break }
@@ -565,7 +565,7 @@ private struct PageTracksSection: View {
             ForEach(rows) { actionRow in
                 switch actionRow {
                 case .row(let track):
-                    BrowserTrackRow(row: track.row, artist: kind == .publicPlaylist ? track.row.artist : nil,
+                    BrowserTrackRow(row: track.row, text: FeedPageRowText(row: track.row, kind: kind),
                                     addTarget: track.row.item.map { item in
                                         if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) { return .tracks([track]) }
                                         return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid)
@@ -630,7 +630,7 @@ private struct ReleaseLibraryAction: View {
 
 private struct BrowserTrackRow: View {
     let row: FeedPageRow
-    let artist: String?
+    let text: FeedPageRowText
     let addTarget: LibraryAddTarget?
     let selecting: Bool
     let selected: Bool
@@ -643,9 +643,9 @@ private struct BrowserTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    TrackRowLabel(trackGuid: row.item?.trackGuid, title: row.title, subtitle: artist ?? "",
+                    TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, subtitle: text.subtitle,
                                   artworkURL: row.imageURL, duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
-                                  pending: row.pending,
+                                  pending: row.pending, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: more, selecting: selecting)
                 }
             }

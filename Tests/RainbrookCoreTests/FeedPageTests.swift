@@ -53,7 +53,7 @@ final class FeedPageTests: XCTestCase {
         let last = FeedPageItem(feedGuid: "f", trackGuid: "c", title: "C", artist: nil,
                                 imageUrl: nil, audioUrl: "https://example.org/c.mp3", durationSecs: nil)
         let rows = [first, nil, last].enumerated().map { index, item in
-            FeedPageRow(id: UInt64(index), title: item?.title ?? "Unavailable", artist: item?.artist,
+            FeedPageRow(id: UInt64(index), title: item?.title ?? "Unavailable", titleIsFallback: false, artist: item?.artist,
                         artistIsFallback: false, durationSecs: item?.durationSecs, imageUrl: item?.imageUrl,
                         pending: false, item: item, queueIndex: item == nil ? nil : (index == 0 ? 0 : 1))
         }
@@ -80,11 +80,36 @@ final class FeedPageTests: XCTestCase {
         let rows = urls.enumerated().map { index, url in
             let item = FeedPageItem(feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", artist: nil,
                                     imageUrl: nil, audioUrl: url, durationSecs: nil)
-            return FeedPageRow(id: UInt64(index), title: item.title, artist: nil, artistIsFallback: false,
+            return FeedPageRow(id: UInt64(index), title: item.title, titleIsFallback: false, artist: nil, artistIsFallback: false,
                                durationSecs: nil, imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))
         }
         let view = FeedPageView(kind: .release, state: .idle, header: nil, release: nil, rows: rows, canPlay: true)
         XCTAssertEqual(view.queue.items.map(\.trackGuid), ["t1", "t2"])
         XCTAssertEqual(view.queue.positions, [1: 0, 2: 1])
+    }
+
+    func testFallbackTextHasTheMutedStyle() {
+        func row(title: String, titleIsFallback: Bool, artist: String?, artistIsFallback: Bool) -> FeedPageRow {
+            FeedPageRow(id: 0, title: title, titleIsFallback: titleIsFallback, artist: artist,
+                        artistIsFallback: artistIsFallback, durationSecs: nil, imageUrl: nil, pending: false,
+                        item: nil, queueIndex: nil)
+        }
+        let notIndexed = FeedPageRowText(
+            row: row(title: "Track not indexed", titleIsFallback: true, artist: "Unknown artist", artistIsFallback: true),
+            kind: .publicPlaylist)
+        XCTAssertEqual(notIndexed.title, "Track not indexed")
+        XCTAssertTrue(notIndexed.titleIsMuted)
+        XCTAssertEqual(notIndexed.subtitle, "Unknown artist")
+        XCTAssertTrue(notIndexed.subtitleIsMuted)
+
+        let indexed = FeedPageRowText(
+            row: row(title: "Song", titleIsFallback: false, artist: "Band", artistIsFallback: false), kind: .publicPlaylist)
+        XCTAssertFalse(indexed.titleIsMuted)
+        XCTAssertFalse(indexed.subtitleIsMuted)
+
+        let release = FeedPageRowText(
+            row: row(title: "Song", titleIsFallback: false, artist: "Unknown artist", artistIsFallback: true), kind: .release)
+        XCTAssertEqual(release.subtitle, "")
+        XCTAssertFalse(release.subtitleIsMuted)
     }
 }

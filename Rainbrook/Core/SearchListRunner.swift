@@ -279,10 +279,11 @@ extension FeedPage: CrateList {
 }
 
 extension ListRunner where List == FeedPage {
-    /// Reads the page until each track request ends.
-    public func resolved(kind: FeedPageKind, feedGuid: String) async throws -> FeedPageView {
+    /// Reads the page until each track request ends. With a track GUID, the model reads only that track, and the
+    /// view holds only its row. The view has no rows when no entry has the GUID.
+    public func resolved(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil) async throws -> FeedPageView {
         let updates = views
-        send(.open(kind: kind, feedGuid: feedGuid))
+        send(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid))
         defer { send(.closed) }
         for await view in updates {
             try Task.checkCancellation()
@@ -329,4 +330,21 @@ extension FeedPageView {
 
 extension FeedPageRow {
     public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
+}
+
+/// The text of a page track row. musicindex ADR 0122 R-CLIENT-3 item 3: a fallback text has the muted color.
+public struct FeedPageRowText: Equatable, Sendable {
+    public let title: String
+    public let titleIsMuted: Bool
+    /// A public playlist row shows the credit line. A release row shows no credit line.
+    public let subtitle: String
+    public let subtitleIsMuted: Bool
+
+    public init(row: FeedPageRow, kind: FeedPageKind) {
+        title = row.title
+        titleIsMuted = row.titleIsFallback
+        let artist = kind == .publicPlaylist ? row.artist : nil
+        subtitle = artist ?? ""
+        subtitleIsMuted = artist != nil && row.artistIsFallback
+    }
 }

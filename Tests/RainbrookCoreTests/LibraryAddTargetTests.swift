@@ -56,6 +56,28 @@ final class LibraryAddTargetTests: XCTestCase {
         XCTAssertEqual(urls.map(\.path), ["/v1/feeds/r", "/v1/feeds/r/tracks/t"])
     }
 
+    func testTrackTargetSendsItsGuidAndReadsOnlyThatTrack() async throws {
+        let album = #"{"data":{"feed_guid":"r","title":"Release","release_artist":"Artist","release_kind":"ep","tracks":[{"track_guid":"first","title":"First"},{"track_guid":"t","title":"Track"},{"track_guid":"last","title":"Last"}]}}"#
+        let http = FakeMusicIndexHTTP([answer(album), answer(track)])
+        let result = try await LibraryTrackSource.items(for: .track(feedGuid: "r", trackGuid: "t"),
+                                                       client: MusicIndexClient(http: http), now: 1)
+        guard case .tracks(let tracks) = result else { return XCTFail("Expected tracks") }
+        XCTAssertEqual(tracks.map(\.trackGuid), ["t"])
+        let urls = await http.requestedURLs()
+        XCTAssertEqual(urls.map(\.path), ["/v1/feeds/r", "/v1/feeds/r/tracks/t"])
+    }
+
+    func testTrackTargetWithNoEntryForItsGuidThrowsUnresolvedTrack() async throws {
+        let http = FakeMusicIndexHTTP([answer(feed)])
+        do {
+            _ = try await LibraryTrackSource.items(for: .track(feedGuid: "r", trackGuid: "missing"),
+                                                   client: MusicIndexClient(http: http), now: 1)
+            XCTFail("Expected an unresolved track error")
+        } catch { XCTAssertEqual(error as? LibraryAddError, .unresolvedTrack) }
+        let urls = await http.requestedURLs()
+        XCTAssertEqual(urls.map(\.path), ["/v1/feeds/r"])
+    }
+
     func testReleaseFeedTargetReadsPlayableTracks() async throws {
         let http = FakeMusicIndexHTTP([answer(feed), answer(track)])
         let result = try await LibraryTrackSource.items(for: .releaseFeed(feedGuid: "r"),

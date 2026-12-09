@@ -162,7 +162,8 @@ struct LibraryItemLabel: View {
     var number: Int?
     /// Search shows the type word before the subtitle (musicindex ADR 0122 R-CLIENT-4).
     var showsTypeWordInRows = false
-    /// musicindex ADR 0122 R-CLIENT-3 item 3: a fallback credit has the muted color.
+    /// musicindex ADR 0122 R-CLIENT-3 item 3: a fallback text has the muted color.
+    var titleIsMuted = false
     var subtitleIsMuted = false
     var isPrivate = false
 
@@ -170,7 +171,7 @@ struct LibraryItemLabel: View {
         if view == .tiles {
             VStack(alignment: .leading, spacing: 6) {
                 BrowserArtwork(url: artworkURL, color: color, size: nil).aspectRatio(1, contentMode: .fit)
-                Text(title).font(.headline).lineLimit(2)
+                titleText.font(.headline).lineLimit(2)
                 if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
                 HStack {
                     if let subtitleSymbol { Image(systemName: subtitleSymbol).accessibilityHidden(true) }
@@ -195,7 +196,7 @@ struct LibraryItemLabel: View {
                 }
                 BrowserArtwork(url: artworkURL, color: color)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).lineLimit(1)
+                    titleText.lineLimit(1)
                     if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
                     if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
                         HStack(spacing: 6) {
@@ -211,6 +212,15 @@ struct LibraryItemLabel: View {
             }
             .frame(minHeight: ItemRow.height)
             .contentShape(Rectangle())
+        }
+    }
+
+    @ViewBuilder
+    private var titleText: some View {
+        if titleIsMuted {
+            Text(title).foregroundStyle(Color(token: ColorTokens.textMuted))
+        } else {
+            Text(title)
         }
     }
 
@@ -266,6 +276,7 @@ struct TrackRowLabel: View {
     var showsTypeDotInRows = false
     var hollowDot = false
     var showsTypeWordInRows = false
+    var titleIsMuted = false
     var subtitleIsMuted = false
     var isPrivate = false
     var addTarget: LibraryAddTarget?
@@ -284,7 +295,8 @@ struct TrackRowLabel: View {
             artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
             view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, duration: duration, pending: pending,
             state: state, stateTap: handler(state), number: number,
-            showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted, isPrivate: isPrivate || privateTrack != nil
+            showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
+            isPrivate: isPrivate || privateTrack != nil
         )
     }
 

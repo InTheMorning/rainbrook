@@ -32,7 +32,7 @@ public enum LibraryTrackSource {
             }
             return .release(release)
         case .track(let feedGuid, let trackGuid):
-            let view = try await page(feedGuid: feedGuid, client: client)
+            let view = try await page(feedGuid: feedGuid, trackGuid: trackGuid, client: client)
             guard let release = view.release,
                   let item = view.rows.compactMap(\.item).first(where: { $0.trackGuid == trackGuid }),
                   let track = LibraryTrack(item: item, release: release) else {
@@ -42,9 +42,12 @@ public enum LibraryTrackSource {
         }
     }
 
-    private static func page(feedGuid: String, client: MusicIndexClient) async throws -> FeedPageView {
+    /// With a track GUID, the model reads the feed and only that track.
+    private static func page(
+        feedGuid: String, trackGuid: String? = nil, client: MusicIndexClient
+    ) async throws -> FeedPageView {
         let runner = ListRunner(list: FeedPage(baseUrl: client.base.absoluteString), http: client.http)
-        return try await runner.resolved(kind: .release, feedGuid: feedGuid)
+        return try await runner.resolved(kind: .release, feedGuid: feedGuid, trackGuid: trackGuid)
     }
 
     public static func tracks(
@@ -57,7 +60,7 @@ public enum LibraryTrackSource {
             if let existing = releases[item.feedGuid] {
                 release = existing
             } else {
-                let view = try await page(feedGuid: item.feedGuid, client: client)
+                let view = try await page(feedGuid: item.feedGuid, trackGuid: item.trackGuid, client: client)
                 guard let model = view.release else { throw LibraryAddError.unplayableRelease }
                 release = model
                 releases[item.feedGuid] = release

@@ -22,7 +22,7 @@ scripts/build-musicindex-ffi.sh
 The script needs these items:
 
 - A musicindex-lib checkout next to the `xcode` folder, or in `MUSICINDEX_LIB`.
-- The Rust toolchain 1.99.1 with the target `aarch64-apple-ios` (`rustup target add --toolchain 1.99.1 aarch64-apple-ios`).
+- The Rust toolchain 1.99.1 with the targets `aarch64-apple-ios` and `aarch64-apple-ios-sim` (`rustup target add --toolchain 1.99.1 aarch64-apple-ios aarch64-apple-ios-sim`).
 - The iPhone SDK that xtool setup installs.
 
 Connect and unlock your iPhone.
@@ -49,8 +49,9 @@ Use the **Play Rainbrook** and **Stop Rainbrook** actions in your car's Bluetoot
 See the [setup guide](docs/runbooks/iphone-setup.md).
 
 xtool cannot generate App Intents metadata ([xtool issue 145](https://github.com/xtool-org/xtool/issues/145)).
-The repository keeps a copy that Xcode generated in `Configuration/AppIntents/Metadata.appintents`.
-After you change `Rainbrook/RadioIntents.swift`, run `scripts/generate-app-intents-metadata.sh` on a Mac with Xcode and commit the result.
+The repository keeps a copy that xcodebuild generated in `Configuration/AppIntents/Metadata.appintents`.
+After you change `Rainbrook/RadioIntents.swift`, run `scripts/generate-app-intents-metadata.sh` and commit the result.
+The script runs with Xcode on a Mac, or with the xcodebuild of x86sim on Linux.
 
 ## Install with Xcode
 

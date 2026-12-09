@@ -1,9 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import MusicIndexFFI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 @MainActor
 struct LiveView: View {

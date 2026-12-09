@@ -1,9 +1,7 @@
 #if os(iOS)
 import MusicIndexFFI
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// The boost sheet keeps the target from the time it opens (ADR 0036 §Manual boost).
 @MainActor

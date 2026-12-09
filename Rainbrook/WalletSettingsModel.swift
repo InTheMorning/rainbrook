@@ -1,9 +1,7 @@
 #if os(iOS)
 import Combine
 import Foundation
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// The view model for the Wallet section of Settings.
 ///

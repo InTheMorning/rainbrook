@@ -1,9 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import UIKit
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 struct PageHeaderView<Actions: View>: View {
     let kind: PageHeader.Kind

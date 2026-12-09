@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-10-04
+- Revised: 2026-12-08. The x86sim xcodebuild on Linux can also make the metadata. A guard in `scripts/check.sh` replaces the manual check of the provider name.
 - Class: situational. Supersede this record when xtool makes App Intents metadata, or when the app stops using xtool.
 
 ## Context
@@ -28,7 +29,9 @@ The binary had no intent types and did not link AppIntents.
 - `xtool dev` builds, signs one time, and installs. No script changes the app after signing.
 - The Swift package compiles `CitizenRadio/RadioIntents.swift`.
 - `CitizenRadioApp.init()` calls `RadioShortcuts.updateAppShortcutParameters()`. This reference keeps `RadioIntents.o` in the binary.
-- After a change to `RadioIntents.swift`, a person runs `scripts/generate-app-intents-metadata.sh` on a Mac with Xcode and commits the result.
+- After a change to `RadioIntents.swift`, a person runs `scripts/generate-app-intents-metadata.sh` and commits the result.
+  The script runs with the xcodebuild of Xcode on a Mac, or with the xcodebuild of x86sim on Linux (`XCODEBUILD`).
+  The x86sim run also sets `APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING=NO`.
 
 ## Alternatives considered
 
@@ -39,17 +42,26 @@ The binary had no intent types and did not link AppIntents.
 ## Consequences
 
 - Shortcuts reads the actions from `extract.actionsdata`, which contains no bundle ID.
-- `root.ssu.yaml` contains `org.citizenradio.CitizenRadio`, but xtool installs the app as `XTL-<team>.org.citizenradio.CitizenRadio`.
+- The phrase training step of Xcode writes `root.ssu.yaml`. The x86sim xcodebuild stops in that step, so an x86sim run sets
+  `APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING=NO`, and the result has no `root.ssu.yaml`.
+  The committed metadata comes from x86sim and has no `root.ssu.yaml`.
+  It is not known if Siri then accepts only the exact phrases. A Bluetooth automation does not use a phrase.
+- A `root.ssu.yaml` from Xcode contains `org.rainbrook.Rainbrook`, but xtool installs the app as `XTL-<team>.org.rainbrook.Rainbrook`.
   This difference can stop the Siri voice phrases. It is not known if it does.
-  If the phrases fail, write the installed bundle ID into `root.ssu.yaml`. The ID is the same for each install from one Apple account.
 - A change to the intents without new metadata gives no build error. The actions can then fail on the iPhone.
+  The gate finds a changed provider type name, but not a changed phrase or parameter.
+- The x86sim metadata processor writes no system protocol for an action.
+  The Xcode output had `com.apple.link.systemProtocol.AudioStarting` for each `AudioPlaybackIntent`.
+  It is not known if iOS needs this protocol to start playback from a locked phone. This point is open until a device test.
 
 ## Invariants
 
 - The app entry refers to `RadioShortcuts`.
   `AppIntentsLinkTests.testAppEntryKeepsIntentsInStaticArchive` and the symbol check in `scripts/check.sh` enforce this rule.
 
-- `Configuration/AppIntents/Metadata.appintents` agrees with `CitizenRadio/RadioIntents.swift`.
-  Manual check: run `scripts/generate-app-intents-metadata.sh` on a Mac after a change to the intents. No test can run the Xcode tool on Linux.
+- `Configuration/AppIntents/Metadata.appintents` agrees with `Rainbrook/RadioIntents.swift`.
+  The guard in `scripts/check.sh` finds the `autoShortcutProviderMangledName` of `extract.actionsdata` in the app binary.
+  The rule broke when the module name changed from `CitizenRadio` to `Rainbrook`.
+  Manual check for a phrase or parameter change: run `scripts/generate-app-intents-metadata.sh` after the change.
 - No step adds files to the app after xtool signs it.
   Manual check: the install procedure is `xtool dev` only. This rule has not broken in a commit, so it has no test.

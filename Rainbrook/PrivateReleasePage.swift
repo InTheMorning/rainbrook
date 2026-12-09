@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 @MainActor
 struct PrivateReleasePage: View {

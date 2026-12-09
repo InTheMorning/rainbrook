@@ -1,9 +1,7 @@
 #if os(iOS)
 import Foundation
 import Combine
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 @MainActor
 final class LibraryModel: ObservableObject {

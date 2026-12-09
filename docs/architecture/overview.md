@@ -208,7 +208,7 @@ See xtool's [configuration schema](https://github.com/xtool-org/xtool/blob/main/
 The Swift package compiles `RadioIntents.swift` like the Xcode target.
 xtool does not extract App Intents metadata ([issue 145](https://github.com/xtool-org/xtool/issues/145)).
 Its [packer](https://github.com/xtool-org/xtool/blob/main/Sources/PackLib/Packer.swift) has no metadata stage.
-`Configuration/AppIntents/Metadata.appintents` holds the metadata that Xcode generates, made by `scripts/generate-app-intents-metadata.sh`.
+`Configuration/AppIntents/Metadata.appintents` holds the metadata that xcodebuild generates, made by `scripts/generate-app-intents-metadata.sh` (ADR 0003).
 It names the intent types by module (`Rainbrook`) and mangled type name, which match in both builds.
 xtool copies this directory to the app bundle root before it signs the app, so `xtool dev` signs one time.
 Do not add files to an app that xtool signed, and do not install a signed app again with `xtool install`.

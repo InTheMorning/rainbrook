@@ -2,9 +2,7 @@
 import Foundation
 import MusicIndexFFI
 import os
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// Decides and pays the auto-boosts and the manual boosts of one playback session. ADR 0036 owns the rules.
 ///

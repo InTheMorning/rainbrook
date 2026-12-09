@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 struct ActionMessageRow: View {
     let text: String

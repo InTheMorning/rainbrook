@@ -2,9 +2,7 @@
 import SwiftUI
 import UIKit
 import MusicIndexFFI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 @MainActor
 struct SearchView: View {

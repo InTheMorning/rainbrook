@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// ADR 0035 §The player screen items 5 and 6: the live dot with the words Live now.
 /// The color is never the only sign, and the dot does not pulse.

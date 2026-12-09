@@ -1,9 +1,7 @@
 #if os(iOS)
 import MusicIndexFFI
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 @MainActor
 struct BrowserDestinations<MiniPlayerView: View>: ViewModifier {

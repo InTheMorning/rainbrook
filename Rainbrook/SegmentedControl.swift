@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 struct SegmentedControl<Value: Hashable>: View {
     @Binding var selection: Value

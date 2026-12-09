@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// The queue screen as a sheet of the full player (ADR 0040 item 39).
 @MainActor

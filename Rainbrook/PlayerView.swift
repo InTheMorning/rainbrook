@@ -2,9 +2,7 @@
 import AVKit
 import MusicIndexFFI
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 @MainActor
 struct PlayerView: View {

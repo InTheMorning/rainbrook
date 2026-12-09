@@ -2,9 +2,7 @@
 import Foundation
 import Combine
 import os
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 @MainActor
 final class DownloadModel: ObservableObject {

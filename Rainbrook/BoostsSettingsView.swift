@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// The Boosts screen of ADR 0040 items 26 to 28.
 struct BoostsSettingsView: View {

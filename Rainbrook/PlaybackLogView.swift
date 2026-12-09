@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// The Playback log screen (ADR 0022 §The playback log). It shows the events, newest last.
 /// The toolbar has Share and Clear.

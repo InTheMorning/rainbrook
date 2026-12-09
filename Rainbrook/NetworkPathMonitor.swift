@@ -1,9 +1,7 @@
 #if os(iOS)
 import Foundation
 import Network
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// Watches the network path with `NWPathMonitor`.
 /// ADR 0008 §Transport: a path change starts a reconnect at once.

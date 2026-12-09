@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// ADR 0040 items 22 and 23: the Playback screen. Each change is stored at once (item 16).
 struct PlaybackSettingsView: View {

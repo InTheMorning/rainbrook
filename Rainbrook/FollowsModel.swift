@@ -2,9 +2,7 @@
 import Foundation
 import Combine
 import MusicIndexFFI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 struct FollowReadID: Hashable {
     let follows: [Follow]

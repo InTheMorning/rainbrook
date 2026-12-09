@@ -4,9 +4,7 @@ import Combine
 import MediaPlayer
 import MusicIndexFFI
 import UIKit
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// ADR 0020 §Stream quality: one stream of the station after the read of its master playlist.
 private struct PlaybackStream: Sendable {

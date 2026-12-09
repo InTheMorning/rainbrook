@@ -1,9 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import UIKit
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// A SwiftUI color from one token of `tokens.json`. The color follows the dark or the light
 /// appearance of the screen.

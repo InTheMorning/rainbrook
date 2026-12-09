@@ -1,8 +1,6 @@
 #if os(iOS)
 import Foundation
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// Opens a server-sent event stream with `URLSession`.
 /// ADR 0008 §Transport: the app target supplies the byte stream for `RelayClientRunner`.

@@ -1,9 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import UIKit
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 enum MoreAction {
     case playNext, addToQueue, addToPlaylist, addToLibrary, download, removeDownload, removeFromLibrary

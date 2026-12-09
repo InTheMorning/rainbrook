@@ -4,7 +4,13 @@ import PackageDescription
 let package = Package(
     name: "Rainbrook",
     platforms: [.iOS(.v17)],
-    products: [.library(name: "Rainbrook", targets: ["Rainbrook"])],
+    products: [
+        .library(name: "Rainbrook", targets: ["Rainbrook"]),
+        // Rainbrook.xcodeproj links these three products and compiles the files of Rainbrook/ itself.
+        .library(name: "RainbrookCore", targets: ["RainbrookCore"]),
+        .library(name: "MusicIndexFFI", targets: ["MusicIndexFFI"]),
+        .library(name: "RainbrookBuildValues", targets: ["RainbrookBuildValues"])
+    ],
     targets: [
         .target(
             name: "Rainbrook",
@@ -39,11 +45,11 @@ let package = Package(
             path: "Tools/RainbrookBuildValues",
             plugins: ["BuildValuesPlugin"]
         ),
-        .executableTarget(name: "BuildValuesTool", path: "Tools/BuildValuesTool"),
+        // The plugin runs scripts/write-build-values.sh with /bin/sh. It has no compiled tool, because Swift Build
+        // compiles a host tool with the Darwin resource folder when it builds for iOS on Linux.
         .plugin(
             name: "BuildValuesPlugin",
             capability: .buildTool(),
-            dependencies: ["BuildValuesTool"],
             path: "Plugins/BuildValuesPlugin"
         ),
         .testTarget(

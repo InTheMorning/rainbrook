@@ -1,8 +1,6 @@
 #if os(iOS)
 import Foundation
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 struct URLSessionPrivateFeedHTTP: PrivateFeedHTTP {
     func get(_ url: URL, headers: [String: String]) async throws -> PrivateFeedHTTPResponse {

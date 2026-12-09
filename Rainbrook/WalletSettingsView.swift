@@ -2,9 +2,7 @@
 import AVFoundation
 import SwiftUI
 import VisionKit
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// ADR 0040 items 24 and 25: the Wallet screen contains only wallet items.
 struct WalletSettingsView: View {

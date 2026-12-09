@@ -1,7 +1,6 @@
-// musicindex ADR 0083 R-VERSION-1: gives the git revision and the build time to the module
-// RainbrookBuildValues. The command runs again when a Swift file of the app, Package.swift, HEAD, the file of
-// the branch or the Git index changes. Thus the build time is the time of the last run of the command, as in the
-// Rust crate `musicindex-build-info`.
+// musicindex ADR 0083 R-VERSION-1: the shell script gives RainbrookBuildValues the git revision and the build time.
+// The inputs include the script, the app's Swift files, Package.swift, HEAD, the branch file and the Git index.
+// The build time is the time of the last command run, as in the Rust crate `musicindex-build-info`.
 import Foundation
 import PackagePlugin
 
@@ -10,14 +9,16 @@ struct BuildValuesPlugin: BuildToolPlugin {
     func createBuildCommands(context: PluginContext, target: Target) throws -> [Command] {
         let packageDirectory = context.package.directoryURL
         let output = context.pluginWorkDirectoryURL.appending(path: "GeneratedBuildValues.swift")
-        var inputs = [packageDirectory.appending(path: "Package.swift")]
+        let script = packageDirectory.appending(path: "scripts/write-build-values.sh")
+        var inputs = [packageDirectory.appending(path: "Package.swift"), script]
         inputs += Self.swiftFiles(in: packageDirectory.appending(path: "Rainbrook"))
         inputs += Self.gitFiles(in: packageDirectory.appending(path: ".git"))
         return [
             .buildCommand(
                 displayName: "Write the build values of Rainbrook",
-                executable: try context.tool(named: "BuildValuesTool").url,
-                arguments: [packageDirectory.path(percentEncoded: false), output.path(percentEncoded: false)],
+                executable: URL(fileURLWithPath: "/bin/sh"),
+                arguments: [script.path(percentEncoded: false), packageDirectory.path(percentEncoded: false),
+                            output.path(percentEncoded: false)],
                 environment: Self.passedEnvironment(),
                 inputFiles: inputs,
                 outputFiles: [output]

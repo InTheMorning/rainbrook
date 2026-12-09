@@ -1,9 +1,7 @@
 #if os(iOS)
 import Foundation
 import Security
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// Stores the wallet connection URI in the Keychain.
 /// ADR 0007 §Storage names these rules.

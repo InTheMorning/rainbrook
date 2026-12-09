@@ -3,9 +3,7 @@ import Foundation
 import MusicIndexFFI
 import ImageIO
 import UIKit
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// Downloads and decodes track artwork off the main thread.
 /// ADR 0008 §Artwork and ADR 0015 name these rules.

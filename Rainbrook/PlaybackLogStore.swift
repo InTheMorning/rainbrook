@@ -1,9 +1,7 @@
 #if os(iOS)
 import Foundation
 import os
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// Keeps the playback log in a file. ADR 0022 §The playback log owns these rules.
 ///

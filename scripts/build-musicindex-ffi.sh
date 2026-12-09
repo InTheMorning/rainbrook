@@ -8,7 +8,7 @@
 # - MusicIndexFFI/MusicIndexFFI.swift: the Swift file that UniFFI generates.
 #
 # It needs a musicindex-lib checkout at ../../musicindex-lib (or in MUSICINDEX_LIB), the Rust toolchain 1.99.1 with
-# the target aarch64-apple-ios, and the iPhone SDK of xtool.
+# the targets aarch64-apple-ios and aarch64-apple-ios-sim, and the iPhone SDKs of xtool.
 set -euo pipefail
 
 # The musicindex-lib revision of the binding. Change it only in this line.
@@ -20,7 +20,9 @@ out="$root/Vendor/musicindex-ffi"
 work="$root/.build/musicindex-ffi"
 toolchain=1.99.1
 sdk="$HOME/.swiftpm/swift-sdks/darwin.artifactbundle"
-ios_sdk="$sdk/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.0.sdk"
+ios_sdk="$sdk/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk"
+sim_sdk="$sdk/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk"
+runtime="$sdk/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/clang/lib/darwin"
 
 fail() {
     echo "error: $*" >&2
@@ -33,13 +35,23 @@ commit="$(git -C "$lib" rev-parse --verify "$lib_revision^{commit}" 2>/dev/null)
 R-CORE-7: musicindex-lib has no commit $lib_revision. Run git fetch in $lib, then run this script again."
 [ -d "$ios_sdk" ] || fail "musicindex ADR 0117 R-CORE-7: $ios_sdk is missing. Install the Darwin SDK of xtool, then \
 run this script again."
-rustup run "$toolchain" rustc --print target-libdir --target aarch64-apple-ios >/dev/null 2>&1 \
-    && [ -d "$(rustup run "$toolchain" rustc --print target-libdir --target aarch64-apple-ios)" ] \
-    || fail "musicindex ADR 0117 R-CORE-7: the Rust toolchain $toolchain has no aarch64-apple-ios. Run \
-'rustup target add --toolchain $toolchain aarch64-apple-ios', then run this script again."
+[ -d "$sim_sdk" ] || fail "musicindex ADR 0117 R-CORE-7: $sim_sdk is missing. Install the Darwin SDK of xtool."
+for target in aarch64-apple-ios aarch64-apple-ios-sim; do
+    rustup run "$toolchain" rustc --print target-libdir --target "$target" >/dev/null 2>&1 \
+        && [ -d "$(rustup run "$toolchain" rustc --print target-libdir --target "$target")" ] \
+        || fail "musicindex ADR 0117 R-CORE-7: the Rust toolchain $toolchain has no $target. Run \
+'rustup target add --toolchain $toolchain $target', then run this script again."
+done
+for library in libclang_rt.ios.a libclang_rt.iossim.a; do
+    [ -f "$runtime/$library" ] || fail "The clang runtime $runtime/$library is missing."
+done
+for tool in python3 llvm-nm llvm-ar; do
+    command -v "$tool" >/dev/null || fail "$tool is not on PATH. Install it, then run this script again."
+done
 
 stamp="$out/revision"
-if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$commit" ]; then
+layout="$commit layout-2 $(sha256sum "$0" | cut -d ' ' -f 1)"
+if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$layout" ]; then
     echo "musicindex-ffi at $commit is already built."
     exit 0
 fi
@@ -59,10 +71,15 @@ export CARGO_TARGET_DIR="$work/target"
     CARGO_TARGET_AARCH64_APPLE_IOS_LINKER="$sdk/toolset/bin/ld64.lld" \
     cargo "+$toolchain" rustc --locked --release -p musicindex-ffi --lib --crate-type staticlib \
     --target aarch64-apple-ios)
+(cd "$src" && SDKROOT="$sim_sdk" IPHONEOS_DEPLOYMENT_TARGET=17.0 \
+    CARGO_TARGET_AARCH64_APPLE_IOS_SIM_LINKER="$sdk/toolset/bin/ld64.lld" \
+    cargo "+$toolchain" rustc --locked --release -p musicindex-ffi --lib --crate-type staticlib \
+    --target aarch64-apple-ios-sim)
 (cd "$src" && cargo "+$toolchain" build --locked --release -p musicindex-ffi --features bindgen --bin uniffi-bindgen)
 
 host_lib="$CARGO_TARGET_DIR/release/libmusicindex_ffi.a"
 ios_lib="$CARGO_TARGET_DIR/aarch64-apple-ios/release/libmusicindex_ffi.a"
+sim_lib="$CARGO_TARGET_DIR/aarch64-apple-ios-sim/release/libmusicindex_ffi.a"
 gen="$work/gen"
 rm -rf "$gen"
 # uniffi-bindgen reads cargo metadata, so it runs in the source folder.
@@ -70,7 +87,8 @@ rm -rf "$gen"
 
 rm -rf "$out"
 bundle="$out/musicindex_ffiFFI.artifactbundle"
-mkdir -p "$bundle/include" "$bundle/x86_64-unknown-linux-gnu" "$bundle/aarch64-apple-ios" "$out/MusicIndexFFI"
+mkdir -p "$bundle/include" "$bundle/x86_64-unknown-linux-gnu" "$bundle/aarch64-apple-ios" \
+    "$bundle/aarch64-apple-ios-simulator" "$out/MusicIndexFFI"
 cp "$gen/musicindex_ffiFFI.h" "$bundle/include/"
 # musicindex ADR 0117 R-CORE-7 item 2: the generated module map uses "Darwin", and Linux has no such module.
 cat > "$bundle/include/module.modulemap" <<'MAP'
@@ -81,6 +99,45 @@ module musicindex_ffiFFI {
 MAP
 cp "$host_lib" "$bundle/x86_64-unknown-linux-gnu/"
 cp "$ios_lib" "$bundle/aarch64-apple-ios/"
+cp "$sim_lib" "$bundle/aarch64-apple-ios-simulator/"
+# Remove only members whose global definitions all occur in the platform's clang runtime.
+# Keep the Cargo libraries unchanged, so a failed run can repeat the removal.
+python3 - "$bundle" "$runtime" <<'PY'
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+bundle, runtime = map(Path, sys.argv[1:])
+
+
+def definitions(path):
+    output = subprocess.check_output([
+        "llvm-nm", "--arch=arm64", "--defined-only", "--extern-only",
+        "--format=posix", "--print-file-name", str(path),
+    ], text=True, stderr=subprocess.DEVNULL)
+    members = {}
+    for line in output.splitlines():
+        match = re.fullmatch(r".*\[(.+)\]: (\S+)\s+.*", line)
+        if not match:
+            if line.strip():
+                raise SystemExit(f"error: Cannot read the llvm-nm output: {line}")
+            continue
+        member, symbol = match.groups()
+        members.setdefault(member, set()).add(symbol)
+    return members
+
+
+for platform, name in [("aarch64-apple-ios", "ios"), ("aarch64-apple-ios-simulator", "iossim")]:
+    library = bundle / platform / "libmusicindex_ffi.a"
+    runtime_members = definitions(runtime / f"libclang_rt.{name}.a")
+    runtime_symbols = set().union(*runtime_members.values())
+    removed = [member for member, symbols in definitions(library).items() if symbols <= runtime_symbols]
+    if not removed:
+        raise SystemExit(f"error: No compiler builtins members were removed from {library}.")
+    subprocess.run(["llvm-ar", "d", str(library), *removed], check=True)
+    print(f"Removed {len(removed)} compiler builtins members from {library}.")
+PY
 cat > "$bundle/info.json" <<'JSON'
 {
   "schemaVersion": "1.0",
@@ -98,6 +155,11 @@ cat > "$bundle/info.json" <<'JSON'
           "path": "aarch64-apple-ios/libmusicindex_ffi.a",
           "supportedTriples": ["arm64-apple-ios"],
           "staticLibraryMetadata": {"headerPaths": ["include"], "moduleMapPath": "include/module.modulemap"}
+        },
+        {
+          "path": "aarch64-apple-ios-simulator/libmusicindex_ffi.a",
+          "supportedTriples": ["arm64-apple-ios-simulator"],
+          "staticLibraryMetadata": {"headerPaths": ["include"], "moduleMapPath": "include/module.modulemap"}
         }
       ]
     }
@@ -105,5 +167,5 @@ cat > "$bundle/info.json" <<'JSON'
 }
 JSON
 cp "$gen/musicindex_ffi.swift" "$out/MusicIndexFFI/MusicIndexFFI.swift"
-echo "$commit" > "$stamp"
+echo "$layout" > "$stamp"
 echo "==> $out (musicindex-lib $commit)"

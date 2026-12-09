@@ -3,9 +3,7 @@ import Combine
 import Foundation
 import MusicIndexFFI
 import UIKit
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// Connects the relay display, the ICY title and the artwork to the player screen and Now Playing.
 ///

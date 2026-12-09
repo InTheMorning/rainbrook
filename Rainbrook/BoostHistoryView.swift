@@ -1,9 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import UIKit
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// The shared history section of ADR 0040 items 57 and 58.
 /// On the boost sheet, `closedRow` makes **Boost history** one closed row that a tap opens (ADR 0040 item 57).

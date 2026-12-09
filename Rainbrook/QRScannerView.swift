@@ -2,9 +2,7 @@
 import SwiftUI
 import Vision
 import VisionKit
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// A QR code scanner for a wallet connection text.
 /// The task packet names this view. ADR 0007 §QR code scanning owns the rule.

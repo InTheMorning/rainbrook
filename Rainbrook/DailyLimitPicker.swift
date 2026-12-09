@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// ADR 0040 item 29: the daily limit is on the Auto-boost screen.
 struct DailyLimitPicker: View {

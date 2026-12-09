@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// The station that the editor opens for, or nil for a new station.
 struct StationEditorTarget: Identifiable {

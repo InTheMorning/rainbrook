@@ -1,9 +1,7 @@
 #if os(iOS)
 import MusicIndexFFI
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// ADR 0031 rules 14 to 16: one row for each link. A tap opens the link in the default browser.
 struct SupportLinksSheet: View {

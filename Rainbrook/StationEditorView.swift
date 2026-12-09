@@ -1,8 +1,6 @@
 #if os(iOS)
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// Adds a station or changes a station. ADR 0017 §The station and §The station list.
 @MainActor

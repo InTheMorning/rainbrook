@@ -1,8 +1,6 @@
 #if os(iOS)
 import Foundation
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// Opens a relay connection with `URLSessionWebSocketTask`.
 /// ADR 0007 §Connection test names this rule.

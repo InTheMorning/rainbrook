@@ -1,9 +1,7 @@
 #if os(iOS)
 import AppIntents
 import SwiftUI
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 @main
 @MainActor

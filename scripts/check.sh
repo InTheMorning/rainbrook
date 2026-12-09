@@ -64,5 +64,12 @@ for intent in 9Rainbrook15PlayRadioIntentV 9Rainbrook15StopRadioIntentV; do
     grep -q "$intent" <<<"$symbols" || fail "ADR 0003 §Invariants: $binary has no $intent symbols. \
 The linker removed RadioIntents.o. Make sure that RainbrookApp.init() calls RadioShortcuts.updateAppShortcutParameters()."
 done
+# The committed metadata named a provider of the old module CitizenRadio, and each App Shortcut failed to run.
+metadata="Configuration/AppIntents/Metadata.appintents/extract.actionsdata"
+provider="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["autoShortcutProviderMangledName"])' \
+    "$metadata")" || fail "ADR 0003 §Invariants: $metadata has no autoShortcutProviderMangledName."
+grep -q "$provider" <<<"$symbols" || fail "ADR 0003 §Invariants: $metadata names the App Shortcuts provider \
+$provider, and $binary has no such type. Run scripts/generate-app-intents-metadata.sh, then commit \
+Configuration/AppIntents/Metadata.appintents."
 
 echo "==> All checks passed"

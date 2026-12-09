@@ -2,9 +2,7 @@
 import AVFoundation
 import MusicIndexFFI
 import os
-#if SWIFT_PACKAGE
 import RainbrookCore
-#endif
 
 /// Reads the Icecast stream title text from a playing item.
 ///

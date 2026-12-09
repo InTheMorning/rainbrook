@@ -42,8 +42,10 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   - The visual checks of the plan are open ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - ADR 0045 (a private feed in the Library) is accepted. It applies musicindex ADR 0124 to the Library. Its code is
   complete. Its visual checks are open. Its shown words have no glossary row yet.
-- ADR 0029 has open items. A person must run `scripts/generate-app-intents-metadata.sh` on a Mac, because the
-  committed App Intents metadata still names the module `CitizenRadio`. The visual checks of ADR 0029 are open.
+- The visual checks of ADR 0029 are open. The committed App Intents metadata comes from the x86sim xcodebuild and
+  has no `AudioStarting` system protocol and no `root.ssu.yaml` (ADR 0003 §Consequences). A Play or Stop run from the Shortcuts app fails on
+  x86sim before the app performs the intent. The phone check of the two shortcuts is open
+  ([task](docs/tasks/x86sim-task-001-simulator-build.md)).
 - `~/build/musicindex/docs/glossary.md` has each word that the app shows, as a row or in its section "Shown Words
   With No Row". The app shows "track" for each item that plays, because the relay event gives no medium (musicindex ADR 0087 R-WORD-11
   item 5).
@@ -123,8 +125,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   only after the display delay (ADR 0036 §Manual boost). The phone check of that delay on HLS is open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - The last row of Settings shows the version line of musicindex ADR 0083 R-VERSION-4. The SwiftPM plugin
-  `BuildValuesPlugin` gives the git revision and the build time. The Xcode project has no such module, so an Xcode
-  build shows only the version. The visual check is open
+  `BuildValuesPlugin` gives the git revision and the build time in the xtool build and in the Xcode build. The
+  visual check is open
   ([task](docs/tasks/musicindex-adr-0083-task-001-version-line.md)).
 
 ## The Design Rules
@@ -166,13 +168,14 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - Load the `project-baseline` skill before a change. It gives the commit rules and the documentation rules.
 - Write prose in Simplified Technical English (`~/.agents/skills/asd-ste100/SKILL.md`).
 - The gate is `scripts/check.sh` (ADR 0005). It must pass before a commit. It needs `python3`, `swift`, `xtool` and
-  `llvm-nm` on the `PATH`. It runs `scripts/build-musicindex-ffi.sh` first, so it also needs a musicindex-lib
-  checkout at `../../musicindex-lib` (or in `MUSICINDEX_LIB`), the Rust toolchain 1.99.1 with the target
-  `aarch64-apple-ios`, and the iPhone SDK of xtool.
+  `llvm-nm` on the `PATH`. It runs `scripts/build-musicindex-ffi.sh` first. Thus it also needs a musicindex-lib
+  checkout at `../../musicindex-lib` (or in `MUSICINDEX_LIB`) and the iPhone SDK of xtool. It also needs the Rust
+  toolchain 1.99.1 with the targets `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
 - The gate runs `check_adr_links.py` of the `project-baseline` skill with `--bar-from 0024`. Each new ADR has a
   `- Bar:` line. A new ADR also gets a row in `docs/adr/README.md`.
-- After a change to `Rainbrook/RadioIntents.swift`, run `scripts/generate-app-intents-metadata.sh` on a Mac with
-  Xcode, and commit the result (ADR 0003).
+- After a change to `Rainbrook/RadioIntents.swift`, run `scripts/generate-app-intents-metadata.sh` and commit the
+  result (ADR 0003). On Linux, set `XCODEBUILD` to a command that runs `/etc/aiwrap-x86sim tool xcodebuild`, and
+  set `APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING=NO`.
 - Rainbrook uses AGPL-3.0-only with the app store permission in `LICENSE-EXCEPTION` (musicindex ADR 0116
   R-APPLICENSE-1). `LICENSE-EXCEPTION` keeps the same bytes as the file of musicindex-lib (musicindex ADR 0115
   R-LICENSE-2). Code of a second author comes in only after that author agrees in writing to the permission

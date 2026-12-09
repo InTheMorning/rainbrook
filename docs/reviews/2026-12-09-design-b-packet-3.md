@@ -63,3 +63,6 @@ The cause of that case is not known.
 - Defect, corrected after the check: the scope bar showed "Releases 0" on two lines at the default text size, in
   light and dark. `SegmentedControl` now has a third label option that stays on one line and shrinks the text to a
   minimum of 75 percent. ADR 0041 item 7 gives each segment the same width, so a long label must shrink.
+- The screenshots `scope-bar-light.png` and `scope-bar-dark.png` come from the build of commit e6ea949. They show
+  each label on one line. "Releases 0" shows in smaller text than the other labels. A human check of that text size
+  is open.

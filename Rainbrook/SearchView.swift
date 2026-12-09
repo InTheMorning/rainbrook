@@ -8,6 +8,8 @@ import RainbrookCore
 struct SearchView: View {
     let player: RadioPlayer
     @EnvironmentObject private var follows: FollowsModel
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
     @State private var text = ""
     @FocusState private var fieldFocused: Bool
     @Environment(\.scenePhase) private var scenePhase
@@ -22,6 +24,16 @@ struct SearchView: View {
     @State private var cursorRevision = 0
     @State private var recent: RecentFeedsView?
     @State private var recentRunner: ListRunner<RecentFeedsList>?
+    @State private var message: ActionMessage?
+    @State private var beforeRows: [LibrarySearchRow] = []
+    @State private var playlistTrack: LibraryTrack?
+    @State private var libraryRows: [LibrarySearchRow] = []
+
+    private struct LibraryRequest: Equatable {
+        let query: String
+        let scope: SearchListScope?
+        let contents: LibraryContents
+    }
 
     private struct Request: Equatable {
         let text: String
@@ -31,6 +43,7 @@ struct SearchView: View {
 
     private var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var request: Request { Request(text: query, hasRunner: runner != nil, submission: submission) }
+    private var libraryRequest: LibraryRequest { LibraryRequest(query: query, scope: scope, contents: library.contents) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -79,14 +92,26 @@ struct SearchView: View {
                     Section("Releases") {
                         ForEach(recent?.rows ?? []) { row in RecentSearchReleaseRow(row: row) }
                     }
-                } else if let search {
+                } else {
                     SearchResults(
-                        search: search, scope: scope, query: query,
+                        player: player, search: search, scope: scope, query: query,
                         typingDelay: typingDelay, isCompleted: openedText == query,
                         examples: options.map { SearchFields.examples(options: $0.plan) } ?? [], submit: submit,
-                        loadMore: { value in send(.loadMore(scope: value)) }
+                        loadMore: { value in send(.loadMore(scope: value)) }, libraryRows: libraryRows,
+                        message: $message, beforeRows: $beforeRows, playlistTrack: $playlistTrack
                     )
                 }
+            }
+            .sheet(item: $playlistTrack) { track in
+                AddToPlaylistSheet(tracks: [track], anchorID: LibrarySearchRow.track(track).id) { message = $0 }
+            }
+            .clearsActionMessage($message)
+            .commitsDownloadDeletions(message, downloads: downloads)
+            .onChange(of: query) { _, _ in message = nil }
+            .onChange(of: scope) { _, _ in message = nil }
+            .task(id: libraryRequest) {
+                let current = libraryRequest
+                libraryRows = current.scope == nil ? librarySearch(current.contents, text: current.query) : []
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -215,8 +240,10 @@ private struct SearchSortMenu: View {
     }
 }
 
+@MainActor
 private struct SearchResults: View {
-    let search: SearchListView
+    let player: RadioPlayer
+    let search: SearchListView?
     let scope: SearchListScope?
     let query: String
     let typingDelay: Bool
@@ -224,12 +251,18 @@ private struct SearchResults: View {
     let examples: [String]
     let submit: (String) -> Void
     let loadMore: (SearchListScope) -> Void
-
-    private var selected: SearchListScopeView? { search.scopes.first { $0.scope == scope } }
-    private var note: SearchNote? { scope == nil ? search.all.note : selected?.note }
+    let libraryRows: [LibrarySearchRow]
+    @Binding var message: ActionMessage?
+    @Binding var beforeRows: [LibrarySearchRow]
+    @Binding var playlistTrack: LibraryTrack?
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var playlists: PersonalPlaylistsModel
+    private var selected: SearchListScopeView? { search?.scopes.first { $0.scope == scope } }
+    private var note: SearchNote? { scope == nil ? search?.all.note : selected?.note }
     private var states: [ListState] {
         if let selected { return [selected.state] }
-        return search.scopes.map(\.state)
+        return search?.scopes.map(\.state) ?? []
     }
     private var failure: String? {
         for state in states { if case .failed(let text) = state { return text } }
@@ -237,35 +270,89 @@ private struct SearchResults: View {
     }
     private var isEmpty: Bool {
         if let selected { return selected.rows.isEmpty }
+        guard let search else { return true }
         return search.all.releases.isEmpty && search.all.tracks.isEmpty && search.all.publishers.isEmpty
     }
 
     var body: some View {
-        if let note {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(note.title).font(.headline)
-                Text(note.text).foregroundStyle(.secondary)
+        Group {
+            librarySection
+            if let note {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(note.title).font(.headline)
+                    Text(note.text).foregroundStyle(.secondary)
+                }
+            }
+            if let failure { Text(failure).foregroundStyle(.secondary) }
+            if typingDelay || states.contains(.loading) {
+                ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search")
+            }
+            if let selected {
+                ForEach(selected.rows, id: \.id) { row in
+                    BrowserResultRow(row: row)
+                        .onAppear {
+                            if row.id == selected.rows.last?.id, selected.canLoadMore { loadMore(selected.scope) }
+                        }
+                }
+            } else {
+                SearchResultSection(title: "Releases", rows: search?.all.releases ?? [])
+                SearchResultSection(title: "Tracks", rows: search?.all.tracks ?? [])
+                SearchResultSection(title: "Artists and labels", rows: search?.all.publishers ?? [])
+            }
+            if !typingDelay && isCompleted && states.allSatisfy({ $0 == .idle }) && isEmpty && libraryRows.isEmpty && message == nil && note == nil {
+                Text("No results for \(query).").foregroundStyle(.secondary)
+                SearchExamples(examples: examples, submit: submit)
             }
         }
-        if let failure { Text(failure).foregroundStyle(.secondary) }
-        if typingDelay || states.contains(.loading) {
-            ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search")
+    }
+
+    @ViewBuilder
+    private var librarySection: some View {
+        let rows = librarySearchVisibleRows(libraryRows, before: beforeRows, hasMessage: message != nil)
+        let tracks = rows.compactMap { row -> LibraryTrack? in
+            if case .track(let track) = row { track } else { nil }
         }
-        if let selected {
-            ForEach(selected.rows, id: \.id) { row in
-                BrowserResultRow(row: row)
-                    .onAppear {
-                        if row.id == selected.rows.last?.id, selected.canLoadMore { loadMore(selected.scope) }
+        // ADR 0046 item 27: with no match, the section does not show, also with an error.
+        if scope == nil && (!rows.isEmpty || message != nil) {
+            Section("In your Library") {
+                if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
+                ForEach(ActionRows.rows(before: beforeRows, after: rows, message: message)) { action in
+                    switch action {
+                    case .row(let row):
+                        switch row {
+                        case .release(let release, let matchedTrack):
+                            LibraryReleaseRow(release: release, view: .rows, selecting: false, selected: false,
+                                              toggle: {}, matchedTrack: matchedTrack)
+                        case .track(let track):
+                            LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
+                                            selecting: false, selected: false, toggle: {},
+                                            perform: { act($0, track: track) }, contextTitle: "In your Library")
+                        }
+                    case .message(let captured, _):
+                        ActionMessageRow(text: captured.text) {
+                            undoAction(captured, library: library, player: player, playlists: playlists, downloads: downloads)
+                            message = nil
+                        }
                     }
+                }
             }
-        } else {
-            SearchResultSection(title: "Releases", rows: search.all.releases)
-            SearchResultSection(title: "Tracks", rows: search.all.tracks)
-            SearchResultSection(title: "Artists and labels", rows: search.all.publishers)
         }
-        if !typingDelay && isCompleted && states.allSatisfy({ $0 == .idle }) && isEmpty && note == nil {
-            Text("No results for \(query).").foregroundStyle(.secondary)
-            SearchExamples(examples: examples, submit: submit)
+    }
+
+    private func act(_ action: MoreAction, track: LibraryTrack) {
+        beforeRows = libraryRows
+        playlists.message = nil
+        if let message { downloads.commit(message) }
+        message = nil
+        if action == .addToPlaylist {
+            playlistTrack = track
+        } else if action == .playNext || action == .addToQueue {
+            message = queueActionMessage(action, items: [track.queueItem], titles: [track.title],
+                                         anchorID: LibrarySearchRow.track(track).id, player: player)
+        } else {
+            message = libraryActionMessage(action, release: nil, tracks: [track], titles: [track.title],
+                                           unit: .track, anchorID: LibrarySearchRow.track(track).id,
+                                           library: library, downloads: downloads)
         }
     }
 }

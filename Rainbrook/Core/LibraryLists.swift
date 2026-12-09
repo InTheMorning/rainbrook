@@ -1,6 +1,62 @@
 import Foundation
 import MusicIndexFFI
 
+/// ADR 0046 items 24 to 27: a Library match in Search.
+public enum LibrarySearchRow: Equatable, Identifiable, Sendable {
+    case release(LibraryRelease, matchedTrack: String?)
+    case track(LibraryTrack)
+
+    public var id: String {
+        switch self {
+        case .release(let release, _): "release:\(release.id)"
+        case .track(let track): "track:\(track.id)"
+        }
+    }
+}
+
+/// The Rust function selects the matches. This function groups them in the Library sequence.
+public func librarySearch(_ contents: LibraryContents, text: String, limit: Int = 5) -> [LibrarySearchRow] {
+    guard limit > 0 else { return [] }
+    var items: [SearchLibraryItem] = []
+    for release in contents.releases {
+        items.append(SearchLibraryItem(id: "release:\(release.id)", title: release.title,
+                                       artist: release.artist, releaseTitle: ""))
+        for track in release.tracks {
+            items.append(SearchLibraryItem(id: "releaseTrack:\(release.id):\(track.id)", title: track.title,
+                                           artist: track.artist, releaseTitle: release.title))
+        }
+    }
+    for track in contents.singleTracks {
+        items.append(SearchLibraryItem(id: "track:\(track.id)", title: track.title,
+                                       artist: track.artist, releaseTitle: track.releaseTitle))
+    }
+    let matches = Set(libraryMatch(text: text, items: items))
+    var rows: [LibrarySearchRow] = []
+    for release in contents.releases {
+        if matches.contains("release:\(release.id)") {
+            rows.append(.release(release, matchedTrack: nil))
+        } else if let track = release.tracks.first(where: {
+            matches.contains("releaseTrack:\(release.id):\($0.id)")
+        }) {
+            rows.append(.release(release, matchedTrack: track.title))
+        }
+        if rows.count == limit { return rows }
+    }
+    for track in contents.singleTracks where matches.contains("track:\(track.id)") {
+        rows.append(.track(track))
+        if rows.count == limit { return rows }
+    }
+    return rows
+}
+
+public func librarySearchVisibleRows(
+    _ rows: [LibrarySearchRow], before: [LibrarySearchRow], hasMessage: Bool
+) -> [LibrarySearchRow] {
+    guard hasMessage else { return rows }
+    let ids = Set(before.map(\.id))
+    return rows.filter { ids.contains($0.id) }
+}
+
 /// ADR 0044 items 5 to 14: the rows of the Library lists.
 public enum LibraryLists {
     public struct FollowRow: ListSortable, Identifiable, Sendable {

@@ -318,7 +318,7 @@ private struct LibraryArtistRow: View {
 }
 
 @MainActor
-private struct LibraryReleaseRow: View {
+struct LibraryReleaseRow: View {
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
     let release: LibraryRelease
@@ -326,6 +326,7 @@ private struct LibraryReleaseRow: View {
     let selecting: Bool
     let selected: Bool
     let toggle: () -> Void
+    var matchedTrack: String? = nil
 
     var body: some View {
         Group {
@@ -349,7 +350,7 @@ private struct LibraryReleaseRow: View {
     }
 
     private var label: some View {
-        LibraryItemLabel(title: release.title, subtitle: PrivateFeedText.row(release).secondLine,
+        LibraryItemLabel(title: release.title, subtitle: secondLine,
                          artworkURL: release.artworkURL, typeWord: release.typeWord, color: ColorTokens.feed,
                          date: release.releaseDate, view: view,
                          state: downloads.state(release: release, library: library),
@@ -361,6 +362,12 @@ private struct LibraryReleaseRow: View {
                              case .addToLibrary: break
                              }
                          }, isPrivate: release.isPrivate)
+    }
+
+    private var secondLine: String {
+        let text = PrivateFeedText.row(release).secondLine
+        guard let matchedTrack else { return text }
+        return "\(text) · track \"\(matchedTrack)\""
     }
 }
 

@@ -2,6 +2,8 @@
 
 - Status: accepted. The code comes in the packets of design B. The visual criteria are open.
 - Date: 2026-12-09
+- Revised: 2026-12-09, item 25. The match of musicindex-lib applies `title:`, `artist:` and `release:`
+  (musicindex-lib `docs/tasks/search-task-004.md`). Item 29 names its commit.
 - Operator choice, 2026-12-09: the operator selected design B. The orchestrator session relayed the choice. The
   source is `research_notes/ui-design/design-b/README.md` of musicindex-research, commit `c86e325`, items P-1 to
   P-10. The boards are in `research_notes/ui-design/design-b/boards/` of the same commit. This record gives
@@ -128,7 +130,8 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 24. In **All** with a query, Search shows the section **In your Library** first, then the sections of the index.
 25. **In your Library** shows each Library release and each Library track that matches each word and each phrase of
     the query. A match compares the title, the artist name and the release title and ignores the letter case and the diacritics. A
-    term with `-` excludes the rows that it matches. A field term has no effect on the section.
+    term with `-` excludes the rows that it matches. A field term `title:`, `artist:` or `release:` reads only its
+    field. Each other field term has no effect on the section.
 26. The section shows at most five rows, releases first, then tracks. A row uses `LibraryItemLabel` with its state
     icon (ADR 0044 items 15 and 51). A release that matches only through a track title shows `track "TITLE"` at the
     end of its second line.
@@ -136,7 +139,7 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 28. The query parse continues to use `Library::Absent` (ADR 0042 item 2). Thus the field list does not change, and
     `is:`, `playlist:`, `has:` and `in:` continue to give the note of musicindex ADR 0049 R-QUERY-2.
 29. The match of item 25 is client logic that Rainbrook for Android also uses. It comes from musicindex-lib through
-    `musicindex-ffi` (musicindex ADR 0117 R-CORE-1). Until musicindex-lib gives it, items 24 to 27 have no code.
+    `musicindex-ffi` (musicindex ADR 0117 R-CORE-1). musicindex-lib gives it from commit `c4a73f0`.
 
 ## Alternatives Considered
 

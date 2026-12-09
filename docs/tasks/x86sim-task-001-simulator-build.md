@@ -100,4 +100,6 @@ Intents metadata.
   problem running the shortcut." Play shows no error and does not play. The app log shows
   `Cache miss for <unknown>:StopRadioIntent` and `effectiveBundleIdentifier: (null)`, then no perform step.
   The cause is not known. The two intents stop at the same step.
-- Open: the phone check of the two shortcuts on an iPhone.
+- The operator ran the two shortcuts on an iPhone on 2026-12-08. They worked. Thus the fault on x86sim is an
+  x86sim defect.
+- Open: playback from a locked phone, and the Siri phrases without `root.ssu.yaml`.

@@ -52,6 +52,7 @@ The binary had no intent types and did not link AppIntents.
   The gate finds a changed provider type name, but not a changed phrase or parameter.
 - The x86sim metadata processor writes no system protocol for an action.
   The Xcode output had `com.apple.link.systemProtocol.AudioStarting` for each `AudioPlaybackIntent`.
+  On 2026-12-08, the two shortcuts with this metadata worked on an iPhone.
   It is not known if iOS needs this protocol to start playback from a locked phone. This point is open until a device test.
 
 ## Invariants

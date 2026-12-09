@@ -131,5 +131,10 @@ The review of the first change found four defects. Correct each one. Keep each o
 
 ## Status
 
-- The code and the corrections are in the working tree of the packet commit. The gate passes with 858 tests.
-- The simulator checks and the Q2 screenshots are open. On 2026-12-09, the simulator had no network (error -1009).
+- The code and the corrections are in commit `bd966af`. The gate passes with 858 tests.
+- The agent visual checks are done on build `bd966af`
+  ([review](../reviews/2026-12-09-design-b-packet-3.md)).
+- The simulator checks used recorded Index answers, because the simulator has no network route (error -1009 on each
+  request, also on a new device). The answers are real. Each one came from `curl` on the host on 2026-12-09, and
+  [the record list](design-b-task-003-recorded/recorded.tsv) gives each command and time.
+- Open: the check with a live network, and the human visual checks.

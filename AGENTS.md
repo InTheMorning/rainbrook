@@ -50,7 +50,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   filter of **Releases** and the row ([task](docs/tasks/design-b-task-002-sort-and-view-menu.md)). The agent checks
   of packets 1 and 2 are done, and their human visual checks are open
   ([review 1](docs/reviews/2026-12-09-design-b-packet-1.md), [review 2](docs/reviews/2026-12-09-design-b-packet-2.md)). Packet 3 gives the Library matches of Search from musicindex-lib
-  ([task](docs/tasks/design-b-task-003-library-matches-in-search.md)). Its simulator checks are open.
+  ([task](docs/tasks/design-b-task-003-library-matches-in-search.md)). Its agent checks used recorded Index
+  answers, because the simulator has no network route. The check with a live network and the human visual checks
+  are open ([review 3](docs/reviews/2026-12-09-design-b-packet-3.md)).
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The heart has no code, so the player screen shows the auto-boost line.
 - The visual checks of ADR 0029 are open. The committed App Intents metadata comes from the x86sim xcodebuild and

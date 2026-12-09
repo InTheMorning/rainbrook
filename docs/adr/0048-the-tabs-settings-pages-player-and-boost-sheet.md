@@ -516,4 +516,6 @@ A person must examine these items on an iPhone. Report each item as open until a
 - The **Saved filter** row shows "Off" with no saved text, and `-host:wavlake.com` after a save.
 - The page shows the field, the example and the help text.
 - The page shows an error for the text `rain`, and a warning for the text `-host:wavlake`.
-- After a save of `-host:wavlake.com`, the Search root shows the note of musicindex ADR 0128 R-QUERY-26 item 5.
+- After a save of `-host:wavlake.com` on a node that cannot apply the field, Search shows the note of
+  musicindex ADR 0128 R-QUERY-26 item 5. A node with no `list_filters` is such a node (R-QUERY-26 item 6). A node
+  with `list_filters` applies `not_host`, and then no note shows.

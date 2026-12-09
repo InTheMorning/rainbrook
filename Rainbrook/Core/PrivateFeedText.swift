@@ -7,7 +7,7 @@ public enum PrivateFeedText {
     public static let noAudioEnclosure = "This feed has no audio to play."
     public static let unreadable = "This address does not give a feed that Rainbrook can read. Make sure that you copied the feed URL, not the web page."
     public static let network = "Rainbrook cannot reach this address. Check the network connection and try again."
-    public static let addAction = "Add Feed by URL…"
+    public static let addRow = "Add Private Feed…"
     public static let sheetTitle = "Add Feed by URL"
     public static let urlLabel = "Feed URL"
     public static let add = "Add"

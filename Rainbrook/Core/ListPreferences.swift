@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0044 item 14: keeps the sort and the view of each list on the phone.
+/// ADR 0046 item 15: keeps the sort, view and release filter on the phone.
 public struct ListPreferences {
     private let defaults: UserDefaults
 
@@ -28,6 +28,17 @@ public struct ListPreferences {
 
     public func setView(_ view: ListView, for list: ListID) {
         defaults.set(view.rawValue, forKey: key(list, "view"))
+    }
+
+    public func show(for list: ListID) -> ReleaseShow {
+        guard list == .releases, let value = defaults.string(forKey: key(list, "show")),
+              let show = ReleaseShow(rawValue: value) else { return .all }
+        return show
+    }
+
+    public func setShow(_ show: ReleaseShow, for list: ListID) {
+        guard list == .releases else { return }
+        defaults.set(show.rawValue, forKey: key(list, "show"))
     }
 
     private func key(_ list: ListID, _ setting: String) -> String {

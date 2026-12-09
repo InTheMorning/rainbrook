@@ -6,30 +6,45 @@ struct ListControls: View {
     let list: ListID
     @Binding var sort: ListSort
     @Binding var view: ListView
+    var show: Binding<ReleaseShow>? = nil
 
     var body: some View {
-        HStack(spacing: 0) {
-            Menu {
-                ForEach(list.sorts, id: \.self) { value in
-                    Button { sort = value } label: {
-                        if sort == value { Label(value.title, systemImage: "checkmark") }
-                        else { Text(value.title) }
+        Menu {
+            ForEach(ListMenu(list: list).groups) { group in
+                if group.group != .show || show != nil {
+                    // A titled section shows the group heading, and a toggle shows the check mark (ADR 0046 item 11).
+                    Section(group.title) {
+                        ForEach(group.entries, id: \.self) { entry in
+                            Toggle(isOn: isSelected(entry, in: group.group)) {
+                                if let symbol = entry.symbol {
+                                    Label(entry.title, systemImage: symbol)
+                                } else {
+                                    Text(entry.title)
+                                }
+                            }
+                        }
                     }
                 }
-            } label: {
-                Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Sort")
-            .accessibilityValue(sort.title)
-            ForEach(ListView.allCases, id: \.self) { value in
-                Button { view = value } label: {
-                    Image(systemName: value == .rows ? "list.bullet" : "square.grid.2x2")
-                        .frame(width: 44, height: 44)
-                        .background(view == value ? Color(token: ColorTokens.accentTint) : .clear,
-                                    in: RoundedRectangle(cornerRadius: 8))
-                }
-                .accessibilityLabel(value == .rows ? "Rows" : "Tiles")
-                .accessibilityAddTraits(view == value ? .isSelected : [])
+        } label: {
+            Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Sort and View")
+    }
+
+    private func isSelected(_ entry: ListMenu.Entry, in group: ListMenu.Group) -> Binding<Bool> {
+        Binding {
+            switch group {
+            case .sort: entry == .sort(sort)
+            case .show: entry == .show(show?.wrappedValue ?? .all)
+            case .view: entry == .view(view)
+            }
+        } set: { isOn in
+            guard isOn else { return }
+            switch entry {
+            case .sort(let value): sort = value
+            case .show(let value): show?.wrappedValue = value
+            case .view(let value): view = value
             }
         }
     }
@@ -48,6 +63,9 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     var before: [Row] = []
     var message: ActionMessage?
     var undo: ((ActionMessage) -> Void)?
+    /// ADR 0046 item 9: an accent row at the end of the last section, such as **Add Private Feed…**.
+    var lastRowTitle: String?
+    var lastRowAction: (() -> Void)?
     @ViewBuilder let content: (Row) -> Content
 
     var body: some View {
@@ -60,6 +78,11 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
                     }
                 } else {
                     ForEach(section.rows) { row in actionContent(row.action) }
+                }
+                if section.key == sections.last?.key, let lastRowTitle, let lastRowAction {
+                    Button(lastRowTitle, action: lastRowAction)
+                        .foregroundStyle(Color(token: ColorTokens.accent))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
             } header: {
                 VStack(alignment: .leading) {

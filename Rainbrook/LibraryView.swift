@@ -42,6 +42,7 @@ private struct LibraryItemsView: View {
     @State private var playlistTracks: [LibraryTrack]?
     @State private var sort: ListSort
     @State private var view: ListView
+    @State private var show: ReleaseShow
     @State private var selection = ListSelection()
     @State private var message: ActionMessage?
     @State private var beforeReleases: [LibraryRelease] = []
@@ -55,9 +56,15 @@ private struct LibraryItemsView: View {
         self.player = player
         _sort = State(initialValue: ListPreferences().sort(for: list))
         _view = State(initialValue: ListPreferences().view(for: list))
+        _show = State(initialValue: ListPreferences().show(for: list))
     }
 
-    private var releases: [LibraryRelease] { LibraryLists.releases(library.contents, sort: sort) }
+    private var releases: [LibraryRelease] {
+        LibraryLists.releases(LibraryLists.releases(library.contents, sort: sort), show: show) {
+            downloads.state(release: $0, library: library)
+        }
+    }
+    private var filterIsEmpty: Bool { list == .releases && show != .all && releases.isEmpty }
     private var tracks: [LibraryTrack] { LibraryLists.tracks(library.contents, sort: sort) }
     private var artists: [LibraryArtists.Row] {
         LibraryLists.artists(library.contents, follows: follows.list, sort: sort, data: library.artistData)
@@ -89,7 +96,9 @@ private struct LibraryItemsView: View {
                 }
             } else if list == .releases {
                 LibraryListSections(rows: releases, sort: sort, view: view,
-                                    before: beforeReleases, message: message, undo: undo) { release in
+                                    before: beforeReleases, message: message, undo: undo,
+                                    lastRowTitle: selection.isActive ? nil : PrivateFeedText.addRow,
+                                    lastRowAction: addFeed) { release in
                     LibraryReleaseRow(release: release, view: view, selecting: selection.isActive,
                                       selected: selection.selected.contains(release.id)) {
                         selection.toggle(release.id, selectable: selectable)
@@ -105,9 +114,18 @@ private struct LibraryItemsView: View {
                 }
             }
             Section {
-                if (list == .artists && artists.isEmpty && message == nil) || (list == .releases && releases.isEmpty && message == nil)
+                if filterIsEmpty {
+                    Text("No release matches this filter.").foregroundStyle(.secondary)
+                    Button("Show All Releases") { showBinding.wrappedValue = .all }
+                        .frame(minHeight: 44)
+                } else if (list == .artists && artists.isEmpty && message == nil) || (list == .releases && releases.isEmpty && message == nil)
                     || (list == .tracks && tracks.isEmpty && message == nil) {
                     Text("Add a release or a track with More or Select.").foregroundStyle(.secondary)
+                }
+                if list == .releases && !selection.isActive && releases.isEmpty && message == nil {
+                    Button(PrivateFeedText.addRow, action: addFeed)
+                        .foregroundStyle(Color(token: ColorTokens.accent))
+                        .frame(minHeight: 44)
                 }
             } footer: { Text(footer) }
         }
@@ -132,14 +150,6 @@ private struct LibraryItemsView: View {
             }
         }
         .toolbar {
-            if !selection.isActive {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(action: addFeed) {
-                        Image(systemName: "plus").frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(PrivateFeedText.addAction)
-                }
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 0) {
                     Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
@@ -148,7 +158,7 @@ private struct LibraryItemsView: View {
                         else { selection.start() }
                     }
                     .frame(minWidth: 44, minHeight: 44)
-                    ListControls(list: list, sort: $sort, view: $view)
+                    ListControls(list: list, sort: $sort, view: $view, show: list == .releases ? showBinding : nil)
                 }
             }
         }
@@ -168,13 +178,26 @@ private struct LibraryItemsView: View {
         }
         .onChange(of: sort) { _, value in message = nil; preferences.setSort(value, for: list) }
         .onChange(of: view) { _, value in message = nil; preferences.setView(value, for: list) }
+        .onChange(of: show) { _, value in preferences.setShow(value, for: list) }
     }
 
     private func showAddedMessage() {
         guard list == .releases, let addedMessage else { return }
         if let message { downloads.commit(message) }
+        show = LibraryLists.show(show, keeping: addedMessage.anchorID, shownIDs: releases.map(\.id))
         message = addedMessage
         self.addedMessage = nil
+    }
+
+    private var showBinding: Binding<ReleaseShow> {
+        Binding {
+            show
+        } set: { value in
+            if let message { downloads.commit(message) }
+            message = nil
+            selection.end()
+            show = value
+        }
     }
 
     private var beforeArtists: [LibraryArtists.Row] {

@@ -42,7 +42,9 @@ struct PageHeaderView<Actions: View>: View {
                     Text(word).font(.caption.bold())
                 }
             }
+            .foregroundStyle(Color(token: ColorTokens.text))
             Text(title).font(.title2.bold()).multilineTextAlignment(.center)
+                .foregroundStyle(Color(token: ColorTokens.text))
                 .accessibilityAddTraits(.isHeader)
             if let subtitle {
                 if let route = subtitle.route {
@@ -72,7 +74,8 @@ struct PageHeaderView<Actions: View>: View {
                 }
             }
         }
-        .foregroundStyle(Color(token: ColorTokens.text))
+        // The text token goes on the type line and the title only. On the container it replaced the label colour of
+        // each bordered action, and the Play label was black on the accent (2.8:1, operator screenshot, 2026-12-09).
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
         .background(alignment: .top) {

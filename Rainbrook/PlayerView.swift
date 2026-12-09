@@ -456,9 +456,14 @@ private struct PlayerBoostHeartSymbol: View {
     let fill: Double
 
     var body: some View {
+        // The empty part shows the outline with the bolt in the button colour. The filled part shows the filled heart
+        // with the bolt in the background colour. The two parts use one mask, so the bolt changes colour at the fill
+        // line (operator choice, 2026-12-09).
         Image(systemName: "bolt.heart")
             .overlay {
                 Image(systemName: "bolt.heart.fill")
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(Color(uiColor: .systemBackground), .tint)
                     .mask {
                         GeometryReader { geometry in
                             Rectangle()

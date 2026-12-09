@@ -35,6 +35,9 @@ Each choice is selected by Rainbrook on 2026-12-05.
   token copy.
 - The title and the subtitle of the header use `ColorTokens.text` and `ColorTokens.textMuted` (task 014 §Operator
   choices). The background stays the system background.
+- Operator choice, 2026-12-09, defect correction: the text token goes on the type line and the title only, not on
+  the container of the header. On the container, it replaced the label colour of each bordered action. The Play
+  label was near black on the accent, with a contrast of 2.8:1. Each action now has its system label colour.
 - A release page and a playlist page get the funding links and the subtitle from the feed read that
   `BrowserContext.load` already makes. No page makes a second read of the same feed.
 

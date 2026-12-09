@@ -18,6 +18,9 @@ Each choice is selected by Rainbrook on 2026-12-09 (ADR 0047 §Open Points).
   station candidate to the screen yet. The scope of a station candidate is known only at its start.
 - The mini player keeps its heart with no fill and no amount.
 - The red mark is a small `exclamationmark.circle.fill` at the top right corner of the heart, in `Color.danger`.
+- Operator choice, 2026-12-09: the bolt changes its colour at the fill line. It is in the button colour in the empty
+  part, and in the background colour in the filled part. Before this change, the bolt was not visible in the filled
+  part. ADR 0047 §The signals does not give the look of the bolt.
 
 ## Goal
 

@@ -352,8 +352,8 @@ Complete these checks before normal use of the automation.
 | Mockup task 020, visual item 6: Open **Settings › Boosts › Boost history**. | It shows the same entries as the sheet. |
 | ADR 0041, visual item 1: Compare the tint, error text, selected segment and grain header in both themes. | They match musicindex.org at 390 px. |
 | ADR 0043, visual item 1: Open each field in the context list and scroll its screen. | The keyboard closes. |
-| ADR 0040, visual item 4: Change **Stream quality**, tap **Done** and restart the app. | The change stays. |
-| ADR 0040, visual item 7: Delete a station and wait one minute. Tap another control. | The row keeps the delete message and **Undo** during the wait. It leaves after the tap. |
+| ADR 0048, visual item 4: Change **Stream quality**, close the screen and restart the app. | The change stays. |
+| ADR 0048, visual item 7: Delete a station and wait one minute. Tap another control. | The row keeps the delete message and **Undo** during the wait. It leaves after the tap. |
 | App task 001, item 1: Open the app and compare the layout. | **Live** opens. The tabs, mini player and **Settings** match boards 1 to 4. |
 | App task 001, item 2: Open a page and tap its current tab. | The tab returns to its root. |
 | App task 001, item 3: Select a station after a start with no station. | The mini player appears. **Play** starts the station and changes to the stream control. |

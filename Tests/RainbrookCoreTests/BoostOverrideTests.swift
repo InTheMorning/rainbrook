@@ -79,7 +79,7 @@ extension BoostOverrideTests {
         XCTAssertEqual(BoostOverrides.onDemandTargets(feedGuid: "feed"), .release(feedGuid: "feed"))
     }
 
-    // ADR 0040 item 29: the first read deletes stored artist overrides.
+    // ADR 0048 item 29: the first read deletes stored artist overrides.
     func testStoredArtistOverrideIsDeletedWithoutLosingOtherOverrides() throws {
         let data = Data("""
         [

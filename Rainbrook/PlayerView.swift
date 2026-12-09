@@ -119,7 +119,7 @@ struct PlayerView: View {
                     let store = StationStore()
                     guard let deletion = store.deleteForUndo(id: station.id) else { return }
                     if deletion.wasSelected { player.stop() }
-                    // ADR 0040 item 65: VoiceOver reads the delete message.
+                    // ADR 0048 item 65: VoiceOver reads the delete message.
                     AccessibilityNotification.Announcement(deletion.message).post()
                 }
             }
@@ -248,7 +248,7 @@ struct PlayerView: View {
                 .accessibilityHidden(player.transport.previousNext != .queueTracks && model.windowRow?.showsGoLive != true)
             }
 
-            // ADR 0040 item 39: AirPlay, Info, Support links and Boost. Boost is the largest button.
+            // ADR 0048 item 39: AirPlay, Info, Support links and Boost. Boost is the largest button.
             HStack(spacing: 24) {
                 AudioRoutePicker()
                     .frame(width: 44, height: 44)

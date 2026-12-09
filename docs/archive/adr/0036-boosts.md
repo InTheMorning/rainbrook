@@ -11,7 +11,8 @@
   play time and retry. This record restates each of its rules and keeps its section names.
 - Changed by: [ADR 0038](../../adr/0038-socket-io-timing-and-auto-boost.md)
 - Changed by: [ADR 0039](../../adr/0039-a-custom-daily-limit-and-no-limit.md)
-- Changed by: [ADR 0040](../../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Changed by: [ADR 0048](../../adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md)
 - Revised: 2026-12-04. §The split, §The limits and §The history give each part in millisats (musicindex ADR 0114).
 - Revised: 2026-12-04. §The routing fee: the listener pays each routing fee on top of the boost, and the boost sheet
   and the Auto-boost screen show an estimate (musicindex ADR 0114 R-AMOUNT-6 and R-AMOUNT-7).

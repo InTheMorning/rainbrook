@@ -1,8 +1,8 @@
-> Archived: superseded by [ADR 0040](../../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) on 2026-12-05.
+> Archived: superseded by [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) on 2026-12-05.
 
 # ADR 0014: Player screen with the Boost button
 
-- Status: superseded by [ADR 0040](../../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Status: superseded by [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
 - Date: 2026-10-06
 - Revised: 2026-11-22. The field **Track info** has the shown word **Live value address** (musicindex `docs/glossary.md` at `b6cdb6a`). The orchestrator session relayed the operator choice.
 - Revised: 2026-12-01. The **Stop** button pulses while the app connects. The screen does not show the "Connecting" or the "Ready to play" status text. Operator choice.

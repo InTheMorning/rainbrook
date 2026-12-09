@@ -6,7 +6,7 @@
 - Supersedes: [ADR 0036](../archive/adr/0036-boosts.md), Boosts. ADR 0036 had three "Changed by" lines (ADR 0038,
   ADR 0039 and ADR 0040). The auto-boost heart of design B is a fourth change. This record restates each live rule of
   ADR 0036, with the changes of those three records, and keeps its section names.
-- Changes: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 39. The player shows the
+- Changes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 39. The player shows the
   auto-boost heart of §The signals, not the auto-boost line.
 - Changes: [ADR 0035](0035-transport-seek-and-the-hls-window.md) §The player screen item 8. Below the controls, the player
   shows the auto-boost heart of §The signals.
@@ -38,7 +38,7 @@
     the Socket.IO source and its timing.
   - [ADR 0034](0034-the-playback-queue.md): the queue of on-demand items.
   - [ADR 0035](0035-transport-seek-and-the-hls-window.md): Previous, Next, seek and the songs of an episode.
-  - [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md): the Boosts screen, the Auto-boost screen,
+  - [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md): the Boosts screen, the Auto-boost screen,
     the player and the boost sheet.
   - [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md): design B.
 - Evidence:
@@ -86,9 +86,9 @@ Facts on 2026-12-02 (`BoostSettings.swift`, `SpendingLimit`):
 
 ### Settings
 
-The boost items are on the **Boosts** screen and the **Auto-boost** screen of Settings (ADR 0040 §The Boosts screen
+The boost items are on the **Boosts** screen and the **Auto-boost** screen of Settings (ADR 0048 §The Boosts screen
 and §The Auto-boost screen). They are active only when a wallet is connected. Each change applies at once
-(ADR 0040 §The save method). The items:
+(ADR 0048 §The save method). The items:
 
 - **Auto-boost**: on or off. The default is off. It is on the Auto-boost screen.
 - **Boost amount**: a whole number of sats from 1 to 100,000. The default is 100. Auto-boost pays this amount when
@@ -99,7 +99,7 @@ and §The Auto-boost screen). They are active only when a wallet is connected. E
   empty value gives the default.
 - The daily limit of §The limits. It is only on the Auto-boost screen.
 
-The stored value of a number field stays the last valid value while the text is not valid (ADR 0040 item 17).
+The stored value of a number field stays the last valid value while the text is not valid (ADR 0048 item 17).
 
 ### The trigger
 
@@ -180,7 +180,7 @@ can miss an auto-boost, but it never pays twice.
 
 ### Where auto-boost applies
 
-The Auto-boost screen has these groups. ADR 0040 item 29 gives the footers.
+The Auto-boost screen has these groups. ADR 0048 item 29 gives the footers.
 
 1. **Auto-boost**:
    - **Auto-boost**: on or off. The default is off.
@@ -215,7 +215,7 @@ Talk between songs of an episode gets no auto-boost.
 1. An override has one of three choices: **Use the default**, **A different amount** or **Never auto-boost**.
    **Use the default** removes the override.
 2. An override applies to one of these targets: a release, an episode, a show or a station. An override has no artist
-   target (ADR 0040 item 29). The app deleted each stored artist override at the first start of the version of
+   target (ADR 0048 item 29). The app deleted each stored artist override at the first start of the version of
    ADR 0040.
 3. First, the switch of §Where auto-boost applies must permit the item. Then the app selects the most specific
    override:
@@ -229,8 +229,8 @@ Talk between songs of an episode gets no auto-boost.
 6. **Never auto-boost** gives no auto-boost for that target. A manual boost still works.
 7. The amount of **A different amount** follows the limits of **Boost amount**.
 8. The daily limit applies to each override (§The limits).
-9. The override sheet opens from three places. These are the **Auto-boost** section of the boost sheet (ADR 0040
-   item 56), **Auto-boost** of a release page (ADR 0040 item 32) and the Auto-boost screen. That screen lists each
+9. The override sheet opens from three places. These are the **Auto-boost** section of the boost sheet (ADR 0048
+   item 56), **Auto-boost** of a release page (ADR 0048 item 32) and the Auto-boost screen. That screen lists each
    override.
 10. The app stores the overrides in `UserDefaults` with the other boost settings. It keeps a release by its feed
     GUID, an episode by its item GUID, and a station by its station identifier.
@@ -255,13 +255,13 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
    result. The **Auto-boost** section of the boost sheet tells what failed and what the listener can do (musicindex
    ADR 0085 R-MSG-1).
 6. When **Auto-boost** is off, or when no auto-boost can occur for the item, the heart has no fill and no amount.
-   With no wallet, the heart is gray and not active (ADR 0040 item 2).
+   With no wallet, the heart is gray and not active (ADR 0048 item 2).
 7. The VoiceOver label of the button is "Boost". Its value gives the auto-boost:
    - Before the threshold: "Auto-boost sends 100 sats when this song ends, after 36 more seconds."
    - After the threshold: "Auto-boost sends 100 sats when this song ends."
    - When no auto-boost can occur, the value is the reason, for example "Auto-boost is off for this release".
 8. With Reduce Motion on, the fill changes in steps of one quarter, and the heart gives no pulse.
-9. The **Auto-boost** section of the boost sheet shows the auto-boost line (ADR 0040 item 56). Before the threshold,
+9. The **Auto-boost** section of the boost sheet shows the auto-boost line (ADR 0048 item 56). Before the threshold,
    the line gives the amount and the play time that remains, for example "100 sats when this song ends, after 0:26
    more". After the threshold, it gives "100 sats when this song ends". When no auto-boost can occur, the line says
    why, for example "Auto-boost is off for this release".
@@ -273,7 +273,7 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
 
 ### Manual boost
 
-- The player screen has a **Boost** button (ADR 0040 item 39). It is active when the track that the listener hears has a
+- The player screen has a **Boost** button (ADR 0048 item 39). It is active when the track that the listener hears has a
   payable payload. The button follows what the listener hears, not what the station sends now. There is no manual
   target in these conditions:
   - The value block of the selected station track ended (ADR 0028 rule 6).
@@ -296,14 +296,14 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
   next play gives its own target. The station conditions above do not apply to a queue track.
 - The pairing of a payload to a track does not wait. The auto-boost of the song that ended does not use these
   conditions.
-- The button opens the boost sheet of ADR 0040 §The boost sheet, with the amount from **Boost amount** and an empty
+- The button opens the boost sheet of ADR 0048 §The boost sheet, with the amount from **Boost amount** and an empty
   message. The listener can change both, then tap **Send**.
 - A manual boost pays the payload of the track that the listener hears when the sheet opens.
-- The sheet shows the split before **Send**, in **Payments** (ADR 0040 item 55). The sats are what the app pays,
+- The sheet shows the split before **Send**, in **Payments** (ADR 0048 item 55). The sats are what the app pays,
   after §The split. A recipient with no payment shows 0 sats.
 - Below the split, the sheet shows the estimate of the routing fees of §The routing fee, before **Send**.
 - The app shows the result in the sheet, and adds it to the history.
-- After the boost, the sheet stays open, and **Boost history** opens with the new entry at the top (ADR 0040
+- After the boost, the sheet stays open, and **Boost history** opens with the new entry at the top (ADR 0048
   item 54).
 - A manual boost does not use the trigger, the overrides or the paid block set of auto-boost.
 
@@ -350,7 +350,7 @@ binding runs the case file `value/cases/amounts.json` in musicindex-lib (musicin
    requested amount (§The payment). One amount for each part keeps one amount in the retry data.
 4. The app sends no payment for a part of 0 after step 3.
 5. The sheet shows the percentage of each entry with the shares method and one decimal, and the sats that the app
-   pays, with 0 to 3 decimals (ADR 0040 item 55).
+   pays, with 0 to 3 decimals (ADR 0048 item 55).
 
 Main session choice, 2026-12-04: items 2 to 5. musicindex ADR 0114 R-AMOUNT-1 item 3 lets a payment method with no
 millisats round to full sats. The orchestrator session asked which path sends millisats.
@@ -499,7 +499,7 @@ Application Support folder.
   - **Unknown**: the wallet did not answer in the time limit, or the connection failed after the request.
   - **Failed**: each other result, also an LNURL failure and a part that was not sent.
 - A skipped auto-boost gives no entry.
-- The boost sheet and the **Boost history** row of the Boosts screen show one history view (ADR 0040 items 28, 57
+- The boost sheet and the **Boost history** row of the Boosts screen show one history view (ADR 0048 items 28, 57
   and 58).
 - The history stays on the phone. No log contains a title or a message.
 

@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 import RainbrookCore
 
-/// The shared history section of ADR 0040 items 57 and 58.
-/// On the boost sheet, `closedRow` makes **Boost history** one closed row that a tap opens (ADR 0040 item 57).
+/// The shared history section of ADR 0048 items 57 and 58.
+/// On the boost sheet, `closedRow` makes **Boost history** one closed row that a tap opens (ADR 0048 item 57).
 @MainActor
 struct BoostHistoryList: View {
     @EnvironmentObject private var boost: BoostModel
@@ -31,7 +31,7 @@ struct BoostHistoryList: View {
         }
         .onChange(of: openedEntryID, initial: true) { _, id in
             guard let id else { return }
-            // ADR 0040 item 54: after Send, the new entry is open.
+            // ADR 0048 item 54: after Send, the new entry is open.
             listOpen = true
             expandedEntries.insert(id)
         }
@@ -58,7 +58,7 @@ struct BoostHistoryList: View {
     }
 }
 
-/// ADR 0040 items 57 and 58: the color of a result mark. The mark and the word stay, so the color is an added sign
+/// ADR 0048 items 57 and 58: the color of a result mark. The mark and the word stay, so the color is an added sign
 /// (musicindex ADR 0068 R-STATUS-1). Failed uses the `danger` token. musicindex-assets has no token for the other
 /// results, so they use system colors.
 extension Color {

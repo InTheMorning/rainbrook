@@ -1,7 +1,7 @@
 # Mockup task 014: The grain tile and the glow of a page header in Core
 
 - Decision: [ADR 0041](../adr/0041-the-highlight-colors-segments-and-grain-of-musicindex.md) items 10 and 11.
-  [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 31 (the glow). musicindex ADR 0021
+  [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 31 (the glow). musicindex ADR 0021
   R-ART-5 in `~/build/musicindex/docs/adr/`.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 9, first of four task packets. Task 015
   gives the page models, task 016 the page views and task 017 the player screen.

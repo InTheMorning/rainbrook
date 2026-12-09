@@ -2,7 +2,7 @@
 
 - Status: code done. The gate passed with 818 tests. The visual criteria are open.
 - Owner decisions: [ADR 0034](../adr/0034-the-playback-queue.md) §The end of the queue items 2 and 3,
-  [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 22 and 23, and
+  [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 22 and 23, and
   [ADR 0022](../adr/0022-playback-log-and-artwork-retry.md) §The playback log. The three records are revised in
   place on 2026-12-07.
 - Source: Findings 1, 2 and 3 of the [manual check of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).

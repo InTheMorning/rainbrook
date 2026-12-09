@@ -1,8 +1,8 @@
 import Foundation
 
-/// ADR 0040 item 12: a row of the Settings root.
+/// ADR 0048 item 12: a row of the Settings root.
 public struct SettingsRootRow: Equatable, Sendable {
-    public enum Kind: Equatable, Hashable, Sendable { case playback, wallet, boosts, diagnostics }
+    public enum Kind: Equatable, Hashable, Sendable { case playback, wallet, boosts, savedFilter, diagnostics }
     public let kind: Kind
     public let title: String
     public let value: String?
@@ -10,13 +10,20 @@ public struct SettingsRootRow: Equatable, Sendable {
 
 public enum SettingsRoot {
     public static func rows(
-        streamQuality: StreamQuality, walletConnected: Bool, autoBoostOn: Bool
+        streamQuality: StreamQuality, walletConnected: Bool, autoBoostOn: Bool, savedFilterText: String
     ) -> [SettingsRootRow] {
         [
             .init(kind: .playback, title: "Playback", value: streamQuality.label),
             .init(kind: .wallet, title: "Wallet", value: walletConnected ? "Connected" : "Not connected"),
             .init(kind: .boosts, title: "Boosts", value: autoBoostOn ? "Auto-boost on" : "Auto-boost off"),
+            .init(kind: .savedFilter, title: "Saved filter", value: savedFilterValue(savedFilterText)),
             .init(kind: .diagnostics, title: "Diagnostics", value: nil)
         ]
+    }
+
+    /// ADR 0048 item 66: the saved text with no spaces at the ends, or "Off" when no text is saved.
+    public static func savedFilterValue(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "Off" : trimmed
     }
 }

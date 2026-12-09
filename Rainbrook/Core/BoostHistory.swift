@@ -178,7 +178,7 @@ public struct BoostPartResult: Codable, Equatable, Sendable {
     }
 }
 
-/// The result of one boost history entry. ADR 0040 item 57 gives the four results and their marks.
+/// The result of one boost history entry. ADR 0048 item 57 gives the four results and their marks.
 public enum BoostEntryResult: Equatable, Sendable {
     case confirmed, partlyFailed, failed, notKnownYet
 }
@@ -213,7 +213,7 @@ public struct BoostHistoryEntry: Codable, Equatable, Sendable, Identifiable {
         self.parts = parts
     }
 
-    /// ADR 0040 item 57: the result of the entry. Failed parts take precedence over parts with no known result.
+    /// ADR 0048 item 57: the result of the entry. Failed parts take precedence over parts with no known result.
     /// A failed entry has only failed parts. A partly failed entry has one or more failed parts and one or more
     /// other parts.
     public var result: BoostEntryResult {
@@ -352,12 +352,12 @@ public actor BoostHistoryFileStore: BoostHistoryStoring {
 
 /// The user texts for one boost history entry.
 public enum BoostHistoryText {
-    /// ADR 0040 item 57: the mark and the words of the result line of an entry.
+    /// ADR 0048 item 57: the mark and the words of the result line of an entry.
     public static func resultLine(for entry: BoostHistoryEntry) -> String {
         "\(mark(for: entry.result)) \(resultWords(for: entry))"
     }
 
-    /// ADR 0040 item 57: the words of the result line, with no mark.
+    /// ADR 0048 item 57: the words of the result line, with no mark.
     public static func resultWords(for entry: BoostHistoryEntry) -> String {
         let total = entry.parts.count
         switch entry.result {
@@ -370,7 +370,7 @@ public enum BoostHistoryText {
         }
     }
 
-    /// ADR 0040 item 57: the mark of an entry result. The words of the line tell a failed entry from a partly
+    /// ADR 0048 item 57: the mark of an entry result. The words of the line tell a failed entry from a partly
     /// failed entry, so color is not the only sign (musicindex ADR 0068 R-STATUS-1).
     public static func mark(for result: BoostEntryResult) -> String {
         switch result {
@@ -380,7 +380,7 @@ public enum BoostHistoryText {
         }
     }
 
-    /// ADR 0040 item 58: the mark of the result of one part.
+    /// ADR 0048 item 58: the mark of the result of one part.
     public static func mark(for result: BoostPaymentResult) -> String {
         switch result {
         case .confirmed: "✓"
@@ -389,7 +389,7 @@ public enum BoostHistoryText {
         }
     }
 
-    /// The result word of one part (ADR 0040 item 58).
+    /// The result word of one part (ADR 0048 item 58).
     public static func label(for result: BoostPaymentResult) -> String {
         switch result {
         case .confirmed:

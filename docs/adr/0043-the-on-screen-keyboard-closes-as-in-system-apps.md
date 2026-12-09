@@ -8,7 +8,7 @@
   their keyboard. Without this record, each new field can cause that defect again.
 - Class: durable. The rule describes the iOS platform behavior. It applies to each screen design.
 - Operator choice, 2026-12-05: when the app is built, the on-screen keyboard closes "like in normal apps".
-- Related: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) moves the fields of Settings, the boost
+- Related: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) moves the fields of Settings, the boost
   sheet and the station editor. This record applies to each field on each screen.
 
 ## Context
@@ -35,7 +35,7 @@
 3. In a single-line field, Return closes the keyboard. The user fills some groups of fields in sequence, such as the
    station editor. In such a group, Return moves to the next field, and Return in the last field closes the keyboard. The Return key shows
    **Next** or **Done** for that action (`.submitLabel`).
-4. When a field loses focus, the value applies with the save method of its screen (ADR 0040 §The save method). A
+4. When a field loses focus, the value applies with the save method of its screen (ADR 0048 §The save method). A
    field does not keep a value that the user cannot see.
 5. The app uses one shared modifier for items 1 and 2. A view with a text field applies that modifier. A view does
    not write its own copy of the **Done** button.

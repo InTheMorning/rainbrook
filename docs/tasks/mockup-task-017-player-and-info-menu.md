@@ -1,6 +1,6 @@
 # Mockup task 017: The source name, the info menu and no Settings on the player screen
 
-- Decision: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 39 to 42 and 49 to 51,
+- Decision: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 39 to 42 and 49 to 51,
   and its visual criterion for the player. musicindex ADR 0026 R-NOTICE-1 item 1 and ADR 0085 R-LINK-1 in
   `~/build/musicindex/docs/adr/`.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 9, fourth of four task packets.

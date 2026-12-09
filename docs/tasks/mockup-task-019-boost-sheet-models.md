@@ -1,6 +1,6 @@
 # Mockup task 019: The models of the boost sheet in Core
 
-- Decision: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 52 to 58. ADR 0036
+- Decision: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 52 to 58. ADR 0036
   §The split, §The routing fee and §The history. musicindex ADR 0082 R-ROUTES-1 to R-ROUTES-5, ADR 0076
   R-ADDRESS-1, ADR 0075 R-VALUE-5 and ADR 0068 R-STATUS-1 in `~/build/musicindex/docs/adr/`.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 10, first of two task packets. Task 020

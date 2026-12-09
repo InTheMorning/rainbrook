@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// The value routes of the boost sheet (ADR 0040 item 55 and musicindex ADR 0082 R-ROUTES-1 to R-ROUTES-5).
+/// The value routes of the boost sheet (ADR 0048 item 55 and musicindex ADR 0082 R-ROUTES-1 to R-ROUTES-5).
 public struct BoostRoutes: Equatable, Sendable {
     public struct Row: Equatable, Sendable {
         /// The initial share keeps the custom key and value for the open row.

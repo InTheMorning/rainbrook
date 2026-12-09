@@ -123,8 +123,8 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `RootView` | RootView shows the tabs and mini player (ADR 0037 §The tabs). |
 | `SearchView` | SearchView shows search controls and results (ADR 0037 §Search). |
 | `RainbrookApp` | Creates the SwiftUI scene. |
-| `PlayerView` | Shows the artwork, the status, the transport controls, the info menu and the Boost button (ADR 0040 items 39 to 51). |
-| `SettingsView` | Shows the Settings root and its four screens (ADR 0040). |
+| `PlayerView` | Shows the artwork, the status, the transport controls, the info menu and the Boost button (ADR 0048 items 39 to 51). |
+| `SettingsView` | Shows the Settings root and its screens (ADR 0048). |
 | `StationEditorView` | Adds a station or changes a station (ADR 0017). |
 | `PlaybackState` | Names the playback states and their status titles. |
 | `ChimeSetting` | Stores the chime setting and selects the states that play the chime. |
@@ -182,7 +182,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostStatusText` | Selects the boost result text for the Wallet section of Settings. |
 | `BoostHistory` | Keeps the last 200 boosts, newest first, in a file (ADR 0036). |
 | `BoostModel` | Decides and pays the auto-boosts and the manual boosts of a session, and keeps the history (ADR 0036). |
-| `BoostSheet` | Sends a manual boost, and shows **Payments**, **Auto-boost** and **Boost history** (ADR 0040 items 52 to 58). |
+| `BoostSheet` | Sends a manual boost, and shows **Payments**, **Auto-boost** and **Boost history** (ADR 0048 items 52 to 58). |
 
 The Xcode target compiles the Swift source files into the app.
 The Swift package exposes the `Rainbrook` app library and an internal `RainbrookCore` target.

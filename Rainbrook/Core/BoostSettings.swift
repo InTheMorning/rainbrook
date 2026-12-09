@@ -74,7 +74,7 @@ public struct BoostSettings {
         }
     }
 
-    /// ADR 0040 item 17: the App name field keeps the stored text.
+    /// ADR 0048 item 17: the App name field keeps the stored text.
     public var storedAppName: String {
         defaults.string(forKey: appNameKey) ?? Self.defaultAppName
     }

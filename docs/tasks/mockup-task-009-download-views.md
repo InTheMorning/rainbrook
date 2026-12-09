@@ -1,7 +1,7 @@
 # Mockup task 009: The download session, the player source, the download states and Download what you add
 
 - Decision: [ADR 0044](../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md) items 15, 16, 19
-  to 21, 25 to 33, 45 and 47 to 49. [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items
+  to 21, 25 to 33, 45 and 47 to 49. [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items
   22, 23 and 59 to 65.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 6, second of two task packets.
 - Depends on: [mockup task 008](mockup-task-008-download-core.md). It is in the working tree and has no commit. Do not

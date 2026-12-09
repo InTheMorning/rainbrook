@@ -1,6 +1,6 @@
 # Mockup task 020: The boost sheet with Payments, Auto-boost and Boost history
 
-- Decision: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 14, 28 and 52 to 58, and
+- Decision: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 14, 28 and 52 to 58, and
   its visual criteria for the boost sheet. ADR 0036 §Manual boost, §The history and §The retry. musicindex ADR 0082
   R-ROUTES-1 to R-ROUTES-5 and ADR 0068 R-STATUS-1 in `~/build/musicindex/docs/adr/`.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 10, second of two task packets.

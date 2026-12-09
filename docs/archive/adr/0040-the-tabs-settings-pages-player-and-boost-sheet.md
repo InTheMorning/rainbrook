@@ -1,13 +1,13 @@
 # ADR 0040: The tabs, Settings, the pages, the player and the boost sheet
 
-- Status: accepted. Phases 2, 3, 9 and 10 of the mockup build plan give the code of each item.
+- Status: superseded by [ADR 0048](../../adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) on 2026-12-09. Before that: accepted. Phases 2, 3, 9 and 10 of the mockup build plan give the code of each item.
 - Date: 2026-12-05
 - Revised: 2026-12-06. Item 28: the Boosts screen keeps a **Boost history** row. The cause: **Boost** is not
   active without a payable target (item 2), so the boost sheet cannot always show the history.
 - Revised: 2026-12-07. Items 54, 57 and 58: on the boost sheet, **Boost history** is one closed row. Each entry
   has one of four results, and each result mark has its own color.
 - Revised: 2026-12-07. Items 22 and 23: the row **At end of queue**, and one line below each row name in place of
-  the footer. Operator choice of 2026-12-07, Findings 1 and 2 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
+  the footer. Operator choice of 2026-12-07, Findings 1 and 2 of the [findings of 2026-12-07](../../reviews/2026-12-07-manual-check-findings.md).
 - Operator choice, 2026-12-07, relayed by the orchestrator session: "Boost history should be a collapsed row.
   Opening it should show color-coded items instead of all-flat color successes, partial and failure icons." The
   source is finding 7 of the operator findings of 2026-12-07 in musicindex-research.
@@ -20,33 +20,33 @@
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype"
   (`https://claude.ai/artifact/QdoMTg3qoR1UqJqYtXtFJU`). This record gives their screens in words.
-- Supersedes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md), Player screen with the Boost
+- Supersedes: [ADR 0014](0014-player-screen-with-boost-button.md), Player screen with the Boost
   button. ADR 0014 had three "Changed by" lines (ADR 0028, ADR 0031 and ADR 0035). This record is a fourth change: it
   removes the **Settings** button of the player and adds the info button. §The player screen restates each live
   rule of ADR 0014, with the changes of those three records.
 - Bar: crosses modules. The record changes the tabs, Settings, the browser pages, the player screen and the boost
   sheet, and the save method of each setting.
-- Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
+- Changes: [ADR 0007](../../adr/0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
   The daily limit is only on the Auto-boost screen.
-- Changes: [ADR 0017](0017-stations-with-alternate-stream.md) §The station list, the items "Settings has a
+- Changes: [ADR 0017](../../adr/0017-stations-with-alternate-stream.md) §The station list, the items "Settings has a
   **Stations** section" and "**Add** opens an empty station editor". The list is in the Live tab, and the button is
   **Add Station**. The editor has **Delete Station**. The more button of a row opens its editor.
-- Changes: [ADR 0022](0022-playback-log-and-artwork-retry.md) §The playback log, the path "Settings › Playback log".
+- Changes: [ADR 0022](../../adr/0022-playback-log-and-artwork-retry.md) §The playback log, the path "Settings › Playback log".
   The path is **Settings › Diagnostics › Playback log**.
-- Changes: [ADR 0031](0031-episode-date-and-support-links.md) §The Support links button. The button row has the
+- Changes: [ADR 0031](../../adr/0031-episode-date-and-support-links.md) §The Support links button. The button row has the
   info button between AirPlay and **Support links**.
-- Changes: [ADR 0036](../archive/adr/0036-boosts.md) §Settings, §Overrides items 2, 3, 5, 9, 10 and 11, §Manual boost (the split bullet and the
+- Changes: [ADR 0036](0036-boosts.md) §Settings, §Overrides items 2, 3, 5, 9, 10 and 11, §Manual boost (the split bullet and the
   **Payment details** bullet), §The split item 5 and §The history. The boost items are
   on the **Boosts** screen. The boost sheet has the splits, the auto-boost rows and the boost history. An override
   has no artist target (item 29).
-- Changes: [ADR 0037](0037-the-musicindex-browser.md) §The tabs items 1 and 2, §The Live tab and §The pages. The app
+- Changes: [ADR 0037](../../adr/0037-the-musicindex-browser.md) §The tabs items 1 and 2, §The Live tab and §The pages. The app
   has four tabs. **Stations** is a section of the Live tab. Each page has a header.
-- Changes: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md) §Decision item 6. The daily limit is only on the
+- Changes: [ADR 0039](../../adr/0039-a-custom-daily-limit-and-no-limit.md) §Decision item 6. The daily limit is only on the
   Auto-boost screen.
-- Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
-- Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). Settings is a tab, and no tab root has a
+- Changed by: [ADR 0044](../../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md)
+- Changed by: [ADR 0046](../../adr/0046-design-b-tabs-library-segments-and-one-list-menu.md). Settings is a tab, and no tab root has a
   **Settings** button (items 1, 3, 12, 13 and 14).
-- Changed by: [ADR 0047](0047-boosts.md). The player shows the auto-boost heart, not the auto-boost line (item 39).
+- Changed by: [ADR 0047](../../adr/0047-boosts.md). The player shows the auto-boost heart, not the auto-boost line (item 39).
 - Operator choice, 2026-12-05: each setting applies at once. Settings has no **Save** and no **Cancel**.
 - Operator choice, 2026-12-05: the artist page has no **Auto-boost**.
 - Operator choice, selected by the orchestrator session, 2026-12-05: an override has no artist target, and the app
@@ -64,11 +64,11 @@
 - Class: situational. Supersede this record when the app gets a different tab set, a different save method for
   settings, or a different primary screen.
 - Related:
-  - [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md): the colors, the segmented control and
+  - [ADR 0041](../../adr/0041-the-highlight-colors-segments-and-grain-of-musicindex.md): the colors, the segmented control and
     the grain of the screens of this record.
-  - [ADR 0042](0042-search-reads-the-shared-query-text.md): the Search tab.
-  - [ADR 0043](0043-the-on-screen-keyboard-closes-as-in-system-apps.md): the keyboard of each field.
-  - [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md): the Library tab, the selection, the
+  - [ADR 0042](../../adr/0042-search-reads-the-shared-query-text.md): the Search tab.
+  - [ADR 0043](../../adr/0043-the-on-screen-keyboard-closes-as-in-system-apps.md): the keyboard of each field.
+  - [ADR 0044](../../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md): the Library tab, the selection, the
     downloads, the Playlists tab and the **More** sheet.
 
 ## Context

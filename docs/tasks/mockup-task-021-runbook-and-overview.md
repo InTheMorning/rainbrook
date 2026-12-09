@@ -1,6 +1,6 @@
 # Mockup task 021: The runbook and the architecture overview for the mockup screens
 
-- Decision: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) to
+- Decision: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) to
   [ADR 0044](../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md). This task makes no rule.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 11.
 - Depends on: phases 1 to 10 of the plan. Each has a commit.

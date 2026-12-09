@@ -6,7 +6,7 @@ import RainbrookCore
 @MainActor
 struct BrowserDestinations<MiniPlayerView: View>: ViewModifier {
     let player: RadioPlayer
-    /// ADR 0040 item 2: the inset of each page holds the mini player, below the bottom bar of the page.
+    /// ADR 0048 item 2: the inset of each page holds the mini player, below the bottom bar of the page.
     let miniPlayer: MiniPlayerView
 
     func body(content: Content) -> some View {

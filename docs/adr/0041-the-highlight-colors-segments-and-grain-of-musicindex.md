@@ -11,7 +11,7 @@
   R-A11Y-1 item 3, musicindex ADR 0032 R-DOT-2.
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups show the segmented control, the selected look and the grain of this record.
-- Related: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) adds the page header,
+- Related: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) adds the page header,
   [ADR 0042](0042-search-reads-the-shared-query-text.md) the search scopes and
   [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) the Library and Playlists segments
   that this record styles.

@@ -54,7 +54,7 @@ public struct StationStore {
         Self.save(list, defaults: defaults)
     }
 
-    /// ADR 0040 item 10: removes the station and gives its position and selection for Undo.
+    /// ADR 0048 item 10: removes the station and gives its position and selection for Undo.
     /// If it is the selected station, no station is selected.
     public func deleteForUndo(id: UUID) -> StationDeletion? {
         var list = stations
@@ -67,7 +67,7 @@ public struct StationStore {
         return deletion
     }
 
-    /// ADR 0040 item 10: restores the station and its selection. An existing id changes nothing.
+    /// ADR 0048 item 10: restores the station and its selection. An existing id changes nothing.
     public func restore(_ deletion: StationDeletion) {
         var list = stations
         guard !list.contains(where: { $0.id == deletion.station.id }) else { return }

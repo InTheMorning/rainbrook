@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-26
-- Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Changed by: [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md).
 - Revised: 2026-12-06. Rules 17 and 18 add the play of a queue track (ADR 0036 §Manual boost, operator choice of
   2026-12-06).
 - Bar: crosses repositories. Publisher ADR 0042 and ADR 0043 send the keys `pubDate` and `funding`, and they wait for

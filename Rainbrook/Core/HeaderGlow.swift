@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0040 item 31 and musicindex ADR 0021 R-ART-5: the glow of a page header.
+/// ADR 0048 item 31 and musicindex ADR 0021 R-ART-5: the glow of a page header.
 public enum HeaderGlow {
     public typealias Color = ColorTokens.Components
 

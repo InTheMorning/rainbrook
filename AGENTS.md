@@ -25,8 +25,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   playlists and the HLS window. The app calls the two crates through `MusicIndexFFI` (musicindex ADR 0117). The
   date text of the lines (`Rainbrook/Core/TrackDateText.swift`) and the stream quality stay in the app. The app
   reads no feed and no file tags.
-- ADR 0007 and ADR 0040 §The player screen have open visual acceptance criteria.
-- ADR 0040 to ADR 0044 and the [mockup build plan](docs/plans/mockup-build-phase-plan.md) give the screens of the
+- ADR 0007 and ADR 0048 §The player screen have open visual acceptance criteria.
+- ADR 0041 to ADR 0044, ADR 0048 and the [mockup build plan](docs/plans/mockup-build-phase-plan.md) give the screens of the
   mockups that the operator accepted on 2026-12-05. Each phase of the plan is done:
   - The keyboard of ADR 0043, Settings in four screens and the stations in the Live tab.
   - The Library and Playlists tabs, the selection with **More**, the downloads, the personal playlists and Search.
@@ -101,13 +101,13 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   playlist (`BrowserContext`), the track source of `TransportModel`, `PlayedAudio`, the Live tab runner (`LiveTab`),
   the overrides (`BoostOverrides`), the plays of a track (`OnDemandPlays`) and the auto-boost line
   (`AutoBoostLine`).
-- The app opens on the tabs **Live**, **Library**, **Playlists** and **Search** (`RootView`, ADR 0040 item 1). **Search** finds
+- The app opens on the tabs **Live**, **Library**, **Settings** and **Search** (`RootView`, ADR 0048 item 1). **Search** finds
   artists, releases, tracks, playlists and curators, and opens their pages. A page has **Follow**, and a release page
   or a playlist page starts the queue (app task 003). The player opens the queue screen, and the Playback screen of Settings has
   **At end of queue** (ADR 0034 §The end of the queue). **Live** shows the live items and the new releases of the follows, and a tap
   plays a live item on the station path. A `musicindex` live value gives the URLs of its document (ADR 0032 items 13
   to 15). **Live** also has the **Stations** section, with **Undo** after a delete
-  (ADR 0040 items 5 to 10). **Library** has the segments **Artists**, **Releases** and **Tracks**, with the sort
+  (ADR 0048 items 5 to 10). **Library** has the segments **Artists**, **Releases** and **Tracks**, with the sort
   and the view of each list (ADR 0044). A Library list and the **Tracks** of a page have **Select** and the selection bar.
   A release page, a playlist page and each track row have **More**. Each Library and queue action shows its message
   with **Undo** in the row until the next action ([mockup task 007](docs/tasks/mockup-task-007-selection-views.md)
@@ -145,6 +145,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   `BuildValuesPlugin` gives the git revision and the build time in the xtool build and in the Xcode build. The
   visual check is open
   ([task](docs/tasks/musicindex-adr-0083-task-001-version-line.md)).
+- The Settings root has the row **Saved filter** before **Diagnostics**. The row opens the page with the field of
+  the saved filter of musicindex ADR 0128 (ADR 0048 §The saved filter,
+  [task](docs/tasks/saved-filter-task-002-settings-adr.md)). The human visual checks are open.
 
 ## The Design Rules
 

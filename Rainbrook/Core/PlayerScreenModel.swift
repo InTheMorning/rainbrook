@@ -6,7 +6,7 @@ public struct PlayerScreenModel: Equatable, Sendable {
         public let subtitle: String?
     }
 
-    /// ADR 0040 item 40: the live item, queue context or station gives the source name.
+    /// ADR 0048 item 40: the live item, queue context or station gives the source name.
     public static func sourceName(
         liveItem: LiveTabRow?, queueContextTitle: String?, stationName: String?
     ) -> SourceName {

@@ -8,7 +8,7 @@ struct StationEditorTarget: Identifiable {
     let station: Station?
 }
 
-/// ADR 0040 items 6 to 11: station playback, editing and Undo in Live.
+/// ADR 0048 items 6 to 11: station playback, editing and Undo in Live.
 /// The list view applies `stationEditorSheet`. A sheet in a list row closes when the list rebuilds its rows,
 /// for example when the follows load after the start of the app.
 @MainActor
@@ -32,7 +32,7 @@ struct StationsSection: View {
                     stationRow(station)
                         .swipeActions {
                             Button("Delete Station", role: .destructive) {
-                                // ADR 0040 item 64: the tap gesture of the list removes the message. Delete in the
+                                // ADR 0048 item 64: the tap gesture of the list removes the message. Delete in the
                                 // next turn of the main actor, so that this tap does not remove the new message.
                                 Task { @MainActor in delete(station) }
                             }
@@ -127,7 +127,7 @@ struct StationsSection: View {
         if deletion.wasSelected { player.stop() }
         pending.wrappedValue = deletion
         trackInfo.reloadSettings()
-        // ADR 0040 item 65: VoiceOver reads the delete message.
+        // ADR 0048 item 65: VoiceOver reads the delete message.
         AccessibilityNotification.Announcement(deletion.message).post()
     }
 

@@ -1,6 +1,6 @@
 # Mockup task 016: The page header, the actions row and the Tracks section in the views
 
-- Decision: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 31 to 37 and its
+- Decision: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 31 to 37 and its
   visual criteria for the pages. [ADR 0041](../adr/0041-the-highlight-colors-segments-and-grain-of-musicindex.md)
   items 10 and 11 (the grain). musicindex ADR 0021 R-ART-5, ADR 0054 R-LIST-14 and ADR 0110 R-ROWS-1 in
   `~/build/musicindex/docs/adr/`.

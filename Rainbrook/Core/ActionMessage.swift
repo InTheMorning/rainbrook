@@ -69,7 +69,7 @@ public enum ActionMessageText {
     }
 }
 
-/// ADR 0040 items 59 to 64: an action message and the data for Undo.
+/// ADR 0048 items 59 to 64: an action message and the data for Undo.
 public struct ActionMessage: Equatable, Sendable {
     public enum Undo: Equatable, Sendable {
         case playlists(before: PersonalPlaylists, reopen: UUID?)
@@ -92,7 +92,7 @@ public struct ActionMessage: Equatable, Sendable {
     }
 }
 
-/// ADR 0040 items 60 and 61: a list row or its action message.
+/// ADR 0048 items 60 and 61: a list row or its action message.
 public enum ActionRow<Row: Identifiable & Sendable>: Identifiable, Sendable where Row.ID == String {
     case row(Row)
     case message(ActionMessage, Row)
@@ -113,7 +113,7 @@ public enum ActionRows {
         if let index = after.firstIndex(where: { $0.id == anchorID }) {
             rows[index] = .message(message, after[index])
         } else if let index = before.firstIndex(where: { $0.id == anchorID }) {
-            // ADR 0040 items 60 and 61: keep the removed anchor before its next remaining row.
+            // ADR 0048 items 60 and 61: keep the removed anchor before its next remaining row.
             let successors = Set(before.dropFirst(index + 1).map(\.id))
             let insertion = after.firstIndex { successors.contains($0.id) } ?? rows.endIndex
             rows.insert(.message(message, before[index]), at: insertion)

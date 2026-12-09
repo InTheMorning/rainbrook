@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// The boost sheet texts of ADR 0040 items 53, 55, 56 and 58.
+/// The boost sheet texts of ADR 0048 items 53, 55, 56 and 58.
 public enum BoostSheetText {
     public static func sendButton(amountSats: Int) -> String {
         "Send \(amountSats) sats"

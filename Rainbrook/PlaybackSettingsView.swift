@@ -2,7 +2,7 @@
 import SwiftUI
 import RainbrookCore
 
-/// ADR 0040 items 22 and 23: the Playback screen. Each change is stored at once (item 16).
+/// ADR 0048 items 22 and 23: the Playback screen. Each change is stored at once (item 16).
 struct PlaybackSettingsView: View {
     @State private var chimeEnabled = ChimeSetting().isEnabled
     @State private var endAction = QueueSettings().endAction

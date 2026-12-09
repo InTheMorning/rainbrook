@@ -172,7 +172,7 @@ public struct SourceIDRow: Decodable, Sendable {
 }
 
 extension FeedResponse {
-    /// ADR 0040 item 36: at most three funding links, in position sequence.
+    /// ADR 0048 item 36: at most three funding links, in position sequence.
     /// The crate musicindex-relay-client checks each link (`relaySupportLink(url:label:)`). An invalid link is
     /// skipped, and the next valid link takes its place.
     public var fundingLinks: [RelaySupportLink] {

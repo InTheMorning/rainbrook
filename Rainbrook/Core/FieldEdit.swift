@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0040 item 18: the result of a text or number field edit.
+/// ADR 0048 item 18: the result of a text or number field edit.
 public enum FieldEdit<Value: Equatable & Sendable>: Equatable, Sendable {
     case valid(Value)
     case invalid(String)

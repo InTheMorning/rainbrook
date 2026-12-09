@@ -33,7 +33,7 @@ public struct BoostOverrides {
         self.defaults = defaults
     }
 
-    /// ADR 0040 item 29: remove stored artist overrides and other invalid elements on the first read.
+    /// ADR 0048 item 29: remove stored artist overrides and other invalid elements on the first read.
     public var all: [BoostOverride] {
         guard let data = defaults.data(forKey: key),
               let elements = try? JSONSerialization.jsonObject(with: data) as? [Any] else { return [] }
@@ -116,7 +116,7 @@ extension BoostOverrides {
 }
 
 extension BoostOverrides {
-    /// ADR 0040 item 29: an on-demand track has only its release target.
+    /// ADR 0048 item 29: an on-demand track has only its release target.
     public static func onDemandTargets(feedGuid: String) -> BoostOverrideTarget {
         .release(feedGuid: feedGuid)
     }

@@ -2,7 +2,7 @@
 
 - Decision: [ADR 0044](../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md) items 1 to 16 and 35
   to 37. [ADR 0041](../adr/0041-the-highlight-colors-segments-and-grain-of-musicindex.md) items 7 to 9 and 12.
-  [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 1.
+  [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 1.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 4, second of two task packets.
 - Depends on: [mockup task 004](mockup-task-004-library-core.md). It is in the working tree and has no commit. Do not
   change its files, except where §Files to change names them.

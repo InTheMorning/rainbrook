@@ -4,7 +4,7 @@
   003, 004 and 008). The live node gives the stream of a live item after the next stophammer deploy. The visual
   acceptance criteria are open.
 - Date: 2026-12-02
-- Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Changed by: [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md).
 - Changed by: [ADR 0042](0042-search-reads-the-shared-query-text.md)
 - Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Revised: 2026-12-07. §A live item item 4 names ADR 0032 §The live value of a live item. A live item can have more

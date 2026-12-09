@@ -1,0 +1,81 @@
+import Foundation
+import MusicIndexFFI
+import XCTest
+@testable import RainbrookCore
+
+/// ADR 0048 items 70 to 73.
+@MainActor
+final class SavedFilterEditorTests: XCTestCase {
+    private func makeStore() -> (SavedCatalogFilter, UserDefaults) {
+        let defaults = UserDefaults(suiteName: "saved-filter-editor-\(UUID())")!
+        return (SavedCatalogFilter(defaults: defaults), defaults)
+    }
+
+    func testSaveTrimsAndStoresTextWithNoError() {
+        let (store, defaults) = makeStore()
+        let editor = SavedFilterEditor(store: store)
+        XCTAssertEqual(editor.text, "")
+        editor.edit("  -host:wavlake.com  ")
+        editor.save()
+        XCTAssertEqual(editor.text, "-host:wavlake.com")
+        XCTAssertEqual(defaults.string(forKey: SavedCatalogFilter.key), "-host:wavlake.com")
+        XCTAssertEqual(store.text, "-host:wavlake.com")
+        XCTAssertTrue(editor.errors.isEmpty)
+        XCTAssertTrue(editor.warnings.isEmpty)
+        XCTAssertEqual(SavedFilterEditor(store: store).text, "-host:wavlake.com", "A new page shows the saved text.")
+    }
+
+    func testErrorKeepsPreviousTextAndShowsTheError() {
+        let (store, defaults) = makeStore()
+        store.save("-host:wavlake.com")
+        let editor = SavedFilterEditor(store: store)
+        editor.edit("rain")
+        editor.save()
+        XCTAssertEqual(editor.errors, savedFilterCheck(text: "rain").errors)
+        XCTAssertFalse(editor.errors.isEmpty)
+        XCTAssertEqual(editor.text, "rain", "The field keeps the text with the error.")
+        XCTAssertEqual(store.text, "-host:wavlake.com")
+        XCTAssertEqual(defaults.string(forKey: SavedCatalogFilter.key), "-host:wavlake.com")
+        XCTAssertEqual(SettingsRoot.savedFilterValue(store.text), "-host:wavlake.com",
+                       "The row shows the previous saved text.")
+    }
+
+    func testWarningStoresTextAndShowsTheWarning() {
+        let (store, defaults) = makeStore()
+        let editor = SavedFilterEditor(store: store)
+        editor.edit("-host:wavlake")
+        editor.save()
+        XCTAssertTrue(editor.errors.isEmpty)
+        XCTAssertFalse(editor.warnings.isEmpty)
+        XCTAssertEqual(editor.warnings, savedFilterCheck(text: "-host:wavlake").warnings)
+        XCTAssertEqual(defaults.string(forKey: SavedCatalogFilter.key), "-host:wavlake")
+    }
+
+    func testChangeOfTextRemovesShownMessages() {
+        let (store, _) = makeStore()
+        let editor = SavedFilterEditor(store: store)
+        editor.edit("rain")
+        editor.save()
+        XCTAssertFalse(editor.errors.isEmpty)
+        editor.edit("rain")
+        XCTAssertFalse(editor.errors.isEmpty, "The same text is not a change.")
+        editor.edit("rai")
+        XCTAssertTrue(editor.errors.isEmpty)
+        editor.edit("-host:wavlake")
+        editor.save()
+        XCTAssertFalse(editor.warnings.isEmpty)
+        editor.edit("-host:wavlake.")
+        XCTAssertTrue(editor.warnings.isEmpty)
+    }
+
+    func testClearedTextTurnsTheFilterOff() {
+        let (store, defaults) = makeStore()
+        store.save("-host:wavlake.com")
+        let editor = SavedFilterEditor(store: store)
+        editor.edit("   ")
+        editor.save()
+        XCTAssertEqual(defaults.string(forKey: SavedCatalogFilter.key), "")
+        XCTAssertNil(store.filter)
+        XCTAssertEqual(SettingsRoot.savedFilterValue(store.text), "Off")
+    }
+}

@@ -6,7 +6,7 @@
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype". This record gives
   their Library, selection, downloads and Playlists tab in words.
 - Revised: 2026-12-06. Item 35 gives the Playlists tab a **Queue** segment. The segments are **Queue**,
-  **Personal** and **Public**, in that sequence. The **Up Next** button of the full player (ADR 0040 item 39) stays.
+  **Personal** and **Public**, in that sequence. The **Up Next** button of the full player (ADR 0048 item 39) stays.
 - Operator choice, 2026-12-06, relayed by the orchestrator session: "queue first, then personal then public". The
   label is **Queue**.
 - Revised: 2026-12-07. Item 5 shows the **Artists** rows in one list with no group. Each row keeps the dot of
@@ -46,7 +46,7 @@
 - Changes: [ADR 0037](0037-the-musicindex-browser.md) §The data source item 6 and §Follows item 6. The app keeps the
   Library items and the personal playlists on the phone. The Library has **Artists**, **Releases** and **Tracks**.
   The followed playlists and curators are in the Playlists tab.
-- Changes: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 35. A track row of a page also
+- Changes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 35. A track row of a page also
   shows the artwork (item 51).
 - Uses:
   - musicindex ADR 0053 R-LIST-8, R-LIST-10 and R-LIST-12, ADR 0054 R-LIST-13 and R-LIST-14: the sort, the reverse
@@ -60,7 +60,7 @@
     and 16).
 - Class: situational. Supersede this record when the Library or the personal playlists move to an account or to a
   shared store. Also supersede it when the app stops to download audio.
-- Related: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) gives the tabs, the page header and
+- Related: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) gives the tabs, the page header and
   the message of an action. [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md) gives the
   segmented control.
 
@@ -145,11 +145,11 @@
       track or some tracks are downloaded, the release is in the Library or not. The ring of **Downloading** of a
       release shows the part of all its tracks.
     - The tap of **Not in Library** adds the item. When the row has no track data, the app reads the feed of the
-      item first. The plus stays until the add ends. The add shows the message of ADR 0040 §The message of an
+      item first. The plus stays until the add ends. The add shows the message of ADR 0048 §The message of an
       action at the row, or the failure text of the release page.
     - The tap of **Queued** and **Downloading** stops the download. A downloaded file of the release stays. The tap
       of **Download failed** starts the download again. Each other tap opens the **More** sheet of the row.
-16. On a release page, the Library action of ADR 0040 item 32 shows the state icon of item 15 for the release, with
+16. On a release page, the Library action of ADR 0048 item 32 shows the state icon of item 15 for the release, with
     the word **Add to Library**, **In Library**, **Queued**, **Downloading**, **Partly downloaded**, **Downloaded**
     or **Download failed**. Its tap is the tap of item 15.
 
@@ -187,7 +187,7 @@
 32. **Download what you add** in Settings › Playback is off by default. When it is on, each **Add to Library** also
     downloads the items.
 33. After a **Remove Download** or a **Remove from Library**, the app deletes the files when the message of the
-    action goes. The message goes at the next action of the listener (ADR 0040 item 64). **Undo** before that time keeps the files. If the
+    action goes. The message goes at the next action of the listener (ADR 0048 item 64). **Undo** before that time keeps the files. If the
     app stops before that time, it deletes the files at the next start.
 34. An auto-boost of a track that plays from a file uses the trigger of ADR 0047. Without the network, the payment
     follows ADR 0047 §The retry and §The failure reason.
@@ -220,7 +220,7 @@
 40. **Add to Playlist…** opens a sheet with **New Playlist**, then each personal playlist. A tap on a playlist adds
     the tracks at its end. **New Playlist** from this sheet makes a playlist that starts with the tracks.
 41. A track can be in a playlist more than one time.
-42. The page of a personal playlist has the header of ADR 0040 item 31, with the type word **Personal playlist**.
+42. The page of a personal playlist has the header of ADR 0048 item 31, with the type word **Personal playlist**.
     Its actions are **Play** and **More**.
 43. Each row of a personal playlist with two tracks or more has a drag handle at its left side (musicindex ADR 0080
     R-LIST-2, as ADR 0034 adopts it for **Up Next**). A drag of the handle moves the track. VoiceOver has the actions
@@ -243,7 +243,7 @@
 
 ### The messages
 
-47. Each of these changes shows the message of ADR 0040 §The message of an action, with **Undo**:
+47. Each of these changes shows the message of ADR 0048 §The message of an action, with **Undo**:
 
     | Change | Text |
     | --- | --- |

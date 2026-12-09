@@ -113,7 +113,7 @@ private struct BrowserTabRoot<MiniPlayerView: View>: View {
     let resetID: Int
     let player: RadioPlayer
     let trackInfo: TrackInfoModel
-    /// ADR 0040 item 2. Each page of the stack puts the mini player in its own bottom inset. An inset outside the
+    /// ADR 0048 item 2. Each page of the stack puts the mini player in its own bottom inset. An inset outside the
     /// NavigationStack does not reach the pages, so a bottom bar of a page showed behind the mini player
     /// (operator report, 2026-12-06).
     let miniPlayer: MiniPlayerView

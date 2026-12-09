@@ -25,7 +25,7 @@
   - musicindex ADR 0085 R-SCOPE-1.
   - musicindex ADR 0112 R-QUERY-18 to R-QUERY-20.
   - musicindex ADR 0117 R-CORE-5 and R-CORE-6.
-- Related: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md) gives the position of Search in the
+- Related: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) gives the position of Search in the
   tabs. [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md) gives the look of the scope bar.
 
 ## Context

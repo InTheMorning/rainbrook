@@ -21,7 +21,7 @@ The operator reported each step as passed:
 ## Finding 1: The Playback Screen Puts Each Explanation In One Footer
 
 - Status: corrected by settings task 001. The visual check on the iPhone is open.
-- Owner: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 23. Item 23 asks for one
+- Owner: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 23. Item 23 asks for one
   footer that tells when each change applies. The change revises item 23 in place.
 - Evidence: `Rainbrook/PlaybackSettingsView.swift` has one footer paragraph below the five rows. A person cannot
   tell which sentence goes with which row.

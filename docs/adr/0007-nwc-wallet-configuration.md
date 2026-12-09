@@ -3,7 +3,7 @@
 - Status: accepted. The visual acceptance criteria are open.
 - Date: 2026-10-04
 - Changed by: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md)
-- Changed by: [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md)
+- Changed by: [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md).
 - Revised: 2026-12-07. musicindex ADR 0123 moved the URI parse, the events, the signatures and the ciphers to
   musicindex-lib. §Validation, §Encryption and signatures, §Module boundaries, the Consequences, the Invariants and
   the mechanical criteria changed in this record.

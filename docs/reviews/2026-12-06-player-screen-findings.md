@@ -8,7 +8,7 @@
 ## Finding 1: The Player Does Not Show The Type Of Source
 
 - Status: open. The operator selects a design before a UI change.
-- Owner: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) §The player screen items 39 and
+- Owner: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) §The player screen items 39 and
   40. Item 40 gives the name of the source in the navigation bar. No item tells the listener the type of source.
 - Evidence: one screenshot shows "The Heycitizen Experience", a release by HeyCitizen that plays on demand. The other
   screenshot shows "Azuratest hls", a live station. Nothing else on the two screens tells a release from a station.
@@ -56,7 +56,7 @@
 ## Finding 4: A Tap Does Not Open An Artist Or A Release In The Library
 
 - Status: corrected and checked on the iPhone.
-- Owner: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 64 (the message stays until
+- Owner: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 64 (the message stays until
   the next action of the listener).
 - Operator words: "navigating the library, opening an artist row requires a long press, and opening a release
   requires a long press and release".
@@ -76,7 +76,7 @@
 ## Finding 5: The Mini Player Covers The Selection Bar
 
 - Status: corrected in the code. The phone check is open.
-- Owner: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) §The tabs item 2 and
+- Owner: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) §The tabs item 2 and
   [ADR 0044](../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md) §Selection items 19 and 20.
   Item 2 keeps the mini player above the tabs while a source is loaded, with no exception for the selection. So the
   selection bar must show fully above the mini player. To hide the mini player during the selection needs an operator
@@ -103,7 +103,7 @@
 
 - Status: corrected in the code. The phone check is open.
 - Source: the screenshot of finding 5. The operator did not report this fault. The orchestrator session found it.
-- Owner: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) §The page header items 31 to 33.
+- Owner: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) §The page header items 31 to 33.
 - Evidence: "HeyCitizen" starts at the left edge of the screen, and a disclosure arrow shows at the right edge.
 - Cause: `PageHeaderView.swift` showed the subtitle as a `NavigationLink`. A `NavigationLink` in a `List` row fills
   the row and gets a disclosure arrow. The header row has no insets, so the link went to the edges of the screen.

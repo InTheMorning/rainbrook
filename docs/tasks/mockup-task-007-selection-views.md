@@ -1,7 +1,7 @@
 # Mockup task 007: Select, the selection bar, the More sheet and the messages with Undo
 
 - Decision: [ADR 0044](../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md) items 15 to 24 and
-  45 to 49. [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 59 to 65.
+  45 to 49. [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 59 to 65.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 5, second of two task packets.
 - Depends on: [mockup task 006](mockup-task-006-selection-core.md). It is in the working tree and has no commit. Do not
   change its files.

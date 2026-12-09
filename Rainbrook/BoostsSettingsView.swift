@@ -2,7 +2,7 @@
 import SwiftUI
 import RainbrookCore
 
-/// The Boosts screen of ADR 0040 items 26 to 28.
+/// The Boosts screen of ADR 0048 items 26 to 28.
 struct BoostsSettingsView: View {
     @ObservedObject var wallet: WalletSettingsModel
     let boostStatus: String?
@@ -60,7 +60,7 @@ struct BoostsSettingsView: View {
     }
 }
 
-/// ADR 0040 items 17 and 18: each field stores the value of a valid edit at once.
+/// ADR 0048 items 17 and 18: each field stores the value of a valid edit at once.
 private struct EachBoostSettingsSection: View {
     @State private var amount = String(BoostSettings().amountSats)
     @State private var message = BoostSettings().message

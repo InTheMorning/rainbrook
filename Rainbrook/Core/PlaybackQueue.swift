@@ -104,7 +104,7 @@ public struct PlaybackQueue: Codable, Equatable, Sendable {
         upNext.append(contentsOf: items)
     }
 
-    /// ADR 0040 item 59: Undo removes only added items that remain in Up Next.
+    /// ADR 0048 item 59: Undo removes only added items that remain in Up Next.
     public mutating func removeUpNext(ids: Set<UUID>) {
         upNext.removeAll { ids.contains($0.id) }
     }

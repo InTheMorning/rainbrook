@@ -1,6 +1,6 @@
 # Mockup task 002: Settings in four screens, with each change stored at once
 
-- Decision: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 12 to 30.
+- Decision: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 12 to 30.
   [ADR 0036](../archive/adr/0036-boosts.md) §Settings and §Overrides, as ADR 0040 changes them.
   [ADR 0039](../adr/0039-a-custom-daily-limit-and-no-limit.md) items 1 to 5 and 7.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 2.

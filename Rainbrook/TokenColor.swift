@@ -24,6 +24,9 @@ extension Color {
 
     /// The text color of an error.
     static let danger = Color(token: ColorTokens.danger)
+
+    /// The text color of a warning.
+    static let warning = Color(token: ColorTokens.warning)
 }
 
 extension EnvironmentValues {

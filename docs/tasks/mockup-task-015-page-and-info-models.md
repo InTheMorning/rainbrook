@@ -1,6 +1,6 @@
 # Mockup task 015: The page header, the funding links, the Tracks section and the info menu in Core
 
-- Decision: [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 31 to 37 and 49 to
+- Decision: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 31 to 37 and 49 to
   51, and its mechanical criteria for the page header, the funding links and the info menu. musicindex ADR 0054
   R-LIST-14, musicindex ADR 0110 R-ROWS-1 and musicindex ADR 0085 R-LINK-1 in `~/build/musicindex/docs/adr/`.
   stophammer ADR 0082 and `~/build/stophammer/docs/API.md` §GET /v1/feeds/{guid}.

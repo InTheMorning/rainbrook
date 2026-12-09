@@ -2,7 +2,7 @@
 
 - Decision: [ADR 0044](../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md) items 17 to 24 and 45
   to 49, and its change of [ADR 0034](../adr/0034-the-playback-queue.md) §Start, add and remove items 1 and 2.
-  [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 59 to 64.
+  [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 59 to 64.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 5, first of two task packets. Mockup task
   007 gives the views. The main session commits the two tasks together.
 - Depends on: [mockup task 005](mockup-task-005-library-views.md), committed as `3a8517f`.

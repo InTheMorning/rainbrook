@@ -31,7 +31,7 @@ private struct ClearActionMessage<Value: Equatable>: ViewModifier {
         // The mask keeps the identity of the content, so the List keeps its scroll position.
         content
             .simultaneousGesture(TapGesture().onEnded {
-                // ADR 0040 item 64: the new message stays after its own tap.
+                // ADR 0048 item 64: the new message stays after its own tap.
                 if value == captured { value = nil }
             }, including: value == nil ? .subviews : .all)
             .onDisappear { value = nil }

@@ -4,7 +4,7 @@ import SwiftUI
 import VisionKit
 import RainbrookCore
 
-/// ADR 0040 items 24 and 25: the Wallet screen contains only wallet items.
+/// ADR 0048 items 24 and 25: the Wallet screen contains only wallet items.
 struct WalletSettingsView: View {
     @ObservedObject var model: WalletSettingsModel
     @State private var showingDisconnectConfirmation = false

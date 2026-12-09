@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0040 items 49 to 51: the links and commands of the player info menu.
+/// ADR 0048 items 49 to 51: the links and commands of the player info menu.
 public enum InfoMenu {
     public struct NowPlaying: Equatable, Sendable {
         public let title: String

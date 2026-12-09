@@ -1,7 +1,7 @@
 # Mockup task 018: The glow values come from the glow group of tokens.json
 
 - Decision: musicindex ADR 0021 R-ART-5 items 1 to 3 and ADR 0032 R-DOT-2 in `~/build/musicindex/docs/adr/`.
-  [ADR 0040](../adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 31.
+  [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 31.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 9. This task replaces the open point "`tokens.json`
   has no glow group" of §Phase order.
 - Source: musicindex-assets `676b594` adds the group `glow` to `tokens/tokens.json`. The main session copied that

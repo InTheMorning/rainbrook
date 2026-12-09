@@ -22,6 +22,7 @@ struct SettingsView: View {
     @State private var streamQuality = StreamQualitySetting().quality
     @State private var autoBoostOn = BoostSettings().isEnabled
     @StateObject private var wallet = WalletSettingsModel()
+    private let savedFilter = SavedCatalogFilter.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -29,17 +30,19 @@ struct SettingsView: View {
             List {
                 Section {
                     ForEach(SettingsRoot.rows(
-                        streamQuality: streamQuality, walletConnected: walletConnected, autoBoostOn: autoBoostOn
+                        streamQuality: streamQuality, walletConnected: walletConnected, autoBoostOn: autoBoostOn,
+                        savedFilterText: savedFilter.text
                     ), id: \.kind) { row in
                         NavigationLink(value: Route.root(row.kind)) {
                             HStack {
-                                Text(row.title)
+                                Text(row.title).layoutPriority(1)
                                 Spacer()
                                 if let value = row.value {
-                                    Text(value).foregroundStyle(.secondary)
+                                    Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                                 }
                             }
                         }
+                        .accessibilityIdentifier("settingsRow-\(row.title)")
                     }
                 } footer: {
                     Text("Each change applies at once.")
@@ -52,6 +55,7 @@ struct SettingsView: View {
                     case .root(.playback): PlaybackSettingsView()
                     case .root(.wallet): WalletSettingsView(model: wallet)
                     case .root(.boosts): BoostsSettingsView(wallet: wallet, boostStatus: boostStatus)
+                    case .root(.savedFilter): SavedFilterSettingsView(store: savedFilter)
                     case .root(.diagnostics): DiagnosticsSettingsView()
                     case .autoBoost: AutoBoostSettingsView()
                     }
@@ -109,6 +113,54 @@ struct SettingsView: View {
     private func reloadValues() {
         streamQuality = StreamQualitySetting().quality
         autoBoostOn = BoostSettings().isEnabled
+    }
+}
+
+/// ADR 0048 items 67 to 73: the page of the saved filter. The page stores the text when the keyboard closes and when
+/// the page closes. It has no Save button.
+private struct SavedFilterSettingsView: View {
+    @State private var editor: SavedFilterEditor
+    @FocusState private var isFocused: Bool
+
+    init(store: SavedCatalogFilter) {
+        _editor = State(initialValue: SavedFilterEditor(store: store))
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Saved filter", text: Binding(get: { editor.text }, set: { editor.edit($0) }),
+                          prompt: Text(verbatim: "-host:wavlake.com"))
+                    .focused($isFocused)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.asciiCapable)
+                    .submitLabel(.done)
+                    .onSubmit { editor.save() }
+                    .accessibilityIdentifier("savedFilterField")
+                ForEach(editor.errors, id: \.self) { error in
+                    Label(error, systemImage: "exclamationmark.circle")
+                        .foregroundStyle(Color.danger)
+                        .accessibilityIdentifier("savedFilterError")
+                }
+                ForEach(editor.warnings, id: \.self) { warning in
+                    Label(warning, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(Color.warning)
+                        .accessibilityIdentifier("savedFilterWarning")
+                }
+            } footer: {
+                Text("Search hides each result that this filter removes. Use a minus sign before each term. "
+                     + "Example: -host:wavlake.com hides the releases from wavlake.com. "
+                     + "Clear the field to show all results.")
+            }
+        }
+        .keyboardDismissal()
+        .onChange(of: isFocused) { _, focused in
+            if !focused { editor.save() }
+        }
+        .onDisappear { editor.save() }
+        .navigationTitle("Saved filter")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

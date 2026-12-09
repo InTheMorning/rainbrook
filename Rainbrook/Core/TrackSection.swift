@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// ADR 0040 item 35: the sequence and the limit of the Tracks section.
+/// ADR 0048 item 35: the sequence and the limit of the Tracks section.
 public struct TrackSection: Equatable, Sendable {
     public let count: Int
     public let reversible: Bool

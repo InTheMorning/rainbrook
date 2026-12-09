@@ -42,6 +42,12 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   - The visual checks of the plan are open ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - ADR 0045 (a private feed in the Library) is accepted. It applies musicindex ADR 0124 to the Library. Its code is
   complete. Its visual checks are open. Its shown words have no glossary row yet.
+- ADR 0046 (design B) is accepted. It gives the tabs **Live**, **Library**, **Settings** and **Search**, the
+  Library segments **Releases**, **Artists**, **Tracks** and **Playlists**, one **Sort and View** menu, the row
+  **Add Private Feed…** and the Library matches first in Search. Its code comes in packets. The text below gives the
+  screens that the app has now. The Library matches of Search wait for a match function in musicindex-lib
+  (ADR 0046 item 29). The auto-boost heart of design B (P-8) needs a consolidated boosts record first, because
+  ADR 0036 has three "Changed by" lines.
 - The visual checks of ADR 0029 are open. The committed App Intents metadata comes from the x86sim xcodebuild and
   has no `AudioStarting` system protocol and no `root.ssu.yaml` (ADR 0003 §Consequences). On an iPhone, "Play
   Rainbrook" and "Stop Rainbrook" work, also from a locked phone and with the Siri phrases. On x86sim, a Shortcuts

@@ -11,6 +11,7 @@
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups show the Search tab of this record.
 - Changes: ADR 0037 §Search items 1, 2 and 4.
+- Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). In **All**, Search shows the Library matches first (item 2).
 - Revised: 2026-12-08. The search list moved to the crate `musicindex-api` (musicindex ADR 0125 R-API-2). The
   mechanical checks of the requests and the role query are now in the case file of that crate.
 - Revised: 2026-12-08. The node options, the artist names of the field panel and the **Releases** of the empty

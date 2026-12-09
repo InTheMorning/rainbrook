@@ -11,6 +11,7 @@
   Keychain item (item 22).
 - Changes: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) items 2, 4, 5, 6, 7 and 45,
   and §Consequences. A Library item has a source, and a private item has its own key, page and actions.
+- Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). **Add Private Feed…** is the last row of **Releases** (item 11).
 - Owner: operator
 - Bar: difficult to change. The record adds the source of an item and the fetch values to the Library file on the
   phone. A later change of that format needs a migration of the data of the listener.

@@ -38,6 +38,9 @@
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Changed by: [ADR 0045](0045-a-private-feed-in-the-library.md). A Library item has a source, and a private feed
   is an item with its own key, page and actions.
+- Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). **Playlists** is the fourth Library segment, the
+  queue is only in **Up Next**, and the Library has one **Sort and View** menu (items 1, 10, 13, 14, 35 to 37, 40
+  and 42).
 - Changes: [ADR 0034](0034-the-playback-queue.md) §Start, add and remove items 1 and 2. A personal playlist is a
   context. **Play Next** and **Add to Queue** also take a list of tracks.
 - Changes: [ADR 0037](0037-the-musicindex-browser.md) §The data source item 6 and §Follows item 6. The app keeps the

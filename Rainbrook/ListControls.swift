@@ -447,12 +447,30 @@ extension LibraryItemState.Tap {
     }
 }
 
+/// A link of a Library row or tile. The tile grid is one List row, and a List row opens each NavigationLink in it.
+/// Thus one tap on a tile opened the page of each tile (agent check, 2026-12-09). A tile opens only its own route.
+struct LibraryRouteLink<Label: View>: View {
+    let route: BrowserRoute
+    let view: ListView
+    @ViewBuilder let label: () -> Label
+    @Environment(\.openBrowserRoute) private var openRoute
+
+    var body: some View {
+        if view == .tiles {
+            Button { openRoute(route) } label: { label() }
+                .buttonStyle(.plain)
+        } else {
+            NavigationLink(value: route) { label() }
+        }
+    }
+}
+
 struct FollowListRow: View {
     let row: LibraryLists.FollowRow
     let view: ListView
 
     var body: some View {
-        NavigationLink(value: row.route) {
+        LibraryRouteLink(route: row.route, view: view) {
             LibraryItemLabel(
                 title: row.title, subtitle: row.detail(), artworkURL: row.artworkURL,
                 typeWord: row.curator?.label.text ?? (row.follow.kind == .curator ? "Curator" : row.follow.kind == .playlist ? "Playlist" : "Artist"),

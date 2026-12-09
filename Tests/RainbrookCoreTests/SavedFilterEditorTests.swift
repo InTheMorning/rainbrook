@@ -32,7 +32,8 @@ final class SavedFilterEditorTests: XCTestCase {
         editor.edit("rain")
         editor.save()
         XCTAssertEqual(editor.errors, savedFilterCheck(text: "rain").errors)
-        XCTAssertFalse(editor.errors.isEmpty)
+        XCTAssertEqual(editor.errors, ["The saved filter cannot use \"rain\". Put - before it to hide it."],
+                       "musicindex-lib 367b723 gives this text. scripts/build-musicindex-ffi.sh sets the pin.")
         XCTAssertEqual(editor.text, "rain", "The field keeps the text with the error.")
         XCTAssertEqual(store.text, "-host:wavlake.com")
         XCTAssertEqual(defaults.string(forKey: SavedCatalogFilter.key), "-host:wavlake.com")

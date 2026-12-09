@@ -191,8 +191,6 @@ phone. The `plus` symbol is the iOS sign for an add action, and VoiceOver reads 
 
 ## Open Points
 
-- Orchestrator choice, 2026-12-07, open for the operator: the leading `plus` button of item 11. It is the
-  recommendation of this record. The operator was not asked.
 - The shown words of items 11 to 18 have no glossary row on 2026-12-07. The website session writes them (musicindex
   ADR 0087 R-WORD-13). The texts come from the brief §Screen Words.
 
@@ -216,8 +214,8 @@ phone. The `plus` symbol is the iOS sign for an add action, and VoiceOver reads 
 
 A person must examine these items on an iPhone. Report each item as open until a person completes that check.
 
-- The Library title row shows the `plus` button at its leading side on each segment, and no `plus` button during a
-  selection.
+- The last row of **Releases** is **Add Private Feed…** in the accent color, and the row does not show during a
+  selection (ADR 0046 item 9).
 - The sheet **Add Feed by URL** shows the field, **Cancel** and **Add**. **Add** is not active with an empty field.
 - A talk podcast shows in **Releases** with the type word "Show". Its episodes are on its page and not in
   **Tracks**.

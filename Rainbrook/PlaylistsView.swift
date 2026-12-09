@@ -107,7 +107,7 @@ private struct PersonalPlaylistsContent: View {
                             heading: PlaylistsSections.Section.yours.title, headingActionTitle: "+ New",
                             headingAction: create, emptyText: "Make a playlist with + New.",
                             before: before, message: playlists.message, undo: undo) { row in
-            NavigationLink(value: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name)) {
+            LibraryRouteLink(route: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name), view: view) {
                 LibraryItemLabel(title: row.playlist.name,
                                  subtitle: ActionMessageText.count(row.playlist.entries.count, unit: .track) + " · on this iPhone",
                                  artworkURL: row.playlist.entries.first?.track.artworkURL,

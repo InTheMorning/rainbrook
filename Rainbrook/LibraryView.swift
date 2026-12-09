@@ -304,7 +304,7 @@ private struct LibraryArtistRow: View {
                 .disabled(!row.canSelect)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             } else if let route = row.route {
-                NavigationLink(value: route) { label }
+                LibraryRouteLink(route: route, view: view) { label }
             } else {
                 label
             }
@@ -345,9 +345,10 @@ struct LibraryReleaseRow: View {
                 .disabled(release.tracks.isEmpty)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             } else {
-                NavigationLink(value: release.isPrivate
-                               ? BrowserRoute.privateRelease(feedGuid: release.feedGuid, title: release.title)
-                               : BrowserRoute.release(feedGuid: release.feedGuid, title: release.title)) { label }
+                LibraryRouteLink(route: release.isPrivate
+                                 ? BrowserRoute.privateRelease(feedGuid: release.feedGuid, title: release.title)
+                                 : BrowserRoute.release(feedGuid: release.feedGuid, title: release.title),
+                                 view: view) { label }
             }
         }
         .buttonStyle(.plain)

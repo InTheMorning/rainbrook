@@ -376,7 +376,7 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
     row opens the page **Saved filter** in the navigation stack of Settings.
 67. The page has the title **Saved filter** and a back button. It has one text field on one line, with no automatic
     correction and no automatic capital letter. The empty field shows the example `-host:wavlake.com`.
-68. The text below the field is: "Search hides each result that this filter removes. Use a minus sign before
+68. The text below the field is: "Search and Library hide each result that this filter removes. Use a minus sign before
     each term. Example: -host:wavlake.com hides the releases from wavlake.com. Clear the field to show all
     results."
 69. The page has no **Save** button and no **Done** button.

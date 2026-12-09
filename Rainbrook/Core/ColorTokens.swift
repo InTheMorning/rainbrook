@@ -22,9 +22,13 @@ public enum ColorTokens {
     /// button on the accent (musicindex ADR 0042 R-ACT-4).
     public static let onAccent = Pair(dark: "#0b0d13", light: "#ffffff")
 
-    /// `color.dark.accent-on-tint` and `color.light.accent-on-tint` (musicindex ADR 0130 R-ACT-13): the label and the
-    /// icon of a tinted button on `accentTint`.
-    public static let accentOnTint = Pair(dark: "#669fff", light: "#0a57cd")
+    /// `color.dark.accent-on-tint` and `color.light.accent-on-tint` (musicindex ADR 0130 R-ACT-13, values of
+    /// musicindex ADR 0131 R-ACT-14 item 3): the label and the icon of a tinted button on `accentTint`.
+    public static let accentOnTint = Pair(dark: "#6ba2ff", light: "#0954c6")
+
+    /// `color.dark.background` and `color.light.background`: the tint plate below a tinted button in a page header
+    /// with a glow (musicindex ADR 0131 R-ACT-14 item 1).
+    public static let background = Pair(dark: "#0b0b0d", light: "#ffffff")
 
     /// `color.dark.share` and `color.light.share`: the fill of a split bar and of a summary bar segment
     /// (musicindex ADR 0082 R-ROUTES-1 item 5, R-ROUTES-4 item 3 and R-ROUTES-7).
@@ -121,6 +125,33 @@ public enum ColorTokens {
         case .author: author
         case .network: network
         case .sponsor: sponsor
+        }
+    }
+
+    /// The look of a tinted button in each state (musicindex ADR 0131 R-ACT-14). The app style
+    /// `TintedButtonStyle` draws from it, and `ColorTokensTests` measures it.
+    public struct TintedButtonLook: Equatable, Sendable {
+        /// The alpha that a state tint adds to `accentTint` (R-ACT-14 item 2: .03 or less).
+        public static let stateAlphaStep = 0.03
+
+        /// A tinted button outside a page header with a glow: no tint plate (R-ACT-14 item 4).
+        public static let plain = TintedButtonLook(plate: false)
+
+        /// A tinted button in a page header with a glow (musicindex ADR 0021 R-ART-5): a tint plate of
+        /// `background` below the tint (R-ACT-14 item 1).
+        public static let glowHeader = TintedButtonLook(plate: true)
+
+        /// True when an opaque plate of `background` is below the tint.
+        public let plate: Bool
+
+        /// The alpha of the tint fill: the `accentTint` alpha at rest, plus `stateAlphaStep` when pressed.
+        public func tintAlpha(base: Double, pressed: Bool) -> Double {
+            pressed ? base + Self.stateAlphaStep : base
+        }
+
+        /// The opacity of the label and the icon. A state does not change it. Only a disabled button shows at 0.4.
+        public func labelOpacity(enabled: Bool, pressed: Bool) -> Double {
+            enabled ? 1 : 0.4
         }
     }
 

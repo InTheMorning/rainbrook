@@ -6,11 +6,13 @@ import RainbrookCore
 /// A SwiftUI color from one token of `tokens.json`. The color follows the dark or the light
 /// appearance of the screen.
 extension Color {
-    init(token: ColorTokens.Pair) {
+    /// `alphaStep` adds to the alpha of the token, for a state tint (musicindex ADR 0131 R-ACT-14 item 2).
+    init(token: ColorTokens.Pair, alphaStep: Double = 0) {
         self.init(uiColor: UIColor { traits in
             let value = traits.userInterfaceStyle == .dark ? token.dark : token.light
             guard let parts = ColorTokens.components(value) else { return .label }
-            return UIColor(red: parts.red, green: parts.green, blue: parts.blue, alpha: parts.alpha)
+            return UIColor(red: parts.red, green: parts.green, blue: parts.blue,
+                           alpha: min(1, parts.alpha + alphaStep))
         })
     }
 
@@ -24,20 +26,35 @@ extension Color {
     static let danger = Color(token: ColorTokens.danger)
 }
 
+extension EnvironmentValues {
+    /// The look of each tinted button in this view. `PageHeaderView` sets `.glowHeader` for its actions.
+    @Entry var tintedButtonLook = ColorTokens.TintedButtonLook.plain
+}
+
 /// A tinted button of musicindex ADR 0042 R-ACT-4: the label and the icon in `accentOnTint` on a capsule of
 /// `accentTint` (musicindex ADR 0130 R-ACT-13). The system bordered fill is darker than `accentTint`, and the light
-/// Follow label had 4.45:1 on it (agent screenshot, 2026-12-09).
+/// Follow label had 4.45:1 on it (agent screenshot, 2026-12-09). `ColorTokens.TintedButtonLook` gives the tint
+/// plate and the state look (musicindex ADR 0131 R-ACT-14).
 struct TintedButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.tintedButtonLook) private var look
 
     func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
         configuration.label
             .foregroundStyle(Color.accentOnTint)
+            .opacity(look.labelOpacity(enabled: isEnabled, pressed: pressed))
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
-            .background(Capsule().fill(Color(token: ColorTokens.accentTint)))
+            .background {
+                ZStack {
+                    if look.plate { Capsule().fill(Color(token: ColorTokens.background)) }
+                    Capsule().fill(Color(token: ColorTokens.accentTint,
+                                         alphaStep: pressed ? ColorTokens.TintedButtonLook.stateAlphaStep : 0))
+                }
+                .opacity(isEnabled ? 1 : 0.4)
+            }
             .contentShape(Capsule())
-            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
     }
 }
 

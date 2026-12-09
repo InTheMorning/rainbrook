@@ -91,25 +91,62 @@ final class ColorTokensTests: XCTestCase {
         }
     }
 
-    /// musicindex ADR 0130 How This Decision Is Checked, mechanical item 1.
-    func testAccentOnTintHasTextContrastOnEachTintBackground() throws {
+    /// musicindex ADR 0131 How This Decision Is Checked, mechanical item 1: the label at rest and pressed.
+    func testAccentOnTintHasTextContrastInEachStateOnEachTintBackground() throws {
         let tokens = try tokens()
+        let look = ColorTokens.TintedButtonLook.glowHeader
         for theme in ["dark", "light"] {
             let colors = try group(tokens, "color", theme)
             let label = theme == "dark" ? ColorTokens.accentOnTint.dark : ColorTokens.accentOnTint.light
+            let labelParts = try XCTUnwrap(ColorTokens.components(label))
             let tint = try XCTUnwrap(ColorTokens.components(theme == "dark" ? ColorTokens.accentTint.dark
                                                                              : ColorTokens.accentTint.light))
-            for surface in ["background", "sidebar", "surface", "surface-raised"] {
-                let below = try XCTUnwrap(ColorTokens.components(try XCTUnwrap(colors[surface] as? String)))
-                func blend(_ top: Double, _ bottom: Double) -> Double { top * tint.alpha + bottom * (1 - tint.alpha) }
-                let fill = (blend(tint.red, below.red), blend(tint.green, below.green), blend(tint.blue, below.blue))
-                let labelParts = try XCTUnwrap(ColorTokens.components(label))
-                let ratio = Self.ratio((labelParts.red, labelParts.green, labelParts.blue), fill)
-                XCTAssertGreaterThanOrEqual(ratio, 4.5,
-                    "musicindex ADR 0130 R-ACT-13: the tinted label \(label) on the \(theme) tint over \(surface) has "
-                    + "\(ratio):1. Change ColorTokens.accentOnTint to the accent-on-tint value of tokens.json.")
+            for pressed in [false, true] {
+                let alpha = look.tintAlpha(base: tint.alpha, pressed: pressed)
+                XCTAssertLessThanOrEqual(alpha - tint.alpha, 0.03 + 1e-9,
+                    "musicindex ADR 0131 R-ACT-14 item 2: a state tint adds .03 or less to the alpha of accent-tint. "
+                    + "Change ColorTokens.TintedButtonLook.stateAlphaStep.")
+                XCTAssertEqual(look.labelOpacity(enabled: true, pressed: pressed), 1,
+                    "musicindex ADR 0131 R-ACT-14 item 2: a state does not change the opacity of the label. "
+                    + "Change ColorTokens.TintedButtonLook.labelOpacity.")
+                for surface in ["background", "sidebar", "surface", "surface-raised"] {
+                    let below = try XCTUnwrap(ColorTokens.components(try XCTUnwrap(colors[surface] as? String)))
+                    func blend(_ top: Double, _ bottom: Double) -> Double { top * alpha + bottom * (1 - alpha) }
+                    let fill = (blend(tint.red, below.red), blend(tint.green, below.green),
+                                blend(tint.blue, below.blue))
+                    let ratio = Self.ratio((labelParts.red, labelParts.green, labelParts.blue), fill)
+                    XCTAssertGreaterThanOrEqual(ratio, 4.5,
+                        "musicindex ADR 0131 R-ACT-14 item 2: the tinted label \(label) on the \(theme) tint over "
+                        + "\(surface), pressed \(pressed), has \(ratio):1. Change ColorTokens.accentOnTint to the "
+                        + "accent-on-tint value of tokens.json.")
+                }
             }
         }
+    }
+
+    /// musicindex ADR 0131 How This Decision Is Checked, mechanical item 2.
+    func testTintedButtonHasTintPlateOnlyInGlowHeader() throws {
+        XCTAssertTrue(ColorTokens.TintedButtonLook.glowHeader.plate,
+            "musicindex ADR 0131 R-ACT-14 item 1: a tinted button in a page header with a glow has a tint plate.")
+        XCTAssertFalse(ColorTokens.TintedButtonLook.plain.plate,
+            "musicindex ADR 0131 R-ACT-14 item 4: a tinted button outside a glow header has no tint plate.")
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let header = try String(contentsOf: root.appendingPathComponent("Rainbrook/PageHeaderView.swift"),
+                                encoding: .utf8)
+        XCTAssertTrue(header.contains(".environment(\\.tintedButtonLook, .glowHeader)"),
+            "musicindex ADR 0131 R-ACT-14 item 1: the actions of PageHeaderView use the glowHeader look. "
+            + "Set .environment(\\.tintedButtonLook, .glowHeader) on the actions in Rainbrook/PageHeaderView.swift.")
+        let style = try String(contentsOf: root.appendingPathComponent("Rainbrook/TokenColor.swift"), encoding: .utf8)
+        XCTAssertTrue(style.contains("look.plate { Capsule().fill(Color(token: ColorTokens.background)) }"),
+            "musicindex ADR 0131 R-ACT-14 item 1: TintedButtonStyle draws a plate of ColorTokens.background when "
+            + "look.plate is true. Change Rainbrook/TokenColor.swift.")
+    }
+
+    func testBackgroundMatchesTokenCopy() throws {
+        let tokens = try tokens()
+        XCTAssertEqual(ColorTokens.background.dark, try group(tokens, "color", "dark")["background"] as? String, message)
+        XCTAssertEqual(ColorTokens.background.light, try group(tokens, "color", "light")["background"] as? String, message)
     }
 
     private static func ratio(_ first: (Double, Double, Double), _ second: (Double, Double, Double)) -> Double {

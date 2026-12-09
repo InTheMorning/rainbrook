@@ -61,6 +61,7 @@ struct PageHeaderView<Actions: View>: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 10) { actions() }
                     .buttonStyle(.tinted)
+                    .environment(\.tintedButtonLook, .glowHeader)
                     .labelStyle(.titleAndIcon)
                     .padding(.horizontal, 16)
                     .frame(minWidth: actionsWidth)

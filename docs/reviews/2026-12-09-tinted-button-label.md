@@ -65,3 +65,30 @@ In `2026-12-09-tinted-button-label/`:
 - `dark-release-actions-more.png`
 - `light-artist-follow.png`
 - `dark-artist-follow.png`
+
+## Recheck For musicindex ADR 0131
+
+- Owner: musicindex ADR 0131 R-ACT-14
+- Build stamp: cbb1590, clean.
+- Cover: a mock red cover (#e61e28 with an orange circle #ff5a3c). The
+  musicindex responses come from `docs/tasks/design-b-task-003-recorded/`.
+
+Each tinted button in the page header has a tint plate of `background`. The
+label color is the new `accent-on-tint`.
+
+| Theme | Button | Fill | Label | Ratio | ADR 0131 table, `background`, rest |
+|---|---|---|---|---|---|
+| Light | In Library, Auto-boost, More | #e1ebfa | #0954c6 | 5.64:1 | 5.66:1 |
+| Dark | In Library, Auto-boost, More | #111f39 | #6ba2ff | 6.44:1 | 6.44:1 |
+
+The fill is the same for each cover, because the plate is opaque. The light
+value is .02 less than the table because of the rounding of the blend.
+
+The pressed state is not in a screenshot. The test
+`testAccentOnTintHasTextContrastInEachStateOnEachTintBackground` checks it on
+the four surfaces.
+
+Screenshots in `2026-12-09-tinted-button-label/`:
+
+- `light-red-cover-actions.png`
+- `dark-red-cover-actions.png`

@@ -14,23 +14,93 @@ public enum LibrarySearchRow: Equatable, Identifiable, Sendable {
     }
 }
 
-/// The Rust function selects the matches. This function groups them in the Library sequence.
-public func librarySearch(_ contents: LibraryContents, text: String, limit: Int = 5) -> [LibrarySearchRow] {
-    guard limit > 0 else { return [] }
+private func libraryKind(_ value: String?) -> ReleaseKind? {
+    switch value {
+    case "album": .album
+    case "ep": .ep
+    case "single": .single
+    default: nil
+    }
+}
+
+private func libraryHost(_ source: LibrarySource?) -> String? {
+    guard case .privateFeed(let feed) = source else { return nil }
+    return URL(string: feed.url)?.host
+}
+
+/// Gives the same stored fields to Library search and the saved filter.
+public func librarySearchItems(_ contents: LibraryContents) -> [SearchLibraryItem] {
+    func trackItem(_ track: LibraryTrack, id: String, release: LibraryRelease? = nil) -> SearchLibraryItem {
+        SearchLibraryItem(id: id, title: track.title, artist: track.artist,
+                          releaseTitle: release?.title ?? track.releaseTitle,
+                          feedHost: libraryHost(track.source) ?? libraryHost(release?.source),
+                          releaseKind: libraryKind(track.releaseKind ?? release?.releaseKind),
+                          releaseDate: (track.releaseDate ?? release?.releaseDate).map { Int64($0.timeIntervalSince1970) },
+                          durationSecs: track.durationSeconds.map { UInt32(clamping: $0) })
+    }
     var items: [SearchLibraryItem] = []
     for release in contents.releases {
         items.append(SearchLibraryItem(id: "release:\(release.id)", title: release.title,
-                                       artist: release.artist, releaseTitle: ""))
+                                       artist: release.artist, releaseTitle: "",
+                                       feedHost: libraryHost(release.source), releaseKind: libraryKind(release.releaseKind),
+                                       releaseDate: release.releaseDate.map { Int64($0.timeIntervalSince1970) },
+                                       durationSecs: nil))
         for track in release.tracks {
-            items.append(SearchLibraryItem(id: "releaseTrack:\(release.id):\(track.id)", title: track.title,
-                                           artist: track.artist, releaseTitle: release.title))
+            items.append(trackItem(track, id: "releaseTrack:\(release.id):\(track.id)", release: release))
         }
     }
-    for track in contents.singleTracks {
-        items.append(SearchLibraryItem(id: "track:\(track.id)", title: track.title,
-                                       artist: track.artist, releaseTitle: track.releaseTitle))
+    for track in contents.singleTracks { items.append(trackItem(track, id: "track:\(track.id)")) }
+    return items
+}
+
+public struct FilteredLibrary: Sendable {
+    public let releases: [LibraryRelease]
+    public let tracks: [LibraryTrack]
+    public let missing: [String]
+}
+
+public func libraryFiltered(_ contents: LibraryContents, text: String) -> FilteredLibrary {
+    let result = libraryFilter(text: text, items: librarySearchItems(contents))
+    let ids = Set(result.ids)
+    var tracks: [LibraryTrack] = []
+    var seen = Set<String>()
+    for release in contents.releases {
+        for track in release.tracks where ids.contains("releaseTrack:\(release.id):\(track.id)") {
+            if seen.insert(track.id).inserted { tracks.append(track) }
+        }
     }
-    let matches = Set(libraryMatch(text: text, items: items))
+    for track in contents.singleTracks where ids.contains("track:\(track.id)") {
+        if seen.insert(track.id).inserted { tracks.append(track) }
+    }
+    return FilteredLibrary(releases: contents.releases.filter { ids.contains("release:\($0.id)") },
+                           tracks: tracks, missing: result.missing)
+}
+
+/// The Rust function selects the matches. This function groups them in the Library sequence.
+public struct LibrarySearchResult: Sendable {
+    public let rows: [LibrarySearchRow]
+    public let missing: [String]
+
+    public init(rows: [LibrarySearchRow], missing: [String]) {
+        self.rows = rows
+        self.missing = missing
+    }
+}
+
+public func librarySearch(
+    _ contents: LibraryContents, text: String, limit: Int = 5, savedText: String = ""
+) -> [LibrarySearchRow] {
+    librarySearchResult(contents, text: text, limit: limit, savedText: savedText).rows
+}
+
+public func librarySearchResult(
+    _ contents: LibraryContents, text: String, limit: Int = 5, savedText: String = ""
+) -> LibrarySearchResult {
+    guard limit > 0 else { return LibrarySearchResult(rows: [], missing: []) }
+    let items = librarySearchItems(contents)
+    let filtered = libraryFilter(text: savedText, items: items)
+    let kept = Set(filtered.ids)
+    let matches = Set(libraryMatch(text: text, items: items)).intersection(kept)
     var rows: [LibrarySearchRow] = []
     for release in contents.releases {
         if matches.contains("release:\(release.id)") {
@@ -40,13 +110,13 @@ public func librarySearch(_ contents: LibraryContents, text: String, limit: Int 
         }) {
             rows.append(.release(release, matchedTrack: track.title))
         }
-        if rows.count == limit { return rows }
+        if rows.count == limit { return LibrarySearchResult(rows: rows, missing: filtered.missing) }
     }
     for track in contents.singleTracks where matches.contains("track:\(track.id)") {
         rows.append(.track(track))
-        if rows.count == limit { return rows }
+        if rows.count == limit { return LibrarySearchResult(rows: rows, missing: filtered.missing) }
     }
-    return rows
+    return LibrarySearchResult(rows: rows, missing: filtered.missing)
 }
 
 public func librarySearchVisibleRows(
@@ -148,7 +218,12 @@ public enum LibraryLists {
     }
 
     public static func tracks(_ contents: LibraryContents, sort: ListSort) -> [LibraryTrack] {
-        ListOrder.sorted(contents.allTracks.filter { !$0.isPrivateShow }, by: sort)
+        tracks(contents.allTracks, sort: sort)
+    }
+
+    /// The Tracks list of the given tracks, for example the tracks that the saved filter keeps.
+    public static func tracks(_ tracks: [LibraryTrack], sort: ListSort) -> [LibraryTrack] {
+        ListOrder.sorted(tracks.filter { !$0.isPrivateShow }, by: sort)
     }
 
     public static func artists(
@@ -160,22 +235,39 @@ public enum LibraryLists {
     public struct PublicData: Sendable {
         public let curators: [PlaylistPublisherRow]
         public let playlists: [RecentFeedRow]
+        public var filter: FilterState = .off
+        public var curatorFilter: FilterState = .off
+        public var savedFilter: ListFilter?
+
+        public func matching(_ filter: ListFilter?) -> PublicData? {
+            savedFilter == filter ? self : nil
+        }
 
         public init(curators: [PlaylistPublisherRow], playlists: [RecentFeedRow]) {
             self.curators = curators
             self.playlists = playlists
         }
 
-        public static func read(client: MusicIndexClient, now: Double) async -> PublicData? {
+        public static func read(
+            client: MusicIndexClient, now: Double, source: SavedCatalogFilter? = nil
+        ) async -> PublicData? {
             do {
                 let capabilities = await client.readNodeOptions(now: now)
                 guard capabilities.list.playlistLinks else { return nil }
-                let curators: [PlaylistPublisherRow] = try await client.all(.playlistPublishers, now: now)
+                let source = if let source { source } else { await SavedCatalogFilter.shared }
+                let filter = await source.filter
+                let curators: [PlaylistPublisherRow] = try await client.all(.playlistPublishers, now: now, filter: filter)
                 let runner = ListRunner(list: RecentFeedsList(baseUrl: client.base.absoluteString), http: client.http)
+                await runner.send(.filter(filter: filter))
                 guard let playlists = await runner.all(
                     query: RecentFeedsQuery(artistKey: nil, medium: "musicL", limit: 200)
                 ) else { return nil }
-                return PublicData(curators: curators, playlists: playlists)
+                var data = PublicData(curators: curators, playlists: playlists)
+                guard !Task.isCancelled, await source.filter == filter else { return nil }
+                data.savedFilter = filter
+                data.curatorFilter = MusicIndexRoute.playlistPublishers.filterParams(filter).state
+                data.filter = filter.map { listFilterParams(filter: $0, route: .feedsRecent, medium: "musicL").state } ?? .off
+                return data
             } catch { return nil }
         }
     }

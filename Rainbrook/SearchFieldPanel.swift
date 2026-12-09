@@ -35,6 +35,11 @@ struct SearchFieldPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                if let line = FilterStateText.artistNamesLine(
+                    namesView?.filter, isCurrentRequest: namedRequest == request, fields: fields
+                ) {
+                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                }
                 if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     SearchExamples(examples: SearchFields.examples(options: options), submit: submit)
                 } else {
@@ -68,6 +73,7 @@ struct SearchFieldPanel: View {
         .background(.regularMaterial)
         .task {
             let current = runner ?? ListRunner(list: ArtistNamesList(baseUrl: client.base.absoluteString), http: client.http)
+            await current.bindFilter(SavedCatalogFilter.shared)
             runner = current
             if scenePhase != .active { await current.send(.appPaused) }
             else { await current.send(.appResumed(nowMs: SearchListRunner.nowMs())) }

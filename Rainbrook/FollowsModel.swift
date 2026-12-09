@@ -14,6 +14,7 @@ final class FollowsModel: ObservableObject {
     let liveRunner: ListRunner<LiveTabList>
     private var followedFeeds = FollowedFeeds()
     private var feedsList: FollowList?
+    private var feedsFilter: ListFilter?
     private var reading = false
     let client: MusicIndexClient
     private let store: FollowFileStore
@@ -66,12 +67,14 @@ final class FollowsModel: ObservableObject {
         defer { reading = false }
         let snapshot = list
         let now = ProcessInfo.processInfo.systemUptime
-        if feedsList != snapshot || followedFeeds.isDue(now: now) {
+        let filter = SavedCatalogFilter.shared.filter
+        if feedsList != snapshot || feedsFilter != filter || followedFeeds.isDue(now: now) {
             var feeds = followedFeeds
             await feeds.read(snapshot, client: client, now: now)
-            guard !Task.isCancelled, list == snapshot else { return }
+            guard !Task.isCancelled, list == snapshot, SavedCatalogFilter.shared.filter == filter else { return }
             followedFeeds = feeds
             feedsList = snapshot
+            feedsFilter = filter
         }
         await sendLiveFollows()
     }
@@ -83,6 +86,8 @@ final class FollowsModel: ObservableObject {
     private var artistKeys: [String] { list.follows.filter { $0.kind == .artistName }.map(\.key) }
 
     func openLive(isActive: Bool) async {
+        _ = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+        await liveRunner.bindFilter(SavedCatalogFilter.shared)
         if !isActive { await liveRunner.send(.appPaused) }
         else {
             await liveRunner.send(.appResumed(nowMs: SearchListRunner.nowMs(),

@@ -383,3 +383,110 @@ private struct FailedOptionsHTTP: MusicIndexHTTP {
         throw URLError(.notConnectedToInternet)
     }
 }
+
+extension SearchListRunnerTests {
+    func testRecentFilterUsesRecordedNodeFieldsAndCanTurnOff() async {
+        let body = Data(#"{"capabilities":["search_medium"],"include_params":{"feed_list":[]}}"#.utf8)
+        let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
+        let client = MusicIndexClient(http: http, base: base)
+        let options = await client.readNodeOptions(now: 0)
+        let list = RecentFeedsList(baseUrl: base.absoluteString)
+        let runner = ListRunner(list: list, http: http)
+        await runner.send(.filter(filter: ListFilter(text: "-host:wavlake.com", fields: options.filterFields)))
+        await runner.send(.appPaused)
+        await runner.send(.open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)))
+        guard case .partial(let missing, let note) = list.view().filter else {
+            return XCTFail("Expected the partial filter state")
+        }
+        XCTAssertEqual(missing, ["-host:"])
+        XCTAssertFalse(note.isEmpty)
+        await runner.send(.filter(filter: nil))
+        XCTAssertEqual(list.view().filter, .off)
+        await runner.send(.closed)
+    }
+
+    @MainActor
+    func testBoundRunnerReceivesSavedTextAndNodeFieldChanges() async throws {
+        let model = SavedCatalogFilter(defaults: UserDefaults(suiteName: "filter-runner-\(UUID())")!)
+        model.save("-host:wavlake.com")
+        let list = RecentFeedsList(baseUrl: base.absoluteString)
+        let runner = ListRunner(list: list, http: FailedOptionsHTTP())
+        await runner.bindFilter(model)
+        await runner.send(.appPaused)
+        await runner.send(.open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)))
+        guard case .partial = list.view().filter else { return XCTFail("Expected a partial filter") }
+        let stream = await runner.views
+        model.setFields(FilterFields(search: [:], lists: ["feeds/recent": ["feed": ["not_host"]]]))
+        for await view in stream where view.filter == .full { break }
+        XCTAssertEqual(list.view().filter, .full)
+        model.save("")
+        let next = await runner.views
+        for await view in next where view.filter == .off { break }
+        XCTAssertEqual(list.view().filter, .off)
+        await runner.send(.closed)
+    }
+}
+
+private extension ListRunner where List == RecentFeedsList {
+    func completeThenChangeFilter(request: UInt64, body: Data) {
+        send(.response(request: request, status: 200, retryAfter: nil, body: body, nowMs: 0))
+        send(.filter(filter: nil))
+    }
+}
+
+extension SearchListRunnerTests {
+    func testAllRejectsBufferedCompletionFromEarlierFilter() async throws {
+        let http = ControlledSearchHTTP()
+        let filter = ListFilter(text: "-host:wavlake.com", fields: FilterFields(search: [:], lists: [:]))
+        let query = RecentFeedsQuery(artistKey: nil, medium: "musicL", limit: 200)
+        let probe = RecentFeedsList(baseUrl: base.absoluteString)
+        _ = probe.update(event: .filter(filter: filter))
+        let effects = probe.update(event: .open(query: query))
+        guard case .send(let request, _) = effects.first else { return XCTFail("Expected a request") }
+        let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+        await runner.send(.filter(filter: filter))
+        let result = Task { await runner.all(query: query) }
+        await http.waitForCalls(1)
+        let body = Data(#"{"data":[],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)
+        await runner.completeThenChangeFilter(request: request, body: body)
+        await http.waitForCalls(2)
+        await http.answerAll(body: try data("recent-feeds"))
+        let rows = await result.value
+        XCTAssertEqual(rows?.map(\.title), ["Feed Title", "Second Feed"])
+    }
+
+    @MainActor
+    func testPublicReadKeepsOneFilterAndRejectsChangedFilter() async throws {
+        for changes in [false, true] {
+            let source = SavedCatalogFilter(defaults: UserDefaults(suiteName: "public-filter-\(UUID())")!)
+            source.save("-host:wavlake.com")
+            let http = ControlledSearchHTTP()
+            let client = MusicIndexClient(http: http, base: base, savedFilter: source)
+            let result = Task { await LibraryLists.PublicData.read(client: client, now: 0, source: source) }
+            await http.waitForCalls(1)
+            let capabilities = Data(#"{"capabilities":["playlist_links"],"list_filters":{"feeds/playlist-publishers":{"publisher":["not_host"]},"feeds/recent":{"feed":["not_host"]}}}"#.utf8)
+            await http.answerFirst(status: 200, retryAfter: nil, body: capabilities)
+            await http.waitForCalls(2)
+            if changes { source.save("") }
+            let empty = Data(#"{"data":[],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)
+            await http.answerFirst(status: 200, retryAfter: nil, body: empty)
+            await http.waitForCalls(3)
+            await http.answerFirst(status: 200, retryAfter: nil, body: empty)
+            let data = await result.value
+            if changes { XCTAssertNil(data) }
+            else {
+                let loaded = try XCTUnwrap(data)
+                XCTAssertTrue(loaded.curators.isEmpty)
+                XCTAssertTrue(loaded.playlists.isEmpty)
+                XCTAssertEqual(loaded.curatorFilter, .full)
+                XCTAssertEqual(loaded.filter, .full)
+                XCTAssertNotNil(loaded.matching(source.filter))
+            }
+            let urls = await http.urls()
+            for url in urls.dropFirst() {
+                let query = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+                XCTAssertTrue(query.contains(URLQueryItem(name: "not_host", value: "wavlake.com")))
+            }
+        }
+    }
+}

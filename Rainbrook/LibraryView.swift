@@ -59,13 +59,15 @@ private struct LibraryItemsView: View {
         _show = State(initialValue: ListPreferences().show(for: list))
     }
 
+    private var filtered: FilteredLibrary { libraryFiltered(library.contents, text: SavedCatalogFilter.shared.text) }
+
     private var releases: [LibraryRelease] {
-        LibraryLists.releases(LibraryLists.releases(library.contents, sort: sort), show: show) {
+        LibraryLists.releases(ListOrder.sorted(filtered.releases, by: sort), show: show) {
             downloads.state(release: $0, library: library)
         }
     }
     private var filterIsEmpty: Bool { list == .releases && show != .all && releases.isEmpty }
-    private var tracks: [LibraryTrack] { LibraryLists.tracks(library.contents, sort: sort) }
+    private var tracks: [LibraryTrack] { LibraryLists.tracks(filtered.tracks, sort: sort) }
     private var artists: [LibraryArtists.Row] {
         LibraryLists.artists(library.contents, follows: follows.list, sort: sort, data: library.artistData)
     }
@@ -85,6 +87,9 @@ private struct LibraryItemsView: View {
 
     var body: some View {
         List {
+            if list != .artists, let line = FilterStateText.libraryLine(filtered.missing) {
+                Text(line).foregroundStyle(.secondary)
+            }
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if list == .artists {
                 LibraryListSections(rows: artists, sort: sort, view: view, trailingIDs: ["noArtist"],

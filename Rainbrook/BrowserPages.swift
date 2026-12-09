@@ -122,6 +122,7 @@ private struct BrowserPage: View {
     @State private var fundingLinks: [RelaySupportLink] = []
     @State private var context: BrowserContext?
     @State private var links: [PageLink] = []
+    @State private var catalogState = CatalogFilterState()
     @State private var isUnavailable = false
     @State private var isLoading = false
 
@@ -156,6 +157,7 @@ private struct BrowserPage: View {
                     headerAction(action)
                 }
             }
+            if let line = catalogState.line(for: SavedCatalogFilter.shared.filter) { Text(line).foregroundStyle(.secondary) }
             if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
             if let message, message.anchorID == nil {
                 ActionMessageRow(text: message.text) { undo(message) }
@@ -261,7 +263,7 @@ private struct BrowserPage: View {
         .sheet(isPresented: $showingOverride, onDismiss: refreshOverride) {
             if let overrideTarget { BoostOverrideSheet(targets: [overrideTarget]) }
         }
-        .task { refreshOverride(); await load() }
+        .task(id: SavedCatalogFilter.shared.filter) { refreshOverride(); await load() }
         .refreshable { await load() }
     }
 
@@ -432,6 +434,10 @@ private struct BrowserPage: View {
         isLoading = true
         defer { isLoading = false }
         let now = ProcessInfo.processInfo.systemUptime
+        let filter = SavedCatalogFilter.shared.filter
+        if case .artistName(let key, _) = route {
+            catalogState = CatalogFilterState(route: .feedsByName(artistKey: key), filter: filter)
+        } else { catalogState = CatalogFilterState() }
         do {
             switch route {
             case .personalPlaylist, .privateRelease: break
@@ -442,8 +448,9 @@ private struct BrowserPage: View {
                 try Task.checkCancellation()
                 context = loaded
             case .artistName(let key, _):
-                let feeds: [FeedSummaryRow] = try await follows.client.all(.feedsByName(artistKey: key), now: now)
+                let feeds: [FeedSummaryRow] = try await follows.client.all(.feedsByName(artistKey: key), now: now, filter: filter)
                 try Task.checkCancellation()
+                guard filter == SavedCatalogFilter.shared.filter else { return }
                 links = feeds.map {
                     PageLink(id: $0.feedGuid, title: $0.title, route: .release(feedGuid: $0.feedGuid, title: $0.title),
                              imageURL: $0.imageURL.flatMap(URL.init(string:)))

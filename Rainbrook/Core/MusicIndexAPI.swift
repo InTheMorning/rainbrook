@@ -28,7 +28,20 @@ public enum MusicIndexRoute: Equatable, Sendable {
         return keys.contains { $0?.hasPrefix("private:") == true }
     }
 
-    public func url(base: URL, cursor: String?) -> URL {
+    public var catalogRoute: ListRoute? {
+        switch self {
+        case .feedsByName: .feedsByName
+        case .playlistPublishers: .playlistPublishers
+        default: nil
+        }
+    }
+
+    public func filterParams(_ filter: ListFilter?) -> ListFilterParams {
+        guard let filter, let route = catalogRoute else { return ListFilterParams(state: .off, params: []) }
+        return listFilterParams(filter: filter, route: route, medium: nil)
+    }
+
+    public func url(base: URL, cursor: String?, filter: ListFilter? = nil) -> URL {
         var components = URLComponents(url: base, resolvingAgainstBaseURL: false)!
         var path: String
         var items: [URLQueryItem] = []
@@ -53,6 +66,7 @@ public enum MusicIndexRoute: Equatable, Sendable {
         case .track(let feedGuid, let trackGuid):
             path = "/v1/feeds/\(Self.pathComponent(feedGuid))/tracks/\(Self.pathComponent(trackGuid))"
         }
+        items += filterParams(filter).params.map { URLQueryItem(name: $0.name, value: $0.value) }
         if let cursor { items.append(URLQueryItem(name: "cursor", value: cursor)) }
         components.percentEncodedPath = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
         components.queryItems = items
@@ -74,6 +88,10 @@ public struct MusicIndexPage<Row: Decodable & Sendable>: Decodable, Sendable {
     public let rows: [Row]
     public let pagination: MusicIndexPagination
     enum CodingKeys: String, CodingKey { case data, pagination }
+    public init(rows: [Row], pagination: MusicIndexPagination) {
+        self.rows = rows
+        self.pagination = pagination
+    }
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         rows = try values.decode([Row].self, forKey: .data)
@@ -351,32 +369,64 @@ public actor MusicIndexClient {
     public nonisolated let http: any MusicIndexHTTP
     public nonisolated let base: URL
     private var stoppedUntil: Double?
+    private var didReadNodeOptions = false
+    private let savedFilter: SavedCatalogFilter?
 
-    public init(http: any MusicIndexHTTP, base: URL = defaultBase) {
+    public init(http: any MusicIndexHTTP, base: URL = defaultBase, savedFilter: SavedCatalogFilter? = nil) {
         self.http = http
         self.base = base
+        self.savedFilter = savedFilter
     }
 
     /// Reads one page. `now` is seconds on a monotonic clock that the caller gives.
     public func page<Row: Decodable & Sendable>(
         _ route: MusicIndexRoute, cursor: String?, now: Double
     ) async throws -> MusicIndexPage<Row> {
-        let data = try await response(route, cursor: cursor, now: now)
+        let filter = await currentFilter(route, now: now)
+        return try await page(route, cursor: cursor, now: now, filter: filter)
+    }
+
+    private func page<Row: Decodable & Sendable>(
+        _ route: MusicIndexRoute, cursor: String?, now: Double, filter: ListFilter?
+    ) async throws -> MusicIndexPage<Row> {
+        if route.filterParams(filter).state.blocksRequest {
+            return MusicIndexPage(rows: [], pagination: MusicIndexPagination(cursor: nil, hasMore: false))
+        }
+        let data = try await response(route, cursor: cursor, now: now, filter: filter)
         do { return try JSONDecoder().decode(MusicIndexPage<Row>.self, from: data) }
         catch { throw MusicIndexError.decode }
     }
 
     /// Reads pages until `has_more` is false, a maximum of 10 pages. Gives all rows in order.
     public func all<Row: Decodable & Sendable>(_ route: MusicIndexRoute, now: Double) async throws -> [Row] {
+        let filter = await currentFilter(route, now: now)
+        return try await all(route, now: now, filter: filter)
+    }
+
+    public func all<Row: Decodable & Sendable>(
+        _ route: MusicIndexRoute, now: Double, filter: ListFilter?
+    ) async throws -> [Row] {
         var rows: [Row] = []
         var cursor: String?
         for index in 0..<10 {
-            let current: MusicIndexPage<Row> = try await page(route, cursor: cursor, now: now)
+            let current: MusicIndexPage<Row> = try await page(route, cursor: cursor, now: now, filter: filter)
             rows.append(contentsOf: current.rows)
             guard current.pagination.hasMore, index < 9, let next = current.pagination.cursor else { return rows }
             cursor = next
         }
         return rows
+    }
+
+    private func filterSource() async -> SavedCatalogFilter {
+        if let savedFilter { return savedFilter }
+        return await SavedCatalogFilter.shared
+    }
+
+    private func currentFilter(_ route: MusicIndexRoute, now: Double) async -> ListFilter? {
+        guard route.catalogRoute != nil else { return nil }
+        let source = await filterSource()
+        if !didReadNodeOptions, await source.filter != nil { _ = await readNodeOptions(now: now) }
+        return await source.filter
     }
 
     /// Reads one object, for example a feed or a track.
@@ -388,18 +438,23 @@ public actor MusicIndexClient {
 
     /// Reads the node options through the shared HTTP pause.
     public func readNodeOptions(now: Double) async -> NodeOptions {
+        let options: NodeOptions
         do {
             let url = URL(string: nodeOptionsUrl(baseUrl: base.absoluteString))!
             let answer = try await response(url: url, now: now)
-            return nodeOptions(status: UInt16(clamping: answer.status), body: answer.body)
+            options = nodeOptions(status: UInt16(clamping: answer.status), body: answer.body)
         } catch {
-            return nodeOptions(status: 0, body: Data())
+            options = nodeOptions(status: 0, body: Data())
         }
+        didReadNodeOptions = true
+        let source = await filterSource()
+        await source.setFields(options.filterFields)
+        return options
     }
 
-    private func response(_ route: MusicIndexRoute, cursor: String?, now: Double) async throws -> Data {
+    private func response(_ route: MusicIndexRoute, cursor: String?, now: Double, filter: ListFilter? = nil) async throws -> Data {
         guard !route.holdsPrivateKey else { throw MusicIndexError.privateItem }
-        let url = route.url(base: base, cursor: cursor)
+        let url = route.url(base: base, cursor: cursor, filter: filter)
         let answer = try await response(url: url, now: now)
         guard answer.status == 200 else { throw MusicIndexError.status(answer.status) }
         return answer.body

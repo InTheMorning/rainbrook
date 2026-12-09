@@ -27,12 +27,14 @@ struct SearchView: View {
     @State private var message: ActionMessage?
     @State private var beforeRows: [LibrarySearchRow] = []
     @State private var playlistTrack: LibraryTrack?
-    @State private var libraryRows: [LibrarySearchRow] = []
+    @State private var libraryResult = LibrarySearchResult(rows: [], missing: [])
+    private var libraryRows: [LibrarySearchRow] { libraryResult.rows }
 
     private struct LibraryRequest: Equatable {
         let query: String
         let scope: SearchListScope?
         let contents: LibraryContents
+        let savedText: String
     }
 
     private struct Request: Equatable {
@@ -43,7 +45,7 @@ struct SearchView: View {
 
     private var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var request: Request { Request(text: query, hasRunner: runner != nil, submission: submission) }
-    private var libraryRequest: LibraryRequest { LibraryRequest(query: query, scope: scope, contents: library.contents) }
+    private var libraryRequest: LibraryRequest { LibraryRequest(query: query, scope: scope, contents: library.contents, savedText: SavedCatalogFilter.shared.text) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -87,6 +89,9 @@ struct SearchView: View {
             }
             List {
                 if query.isEmpty {
+                    if let state = recent?.filter, let line = FilterStateText.line(state) {
+                        Text(line).foregroundStyle(.secondary)
+                    }
                     if case .failed(let text) = recent?.state { Text(text).foregroundStyle(.secondary) }
                     if recent?.state == .loading && recent?.rows.isEmpty == true { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search") }
                     Section("Releases") {
@@ -97,7 +102,7 @@ struct SearchView: View {
                         player: player, search: search, scope: scope, query: query,
                         typingDelay: typingDelay, isCompleted: openedText == query,
                         examples: options.map { SearchFields.examples(options: $0.plan) } ?? [], submit: submit,
-                        loadMore: { value in send(.loadMore(scope: value)) }, libraryRows: libraryRows,
+                        loadMore: { value in send(.loadMore(scope: value)) }, libraryRows: libraryRows, libraryMissing: libraryResult.missing,
                         message: $message, beforeRows: $beforeRows, playlistTrack: $playlistTrack
                     )
                 }
@@ -111,7 +116,9 @@ struct SearchView: View {
             .onChange(of: scope) { _, _ in message = nil }
             .task(id: libraryRequest) {
                 let current = libraryRequest
-                libraryRows = current.scope == nil ? librarySearch(current.contents, text: current.query) : []
+                libraryResult = current.scope == nil
+                    ? librarySearchResult(current.contents, text: current.query, savedText: current.savedText)
+                    : LibrarySearchResult(rows: [], missing: [])
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -139,6 +146,8 @@ struct SearchView: View {
                 list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http
             )
             if recentRunner == nil {
+                _ = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+                await current.bindFilter(SavedCatalogFilter.shared)
                 recentRunner = current
                 await current.send(.open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)))
             }
@@ -153,7 +162,9 @@ struct SearchView: View {
                 let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
                 guard !Task.isCancelled else { return }
                 options = capabilities.list
-                runner = SearchListRunner(http: follows.client.http, base: follows.client.base, options: capabilities.list)
+                let current = SearchListRunner(http: follows.client.http, base: follows.client.base, options: capabilities.list)
+                await current.bindFilter(SavedCatalogFilter.shared)
+                runner = current
             }
             guard let runner else { return }
             if scenePhase != .active { await runner.send(.appPaused) }
@@ -252,6 +263,7 @@ private struct SearchResults: View {
     let submit: (String) -> Void
     let loadMore: (SearchListScope) -> Void
     let libraryRows: [LibrarySearchRow]
+    let libraryMissing: [String]
     @Binding var message: ActionMessage?
     @Binding var beforeRows: [LibrarySearchRow]
     @Binding var playlistTrack: LibraryTrack?
@@ -277,6 +289,9 @@ private struct SearchResults: View {
     var body: some View {
         Group {
             librarySection
+            if let state = selected?.filter ?? search?.filter, let line = FilterStateText.line(state) {
+                Text(line).foregroundStyle(.secondary)
+            }
             if let note {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(note.title).font(.headline)
@@ -315,6 +330,7 @@ private struct SearchResults: View {
         // ADR 0046 item 27: with no match, the section does not show, also with an error.
         if scope == nil && (!rows.isEmpty || message != nil) {
             Section("In your Library") {
+                if let line = FilterStateText.libraryLine(libraryMissing) { Text(line).foregroundStyle(.secondary) }
                 if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 ForEach(ActionRows.rows(before: beforeRows, after: rows, message: message)) { action in
                     switch action {

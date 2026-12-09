@@ -10,7 +10,9 @@ public protocol CrateList: Sendable {
     static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event
     static func networkFailed(request: UInt64) -> Event
     static func clock(nowMs: UInt64, unixSecs: Int64) -> Event
+    static func filter(_ filter: ListFilter?) -> Event
     static var closed: Event { get }
+    static func isFilter(_ event: Event) -> Bool
     static func isClosed(_ event: Event) -> Bool
 }
 
@@ -26,6 +28,10 @@ public actor ListRunner<List: CrateList> {
         return stream
     }
 
+    private var generation: UInt64 = 0
+    private var readContinuation: AsyncStream<(UInt64, List.View)>.Continuation?
+    private var filterTask: Task<Void, Never>?
+    private var filterSource: SavedCatalogFilter?
     private var continuation: AsyncStream<List.View>.Continuation?
     private let list: List
     private let http: any MusicIndexHTTP
@@ -48,18 +54,37 @@ public actor ListRunner<List: CrateList> {
     }
 
     deinit {
+        filterTask?.cancel()
         for task in operations.values { task.cancel() }
         continuation?.finish()
+        readContinuation?.finish()
     }
 
     public nonisolated static func nowMs() -> UInt64 {
         UInt64(ProcessInfo.processInfo.systemUptime * 1_000)
     }
 
+    /// Sends the saved filter before the first open event. Sends each subsequent filter change.
+    public func bindFilter(_ source: SavedCatalogFilter) async {
+        guard filterSource !== source else { return }
+        filterTask?.cancel()
+        filterSource = source
+        let (filter, updates) = await source.subscription()
+        send(List.filter(filter))
+        filterTask = Task { [weak self] in
+            for await filter in updates {
+                guard !Task.isCancelled else { break }
+                await self?.send(List.filter(filter))
+            }
+        }
+    }
+
     public func send(_ event: List.Event) {
+        if List.isFilter(event) { generation &+= 1 }
         let effects = list.update(event: event)
         for effect in effects { run(effect) }
         continuation?.yield(list.view())
+        readContinuation?.yield((generation, list.view()))
         if List.isClosed(event) {
             for task in operations.values { task.cancel() }
             operations.removeAll()
@@ -114,8 +139,16 @@ extension ListRunner where List == RecentFeedsList {
     /// Reads all pages through the crate events and closes the list when the read ends.
     public func all(query: RecentFeedsQuery) async -> [RecentFeedRow]? {
         send(.open(query: query))
-        defer { send(.closed) }
-        for await view in views {
+        let (stream, continuation) = AsyncStream.makeStream(of: (UInt64, RecentFeedsView).self)
+        readContinuation = continuation
+        continuation.yield((generation, list.view()))
+        defer {
+            readContinuation = nil
+            continuation.finish()
+            send(.closed)
+        }
+        for await (revision, view) in stream {
+            guard revision == generation else { continue }
             guard !Task.isCancelled else { return nil }
             switch view.state {
             case .idle:
@@ -137,7 +170,9 @@ extension SearchList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static func filter(_ filter: ListFilter?) -> Event { .filter(filter: filter) }
     public static var closed: Event { .closed }
+    public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 
@@ -149,7 +184,9 @@ extension RecentFeedsList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static func filter(_ filter: ListFilter?) -> Event { .filter(filter: filter) }
     public static var closed: Event { .closed }
+    public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 
@@ -161,7 +198,9 @@ extension ArtistNamesList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static func filter(_ filter: ListFilter?) -> Event { .filter(filter: filter) }
     public static var closed: Event { .closed }
+    public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 
@@ -173,7 +212,9 @@ extension LiveTabList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs, unixSecs: unixSecs) }
+    public static func filter(_ filter: ListFilter?) -> Event { .filter(filter: filter) }
     public static var closed: Event { .closed }
+    public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 

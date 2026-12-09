@@ -14,6 +14,9 @@ struct LiveView: View {
 
     var body: some View {
         List {
+            if let line = FilterStateText.line(follows.liveTab.filter) {
+                Text(line).foregroundStyle(.secondary)
+            }
             if LiveTab.needsFollow(follows.list) {
                 Text("Follow an artist in Search to see their live items here.")
             } else {
@@ -46,6 +49,7 @@ struct LiveView: View {
             }
         }
         .task(id: follows.list.follows) { await follows.refreshLiveFollows() }
+        .task(id: SavedCatalogFilter.shared.filter) { await follows.refreshLiveFollows() }
         .onDisappear { Task { await follows.liveRunner.send(.closed) } }
         .onChange(of: scenePhase) { oldPhase, newPhase in
             Task {

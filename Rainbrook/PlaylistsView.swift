@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 @MainActor
@@ -13,7 +14,14 @@ struct PlaylistsView: View {
     @State private var view = ListPreferences().view(for: .playlists)
     private let preferences = ListPreferences()
 
+    private struct Request: Equatable {
+        let follows: [Follow]
+        let filter: String
+        let fields: MusicIndexFFI.FilterFields
+    }
+
     var body: some View {
+        let publicData = publicData?.matching(SavedCatalogFilter.shared.filter)
         let model = PlaylistsSections(personal: playlists.contents, follows: follows.list, sort: sort, data: publicData)
         List {
             ForEach(model.sections, id: \.self) { section in
@@ -22,26 +30,34 @@ struct PlaylistsView: View {
                     PersonalPlaylistsContent(rows: model.personal, sort: sort, view: view, undo: undo,
                                              create: { playlists.message = nil; creating = true })
                 case .curators:
+                    if let state = publicData?.curatorFilter, let line = FilterStateText.line(state) {
+                        Text(line).foregroundStyle(.secondary)
+                    }
                     LibraryListSections(rows: model.curators, sort: sort, view: view, heading: section.title,
                                         keepsOrder: publicData != nil) { row in
                         FollowListRow(row: row, view: view)
                     }
                 case .publicList:
+                    if let state = publicData?.filter, let line = FilterStateText.line(state) {
+                        Text(line).foregroundStyle(.secondary)
+                    }
                     LibraryListSections(rows: model.publicRows, sort: sort, view: view, heading: section.title, keepsOrder: true) { row in
                         FollowListRow(row: row, view: view)
                     }
                 }
             }
         }
-        .task(id: follows.list.follows) {
+        .task(id: Request(follows: follows.list.follows, filter: SavedCatalogFilter.shared.text, fields: SavedCatalogFilter.shared.fields)) {
             await follows.load()
             guard !Task.isCancelled else { return }
             let loaded = await LibraryLists.PublicData.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
             guard !Task.isCancelled else { return }
-            publicData = loaded
+            self.publicData = loaded?.matching(SavedCatalogFilter.shared.filter)
         }
         .refreshable {
-            publicData = await LibraryLists.PublicData.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
+            let loaded = await LibraryLists.PublicData.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
+            guard !Task.isCancelled else { return }
+            self.publicData = loaded?.matching(SavedCatalogFilter.shared.filter)
         }
         .clearsActionMessage($playlists.message)
         .sheet(isPresented: $creating) {

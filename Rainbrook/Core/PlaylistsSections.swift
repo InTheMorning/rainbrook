@@ -16,10 +16,14 @@ public struct PlaylistsSections: Sendable {
 
     public let personal: [PersonalPlaylist]
     public let curators: [LibraryLists.FollowRow]
+    private let curatorNote: Bool
+    private let publicNote: Bool
     public let publicRows: [LibraryLists.FollowRow]
 
     public init(personal: PersonalPlaylists, follows: FollowList, sort: ListSort,
                 data: LibraryLists.PublicData? = nil) {
+        curatorNote = data.map { FilterStateText.line($0.curatorFilter) != nil } ?? false
+        publicNote = data.map { FilterStateText.line($0.filter) != nil } ?? false
         self.personal = LibraryLists.personal(personal, sort: sort)
         let rows = LibraryLists.publicRows(follows, sort: sort, data: data)
         curators = rows.filter { $0.follow.kind == .curator }
@@ -27,6 +31,6 @@ public struct PlaylistsSections: Sendable {
     }
 
     public var sections: [Section] {
-        [.yours] + (curators.isEmpty ? [] : [.curators]) + (publicRows.isEmpty ? [] : [.publicList])
+        [.yours] + (curators.isEmpty && !curatorNote ? [] : [.curators]) + (publicRows.isEmpty && !publicNote ? [] : [.publicList])
     }
 }

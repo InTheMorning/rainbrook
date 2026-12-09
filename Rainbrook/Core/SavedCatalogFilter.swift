@@ -1,0 +1,74 @@
+import Foundation
+import Observation
+import MusicIndexFFI
+
+/// Keeps the saved text and the node fields for musicindex ADR 0128.
+@MainActor @Observable
+public final class SavedCatalogFilter {
+    public static let shared = SavedCatalogFilter()
+    public static let key = "rainbrook.catalogFilter.text"
+    public private(set) var text: String
+    public private(set) var fields = FilterFields(search: [:], lists: [:])
+    private let defaults: UserDefaults
+    @ObservationIgnored private var observer: (any NSObjectProtocol)?
+    @ObservationIgnored private var subscribers: [UUID: AsyncStream<ListFilter?>.Continuation] = [:]
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        text = defaults.string(forKey: Self.key) ?? ""
+        observer = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: nil
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.reload() }
+        }
+    }
+
+    isolated deinit {
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+        for subscriber in subscribers.values { subscriber.finish() }
+    }
+
+    public var filter: ListFilter? { Self.listFilter(text: text, fields: fields) }
+
+    @discardableResult
+    public func save(_ text: String) -> SavedFilterCheck {
+        let check = savedFilterCheck(text: text)
+        if check.errors.isEmpty {
+            defaults.set(text, forKey: Self.key)
+            reload()
+        }
+        return check
+    }
+
+    public nonisolated static func listFilter(text: String, fields: FilterFields) -> ListFilter? {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : ListFilter(text: text, fields: fields)
+    }
+
+    public func setFields(_ fields: FilterFields) {
+        guard self.fields != fields else { return }
+        self.fields = fields
+        publish()
+    }
+
+    public func reload() {
+        let stored = defaults.string(forKey: Self.key) ?? ""
+        guard stored != text else { return }
+        text = stored
+        publish()
+    }
+
+    /// Gives the current filter and the stream of its changes.
+    public func subscription() -> (ListFilter?, AsyncStream<ListFilter?>) {
+        let id = UUID()
+        let (stream, continuation) = AsyncStream.makeStream(of: ListFilter?.self)
+        subscribers[id] = continuation
+        continuation.onTermination = { [weak self] _ in
+            Task { @MainActor [weak self] in self?.subscribers[id] = nil }
+        }
+        return (filter, stream)
+    }
+
+    private func publish() {
+        for subscriber in subscribers.values { subscriber.yield(filter) }
+    }
+}

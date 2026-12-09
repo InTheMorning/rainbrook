@@ -48,8 +48,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   four Library segments, the three sections of **Playlists** and the personal playlist marks
   ([task](docs/tasks/design-b-task-001-tabs-and-library-segments.md)). Packet 2 gives the menu, the **Show**
   filter of **Releases** and the row ([task](docs/tasks/design-b-task-002-sort-and-view-menu.md)). The agent checks
-  of packet 1 are done, and its human visual checks are open
-  ([review](docs/reviews/2026-12-09-design-b-packet-1.md)). The Library matches of Search wait for a match function in musicindex-lib
+  of packets 1 and 2 are done, and their human visual checks are open
+  ([review 1](docs/reviews/2026-12-09-design-b-packet-1.md), [review 2](docs/reviews/2026-12-09-design-b-packet-2.md)). The Library matches of Search wait for a match function in musicindex-lib
   (ADR 0046 item 29).
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The heart has no code, so the player screen shows the auto-boost line.

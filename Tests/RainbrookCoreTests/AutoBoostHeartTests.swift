@@ -89,24 +89,48 @@ final class AutoBoostHeartTests: XCTestCase {
     }
 
     func testMarkStaysUntilNextPlayOrNextResult() {
-        let play = UUID()
+        let boosted = UUID(), next = UUID(), later = UUID()
         var mark = AutoBoostHeartMark()
         XCTAssertFalse(mark.isShown)
-        mark.record(failed: true, currentPlayID: play)
+        // The result comes after the next play started.
+        mark.record(failed: true, boostedPlayID: boosted, currentPlayID: next)
         XCTAssertTrue(mark.isShown)
-        // The same play again, for example a new tick of its play time, keeps the mark.
-        mark.playStarted(play)
+        mark.playStarted(next)
         XCTAssertTrue(mark.isShown)
-        // A later result that did not fail clears the mark.
-        mark.record(failed: false, currentPlayID: play)
+        mark.playStarted(later)
         XCTAssertFalse(mark.isShown)
-        // A failed result while no play is current stays when the queue ends, and the next play clears it.
-        mark.record(failed: true, currentPlayID: nil)
+    }
+
+    func testMarkOfResultBeforeNextPlayShowsOnNextPlay() {
+        let boosted = UUID(), next = UUID(), later = UUID()
+        var mark = AutoBoostHeartMark()
+        // The result comes while the boosted play is still selected, for example with no wallet.
+        mark.record(failed: true, boostedPlayID: boosted, currentPlayID: boosted)
         XCTAssertTrue(mark.isShown)
-        mark.playStarted(UUID())
+        mark.playStarted(boosted)
+        XCTAssertTrue(mark.isShown)
+        // The next play keeps the mark, also for each new tick of its play time.
+        mark.playStarted(next)
+        mark.playStarted(next)
+        XCTAssertTrue(mark.isShown)
+        mark.playStarted(later)
         XCTAssertFalse(mark.isShown)
-        // A failed result keeps its mark until a different play starts.
-        mark.record(failed: true, currentPlayID: play)
+    }
+
+    func testMarkStaysAtQueueEndAndNextResultChangesIt() {
+        let boosted = UUID(), next = UUID()
+        var mark = AutoBoostHeartMark()
+        // The last track of the queue: no play is current when the result comes.
+        mark.record(failed: true, boostedPlayID: boosted, currentPlayID: nil)
+        XCTAssertTrue(mark.isShown)
+        mark.playStarted(next)
+        XCTAssertTrue(mark.isShown)
+        // A later result that did not fail clears the mark, for example a retry.
+        mark.record(failed: false, boostedPlayID: nil, currentPlayID: next)
+        XCTAssertFalse(mark.isShown)
+        // A failed retry marks the current play.
+        mark.record(failed: true, boostedPlayID: nil, currentPlayID: next)
+        XCTAssertTrue(mark.isShown)
         mark.playStarted(UUID())
         XCTAssertFalse(mark.isShown)
     }

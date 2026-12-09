@@ -147,6 +147,9 @@ The review of the first change found these defects. The main session corrected t
 2. The result of a retry did not change the mark. The result of a retry of an auto-boost is now the next result.
 3. The mark went away when the queue ended. The mark now stays until a different play starts or the next result.
 4. The pulse occurred also when no wallet was connected. The pulse now occurs only when the payment starts.
+5. The agent visual check found that the mark did not show. With no wallet, the result came before the next play
+   started, and the start of that play cleared the mark. The mark now keeps the boosted play. The first play after
+   it shows the mark, and the play after that one clears it.
 
 ## Status
 

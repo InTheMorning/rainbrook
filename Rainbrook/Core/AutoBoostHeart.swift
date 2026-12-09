@@ -38,21 +38,34 @@ public struct AutoBoostHeart: Equatable, Sendable {
 }
 
 /// ADR 0047 §The signals item 5: the mark of a failed result stays until the next play starts or the next result.
-/// The mark keeps the play that was current when the result arrived. The end of the queue does not clear it.
+///
+/// The result of a play comes at its boost moment, which is also the start of the next play. The result can come
+/// before or after that start. So the mark belongs to the first play after the boosted play, and the play after
+/// that one clears it. The end of the queue does not clear the mark.
 public struct AutoBoostHeartMark: Equatable, Sendable {
     private var failed = false
+    /// The play that got the auto-boost. Its own play time does not change the mark.
+    private var boostedPlayID: UUID?
+    /// The play that shows the mark, or nil until the first play after the boosted play starts.
     private var playID: UUID?
 
     public init() {}
 
-    public mutating func record(failed: Bool, currentPlayID: UUID?) {
+    /// Records a result. `boostedPlayID` is the play that got the auto-boost, or nil for a retry.
+    public mutating func record(failed: Bool, boostedPlayID: UUID?, currentPlayID: UUID?) {
         self.failed = failed
-        playID = currentPlayID
+        self.boostedPlayID = boostedPlayID
+        playID = currentPlayID == boostedPlayID ? nil : currentPlayID
     }
 
-    /// A play that is not the kept play clears the mark.
+    /// The selected play. The first play after the boosted play keeps the mark. A different play clears it.
     public mutating func playStarted(_ id: UUID) {
-        if id != playID { failed = false }
+        guard id != boostedPlayID else { return }
+        if let playID {
+            if id != playID { failed = false }
+        } else {
+            playID = id
+        }
     }
 
     public var isShown: Bool { failed }

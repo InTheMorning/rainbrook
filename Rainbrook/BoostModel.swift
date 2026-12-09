@@ -340,7 +340,8 @@ final class BoostModel: ObservableObject {
             let sats: Int
             if case .amount(let value) = amount { sats = value } else { sats = settings.amountSats }
             self.completeAutoBoost(
-                decision, amountSats: sats, day: day, title: item.title, artist: item.artist, onDemand: true
+                decision, amountSats: sats, day: day, title: item.title, artist: item.artist, onDemand: true,
+                boostedPlayID: moment.playID
             )
             self.playReads[moment.playID] = nil
             self.playValues[moment.playID] = nil
@@ -385,7 +386,8 @@ final class BoostModel: ObservableObject {
 
     /// The shared steps of the station auto-boost and the on-demand auto-boost after the decision.
     private func completeAutoBoost(
-        _ decision: BoostDecision, amountSats: Int, day: String, title: String?, artist: String?, onDemand: Bool
+        _ decision: BoostDecision, amountSats: Int, day: String, title: String?, artist: String?, onDemand: Bool,
+        boostedPlayID: UUID? = nil
     ) {
         switch decision {
         case .skip(let reason):
@@ -411,7 +413,7 @@ final class BoostModel: ObservableObject {
             Task {
                 await self.payAutoBoost(
                     parts: parts, payload: payload, amountSats: amountSats,
-                    title: title, artist: artist, onDemand: onDemand
+                    title: title, artist: artist, onDemand: onDemand, boostedPlayID: boostedPlayID
                 )
             }
         }
@@ -421,7 +423,7 @@ final class BoostModel: ObservableObject {
     /// Two boosts can run at the same time. Each boost has its own payer.
     private func payAutoBoost(
         parts: [BoostPart], payload: RelayValuePayload, amountSats: Int,
-        title: String?, artist: String?, onDemand: Bool
+        title: String?, artist: String?, onDemand: Bool, boostedPlayID: UUID?
     ) async {
         let sender = BoostSender(settings: BoostSettings())
         let context = Self.context(action: .auto)
@@ -431,12 +433,18 @@ final class BoostModel: ObservableObject {
             onSend: onDemand ? { [weak self] in self?.autoBoostSends += 1 } : nil
         ) else {
             status = BoostStatusText.noWallet
-            if onDemand { heartMark.record(failed: true, currentPlayID: currentPlay?.id) }
+            if onDemand {
+                heartMark.record(failed: true, boostedPlayID: boostedPlayID, currentPlayID: currentPlay?.id)
+            }
             if onDemand, let title { autoBoostResultLine = title + ". " + BoostStatusText.noWallet }
             return
         }
         status = BoostStatusText.text(for: result)
-        if onDemand { heartMark.record(failed: AutoBoostHeartMark.failed(result), currentPlayID: currentPlay?.id) }
+        if onDemand {
+            heartMark.record(
+                failed: AutoBoostHeartMark.failed(result), boostedPlayID: boostedPlayID, currentPlayID: currentPlay?.id
+            )
+        }
         if onDemand, let title {
             autoBoostResultLine = AutoBoostLine.after(
                 title: title, amountSats: amountSats, recipients: payload.destinations.compactMap(\.name), result: result
@@ -695,7 +703,9 @@ final class BoostModel: ObservableObject {
         status = BoostStatusText.retryText(for: result)
         // ADR 0047 §The signals item 5: the result of a retry is the next result of the mark.
         if entry.kind == .auto {
-            heartMark.record(failed: AutoBoostHeartMark.failed(result), currentPlayID: currentPlay?.id)
+            heartMark.record(
+                failed: AutoBoostHeartMark.failed(result), boostedPlayID: nil, currentPlayID: currentPlay?.id
+            )
         }
         return updatedEntry.hasRetryableParts
     }

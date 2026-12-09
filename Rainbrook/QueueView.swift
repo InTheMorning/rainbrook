@@ -23,7 +23,7 @@ struct QueueView: View {
     }
 }
 
-/// The list of the queue (ADR 0034). The sheet of the player and the Queue segment of the Playlists tab show it.
+/// The list of the queue (ADR 0034). The Up Next sheet of the player shows it.
 @MainActor
 struct QueueList: View {
     @ObservedObject var player: RadioPlayer

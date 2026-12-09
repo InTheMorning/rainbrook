@@ -4,55 +4,36 @@ import RainbrookCore
 
 @MainActor
 struct PlaylistsView: View {
-    @Binding var path: [BrowserRoute]
-    let player: RadioPlayer
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
-    @State private var selected = PlaylistsSegment.initial
+    @EnvironmentObject private var follows: FollowsModel
+    @Environment(\.openBrowserRoute) private var openRoute
     @State private var creating = false
     @State private var publicData: LibraryLists.PublicData?
-    @EnvironmentObject private var follows: FollowsModel
-    @State private var sort = ListPreferences().sort(for: .publicPlaylists)
-    @State private var view = ListPreferences().view(for: .publicPlaylists)
+    @State private var sort = ListPreferences().sort(for: .playlists)
+    @State private var view = ListPreferences().view(for: .playlists)
     private let preferences = ListPreferences()
 
     var body: some View {
-        let rows = LibraryLists.publicRows(follows.list, sort: sort, data: publicData)
-        VStack(spacing: 0) {
-            SegmentedControl(selection: $selected, segments: PlaylistsSegment.ordered.map { ($0, $0.title) })
-                .padding(.horizontal)
-            if selected == .queue {
-                // ADR 0044 item 35: the Queue segment shows the list of the queue (ADR 0034).
-                QueueList(player: player)
-            } else {
-                List {
-                    if selected == .personalPlaylists {
-                        personal
-                    } else {
-                        if publicData == nil { Section("Public") {} }
-                        LibraryListSections(rows: rows.filter { $0.follow.kind == .curator }, sort: sort, view: view,
-                                            keepsOrder: publicData != nil) { row in
-                            FollowListRow(row: row, view: view)
-                        }
-                        if rows.contains(where: { $0.follow.kind == .playlist }) {
-                            Section("Other playlists") {}
-                            // ADR 0044 item 36: the followed playlists stay above the public playlists.
-                            LibraryListSections(rows: rows.filter { $0.follow.kind == .playlist && $0.isFollowed },
-                                                sort: sort, view: view, keepsOrder: true) { row in
-                                FollowListRow(row: row, view: view)
-                            }
-                            LibraryListSections(rows: rows.filter { !$0.isFollowed }, sort: sort, view: view) { row in
-                                FollowListRow(row: row, view: view)
-                            }
-                        }
-                        Section {} footer: {
-                            Text("The curators and the playlists that you follow are at the top. The other public playlists are below them.")
-                        }
+        let model = PlaylistsSections(personal: playlists.contents, follows: follows.list, sort: sort, data: publicData)
+        List {
+            ForEach(model.sections, id: \.self) { section in
+                switch section {
+                case .yours:
+                    PersonalPlaylistsContent(rows: model.personal, sort: sort, view: view, undo: undo,
+                                             create: { playlists.message = nil; creating = true })
+                case .curators:
+                    LibraryListSections(rows: model.curators, sort: sort, view: view, heading: section.title,
+                                        keepsOrder: publicData != nil) { row in
+                        FollowListRow(row: row, view: view)
+                    }
+                case .publicList:
+                    LibraryListSections(rows: model.publicRows, sort: sort, view: view, heading: section.title, keepsOrder: true) { row in
+                        FollowListRow(row: row, view: view)
                     }
                 }
             }
         }
-        .task(id: FollowReadID(follows: follows.list.follows, isActive: selected == .publicPlaylists)) {
-            guard selected == .publicPlaylists else { return }
+        .task(id: follows.list.follows) {
             await follows.load()
             guard !Task.isCancelled else { return }
             let loaded = await LibraryLists.PublicData.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
@@ -60,7 +41,6 @@ struct PlaylistsView: View {
             publicData = loaded
         }
         .refreshable {
-            guard selected == .publicPlaylists else { return }
             publicData = await LibraryLists.PublicData.read(client: follows.client, now: ProcessInfo.processInfo.systemUptime)
         }
         .clearsActionMessage($playlists.message)
@@ -68,52 +48,18 @@ struct PlaylistsView: View {
             NewPlaylistSheet(tracks: [], anchorID: nil, anchorCreatedPlaylist: true) { playlists.message = $0 }
         }
         .toolbar {
-            // The queue has no sort menu and no view icons (PlaylistsSegment.list).
-            if let list = selected.list {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ListControls(list: list, sort: $sort, view: $view)
-                }
+            ToolbarItem(placement: .topBarTrailing) {
+                ListControls(list: .playlists, sort: $sort, view: $view)
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: selected) { _, value in
-            playlists.message = nil
-            guard let list = value.list else { return }
-            sort = preferences.sort(for: list)
-            view = preferences.view(for: list)
-        }
         .onChange(of: sort) { _, value in
             playlists.message = nil
-            if let list = selected.list { preferences.setSort(value, for: list) }
+            preferences.setSort(value, for: .playlists)
         }
         .onChange(of: view) { _, value in
             playlists.message = nil
-            if let list = selected.list { preferences.setView(value, for: list) }
-        }
-    }
-
-    private var personal: some View {
-        let rows = LibraryLists.personal(playlists.contents, sort: sort).map { PersonalListRow(playlist: $0) }
-        let before: [PersonalListRow] = {
-            guard let message = playlists.message, case .playlists(let contents, _) = message.undo else { return [] }
-            return LibraryLists.personal(contents, sort: sort).map { PersonalListRow(playlist: $0) }
-        }()
-        return Group {
-            Button("New Playlist") { playlists.message = nil; creating = true }.frame(minHeight: 44)
-            if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
-            LibraryListSections(rows: rows, sort: sort, view: view, before: before,
-                                message: playlists.message, undo: undo) { row in
-                NavigationLink(value: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name)) {
-                    LibraryItemLabel(title: row.playlist.name,
-                                     subtitle: ActionMessageText.count(row.playlist.entries.count, unit: .track),
-                                     artworkURL: nil, typeWord: "Personal playlist", color: ColorTokens.playlist,
-                                     date: row.playlist.created, view: view)
-                }
-                .buttonStyle(.plain)
-            }
-            Section {} footer: {
-                Text("Your own playlists. They stay on this iPhone. Use More on a track or a list to add tracks.")
-            }
+            preferences.setView(value, for: .playlists)
         }
     }
 
@@ -121,7 +67,38 @@ struct PlaylistsView: View {
         guard case .playlists(let before, let reopen) = message.undo, playlists.restore(before) else { return }
         playlists.message = nil
         if let reopen, let playlist = playlists.contents.playlist(id: reopen) {
-            path.append(.personalPlaylist(id: reopen, name: playlist.name))
+            openRoute(.personalPlaylist(id: reopen, name: playlist.name))
+        }
+    }
+}
+
+@MainActor
+private struct PersonalPlaylistsContent: View {
+    let rows: [PersonalPlaylist]
+    let sort: ListSort
+    let view: ListView
+    let undo: (ActionMessage) -> Void
+    let create: () -> Void
+    @EnvironmentObject private var playlists: PersonalPlaylistsModel
+
+    var body: some View {
+        let before: [PersonalListRow] = {
+            guard let message = playlists.message, case .playlists(let contents, _) = message.undo else { return [] }
+            return LibraryLists.personal(contents, sort: sort).map { PersonalListRow(playlist: $0) }
+        }()
+        if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
+        LibraryListSections(rows: rows.map { PersonalListRow(playlist: $0) }, sort: sort, view: view,
+                            heading: PlaylistsSections.Section.yours.title, headingActionTitle: "+ New",
+                            headingAction: create, emptyText: "Make a playlist with + New.",
+                            before: before, message: playlists.message, undo: undo) { row in
+            NavigationLink(value: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name)) {
+                LibraryItemLabel(title: row.playlist.name,
+                                 subtitle: ActionMessageText.count(row.playlist.entries.count, unit: .track) + " · on this iPhone",
+                                 artworkURL: row.playlist.entries.first?.track.artworkURL,
+                                 typeWord: "Your playlist · on this iPhone", color: ColorTokens.playlist,
+                                 date: row.playlist.created, view: view, subtitleSymbol: "lock.fill")
+            }
+            .buttonStyle(.plain)
         }
     }
 }

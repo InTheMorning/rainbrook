@@ -39,6 +39,10 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     let rows: [Row]
     let sort: ListSort
     let view: ListView
+    var heading: String?
+    var headingActionTitle: String?
+    var headingAction: (() -> Void)?
+    var emptyText: String?
     var keepsOrder = false
     var trailingIDs: Set<String> = []
     var before: [Row] = []
@@ -49,6 +53,7 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     var body: some View {
         ForEach(sections, id: \.key) { section in
             Section {
+                if section.rows.isEmpty, let emptyText { Text(emptyText) }
                 if view == .tiles {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 16) {
                         ForEach(section.rows) { row in actionContent(row.action) }
@@ -57,7 +62,21 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
                     ForEach(section.rows) { row in actionContent(row.action) }
                 }
             } header: {
-                if !section.letter.isEmpty { Text(section.letter) }
+                VStack(alignment: .leading) {
+                    if section.key == sections.first?.key, let heading {
+                        HStack {
+                            Text(heading)
+                            if let headingActionTitle, let headingAction {
+                                Spacer()
+                                Button(headingActionTitle, action: headingAction)
+                                    .buttonStyle(.borderless)
+                                    .frame(minWidth: 44, minHeight: 44)
+                            }
+                        }
+                        .textCase(nil)
+                    }
+                    if !section.letter.isEmpty { Text(section.letter) }
+                }
             }
         }
     }
@@ -68,6 +87,7 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
         let letters = keepsOrder ? [(letter: "", rows: rows)] : ListOrder.letterSections(rows, by: sort)
         var sections = letters.filter { !$0.rows.isEmpty }.map { (key: $0.letter, letter: $0.letter, rows: $0.rows) }
         if !trailing.isEmpty { sections.append((key: "trailing", letter: "", rows: trailing)) }
+        if sections.isEmpty, heading != nil { sections.append((key: "", letter: "", rows: [])) }
         return sections
     }
 
@@ -108,6 +128,7 @@ struct LibraryItemLabel: View {
     let color: ColorTokens.Pair
     let date: Date?
     let view: ListView
+    var subtitleSymbol: String?
     var showsTypeDotInRows = false
     var hollowDot = false
     var duration: Int?
@@ -127,7 +148,11 @@ struct LibraryItemLabel: View {
                 BrowserArtwork(url: artworkURL, color: color, size: nil).aspectRatio(1, contentMode: .fit)
                 Text(title).font(.headline).lineLimit(2)
                 if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
-                Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                HStack {
+                    if let subtitleSymbol { Image(systemName: subtitleSymbol).accessibilityHidden(true) }
+                    Text(subtitle)
+                }
+                .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 HStack {
                     typeDot
                     Text(typeWord)
@@ -150,6 +175,7 @@ struct LibraryItemLabel: View {
                     if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
                     if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
                         HStack(spacing: 6) {
+                            if let subtitleSymbol { Image(systemName: subtitleSymbol).foregroundStyle(.secondary).accessibilityHidden(true) }
                             if showsTypeDotInRows { typeDot }
                             subtitleLine.font(.caption).lineLimit(1)
                         }

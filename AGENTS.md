@@ -31,8 +31,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   - The keyboard of ADR 0043, Settings in four screens and the stations in the Live tab.
   - The Library and Playlists tabs, the selection with **More**, the downloads, the personal playlists and Search.
   - The page header, the player with the info menu, and the boost sheet.
-  - **Public** shows the role label, the count and the date of each followed curator
-    ([mockup task 022](docs/tasks/mockup-task-022-curator-rows.md)). Below the follows, it shows the public playlists
+  - **Curators you follow** shows the role label, the count and the date of each followed curator
+    ([mockup task 022](docs/tasks/mockup-task-022-curator-rows.md)). **Public playlists** shows the public playlists
     of the index, also when the listener follows nothing (ADR 0044 item 36).
   - Each release row and track row uses `LibraryItemLabel`, 56 points high (`ItemRow.height`). A track row shows the
     artwork, the one state icon of musicindex ADR 0126 and the duration on each screen (ADR 0044 items 15 and 50 to
@@ -44,8 +44,11 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   complete. Its visual checks are open. Its shown words have no glossary row yet.
 - ADR 0046 (design B) is accepted. It gives the tabs **Live**, **Library**, **Settings** and **Search**, the
   Library segments **Releases**, **Artists**, **Tracks** and **Playlists**, one **Sort and View** menu, the row
-  **Add Private Feed…** and the Library matches first in Search. Its code comes in packets. The text below gives the
-  screens that the app has now. The Library matches of Search wait for a match function in musicindex-lib
+  **Add Private Feed…** and the Library matches first in Search. Its code comes in packets. Packet 1 gives the four tabs, the
+  four Library segments, the three sections of **Playlists** and the personal playlist marks
+  ([task](docs/tasks/design-b-task-001-tabs-and-library-segments.md)). The menu and the row come in packet 2. The
+  agent checks of packet 1 are done, and its human visual checks are open
+  ([review](docs/reviews/2026-12-09-design-b-packet-1.md)). The Library matches of Search wait for a match function in musicindex-lib
   (ADR 0046 item 29).
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The heart has no code, so the player screen shows the auto-boost line.

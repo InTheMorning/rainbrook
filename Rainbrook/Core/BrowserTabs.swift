@@ -5,7 +5,7 @@ public struct BrowserTabs: Equatable, Sendable {
     public enum Tab: String, CaseIterable, Sendable {
         case live
         case library
-        case playlists
+        case settings
         case search
     }
 

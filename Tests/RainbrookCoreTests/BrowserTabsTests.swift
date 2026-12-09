@@ -3,7 +3,7 @@ import XCTest
 
 final class BrowserTabsTests: XCTestCase {
     func testTabSequence() {
-        XCTAssertEqual(BrowserTabs.Tab.allCases, [.live, .library, .playlists, .search])
+        XCTAssertEqual(BrowserTabs.Tab.allCases, [.live, .library, .settings, .search])
     }
 
     func testStartsOnLive() {
@@ -19,9 +19,10 @@ final class BrowserTabsTests: XCTestCase {
 
     func testSelectingCurrentTabKeepsSelectionAndRequestsRoot() {
         var tabs = BrowserTabs()
-        _ = tabs.select(.search)
-
-        XCTAssertTrue(tabs.select(.search))
-        XCTAssertEqual(tabs.selected, .search)
+        for tab in BrowserTabs.Tab.allCases {
+            _ = tabs.select(tab)
+            XCTAssertTrue(tabs.select(tab))
+            XCTAssertEqual(tabs.selected, tab)
+        }
     }
 }

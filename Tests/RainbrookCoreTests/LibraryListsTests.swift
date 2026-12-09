@@ -102,7 +102,7 @@ extension LibraryListsTests {
         XCTAssertTrue(fallback.allSatisfy { $0.curator == nil && $0.detail() == "Following" })
     }
 
-    // Operator finding 1 of 2026-12-07: the Public segment was empty when the listener followed nothing.
+    // Operator report, 2026-12-07: the list showed no public playlists when the listener followed nothing.
     func testPublicGivesPublicPlaylistsWithNoFollowsAndKeepsFollowsFirst() throws {
         let data = LibraryLists.PublicData(curators: [
             try publisher(#"{"feed_guid":"c","title":"Curator","agreed_roles":["curator"]}"#)

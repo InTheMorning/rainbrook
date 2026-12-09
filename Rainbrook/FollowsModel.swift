@@ -4,11 +4,6 @@ import Combine
 import MusicIndexFFI
 import RainbrookCore
 
-struct FollowReadID: Hashable {
-    let follows: [Follow]
-    let isActive: Bool
-}
-
 @MainActor
 final class FollowsModel: ObservableObject {
     @Published private(set) var list = FollowList()

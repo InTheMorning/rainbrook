@@ -70,15 +70,18 @@ struct AddToPlaylistSheet: View {
                     Button("New Playlist") { creating = true }.frame(minHeight: 44)
                     ForEach(playlists.contents.playlists) { playlist in
                         Button { add(to: playlist) } label: {
-                            VStack(alignment: .leading) {
-                                Text(playlist.name)
-                                Text(ActionMessageText.count(playlist.entries.count, unit: .track))
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                            .frame(minHeight: 44)
+                            LibraryItemLabel(title: playlist.name,
+                                             subtitle: ActionMessageText.count(playlist.entries.count, unit: .track),
+                                             artworkURL: playlist.entries.first?.track.artworkURL,
+                                             typeWord: "", color: ColorTokens.playlist, date: nil, view: .rows)
                         }
+                        // Board P4: the title has the primary color, not the tint of the button.
+                        .foregroundStyle(.primary)
                     }
                     if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
+                    Section {} footer: {
+                        Text("Your playlists stay on this iPhone. A public playlist is a feed. You follow it, and you cannot change it here.")
+                    }
                 }
                 .navigationTitle("Add to Playlist…")
                 .navigationBarTitleDisplayMode(.inline)

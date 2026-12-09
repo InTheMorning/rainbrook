@@ -33,7 +33,11 @@ struct PageHeaderView<Actions: View>: View {
                 BrowserArtwork(url: artworkURL, color: entity, size: 160)
             }
             HStack {
-                Circle().fill(Color(token: entity)).frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize).accessibilityHidden(true)
+                if kind == .personalPlaylist {
+                    Image(systemName: "lock.fill").font(.caption).accessibilityHidden(true)
+                } else {
+                    Circle().fill(Color(token: entity)).frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize).accessibilityHidden(true)
+                }
                 if let word = typeWord ?? PageHeader.typeWord(kind: kind, releaseKind: releaseKind, trackCount: trackCount) {
                     Text(word).font(.caption.bold())
                 }

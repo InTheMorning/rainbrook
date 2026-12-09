@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// ADR 0044 items 5 to 14: the rows of the Library and Public lists.
+/// ADR 0044 items 5 to 14: the rows of the Library lists.
 public enum LibraryLists {
     public struct FollowRow: ListSortable, Identifiable, Sendable {
         public var id: String { "\(follow.kind.rawValue):\(follow.key)" }
@@ -58,7 +58,7 @@ public enum LibraryLists {
         }
     }
 
-    /// ADR 0044 items 10 and 37: the sorted rows of Personal.
+    /// ADR 0044 items 10 and 37: the sorted personal playlists.
     public static func personal(_ playlists: PersonalPlaylists, sort: ListSort) -> [PersonalPlaylist] {
         ListOrder.sorted(playlists.playlists, by: sort)
     }

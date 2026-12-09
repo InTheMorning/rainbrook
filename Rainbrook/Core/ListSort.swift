@@ -20,7 +20,7 @@ public enum ListView: String, Codable, CaseIterable, Sendable {
 
 /// ADR 0044 item 10: the sorts and the default view of each list.
 public enum ListID: String, CaseIterable, Sendable {
-    case artists, releases, tracks, publicPlaylists, personalPlaylists
+    case artists, releases, tracks, playlists
 
     public var sorts: [ListSort] {
         self == .artists ? [.aToZ, .zToA, .newest, .oldest] : [.newest, .oldest, .aToZ, .zToA]
@@ -28,8 +28,8 @@ public enum ListID: String, CaseIterable, Sendable {
 
     public var defaultView: ListView {
         switch self {
-        case .artists, .tracks: .rows
-        case .releases, .publicPlaylists, .personalPlaylists: .tiles
+        case .artists, .tracks, .playlists: .rows
+        case .releases: .tiles
         }
     }
 }

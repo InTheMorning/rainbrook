@@ -35,7 +35,7 @@ public enum PageHeader {
         case .release: releaseTypeWord(medium: "music", releaseKind: releaseKind, trackCount: trackCount.map(Int64.init))
         case .publicPlaylist: "Playlist"
         case .curator: "Curator"
-        case .personalPlaylist: "Personal playlist"
+        case .personalPlaylist: "Your playlist · on this iPhone"
         }
     }
 

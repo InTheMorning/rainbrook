@@ -11,12 +11,11 @@ struct RootView: View {
     @StateObject private var playlists = PersonalPlaylistsModel()
     @StateObject private var follows: FollowsModel
     @State private var tabs = BrowserTabs()
-    @State private var showingSettings = false
     @State private var showingPlayer = false
     @State private var hasSelectedStation = StationStore().selected != nil
     @State private var liveRootReset = 0
     @State private var libraryRootReset = 0
-    @State private var playlistsRootReset = 0
+    @State private var settingsRootReset = 0
     @State private var searchRootReset = 0
 
     init(player: RadioPlayer) {
@@ -31,22 +30,24 @@ struct RootView: View {
             get: { tabs.selected },
             set: { select($0) }
         )) {
-            BrowserTabRoot(title: "Live", settingsID: "settingsButtonLive", settingsPresented: $showingSettings, resetID: liveRootReset, player: player, trackInfo: trackInfo,
+            BrowserTabRoot(title: "Live", resetID: liveRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
                 .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(BrowserTabs.Tab.live)
 
-            BrowserTabRoot(title: "Library", settingsID: "settingsButtonLibrary", settingsPresented: $showingSettings, resetID: libraryRootReset, player: player, trackInfo: trackInfo,
+            BrowserTabRoot(title: "Library", resetID: libraryRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
                 .tabItem { Label("Library", systemImage: "square.stack") }
                 .tag(BrowserTabs.Tab.library)
 
-            BrowserTabRoot(title: "Playlists", settingsID: "settingsButtonPlaylists", settingsPresented: $showingSettings, resetID: playlistsRootReset, player: player, trackInfo: trackInfo,
-                           miniPlayer: miniPlayer)
-                .tabItem { Label("Playlists", systemImage: "music.note.list") }
-                .tag(BrowserTabs.Tab.playlists)
+            SettingsView(boostStatus: trackInfo.boost.status, isTabRoot: true)
+                .id(settingsRootReset)
+                .environmentObject(trackInfo.boost)
+                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(BrowserTabs.Tab.settings)
 
-            BrowserTabRoot(title: "Search", settingsID: "settingsButtonSearch", settingsPresented: $showingSettings, resetID: searchRootReset, player: player, trackInfo: trackInfo,
+            BrowserTabRoot(title: "Search", resetID: searchRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
                 .tag(BrowserTabs.Tab.search)
@@ -62,12 +63,6 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
             hasSelectedStation = StationStore().selected != nil
         }
-        .modifier(RainbrookSettingsSheet(
-            player: player,
-            trackInfo: trackInfo,
-            showingSettings: $showingSettings,
-            hasSelectedStation: $hasSelectedStation
-        ))
         .sheet(isPresented: $showingPlayer, onDismiss: {
             // The Settings sheet of the player can change the selected station.
             hasSelectedStation = StationStore().selected != nil
@@ -82,11 +77,18 @@ struct RootView: View {
     }
 
     private func select(_ tab: BrowserTabs.Tab) {
+        if tabs.selected == .settings && tab != .settings {
+            hasSelectedStation = StationStore().selected != nil
+            trackInfo.reloadSettings()
+        }
+        // The Settings tab starts fresh each time it opens, as the Settings sheet did. Another screen can change a
+        // setting that a page of Settings keeps in its own state.
+        if tab == .settings && tabs.selected != .settings { settingsRootReset += 1 }
         guard tabs.select(tab) else { return }
         switch tab {
         case .live: liveRootReset += 1
         case .library: libraryRootReset += 1
-        case .playlists: playlistsRootReset += 1
+        case .settings: settingsRootReset += 1
         case .search: searchRootReset += 1
         }
     }
@@ -108,8 +110,6 @@ struct RootView: View {
 @MainActor
 private struct BrowserTabRoot<MiniPlayerView: View>: View {
     let title: String
-    let settingsID: String
-    @Binding var settingsPresented: Bool
     let resetID: Int
     let player: RadioPlayer
     let trackInfo: TrackInfoModel
@@ -125,20 +125,11 @@ private struct BrowserTabRoot<MiniPlayerView: View>: View {
             Group {
                 if title == "Search" { SearchView(player: player) }
                 else if title == "Live" { LiveView(player: player, trackInfo: trackInfo) }
-                else if title == "Playlists" { PlaylistsView(path: $path, player: player) }
                 else { LibraryView(player: player) }
             }
                 .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
                 .modifier(BrowserDestinations(player: player, miniPlayer: miniPlayer))
                 .navigationTitle(title)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { settingsPresented = true } label: {
-                            Label("Settings", systemImage: "gearshape")
-                        }
-                        .accessibilityIdentifier(settingsID)
-                    }
-                }
         }
         .environment(\.openBrowserRoute, OpenBrowserRoute { path.append($0) })
         .onChange(of: resetID) { _, value in
@@ -258,23 +249,4 @@ private struct MiniPlayer: View {
     }
 }
 
-@MainActor
-struct RainbrookSettingsSheet: ViewModifier {
-    @ObservedObject var player: RadioPlayer
-    @ObservedObject var trackInfo: TrackInfoModel
-    @Binding var showingSettings: Bool
-    @Binding var hasSelectedStation: Bool
-
-    func body(content: Content) -> some View {
-        content.sheet(isPresented: $showingSettings, onDismiss: {
-            hasSelectedStation = StationStore().selected != nil
-            trackInfo.reloadSettings()
-        }) {
-            SettingsView(
-                boostStatus: trackInfo.boost.status
-            )
-            .environmentObject(trackInfo.boost)
-        }
-    }
-}
 #endif

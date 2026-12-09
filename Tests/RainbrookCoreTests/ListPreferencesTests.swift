@@ -20,7 +20,7 @@ final class ListPreferencesTests: XCTestCase {
         for list in ListID.allCases {
             let expectedSorts: [ListSort] = list == .artists
                 ? [.aToZ, .zToA, .newest, .oldest] : [.newest, .oldest, .aToZ, .zToA]
-            let expectedView: ListView = list == .artists || list == .tracks ? .rows : .tiles
+            let expectedView: ListView = list == .releases ? .tiles : .rows
             XCTAssertEqual(list.sorts, expectedSorts)
             XCTAssertEqual(preferences.sort(for: list), expectedSorts[0])
             XCTAssertEqual(preferences.view(for: list), expectedView)

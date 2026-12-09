@@ -5,18 +5,20 @@ import RainbrookCore
 @MainActor
 struct LibraryView: View {
     let player: RadioPlayer
-    @State private var selected = ListID.artists
+    @State private var selected = LibrarySegment.initial
     @State private var showingPrivateFeed = false
     @State private var addedMessage: ActionMessage?
 
     var body: some View {
         VStack(spacing: 0) {
-            SegmentedControl(selection: $selected, segments: [
-                (.artists, "Artists"), (.releases, "Releases"), (.tracks, "Tracks")
-            ])
-            .padding(.horizontal)
-            LibrarySegment(list: selected, player: player, addedMessage: $addedMessage,
-                           addFeed: { showingPrivateFeed = true }).id(selected)
+            SegmentedControl(selection: $selected, segments: LibrarySegment.ordered.map { ($0, $0.title) })
+                .padding(.horizontal)
+            if selected == .playlists {
+                PlaylistsView()
+            } else {
+                LibraryItemsView(list: selected.list, player: player, addedMessage: $addedMessage,
+                                 addFeed: { showingPrivateFeed = true }).id(selected)
+            }
         }
         .sheet(isPresented: $showingPrivateFeed) {
             PrivateFeedSheet { result in
@@ -28,7 +30,7 @@ struct LibraryView: View {
 }
 
 @MainActor
-private struct LibrarySegment: View {
+private struct LibraryItemsView: View {
     let list: ListID
     let player: RadioPlayer
     @EnvironmentObject private var downloads: DownloadModel

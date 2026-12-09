@@ -22,7 +22,7 @@ final class PageHeaderTests: XCTestCase {
     }
 
     func testTypeWordsAndArtworkShape() {
-        let words: [String?] = ["Artist", nil, "Playlist", "Curator", "Personal playlist"]
+        let words: [String?] = ["Artist", nil, "Playlist", "Curator", "Your playlist · on this iPhone"]
         for (kind, word) in zip(PageHeader.Kind.allCases, words) {
             XCTAssertEqual(PageHeader.typeWord(kind: kind), word)
             XCTAssertEqual(PageHeader.artIsRound(kind: kind), kind == .artist || kind == .curator)

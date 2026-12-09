@@ -9,10 +9,12 @@ struct SettingsView: View {
         case autoBoost
     }
 
+    let isTabRoot: Bool
     let boostStatus: String?
     @State private var path: [Route]
 
-    init(boostStatus: String?, opensAutoBoost: Bool = false) {
+    init(boostStatus: String?, opensAutoBoost: Bool = false, isTabRoot: Bool = false) {
+        self.isTabRoot = isTabRoot
         self.boostStatus = boostStatus
         _path = State(initialValue: opensAutoBoost ? [.root(.boosts), .autoBoost] : [])
     }
@@ -56,7 +58,7 @@ struct SettingsView: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }.frame(minWidth: 44, minHeight: 44)
+                        if !isTabRoot { Button("Done") { dismiss() }.frame(minWidth: 44, minHeight: 44) }
                     }
                 }
             }
@@ -71,7 +73,7 @@ struct SettingsView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    if !isTabRoot { Button("Done") { dismiss() } }
                 }
             }
         }

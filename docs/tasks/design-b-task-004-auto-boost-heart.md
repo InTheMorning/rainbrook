@@ -158,4 +158,7 @@ The review of the first change found these defects. The main session corrected t
 - Open: the heart does not know if a wallet is connected. With no wallet, the heart fills and shows the amount.
   At the boost moment, the payment does not start, and the red mark shows with the text "no wallet" in the boost
   sheet. The wallet state comes from the keychain with an async call, so the heart model cannot read it now.
-- Open: the agent visual checks and the human visual checks.
+- Done: the agent visual checks on build `d97bf99`. The
+  [packet 4 review](../reviews/2026-12-09-design-b-packet-4.md) gives the results and the limits.
+- Open: the pulse and a real send, because the simulator cannot connect a wallet.
+- Open: the human visual checks.

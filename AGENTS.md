@@ -57,7 +57,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   design B (§The signals). The player screen shows the heart of an on-demand play
   ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). A station track has a heart with no fill and no amount
   (ADR 0047 §Open Points).
-- The heart of ADR 0047 does not know if a wallet is connected. Its agent visual checks are open.
+- The heart of ADR 0047 does not know if a wallet is connected. Its agent visual checks are done
+  ([packet 4 review](docs/reviews/2026-12-09-design-b-packet-4.md)). The pulse and a real send are open, because the
+  simulator cannot connect a wallet.
 - The visual checks of ADR 0029 are open. The committed App Intents metadata comes from the x86sim xcodebuild and
   has no `AudioStarting` system protocol and no `root.ssu.yaml` (ADR 0003 §Consequences). On an iPhone, "Play
   Rainbrook" and "Stop Rainbrook" work, also from a locked phone and with the Siri phrases. On x86sim, a Shortcuts
@@ -123,7 +125,7 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - The Auto-boost screen has the station switches of ADR 0047 §Where auto-boost applies, **Once per song each
   day** and the section **Overrides**. It does not show the episode switches, because the app plays no episode
   ([plan](docs/plans/auto-boost-scope-plan.md)). A queue track gets an auto-boost at its boost moment with the value
-  of the track (ADR 0047 §Auto-boost of an on-demand item). The player screen shows the auto-boost line, and a
+  of the track (ADR 0047 §Auto-boost of an on-demand item). The player heart shows the auto-boost (ADR 0047 §The signals), and a
   release page and an artist page have **Auto-boost** for an override (app task 007). The visual checks are open.
 - [The browser and queue plan](docs/plans/browser-and-queue-phase-plan.md) is implemented. Its visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).

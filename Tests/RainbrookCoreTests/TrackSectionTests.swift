@@ -19,10 +19,10 @@ final class TrackSectionTests: XCTestCase {
     }
 
     func testAccessibleNamesAndGrayFooter() {
-        XCTAssertEqual(TrackSection.reverseName(kind: .album, reversed: false), "Reverse, now Track Order")
-        XCTAssertEqual(TrackSection.reverseName(kind: .album, reversed: true), "Reverse, now Track Order, Reversed")
-        XCTAssertEqual(TrackSection.reverseName(kind: .playlist, reversed: false), "Reverse, now Playlist Order")
-        XCTAssertEqual(TrackSection.reverseName(kind: .playlist, reversed: true), "Reverse, now Playlist Order, Reversed")
+        XCTAssertEqual(TrackSection.reverseName(kind: .release, reversed: false), "Reverse, now Track Order")
+        XCTAssertEqual(TrackSection.reverseName(kind: .release, reversed: true), "Reverse, now Track Order, Reversed")
+        XCTAssertEqual(TrackSection.reverseName(kind: .publicPlaylist, reversed: false), "Reverse, now Playlist Order")
+        XCTAssertEqual(TrackSection.reverseName(kind: .publicPlaylist, reversed: true), "Reverse, now Playlist Order, Reversed")
         XCTAssertEqual(TrackSection.footer(hasGrayTrack: true), "A gray track cannot play.")
         XCTAssertNil(TrackSection.footer(hasGrayTrack: false))
     }

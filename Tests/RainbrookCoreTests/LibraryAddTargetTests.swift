@@ -4,7 +4,18 @@ import XCTest
 
 final class LibraryAddTargetTests: XCTestCase {
     private func answer(_ body: String, status: Int = 200) -> FakeMusicIndexHTTP.Answer {
-        .init(status: status, retryAfter: nil, body: Data(body.utf8))
+        guard status == 200 else { return .init(status: status, retryAfter: nil, body: Data(body.utf8)) }
+        var object = try! JSONSerialization.jsonObject(with: Data(body.utf8)) as! [String: Any]
+        var data = object["data"] as! [String: Any]
+        data["created_at"] = 0
+        data["updated_at"] = 0
+        data["explicit"] = false
+        if data["track_guid"] != nil { data["feed_title"] = "Release" }
+        else { data["feed_url"] = "https://example.org/rss"; data["copy_count"] = 0 }
+        object["data"] = data
+        object["pagination"] = ["has_more": false]
+        object["meta"] = ["api_version": "v1", "node_pubkey": "test"]
+        return .init(status: status, retryAfter: nil, body: try! JSONSerialization.data(withJSONObject: object))
     }
 
     private let feed = #"{"data":{"feed_guid":"r","title":"Release","release_artist":"Artist","release_kind":"ep","release_date":123,"image_url":"https://example.org/art.jpg","tracks":[{"track_guid":"t","title":"Track"}]}}"#
@@ -67,14 +78,14 @@ final class LibraryAddTargetTests: XCTestCase {
             do {
                 _ = try await LibraryTrackSource.items(for: target, client: MusicIndexClient(http: http), now: 1)
                 XCTFail("Expected a read error")
-            } catch { XCTAssertEqual(error as? MusicIndexError, .status(500)) }
+            } catch { XCTAssertEqual(error as? LibraryAddError, .unplayableRelease) }
         }
         let http = FakeMusicIndexHTTP([answer(feed), answer("", status: 500)])
         do {
             _ = try await LibraryTrackSource.items(for: .track(feedGuid: "r", trackGuid: "t"),
                                                    client: MusicIndexClient(http: http), now: 1)
             XCTFail("Expected a track read error")
-        } catch { XCTAssertEqual(error as? MusicIndexError, .status(500)) }
+        } catch { XCTAssertEqual(error as? LibraryAddError, .unresolvedTrack) }
     }
 
     func testUnplayableReleaseAndUnresolvedTrackThrow() async throws {

@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -21,18 +22,16 @@ final class LibraryStoreTests: XCTestCase {
     }
 
     func testLibraryTrackUsesItemFieldsAndReleaseFallbacks() throws {
-        let feed = try JSONDecoder().decode(FeedResponse.self, from: Data("""
-        {"feed_guid":"release","title":"Release title","release_artist":"Release artist",
-        "release_kind":"ep","release_date":123,"image_url":"https://example.org/release.jpg"}
-        """.utf8))
-        let release = BrowserContext.Release(feed: feed)
-        XCTAssertEqual(BrowserContext(kind: .album, feed: feed, tracks: [:]).release, release)
+        let release = FeedPageRelease(feedGuid: "release", title: "Release title", releaseDate: 123,
+                                      imageUrl: "https://example.org/release.jpg", releaseKind: "ep", trackCount: 2,
+                                      typeWord: "EP", releaseArtist: "Release artist",
+                                      releaseArtistSource: "itunes_author", publishers: [])
         let item = QueueItem(
             feedGuid: "release", trackGuid: "track", title: "Track title", artist: "Track artist",
             imageURL: URL(string: "https://example.org/track.jpg"),
             audioURL: URL(string: "https://example.org/audio.mp3")!, durationSeconds: 12.75
         )
-        let track = LibraryTrack(item: item, release: release)
+        let track = try XCTUnwrap(LibraryTrack(item: item.feedPageItem, release: release))
         XCTAssertEqual(track.feedGuid, item.feedGuid)
         XCTAssertEqual(track.trackGuid, item.trackGuid)
         XCTAssertEqual(track.title, item.title)
@@ -44,15 +43,14 @@ final class LibraryStoreTests: XCTestCase {
         XCTAssertEqual(track.typeWord, "EP")
         XCTAssertEqual(track.releaseDate, Date(timeIntervalSince1970: 123))
         let minimal = QueueItem(feedGuid: "release", trackGuid: "other", title: "Other", audioURL: item.audioURL)
-        let fallback = LibraryTrack(item: minimal, release: release)
+        let fallback = try XCTUnwrap(LibraryTrack(item: minimal.feedPageItem, release: release))
         XCTAssertEqual(fallback.artist, "Release artist")
-        XCTAssertEqual(fallback.artworkURL, release.artworkURL)
+        XCTAssertEqual(fallback.artworkURL, release.imageUrl.flatMap(URL.init(string:)))
         XCTAssertNil(fallback.durationSeconds)
-        let emptyFeed = try JSONDecoder().decode(FeedResponse.self, from: Data("""
-        {"feed_guid":"release","title":"Minimal"}
-        """.utf8))
-        let emptyRelease = BrowserContext.Release(feed: emptyFeed)
-        let empty = LibraryTrack(item: minimal, release: emptyRelease)
+        let emptyRelease = FeedPageRelease(feedGuid: "release", title: "Minimal", releaseDate: nil,
+                                           imageUrl: nil, releaseKind: nil, trackCount: 0, typeWord: nil,
+                                           releaseArtist: nil, releaseArtistSource: nil, publishers: [])
+        let empty = try XCTUnwrap(LibraryTrack(item: minimal.feedPageItem, release: emptyRelease))
         XCTAssertEqual(empty.artist, "")
         // musicindex ADR 0080 R-WORD-1 item 7: no stated kind and no count give no type word.
         XCTAssertEqual(empty.typeWord, "")
@@ -204,7 +202,10 @@ extension LibraryStoreTests {
         XCTAssertEqual(restored.singleTracks[0].artistInputs, inputs)
         let item = QueueItem(feedGuid: "r", trackGuid: "different", title: "Track", artist: "Track artist",
                              audioURL: URL(string: "https://example.org/t")!)
-        let track = LibraryTrack(item: item, release: BrowserContext.Release(feed: feed))
+        let track = try XCTUnwrap(LibraryTrack(item: item.feedPageItem, release: FeedPageRelease(
+            feedGuid: "r", title: "Release", releaseDate: nil, imageUrl: nil, releaseKind: nil,
+            trackCount: 0, typeWord: nil, releaseArtist: "Release artist", releaseArtistSource: "itunes_author",
+            publishers: inputs.publishers.compactMap(\.releaseLink))))
         XCTAssertEqual(track.artist, "Track artist")
         XCTAssertEqual(track.artistInputs?.releaseArtist, "Release artist")
     }

@@ -13,6 +13,18 @@ public struct LibraryArtistInputs: Codable, Hashable, Sendable {
         publishers = (feed.publisher ?? []).filter { $0.direction == "music_to_publisher" }
     }
 
+    public init(release: FeedPageRelease) {
+        releaseArtist = release.releaseArtist
+        releaseArtistSource = release.releaseArtistSource
+        publishers = release.publishers.map {
+            PublisherRow(publisherFeedGuid: $0.feedGuid, remoteFeedTitle: $0.remoteFeedTitle,
+                         direction: "music_to_publisher", musicFeedGuid: nil,
+                         remoteReleaseArtist: $0.remoteReleaseArtist, remoteReleaseArtistSource: $0.remoteReleaseArtistSource,
+                         twoWayValidated: $0.twoWayValidated, roleAgreement: $0.roleAgreement,
+                         publisherRel: $0.publisherRel, musicRel: $0.musicRel)
+        }
+    }
+
     public var artistRow: ReleaseArtistRow {
         releaseArtistRow(releaseArtist: releaseArtist, releaseArtistSource: releaseArtistSource,
                          links: publishers.compactMap(\.releaseLink))

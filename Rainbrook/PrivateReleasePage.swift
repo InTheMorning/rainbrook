@@ -28,7 +28,7 @@ struct PrivateReleasePage: View {
     var body: some View {
         List {
             if let release {
-                PageHeaderView(kind: .release, title: release.title, releaseKind: nil,
+                PageHeaderView(kind: .release, title: release.title,
                                subtitle: nil, artworkURL: release.artworkURL,
                                imageURLs: [release.artworkURL].compactMap { $0 }, typeWord: release.typeWord) {
                     Button {

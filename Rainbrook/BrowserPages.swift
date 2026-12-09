@@ -120,7 +120,8 @@ private struct BrowserPage: View {
     @State private var reversed = false
     @State private var pageImageURL: URL?
     @State private var fundingLinks: [RelaySupportLink] = []
-    @State private var context: BrowserContext?
+    @State private var page: FeedPageView?
+    @State private var pageRunner: ListRunner<FeedPage>?
     @State private var linkRows = CatalogRows<PageLink>()
     @State private var catalogState = CatalogFilterState()
     @State private var isUnavailable = false
@@ -149,16 +150,19 @@ private struct BrowserPage: View {
 
     var body: some View {
         List {
-            PageHeaderView(kind: headerKind, title: title, releaseKind: context?.releaseKind, trackCount: context?.trackCount,
-                           subtitle: context?.subtitle, artworkURL: context?.imageURL ?? pageImageURL ?? imageURLs.first,
-                           imageURLs: imageURLs) {
-                ForEach(Array(PageHeader.actions(kind: headerKind, canPlay: context?.canPlay == true,
-                                                 hasFunding: !supportLinks.isEmpty).enumerated()), id: \.offset) { _, action in
+            PageHeaderView(kind: headerKind, title: page?.header?.title ?? title,
+                           subtitle: page?.header?.subtitle,
+                           artworkURL: page?.header?.imageUrl.flatMap(URL.init(string:)) ?? pageImageURL ?? imageURLs.first,
+                           imageURLs: imageURLs, typeWord: headerTypeWord) {
+                ForEach(Array((page?.header?.actions ?? pageActions(kind: headerKind, canPlay: false,
+                                                 hasFunding: !supportLinks.isEmpty)).enumerated()), id: \.offset) { _, action in
                     headerAction(action)
                 }
             }
             if let line = catalogState.line(for: SavedCatalogFilter.shared.filter) { Text(line).foregroundStyle(.secondary) }
-            if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
+            if let page, case .failed(let text) = page.state {
+                Text(text).foregroundStyle(.secondary)
+            } else if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
             if let message, message.anchorID == nil {
                 ActionMessageRow(text: message.text) { undo(message) }
             }
@@ -168,11 +172,11 @@ private struct BrowserPage: View {
             if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
                 LiveItemsSection(title: "Live", rows: follows.liveRows(for: follow), player: player)
             }
-            if let context {
+            if let page {
                 PageTracksSection(
                     rows: ActionRows.rows(before: beforeRows, after: shownRows, message: message),
-                    releaseContext: context.release, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: context.kind,
-                    hasGrayTrack: pageRows.contains { $0.row.item == nil },
+                    releaseContext: page.release, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
+                    hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending },
                     selection: $selection, selectable: selectable,
                     select: {
                         clear()
@@ -182,8 +186,8 @@ private struct BrowserPage: View {
                     play: { track in
                         clear()
                         if selection.isActive { selection.toggle(track.id, selectable: selectable) }
-                        else if let index = track.row.contextIndex {
-                            player.playContext(context.items, at: index, title: title)
+                        else if let index = page.queue.positions[track.row.id] {
+                            player.playContext(page.queue.items, at: index, title: title)
                         }
                     },
                     more: { openMore(anchorID: $0.id) },
@@ -256,7 +260,10 @@ private struct BrowserPage: View {
                 }
             }
         }
-        .onDisappear { operation?.cancel() }
+        .onDisappear {
+            operation?.cancel()
+            if let pageRunner { Task { await pageRunner.send(.closed) } }
+        }
         .sheet(isPresented: $showingSupportLinks) {
             SupportLinksSheet(title: title, links: supportLinks)
         }
@@ -264,10 +271,20 @@ private struct BrowserPage: View {
             if let overrideTarget { BoostOverrideSheet(targets: [overrideTarget]) }
         }
         .task(id: SavedCatalogFilter.shared.filter) { refreshOverride(); await load() }
-        .refreshable { await load() }
+        .refreshable {
+            switch route {
+            case .release(let guid, _), .playlist(let guid, _):
+                // An open event for the same page only retries a failed feed request. A new open reads the page again.
+                // With no runner, the load task has not started the page yet.
+                guard let pageRunner else { return }
+                await pageRunner.send(.closed)
+                await pageRunner.send(.open(kind: feedPageKind, feedGuid: guid))
+            default: await load()
+            }
+        }
     }
 
-    private var headerKind: PageHeader.Kind {
+    private var headerKind: PageKind {
         switch route {
         case .artistName, .artistPublisher: .artist
         case .release, .privateRelease: .release
@@ -277,10 +294,27 @@ private struct BrowserPage: View {
         }
     }
 
+    private var feedPageKind: FeedPageKind { headerKind == .publicPlaylist ? .publicPlaylist : .release }
+
+    /// True when the page has its header and each track request ended.
+    private var isResolved: Bool {
+        guard let page, page.header != nil else { return false }
+        return !page.rows.contains(where: \.pending)
+    }
+
+    private var headerTypeWord: String? {
+        switch headerKind {
+        case .artist: "Artist"
+        case .curator: "Curator"
+        case .personalPlaylist: "Your playlist · on this iPhone"
+        case .release, .publicPlaylist: page?.header?.typeWord
+        }
+    }
+
     private var links: [PageLink] { linkRows.rows }
-    private var supportLinks: [RelaySupportLink] { context?.fundingLinks ?? fundingLinks }
+    private var supportLinks: [RelaySupportLink] { page?.header?.fundingLinks ?? fundingLinks }
     private var imageURLs: [URL] {
-        if let context { return [context.imageURL].compactMap { $0 } + context.rows.compactMap(\.imageURL) }
+        if let page { return [page.header?.imageUrl.flatMap(URL.init(string:))].compactMap { $0 } + page.rows.compactMap(\.imageURL) }
         return links.compactMap(\.imageURL)
     }
     private var trackSection: TrackSection { TrackSection(count: pageRows.count, reversible: true) }
@@ -300,12 +334,12 @@ private struct BrowserPage: View {
     }
 
     @ViewBuilder
-    private func headerAction(_ action: PageHeader.Action) -> some View {
+    private func headerAction(_ action: PageAction) -> some View {
         switch action {
         case .play:
             Button {
                 clear()
-                if let context { player.playContext(context.items, at: 0, title: title) }
+                if let page { player.playContext(page.items, at: 0, title: title) }
             } label: {
                 Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44)
                     .foregroundStyle(Color.onAccent)
@@ -315,7 +349,7 @@ private struct BrowserPage: View {
             if case .release(let guid, _) = route {
                 ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
                                      ?? .release(inLibrary: library.contents.contains(feedGuid: guid), tracks: []),
-                                     release: release, canAdd: context?.canPlay == true,
+                                     release: release, canAdd: page?.canPlay == true && isResolved,
                                      add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
                                      more: { openMore(anchorID: nil) })
             }
@@ -336,14 +370,17 @@ private struct BrowserPage: View {
         }
     }
 
-    private var pageRows: [PageTrack] { context?.rows.map { PageTrack(row: $0) } ?? [] }
+    private var pageRows: [PageTrack] { page?.rows.map { PageTrack(row: $0) } ?? [] }
     private var selectable: Set<String> { Set(pageRows.filter { $0.row.item != nil }.map(\.id)) }
     private var selectedRows: [PageTrack] { pageRows.filter { selection.selected.contains($0.id) } }
     private var moreRows: [PageTrack] { pageRows.filter { moreAnchor == nil || $0.id == moreAnchor } }
     private var moreTitle: String { moreAnchor == nil ? title : moreRows.first?.row.title ?? title }
     private var release: LibraryRelease? {
         guard case .release(let guid, _) = route else { return nil }
-        return context.flatMap { LibraryRelease(feedGuid: guid, context: $0) }
+        // A release with pending rows is not complete. The Library must not save part of it.
+        return page.flatMap { view in
+            isResolved ? view.release.flatMap { LibraryRelease(feedGuid: guid, release: $0, rows: view.rows) } : nil
+        }
             ?? library.contents.releases.first { $0.feedGuid == guid }
     }
     private var canAddMore: Bool {
@@ -383,7 +420,7 @@ private struct BrowserPage: View {
         clear()
         selection.end()
         moreAnchor = anchorID
-        let items = rows.compactMap(\.row.item)
+        let items = rows.compactMap(\.row.item).compactMap(QueueItem.init)
         let pageRelease = anchorID == nil ? release : nil
         beforeRows = pageRows
         operation = Task { @MainActor in
@@ -403,8 +440,8 @@ private struct BrowserPage: View {
             do {
                 let tracks: [LibraryTrack]
                 if let pageRelease { tracks = pageRelease.tracks }
-                else if let release = context?.release {
-                    tracks = affected.map { LibraryTrack(item: $0, release: release) }
+                else if let release = page?.release {
+                    tracks = affected.compactMap { LibraryTrack(item: $0.feedPageItem, release: release) }
                 } else if removing || action == .removeDownload {
                     let guids = Set(affected.map(\.trackGuid))
                     tracks = library.contents.allTracks.filter { guids.contains($0.trackGuid) }
@@ -444,11 +481,23 @@ private struct BrowserPage: View {
             switch route {
             case .personalPlaylist, .privateRelease: break
             case .release(let guid, _), .playlist(let guid, _):
-                let kind: BrowserContext.Kind
-                if case .playlist = route { kind = .playlist } else { kind = .album }
-                let loaded = try await BrowserContext.load(kind: kind, feedGuid: guid, client: follows.client, now: now)
-                try Task.checkCancellation()
-                context = loaded
+                if let pageRunner { await pageRunner.send(.closed) }
+                let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
+                pageRunner = runner
+                let updates = await runner.views
+                await runner.send(.open(kind: feedPageKind, feedGuid: guid))
+                await withTaskCancellationHandler {
+                    for await view in updates {
+                        guard !Task.isCancelled else { break }
+                        page = view
+                        isLoading = view.header == nil && view.state == .loading
+                        if case .failed = view.state { isUnavailable = true } else { isUnavailable = false }
+                    }
+                } onCancel: {
+                    Task { await runner.send(.closed) }
+                }
+                await runner.send(.closed)
+                return
             case .artistName(let key, _):
                 let feeds: [FeedSummaryRow] = try await follows.client.all(.feedsByName(artistKey: key), now: now, filter: filter)
                 try Task.checkCancellation()
@@ -491,17 +540,17 @@ private struct BrowserPage: View {
 }
 
 private struct PageTrack: Identifiable, Sendable {
-    let row: BrowserContext.Row
+    let row: FeedPageRow
     var id: String { String(row.id) }
 }
 
 private struct PageTracksSection: View {
     let rows: [ActionRow<PageTrack>]
-    let releaseContext: BrowserContext.Release?
+    let releaseContext: FeedPageRelease?
     let section: TrackSection
     @Binding var showsAll: Bool
     @Binding var reversed: Bool
-    let kind: BrowserContext.Kind
+    let kind: FeedPageKind
     let hasGrayTrack: Bool
     @Binding var selection: ListSelection
     let selectable: Set<String>
@@ -516,9 +565,9 @@ private struct PageTracksSection: View {
             ForEach(rows) { actionRow in
                 switch actionRow {
                 case .row(let track):
-                    BrowserTrackRow(row: track.row, artist: kind == .playlist ? track.row.artist : nil,
+                    BrowserTrackRow(row: track.row, artist: kind == .publicPlaylist ? track.row.artist : nil,
                                     addTarget: track.row.item.map { item in
-                                        if let releaseContext { return .tracks([LibraryTrack(item: item, release: releaseContext)]) }
+                                        if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) { return .tracks([track]) }
                                         return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid)
                                     },
                                     selecting: selection.isActive, selected: selection.selected.contains(track.id),
@@ -580,7 +629,7 @@ private struct ReleaseLibraryAction: View {
 }
 
 private struct BrowserTrackRow: View {
-    let row: BrowserContext.Row
+    let row: FeedPageRow
     let artist: String?
     let addTarget: LibraryAddTarget?
     let selecting: Bool
@@ -595,7 +644,8 @@ private struct BrowserTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.item?.trackGuid, title: row.title, subtitle: artist ?? "",
-                                  artworkURL: row.imageURL, duration: row.durationSeconds.map { Int($0) }, number: row.id + 1,
+                                  artworkURL: row.imageURL, duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
+                                  pending: row.pending,
                                   addTarget: addTarget, anchorID: String(row.id), more: more, selecting: selecting)
                 }
             }

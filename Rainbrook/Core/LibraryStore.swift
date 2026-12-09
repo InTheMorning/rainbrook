@@ -53,14 +53,18 @@ public struct LibraryTrack: Codable, Equatable, Hashable, Sendable, Identifiable
         self.audioURL = audioURL
     }
 
-    /// ADR 0044 item 45: combines the track data with its release data.
-    public init(item: QueueItem, release: BrowserContext.Release) {
+    /// ADR 0044 item 45: combines the track data with its release data. Nil when Swift cannot read the audio URL.
+    public init?(item: FeedPageItem, release: FeedPageRelease) {
+        let track = feedPageLibraryTrack(item: item, release: release)
+        guard let audioURL = URL(string: track.audioUrl) else { return nil }
         self.init(
-            feedGuid: item.feedGuid, trackGuid: item.trackGuid, title: item.title,
-            artist: item.artist ?? release.artist, releaseTitle: release.title, typeWord: release.typeWord,
-            releaseDate: release.date, durationSeconds: item.durationSeconds.map(Int.init),
-            artworkURL: item.imageURL ?? release.artworkURL, audioURL: item.audioURL,
-            artistInputs: release.artistInputs, releaseKind: release.releaseKind, trackCount: release.trackCount
+            feedGuid: track.feedGuid, trackGuid: track.trackGuid, title: track.title,
+            artist: track.artist ?? "", releaseTitle: release.title, typeWord: release.typeWord ?? "",
+            releaseDate: release.releaseDate.map { Date(timeIntervalSince1970: Double($0)) },
+            durationSeconds: track.durationSecs.map(Int.init),
+            artworkURL: track.imageUrl.flatMap(URL.init(string:)), audioURL: audioURL,
+            artistInputs: LibraryArtistInputs(release: release), releaseKind: release.releaseKind,
+            trackCount: Int(exactly: release.trackCount)
         )
     }
 
@@ -115,13 +119,15 @@ public struct LibraryRelease: Codable, Equatable, Sendable, Identifiable {
         self.tracks = tracks
     }
 
-    public init?(feedGuid: String, context: BrowserContext) {
-        guard context.kind == .album, context.canPlay, let release = context.release else { return nil }
+    public init?(feedGuid: String, release: FeedPageRelease, rows: [FeedPageRow]) {
+        let items = rows.compactMap(\.item)
+        guard !items.isEmpty else { return nil }
         self.init(
-            feedGuid: feedGuid, title: release.title, artist: release.artist, typeWord: release.typeWord,
-            releaseDate: release.date, artworkURL: release.artworkURL,
-            tracks: context.items.map { LibraryTrack(item: $0, release: release) }, artistInputs: release.artistInputs,
-            releaseKind: release.releaseKind, trackCount: release.trackCount
+            feedGuid: feedGuid, title: release.title, artist: release.releaseArtist ?? "", typeWord: release.typeWord ?? "",
+            releaseDate: release.releaseDate.map { Date(timeIntervalSince1970: Double($0)) },
+            artworkURL: release.imageUrl.flatMap(URL.init(string:)),
+            tracks: items.compactMap { LibraryTrack(item: $0, release: release) }, artistInputs: LibraryArtistInputs(release: release),
+            releaseKind: release.releaseKind, trackCount: Int(exactly: release.trackCount)
         )
     }
 

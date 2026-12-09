@@ -1,20 +1,21 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import UIKit
 import RainbrookCore
 
 struct PageHeaderView<Actions: View>: View {
-    let kind: PageHeader.Kind
+    let kind: PageKind
     let title: String
-    let releaseKind: String?
-    var trackCount: Int?
-    let subtitle: PageHeader.Subtitle?
+    let subtitle: PageSubtitle?
     let artworkURL: URL?
     let imageURLs: [URL]
     var typeWord: String?
     @ViewBuilder let actions: () -> Actions
     @State private var actionsWidth: CGFloat = 0
     @Environment(\.openBrowserRoute) private var openRoute
+
+    private var artIsRound: Bool { kind == .artist || kind == .curator }
 
     private var entity: ColorTokens.Pair {
         switch kind {
@@ -27,7 +28,7 @@ struct PageHeaderView<Actions: View>: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            if PageHeader.artIsRound(kind: kind) {
+            if artIsRound {
                 BrowserArtwork(url: artworkURL, color: entity, size: 160).clipShape(Circle())
             } else {
                 BrowserArtwork(url: artworkURL, color: entity, size: 160)
@@ -38,7 +39,7 @@ struct PageHeaderView<Actions: View>: View {
                 } else {
                     Circle().fill(Color(token: entity)).frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize).accessibilityHidden(true)
                 }
-                if let word = typeWord ?? PageHeader.typeWord(kind: kind, releaseKind: releaseKind, trackCount: trackCount) {
+                if let word = typeWord {
                     Text(word).font(.caption.bold())
                 }
             }
@@ -47,7 +48,7 @@ struct PageHeaderView<Actions: View>: View {
                 .foregroundStyle(Color(token: ColorTokens.text))
                 .accessibilityAddTraits(.isHeader)
             if let subtitle {
-                if let route = subtitle.route {
+                if let route = subtitle.link?.route {
                     // A NavigationLink in a List row fills the row and gets a disclosure arrow. The header row has
                     // no insets, so the link went to the edges of the screen (operator screenshot, 2026-12-06).
                     Button { openRoute(route) } label: { Text(subtitle.text).underline() }

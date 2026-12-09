@@ -10,7 +10,8 @@ final class LibraryTrackSourceTests: XCTestCase {
     private func answer(_ guid: String) -> FakeMusicIndexHTTP.Answer {
         let body = Data("""
         {"data":{"feed_guid":"\(guid)","title":"Release \(guid)","release_artist":"Artist \(guid)",
-        "release_kind":"album","release_date":123,"image_url":"https://example.org/\(guid).jpg"}}
+        "feed_url":"https://example.org/rss","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,
+        "release_kind":"album","release_date":123,"image_url":"https://example.org/\(guid).jpg"},"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}
         """.utf8)
         return .init(status: 200, retryAfter: nil, body: body)
     }
@@ -35,7 +36,7 @@ final class LibraryTrackSourceTests: XCTestCase {
             )
             XCTFail("Expected a feed error")
         } catch {
-            XCTAssertEqual(error as? MusicIndexError, .status(500))
+            XCTAssertEqual(error as? LibraryAddError, .unplayableRelease)
         }
         let calls = await http.callCount()
         XCTAssertEqual(calls, 2)

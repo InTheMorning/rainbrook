@@ -10,7 +10,7 @@ public protocol CrateList: Sendable {
     static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event
     static func networkFailed(request: UInt64) -> Event
     static func clock(nowMs: UInt64, unixSecs: Int64) -> Event
-    static func filter(_ filter: ListFilter?) -> Event
+    static func filter(_ filter: ListFilter?) -> Event?
     static var closed: Event { get }
     static func isFilter(_ event: Event) -> Bool
     static func isClosed(_ event: Event) -> Bool
@@ -70,11 +70,11 @@ public actor ListRunner<List: CrateList> {
         filterTask?.cancel()
         filterSource = source
         let (filter, updates) = await source.subscription()
-        send(List.filter(filter))
+        if let event = List.filter(filter) { send(event) }
         filterTask = Task { [weak self] in
             for await filter in updates {
                 guard !Task.isCancelled else { break }
-                await self?.send(List.filter(filter))
+                if let event = List.filter(filter) { await self?.send(event) }
             }
         }
     }
@@ -170,7 +170,7 @@ extension SearchList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
-    public static func filter(_ filter: ListFilter?) -> Event { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
@@ -184,7 +184,7 @@ extension RecentFeedsList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
-    public static func filter(_ filter: ListFilter?) -> Event { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
@@ -198,7 +198,7 @@ extension ArtistNamesList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
-    public static func filter(_ filter: ListFilter?) -> Event { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
@@ -212,7 +212,7 @@ extension LiveTabList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs, unixSecs: unixSecs) }
-    public static func filter(_ filter: ListFilter?) -> Event { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
@@ -262,4 +262,71 @@ extension SearchListScopeView {
         let word = count == 1 && !hasMore ? "result" : "results"
         return "\(title), \(count)\(hasMore ? " or more" : "") \(word)"
     }
+}
+
+extension FeedPage: CrateList {
+    public typealias Event = FeedPageEvent
+    public typealias View = FeedPageView
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static func filter(_ filter: ListFilter?) -> Event? { nil }
+    public static var closed: Event { .closed }
+    public static func isFilter(_ event: Event) -> Bool { false }
+    public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+}
+
+extension ListRunner where List == FeedPage {
+    /// Reads the page until each track request ends.
+    public func resolved(kind: FeedPageKind, feedGuid: String) async throws -> FeedPageView {
+        let updates = views
+        send(.open(kind: kind, feedGuid: feedGuid))
+        defer { send(.closed) }
+        for await view in updates {
+            try Task.checkCancellation()
+            if case .failed = view.state { throw LibraryAddError.unplayableRelease }
+            if view.header != nil && view.state == .idle && !view.rows.contains(where: \.pending) {
+                return view
+            }
+        }
+        throw CancellationError()
+    }
+}
+
+extension QueueItem {
+    public init?(_ item: FeedPageItem) {
+        guard let audio = URL(string: item.audioUrl) else { return nil }
+        self.init(feedGuid: item.feedGuid, trackGuid: item.trackGuid, title: item.title, artist: item.artist,
+                  imageURL: item.imageUrl.flatMap(URL.init(string:)), audioURL: audio,
+                  durationSeconds: item.durationSecs.map(Double.init))
+    }
+
+    public var feedPageItem: FeedPageItem {
+        FeedPageItem(feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
+                     imageUrl: imageURL?.absoluteString, audioUrl: audioURL.absoluteString,
+                     durationSecs: durationSeconds.map(Int64.init))
+    }
+}
+
+extension FeedPageView {
+    /// The playable queue items, and the queue position of each row ID. Swift can refuse an audio URL that the model
+    /// accepts. Such a row has no position, and the positions of the subsequent rows stay correct.
+    public var queue: (items: [QueueItem], positions: [UInt64: Int]) {
+        var items: [QueueItem] = []
+        var positions: [UInt64: Int] = [:]
+        for row in rows {
+            guard let item = row.item.flatMap(QueueItem.init) else { continue }
+            positions[row.id] = items.count
+            items.append(item)
+        }
+        return (items, positions)
+    }
+
+    public var items: [QueueItem] { queue.items }
+}
+
+extension FeedPageRow {
+    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
 }

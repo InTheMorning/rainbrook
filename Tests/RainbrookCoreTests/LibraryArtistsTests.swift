@@ -9,7 +9,10 @@ final class LibraryArtistsTests: XCTestCase {
             "feed_guid": "r", "title": "Release", "release_artist": artist as Any? ?? NSNull(),
             "release_artist_source": "itunes_author", "publisher": publishers
         ]))
-        return LibraryArtistInputs(feed: feed)
+        return LibraryArtistInputs(release: FeedPageRelease(
+            feedGuid: "r", title: "Release", releaseDate: nil, imageUrl: nil, releaseKind: nil, trackCount: 0,
+            typeWord: nil, releaseArtist: feed.releaseArtist, releaseArtistSource: feed.releaseArtistSource,
+            publishers: (feed.publisher ?? []).compactMap(\.releaseLink)))
     }
 
     private func release(_ guid: String, inputs: LibraryArtistInputs?, date: Double? = nil) -> LibraryRelease {

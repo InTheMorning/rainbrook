@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0044 item 15: the data of a row that the tap of "Not in Library" adds.
 public enum LibraryAddTarget: Sendable {
@@ -24,34 +25,47 @@ public enum LibraryTrackSource {
         case .release(let release): return .release(release)
         case .tracks(let tracks): return .tracks(tracks)
         case .releaseFeed(let guid):
-            let context = try await BrowserContext.load(kind: .album, feedGuid: guid, client: client, now: now)
-            guard let release = LibraryRelease(feedGuid: guid, context: context) else {
+            let view = try await page(feedGuid: guid, client: client)
+            guard let model = view.release,
+                  let release = LibraryRelease(feedGuid: guid, release: model, rows: view.rows) else {
                 throw LibraryAddError.unplayableRelease
             }
             return .release(release)
         case .track(let feedGuid, let trackGuid):
-            let feed: FeedResponse = try await client.object(.feed(guid: feedGuid), now: now)
-            let track: TrackResponse = try await client.object(.track(feedGuid: feedGuid, trackGuid: trackGuid), now: now)
-            guard let item = BrowserContext.queueItem(track) else { throw LibraryAddError.unresolvedTrack }
-            return .tracks([LibraryTrack(item: item, release: BrowserContext.Release(feed: feed))])
+            let view = try await page(feedGuid: feedGuid, client: client)
+            guard let release = view.release,
+                  let item = view.rows.compactMap(\.item).first(where: { $0.trackGuid == trackGuid }),
+                  let track = LibraryTrack(item: item, release: release) else {
+                throw LibraryAddError.unresolvedTrack
+            }
+            return .tracks([track])
         }
+    }
+
+    private static func page(feedGuid: String, client: MusicIndexClient) async throws -> FeedPageView {
+        let runner = ListRunner(list: FeedPage(baseUrl: client.base.absoluteString), http: client.http)
+        return try await runner.resolved(kind: .release, feedGuid: feedGuid)
     }
 
     public static func tracks(
         for items: [QueueItem], client: MusicIndexClient, now: Double
     ) async throws -> [LibraryTrack] {
-        var releases: [String: BrowserContext.Release] = [:]
+        var releases: [String: FeedPageRelease] = [:]
         var tracks: [LibraryTrack] = []
         for item in items {
-            let release: BrowserContext.Release
+            let release: FeedPageRelease
             if let existing = releases[item.feedGuid] {
                 release = existing
             } else {
-                let feed: FeedResponse = try await client.object(.feed(guid: item.feedGuid), now: now)
-                release = BrowserContext.Release(feed: feed)
+                let view = try await page(feedGuid: item.feedGuid, client: client)
+                guard let model = view.release else { throw LibraryAddError.unplayableRelease }
+                release = model
                 releases[item.feedGuid] = release
             }
-            tracks.append(LibraryTrack(item: item, release: release))
+            guard let track = LibraryTrack(item: item.feedPageItem, release: release) else {
+                throw LibraryAddError.unresolvedTrack
+            }
+            tracks.append(track)
         }
         return tracks
     }

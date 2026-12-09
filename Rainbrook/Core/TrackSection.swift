@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0040 item 35: the sequence and the limit of the Tracks section.
 public struct TrackSection: Equatable, Sendable {
@@ -21,8 +22,8 @@ public struct TrackSection: Equatable, Sendable {
     }
 
     /// musicindex ADR 0054 R-LIST-14 item 3: the name states the current sequence.
-    public static func reverseName(kind: BrowserContext.Kind, reversed: Bool) -> String {
-        let order = kind == .playlist ? "Playlist Order" : "Track Order"
+    public static func reverseName(kind: FeedPageKind, reversed: Bool) -> String {
+        let order = kind == .publicPlaylist ? "Playlist Order" : "Track Order"
         return "Reverse, now \(order)" + (reversed ? ", Reversed" : "")
     }
 

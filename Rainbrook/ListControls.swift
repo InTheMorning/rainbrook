@@ -155,6 +155,7 @@ struct LibraryItemLabel: View {
     var showsTypeDotInRows = false
     var hollowDot = false
     var duration: Int?
+    var pending = false
     var state: LibraryItemState?
     var stateTap: ((LibraryItemState.Tap) -> Void)?
     /// The track number of a page or the position in a personal playlist.
@@ -228,7 +229,9 @@ struct LibraryItemLabel: View {
 
     @ViewBuilder
     private var durationText: some View {
-        if let duration {
+        if pending {
+            ProgressView().accessibilityLabel("Loading")
+        } else if let duration {
             Text(PlayTimeText.text(seconds: Double(duration)))
                 .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                 .accessibilityLabel(PlayTimeText.spoken(seconds: Double(duration)))
@@ -257,6 +260,7 @@ struct TrackRowLabel: View {
     let artworkURL: URL?
     let duration: Int?
     var number: Int?
+    var pending = false
     var color = ColorTokens.track
     var typeWord = "Track"
     var showsTypeDotInRows = false
@@ -278,7 +282,7 @@ struct TrackRowLabel: View {
         LibraryItemLabel(
             title: title, subtitle: privateTrack.map { PrivateFeedText.row($0).secondLine } ?? subtitle,
             artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
-            view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, duration: duration,
+            view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, duration: duration, pending: pending,
             state: state, stateTap: handler(state), number: number,
             showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted, isPrivate: isPrivate || privateTrack != nil
         )

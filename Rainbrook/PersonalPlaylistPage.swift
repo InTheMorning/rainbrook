@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 @MainActor
@@ -35,10 +36,11 @@ struct PersonalPlaylistPage: View {
     var body: some View {
         List {
             if let playlist {
-                PageHeaderView(kind: .personalPlaylist, title: playlist.name, releaseKind: nil, subtitle: nil,
+                PageHeaderView(kind: .personalPlaylist, title: playlist.name, subtitle: nil,
                                artworkURL: rows.first?.entry.track.artworkURL,
-                               imageURLs: rows.compactMap { $0.entry.track.artworkURL }) {
-                    ForEach(Array(PageHeader.actions(kind: .personalPlaylist, canPlay: !rows.isEmpty,
+                               imageURLs: rows.compactMap { $0.entry.track.artworkURL },
+                               typeWord: "Your playlist · on this iPhone") {
+                    ForEach(Array(pageActions(kind: .personalPlaylist, canPlay: !rows.isEmpty,
                                                      hasFunding: false).enumerated()), id: \.offset) { _, action in
                         if action == .play {
                             Button { clear(); play(at: 0) } label: {

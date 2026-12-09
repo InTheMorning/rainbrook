@@ -15,6 +15,12 @@ struct SegmentedControl<Value: Hashable>: View {
                     ViewThatFits(in: .horizontal) {
                         Text(segment.title).padding(.horizontal, ColorTokens.segmentedLabelSpace)
                         Text(segment.title).padding(.horizontal, ColorTokens.segmentedMinimumLabelSpace)
+                        // ADR 0041 item 7 gives each segment the same width, so a long label shrinks and stays on
+                        // one line.
+                        Text(segment.title)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .padding(.horizontal, ColorTokens.segmentedMinimumLabelSpace)
                     }
                         .font(.subheadline.weight(selection == segment.value ? .semibold : .medium))
                         .foregroundStyle(selection == segment.value ? .primary : .secondary)

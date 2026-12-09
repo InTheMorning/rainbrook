@@ -42,7 +42,24 @@ from `p3`.
 
 The check with a live network is open.
 
+## Search With No Answer
+
+Question: when a search request gets no answer, does Search show its error message?
+
+Answer: yes, after 60 seconds. `BrowserHTTP` (`Rainbrook/FollowsModel.swift`) uses `URLSession.shared` and sets
+no timeout of its own, so the default request timeout of 60 seconds applies. Test on `p3`: a mock rule delayed each
+"san pedro" search answer by 120 seconds. Each request ended after 60 seconds (`60007ms`), and Search then showed
+"musicindex is not available". Until then, Search shows only the spinner. A request that fails at once with -1009
+shows the message at once ("lucky dragon").
+
+One spinner on 2026-12-09 stayed for more than 2 minutes, and the network log showed no search request for it.
+The cause of that case is not known.
+
 ## Known Differences
 
-- The scope bar shows "Releases 0" on two lines. The Index scope bar comes from an earlier packet, and this packet
-  does not change it.
+- "dataman" gives two "Dataman" track rows. They come from two Index feeds with the title "Digital Dust"
+  (`b81d6fab-85e8-55a6-a3e0-b97870e3f77a` and `6b7a1931-8b33-554c-a7e7-b63653098eb5`). This is a known Index
+  duplicate, not an app defect.
+- Defect, corrected after the check: the scope bar showed "Releases 0" on two lines at the default text size, in
+  light and dark. `SegmentedControl` now has a third label option that stays on one line and shrinks the text to a
+  minimum of 75 percent. ADR 0041 item 7 gives each segment the same width, so a long label must shrink.

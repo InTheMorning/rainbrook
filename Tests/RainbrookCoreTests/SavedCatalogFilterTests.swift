@@ -175,6 +175,25 @@ extension SavedCatalogFilterTests {
         XCTAssertNil(state.line(for: nil))
     }
 
+    func testFilterChangeWithFailedRequestLeavesNoPreviousRow() {
+        let fields = FilterFields(search: [:], lists: [:])
+        let first = ListFilter(text: "-host:wavlake.com", fields: fields)
+        let second = ListFilter(text: "-host:example.com", fields: fields)
+        var rows = CatalogRows<String>()
+        rows.begin(filter: first)
+        rows.finish(["first row"], filter: first)
+        rows.begin(filter: first)
+        XCTAssertEqual(rows.rows, ["first row"], "A reload with the same filter keeps its rows.")
+        rows.begin(filter: second)
+        XCTAssertEqual(rows.rows, [], "musicindex ADR 0128 R-QUERY-26 item 8: a new filter removes the previous rows.")
+        rows.finish(["late first row"], filter: first)
+        XCTAssertEqual(rows.rows, [], "A response to the previous filter does not change the rows.")
+        rows.finish(["second row"], filter: second)
+        XCTAssertEqual(rows.rows, ["second row"])
+        rows.begin(filter: nil)
+        XCTAssertEqual(rows.rows, [], "Clearing the filter is also a new filter.")
+    }
+
     func testArtistNamesNoteRequiresCurrentArtistRequest() {
         let options = SearchPlanOptions(sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: true)
         let state = FilterState.partial(missing: ["-host:"], note: "Partial note")

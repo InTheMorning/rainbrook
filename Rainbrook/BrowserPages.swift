@@ -121,7 +121,7 @@ private struct BrowserPage: View {
     @State private var pageImageURL: URL?
     @State private var fundingLinks: [RelaySupportLink] = []
     @State private var context: BrowserContext?
-    @State private var links: [PageLink] = []
+    @State private var linkRows = CatalogRows<PageLink>()
     @State private var catalogState = CatalogFilterState()
     @State private var isUnavailable = false
     @State private var isLoading = false
@@ -277,6 +277,7 @@ private struct BrowserPage: View {
         }
     }
 
+    private var links: [PageLink] { linkRows.rows }
     private var supportLinks: [RelaySupportLink] { context?.fundingLinks ?? fundingLinks }
     private var imageURLs: [URL] {
         if let context { return [context.imageURL].compactMap { $0 } + context.rows.compactMap(\.imageURL) }
@@ -438,6 +439,7 @@ private struct BrowserPage: View {
         if case .artistName(let key, _) = route {
             catalogState = CatalogFilterState(route: .feedsByName(artistKey: key), filter: filter)
         } else { catalogState = CatalogFilterState() }
+        if case .artistName = route { linkRows.begin(filter: filter) }
         do {
             switch route {
             case .personalPlaylist, .privateRelease: break
@@ -451,10 +453,10 @@ private struct BrowserPage: View {
                 let feeds: [FeedSummaryRow] = try await follows.client.all(.feedsByName(artistKey: key), now: now, filter: filter)
                 try Task.checkCancellation()
                 guard filter == SavedCatalogFilter.shared.filter else { return }
-                links = feeds.map {
+                linkRows.finish(feeds.map {
                     PageLink(id: $0.feedGuid, title: $0.title, route: .release(feedGuid: $0.feedGuid, title: $0.title),
                              imageURL: $0.imageURL.flatMap(URL.init(string:)))
-                }
+                }, filter: filter)
             case .artistPublisher(let guid, _), .curator(let guid, _):
                 let feed: FeedResponse = try await follows.client.object(.feed(guid: guid), now: now)
                 try Task.checkCancellation()
@@ -464,7 +466,7 @@ private struct BrowserPage: View {
                 if case .curator = route { playlist = true } else { playlist = false }
                 let direction = playlist ? "publisher_to_playlist" : "publisher_to_music"
                 var seen = Set<String>()
-                links = (feed.publisher ?? []).compactMap { row in
+                linkRows.rows = (feed.publisher ?? []).compactMap { row in
                     guard row.direction == direction, let guid = row.musicFeedGuid, seen.insert(guid).inserted else { return nil }
                     let title = row.remoteFeedTitle ?? guid
                     let destination: BrowserRoute = playlist ? .playlist(feedGuid: guid, title: title) : .release(feedGuid: guid, title: title)
@@ -477,8 +479,8 @@ private struct BrowserPage: View {
                     if link.id == guid { linkedFeed = feed }
                     else { linkedFeed = try? await follows.client.object(.feed(guid: link.id), now: now) }
                     try Task.checkCancellation()
-                    links[index] = PageLink(id: link.id, title: link.title, route: link.route,
-                                            imageURL: linkedFeed?.imageURL.flatMap(URL.init(string:)))
+                    linkRows.rows[index] = PageLink(id: link.id, title: link.title, route: link.route,
+                                                    imageURL: linkedFeed?.imageURL.flatMap(URL.init(string:)))
                 }
             }
             isUnavailable = false

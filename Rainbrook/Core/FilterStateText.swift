@@ -43,3 +43,24 @@ public struct CatalogFilterState: Sendable {
         filter == current ? FilterStateText.line(state) : nil
     }
 }
+
+/// musicindex ADR 0128 R-QUERY-26 item 8: the rows of a list belong to the saved filter of their request. A load for
+/// a new filter removes the rows of the previous filter at its start, so a failed request shows no previous row. A
+/// response to a request with the previous filter does not change the rows.
+public struct CatalogRows<Row: Sendable>: Sendable {
+    public var rows: [Row] = []
+    private var filter: ListFilter?
+
+    public init() {}
+
+    public mutating func begin(filter: ListFilter?) {
+        guard filter != self.filter else { return }
+        rows = []
+        self.filter = filter
+    }
+
+    public mutating func finish(_ rows: [Row], filter: ListFilter?) {
+        guard filter == self.filter else { return }
+        self.rows = rows
+    }
+}

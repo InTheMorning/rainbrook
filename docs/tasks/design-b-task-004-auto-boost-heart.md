@@ -150,6 +150,8 @@ The review of the first change found these defects. The main session corrected t
 5. The agent visual check found that the mark did not show. With no wallet, the result came before the next play
    started, and the start of that play cleared the mark. The mark now keeps the boosted play. The first play after
    it shows the mark, and the play after that one clears it.
+6. The agent visual check found that the controls moved up by 7 points when the amount showed. The amount line now
+   keeps its space with no amount.
 
 ## Status
 

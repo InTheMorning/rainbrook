@@ -442,11 +442,11 @@ private struct PlayerBoostHeart: View {
                         .foregroundStyle(Color.danger)
                 }
             }
-            if let amount = heart.amount {
-                Text(amount, format: .number)
-                    .font(.caption)
-                    .monospacedDigit()
-            }
+            // The amount line keeps its space with no amount, so the controls do not move when it shows.
+            Text(heart.amount ?? 0, format: .number)
+                .font(.caption)
+                .monospacedDigit()
+                .opacity(heart.amount == nil ? 0 : 1)
         }
         .accessibilityHidden(true)
     }

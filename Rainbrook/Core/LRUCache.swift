@@ -4,12 +4,20 @@ import Foundation
 /// ADR 0008 §Artwork names this rule for the artwork cache.
 public struct LRUCache<Key: Hashable & Sendable, Value: Sendable>: Sendable {
     private let capacity: Int
+    private let costLimit: Int
+    private var costs: [Key: Int] = [:]
+    private var totalCost = 0
     private var storage: [Key: Value] = [:]
     /// The keys from oldest to most recent.
     private var order: [Key] = []
 
     public init(capacity: Int) {
-        self.capacity = capacity
+        self.init(capacity: capacity, costLimit: .max)
+    }
+
+    public init(capacity: Int, costLimit: Int) {
+        self.capacity = max(0, capacity)
+        self.costLimit = max(0, costLimit)
     }
 
     /// The number of entries in the cache.
@@ -31,23 +39,33 @@ public struct LRUCache<Key: Hashable & Sendable, Value: Sendable>: Sendable {
     /// Removes the oldest entry when the cache is full.
     /// Stores nothing when the capacity is 0 or less.
     public mutating func insert(_ value: Value, for key: Key) {
-        guard capacity > 0 else {
-            return
-        }
+        insert(value, for: key, cost: 0)
+    }
 
-        if storage[key] != nil {
-            storage[key] = value
-            markMostRecent(key)
-            return
+    public mutating func insert(_ value: Value, for key: Key, cost: Int) {
+        remove(key)
+        let cost = max(0, cost)
+        guard capacity > 0, cost <= costLimit else { return }
+        while !order.isEmpty && (order.count >= capacity || totalCost > costLimit - cost) {
+            remove(order[0])
         }
-
         storage[key] = value
+        costs[key] = cost
+        totalCost += cost
         order.append(key)
+    }
 
-        if order.count > capacity {
-            let oldestKey = order.removeFirst()
-            storage.removeValue(forKey: oldestKey)
-        }
+    public mutating func removeAll() {
+        storage.removeAll()
+        costs.removeAll()
+        order.removeAll()
+        totalCost = 0
+    }
+
+    private mutating func remove(_ key: Key) {
+        storage.removeValue(forKey: key)
+        totalCost -= costs.removeValue(forKey: key) ?? 0
+        order.removeAll { $0 == key }
     }
 
     private mutating func markMostRecent(_ key: Key) {

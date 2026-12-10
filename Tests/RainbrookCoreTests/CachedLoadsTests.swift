@@ -53,6 +53,97 @@ final class CachedLoadsTests: XCTestCase {
         let later = await loads.value(for: "a") { 5 }
         XCTAssertEqual(later, 4)
     }
+
+    func testCanceledCallerReturnsBeforeTheOtherCallerAndLoadContinues() async {
+        let loads = stoppingLoads()
+        let gate = LoadGate()
+        let first = Task { await loads.value(for: "a") { await gate.wait(); return 1 } }
+        await gate.waitForWaiter()
+        let second = Task { await loads.value(for: "a") { 2 } }
+        while await loads.sharedRequests == 0 { await Task.yield() }
+        first.cancel()
+        let canceled = await first.value
+        XCTAssertNil(canceled)
+        await gate.open()
+        let result = await second.value
+        XCTAssertEqual(result, 1)
+    }
+
+    func testLastCancellationFreesKeyAndOldCompletionCannotReplaceNewLoad() async {
+        let loads = stoppingLoads()
+        let oldGate = LoadGate()
+        let newGate = LoadGate()
+        let first = Task { await loads.value(for: "a") { await oldGate.wait(); return 1 } }
+        await oldGate.waitForWaiter()
+        first.cancel()
+        let canceled = await first.value
+        XCTAssertNil(canceled)
+        let next = Task { await loads.value(for: "a") { await newGate.wait(); return 2 } }
+        await newGate.waitForWaiter()
+        await oldGate.open()
+        let joined = Task { await loads.value(for: "a") { 3 } }
+        while await loads.sharedRequests == 0 { await Task.yield() }
+        await newGate.open()
+        let values = await [next.value, joined.value]
+        XCTAssertEqual(values, [2, 2])
+        let cached = await loads.value(for: "a") { 4 }
+        XCTAssertEqual(cached, 2)
+    }
+
+    func testPlaybackCancellationKeepsItsCallerAndResult() async {
+        let loads = stoppingLoads()
+        let gate = LoadGate()
+        let caller = Task { await loads.value(for: "a", keepsRunning: true) { await gate.wait(); return 7 } }
+        await gate.waitForWaiter()
+        caller.cancel()
+        await gate.open()
+        let result = await caller.value
+        XCTAssertEqual(result, 7)
+    }
+
+    func testAlreadyCanceledCallerDoesNotLoadExceptInPersistentModes() async {
+        for mode in 0..<3 {
+            let loads = mode == 0 ? CachedLoads<String, Int>(capacity: 8) : stoppingLoads()
+            let gate = LoadGate()
+            let counter = LoadCounter()
+            let caller = Task {
+                await gate.wait()
+                return await loads.value(for: "a", keepsRunning: mode == 2) { await counter.load(1) }
+            }
+            await gate.waitForWaiter()
+            caller.cancel()
+            await gate.open()
+            let result = await caller.value
+            let count = await counter.count
+            XCTAssertEqual(count, mode == 1 ? 0 : 1)
+            XCTAssertEqual(result, mode == 1 ? nil : 1)
+        }
+    }
+
+    func testRemoveAllKeepsRunningLoadsAndCostEvictsOldValues() async {
+        let loads = CachedLoads<String, Int>(capacity: 8, costLimit: 5, stopsWithLastCaller: true, cost: { $0 })
+        _ = await loads.value(for: "a") { 3 }
+        _ = await loads.value(for: "b") { 3 }
+        let evicted = await loads.value(for: "a") { 2 }
+        XCTAssertEqual(evicted, 2)
+        let gate = LoadGate()
+        let caller = Task { await loads.value(for: "c") { await gate.wait(); return 5 } }
+        await gate.waitForWaiter()
+        await loads.removeAll()
+        await gate.open()
+        let result = await caller.value
+        let cached = await loads.value(for: "c") { 1 }
+        XCTAssertEqual(result, 5)
+        XCTAssertEqual(cached, 5)
+        await loads.removeAll()
+        let cleared = await loads.value(for: "c") { 1 }
+        XCTAssertEqual(cleared, 1)
+    }
+
+    private func stoppingLoads() -> CachedLoads<String, Int> {
+        CachedLoads(capacity: 8, costLimit: 100, stopsWithLastCaller: true, cost: { $0 })
+    }
+
 }
 
 private actor LoadCounter {

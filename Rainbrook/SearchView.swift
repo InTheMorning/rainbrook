@@ -392,7 +392,7 @@ private struct RecentSearchReleaseRow: View {
         let route = BrowserRoute.release(feedGuid: row.feedGuid, title: row.title)
         NavigationLink(value: route) {
             ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "",
-                            artworkURL: row.imageURL, subtitleIsMuted: row.subtitleIsFallback,
+                            cover: Cover(row.imageURL, source: .index), subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: .releaseFeed(feedGuid: row.feedGuid))
         }
         .buttonStyle(.plain)
@@ -450,12 +450,12 @@ private struct BrowserResultRow: View {
         let color = ColorTokens.entity(row.dot)
         if row.trackGuid != nil {
             TrackRowLabel(trackGuid: row.trackGuid, title: row.title, subtitle: row.subtitle ?? "",
-                          artworkURL: row.imageURL, duration: row.durationSecs.map { Int(clamping: $0) }, color: color,
+                          cover: Cover(row.imageURL, source: .index), duration: row.durationSecs.map { Int(clamping: $0) }, color: color,
                           typeWord: row.typeWord ?? "", showsTypeDotInRows: true, hollowDot: row.hollow,
                           showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
                           addTarget: addTarget, anchorID: row.id)
         } else {
-            ReleaseRowLabel(route: row.target.route, title: row.title, subtitle: row.subtitle ?? "", artworkURL: row.imageURL,
+            ReleaseRowLabel(route: row.target.route, title: row.title, subtitle: row.subtitle ?? "", cover: Cover(row.imageURL, source: .index),
                             color: color, typeWord: row.typeWord ?? "", showsTypeDotInRows: true,
                             hollowDot: row.hollow, showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: addTarget, anchorID: row.id)

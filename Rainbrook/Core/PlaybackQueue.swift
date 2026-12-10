@@ -11,6 +11,10 @@ public struct QueueItem: Codable, Equatable, Sendable, Identifiable {
     public let audioURL: URL
     public let durationSeconds: Double?
 
+    public var cover: Cover? {
+        Cover(imageURL, source: feedGuid.hasPrefix("private:") || trackGuid.hasPrefix("private:") ? .privateFeed : .index)
+    }
+
     public init(
         id: UUID = UUID(), feedGuid: String, trackGuid: String, title: String,
         artist: String? = nil, imageURL: URL? = nil, audioURL: URL, durationSeconds: Double? = nil

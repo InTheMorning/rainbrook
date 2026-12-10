@@ -157,7 +157,7 @@ where Row.ID == String {
 struct LibraryItemLabel: View {
     let title: String
     let subtitle: String
-    let artworkURL: URL?
+    let cover: Cover?
     let typeWord: String
     let color: ColorTokens.Pair
     let date: Date?
@@ -181,7 +181,7 @@ struct LibraryItemLabel: View {
     var body: some View {
         if view == .tiles {
             VStack(alignment: .leading, spacing: 6) {
-                BrowserArtwork(url: artworkURL, color: color, size: nil).aspectRatio(1, contentMode: .fit)
+                BrowserArtwork(cover: cover, color: color, size: nil).aspectRatio(1, contentMode: .fit)
                 titleText.font(.headline).lineLimit(2)
                 if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
                 HStack {
@@ -205,7 +205,7 @@ struct LibraryItemLabel: View {
                 if let number {
                     Text("\(number)").monospacedDigit().foregroundStyle(.secondary)
                 }
-                BrowserArtwork(url: artworkURL, color: color)
+                BrowserArtwork(cover: cover, color: color)
                 VStack(alignment: .leading, spacing: 4) {
                     titleText.lineLimit(1)
                     if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
@@ -278,7 +278,7 @@ struct TrackRowLabel: View {
     let trackGuid: String?
     let title: String
     let subtitle: String
-    let artworkURL: URL?
+    let cover: Cover?
     let duration: Int?
     var number: Int?
     var pending = false
@@ -303,7 +303,7 @@ struct TrackRowLabel: View {
         let state = trackGuid.map { downloads.state(trackGuid: $0, library: library) }
         LibraryItemLabel(
             title: title, subtitle: privateTrack.map { PrivateFeedText.row($0).secondLine } ?? subtitle,
-            artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
+            cover: cover, typeWord: typeWord, color: color, date: nil,
             view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, duration: duration, pending: pending,
             state: state, stateTap: handler(state), number: number,
             showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
@@ -343,7 +343,7 @@ struct ReleaseRowLabel: View {
     let route: BrowserRoute
     let title: String
     let subtitle: String
-    let artworkURL: URL?
+    let cover: Cover?
     var color = ColorTokens.feed
     var typeWord = ""
     var showsTypeDotInRows = false
@@ -364,7 +364,7 @@ struct ReleaseRowLabel: View {
     var body: some View {
         let state = feedGuid.map { _ in release.map { downloads.state(release: $0, library: library) } ?? .notInLibrary }
         LibraryItemLabel(
-            title: title, subtitle: subtitle, artworkURL: artworkURL, typeWord: typeWord, color: color, date: nil,
+            title: title, subtitle: subtitle, cover: cover, typeWord: typeWord, color: color, date: nil,
             view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot,
             state: state, stateTap: handler(state),
             showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted
@@ -483,7 +483,7 @@ struct FollowListRow: View {
     var body: some View {
         LibraryRouteLink(route: row.browserRoute, view: view) {
             LibraryItemLabel(
-                title: row.title, subtitle: row.detail(), artworkURL: row.artworkURL,
+                title: row.title, subtitle: row.detail(), cover: Cover(row.artworkURL, source: .index),
                 typeWord: row.curator?.label ?? (row.follow.kind == .curator ? "Curator" : row.follow.kind == .playlist ? "Playlist" : "Artist"),
                 color: row.entityColor,
                 date: nil, view: view, showsTypeDotInRows: row.curator != nil,

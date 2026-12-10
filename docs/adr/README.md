@@ -46,3 +46,4 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md) | Design B: four tabs with Settings, four Library segments and one list menu | accepted. It changes ADR 0040, ADR 0042, ADR 0044 and ADR 0045. The packets of design B give the code. The visual criteria are open. |
 | [ADR 0047](0047-boosts.md) | Boosts | accepted. It supersedes ADR 0036 and keeps its section names. The heart of §The signals comes in a packet of design B. The route of an episode song has no code. The visual acceptance criteria are open. |
 | [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md) | The tabs, Settings, the pages, the player and the boost sheet | accepted. It supersedes ADR 0040. The saved filter visual criteria are open. |
+| [ADR 0049](0049-the-shared-cover-loader.md) | The shared cover loader | accepted. It changes ADR 0008 and ADR 0015. The visual acceptance criteria are open. |

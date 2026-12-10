@@ -114,7 +114,7 @@ final class TrackInfoModel: ObservableObject {
 
     init(
         player: RadioPlayer,
-        loader: ArtworkLoader = ArtworkLoader(),
+        loader: ArtworkLoader = .shared,
         monitor: NetworkPathMonitor = NetworkPathMonitor(),
         opener: any LineStreamOpening = URLSessionLineStreamOpener(),
         fetcher: any SnapshotFetching = URLSessionSnapshotFetcher(),
@@ -293,7 +293,7 @@ final class TrackInfoModel: ObservableObject {
         showImage()
         guard let row = liveItem, let url = row.imageURL else { return }
         liveItemImageTask = Task { [weak self, loader] in
-            let loaded = await loader.image(for: .url(url: url.absoluteString), event: nil)
+            let loaded = await loader.playbackImage(for: .url(url: url.absoluteString), source: .index, event: nil)
             guard !Task.isCancelled, let self, self.liveItem?.id == row.id else { return }
             self.liveItemImage = loaded
             self.showImage()
@@ -769,7 +769,7 @@ final class TrackInfoModel: ObservableObject {
         if case .url(let text) = artwork, URL(string: text) == nil { return }
         let loader = self.loader
         stationImageTask = Task { [weak self] in
-            let loaded = await loader.image(for: artwork, event: event)
+            let loaded = await loader.playbackImage(for: artwork, source: .relay, event: event)
             guard !Task.isCancelled, let self, self.station.flatMap({ stationIdentityArtwork(station: $0) }) == artwork else {
                 return
             }
@@ -1023,9 +1023,9 @@ final class TrackInfoModel: ObservableObject {
     }
 
     private func loadQueueArtwork(_ item: QueueItem) {
-        guard let url = item.imageURL else { return }
+        guard let cover = item.cover else { return }
         artworkTask = Task { [weak self, loader, event] in
-            let loaded = await loader.image(for: .url(url: url.absoluteString), event: event)
+            let loaded = await loader.playbackImage(for: .url(url: cover.url.absoluteString), source: cover.source, event: event)
             guard !Task.isCancelled, let self, self.displaySource == .track,
                   self.queueArtworkID == item.id else { return }
             self.trackImage = loaded
@@ -1056,7 +1056,7 @@ final class TrackInfoModel: ObservableObject {
         artworkTask = Task { [weak self] in
             var attempt = 1
             while true {
-                let loaded = await loader.image(for: artwork, event: event)
+                let loaded = await loader.playbackImage(for: artwork, source: .relay, event: event)
                 guard !Task.isCancelled,
                       let delay = self?.artworkLoadEnded(loaded, artwork: artwork, attempt: attempt) else { return }
                 do {
@@ -1076,7 +1076,7 @@ final class TrackInfoModel: ObservableObject {
         guard let artwork = track?.artwork, let event else { return }
         PlaybackDiagnostics.record("Artwork early download: \(Self.artworkKind(artwork))")
         Task { [loader] in
-            _ = await loader.image(for: artwork, event: event)
+            _ = await loader.playbackImage(for: artwork, source: .relay, event: event)
         }
     }
 

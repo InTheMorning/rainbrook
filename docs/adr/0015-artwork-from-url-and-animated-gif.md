@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-10-06
 - Class: situational. Supersede this record when the artwork source, the image formats or the display of an animation changes.
+- Changed by: [ADR 0049](0049-the-shared-cover-loader.md) §The decode, §The memory caches and §The disk cache
 - Related:
   - [ADR 0008](0008-relay-display-metadata.md) §Artwork: this record replaces its size and type rule for an image from a URL.
   - [ADR 0006](0006-audio-session-off-main-thread.md): blocking work stays off the main thread.

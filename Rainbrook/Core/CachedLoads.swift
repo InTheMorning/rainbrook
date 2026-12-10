@@ -1,36 +1,88 @@
 import Foundation
 
-/// Gives each value from an `LRUCache`, or from one load for each key.
-/// ADR 0033 §The shared load: two requests for the same key while a load runs get the result of that one load.
+/// Shares one load for each key. ADR 0033 keeps the initial cancellation behavior.
 public actor CachedLoads<Key: Hashable & Sendable, Value: Sendable> {
+    private struct Caller {
+        let continuation: CheckedContinuation<Value?, Never>
+        let keepsRunning: Bool
+    }
+    private struct Load {
+        let number: UInt64
+        let task: Task<Void, Never>
+        var callers: [UInt64: Caller]
+    }
     private var cache: LRUCache<Key, Value>
-    /// The load that runs now for each key.
-    private var running: [Key: Task<Value?, Never>] = [:]
-    /// The number of requests that got the result of a load that ran. The tests read it.
+    private var running: [Key: Load] = [:]
+    private let stopsWithLastCaller: Bool
+    private let cost: @Sendable (Value) -> Int
+    private var serial: UInt64 = 0
     private(set) var sharedRequests = 0
 
     public init(capacity: Int) {
         cache = LRUCache(capacity: capacity)
+        stopsWithLastCaller = false
+        cost = { _ in 0 }
     }
 
-    /// Gives the value from the cache, or the result of the load that runs for the key.
-    /// When no load runs for the key, starts `load`. The cache keeps a non-nil result. A nil result is not kept.
-    /// A canceled caller does not stop the load, so a later request can use its result (ADR 0033 §The shared load).
-    public func value(for key: Key, load: @escaping @Sendable () async -> Value?) async -> Value? {
-        if let cached = cache.value(for: key) {
-            return cached
+    public init(capacity: Int, costLimit: Int, stopsWithLastCaller: Bool,
+                cost: @escaping @Sendable (Value) -> Int) {
+        cache = LRUCache(capacity: capacity, costLimit: costLimit)
+        self.stopsWithLastCaller = stopsWithLastCaller
+        self.cost = cost
+    }
+
+    /// Empties the cache. Loads that run continue.
+    public func removeAll() { cache.removeAll() }
+
+    /// A keepsRunning caller waits for the result, also after cancellation.
+    /// In the initial mode, cancellation does not stop a caller or its load.
+    public func value(for key: Key, keepsRunning: Bool = false,
+                      load: @escaping @Sendable () async -> Value?) async -> Value? {
+        if stopsWithLastCaller && !keepsRunning && Task.isCancelled { return nil }
+        if let value = cache.value(for: key) { return value }
+        serial += 1
+        let caller = serial
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                if stopsWithLastCaller && !keepsRunning && Task.isCancelled {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                if running[key] == nil {
+                    serial += 1
+                    let number = serial
+                    let task = Task {
+                        let result = await load()
+                        self.finish(key, number: number, result: Task.isCancelled ? nil : result)
+                    }
+                    running[key] = Load(number: number, task: task, callers: [:])
+                } else {
+                    sharedRequests += 1
+                }
+                running[key]?.callers[caller] = Caller(continuation: continuation, keepsRunning: keepsRunning)
+            }
+        } onCancel: {
+            Task { await self.cancel(key, caller: caller) }
         }
-        if let task = running[key] {
-            sharedRequests += 1
-            return await task.value
+    }
+
+    private func cancel(_ key: Key, caller: UInt64) {
+        guard stopsWithLastCaller, var load = running[key],
+              let waiting = load.callers[caller], !waiting.keepsRunning else { return }
+        load.callers[caller] = nil
+        waiting.continuation.resume(returning: nil)
+        if load.callers.isEmpty {
+            running[key] = nil
+            load.task.cancel()
+        } else {
+            running[key] = load
         }
-        let task = Task { await load() }
-        running[key] = task
-        let result = await task.value
+    }
+
+    private func finish(_ key: Key, number: UInt64, result: Value?) {
+        guard let load = running[key], load.number == number else { return }
         running[key] = nil
-        if let result {
-            cache.insert(result, for: key)
-        }
-        return result
+        if let result { cache.insert(result, for: key, cost: cost(result)) }
+        for caller in load.callers.values { caller.continuation.resume(returning: result) }
     }
 }

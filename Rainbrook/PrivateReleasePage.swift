@@ -29,8 +29,8 @@ struct PrivateReleasePage: View {
         List {
             if let release {
                 PageHeaderView(kind: .release, title: release.title,
-                               subtitle: nil, artworkURL: release.artworkURL,
-                               imageURLs: [release.artworkURL].compactMap { $0 }, typeWord: release.typeWord) {
+                               subtitle: nil, cover: release.cover,
+                               covers: [release.cover].compactMap { $0 }, typeWord: release.typeWord) {
                     Button {
                         clear()
                         player.playContext(tracks.map(\.queueItem), at: 0, title: release.title)

@@ -72,7 +72,7 @@ struct AddToPlaylistSheet: View {
                         Button { add(to: playlist) } label: {
                             LibraryItemLabel(title: playlist.name,
                                              subtitle: ActionMessageText.count(playlist.entries.count, unit: .track),
-                                             artworkURL: playlist.entries.first?.track.artworkURL,
+                                             cover: playlist.entries.first?.track.cover,
                                              typeWord: "", color: ColorTokens.playlist, date: nil, view: .rows)
                         }
                         // Board P4: the title has the primary color, not the tint of the button.

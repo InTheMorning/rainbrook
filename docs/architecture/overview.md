@@ -161,12 +161,17 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `TrackDateText` | Gives the date text of the lines in the locale of the phone (ADR 0031 rule 7). |
 | `ArtworkPolicy` | Accepts or rejects artwork data, and gives its cache key. |
 | `ArtworkFrames` | Selects the frames and the delays of an animated image, in the URL artwork limits (ADR 0015). |
-| `LRUCache` | Holds a fixed number of entries, and removes the oldest entry first. |
+| `LRUCache` | Holds a fixed number of entries, or a fixed total cost, and removes the oldest entry first. |
+| `CachedLoads` | Gives a value from its cache, or from one shared load for each key (ADR 0033, ADR 0049). |
+| `Cover` | Holds the address and the source of a cover. `CoverRequest` selects the download address, and `CoverSide` the decode side (ADR 0049). |
+| `CoverStore` | Gives the data of a cover from the disk cache or from one download, and limits the downloads (ADR 0049). |
+| `CoverDiskCache` | Keeps the downloaded covers in the cache folder, with a size limit (ADR 0049). |
+| `URLSessionCoverHTTP` | Downloads a cover or a relay image with URLSession and a byte limit. |
 | `RelayStatusText` | Selects the relay status text for the Live value address section of Settings. |
 | `NetworkPathSummary` | Holds one network path update, and tells if a reconnect is necessary. |
 | `URLSessionEventStream` | Opens the relay event stream and reads the relay snapshot with URLSession. |
 | `NetworkPathMonitor` | Watches the network path with NWPathMonitor. |
-| `ArtworkLoader` | Downloads and decodes track artwork off the main thread, with a memory cache. |
+| `ArtworkLoader` | Decodes the covers and the player artwork off the main thread, with one memory cache for the covers and one for the player (ADR 0049). |
 | `IcyMetadataReader` | Reads the Icecast stream title, or the ID3 items and the segment frame of an HLS stream, from the playing item, off the main thread. |
 | `TrackInfoModel` | Runs the relay client while playback is connecting or playing, and selects the track and the artwork for the player screen and Now Playing. |
 | `BoostPairing` | Selects the live value payload that pays a completed relay track (ADR 0036). |

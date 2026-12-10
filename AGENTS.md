@@ -96,6 +96,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - The app downloads the artwork of each relay display state when the state arrives, because the relay can remove
   the image before the audio gets to the state (ADR 0033). The loader runs one download for each image. The visual
   checks of ADR 0033 are open.
+- `ArtworkLoader` gives each cover of the lists, the pages, the glow and the player (ADR 0049). Each item gives a
+  `Cover` with its source: index, private feed or relay. `CoverStore` keeps the downloaded covers in a disk cache of
+  200 MB, but not the relay images. The human visual checks of ADR 0049 are open.
 - ADR 0034 (the playback queue) and ADR 0035 (transport, seek and the HLS window) are accepted. Core has the models of the browser and
   queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows (`Follows.swift`), the context of an album and a
   playlist (`BrowserContext`), the track source of `TransportModel`, `PlayedAudio`, the Live tab runner (`LiveTab`),

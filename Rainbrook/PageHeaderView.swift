@@ -8,8 +8,8 @@ struct PageHeaderView<Actions: View>: View {
     let kind: PageKind
     let title: String
     let subtitle: PageSubtitle?
-    let artworkURL: URL?
-    let imageURLs: [URL]
+    let cover: Cover?
+    let covers: [Cover]
     var typeWord: String?
     @ViewBuilder let actions: () -> Actions
     @State private var actionsWidth: CGFloat = 0
@@ -29,9 +29,9 @@ struct PageHeaderView<Actions: View>: View {
     var body: some View {
         VStack(spacing: 12) {
             if artIsRound {
-                BrowserArtwork(url: artworkURL, color: entity, size: 160).clipShape(Circle())
+                BrowserArtwork(cover: cover, color: entity, size: 160).clipShape(Circle())
             } else {
-                BrowserArtwork(url: artworkURL, color: entity, size: 160)
+                BrowserArtwork(cover: cover, color: entity, size: 160)
             }
             HStack {
                 if kind == .personalPlaylist {
@@ -81,7 +81,7 @@ struct PageHeaderView<Actions: View>: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
         .background(alignment: .top) {
-            PageHeaderGlow(imageURLs: imageURLs, entity: entity).frame(height: 460)
+            PageHeaderGlow(covers: covers, entity: entity).frame(height: 460)
         }
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
@@ -92,25 +92,25 @@ struct PageHeaderView<Actions: View>: View {
 }
 
 private struct PageHeaderGlow: View {
-    let imageURLs: [URL]
+    let covers: [Cover]
     let entity: ColorTokens.Pair
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var samples: [URL: HeaderGlow.Sample] = [:]
 
-    private var candidates: [URL] {
+    private var candidates: [Cover] {
         var seen = Set<URL>()
-        return Array(imageURLs.filter { seen.insert($0).inserted }.prefix(ColorTokens.glowCandidates))
+        return Array(covers.filter { seen.insert($0.url).inserted }.prefix(ColorTokens.glowCandidates))
     }
 
     var body: some View {
         let dark = colorScheme == .dark
-        let layer = HeaderGlow.layer(samples: samples, candidates: candidates)
+        let layer = HeaderGlow.layer(samples: samples, candidates: candidates.map(\.url))
         let opacity = layer.map { HeaderGlow.opacity(layer: $0, entity: entity, dark: dark) }
             ?? HeaderGlow.safeOpacity(dark: dark)
         GeometryReader { geometry in
             ZStack {
-                GlowArt(layer: layer, fallback: candidates.first, entity: entity)
+                GlowArt(layer: layer, covers: candidates, entity: entity)
                     .frame(width: geometry.size.width - 2 * HeaderGlow.Style.insetHorizontal,
                            height: geometry.size.height - HeaderGlow.Style.insetTop - HeaderGlow.Style.insetBottom)
                     .blur(radius: ColorTokens.glowBlur)
@@ -138,10 +138,10 @@ private struct PageHeaderGlow: View {
         .allowsHitTesting(false)
         .task(id: candidates) {
             samples = [:]
-            for url in candidates {
-                let sample = await HeaderArtworkLoader.loader.sample(for: url)
+            for cover in candidates {
+                let sample = await ArtworkLoader.shared.sample(for: cover)
                 guard !Task.isCancelled else { return }
-                if let sample { samples[url] = sample }
+                if let sample { samples[cover.url] = sample }
             }
         }
     }
@@ -149,7 +149,9 @@ private struct PageHeaderGlow: View {
 
 private struct GlowArt: View {
     let layer: HeaderGlow.Layer?
-    let fallback: URL?
+    let covers: [Cover]
+
+    private var fallback: Cover? { covers.first }
     let entity: ColorTokens.Pair
 
     var body: some View {
@@ -158,44 +160,46 @@ private struct GlowArt: View {
             case .art(let urls, _):
                 HStack(spacing: 0) {
                     ForEach(urls, id: \.self) { url in
-                        GlowImage(url: url).frame(width: geometry.size.width / CGFloat(urls.count))
+                        if let cover = covers.first(where: { $0.url == url }) {
+                            GlowImage(cover: cover).frame(width: geometry.size.width / CGFloat(urls.count))
+                        }
                     }
                 }
             case .muted:
                 ZStack {
                     Color(token: entity).opacity(ColorTokens.glowMutedEntityPercent / 100)
                     if let fallback {
-                        GlowImage(url: fallback).opacity(ColorTokens.glowMutedArtOpacity).blendMode(.luminosity)
+                        GlowImage(cover: fallback).opacity(ColorTokens.glowMutedArtOpacity).blendMode(.luminosity)
                     }
                 }
             case .tint:
                 Color(token: entity).opacity(ColorTokens.glowTintOpacity)
             case nil:
-                if let fallback { GlowImage(url: fallback) }
+                if let fallback { GlowImage(cover: fallback) }
             }
         }
     }
 }
 
 private struct GlowImage: View {
-    let url: URL
+    let cover: Cover
     @State private var image: UIImage?
+    @State private var loadedCover: Cover?
 
     var body: some View {
         GeometryReader { geometry in
-            if let image {
+            if let image, loadedCover == cover {
                 Image(uiImage: image).resizable().scaledToFill()
                     .frame(width: geometry.size.width, height: geometry.size.height).clipped()
             }
         }
-        .task(id: url) {
-            image = await HeaderArtworkLoader.loader.image(for: .url(url: url.absoluteString), event: nil)
+        .task(id: cover) {
+            let loaded = await ArtworkLoader.shared.cover(CoverRequest(cover: cover, side: CoverSide.glow))
+            guard !Task.isCancelled else { return }
+            image = loaded
+            loadedCover = cover
         }
     }
-}
-
-private enum HeaderArtworkLoader {
-    static let loader = ArtworkLoader()
 }
 
 private enum GrainImage {

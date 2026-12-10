@@ -4,6 +4,7 @@ import Foundation
 extension LibraryTrack: Identifiable {
     public var id: String { trackGuid }
     public var audioURL: URL { URL(string: audioUrl)! }
+    public var cover: Cover? { Cover(artworkURL, source: isPrivate ? .privateFeed : .index) }
     public var artworkURL: URL? { artworkUrl.flatMap(URL.init(string:)) }
     public var date: Date? { releaseDate.map { Date(timeIntervalSince1970: Double($0)) } }
     public var queueItem: QueueItem {
@@ -13,12 +14,14 @@ extension LibraryTrack: Identifiable {
 }
 extension LibraryRelease: Identifiable {
     public var id: String { feedGuid }
+    public var cover: Cover? { Cover(artworkURL, source: isPrivate ? .privateFeed : .index) }
     public var artworkURL: URL? { artworkUrl.flatMap(URL.init(string:)) }
     public var date: Date? { releaseDate.map { Date(timeIntervalSince1970: Double($0)) } }
 }
 extension LibraryArtistRow: Identifiable {
     public var sortName: String { title }
     public var date: Date? { sortDate.map { Date(timeIntervalSince1970: Double($0)) } }
+    public var cover: Cover? { Cover(artworkURL, source: .index) }
     public var artworkURL: URL? { artworkUrl.flatMap(URL.init(string:)) }
     public var canSelect: Bool { !feedGuids.isEmpty }
     public var hollowDot: Bool { kind == .inferred }

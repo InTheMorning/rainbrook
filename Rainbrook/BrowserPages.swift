@@ -51,22 +51,41 @@ struct BrowserFollowButton: View {
 /// musicindex ADR 0021 R-ART-2 and ADR 0122 R-CLIENT-5: missing art shows the logo shape in the entity color of the
 /// item, at each dimension. The shape has no icon and no letters.
 struct BrowserArtwork: View {
-    let url: URL?
+    let cover: Cover?
     let color: ColorTokens.Pair
     var size: CGFloat? = 44
+    @Environment(\.displayScale) private var displayScale
+    @State private var measuredWidth: CGFloat = 0
+    @State private var image: UIImage?
+    @State private var loadedCover: Cover?
+
+    private var request: CoverRequest? {
+        guard let cover, let width = size ?? (measuredWidth > 0 ? measuredWidth : nil) else { return nil }
+        return CoverRequest(cover: cover, side: CoverSide.side(forPixels: Double(width * displayScale)))
+    }
 
     var body: some View {
-        AsyncImage(url: url) { image in
-            image.resizable().scaledToFill()
-        } placeholder: {
-            MarkShape()
-                .fill(Color(token: color).opacity(MarkShape.entityOpacity))
-                .aspectRatio(MarkShape.aspectRatio, contentMode: .fit)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ZStack {
+            if let image, loadedCover == cover {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                MarkShape()
+                    .fill(Color(token: color).opacity(MarkShape.entityOpacity))
+                    .aspectRatio(MarkShape.aspectRatio, contentMode: .fit)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .frame(width: size, height: size)
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: 6))
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredWidth = $0 }
+        .task(id: request) {
+            guard let request else { return }
+            let loaded = await ArtworkLoader.shared.cover(request)
+            guard !Task.isCancelled else { return }
+            image = loaded
+            loadedCover = request.cover
+        }
         .accessibilityHidden(true)
     }
 }
@@ -152,8 +171,8 @@ private struct BrowserPage: View {
         List {
             PageHeaderView(kind: headerKind, title: page?.header?.title ?? title,
                            subtitle: page?.header?.subtitle,
-                           artworkURL: page?.header?.imageUrl.flatMap(URL.init(string:)) ?? pageImageURL ?? imageURLs.first,
-                           imageURLs: imageURLs, typeWord: headerTypeWord) {
+                           cover: Cover(page?.header?.imageUrl.flatMap(URL.init(string:)) ?? pageImageURL ?? imageURLs.first, source: .index),
+                           covers: imageURLs.compactMap { Cover($0, source: .index) }, typeWord: headerTypeWord) {
                 ForEach(Array((page?.header?.actions ?? pageActions(kind: headerKind, canPlay: false,
                                                  hasFunding: !supportLinks.isEmpty)).enumerated()), id: \.offset) { _, action in
                     headerAction(action)
@@ -200,7 +219,7 @@ private struct BrowserPage: View {
                         HStack {
                             NavigationLink(value: link.route) {
                                 ReleaseRowLabel(route: link.route, title: link.title, subtitle: "",
-                                                artworkURL: link.imageURL,
+                                                cover: Cover(link.imageURL, source: .index),
                                                 color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed,
                                                 addTarget: {
                                                     if case .release(let guid, _) = link.route { return .releaseFeed(feedGuid: guid) }
@@ -650,7 +669,7 @@ private struct BrowserTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, subtitle: text.subtitle,
-                                  artworkURL: row.imageURL, duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
+                                  cover: Cover(row.imageURL, source: .index), duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
                                   pending: showsLoading, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: more, selecting: selecting)
                 }

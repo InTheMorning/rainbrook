@@ -9,32 +9,68 @@ import RainbrookCore
 /// ADR 0008 §Artwork and ADR 0015 name these rules.
 /// ADR 0033 §The shared load: one download for each image, also when the early download and the screen ask together.
 actor ArtworkLoader {
-    private static let requestTimeout: TimeInterval = 20
-    private static let chunkSize = 65_536
+    static let shared = ArtworkLoader()
 
-    private let session: URLSession
-    private let loads: CachedLoads<String, UIImage>
+    private let http: URLSessionCoverHTTP
+    private let store: CoverStore
+    private let loads = CachedLoads<String, UIImage>(capacity: 8)
+    private let viewLoads: CachedLoads<CoverRequest, UIImage>
 
-    init(session: URLSession = .shared, capacity: Int = 8) {
-        self.session = session
-        self.loads = CachedLoads(capacity: capacity)
-    }
-
-    /// Gives the decoded image for the track artwork.
-    /// The image comes from the cache, from the download that runs for it, or from a new download and decode.
-    /// Gives nil when a step fails. A relay artwork needs the event. A URL artwork, for example of a queue item,
-    /// needs no event.
-    func image(for artwork: RelayArtwork, event: RelayEvent?) async -> UIImage? {
-        guard let url = sourceURL(for: artwork, event: event) else { return nil }
-        return await loads.value(for: ArtworkPolicy.cacheKey(for: artwork)) { [self] in
-            await self.downloadImage(from: url, artwork: artwork)
+    private init() {
+        let http = URLSessionCoverHTTP()
+        self.http = http
+        let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Covers", isDirectory: true)
+        store = CoverStore(disk: CoverDiskCache(folder: folder), http: http, isImage: { data in
+            guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return false }
+            return CGImageSourceGetType(source) != nil && CGImageSourceGetCount(source) >= 1
+        })
+        let viewLoads = CachedLoads<CoverRequest, UIImage>(
+            capacity: .max, costLimit: 64 * 1024 * 1024, stopsWithLastCaller: true,
+            cost: { image in image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0 }
+        )
+        self.viewLoads = viewLoads
+        // The shared loader and this observer have the lifetime of the app.
+        _ = NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil
+        ) { _ in
+            Task { await viewLoads.removeAll() }
         }
     }
 
-    func sample(for url: URL) async -> HeaderGlow.Sample? {
+    func playbackImage(for artwork: RelayArtwork, source: CoverSource, event: RelayEvent?) async -> UIImage? {
+        guard let url = sourceURL(for: artwork, event: event) else { return nil }
+        let key = "\(source):\(ArtworkPolicy.cacheKey(for: artwork))"
+        return await loads.value(for: key) { [self] in
+            await self.downloadImage(from: url, artwork: artwork, source: source)
+        }
+    }
+
+    func cover(_ request: CoverRequest) async -> UIImage? {
+        await viewLoads.value(for: request) { [store] in
+            guard let file = await store.file(for: request.downloadURL, use: .view) else { return nil }
+            let image = await Self.decodeCover(file.data, side: request.side)
+            if image == nil && !Task.isCancelled { await store.remove(file, for: request.downloadURL) }
+            return image
+        }
+    }
+
+    nonisolated private static func decodeCover(_ data: Data, side: Int) async -> UIImage? {
+        guard !Task.isCancelled,
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              CGImageSourceGetCount(source) >= 1,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+              let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue else { return nil }
+        let edge = CoverSide.decodedLongestEdge(width: width, height: height, side: side)
+        guard let image = thumbnail(from: source, at: 0, maximumSide: edge), !Task.isCancelled else { return nil }
+        return UIImage(cgImage: image)
+    }
+
+    func sample(for cover: Cover) async -> HeaderGlow.Sample? {
         let (stream, continuation) = AsyncStream<HeaderGlow.Sample?>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let load = Task {
-            continuation.yield(await self.makeSample(for: url))
+            continuation.yield(await self.makeSample(for: cover))
             continuation.finish()
         }
         let timeout = Task {
@@ -52,9 +88,9 @@ actor ArtworkLoader {
         return nil
     }
 
-    private func makeSample(for url: URL) async -> HeaderGlow.Sample? {
-        guard let image = await image(for: .url(url: url.absoluteString), event: nil), !Task.isCancelled,
-              let cgImage = image.cgImage ?? image.images?.first?.cgImage,
+    private func makeSample(for cover: Cover) async -> HeaderGlow.Sample? {
+        guard let image = await self.cover(CoverRequest(cover: cover, side: CoverSide.glow)), !Task.isCancelled,
+              let cgImage = image.cgImage,
               let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let size = ColorTokens.glowSamplePixels
         var rgba = [UInt8](repeating: 0, count: size * size * 4)
@@ -69,10 +105,34 @@ actor ArtworkLoader {
     }
 
     /// Downloads, examines and decodes one image. Gives nil when a step fails.
-    private func downloadImage(from url: URL, artwork: RelayArtwork) async -> UIImage? {
+    private func downloadImage(from url: URL, artwork: RelayArtwork, source: CoverSource) async -> UIImage? {
         let clock = ContinuousClock()
         let start = clock.now
-        guard let data = await download(from: url, maximumBytes: ArtworkPolicy.maximumBytes(for: artwork)) else {
+        let data: Data
+        let cameFromDisk: Bool
+        let stored: (file: CoverFile, url: URL)?
+        switch artwork {
+        case .url:
+            guard let cover = Cover(url, source: source) else { return nil }
+            let request = CoverRequest(cover: cover, side: CoverSide.player)
+            guard let file = await store.file(for: request.downloadURL, use: .playback) else {
+                await PlaybackDiagnostics.record("Artwork download: failed after \(Self.seconds(clock.now - start))")
+                return nil
+            }
+            stored = (file, request.downloadURL)
+            data = file.data
+            cameFromDisk = file.cameFromDisk
+        case .relay:
+            stored = nil
+            guard let response = try? await http.get(url, headers: [:], maximumBytes: ArtworkPolicy.maximumBytes(for: artwork)),
+                  response.status == 200 else {
+                await PlaybackDiagnostics.record("Artwork download: failed after \(Self.seconds(clock.now - start))")
+                return nil
+            }
+            data = response.body
+            cameFromDisk = false
+        }
+        guard !Task.isCancelled else {
             await PlaybackDiagnostics.record("Artwork download: failed after \(Self.seconds(clock.now - start))")
             return nil
         }
@@ -83,8 +143,11 @@ actor ArtworkLoader {
         }
         // The decode runs off this actor, so a large animated image does not hold the next load.
         let image = await Self.decode(data)
+        if image == nil && !Task.isCancelled, let stored { await store.remove(stored.file, for: stored.url) }
+        let origin = cameFromDisk ? "Artwork from the phone" : "Artwork download"
+        let transfer = cameFromDisk ? "" : " in \(Self.seconds(downloaded - start))"
         await PlaybackDiagnostics.record(
-            "Artwork download: \(Self.kilobytes(data.count)) in \(Self.seconds(downloaded - start)), "
+            "\(origin): \(Self.kilobytes(data.count))\(transfer), "
                 + "decode \(image == nil ? "failed" : "ok") in \(Self.seconds(clock.now - downloaded))"
         )
         return image
@@ -108,61 +171,6 @@ actor ArtworkLoader {
         case .url(let url):
             return URL(string: url)
         }
-    }
-
-    // MARK: - Download
-
-    /// Reads the response body as a byte stream.
-    /// Gives nil when the status is not 200, or when the body has more bytes than the limit.
-    /// Each path cancels the data task. A canceled task also cancels the data task.
-    private func download(from url: URL, maximumBytes: Int) async -> Data? {
-        var request = URLRequest(url: url)
-        request.timeoutInterval = Self.requestTimeout
-
-        guard let (bytes, response) = try? await session.bytes(for: request) else {
-            return nil
-        }
-        let dataTask = bytes.task
-        defer { dataTask.cancel() }
-
-        guard let httpResponse = response as? HTTPURLResponse,
-              httpResponse.statusCode == 200,
-              httpResponse.expectedContentLength <= Int64(maximumBytes) else {
-            return nil
-        }
-
-        return await withTaskCancellationHandler {
-            await readBody(bytes, maximumBytes: maximumBytes)
-        } onCancel: {
-            dataTask.cancel()
-        }
-    }
-
-    /// Reads the bytes into a buffer in chunks.
-    /// Gives nil when the buffer gets more bytes than the limit, or when the read fails.
-    private func readBody(_ bytes: URLSession.AsyncBytes, maximumBytes: Int) async -> Data? {
-        var body = Data()
-        var chunk: [UInt8] = []
-        chunk.reserveCapacity(Self.chunkSize)
-        do {
-            for try await byte in bytes {
-                chunk.append(byte)
-                if chunk.count == Self.chunkSize {
-                    guard body.count + chunk.count <= maximumBytes, !Task.isCancelled else {
-                        return nil
-                    }
-                    body.append(contentsOf: chunk)
-                    chunk.removeAll(keepingCapacity: true)
-                }
-            }
-        } catch {
-            return nil
-        }
-        guard body.count + chunk.count <= maximumBytes, !Task.isCancelled else {
-            return nil
-        }
-        body.append(contentsOf: chunk)
-        return body
     }
 
     // MARK: - Decode

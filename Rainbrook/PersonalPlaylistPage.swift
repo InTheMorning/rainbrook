@@ -37,8 +37,8 @@ struct PersonalPlaylistPage: View {
         List {
             if let playlist {
                 PageHeaderView(kind: .personalPlaylist, title: playlist.name, subtitle: nil,
-                               artworkURL: rows.first?.entry.track.artworkURL,
-                               imageURLs: rows.compactMap { $0.entry.track.artworkURL },
+                               cover: rows.first?.entry.track.cover,
+                               covers: rows.compactMap { $0.entry.track.cover },
                                typeWord: "Your playlist · on this iPhone") {
                     ForEach(Array(pageActions(kind: .personalPlaylist, canPlay: !rows.isEmpty,
                                                      hasFunding: false).enumerated()), id: \.offset) { _, action in
@@ -249,7 +249,7 @@ private struct PersonalTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
-                                  subtitle: row.entry.track.isPrivate ? PrivateFeedText.row(row.entry.track).secondLine : row.entry.track.artist, artworkURL: row.entry.track.artworkURL,
+                                  subtitle: row.entry.track.isPrivate ? PrivateFeedText.row(row.entry.track).secondLine : row.entry.track.artist, cover: row.entry.track.cover,
                                   duration: row.entry.track.durationSeconds.map(Int.init), number: index.map { $0 + 1 }, isPrivate: row.entry.track.isPrivate,
                                   addTarget: .tracks(tracks: [row.entry.track]), anchorID: row.id,
                                   more: more, selecting: selecting)

@@ -102,7 +102,7 @@ struct LiveItemLabel: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            BrowserArtwork(url: row.imageURL, color: ColorTokens.feed)
+            BrowserArtwork(cover: Cover(row.imageURL, source: .index), color: ColorTokens.feed)
             VStack(alignment: .leading, spacing: 4) {
                 Text(row.title).foregroundStyle(.primary)
                 if let feedTitle = row.feedTitle {
@@ -138,7 +138,7 @@ private struct NewArtistReleases: View {
                 ForEach(rows) { row in
                     let route = BrowserRoute.release(feedGuid: row.id, title: row.title)
                     NavigationLink(value: route) {
-                        ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "", artworkURL: row.imageURL,
+                        ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "", cover: Cover(row.imageURL, source: .index),
                                         subtitleIsMuted: row.subtitleIsFallback,
                                         addTarget: .releaseFeed(feedGuid: row.id))
                     }

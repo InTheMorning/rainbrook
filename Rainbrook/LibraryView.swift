@@ -322,7 +322,7 @@ private struct LibraryArtistRowView: View {
     }
 
     private var label: some View {
-        LibraryItemLabel(title: row.title, subtitle: row.detail, artworkURL: row.artworkURL,
+        LibraryItemLabel(title: row.title, subtitle: row.detail, cover: row.cover,
                          typeWord: "Artist", color: ColorTokens.artist, date: row.date, view: view,
                          showsTypeDotInRows: true, hollowDot: row.hollowDot)
     }
@@ -363,7 +363,7 @@ struct LibraryReleaseRow: View {
 
     private var label: some View {
         LibraryItemLabel(title: release.title, subtitle: secondLine,
-                         artworkURL: release.artworkURL, typeWord: release.typeWord, color: ColorTokens.feed,
+                         cover: release.cover, typeWord: release.typeWord, color: ColorTokens.feed,
                          date: release.date, view: view,
                          state: downloads.state(release: release, library: library),
                          stateTap: selecting || downloads.state(release: release, library: library).tap == .more ? nil : { tap in
@@ -409,7 +409,7 @@ struct LibraryTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     LibraryItemLabel(title: track.title, subtitle: PrivateFeedText.row(track).secondLine,
-                                     artworkURL: track.artworkURL, typeWord: track.isPrivate ? track.typeWord : "Track", color: ColorTokens.track,
+                                     cover: track.cover, typeWord: track.isPrivate ? track.typeWord : "Track", color: ColorTokens.track,
                                      date: track.date, view: view, duration: track.durationSeconds.map(Int.init),
                                      state: downloads.state(trackGuid: track.trackGuid, library: library),
                                      stateTap: selecting ? nil : { tap in

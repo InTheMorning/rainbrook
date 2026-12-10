@@ -94,7 +94,7 @@ private struct QueueItemRow: View {
     // ADR 0044 item 51: the queue shows the shared track row.
     var body: some View {
         TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.artist ?? "",
-                      artworkURL: item.imageURL, duration: item.durationSeconds.map { Int($0) },
+                      cover: item.cover, duration: item.durationSeconds.map { Int($0) },
                       addTarget: .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid), anchorID: item.id.uuidString)
             .libraryRowMessage(anchorID: item.id.uuidString)
     }

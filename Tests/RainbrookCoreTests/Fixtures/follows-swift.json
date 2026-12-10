@@ -1,0 +1,24 @@
+{
+  "follows" : [
+    {
+      "key" : "public artist",
+      "kind" : "artistName",
+      "name" : "Public artist"
+    },
+    {
+      "key" : "publisher",
+      "kind" : "artistPublisher",
+      "name" : "Publisher"
+    },
+    {
+      "key" : "playlist",
+      "kind" : "playlist",
+      "name" : "Playlist"
+    },
+    {
+      "key" : "curator",
+      "kind" : "curator",
+      "name" : "Curator"
+    }
+  ]
+}

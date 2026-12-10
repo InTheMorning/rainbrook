@@ -56,7 +56,7 @@ let package = Package(
             name: "RainbrookCoreTests",
             dependencies: ["RainbrookCore"],
             path: "Tests/RainbrookCoreTests",
-            resources: [.copy("Vectors")]
+            resources: [.copy("Vectors"), .copy("Fixtures")]
         )
     ],
     swiftLanguageModes: [.v6]

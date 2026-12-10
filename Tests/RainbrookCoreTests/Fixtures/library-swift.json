@@ -1,0 +1,275 @@
+{
+  "releases" : [
+    {
+      "artist" : "Public artist",
+      "artistInputs" : {
+        "publishers" : [
+
+        ],
+        "releaseArtist" : "Public artist",
+        "releaseArtistSource" : "itunes_author"
+      },
+      "feedGuid" : "public-release",
+      "title" : "Public release",
+      "trackCount" : 2,
+      "tracks" : [
+        {
+          "artist" : "Public artist",
+          "artistInputs" : {
+            "publishers" : [
+
+            ],
+            "releaseArtist" : "Public artist",
+            "releaseArtistSource" : "itunes_author"
+          },
+          "audioURL" : "https:\/\/example.org\/audio.mp3",
+          "durationSeconds" : 120,
+          "feedGuid" : "public-release",
+          "releaseDate" : -978307100,
+          "releaseTitle" : "public-release",
+          "title" : "public-1",
+          "trackCount" : 2,
+          "trackGuid" : "public-1",
+          "typeWord" : "Album"
+        },
+        {
+          "artist" : "Public artist",
+          "artistInputs" : {
+            "publishers" : [
+
+            ],
+            "releaseArtist" : "Public artist",
+            "releaseArtistSource" : "itunes_author"
+          },
+          "audioURL" : "https:\/\/example.org\/audio.mp3",
+          "durationSeconds" : 120,
+          "feedGuid" : "public-release",
+          "releaseDate" : -978307100,
+          "releaseTitle" : "public-release",
+          "title" : "public-2",
+          "trackCount" : 2,
+          "trackGuid" : "public-2",
+          "typeWord" : "Album"
+        }
+      ],
+      "typeWord" : "Album"
+    },
+    {
+      "artist" : "The Band",
+      "artworkURL" : "https:\/\/example.com\/cover.jpg",
+      "feedGuid" : "private:00000000-0000-4000-8000-000000000001",
+      "medium" : "music",
+      "podcastGuid" : "11111111-1111-4111-8111-111111111111",
+      "source" : {
+        "privateFeed" : {
+          "_0" : {
+            "etag" : "tag",
+            "lastFetch" : -978302200,
+            "lastModified" : "date",
+            "lastResult" : "added",
+            "url" : "https:\/\/example.com\/private\/music.xml?token=secret"
+          }
+        }
+      },
+      "title" : "Private Album",
+      "trackCount" : 2,
+      "tracks" : [
+        {
+          "artist" : "",
+          "artworkURL" : "https:\/\/example.com\/1.jpg",
+          "audioURL" : "https:\/\/example.com\/1.mp3",
+          "channelValueBlocks" : [
+            {
+              "method" : "keysend",
+              "recipients" : [
+                {
+                  "address" : "02aa",
+                  "fee" : false,
+                  "name" : "Band",
+                  "routeType" : "node",
+                  "split" : "90"
+                },
+                {
+                  "address" : "03bb",
+                  "fee" : true,
+                  "name" : "App",
+                  "routeType" : "node",
+                  "split" : "10"
+                }
+              ],
+              "valueType" : "lightning"
+            }
+          ],
+          "durationSeconds" : 185,
+          "feedGuid" : "private:00000000-0000-4000-8000-000000000001",
+          "itemGuid" : "t1",
+          "match" : "t1",
+          "medium" : "music",
+          "podcastGuid" : "11111111-1111-4111-8111-111111111111",
+          "releaseTitle" : "Private Album",
+          "source" : {
+            "privateFeed" : {
+              "_0" : {
+                "etag" : "tag",
+                "lastFetch" : -978302200,
+                "lastModified" : "date",
+                "lastResult" : "added",
+                "url" : "https:\/\/example.com\/private\/music.xml?token=secret"
+              }
+            }
+          },
+          "title" : "Song One",
+          "trackCount" : 2,
+          "trackGuid" : "private:00000000-0000-4000-8000-000000000002",
+          "typeWord" : "Album",
+          "valueBlocks" : [
+
+          ]
+        },
+        {
+          "artist" : "Guest Singer",
+          "artworkURL" : "https:\/\/example.com\/cover.jpg",
+          "audioURL" : "https:\/\/example.com\/2.mp3",
+          "channelValueBlocks" : [
+            {
+              "method" : "keysend",
+              "recipients" : [
+                {
+                  "address" : "02aa",
+                  "fee" : false,
+                  "name" : "Band",
+                  "routeType" : "node",
+                  "split" : "90"
+                },
+                {
+                  "address" : "03bb",
+                  "fee" : true,
+                  "name" : "App",
+                  "routeType" : "node",
+                  "split" : "10"
+                }
+              ],
+              "valueType" : "lightning"
+            }
+          ],
+          "feedGuid" : "private:00000000-0000-4000-8000-000000000001",
+          "itemGuid" : "t2",
+          "match" : "t2",
+          "medium" : "music",
+          "podcastGuid" : "11111111-1111-4111-8111-111111111111",
+          "releaseTitle" : "Private Album",
+          "source" : {
+            "privateFeed" : {
+              "_0" : {
+                "etag" : "tag",
+                "lastFetch" : -978302200,
+                "lastModified" : "date",
+                "lastResult" : "added",
+                "url" : "https:\/\/example.com\/private\/music.xml?token=secret"
+              }
+            }
+          },
+          "title" : "Song Two",
+          "trackCount" : 2,
+          "trackGuid" : "private:00000000-0000-4000-8000-000000000003",
+          "typeWord" : "Album",
+          "valueBlocks" : [
+
+          ]
+        }
+      ],
+      "typeWord" : "Album",
+      "valueBlocks" : [
+        {
+          "method" : "keysend",
+          "recipients" : [
+            {
+              "address" : "02aa",
+              "fee" : false,
+              "name" : "Band",
+              "routeType" : "node",
+              "split" : "90"
+            },
+            {
+              "address" : "03bb",
+              "fee" : true,
+              "name" : "App",
+              "routeType" : "node",
+              "split" : "10"
+            }
+          ],
+          "valueType" : "lightning"
+        }
+      ]
+    },
+    {
+      "artist" : "Host Name",
+      "feedGuid" : "private:00000000-0000-4000-8000-000000000004",
+      "medium" : "podcast",
+      "podcastGuid" : "22222222-2222-4222-8222-222222222222",
+      "source" : {
+        "privateFeed" : {
+          "_0" : {
+            "url" : "https:\/\/example.com\/talk.xml"
+          }
+        }
+      },
+      "title" : "Talk Show",
+      "trackCount" : 1,
+      "tracks" : [
+        {
+          "artist" : "Host Name",
+          "audioURL" : "https:\/\/example.com\/e1.mp3",
+          "channelValueBlocks" : [
+
+          ],
+          "feedGuid" : "private:00000000-0000-4000-8000-000000000004",
+          "itemGuid" : "e1",
+          "match" : "e1",
+          "medium" : "podcast",
+          "podcastGuid" : "22222222-2222-4222-8222-222222222222",
+          "releaseTitle" : "Talk Show",
+          "source" : {
+            "privateFeed" : {
+              "_0" : {
+                "url" : "https:\/\/example.com\/talk.xml"
+              }
+            }
+          },
+          "title" : "Episode One",
+          "trackCount" : 1,
+          "trackGuid" : "private:00000000-0000-4000-8000-000000000005",
+          "typeWord" : "Episode",
+          "valueBlocks" : [
+
+          ]
+        }
+      ],
+      "typeWord" : "Show",
+      "valueBlocks" : [
+
+      ]
+    }
+  ],
+  "singleTracks" : [
+    {
+      "artist" : "Public artist",
+      "artistInputs" : {
+        "publishers" : [
+
+        ],
+        "releaseArtist" : "Public artist",
+        "releaseArtistSource" : "itunes_author"
+      },
+      "audioURL" : "https:\/\/example.org\/audio.mp3",
+      "durationSeconds" : 120,
+      "feedGuid" : "other-release",
+      "releaseDate" : -978307100,
+      "releaseTitle" : "other-release",
+      "title" : "single-track",
+      "trackCount" : 2,
+      "trackGuid" : "single-track",
+      "typeWord" : "Album"
+    }
+  ]
+}

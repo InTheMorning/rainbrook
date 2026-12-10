@@ -115,3 +115,12 @@ agent check passed:
 - The pull to refresh sent the failed request again and did not read a loaded track again. A second failure, at a
   different track, stopped the page again. The next pull completed the page.
 - On the complete pages, the actions that were missing before were available.
+
+Third visual check of the main session: the same simulator and the same mock answers, build of `8aff1c2`. It examined
+**More** of the header on a public playlist page. The agent check passed:
+
+- On the Failed page, **More** had no **Add to Playlist…**, no **Add to Library** and no **Download**. In light, no
+  track was in the Library, and **More** had only **Play Next** and **Add to Queue**. In dark, track 1 was in the
+  Library, and **More** also had **Remove from Library**.
+- **More** of track 1 on the Failed page had all its actions, and **Add to Library** of that track worked.
+- A pull to refresh completed the page. Then **More** had the three actions again, in light and dark.

@@ -140,5 +140,4 @@ Visual check of the main session: iPhone 17 Pro with iOS 27.2 in the simulator, 
 The check of V2 found an older defect. After a long scroll and back, the glow of the page header covered the failure
 line. Commit `be35077` corrects it. The line stayed readable in the last check.
 
-Observation: on a release page that is not complete, **Add to Playlist…** of the header adds only the loaded tracks.
-No criterion covers this.
+Library Task 002 owns the rule for **Add to Playlist…** of the header.

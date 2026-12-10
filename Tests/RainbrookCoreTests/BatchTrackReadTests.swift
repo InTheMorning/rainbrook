@@ -363,4 +363,64 @@ final class BatchTrackReadTests: XCTestCase {
         XCTAssertEqual(full.tracks.count, 102)
         await runner.send(.closed)
     }
+
+    func testHeaderPlaylistAddNeedsACompletePage() async throws {
+        let track = LibraryTrack(feedGuid: "f", trackGuid: "stored", title: "Stored", artist: "Artist", releaseTitle: "Release",
+                                 typeWord: "Album", audioURL: URL(string: "https://example.org/stored.mp3")!)
+        let stored = LibraryRelease(feedGuid: "f", title: "Stored", artist: "Artist", typeWord: "Album", tracks: [track])
+        XCTAssertFalse(FeedPageView.canAddAllToPlaylist(page: nil, release: nil))
+        for kind in [FeedPageKind.release, .publicPlaylist] {
+            func canAdd(_ view: FeedPageView, library: [LibraryRelease] = []) -> Bool {
+                let release = kind == .release ? LibraryRelease.forActions(feedGuid: "f", page: view, library: library) : nil
+                return FeedPageView.canAddAllToPlaylist(page: view, release: release)
+            }
+            let http = BatchHTTP()
+            let clock = BatchClock()
+            let timer = BatchSleep()
+            var calls = http.calls.makeAsyncIterator()
+            var waits = timer.durations.makeAsyncIterator()
+            let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http,
+                                    clock: { clock.read() }, sleep: { await timer.sleep($0) })
+            var views = await runner.views.makeAsyncIterator()
+            func next(_ matches: (FeedPageView) -> Bool) async throws -> FeedPageView {
+                while let view = await views.next() {
+                    if matches(view) { return view }
+                    XCTAssertFalse(canAdd(view))
+                    // No more view comes after a failed read, so a wait would not end.
+                    if case .failed = view.state { throw URLError(.badServerResponse) }
+                }
+                throw URLError(.cancelled)
+            }
+            await runner.send(.nodeOptions(options: options(true)))
+            await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+            await http.answer(await calls.next()!, body: try feed(102, kind: kind))
+            await http.answer(await calls.next()!, body: try group(0..<100))
+            let loading = try await next { $0.state == .loading && $0.items.count == 100 }
+            XCTAssertFalse(canAdd(loading))
+            var pending = loading
+            pending.state = .idle
+            XCTAssertFalse(canAdd(pending))
+            if kind == .release { XCTAssertTrue(canAdd(loading, library: [stored])) }
+
+            await http.answer(await calls.next()!, status: 429, retryAfter: "7")
+            let paused = try await next { if case .paused = $0.state { true } else { false } }
+            XCTAssertFalse(canAdd(paused))
+            _ = await waits.next()
+            clock.set(8_000)
+            await timer.wake()
+            await http.fail(await calls.next()!)
+            let failed = try await next { if case .failed = $0.state { true } else { false } }
+            XCTAssertFalse(canAdd(failed))
+
+            await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+            // The node has no track for the last row. The row ends without a track.
+            let missing: [String: Any] = ["feed_guid": "f", "track_guid": "t101", "track": NSNull(), "superseded_by": NSNull()]
+            let found: [String: Any] = ["feed_guid": "f", "track_guid": "t100", "track": self.track(100), "superseded_by": NSNull()]
+            await http.answer(await calls.next()!, body: try document([found, missing]))
+            let complete = try await next { $0.state == .idle && $0.items.count == 101 }
+            XCTAssertEqual(complete.rows.count, 102)
+            XCTAssertTrue(canAdd(complete))
+            await runner.send(.closed)
+        }
+    }
 }

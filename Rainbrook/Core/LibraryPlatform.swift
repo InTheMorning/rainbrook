@@ -166,6 +166,15 @@ extension LibraryRelease {
         page.flatMap { LibraryRelease(feedGuid: feedGuid, page: $0) } ?? library.first { $0.feedGuid == feedGuid }
     }
 }
+extension FeedPageView {
+    /// True when the page header can add all its tracks to a personal playlist. `release` is the release of
+    /// `LibraryRelease.forActions`. A playlist row that ended without a track does not stop the add.
+    public static func canAddAllToPlaylist(page: FeedPageView?, release: LibraryRelease?) -> Bool {
+        if let release { return !release.tracks.isEmpty }
+        guard let page, page.kind == .publicPlaylist, page.state == .idle else { return false }
+        return !page.items.isEmpty && !page.rows.contains(where: \.pending)
+    }
+}
 
 enum LibraryJSON {
     static func text<T: Encodable>(_ value: T?) -> String? {

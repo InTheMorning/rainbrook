@@ -251,7 +251,7 @@ private struct BrowserPage: View {
                             canAdd: canAddMore, canRemove: canRemoveMore,
                             canDownload: !isPartRelease && moreTrackGuids.contains { downloads.canDownload($0) },
                             canRemoveDownload: moreTrackGuids.contains { downloads.hasDownload($0) },
-                            canAddToPlaylist: !moreTrackGuids.isEmpty,
+                            canAddToPlaylist: moreAnchor == nil ? canAddAllToPlaylist : !moreTrackGuids.isEmpty,
                             perform: { act($0, rows: moreRows, anchorID: moreAnchor) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
@@ -386,6 +386,7 @@ private struct BrowserPage: View {
         guard case .release = route else { return false }
         return moreAnchor == nil && release == nil
     }
+    private var canAddAllToPlaylist: Bool { FeedPageView.canAddAllToPlaylist(page: page, release: release) }
     private var canAddMore: Bool {
         if isPartRelease { return false }
         if moreAnchor == nil, let release { return !library.contains(feedGuid: release.feedGuid) }
@@ -429,6 +430,7 @@ private struct BrowserPage: View {
         // The page can change while **More** is open. Do not save a part of a release as single tracks.
         if case .release = route, anchorID == nil, pageRelease == nil,
            action == .addToLibrary || action == .download { return }
+        if anchorID == nil, action == .addToPlaylist, !canAddAllToPlaylist { return }
         beforeRows = pageRows
         operation = Task { @MainActor in
             guard !Task.isCancelled else { return }

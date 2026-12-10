@@ -1,6 +1,6 @@
 # Library Task 002: Add A Release Only From A Complete Page
 
-Status: implemented. The mechanical checks passed. A person must examine the visual criterion.
+Status: implemented. The mechanical checks passed. A person must examine the visual criterion. The operator choice is open.
 
 ## Source
 
@@ -27,13 +27,23 @@ The crate tells if the Library can add the release of a page. The app does not c
 | Page screen | extend | Rainbrook/BrowserPages.swift | It uses `canAddRelease` and deletes `isResolved`. |
 | Page test helpers | reuse | Tests/RainbrookCoreTests/BatchTrackReadTests.swift | They control each request of a real `FeedPage`. |
 
+## Operator Choice
+
+- Open: **Add to Playlist…** of a page header is available only for a complete page. Before, it added only the loaded
+  tracks and gave no message. A release in the Library keeps the action, because its stored tracks are complete.
+  On a public playlist page, a row that ended without a track does not stop the action.
+
+  The orchestrator selected this behavior. The operator did not examine it.
+
 ## Mechanical Criteria
 
 1. C1: a Loading, Paused, Failed or pending page gives no release for an add or a download. A complete page gives one.
 2. C2: the crate refuses a page with pending rows also when a caller gives the idle state.
 3. C3: a release in the Library keeps its full track list for its actions while its page is not complete.
 4. C4: a single track add stays possible when its row is loaded.
-5. C5: `APPIMAGE_EXTRACT_AND_RUN=1 scripts/check.sh` passes.
+5. C5: **Add to Playlist…** of the header is not available for a Loading, Paused, Failed or pending page. It is
+   available for a complete page. The rule is `FeedPageView.canAddAllToPlaylist`.
+6. C6: `APPIMAGE_EXTRACT_AND_RUN=1 scripts/check.sh` passes.
 
 ## Visual Criterion
 
@@ -45,18 +55,19 @@ The crate tells if the Library can add the release of a page. The app does not c
   release.
 - **More** of the header uses the tracks of that release for **Download**, **Remove Download** and
   **Add to Playlist…**. Before, these actions were missing while the page of a stored release loaded.
-- If the page changes while **More** is open, **Add to Library** and **Download** do nothing without a complete
-  release. No test proves this, because the check is in the screen.
+- The page can change while **More** of the header is open. Then **Add to Library**, **Download** and
+  **Add to Playlist…** do nothing without a complete page or a stored release. No test proves this, because the check is in the screen.
 - No Swift test reads `library-read-add-cases.json`. The keys `end_state` and `replace_state_with_idle` need no
   change here.
 
 | Criterion | Result | Proof |
 | --- | --- | --- |
 | C1 to C4 | passed | `testReleaseActionsNeedACompletePage` |
-| C5 | passed | `scripts/check.sh`: 856 tests, 0 failures. |
+| C5 | passed | `testHeaderPlaylistAddNeedsACompletePage` |
+| C6 | passed | `scripts/check.sh`: 857 tests, 0 failures. |
 
 The main session wrote the code. `gpt-6-astra` reviewed it and found one defect: the new test could wait with no end
-after a failed read. The main session corrected it.
+after a failed read. The main session corrected it. The review did not include C5.
 
 Visual check of the main session: iPhone 17 Pro with iOS 27.2 in the simulator, light and dark, mock answers, build of
 `aa6c6aa`. The agent check passed:
@@ -66,3 +77,5 @@ Visual check of the main session: iPhone 17 Pro with iOS 27.2 in the simulator, 
 - After a failed group, **Add to Library** of the header was disabled. **More** had no **Add to Library** and no
   **Download**. **Add to Library** of a loaded track worked.
 - After a pull to refresh completed the page, the release add worked.
+
+This check did not include the change for C5.

@@ -1,6 +1,6 @@
 # Library Task 001: The Library Uses The LibraryModel Of musicindex-lib
 
-Status: implemented. Mechanical checks passed. Visual checks open. The app uses musicindex-lib `0dcc4b7`.
+Status: implemented. Mechanical checks passed. Agent visual checks passed. The visual checks of a person are open. The app uses musicindex-lib `0dcc4b7`.
 
 ## Source
 
@@ -195,7 +195,8 @@ grep -rnw --include='*.swift' -e LibraryContents -e FollowList -e LibraryArtistI
 
 ### Screen Differences
 
-These are the permitted lib differences. The screens could not be checked on the simulator.
+These are the permitted lib differences. The simulator walk of `docs/reviews/2026-12-10-library-move.md` found no
+screen change from them.
 
 - Library lists and public playlist rows use `order_key` for the A to Z and Z to A sorts.
   Personal playlists keep their Swift sort.
@@ -290,7 +291,11 @@ A new simulator could not start.
 It also could not start with unrestricted permissions.
 Its namespace log reported `unshare: unshare failed: No space left on device`.
 App installation then reported `Unable to lookup in current state: Shutdown`.
-No screenshot was made. The visual criteria remain open.
+The delegate made no screenshot.
+
+The main session then did the visual walk on p3 with the build of commit `a774221`.
+The results and screenshot paths are in `docs/reviews/2026-12-10-library-move.md`.
+Each agent result passed. The visual criteria stay open for a person.
 
 ### Review Corrections
 

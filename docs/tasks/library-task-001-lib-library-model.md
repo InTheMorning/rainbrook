@@ -1,6 +1,6 @@
 # Library Task 001: The Library Uses The LibraryModel Of musicindex-lib
 
-Status: implemented. Mechanical checks passed. Visual checks open. The second attempt uses musicindex-lib `6db8dff`.
+Status: implemented. Mechanical checks passed. Visual checks open. The app uses musicindex-lib `0dcc4b7`.
 
 ## Source
 
@@ -29,7 +29,7 @@ lib choice of the brief §Differences From The Swift Code changes it.
 | Component | Status | Location | Reason |
 | --- | --- | --- | --- |
 | Library model | reuse | ~/build/musicindex-lib/ffi/src/library.rs | `LibraryModel`, `library_list_sorts`, `library_add_items`, `library_add_tracks` and the view records, through the binding. |
-| Binding build | extend | scripts/build-musicindex-ffi.sh | `lib_revision` changes to `6db8dff`. |
+| Binding build | extend | scripts/build-musicindex-ffi.sh | `lib_revision` changes to `0dcc4b7`. |
 | List runner | extend | Rainbrook/Core/SearchListRunner.swift | It also does the `Send` and `WakeAt` effects of `LibraryModel`. Do not write a second runner. |
 | File stores | reuse | Rainbrook/Core/LibraryStore.swift | `JSONFileStore` and `FollowFileStore` (at this time in `Rainbrook/Core/Follows.swift`) do the file I/O. Move the two types to `Rainbrook/Core/FileStores.swift` without a change of behavior. |
 | App Library model | extend | Rainbrook/LibraryModel.swift | It holds the one `LibraryModel` of the app and does its effects. |
@@ -145,7 +145,7 @@ Add a short §Review Corrections part to §Result with the test of each correcti
 
 ## Result
 
-The app uses the Library model of musicindex-lib `6db8dff` through the binding.
+The app uses the Library model of musicindex-lib `0dcc4b7` through the binding.
 `Rainbrook/LibraryModel.swift` owns the shared model.
 `FollowsModel` uses that model for membership, follow changes and the feed GUIDs of each follow.
 A follow with no matching `followedFeedsByFollow` entry gives no live rows.
@@ -279,7 +279,7 @@ The removed file I/O cases have no lib case, because Swift owns file I/O.
 `APPIMAGE_EXTRACT_AND_RUN=1 scripts/check.sh` passed with exit status 0.
 The gate ran 848 tests with no failures and completed the iOS build.
 Its last output line was `==> All checks passed`.
-The binding revision was `6db8dff`.
+The binding revision was `6db8dff` in commit `fd9d012`, and `0dcc4b7` in the commit after it.
 
 The base components guard and `git diff --check` passed.
 The shared STE checker ran on Result and reported technical terms and the required text "no lib case".
@@ -299,8 +299,8 @@ No screenshot was made. The visual criteria remain open.
 3. `LibraryPresentationTests.testMergeSectionsKeepsCurrentOrderAndEarlierRows` checks the section sequence and ID union.
 4. The iOS build passed with `searchMessage` before the action. The host tests cannot reach this view.
 5. `PersonalPlaylistsTests.testTrackCodingKeepsLargeInteger` checks a track integer above 2^53.
-6. The iOS build passed with cached release and track GUID sets. The host tests cannot reach this model.
+6. Commit `fd9d012` used cached release and track GUID sets. Lib `0dcc4b7` (api task 015) reads the membership from the stored data and builds no view. The commit after `fd9d012` removes the sets and uses the binding calls again.
 7. The iOS build passed with the two cancellation checks. The host tests cannot reach these iOS functions.
 8. The gate passed after the unused test helpers were removed.
 
-The main session will report the binding membership cost to the lib owner.
+The main session reported the binding membership cost to the lib owner. Lib `0dcc4b7` corrects it.

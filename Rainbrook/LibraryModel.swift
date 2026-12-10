@@ -6,11 +6,7 @@ import RainbrookCore
 
 @MainActor
 final class LibraryModel: ObservableObject {
-    @Published private(set) var contents: MusicIndexFFI.LibraryView {
-        didSet { updateMembership() }
-    }
-    private var feedGuids: Set<String> = []
-    private var trackGuids: Set<String> = []
+    @Published private(set) var contents: MusicIndexFFI.LibraryView
     @Published private(set) var error: String?
     private let model: MusicIndexFFI.LibraryModel
     private let io: LibraryIO
@@ -36,10 +32,7 @@ final class LibraryModel: ObservableObject {
         followStore = follows
         model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: client.base.absoluteString)
         _ = try? model.update(event: .load(library: store.readBytes(), follows: follows.readBytes()))
-        let initial = model.view()
-        contents = initial
-        feedGuids = Set(initial.releases.map(\.feedGuid))
-        trackGuids = Set(initial.allTracks.map(\.trackGuid))
+        contents = model.view()
         io = LibraryIO(model: model, save: { effect in
             switch effect {
             case .saveLibrary(let bytes): try store.writeBytes(bytes)
@@ -73,13 +66,8 @@ final class LibraryModel: ObservableObject {
 
     deinit { observation?.cancel(); effects?.cancel() }
 
-    private func updateMembership() {
-        feedGuids = Set(contents.releases.map(\.feedGuid))
-        trackGuids = Set(contents.allTracks.map(\.trackGuid))
-    }
-
-    func contains(feedGuid: String) -> Bool { feedGuids.contains(feedGuid) }
-    func contains(trackGuid: String) -> Bool { trackGuids.contains(trackGuid) }
+    func contains(feedGuid: String) -> Bool { model.containsFeed(feedGuid: feedGuid) }
+    func contains(trackGuid: String) -> Bool { model.containsTrack(trackGuid: trackGuid) }
     func contains(_ follow: Follow) -> Bool { model.isFollowed(kind: follow.kind, key: follow.key) }
 
     @discardableResult

@@ -86,6 +86,8 @@ struct PageHeaderView<Actions: View>: View {
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+        // The glow is higher than this row. Without this, a header that scrolls back into view covers the next row.
+        .zIndex(-1)
     }
 }
 

@@ -166,10 +166,24 @@ extension LibraryRelease {
         page.flatMap { LibraryRelease(feedGuid: feedGuid, page: $0) } ?? library.first { $0.feedGuid == feedGuid }
     }
 }
+/// An action of **More**.
+public enum MoreAction: CaseIterable, Sendable {
+    case playNext, addToQueue, addToPlaylist, addToLibrary, download, removeDownload, removeFromLibrary
+    case deletePlaylist, removeFromPlaylist
+}
+
 extension FeedPageView {
-    /// True when the page header can add all its tracks to a personal playlist. `release` is the release of
-    /// `LibraryRelease.forActions`. A playlist row that ended without a track does not stop the add.
-    public static func canAddAllToPlaylist(page: FeedPageView?, release: LibraryRelease?) -> Bool {
+    /// True when the page can offer the action for all its tracks. An action that saves tracks needs the full track
+    /// list. `release` is the release of `LibraryRelease.forActions`.
+    public static func headerAllows(_ action: MoreAction, page: FeedPageView?, release: LibraryRelease?) -> Bool {
+        switch action {
+        case .addToPlaylist, .addToLibrary, .download: hasAllTracks(page: page, release: release)
+        case .playNext, .addToQueue, .removeDownload, .removeFromLibrary, .deletePlaylist, .removeFromPlaylist: true
+        }
+    }
+
+    /// A playlist row that ended without a track does not make the list incomplete.
+    private static func hasAllTracks(page: FeedPageView?, release: LibraryRelease?) -> Bool {
         if let release { return !release.tracks.isEmpty }
         guard let page, page.kind == .publicPlaylist, page.state == .idle else { return false }
         return !page.items.isEmpty && !page.rows.contains(where: \.pending)

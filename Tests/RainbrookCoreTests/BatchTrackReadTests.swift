@@ -364,15 +364,26 @@ final class BatchTrackReadTests: XCTestCase {
         await runner.send(.closed)
     }
 
-    func testHeaderPlaylistAddNeedsACompletePage() async throws {
+    /// Tells if the header can add to a playlist, add to the Library and download. The three actions use one rule.
+    /// The actions that save nothing must not depend on the page.
+    private func saveActionsAllowed(page: FeedPageView?, release: LibraryRelease?, line: UInt = #line) -> Bool {
+        let save: Set<MoreAction> = [.addToPlaylist, .addToLibrary, .download]
+        let allowed = Set(MoreAction.allCases.filter { FeedPageView.headerAllows($0, page: page, release: release) })
+        XCTAssertEqual(allowed.subtracting(save), Set(MoreAction.allCases).subtracting(save), line: line)
+        let saved = allowed.intersection(save)
+        XCTAssertTrue(saved.isEmpty || saved == save, line: line)
+        return !saved.isEmpty
+    }
+
+    func testHeaderSaveActionsNeedACompletePage() async throws {
         let track = LibraryTrack(feedGuid: "f", trackGuid: "stored", title: "Stored", artist: "Artist", releaseTitle: "Release",
                                  typeWord: "Album", audioURL: URL(string: "https://example.org/stored.mp3")!)
         let stored = LibraryRelease(feedGuid: "f", title: "Stored", artist: "Artist", typeWord: "Album", tracks: [track])
-        XCTAssertFalse(FeedPageView.canAddAllToPlaylist(page: nil, release: nil))
+        XCTAssertFalse(saveActionsAllowed(page: nil, release: nil))
         for kind in [FeedPageKind.release, .publicPlaylist] {
-            func canAdd(_ view: FeedPageView, library: [LibraryRelease] = []) -> Bool {
+            func canSave(_ view: FeedPageView, library: [LibraryRelease] = []) -> Bool {
                 let release = kind == .release ? LibraryRelease.forActions(feedGuid: "f", page: view, library: library) : nil
-                return FeedPageView.canAddAllToPlaylist(page: view, release: release)
+                return saveActionsAllowed(page: view, release: release)
             }
             let http = BatchHTTP()
             let clock = BatchClock()
@@ -385,7 +396,7 @@ final class BatchTrackReadTests: XCTestCase {
             func next(_ matches: (FeedPageView) -> Bool) async throws -> FeedPageView {
                 while let view = await views.next() {
                     if matches(view) { return view }
-                    XCTAssertFalse(canAdd(view))
+                    XCTAssertFalse(canSave(view))
                     // No more view comes after a failed read, so a wait would not end.
                     if case .failed = view.state { throw URLError(.badServerResponse) }
                 }
@@ -396,21 +407,21 @@ final class BatchTrackReadTests: XCTestCase {
             await http.answer(await calls.next()!, body: try feed(102, kind: kind))
             await http.answer(await calls.next()!, body: try group(0..<100))
             let loading = try await next { $0.state == .loading && $0.items.count == 100 }
-            XCTAssertFalse(canAdd(loading))
+            XCTAssertFalse(canSave(loading))
             var pending = loading
             pending.state = .idle
-            XCTAssertFalse(canAdd(pending))
-            if kind == .release { XCTAssertTrue(canAdd(loading, library: [stored])) }
+            XCTAssertFalse(canSave(pending))
+            if kind == .release { XCTAssertTrue(canSave(loading, library: [stored])) }
 
             await http.answer(await calls.next()!, status: 429, retryAfter: "7")
             let paused = try await next { if case .paused = $0.state { true } else { false } }
-            XCTAssertFalse(canAdd(paused))
+            XCTAssertFalse(canSave(paused))
             _ = await waits.next()
             clock.set(8_000)
             await timer.wake()
             await http.fail(await calls.next()!)
             let failed = try await next { if case .failed = $0.state { true } else { false } }
-            XCTAssertFalse(canAdd(failed))
+            XCTAssertFalse(canSave(failed))
 
             await runner.openPage(kind: kind, feedGuid: "f", client: nil)
             // The node has no track for the last row. The row ends without a track.
@@ -419,16 +430,16 @@ final class BatchTrackReadTests: XCTestCase {
             await http.answer(await calls.next()!, body: try document([found, missing]))
             let complete = try await next { $0.state == .idle && $0.items.count == 101 }
             XCTAssertEqual(complete.rows.count, 102)
-            XCTAssertTrue(canAdd(complete))
+            XCTAssertTrue(canSave(complete))
             await runner.send(.closed)
         }
     }
 
     func testFailedSingleTrackRequestStopsThePage() async throws {
         for kind in [FeedPageKind.release, .publicPlaylist] {
-            func canAddToPlaylist(_ view: FeedPageView) -> Bool {
+            func canSave(_ view: FeedPageView) -> Bool {
                 let release = kind == .release ? LibraryRelease.forActions(feedGuid: "f", page: view, library: []) : nil
-                return FeedPageView.canAddAllToPlaylist(page: view, release: release)
+                return saveActionsAllowed(page: view, release: release)
             }
             let http = BatchHTTP()
             var calls = http.calls.makeAsyncIterator()
@@ -438,7 +449,7 @@ final class BatchTrackReadTests: XCTestCase {
                 while let view = await views.next() {
                     if matches(view) { return view }
                     XCTAssertFalse(view.canAddRelease)
-                    XCTAssertFalse(canAddToPlaylist(view))
+                    XCTAssertFalse(canSave(view))
                     // No more view comes after a failed read, so a wait would not end.
                     if case .failed = view.state { throw URLError(.badServerResponse) }
                     // With the old rule, the page became idle after the failed request.
@@ -455,14 +466,14 @@ final class BatchTrackReadTests: XCTestCase {
             XCTAssertEqual(failed.rows.map(\.pending), [false, true, true])
             XCTAssertEqual(failed.items.map(\.trackGuid), ["t0"])
             XCTAssertFalse(failed.canAddRelease)
-            XCTAssertFalse(canAddToPlaylist(failed))
+            XCTAssertFalse(canSave(failed))
 
             await runner.openPage(kind: kind, feedGuid: "f", client: nil)
             for index in 1..<3 { await http.answer(await calls.next()!, body: try document(track(index))) }
             let complete = try await next { $0.state == .idle && $0.items.count == 3 }
             XCTAssertEqual(complete.items.map(\.trackGuid), ["t0", "t1", "t2"])
             XCTAssertEqual(complete.canAddRelease, kind == .release)
-            XCTAssertTrue(canAddToPlaylist(complete))
+            XCTAssertTrue(canSave(complete))
             await runner.send(.closed)
             // The second open sends the failed request again. It does not read the feed or a loaded track again.
             let history = await http.history()

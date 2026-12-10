@@ -249,9 +249,10 @@ private struct BrowserPage: View {
         .modifier(MoreSheet(title: moreTitle, isPresented: $showingMore,
                             canPlay: !moreRows.compactMap(\.row.item).isEmpty,
                             canAdd: canAddMore, canRemove: canRemoveMore,
-                            canDownload: !isPartRelease && moreTrackGuids.contains { downloads.canDownload($0) },
+                            canDownload: moreAllows(.download, anchorID: moreAnchor)
+                                && moreTrackGuids.contains { downloads.canDownload($0) },
                             canRemoveDownload: moreTrackGuids.contains { downloads.hasDownload($0) },
-                            canAddToPlaylist: moreAnchor == nil ? canAddAllToPlaylist : !moreTrackGuids.isEmpty,
+                            canAddToPlaylist: moreAllows(.addToPlaylist, anchorID: moreAnchor) && !moreTrackGuids.isEmpty,
                             perform: { act($0, rows: moreRows, anchorID: moreAnchor) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
@@ -381,14 +382,12 @@ private struct BrowserPage: View {
         if moreAnchor == nil, let release { return release.tracks.map(\.trackGuid) }
         return moreRows.compactMap(\.row.item?.trackGuid)
     }
-    /// True when **More** of the header has no complete release.
-    private var isPartRelease: Bool {
-        guard case .release = route else { return false }
-        return moreAnchor == nil && release == nil
+    /// **More** of one track has no limit. **More** of the header can need the full track list.
+    private func moreAllows(_ action: MoreAction, anchorID: String?) -> Bool {
+        anchorID != nil || FeedPageView.headerAllows(action, page: page, release: release)
     }
-    private var canAddAllToPlaylist: Bool { FeedPageView.canAddAllToPlaylist(page: page, release: release) }
     private var canAddMore: Bool {
-        if isPartRelease { return false }
+        if !moreAllows(.addToLibrary, anchorID: moreAnchor) { return false }
         if moreAnchor == nil, let release { return !library.contains(feedGuid: release.feedGuid) }
         return moreRows.contains { row in
             row.row.item.map { !library.contains(trackGuid: $0.trackGuid) } ?? false
@@ -427,10 +426,8 @@ private struct BrowserPage: View {
         moreAnchor = anchorID
         let items = rows.compactMap(\.row.item).compactMap(QueueItem.init)
         let pageRelease = anchorID == nil ? release : nil
-        // The page can change while **More** is open. Do not save a part of a release as single tracks.
-        if case .release = route, anchorID == nil, pageRelease == nil,
-           action == .addToLibrary || action == .download { return }
-        if anchorID == nil, action == .addToPlaylist, !canAddAllToPlaylist { return }
+        // The page can change while **More** is open. Do not save a part of a release or of a playlist.
+        if !moreAllows(action, anchorID: anchorID) { return }
         beforeRows = pageRows
         operation = Task { @MainActor in
             guard !Task.isCancelled else { return }

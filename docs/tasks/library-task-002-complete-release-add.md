@@ -25,6 +25,7 @@ The crate tells if the Library can add the release of a page. The app does not c
 | Binding build | extend | scripts/build-musicindex-ffi.sh | `lib_revision` changes to `434cd84`. |
 | Library release from a page | extend | Rainbrook/Core/LibraryPlatform.swift | It gives the full page view to the crate. |
 | Page screen | extend | Rainbrook/BrowserPages.swift | It uses `canAddRelease` and deletes `isResolved`. |
+| Page action names | extend | Rainbrook/Core/LibraryPlatform.swift | `MoreAction` moves here from `MoreSheet.swift`, so that a test can use it. |
 | Page test helpers | reuse | Tests/RainbrookCoreTests/BatchTrackReadTests.swift | They control each request of a real `FeedPage`. |
 
 ## Operator Choice
@@ -45,8 +46,8 @@ The crate tells if the Library can add the release of a page. The app does not c
   - The app has no keyboard shortcut for the refresh. Command-R sent no request in the simulator.
 
   Options: no change, a hint in the failure text, or a **Try Again** button in the failure row. No control was added.
-- Open: on a failed public playlist page, **Add to Library** and **Download** of the header are available. They use only
-  the loaded tracks. On a failed release page they are not available.
+- Orchestrator choice, 2026-12-10: on a public playlist page that is not complete, **More** of the header has no
+  **Add to Library** and no **Download**. They use the rule of **Add to Playlist…**. The operator did not examine it.
 
 ## Mechanical Criteria
 
@@ -54,8 +55,9 @@ The crate tells if the Library can add the release of a page. The app does not c
 2. C2: the crate refuses a page with pending rows also when a caller gives the idle state.
 3. C3: a release in the Library keeps its full track list for its actions while its page is not complete.
 4. C4: a single track add stays possible when its row is loaded.
-5. C5: **Add to Playlist…** of the header is not available for a Loading, Paused, Failed or pending page. It is
-   available for a complete page. The rule is `FeedPageView.canAddAllToPlaylist`.
+5. C5: **Add to Playlist…**, **Add to Library** and **Download** of the header are not available for a Loading, Paused,
+   Failed or pending page. They are available for a complete page. The other actions, such as
+   **Remove from Library**, do not change. The rule is `FeedPageView.headerAllows`.
 6. C6: without `track_batch`, status 503 for one track gives a Failed page. The page gives no release for an add, and
    **Add to Playlist…** of the header is not available. A second open sends the failed request again and loads the
    other tracks.
@@ -83,7 +85,7 @@ The crate tells if the Library can add the release of a page. The app does not c
 | Criterion | Result | Proof |
 | --- | --- | --- |
 | C1 to C4 | passed | `testReleaseActionsNeedACompletePage` |
-| C5 | passed | `testHeaderPlaylistAddNeedsACompletePage` |
+| C5 | passed | `testHeaderSaveActionsNeedACompletePage` |
 | C6 | passed | `testFailedSingleTrackRequestStopsThePage` |
 | C7 | passed | `scripts/check.sh`: 858 tests, 0 failures. |
 

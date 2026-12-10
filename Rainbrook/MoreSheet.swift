@@ -3,11 +3,6 @@ import SwiftUI
 import UIKit
 import RainbrookCore
 
-enum MoreAction {
-    case playNext, addToQueue, addToPlaylist, addToLibrary, download, removeDownload, removeFromLibrary
-    case deletePlaylist, removeFromPlaylist
-}
-
 struct MoreSheet: ViewModifier {
     let title: String
     @Binding var isPresented: Bool

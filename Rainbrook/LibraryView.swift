@@ -5,13 +5,13 @@ import RainbrookCore
 @MainActor
 struct LibraryView: View {
     let player: RadioPlayer
-    @State private var selected = LibrarySegment.initial
+    @State private var selected = LibraryList.initial
     @State private var showingPrivateFeed = false
     @State private var addedMessage: ActionMessage?
 
     var body: some View {
         VStack(spacing: 0) {
-            SegmentedControl(selection: $selected, segments: LibrarySegment.ordered.map { ($0, $0.title) })
+            SegmentedControl(selection: $selected, segments: LibraryList.ordered.map { ($0, $0.title) })
                 .padding(.horizontal)
             if selected == .playlists {
                 PlaylistsView()
@@ -59,17 +59,25 @@ private struct LibraryItemsView: View {
         _show = State(initialValue: ListPreferences().show(for: list))
     }
 
-    private var filtered: FilteredLibrary { libraryFiltered(library.contents, text: SavedCatalogFilter.shared.text) }
-
     private var releases: [LibraryRelease] {
-        LibraryLists.releases(ListOrder.sorted(filtered.releases, by: sort), show: show) {
+        LibraryPresentation.releases(library.contents.lists.releases, show: show) {
             downloads.state(release: $0, library: library)
         }
     }
     private var filterIsEmpty: Bool { list == .releases && show != .all && releases.isEmpty }
-    private var tracks: [LibraryTrack] { LibraryLists.tracks(filtered.tracks, sort: sort) }
-    private var artists: [LibraryArtists.Row] {
-        LibraryLists.artists(library.contents, follows: follows.list, sort: sort, data: library.artistData)
+    private var tracks: [LibraryTrack] { library.contents.lists.tracks }
+    private var artists: [LibraryArtistRow] { library.contents.lists.artists }
+    private var sections: [LibrarySection] {
+        let index = list == .artists ? 0 : list == .releases ? 1 : 2
+        if let message {
+            switch message.undo {
+            case .library(let before), .download(let before, _):
+                return LibraryPresentation.mergeSections(before: before.lists.sections[index],
+                                                         current: library.contents.lists.sections[index])
+            default: break
+            }
+        }
+        return library.contents.lists.sections[index]
     }
     private var actionUnit: ActionUnit { list == .artists ? .artist : list == .releases ? .release : .track }
     private var selectable: Set<String> {
@@ -87,20 +95,20 @@ private struct LibraryItemsView: View {
 
     var body: some View {
         List {
-            if list != .artists, let line = FilterStateText.libraryLine(filtered.missing) {
+            if list != .artists, let line = FilterStateText.libraryLine(library.contents.lists.missing) {
                 Text(line).foregroundStyle(.secondary)
             }
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if list == .artists {
-                LibraryListSections(rows: artists, sort: sort, view: view, trailingIDs: ["noArtist"],
+                LibraryListSections(rows: artists, sort: sort, view: view, librarySections: sections, trailingIDs: ["noArtist"],
                                     before: beforeArtists, message: message, undo: undo) { row in
-                    LibraryArtistRow(row: row, view: view, selecting: selection.isActive,
+                    LibraryArtistRowView(row: row, view: view, selecting: selection.isActive,
                                      selected: selection.selected.contains(row.id)) {
                         selection.toggle(row.id, selectable: selectable)
                     }
                 }
             } else if list == .releases {
-                LibraryListSections(rows: releases, sort: sort, view: view,
+                LibraryListSections(rows: releases, sort: sort, view: view, librarySections: sections,
                                     before: beforeReleases, message: message, undo: undo,
                                     lastRowTitle: selection.isActive ? nil : PrivateFeedText.addRow,
                                     lastRowAction: addFeed) { release in
@@ -110,7 +118,7 @@ private struct LibraryItemsView: View {
                     }
                 }
             } else {
-                LibraryListSections(rows: tracks, sort: sort, view: view,
+                LibraryListSections(rows: tracks, sort: sort, view: view, librarySections: sections,
                                     before: beforeTracks, message: message, undo: undo) { track in
                     LibraryTrackRow(track: track, tracks: tracks, player: player, view: view,
                                     selecting: selection.isActive, selected: selection.selected.contains(track.id),
@@ -139,7 +147,7 @@ private struct LibraryItemsView: View {
                 AddToPlaylistSheet(tracks: playlistTracks, anchorID: playlistTracks.first?.id) { message = $0 }
             }
         }
-        .onAppear { showAddedMessage() }
+        .onAppear { library.send(.sort(list: list.libraryList, sort: sort)); showAddedMessage() }
         .onChange(of: addedMessage) { _, _ in showAddedMessage() }
         .clearsActionMessage($message)
         .commitsDownloadDeletions(message, downloads: downloads)
@@ -168,20 +176,20 @@ private struct LibraryItemsView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: ArtistReadID(follows: follows.list.follows,
+        .task(id: ArtistReadID(follows: follows.list,
                              feedGuids: Set(library.contents.releases.map(\.feedGuid)
                                 + library.contents.singleTracks.map(\.feedGuid)))) {
             guard list == .artists else { return }
             await follows.load()
-            await library.loadArtists(client: follows.client, follows: follows.list)
+            await library.loadArtists(client: follows.client)
         }
-        .task { await library.refreshPrivateFeeds() }
+        .task { await follows.load(); await library.refreshPrivateFeeds() }
         .refreshable {
             await library.refreshPrivateFeeds()
             guard list == .artists else { return }
-            await library.loadArtists(client: follows.client, follows: follows.list, refresh: true)
+            await library.loadArtists(client: follows.client, refresh: true)
         }
-        .onChange(of: sort) { _, value in message = nil; preferences.setSort(value, for: list) }
+        .onChange(of: sort) { _, value in message = nil; preferences.setSort(value, for: list); library.send(.sort(list: list.libraryList, sort: value)) }
         .onChange(of: view) { _, value in message = nil; preferences.setView(value, for: list) }
         .onChange(of: show) { _, value in preferences.setShow(value, for: list) }
     }
@@ -189,7 +197,7 @@ private struct LibraryItemsView: View {
     private func showAddedMessage() {
         guard list == .releases, let addedMessage else { return }
         if let message { downloads.commit(message) }
-        show = LibraryLists.show(show, keeping: addedMessage.anchorID, shownIDs: releases.map(\.id))
+        show = LibraryPresentation.show(show, keeping: addedMessage.anchorID, shownIDs: releases.map(\.id))
         message = addedMessage
         self.addedMessage = nil
     }
@@ -205,14 +213,12 @@ private struct LibraryItemsView: View {
         }
     }
 
-    private var beforeArtists: [LibraryArtists.Row] {
+    private var beforeArtists: [LibraryArtistRow] {
         guard let message else { return [] }
-        let contents: LibraryContents
         switch message.undo {
-        case .library(let before), .download(let before, _): contents = before
+        case .library(let before), .download(let before, _): return before.lists.artists
         default: return []
         }
-        return LibraryLists.artists(contents, follows: follows.list, sort: sort, data: library.artistData)
     }
 
     private func undo(_ captured: ActionMessage) {
@@ -285,8 +291,8 @@ private struct ArtistReadID: Equatable {
 }
 
 @MainActor
-private struct LibraryArtistRow: View {
-    let row: LibraryArtists.Row
+private struct LibraryArtistRowView: View {
+    let row: LibraryArtistRow
     let view: ListView
     let selecting: Bool
     let selected: Bool
@@ -303,7 +309,7 @@ private struct LibraryArtistRow: View {
                 }
                 .disabled(!row.canSelect)
                 .accessibilityAddTraits(selected ? .isSelected : [])
-            } else if let route = row.route {
+            } else if let route = row.browserRoute {
                 LibraryRouteLink(route: route, view: view) { label }
             } else {
                 label
@@ -317,7 +323,7 @@ private struct LibraryArtistRow: View {
 
     private var label: some View {
         LibraryItemLabel(title: row.title, subtitle: row.detail, artworkURL: row.artworkURL,
-                         typeWord: "Artist", color: ColorTokens.artist, date: row.sortDate, view: view,
+                         typeWord: "Artist", color: ColorTokens.artist, date: row.date, view: view,
                          showsTypeDotInRows: true, hollowDot: row.hollowDot)
     }
 }
@@ -358,7 +364,7 @@ struct LibraryReleaseRow: View {
     private var label: some View {
         LibraryItemLabel(title: release.title, subtitle: secondLine,
                          artworkURL: release.artworkURL, typeWord: release.typeWord, color: ColorTokens.feed,
-                         date: release.releaseDate, view: view,
+                         date: release.date, view: view,
                          state: downloads.state(release: release, library: library),
                          stateTap: selecting || downloads.state(release: release, library: library).tap == .more ? nil : { tap in
                              switch tap {
@@ -404,7 +410,7 @@ struct LibraryTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     LibraryItemLabel(title: track.title, subtitle: PrivateFeedText.row(track).secondLine,
                                      artworkURL: track.artworkURL, typeWord: track.isPrivate ? track.typeWord : "Track", color: ColorTokens.track,
-                                     date: track.releaseDate, view: view, duration: track.durationSeconds,
+                                     date: track.date, view: view, duration: track.durationSeconds.map(Int.init),
                                      state: downloads.state(trackGuid: track.trackGuid, library: library),
                                      stateTap: selecting ? nil : { tap in
                                          switch tap {
@@ -431,7 +437,7 @@ struct LibraryTrackRow: View {
                             canDownload: downloads.canDownload(track.trackGuid),
                             canRemoveDownload: downloads.hasDownload(track.trackGuid),
                             canAddToPlaylist: true,
-                            copyURL: { if case .privateFeed(let source) = track.source { source.url } else { nil } }(),
+                            copyURL: { if case .privateFeed(let source) = track.librarySource { source.url } else { nil } }(),
                             perform: perform))
     }
 }

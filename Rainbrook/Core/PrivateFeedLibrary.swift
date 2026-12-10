@@ -67,14 +67,14 @@ extension LibrarySource {
 }
 
 extension LibraryTrack {
-    public var isPrivate: Bool { source?.isPrivate == true }
+    public var isPrivate: Bool { librarySource?.isPrivate == true }
     public var isPrivateShow: Bool { isPrivate && medium != "music" && medium != "musicL" }
 
     /// ADR 0045 item 7: only the published GUIDs enter the play.
     public func valuePlay(playID: UUID) -> RelayTrackPlay? {
         guard isPrivate else { return nil }
-        let itemBlocks = valueBlocks ?? []
-        let blocks = itemBlocks.isEmpty ? channelValueBlocks ?? [] : itemBlocks
+        let itemBlocks = storedValueBlocks ?? []
+        let blocks = itemBlocks.isEmpty ? storedChannelValueBlocks ?? [] : itemBlocks
         let destinations = blocks.filter { $0.valueType == "lightning" }.flatMap(\.recipients).compactMap { recipient in
             payableDestination(route: RelayRoute(
                 kind: recipient.routeType, address: recipient.address, name: recipient.name,
@@ -96,7 +96,7 @@ extension LibraryTrack {
 }
 
 extension LibraryRelease {
-    public var isPrivate: Bool { source?.isPrivate == true }
+    public var isPrivate: Bool { librarySource?.isPrivate == true }
 
     public init(privateFeed feed: PrivateFeed, source: PrivateFeedSource, makeKey: () -> UUID = UUID.init) {
         self = PrivateFeedLibrary.release(feed: feed, source: source, key: "private:" + makeKey().uuidString,
@@ -111,8 +111,8 @@ extension LibraryRelease {
                              downloadedTrackKeys: downloadedTrackKeys, makeKey: makeKey)
         }
         var kept = self
-        kept.source = .privateFeed(outcome.source)
-        for index in kept.tracks.indices { kept.tracks[index].source = kept.source }
+        kept.librarySource = .privateFeed(outcome.source)
+        for index in kept.tracks.indices { kept.tracks[index].librarySource = kept.librarySource }
         return kept
     }
 
@@ -149,13 +149,13 @@ public enum PrivateFeedLibrary {
             )
             track.match = match
             track.itemGuid = item.guid
-            track.channelValueBlocks = blocks
+            track.storedChannelValueBlocks = blocks
             return track
         }
         tracks += remaining.filter { downloaded.contains($0.trackGuid) }.map { old in
             var track = old
-            track.source = .privateFeed(source)
-            track.channelValueBlocks = blocks
+            track.librarySource = .privateFeed(source)
+            track.storedChannelValueBlocks = blocks
             return track
         }
         return LibraryRelease(feedGuid: key, title: title, artist: feed.author ?? "", typeWord: word,

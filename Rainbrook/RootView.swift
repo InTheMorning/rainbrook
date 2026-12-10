@@ -5,9 +5,10 @@ import RainbrookCore
 
 @MainActor
 struct RootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var player: RadioPlayer
     @StateObject private var trackInfo: TrackInfoModel
-    @StateObject private var library = LibraryModel()
+    @StateObject private var library: LibraryModel
     @StateObject private var playlists = PersonalPlaylistsModel()
     @StateObject private var follows: FollowsModel
     @State private var tabs = BrowserTabs()
@@ -22,6 +23,7 @@ struct RootView: View {
         self.player = player
         let follows = FollowsModel()
         _follows = StateObject(wrappedValue: follows)
+        _library = StateObject(wrappedValue: follows.library)
         _trackInfo = StateObject(wrappedValue: TrackInfoModel(player: player, musicIndex: follows.client))
     }
 
@@ -59,6 +61,9 @@ struct RootView: View {
                 trackInfo.boost.startOnDemandPlay(play, item: item)
             }
             await follows.load()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            library.send(phase == .active ? .appResumed : .appPaused)
         }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
             hasSelectedStation = StationStore().selected != nil

@@ -40,40 +40,6 @@ final class FeedPageTests: XCTestCase {
         }
     }
 
-    func testSavedAlbumKeepsLiteralStoredValues() throws {
-        let publisher = ReleasePublisherLink(feedGuid: "p", remoteFeedTitle: "Band", remoteReleaseArtist: "Band",
-                                             remoteReleaseArtistSource: "itunes_author", twoWayValidated: true,
-                                             roleAgreement: "both", publisherRel: "artist", musicRel: "artist")
-        let model = FeedPageRelease(feedGuid: "f", title: "Album", releaseDate: 123,
-                                    imageUrl: "https://example.org/album.jpg", releaseKind: "album", trackCount: 3,
-                                    typeWord: "Album", releaseArtist: "Band", releaseArtistSource: "itunes_author",
-                                    publishers: [publisher])
-        let first = FeedPageItem(feedGuid: "f", trackGuid: "a", title: "A", artist: "Solo artist",
-                                 imageUrl: "https://example.org/a.jpg", audioUrl: "https://example.org/a.mp3", durationSecs: 180)
-        let last = FeedPageItem(feedGuid: "f", trackGuid: "c", title: "C", artist: nil,
-                                imageUrl: nil, audioUrl: "https://example.org/c.mp3", durationSecs: nil)
-        let rows = [first, nil, last].enumerated().map { index, item in
-            FeedPageRow(id: UInt64(index), title: item?.title ?? "Unavailable", titleIsFallback: false, artist: item?.artist,
-                        artistIsFallback: false, durationSecs: item?.durationSecs, imageUrl: item?.imageUrl,
-                        pending: false, item: item, queueIndex: item == nil ? nil : (index == 0 ? 0 : 1))
-        }
-        let saved = try XCTUnwrap(LibraryRelease(feedGuid: "f", release: model, rows: rows))
-        let inputs = try LibraryArtistInputs(feed: JSONDecoder().decode(FeedResponse.self, from: Data(#"{"feed_guid":"f","title":"Album","release_artist":"Band","release_artist_source":"itunes_author","publisher":[{"publisher_feed_guid":"p","remote_feed_title":"Band","direction":"music_to_publisher","remote_release_artist":"Band","remote_release_artist_source":"itunes_author","two_way_validated":true,"role_agreement":"both","publisher_rel":"artist","music_rel":"artist"}]}"#.utf8)))
-        let expected = LibraryRelease(
-            feedGuid: "f", title: "Album", artist: "Band", typeWord: "Album", releaseDate: Date(timeIntervalSince1970: 123),
-            artworkURL: URL(string: "https://example.org/album.jpg"), tracks: [
-                LibraryTrack(feedGuid: "f", trackGuid: "a", title: "A", artist: "Solo artist", releaseTitle: "Album",
-                             typeWord: "Album", releaseDate: Date(timeIntervalSince1970: 123), durationSeconds: 180,
-                             artworkURL: URL(string: "https://example.org/a.jpg"), audioURL: URL(string: "https://example.org/a.mp3")!,
-                             artistInputs: inputs, releaseKind: "album", trackCount: 3),
-                LibraryTrack(feedGuid: "f", trackGuid: "c", title: "C", artist: "Band", releaseTitle: "Album",
-                             typeWord: "Album", releaseDate: Date(timeIntervalSince1970: 123), durationSeconds: nil,
-                             artworkURL: URL(string: "https://example.org/album.jpg"), audioURL: URL(string: "https://example.org/c.mp3")!,
-                             artistInputs: inputs, releaseKind: "album", trackCount: 3)
-            ], artistInputs: inputs, releaseKind: "album", trackCount: 3)
-        XCTAssertEqual(saved, expected)
-        XCTAssertNil(LibraryRelease(feedGuid: "f", release: model, rows: []))
-    }
 
     func testQueuePositionsSkipAnItemThatSwiftCannotRead() {
         let urls = ["", "https://example.org/b.mp3", "https://example.org/c.mp3"]

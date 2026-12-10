@@ -3,7 +3,7 @@ import MusicIndexFFI
 
 /// The platform types for the Live tab (musicindex ADR 0125).
 public enum LiveTab {
-    public static func needsFollow(_ list: FollowList) -> Bool { list.follows.isEmpty }
+    public static func needsFollow(_ list: [Follow]) -> Bool { list.isEmpty }
 }
 
 extension LiveTabRow: Identifiable {

@@ -455,38 +455,4 @@ extension SearchListRunnerTests {
         XCTAssertEqual(rows?.map(\.title), ["Feed Title", "Second Feed"])
     }
 
-    @MainActor
-    func testPublicReadKeepsOneFilterAndRejectsChangedFilter() async throws {
-        for changes in [false, true] {
-            let source = SavedCatalogFilter(defaults: UserDefaults(suiteName: "public-filter-\(UUID())")!)
-            source.save("-host:wavlake.com")
-            let http = ControlledSearchHTTP()
-            let client = MusicIndexClient(http: http, base: base, savedFilter: source)
-            let result = Task { await LibraryLists.PublicData.read(client: client, now: 0, source: source) }
-            await http.waitForCalls(1)
-            let capabilities = Data(#"{"capabilities":["playlist_links"],"list_filters":{"feeds/playlist-publishers":{"publisher":["not_host"]},"feeds/recent":{"feed":["not_host"]}}}"#.utf8)
-            await http.answerFirst(status: 200, retryAfter: nil, body: capabilities)
-            await http.waitForCalls(2)
-            if changes { source.save("") }
-            let empty = Data(#"{"data":[],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)
-            await http.answerFirst(status: 200, retryAfter: nil, body: empty)
-            await http.waitForCalls(3)
-            await http.answerFirst(status: 200, retryAfter: nil, body: empty)
-            let data = await result.value
-            if changes { XCTAssertNil(data) }
-            else {
-                let loaded = try XCTUnwrap(data)
-                XCTAssertTrue(loaded.curators.isEmpty)
-                XCTAssertTrue(loaded.playlists.isEmpty)
-                XCTAssertEqual(loaded.curatorFilter, .full)
-                XCTAssertEqual(loaded.filter, .full)
-                XCTAssertNotNil(loaded.matching(source.filter))
-            }
-            let urls = await http.urls()
-            for url in urls.dropFirst() {
-                let query = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
-                XCTAssertTrue(query.contains(URLQueryItem(name: "not_host", value: "wavlake.com")))
-            }
-        }
-    }
 }

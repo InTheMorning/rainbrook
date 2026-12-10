@@ -29,7 +29,7 @@ final class ListMenuTests: XCTestCase {
         let downloaded = release("downloaded", date: 100)
         let partly = release("partly", date: 300)
         let privateRelease = release("private", date: 200, isPrivate: true)
-        let contents = LibraryContents(releases: [downloaded, partly, privateRelease])
+        let releases = [downloaded, partly, privateRelease]
         let state: (LibraryRelease) -> LibraryItemState = { release in
             switch release.id {
             case downloaded.id: .downloaded
@@ -38,27 +38,27 @@ final class ListMenuTests: XCTestCase {
             }
         }
         for sort in ListSort.allCases {
-            let sorted = LibraryLists.releases(contents, sort: sort)
-            XCTAssertEqual(LibraryLists.releases(sorted, show: .all, state: state), sorted)
-            XCTAssertEqual(LibraryLists.releases(sorted, show: .downloadedOnly, state: state),
+            let sorted = ListOrder.sorted(releases, by: sort)
+            XCTAssertEqual(LibraryPresentation.releases(sorted, show: .all, state: state), sorted)
+            XCTAssertEqual(LibraryPresentation.releases(sorted, show: .downloadedOnly, state: state),
                            sorted.filter { $0.id != privateRelease.id })
-            XCTAssertEqual(LibraryLists.releases(sorted, show: .privateOnly, state: state), [privateRelease])
+            XCTAssertEqual(LibraryPresentation.releases(sorted, show: .privateOnly, state: state), [privateRelease])
         }
     }
 
     func testDownloadedFilterExcludesEveryOtherState() {
         let row = release("release", date: 100)
         for state in [LibraryItemState.notInLibrary, .inLibrary, .queued, .downloading(fraction: 0.5), .failed] {
-            XCTAssertTrue(LibraryLists.releases([row], show: .downloadedOnly, state: { _ in state }).isEmpty)
+            XCTAssertTrue(LibraryPresentation.releases([row], show: .downloadedOnly, state: { _ in state }).isEmpty)
         }
-        XCTAssertTrue(LibraryLists.releases([row], show: .privateOnly, state: { _ in .downloaded }).isEmpty)
-        XCTAssertTrue(LibraryLists.releases([], show: .all, state: { _ in .inLibrary }).isEmpty)
+        XCTAssertTrue(LibraryPresentation.releases([row], show: .privateOnly, state: { _ in .downloaded }).isEmpty)
+        XCTAssertTrue(LibraryPresentation.releases([], show: .all, state: { _ in .inLibrary }).isEmpty)
     }
 
     func testAddedReleaseHiddenByFilterResetsToAll() {
-        XCTAssertEqual(LibraryLists.show(.downloadedOnly, keeping: "new", shownIDs: ["old"]), .all)
-        XCTAssertEqual(LibraryLists.show(.privateOnly, keeping: "new", shownIDs: ["new"]), .privateOnly)
-        XCTAssertEqual(LibraryLists.show(.downloadedOnly, keeping: nil, shownIDs: []), .downloadedOnly)
+        XCTAssertEqual(LibraryPresentation.show(.downloadedOnly, keeping: "new", shownIDs: ["old"]), .all)
+        XCTAssertEqual(LibraryPresentation.show(.privateOnly, keeping: "new", shownIDs: ["new"]), .privateOnly)
+        XCTAssertEqual(LibraryPresentation.show(.downloadedOnly, keeping: nil, shownIDs: []), .downloadedOnly)
     }
 
     private func release(_ id: String, date: TimeInterval, isPrivate: Bool = false) -> LibraryRelease {

@@ -5,7 +5,7 @@ import XCTest
 final class ListSortTests: XCTestCase {
     private struct Row: ListSortable, Equatable {
         let sortName: String
-        var sortDate: Date? = nil
+        var sortDateForDisplay: Date? = nil
     }
 
     func testNaturalNameOrderInBothDirections() {
@@ -18,8 +18,8 @@ final class ListSortTests: XCTestCase {
         let early = Date(timeIntervalSince1970: 10)
         let late = Date(timeIntervalSince1970: 20)
         let rows = [
-            Row(sortName: "Missing 1"), Row(sortName: "Late 1", sortDate: late),
-            Row(sortName: "Early", sortDate: early), Row(sortName: "Late 2", sortDate: late),
+            Row(sortName: "Missing 1"), Row(sortName: "Late 1", sortDateForDisplay: late),
+            Row(sortName: "Early", sortDateForDisplay: early), Row(sortName: "Late 2", sortDateForDisplay: late),
             Row(sortName: "Missing 2")
         ]
         XCTAssertEqual(ListOrder.sorted(rows, by: .newest).map(\.sortName),

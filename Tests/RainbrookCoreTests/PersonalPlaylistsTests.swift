@@ -3,6 +3,14 @@ import XCTest
 @testable import RainbrookCore
 
 final class PersonalPlaylistsTests: XCTestCase {
+    func testTrackCodingKeepsLargeInteger() throws {
+        var item = track("Large")
+        item.durationSeconds = 9_007_199_254_740_993
+        let bytes = try JSONEncoder().encode(item)
+        let decoded = try JSONDecoder().decode(LibraryTrack.self, from: bytes)
+        XCTAssertEqual(decoded.durationSeconds, 9_007_199_254_740_993)
+    }
+
     private let now = Date(timeIntervalSince1970: 100)
 
     private func track(_ title: String) -> LibraryTrack {
@@ -123,10 +131,10 @@ final class PersonalPlaylistsTests: XCTestCase {
         var playlists = PersonalPlaylists()
         _ = playlists.create(name: "Mix 10", tracks: [], now: now)
         _ = playlists.create(name: "Mix 2", tracks: [], now: now.addingTimeInterval(10))
-        XCTAssertEqual(LibraryLists.personal(playlists, sort: .newest).map(\.name), ["Mix 2", "Mix 10"])
-        XCTAssertEqual(LibraryLists.personal(playlists, sort: .oldest).map(\.name), ["Mix 10", "Mix 2"])
-        XCTAssertEqual(LibraryLists.personal(playlists, sort: .aToZ).map(\.name), ["Mix 2", "Mix 10"])
-        XCTAssertEqual(LibraryLists.personal(playlists, sort: .zToA).map(\.name), ["Mix 10", "Mix 2"])
+        XCTAssertEqual(personalPlaylistRows(playlists, sort: .newest).map(\.name), ["Mix 2", "Mix 10"])
+        XCTAssertEqual(personalPlaylistRows(playlists, sort: .oldest).map(\.name), ["Mix 10", "Mix 2"])
+        XCTAssertEqual(personalPlaylistRows(playlists, sort: .aToZ).map(\.name), ["Mix 2", "Mix 10"])
+        XCTAssertEqual(personalPlaylistRows(playlists, sort: .zToA).map(\.name), ["Mix 10", "Mix 2"])
     }
 
     func testPersonalPlaylistRouteHasNoFollow() {

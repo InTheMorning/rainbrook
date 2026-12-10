@@ -59,6 +59,7 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     var headingAction: (() -> Void)?
     var emptyText: String?
     var keepsOrder = false
+    var librarySections: [LibrarySection]?
     var trailingIDs: Set<String> = []
     var before: [Row] = []
     var message: ActionMessage?
@@ -105,6 +106,16 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     }
 
     private var sections: [(key: String, letter: String, rows: [SortableActionRow<Row>])] {
+        if let librarySections {
+            var sections = librarySections.compactMap { section -> (key: String, letter: String, rows: [SortableActionRow<Row>])? in
+                let ids = Set(section.ids).subtracting(trailingIDs)
+                let rows = actionRows.filter { ids.contains($0.id) }
+                return rows.isEmpty ? nil : (key: section.letter, letter: section.letter, rows: rows)
+            }
+            let trailing = actionRows.filter { trailingIDs.contains($0.id) }
+            if !trailing.isEmpty { sections.append((key: "trailing", letter: "", rows: trailing)) }
+            return sections
+        }
         let rows = actionRows.filter { !trailingIDs.contains($0.id) }
         let trailing = actionRows.filter { trailingIDs.contains($0.id) }
         let letters = keepsOrder ? [(letter: "", rows: rows)] : ListOrder.letterSections(rows, by: sort)
@@ -138,7 +149,7 @@ where Row.ID == String {
         }
     }
     var sortName: String { row.sortName }
-    var sortDate: Date? { row.sortDate }
+    var sortDateForDisplay: Date? { row.sortDateForDisplay }
 }
 
 /// ADR 0044 items 50 to 53: the one label of a release row and a track row on each screen. A wrapper view adds the
@@ -348,7 +359,7 @@ struct ReleaseRowLabel: View {
         return guid
     }
 
-    private var release: LibraryRelease? { feedGuid.flatMap { library.contents.release(feedGuid: $0) } }
+    private var release: LibraryRelease? { feedGuid.flatMap { guid in library.contents.releases.first { $0.feedGuid == guid } } }
 
     var body: some View {
         let state = feedGuid.map { _ in release.map { downloads.state(release: $0, library: library) } ?? .notInLibrary }
@@ -466,17 +477,17 @@ struct LibraryRouteLink<Label: View>: View {
 }
 
 struct FollowListRow: View {
-    let row: LibraryLists.FollowRow
+    let row: LibraryFollowRow
     let view: ListView
 
     var body: some View {
-        LibraryRouteLink(route: row.route, view: view) {
+        LibraryRouteLink(route: row.browserRoute, view: view) {
             LibraryItemLabel(
                 title: row.title, subtitle: row.detail(), artworkURL: row.artworkURL,
-                typeWord: row.curator?.label.text ?? (row.follow.kind == .curator ? "Curator" : row.follow.kind == .playlist ? "Playlist" : "Artist"),
+                typeWord: row.curator?.label ?? (row.follow.kind == .curator ? "Curator" : row.follow.kind == .playlist ? "Playlist" : "Artist"),
                 color: row.entityColor,
                 date: nil, view: view, showsTypeDotInRows: row.curator != nil,
-                hollowDot: row.curator != nil && row.curator?.label.role == nil
+                hollowDot: row.curator != nil && row.curator?.role == nil
             )
         }
         .buttonStyle(.plain)

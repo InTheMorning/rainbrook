@@ -16,12 +16,12 @@ struct PrivateReleasePage: View {
     @State private var selection = ListSelection()
     @State private var before: [LibraryTrack] = []
 
-    private var release: LibraryRelease? { library.contents.release(feedGuid: feedGuid) }
+    private var release: LibraryRelease? { library.contents.releases.first { $0.feedGuid == feedGuid } }
     private var tracks: [LibraryTrack] { release?.tracks ?? [] }
     private var selected: [LibraryTrack] { tracks.filter { selection.selected.contains($0.id) } }
     private var selectable: Set<String> { Set(tracks.map(\.id)) }
     private var copyURL: String? {
-        guard case .privateFeed(let source) = release?.source else { return nil }
+        guard case .privateFeed(let source) = release?.librarySource else { return nil }
         return source.url
     }
 

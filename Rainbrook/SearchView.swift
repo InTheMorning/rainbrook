@@ -27,13 +27,12 @@ struct SearchView: View {
     @State private var message: ActionMessage?
     @State private var beforeRows: [LibrarySearchRow] = []
     @State private var playlistTrack: LibraryTrack?
-    @State private var libraryResult = LibrarySearchResult(rows: [], missing: [])
-    private var libraryRows: [LibrarySearchRow] { libraryResult.rows }
+    private var libraryRows: [LibrarySearchRow] { library.contents.lists.search }
 
     private struct LibraryRequest: Equatable {
         let query: String
         let scope: SearchListScope?
-        let contents: LibraryContents
+        let contents: MusicIndexFFI.LibraryView
         let savedText: String
     }
 
@@ -102,23 +101,23 @@ struct SearchView: View {
                         player: player, search: search, scope: scope, query: query,
                         typingDelay: typingDelay, isCompleted: openedText == query,
                         examples: options.map { SearchFields.examples(options: $0.plan) } ?? [], submit: submit,
-                        loadMore: { value in send(.loadMore(scope: value)) }, libraryRows: libraryRows, libraryMissing: libraryResult.missing,
+                        loadMore: { value in send(.loadMore(scope: value)) }, libraryRows: libraryRows, libraryMissing: library.contents.lists.searchMissing,
                         message: $message, beforeRows: $beforeRows, playlistTrack: $playlistTrack
                     )
                 }
             }
             .sheet(item: $playlistTrack) { track in
-                AddToPlaylistSheet(tracks: [track], anchorID: LibrarySearchRow.track(track).id) { message = $0 }
+                AddToPlaylistSheet(tracks: [track], anchorID: "track:\(track.id)") { message = $0 }
             }
             .clearsActionMessage($message)
+            .onChange(of: message != nil) { _, shown in library.send(.searchMessage(shown: shown)) }
             .commitsDownloadDeletions(message, downloads: downloads)
             .onChange(of: query) { _, _ in message = nil }
             .onChange(of: scope) { _, _ in message = nil }
             .task(id: libraryRequest) {
                 let current = libraryRequest
-                libraryResult = current.scope == nil
-                    ? librarySearchResult(current.contents, text: current.query, savedText: current.savedText)
-                    : LibrarySearchResult(rows: [], missing: [])
+                library.send(.savedFilter(text: current.savedText))
+                library.send(.search(text: current.scope == nil ? current.query : ""))
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -323,9 +322,9 @@ private struct SearchResults: View {
 
     @ViewBuilder
     private var librarySection: some View {
-        let rows = librarySearchVisibleRows(libraryRows, before: beforeRows, hasMessage: message != nil)
+        let rows = libraryRows
         let tracks = rows.compactMap { row -> LibraryTrack? in
-            if case .track(let track) = row { track } else { nil }
+            if case .track(_, let track) = row { track } else { nil }
         }
         // ADR 0046 item 27: with no match, the section does not show, also with an error.
         if scope == nil && (!rows.isEmpty || message != nil) {
@@ -336,10 +335,10 @@ private struct SearchResults: View {
                     switch action {
                     case .row(let row):
                         switch row {
-                        case .release(let release, let matchedTrack):
+                        case .release(_, let release, let matchedTrack):
                             LibraryReleaseRow(release: release, view: .rows, selecting: false, selected: false,
                                               toggle: {}, matchedTrack: matchedTrack)
-                        case .track(let track):
+                        case .track(_, let track):
                             LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
                                             selecting: false, selected: false, toggle: {},
                                             perform: { act($0, track: track) }, contextTitle: "In your Library")
@@ -364,11 +363,13 @@ private struct SearchResults: View {
             playlistTrack = track
         } else if action == .playNext || action == .addToQueue {
             message = queueActionMessage(action, items: [track.queueItem], titles: [track.title],
-                                         anchorID: LibrarySearchRow.track(track).id, player: player)
+                                         anchorID: "track:\(track.id)", player: player)
         } else {
+            library.send(.searchMessage(shown: true))
             message = libraryActionMessage(action, release: nil, tracks: [track], titles: [track.title],
-                                           unit: .track, anchorID: LibrarySearchRow.track(track).id,
+                                           unit: .track, anchorID: "track:\(track.id)",
                                            library: library, downloads: downloads)
+            if message == nil { library.send(.searchMessage(shown: false)) }
         }
     }
 }

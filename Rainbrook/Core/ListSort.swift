@@ -1,9 +1,20 @@
 import Foundation
+import MusicIndexFFI
 
-/// ADR 0044 items 10 and 11: the list sorts.
-public enum ListSort: String, Codable, CaseIterable, Sendable {
-    case newest, oldest, aToZ, zToA
-
+extension ListSort: RawRepresentable, CaseIterable {
+    public static var allCases: [Self] { [.newest, .oldest, .aToZ, .zToA] }
+    public var rawValue: String {
+        switch self {
+        case .newest: "newest"
+        case .oldest: "oldest"
+        case .aToZ: "aToZ"
+        case .zToA: "zToA"
+        }
+    }
+    public init?(rawValue: String) {
+        guard let value = Self.allCases.first(where: { $0.rawValue == rawValue }) else { return nil }
+        self = value
+    }
     public var title: String {
         switch self {
         case .newest: "Newest"
@@ -23,9 +34,18 @@ public enum ListID: String, CaseIterable, Sendable {
     case artists, releases, tracks, playlists
 
     public var sorts: [ListSort] {
-        self == .artists ? [.aToZ, .zToA, .newest, .oldest] : [.newest, .oldest, .aToZ, .zToA]
+        libraryListSorts(list: libraryList)
     }
 
+    public var title: String { rawValue.capitalized }
+    public var libraryList: MusicIndexFFI.LibraryList {
+        switch self {
+        case .artists: .artists
+        case .releases: .releases
+        case .tracks: .tracks
+        case .playlists: .playlists
+        }
+    }
     public var defaultView: ListView {
         switch self {
         case .artists, .tracks, .playlists: .rows
@@ -36,17 +56,17 @@ public enum ListID: String, CaseIterable, Sendable {
 
 public protocol ListSortable {
     var sortName: String { get }
-    var sortDate: Date? { get }
+    var sortDateForDisplay: Date? { get }
 }
 
 extension LibraryTrack: ListSortable {
     public var sortName: String { title }
-    public var sortDate: Date? { releaseDate }
+    public var sortDateForDisplay: Date? { date }
 }
 
 extension LibraryRelease: ListSortable {
     public var sortName: String { title }
-    public var sortDate: Date? { releaseDate }
+    public var sortDateForDisplay: Date? { date }
 }
 
 public enum ListOrder {
@@ -59,7 +79,7 @@ public enum ListOrder {
             case .zToA:
                 return left.sortName.localizedStandardCompare(right.sortName) == .orderedDescending
             case .newest, .oldest:
-                switch (left.sortDate, right.sortDate) {
+                switch (left.sortDateForDisplay, right.sortDateForDisplay) {
                 case let (left?, right?): return sort == .newest ? left > right : left < right
                 case (_?, nil): return true
                 case (nil, _): return false

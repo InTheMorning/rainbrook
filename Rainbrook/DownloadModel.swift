@@ -77,7 +77,7 @@ final class DownloadModel: ObservableObject {
     }
 
     func state(trackGuid: String, library: LibraryModel) -> LibraryItemState {
-        let inLibrary = library.contents.contains(trackGuid: trackGuid)
+        let inLibrary = library.contains(trackGuid: trackGuid)
         return LibraryItemState.track(inLibrary: inLibrary,
                                       hasFile: !pending.contains(trackGuid) && files.contains(trackGuid),
                                       job: pending.contains(trackGuid) ? nil : queue.state(trackGuid: trackGuid),
@@ -85,7 +85,7 @@ final class DownloadModel: ObservableObject {
     }
 
     func state(release: LibraryRelease, library: LibraryModel) -> LibraryItemState {
-        LibraryItemState.release(inLibrary: library.contents.contains(feedGuid: release.feedGuid),
+        LibraryItemState.release(inLibrary: library.contains(feedGuid: release.feedGuid),
                                  tracks: release.tracks.map { state(trackGuid: $0.trackGuid, library: library) })
     }
 

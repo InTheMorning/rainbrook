@@ -48,7 +48,7 @@ struct LiveView: View {
                 player.updateLiveItemStatus(view.liveNow)
             }
         }
-        .task(id: follows.list.follows) { await follows.refreshLiveFollows() }
+        .task(id: follows.list) { await follows.refreshLiveFollows() }
         .task(id: SavedCatalogFilter.shared.filter) { await follows.refreshLiveFollows() }
         .onDisappear { Task { await follows.liveRunner.send(.closed) } }
         .onChange(of: scenePhase) { oldPhase, newPhase in

@@ -14,27 +14,20 @@ func libraryActionMessage(
     switch action {
     case .addToLibrary, .download, .removeFromLibrary:
         let removing = action == .removeFromLibrary
-        var libraryChangeNeeded = false
-        let changed = library.change(titles: titles, unit: unit, anchorID: anchorID, removing: removing) { contents in
-            if let release {
-                if removing { contents.removeRelease(feedGuid: release.feedGuid) }
-                else { contents.add(release) }
-            } else if removing, unit == .artist {
-                let feeds = artistFeedGuids
-                contents.releases.removeAll { feeds.contains($0.feedGuid) }
-                contents.singleTracks.removeAll { feeds.contains($0.feedGuid) }
-            } else if removing, unit == .release {
-                for guid in Set(tracks.map(\.feedGuid)) { contents.removeRelease(feedGuid: guid) }
-            } else {
-                for track in tracks {
-                    if removing { contents.removeTrack(trackGuid: track.trackGuid) }
-                    else { contents.add(track) }
-                }
-            }
-            libraryChangeNeeded = contents != before
+        var events: [LibraryEvent] = []
+        if let release {
+            events = [removing ? .removeRelease(feedGuid: release.feedGuid) : .addRelease(release: release)]
+        } else if removing, unit == .artist {
+            events = before.releases.filter { artistFeedGuids.contains($0.feedGuid) }.map { .removeRelease(feedGuid: $0.feedGuid) }
+            events += before.singleTracks.filter { artistFeedGuids.contains($0.feedGuid) }.map { .removeTrack(trackGuid: $0.trackGuid) }
+        } else if removing, unit == .release {
+            events = Set(tracks.map(\.feedGuid)).map { .removeRelease(feedGuid: $0) }
+        } else {
+            events = tracks.map { removing ? .removeTrack(trackGuid: $0.trackGuid) : .addTrack(track: $0) }
         }
+        let changed = library.change(titles: titles, unit: unit, anchorID: anchorID, removing: removing, events: events)
         // ADR 0044 item 47: a Library write error prevents a download.
-        guard !libraryChangeNeeded || changed != nil else { return nil }
+        guard library.error == nil else { return nil }
         if removing {
             guard changed != nil else { return nil }
             let removed = Set(before.allTracks.map(\.trackGuid)).subtracting(library.contents.allTracks.map(\.trackGuid))
@@ -67,7 +60,7 @@ func addToLibrary(
     target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
     library: LibraryModel, downloads: DownloadModel
 ) async throws -> ActionMessage? {
-    let items = try await LibraryTrackSource.items(for: target, client: client, now: ProcessInfo.processInfo.systemUptime)
+    let items = try await client.libraryItems(for: target)
     try Task.checkCancellation()
     let release: LibraryRelease?
     let tracks: [LibraryTrack]

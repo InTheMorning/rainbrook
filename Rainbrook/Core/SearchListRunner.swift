@@ -91,6 +91,11 @@ public actor ListRunner<List: CrateList> {
         }
     }
 
+    public func perform(_ effects: [ListEffect]) {
+        for effect in effects { run(effect) }
+        continuation?.yield(list.view())
+    }
+
     private func run(_ effect: ListEffect) {
         let token = UUID()
         switch effect {
@@ -287,7 +292,7 @@ extension ListRunner where List == FeedPage {
         defer { send(.closed) }
         for await view in updates {
             try Task.checkCancellation()
-            if case .failed = view.state { throw LibraryAddError.unplayableRelease }
+            if case .failed = view.state { throw LibraryAddError.UnplayableRelease }
             if view.header != nil && view.state == .idle && !view.rows.contains(where: \.pending) {
                 return view
             }
@@ -347,4 +352,59 @@ public struct FeedPageRowText: Equatable, Sendable {
         subtitle = artist ?? ""
         subtitleIsMuted = artist != nil && row.artistIsFallback
     }
+}
+
+/// Runs Library I/O through the same transport and timer code as the other lists.
+public struct LibraryIO: CrateList {
+    public typealias Event = LibraryEvent
+    public typealias View = MusicIndexFFI.LibraryView
+    public let model: MusicIndexFFI.LibraryModel
+    private let save: @Sendable (LibraryEffect) throws -> Void
+    private let failed: @Sendable (any Error) -> Void
+
+    public init(model: MusicIndexFFI.LibraryModel,
+                save: @escaping @Sendable (LibraryEffect) throws -> Void,
+                failed: @escaping @Sendable (any Error) -> Void = { _ in }) {
+        self.model = model
+        self.save = save
+        self.failed = failed
+    }
+
+    public func apply(_ event: Event) throws -> [ListEffect] { try apply([event]) }
+
+    public func apply(_ events: [Event]) throws -> [ListEffect] {
+        var transport: [ListEffect] = []
+        var libraryBytes: Data?
+        var followBytes: Data?
+        for event in events {
+            if case .filter(let filter) = event {
+                _ = try model.update(event: .savedFilter(text: filter?.text ?? ""))
+            }
+            for effect in try model.update(event: event) {
+                switch effect {
+                case .send(let request, let url): transport.append(.send(request: request, url: url))
+                case .wakeAt(let at): transport.append(.wakeAt(atMs: at))
+                case .saveLibrary(let bytes): libraryBytes = bytes
+                case .saveFollows(let bytes): followBytes = bytes
+                }
+            }
+        }
+        if let libraryBytes { try save(.saveLibrary(json: libraryBytes)) }
+        if let followBytes { try save(.saveFollows(json: followBytes)) }
+        return transport
+    }
+    public func update(event: Event) -> [ListEffect] {
+        do { return try apply(event) }
+        catch { failed(error); return [] }
+    }
+    public func view() -> View { model.view() }
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs, unixSecs: unixSecs) }
+    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
+    public static var closed: Event { .closed }
+    public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
+    public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }

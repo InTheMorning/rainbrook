@@ -55,8 +55,7 @@ final class PrivateFeedLibraryTests: XCTestCase {
             next += 1
             return UUID(uuidString: String(format: "00000000-0000-4000-8000-%012d", next))!
         })
-        var contents = LibraryContents()
-        contents.add(release)
+        let contents = libraryFixture(releases: [release])
         XCTAssertTrue(release.isPrivate)
         XCTAssertEqual(release.feedGuid, "private:00000000-0000-4000-8000-000000000001")
         XCTAssertEqual(Set([release.feedGuid] + release.tracks.map(\.trackGuid)).count, 3)
@@ -72,12 +71,16 @@ final class PrivateFeedLibraryTests: XCTestCase {
 
     func testOldFileMeansIndexAndSamePublishedGuidDoesNotMerge() throws {
         let json = #"{"releases":[{"feedGuid":"11111111-1111-4111-8111-111111111111","title":"Index","artist":"Band","typeWord":"Album","tracks":[]}],"singleTracks":[{"feedGuid":"f","trackGuid":"t","title":"T","artist":"A","releaseTitle":"R","typeWord":"Album","audioURL":"https://example.com/t"}]}"#
-        var contents = try JSONDecoder().decode(LibraryContents.self, from: Data(json.utf8))
+        let model = MusicIndexFFI.LibraryModel()
+        _ = try model.update(event: .load(library: Data(json.utf8), follows: nil))
+        var contents = model.view()
         XCTAssertFalse(contents.releases[0].isPrivate)
         XCTAssertFalse(contents.singleTracks[0].isPrivate)
         let feed = try PrivateFeedVector.parsed(0)
-        contents.add(LibraryRelease(privateFeed: feed, source: PrivateFeedSource(url: feed.url)))
-        contents.add(LibraryRelease(privateFeed: feed, source: PrivateFeedSource(url: feed.url)))
+        _ = try model.update(event: .addRelease(release: LibraryRelease(privateFeed: feed, source: PrivateFeedSource(url: feed.url))))
+        contents = model.view()
+        _ = try model.update(event: .addRelease(release: LibraryRelease(privateFeed: feed, source: PrivateFeedSource(url: feed.url))))
+        contents = model.view()
         XCTAssertEqual(contents.releases.count, 3)
     }
 
@@ -86,12 +89,9 @@ final class PrivateFeedLibraryTests: XCTestCase {
         let source = PrivateFeedSource(url: feed.url, etag: "tag", lastModified: "date",
                                        lastFetch: Date(timeIntervalSince1970: 5000), lastResult: .added)
         let release = LibraryRelease(privateFeed: feed, source: source)
-        let contents = LibraryContents(releases: [release], singleTracks: [release.tracks[0]])
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: file) }
-        let store = LibraryStore(fileURL: file)
-        try store.write(contents)
-        XCTAssertEqual(store.read(), contents)
+        let contents = libraryFixture(releases: [release])
+        let encoded = try JSONEncoder().encode(release.tracks[0])
+        XCTAssertEqual(try JSONDecoder().decode(LibraryTrack.self, from: encoded), release.tracks[0])
         XCTAssertEqual(release.typeWord, "Show")
         XCTAssertEqual(release.tracks[0].typeWord, "Episode")
         var music = try PrivateFeedVector.parsed(0)
@@ -100,10 +100,10 @@ final class PrivateFeedLibraryTests: XCTestCase {
         let unnamed = LibraryRelease(privateFeed: music, source: source)
         XCTAssertTrue(PrivateFeedText.row(unnamed).secondLine.contains("Unknown artist"))
         XCTAssertTrue(PrivateFeedText.row(unnamed.tracks[0]).secondLine.hasPrefix("Unknown artist"))
-        XCTAssertEqual(LibraryLists.releases(contents, sort: .aToZ).count, 1)
-        XCTAssertTrue(LibraryLists.tracks(contents, sort: .aToZ).isEmpty)
-        XCTAssertTrue(LibraryArtists.rows(contents, follows: FollowList(), sort: .aToZ).isEmpty)
-        XCTAssertTrue(LibraryArtists.missingFeedGuids(contents).isEmpty)
+        XCTAssertEqual(contents.lists.releases.count, 1)
+        XCTAssertTrue(contents.lists.tracks.isEmpty)
+        XCTAssertTrue(contents.lists.artists.isEmpty)
+        XCTAssertTrue(contents.lists.missingFeedGuids.isEmpty)
         let row = PrivateFeedText.row(release)
         XCTAssertTrue(row.isPrivate)
         XCTAssertEqual(row.mark, "Private")
@@ -136,7 +136,7 @@ final class PrivateFeedLibraryTests: XCTestCase {
             var feed = try PrivateFeedVector.payable(index)
             if index == 5 { feed.valueBlocks = try PrivateFeedVector.payable(0).valueBlocks }
             let release = LibraryRelease(privateFeed: feed, source: PrivateFeedSource(url: feed.url))
-            let restored = try JSONDecoder().decode(LibraryRelease.self, from: JSONEncoder().encode(release))
+            let restored = libraryFixture(releases: [release]).releases[0]
             let play = try XCTUnwrap(restored.tracks[0].valuePlay(playID: UUID()))
             XCTAssertFalse(play.destinations.isEmpty)
             let blocks = feed.items[0].valueBlocks.isEmpty ? feed.valueBlocks : feed.items[0].valueBlocks

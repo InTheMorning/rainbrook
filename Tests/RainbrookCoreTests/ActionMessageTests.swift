@@ -73,7 +73,7 @@ final class ActionMessageTests: XCTestCase {
     }
 
     func testDownloadUndoAndDeferredDeletionData() {
-        let before = LibraryContents()
+        let before = libraryFixture()
         let download = ActionMessage(anchorID: nil, text: "Downloading", undo: .download(before: before, trackGuids: ["t"]))
         XCTAssertEqual(download.undo, .download(before: before, trackGuids: ["t"]))
         XCTAssertTrue(download.deleteOnClear.isEmpty)
@@ -85,7 +85,7 @@ final class ActionMessageTests: XCTestCase {
     func testRemovedAnchorStaysAndOtherRemovedRowsLeave() {
         let before = ["A", "B", "C", "D"].map { Row(id: $0) }
         let after = [before[0], before[3]]
-        let message = ActionMessage(anchorID: "B", text: "Removed", undo: .library(before: LibraryContents()))
+        let message = ActionMessage(anchorID: "B", text: "Removed", undo: .library(before: libraryFixture()))
         let rows = ActionRows.rows(before: before, after: after, message: message)
         XCTAssertEqual(rows.map(\.id), ["A", "B", "D"])
         guard case .message(let stored, let row) = rows[1] else { return XCTFail("Missing message") }
@@ -121,9 +121,8 @@ final class ActionMessageTests: XCTestCase {
         let track = LibraryTrack(feedGuid: "f", trackGuid: "t", title: "T", artist: "A",
                                  releaseTitle: "R", typeWord: "Album", audioURL: URL(string: "https://example.org/t")!)
         let release = LibraryRelease(feedGuid: "f", title: "R", artist: "A", typeWord: "Album", tracks: [track])
-        let before = LibraryContents(releases: [release], singleTracks: [track])
-        var changed = before
-        changed.removeTrack(trackGuid: "t")
+        let before = libraryFixture(releases: [release], singleTracks: [track])
+        let changed = libraryFixture()
         let message = ActionMessage(anchorID: "t", text: "Removed", undo: .library(before: before))
         guard case .library(let restored) = message.undo else { return XCTFail("Missing Library contents") }
         XCTAssertNotEqual(changed, restored)

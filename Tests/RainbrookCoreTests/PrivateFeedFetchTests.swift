@@ -44,7 +44,7 @@ final class PrivateFeedFetchTests: XCTestCase {
         XCTAssertEqual(refreshed.source.lastModified, "Monday")
         let kept = release.applying(refreshed, downloadedTrackKeys: [])
         XCTAssertEqual(kept.tracks.map(\.trackGuid), release.tracks.map(\.trackGuid))
-        XCTAssertEqual(kept.source, .privateFeed(refreshed.source))
+        XCTAssertEqual(kept.librarySource, .privateFeed(refreshed.source))
         let staleSource = await fetcher.refresh(source: added.source, now: now.addingTimeInterval(3601))
         XCTAssertTrue(staleSource.skipped)
         let requests = await http.requests
@@ -58,10 +58,10 @@ final class PrivateFeedFetchTests: XCTestCase {
         for vector in try PrivateFeedVector.all() where vector.expected.error != nil {
             let http = PrivateFeedFakeHTTP([PrivateFeedHTTPResponse(status: 200, body: Data(vector.feed.utf8))])
             let fetcher = PrivateFeedFetcher(http: http)
-            var contents = LibraryContents()
+            var contents = libraryFixture()
             do {
                 let fetched = try await fetcher.add(url: vector.url, now: now)
-                contents.add(LibraryRelease(privateFeed: try XCTUnwrap(fetched.feed), source: fetched.source))
+                contents = libraryFixture(releases: [LibraryRelease(privateFeed: try XCTUnwrap(fetched.feed), source: fetched.source)])
                 XCTFail(vector.name)
             } catch let error as PrivateFeedFetchError {
                 let expected: PrivateFeedFetchError = switch vector.expected.error {

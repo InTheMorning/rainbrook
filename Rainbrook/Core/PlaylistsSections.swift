@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0046 items 17 to 19: the sections use the sequence of the existing list models.
 public struct PlaylistsSections: Sendable {
@@ -15,19 +16,17 @@ public struct PlaylistsSections: Sendable {
     }
 
     public let personal: [PersonalPlaylist]
-    public let curators: [LibraryLists.FollowRow]
+    public let curators: [LibraryFollowRow]
     private let curatorNote: Bool
     private let publicNote: Bool
-    public let publicRows: [LibraryLists.FollowRow]
+    public let publicRows: [LibraryFollowRow]
 
-    public init(personal: PersonalPlaylists, follows: FollowList, sort: ListSort,
-                data: LibraryLists.PublicData? = nil) {
-        curatorNote = data.map { FilterStateText.line($0.curatorFilter) != nil } ?? false
-        publicNote = data.map { FilterStateText.line($0.filter) != nil } ?? false
-        self.personal = LibraryLists.personal(personal, sort: sort)
-        let rows = LibraryLists.publicRows(follows, sort: sort, data: data)
-        curators = rows.filter { $0.follow.kind == .curator }
-        publicRows = rows.filter { $0.follow.kind == .playlist }
+    public init(personal: PersonalPlaylists, library: MusicIndexFFI.LibraryView, sort: ListSort) {
+        curatorNote = FilterStateText.line(library.curatorFilter) != nil
+        publicNote = FilterStateText.line(library.publicFilter) != nil
+        self.personal = personalPlaylistRows(personal, sort: sort)
+        curators = library.lists.publicRows.filter { $0.follow.kind == .curator }
+        publicRows = library.lists.publicRows.filter { $0.follow.kind == .playlist }
     }
 
     public var sections: [Section] {

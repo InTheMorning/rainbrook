@@ -82,7 +82,7 @@ struct PersonalPlaylistPage: View {
                             canRemoveFromPlaylist: moreAnchor != nil,
                             copyURL: {
                                 guard moreAnchor != nil,
-                                      case .privateFeed(let source) = moreRows.first?.entry.track.source else { return nil }
+                                      case .privateFeed(let source) = moreRows.first?.entry.track.librarySource else { return nil }
                                 return source.url
                             }(),
                             perform: { act($0, on: moreRows, anchorID: moreAnchor) }))
@@ -134,7 +134,7 @@ struct PersonalPlaylistPage: View {
     private var selectionBar: some View {
         let tracks = selected.map(\.entry.track)
         return SelectionBar(count: selected.count, unit: .track, removesFromPlaylist: true,
-                            canAdd: tracks.contains { !library.contents.contains(trackGuid: $0.trackGuid) },
+                            canAdd: tracks.contains { !library.contains(trackGuid: $0.trackGuid) },
                             canRemove: !selected.isEmpty,
                             canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
                             canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
@@ -250,8 +250,8 @@ private struct PersonalTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
                                   subtitle: row.entry.track.isPrivate ? PrivateFeedText.row(row.entry.track).secondLine : row.entry.track.artist, artworkURL: row.entry.track.artworkURL,
-                                  duration: row.entry.track.durationSeconds, number: index.map { $0 + 1 }, isPrivate: row.entry.track.isPrivate,
-                                  addTarget: .tracks([row.entry.track]), anchorID: row.id,
+                                  duration: row.entry.track.durationSeconds.map(Int.init), number: index.map { $0 + 1 }, isPrivate: row.entry.track.isPrivate,
+                                  addTarget: .tracks(tracks: [row.entry.track]), anchorID: row.id,
                                   more: more, selecting: selecting)
                 }
             }

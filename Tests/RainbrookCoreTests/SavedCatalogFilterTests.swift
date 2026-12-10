@@ -83,35 +83,6 @@ final class SavedCatalogFilterTests: XCTestCase {
         }
     }
 
-    func testLibraryFieldsAndIndependentReleaseRows() {
-        let track = LibraryTrack(feedGuid: "album", trackGuid: "song", title: "Song", artist: "Artist",
-                                 releaseTitle: "Album", typeWord: "Album", releaseDate: Date(timeIntervalSince1970: 100),
-                                 durationSeconds: Int.max, audioURL: URL(string: "https://cdn.example/song.mp3")!)
-        let album = LibraryRelease(feedGuid: "album", title: "Album", artist: "Artist", typeWord: "Album",
-                                   tracks: [track], releaseKind: "album",
-                                   source: .privateFeed(PrivateFeedSource(url: "https://feeds.wavlake.com/album")))
-        let single = LibraryRelease(feedGuid: "single", title: "Single", artist: "Artist", typeWord: "Single",
-                                    tracks: [], releaseKind: "single")
-        let contents = LibraryContents(releases: [album, single], singleTracks: [track])
-        let items = librarySearchItems(contents)
-        XCTAssertEqual(items[0].feedHost, "feeds.wavlake.com")
-        XCTAssertEqual(items[1].feedHost, "feeds.wavlake.com")
-        XCTAssertEqual(items[1].releaseKind, .album)
-        XCTAssertEqual(items[1].releaseDate, 100)
-        XCTAssertEqual(items[1].durationSecs, UInt32.max)
-        XCTAssertNil(items[0].durationSecs)
-        XCTAssertNil(items.last!.feedHost)
-        XCTAssertEqual(libraryFiltered(contents, text: "-host:wavlake.com").releases.map(\.id), ["single"])
-        XCTAssertEqual(libraryFiltered(contents, text: "-host:wavlake.com").tracks.map(\.id), ["song"])
-        XCTAssertEqual(libraryFiltered(contents, text: "kind:album").releases.map(\.id), ["album"])
-        let role = libraryFiltered(contents, text: "role:artist")
-        XCTAssertEqual(role.releases, contents.releases)
-        XCTAssertEqual(role.tracks, contents.allTracks)
-        XCTAssertEqual(role.missing, ["role:"])
-        XCTAssertEqual(libraryFiltered(contents, text: "").releases, contents.releases)
-        XCTAssertEqual(libraryFiltered(contents, text: "").tracks, contents.allTracks)
-        XCTAssertEqual(libraryFiltered(contents, text: "duration:>1m").releases.count, 0)
-    }
     private struct CatalogRow: Decodable, Sendable { let id: String }
 
     @MainActor
@@ -153,14 +124,13 @@ extension SavedCatalogFilterTests {
     func testEmptyPlaylistSectionsKeepFilterNotes() {
         for state: FilterState in [.noRow, .partial(missing: ["role:"], note: "Partial note"),
                                    .tooManyExclusions(note: "Exclusions note")] {
-            var data = LibraryLists.PublicData(curators: [], playlists: [])
-            data.filter = state
+            var data = libraryFixture()
+            data.publicFilter = state
             data.curatorFilter = state
-            let sections = PlaylistsSections(personal: PersonalPlaylists(), follows: FollowList(), sort: .aToZ, data: data)
+            let sections = PlaylistsSections(personal: PersonalPlaylists(), library: data, sort: .aToZ)
             XCTAssertEqual(sections.sections, [.yours, .curators, .publicList])
         }
-        let empty = PlaylistsSections(personal: PersonalPlaylists(), follows: FollowList(), sort: .aToZ,
-                                     data: LibraryLists.PublicData(curators: [], playlists: []))
+        let empty = PlaylistsSections(personal: PersonalPlaylists(), library: libraryFixture(), sort: .aToZ)
         XCTAssertEqual(empty.sections, [.yours])
     }
 
@@ -206,26 +176,5 @@ extension SavedCatalogFilterTests {
         }
     }
 
-    func testLibrarySearchReturnsMissingTokensWithLimitedMatches() {
-        let releases = (0..<6).map {
-            LibraryRelease(feedGuid: "\($0)", title: "Rain \($0)", artist: "Artist", typeWord: "Album", tracks: [])
-        }
-        let contents = LibraryContents(releases: releases)
-        let result = librarySearchResult(contents, text: "rain", savedText: "role:artist -role:label")
-        XCTAssertEqual(result.rows, librarySearch(contents, text: "rain"))
-        XCTAssertEqual(Set(result.missing), Set(["role:", "-role:"]))
-        XCTAssertNotNil(FilterStateText.libraryLine(result.missing))
-        XCTAssertTrue(librarySearchResult(contents, text: "rain").missing.isEmpty)
-    }
 
-    func testPublicDataRejectsEarlierFilter() {
-        var data = LibraryLists.PublicData(curators: [], playlists: [])
-        let filter = ListFilter(text: "-host:wavlake.com", fields: FilterFields(search: [:], lists: [:]))
-        data.savedFilter = filter
-        data.curatorFilter = .partial(missing: ["-host:"], note: "Partial note")
-        XCTAssertNotNil(data.matching(filter))
-        XCTAssertNil(data.matching(nil))
-        XCTAssertNil(data.matching(ListFilter(text: "-host:example.com", fields: filter.fields)))
-        XCTAssertNil(data.matching(ListFilter(text: filter.text, fields: FilterFields(search: ["feed": ["not_host"]], lists: [:]))))
-    }
 }

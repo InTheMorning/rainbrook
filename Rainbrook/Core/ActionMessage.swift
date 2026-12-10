@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0044 item 48: the unit of an action count.
 public enum ActionUnit: Sendable { case track, release, artist }
@@ -73,9 +74,9 @@ public enum ActionMessageText {
 public struct ActionMessage: Equatable, Sendable {
     public enum Undo: Equatable, Sendable {
         case playlists(before: PersonalPlaylists, reopen: UUID?)
-        case library(before: LibraryContents)
+        case library(before: MusicIndexFFI.LibraryView)
         case queue(ids: Set<UUID>)
-        case download(before: LibraryContents, trackGuids: Set<String>)
+        case download(before: MusicIndexFFI.LibraryView, trackGuids: Set<String>)
         case keepDownloads
     }
 

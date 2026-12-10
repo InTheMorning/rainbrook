@@ -228,10 +228,10 @@ private struct BrowserPage: View {
             if selection.isActive {
                 SelectionBar(count: selection.selected.count, unit: .track,
                              canAdd: selectedRows.contains { row in
-                                 row.row.item.map { !library.contents.contains(trackGuid: $0.trackGuid) } ?? false
+                                 row.row.item.map { !library.contains(trackGuid: $0.trackGuid) } ?? false
                              },
                              canRemove: selectedRows.contains { row in
-                                 row.row.item.map { library.contents.contains(trackGuid: $0.trackGuid) } ?? false
+                                 row.row.item.map { library.contains(trackGuid: $0.trackGuid) } ?? false
                              },
                              canDownload: selectedRows.contains { row in
                                  row.row.item.map { downloads.canDownload($0.trackGuid) } ?? false
@@ -348,7 +348,7 @@ private struct BrowserPage: View {
         case .library:
             if case .release(let guid, _) = route {
                 ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
-                                     ?? .release(inLibrary: library.contents.contains(feedGuid: guid), tracks: []),
+                                     ?? .release(inLibrary: library.contains(feedGuid: guid), tracks: []),
                                      release: release, canAdd: page?.canPlay == true && isResolved,
                                      add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
                                      more: { openMore(anchorID: nil) })
@@ -384,15 +384,15 @@ private struct BrowserPage: View {
             ?? library.contents.releases.first { $0.feedGuid == guid }
     }
     private var canAddMore: Bool {
-        if moreAnchor == nil, let release { return !library.contents.contains(feedGuid: release.feedGuid) }
+        if moreAnchor == nil, let release { return !library.contains(feedGuid: release.feedGuid) }
         return moreRows.contains { row in
-            row.row.item.map { !library.contents.contains(trackGuid: $0.trackGuid) } ?? false
+            row.row.item.map { !library.contains(trackGuid: $0.trackGuid) } ?? false
         }
     }
     private var canRemoveMore: Bool {
-        if moreAnchor == nil, let release { return library.contents.contains(feedGuid: release.feedGuid) }
+        if moreAnchor == nil, let release { return library.contains(feedGuid: release.feedGuid) }
         return moreRows.contains { row in
-            row.row.item.map { library.contents.contains(trackGuid: $0.trackGuid) } ?? false
+            row.row.item.map { library.contains(trackGuid: $0.trackGuid) } ?? false
         }
     }
 
@@ -432,8 +432,8 @@ private struct BrowserPage: View {
             }
             let removing = action == .removeFromLibrary
             let affected = items.filter {
-                if action == .addToLibrary { return !library.contents.contains(trackGuid: $0.trackGuid) }
-                if removing { return library.contents.contains(trackGuid: $0.trackGuid) }
+                if action == .addToLibrary { return !library.contains(trackGuid: $0.trackGuid) }
+                if removing { return library.contains(trackGuid: $0.trackGuid) }
                 return true
             }
             guard pageRelease != nil || !affected.isEmpty else { return }
@@ -446,9 +446,7 @@ private struct BrowserPage: View {
                     let guids = Set(affected.map(\.trackGuid))
                     tracks = library.contents.allTracks.filter { guids.contains($0.trackGuid) }
                 } else {
-                    tracks = try await LibraryTrackSource.tracks(
-                        for: affected, client: follows.client, now: ProcessInfo.processInfo.systemUptime
-                    )
+                    tracks = try await follows.client.libraryTracks(for: affected)
                 }
                 try Task.checkCancellation()
                 if action == .addToPlaylist {
@@ -567,7 +565,7 @@ private struct PageTracksSection: View {
                 case .row(let track):
                     BrowserTrackRow(row: track.row, text: FeedPageRowText(row: track.row, kind: kind),
                                     addTarget: track.row.item.map { item in
-                                        if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) { return .tracks([track]) }
+                                        if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) { return .tracks(tracks: [track]) }
                                         return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid)
                                     },
                                     selecting: selection.isActive, selected: selection.selected.contains(track.id),

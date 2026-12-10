@@ -34,6 +34,19 @@ The crate tells if the Library can add the release of a page. The app does not c
   On a public playlist page, a row that ended without a track does not stop the action.
 
   The orchestrator selected this behavior. The operator did not examine it.
+- Open: the retry of a failed page. A person can pull the page down, or go back and open the page again. The page
+  shows no text and no button for the retry.
+  - On an iPhone, the pull sends the failed request again and keeps the loaded rows. The simulator check proved this.
+  - On an iPad, the app runs as an iPhone app, because `UIDeviceFamily` contains only 1. The same code applies.
+    No test used an iPad.
+  - The project has no Mac target (`SUPPORTS_MACCATALYST = NO`). On a Mac with Apple silicon, macOS can run an iPhone
+    app. The Apple documentation does not tell if a pull with a trackpad or a mouse starts the refresh. No test
+    used a Mac.
+  - The app has no keyboard shortcut for the refresh. Command-R sent no request in the simulator.
+
+  Options: no change, a hint in the failure text, or a **Try Again** button in the failure row. No control was added.
+- Open: on a failed public playlist page, **Add to Library** and **Download** of the header are available. They use only
+  the loaded tracks. On a failed release page they are not available.
 
 ## Mechanical Criteria
 
@@ -87,3 +100,16 @@ Visual check of the main session: iPhone 17 Pro with iOS 27.2 in the simulator, 
 - After a pull to refresh completed the page, the release add worked.
 
 This check did not include the change for C5.
+
+Second visual check of the main session: the same simulator, light and dark, build of `7366b63`. The mock answers had no
+`track_batch`, and one single track request had status 503. The mock rules of x86sim replaced a local test server. The
+agent check passed:
+
+- A release page and a public playlist page showed "musicindex is not available". The pending rows of the release page
+  had no loading sign.
+- On the release page, **Add to Library** of the header was disabled. **More** had only **Play Next** and
+  **Add to Queue**.
+- On the playlist page, **More** had no **Add to Playlist…**.
+- The pull to refresh sent the failed request again and did not read a loaded track again. A second failure, at a
+  different track, stopped the page again. The next pull completed the page.
+- On the complete pages, the actions that were missing before were available.

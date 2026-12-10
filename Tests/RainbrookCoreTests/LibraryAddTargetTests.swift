@@ -118,7 +118,7 @@ final class LibraryAddTargetTests: XCTestCase {
         do {
             _ = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t"))
             XCTFail("Expected a track read error")
-        } catch { XCTAssertEqual(error as? LibraryAddError, .UnresolvedTrack) }
+        } catch { XCTAssertEqual(error as? LibraryAddError, .UnplayableRelease) }
     }
 
     func testUnplayableReleaseAndUnresolvedTrackThrow() async throws {

@@ -423,4 +423,50 @@ final class BatchTrackReadTests: XCTestCase {
             await runner.send(.closed)
         }
     }
+
+    func testFailedSingleTrackRequestStopsThePage() async throws {
+        for kind in [FeedPageKind.release, .publicPlaylist] {
+            func canAddToPlaylist(_ view: FeedPageView) -> Bool {
+                let release = kind == .release ? LibraryRelease.forActions(feedGuid: "f", page: view, library: []) : nil
+                return FeedPageView.canAddAllToPlaylist(page: view, release: release)
+            }
+            let http = BatchHTTP()
+            var calls = http.calls.makeAsyncIterator()
+            let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+            var views = await runner.views.makeAsyncIterator()
+            func next(_ matches: (FeedPageView) -> Bool) async throws -> FeedPageView {
+                while let view = await views.next() {
+                    if matches(view) { return view }
+                    XCTAssertFalse(view.canAddRelease)
+                    XCTAssertFalse(canAddToPlaylist(view))
+                    // No more view comes after a failed read, so a wait would not end.
+                    if case .failed = view.state { throw URLError(.badServerResponse) }
+                    // With the old rule, the page became idle after the failed request.
+                    if view.state == .idle && !view.rows.isEmpty { throw URLError(.cannotParseResponse) }
+                }
+                throw URLError(.cancelled)
+            }
+            await runner.send(.nodeOptions(options: options(false)))
+            await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+            await http.answer(await calls.next()!, body: try feed(3, kind: kind))
+            await http.answer(await calls.next()!, body: try document(track(0)))
+            await http.answer(await calls.next()!, status: 503)
+            let failed = try await next { if case .failed = $0.state { true } else { false } }
+            XCTAssertEqual(failed.rows.map(\.pending), [false, true, true])
+            XCTAssertEqual(failed.items.map(\.trackGuid), ["t0"])
+            XCTAssertFalse(failed.canAddRelease)
+            XCTAssertFalse(canAddToPlaylist(failed))
+
+            await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+            for index in 1..<3 { await http.answer(await calls.next()!, body: try document(track(index))) }
+            let complete = try await next { $0.state == .idle && $0.items.count == 3 }
+            XCTAssertEqual(complete.items.map(\.trackGuid), ["t0", "t1", "t2"])
+            XCTAssertEqual(complete.canAddRelease, kind == .release)
+            XCTAssertTrue(canAddToPlaylist(complete))
+            await runner.send(.closed)
+            // The second open sends the failed request again. It does not read the feed or a loaded track again.
+            let history = await http.history()
+            XCTAssertEqual(history.map(\.url.path), ["/v1/feeds/f"] + [0, 1, 1, 2].map { "/v1/feeds/f/tracks/t\($0)" })
+        }
+    }
 }

@@ -5,7 +5,7 @@ Status: implemented. The mechanical checks passed. A person must examine the vis
 ## Source
 
 - Sender: the orchestrator session, 2026-12-10.
-- Model: musicindex-lib `574e15a` (`docs/tasks/api-task-017.md` in that repository).
+- Model: musicindex-lib `434cd84` (`docs/tasks/api-task-017.md` and `docs/tasks/api-task-018.md` in that repository).
 
 ## Owning Records
 
@@ -22,7 +22,7 @@ The crate tells if the Library can add the release of a page. The app does not c
 | Component | Status | Location | Reason |
 | --- | --- | --- | --- |
 | Release add rule | reuse | ~/build/musicindex-lib/api/src/library/add.rs | `can_add_release` owns the rule. |
-| Binding build | extend | scripts/build-musicindex-ffi.sh | `lib_revision` changes to `574e15a`. |
+| Binding build | extend | scripts/build-musicindex-ffi.sh | `lib_revision` changes to `434cd84`. |
 | Library release from a page | extend | Rainbrook/Core/LibraryPlatform.swift | It gives the full page view to the crate. |
 | Page screen | extend | Rainbrook/BrowserPages.swift | It uses `canAddRelease` and deletes `isResolved`. |
 | Page test helpers | reuse | Tests/RainbrookCoreTests/BatchTrackReadTests.swift | They control each request of a real `FeedPage`. |
@@ -43,7 +43,10 @@ The crate tells if the Library can add the release of a page. The app does not c
 4. C4: a single track add stays possible when its row is loaded.
 5. C5: **Add to Playlist…** of the header is not available for a Loading, Paused, Failed or pending page. It is
    available for a complete page. The rule is `FeedPageView.canAddAllToPlaylist`.
-6. C6: `APPIMAGE_EXTRACT_AND_RUN=1 scripts/check.sh` passes.
+6. C6: without `track_batch`, status 503 for one track gives a Failed page. The page gives no release for an add, and
+   **Add to Playlist…** of the header is not available. A second open sends the failed request again and loads the
+   other tracks.
+7. C7: `APPIMAGE_EXTRACT_AND_RUN=1 scripts/check.sh` passes.
 
 ## Visual Criterion
 
@@ -57,6 +60,10 @@ The crate tells if the Library can add the release of a page. The app does not c
   **Add to Playlist…**. Before, these actions were missing while the page of a stored release loaded.
 - The page can change while **More** of the header is open. Then **Add to Library**, **Download** and
   **Add to Playlist…** do nothing without a complete page or a stored release. No test proves this, because the check is in the screen.
+- With musicindex-lib `434cd84`, a failed single track request stops the page. Before, the page became Idle, and a
+  person could add a part of a release. The add of a single track then gives `UnplayableRelease`
+  (`testFailedReadsThrow`). The other tests have no failed single track request, or they use status 404. Status 404
+  still ends only the row.
 - No Swift test reads `library-read-add-cases.json`. The keys `end_state` and `replace_state_with_idle` need no
   change here.
 
@@ -64,10 +71,11 @@ The crate tells if the Library can add the release of a page. The app does not c
 | --- | --- | --- |
 | C1 to C4 | passed | `testReleaseActionsNeedACompletePage` |
 | C5 | passed | `testHeaderPlaylistAddNeedsACompletePage` |
-| C6 | passed | `scripts/check.sh`: 857 tests, 0 failures. |
+| C6 | passed | `testFailedSingleTrackRequestStopsThePage` |
+| C7 | passed | `scripts/check.sh`: 858 tests, 0 failures. |
 
 The main session wrote the code. `gpt-6-astra` reviewed it and found one defect: the new test could wait with no end
-after a failed read. The main session corrected it. The review did not include C5.
+after a failed read. The main session corrected it. The review did not include C5 and C6.
 
 Visual check of the main session: iPhone 17 Pro with iOS 27.2 in the simulator, light and dark, mock answers, build of
 `aa6c6aa`. The agent check passed:

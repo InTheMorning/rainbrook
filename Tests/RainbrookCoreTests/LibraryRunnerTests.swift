@@ -81,6 +81,10 @@ final class LibraryRunnerTests: XCTestCase {
 }
 
 private actor LibraryHTTP: MusicIndexHTTP {
+    func post(_ url: URL, json: String) async throws -> (status: Int, retryAfter: String?, body: Data) {
+        throw URLError(.unsupportedURL)
+    }
+
     let body: Data
     let fails: Bool
     private(set) var urls: [URL] = []

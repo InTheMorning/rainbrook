@@ -150,14 +150,22 @@ final class MusicIndexAPITests: XCTestCase {
 private struct ValueRow: Decodable, Sendable { let value: Int }
 
 actor FakeMusicIndexHTTP: MusicIndexHTTP {
+    func post(_ url: URL, json: String) async throws -> (status: Int, retryAfter: String?, body: Data) {
+        throw URLError(.unsupportedURL)
+    }
+
     struct Answer: Sendable { let status: Int; let retryAfter: String?; let body: Data }
     private var answers: [Answer]
+    private let optionsAnswer: Answer?
     private var calls = 0
     private var urls: [URL] = []
-    init(_ answers: [Answer]) { self.answers = answers }
+    init(_ answers: [Answer], optionsAnswer: Answer? = nil) { self.answers = answers; self.optionsAnswer = optionsAnswer }
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         calls += 1
         urls.append(url)
+        if let optionsAnswer, url.absoluteString == nodeOptionsUrl(baseUrl: MusicIndexClient.defaultBase.absoluteString) {
+            return (optionsAnswer.status, optionsAnswer.retryAfter, optionsAnswer.body)
+        }
         let answer = answers.removeFirst()
         return (answer.status, answer.retryAfter, answer.body)
     }

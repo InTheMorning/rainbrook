@@ -1,9 +1,22 @@
 import Foundation
 import MusicIndexFFI
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
-/// ADR 0037 §The data source item 4: one GET that also gives the `Retry-After` header.
+/// ADR 0037 §The data source item 4: HTTP calls also give the `Retry-After` header.
 public protocol MusicIndexHTTP: Sendable {
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data)
+    func post(_ url: URL, json: String) async throws -> (status: Int, retryAfter: String?, body: Data)
+}
+
+/// Makes a JSON request for the browser. The relay uses its own request function.
+public func musicIndexPOSTRequest(_ url: URL, json: String) -> URLRequest {
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.httpBody = Data(json.utf8)
+    return request
 }
 
 /// ADR 0037 §The data source: the routes of the browser.
@@ -369,7 +382,11 @@ public actor MusicIndexClient {
     public nonisolated let http: any MusicIndexHTTP
     public nonisolated let base: URL
     private var stoppedUntil: Double?
-    private var didReadNodeOptions = false
+    /// The options of the last answer with status 200. Null before that answer.
+    private(set) var cachedNodeOptions: NodeOptions?
+    private var nodeOptionsTask: Task<NodeOptions, Never>?
+    /// True while a read of the options is open. The tests wait for its end.
+    var isReadingNodeOptions: Bool { nodeOptionsTask != nil }
     private let savedFilter: SavedCatalogFilter?
 
     public init(http: any MusicIndexHTTP, base: URL = defaultBase, savedFilter: SavedCatalogFilter? = nil) {
@@ -425,7 +442,7 @@ public actor MusicIndexClient {
     private func currentFilter(_ route: MusicIndexRoute, now: Double) async -> ListFilter? {
         guard route.catalogRoute != nil else { return nil }
         let source = await filterSource()
-        if !didReadNodeOptions, await source.filter != nil { _ = await readNodeOptions(now: now) }
+        if cachedNodeOptions == nil, await source.filter != nil { _ = await readNodeOptions(now: now) }
         return await source.filter
     }
 
@@ -436,19 +453,30 @@ public actor MusicIndexClient {
         catch { throw MusicIndexError.decode }
     }
 
-    /// Reads the node options through the shared HTTP pause.
+    /// Reads the node options one time through the shared HTTP pause. After a failed read, the next call reads again.
     public func readNodeOptions(now: Double) async -> NodeOptions {
+        if let cachedNodeOptions { return cachedNodeOptions }
+        if let nodeOptionsTask { return await nodeOptionsTask.value }
+        let task = Task { await self.fetchNodeOptions(now: now) }
+        nodeOptionsTask = task
+        return await task.value
+    }
+
+    private func fetchNodeOptions(now: Double) async -> NodeOptions {
         let options: NodeOptions
+        var successful = false
         do {
             let url = URL(string: nodeOptionsUrl(baseUrl: base.absoluteString))!
             let answer = try await response(url: url, now: now)
             options = nodeOptions(status: UInt16(clamping: answer.status), body: answer.body)
+            successful = answer.status == 200
         } catch {
             options = nodeOptions(status: 0, body: Data())
         }
-        didReadNodeOptions = true
         let source = await filterSource()
         await source.setFields(options.filterFields)
+        if successful { cachedNodeOptions = options }
+        nodeOptionsTask = nil
         return options
     }
 

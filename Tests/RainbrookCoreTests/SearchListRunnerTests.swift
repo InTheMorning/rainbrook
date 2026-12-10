@@ -125,7 +125,7 @@ final class SearchListRunnerTests: XCTestCase {
         let runner = ListRunner(list: make(), http: http, clock: { clock.read() },
                                 unixClock: { 1_710_299_000 }, sleep: { try await timer.sleep($0) })
         let expectedURLs = make().update(event: open).compactMap { effect -> String? in
-            if case .send(_, let url) = effect { url } else { nil }
+            if case .send(_, let url, _) = effect { url } else { nil }
         }.sorted()
         XCTAssertFalse(expectedURLs.isEmpty)
         let count = expectedURLs.count
@@ -269,6 +269,10 @@ private final class SearchClock: @unchecked Sendable {
 }
 
 private actor ControlledSearchHTTP: MusicIndexHTTP {
+    func post(_ url: URL, json: String) async throws -> (status: Int, retryAfter: String?, body: Data) {
+        throw URLError(.unsupportedURL)
+    }
+
     private typealias Answer = (status: Int, retryAfter: String?, body: Data)
     private var requests: [URL] = []
     private var pending: [(URL, CheckedContinuation<Answer, Error>)] = []
@@ -379,6 +383,10 @@ extension SearchListRunnerTests {
 }
 
 private struct FailedOptionsHTTP: MusicIndexHTTP {
+    func post(_ url: URL, json: String) async throws -> (status: Int, retryAfter: String?, body: Data) {
+        throw URLError(.unsupportedURL)
+    }
+
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         throw URLError(.notConnectedToInternet)
     }
@@ -442,7 +450,7 @@ extension SearchListRunnerTests {
         let probe = RecentFeedsList(baseUrl: base.absoluteString)
         _ = probe.update(event: .filter(filter: filter))
         let effects = probe.update(event: .open(query: query))
-        guard case .send(let request, _) = effects.first else { return XCTFail("Expected a request") }
+        guard case .send(let request, _, _) = effects.first else { return XCTFail("Expected a request") }
         let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
         await runner.send(.filter(filter: filter))
         let result = Task { await runner.all(query: query) }

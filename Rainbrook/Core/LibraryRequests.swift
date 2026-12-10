@@ -23,6 +23,6 @@ extension MusicIndexClient {
 
     public func libraryPage(feedGuid: String, trackGuid: String? = nil) async throws -> FeedPageView {
         let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
-        return try await runner.resolved(kind: .release, feedGuid: feedGuid, trackGuid: trackGuid)
+        return try await runner.resolved(kind: .release, feedGuid: feedGuid, trackGuid: trackGuid, client: self)
     }
 }

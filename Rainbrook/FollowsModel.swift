@@ -100,7 +100,15 @@ final class FollowsModel: ObservableObject {
 
 private struct BrowserHTTP: MusicIndexHTTP {
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
-        let (body, response) = try await URLSession.shared.data(from: url)
+        try await answer(URLRequest(url: url))
+    }
+
+    func post(_ url: URL, json: String) async throws -> (status: Int, retryAfter: String?, body: Data) {
+        try await answer(musicIndexPOSTRequest(url, json: json))
+    }
+
+    private func answer(_ request: URLRequest) async throws -> (status: Int, retryAfter: String?, body: Data) {
+        let (body, response) = try await URLSession.shared.data(for: request)
         guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         return (response.statusCode, response.value(forHTTPHeaderField: "Retry-After"), body)
     }

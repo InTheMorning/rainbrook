@@ -175,7 +175,7 @@ private struct BrowserPage: View {
             if let page {
                 PageTracksSection(
                     rows: ActionRows.rows(before: beforeRows, after: shownRows, message: message),
-                    releaseContext: page.release, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
+                    releaseContext: page.release, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
                     hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending },
                     selection: $selection, selectable: selectable,
                     select: {
@@ -249,7 +249,7 @@ private struct BrowserPage: View {
         .modifier(MoreSheet(title: moreTitle, isPresented: $showingMore,
                             canPlay: !moreRows.compactMap(\.row.item).isEmpty,
                             canAdd: canAddMore, canRemove: canRemoveMore,
-                            canDownload: moreRows.contains { $0.row.item.map { downloads.canDownload($0.trackGuid) } ?? false },
+                            canDownload: !isPartRelease && moreRows.contains { $0.row.item.map { downloads.canDownload($0.trackGuid) } ?? false },
                             canRemoveDownload: moreRows.contains { $0.row.item.map { downloads.hasDownload($0.trackGuid) } ?? false },
                             canAddToPlaylist: !moreRows.compactMap(\.row.item).isEmpty,
                             perform: { act($0, rows: moreRows, anchorID: moreAnchor) }))
@@ -274,11 +274,14 @@ private struct BrowserPage: View {
         .refreshable {
             switch route {
             case .release(let guid, _), .playlist(let guid, _):
-                // An open event for the same page only retries a failed feed request. A new open reads the page again.
+                // A failed page sends its failed request again. Each other state starts a full read.
                 // With no runner, the load task has not started the page yet.
                 guard let pageRunner else { return }
-                await pageRunner.send(.closed)
-                await pageRunner.send(.open(kind: feedPageKind, feedGuid: guid, trackGuid: nil))
+                for event in ListRunner<FeedPage>.refreshEvents(state: page?.state ?? .idle, kind: feedPageKind, feedGuid: guid) {
+                    if case .open = event {
+                        await pageRunner.openPage(kind: feedPageKind, feedGuid: guid, client: follows.client)
+                    } else { await pageRunner.send(event) }
+                }
             default: await load()
             }
         }
@@ -383,7 +386,13 @@ private struct BrowserPage: View {
         }
             ?? library.contents.releases.first { $0.feedGuid == guid }
     }
+    /// True when **More** of the header has only a part of the tracks of the release.
+    private var isPartRelease: Bool {
+        guard case .release = route else { return false }
+        return moreAnchor == nil && release == nil && !isResolved
+    }
     private var canAddMore: Bool {
+        if isPartRelease { return false }
         if moreAnchor == nil, let release { return !library.contains(feedGuid: release.feedGuid) }
         return moreRows.contains { row in
             row.row.item.map { !library.contains(trackGuid: $0.trackGuid) } ?? false
@@ -483,7 +492,7 @@ private struct BrowserPage: View {
                 let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
                 pageRunner = runner
                 let updates = await runner.views
-                await runner.send(.open(kind: feedPageKind, feedGuid: guid, trackGuid: nil))
+                await runner.openPage(kind: feedPageKind, feedGuid: guid, client: follows.client)
                 await withTaskCancellationHandler {
                     for await view in updates {
                         guard !Task.isCancelled else { break }
@@ -545,6 +554,7 @@ private struct PageTrack: Identifiable, Sendable {
 private struct PageTracksSection: View {
     let rows: [ActionRow<PageTrack>]
     let releaseContext: FeedPageRelease?
+    let state: ListState
     let section: TrackSection
     @Binding var showsAll: Bool
     @Binding var reversed: Bool
@@ -563,7 +573,7 @@ private struct PageTracksSection: View {
             ForEach(rows) { actionRow in
                 switch actionRow {
                 case .row(let track):
-                    BrowserTrackRow(row: track.row, text: FeedPageRowText(row: track.row, kind: kind),
+                    BrowserTrackRow(row: track.row, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
                                     addTarget: track.row.item.map { item in
                                         if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) { return .tracks(tracks: [track]) }
                                         return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid)
@@ -628,6 +638,7 @@ private struct ReleaseLibraryAction: View {
 
 private struct BrowserTrackRow: View {
     let row: FeedPageRow
+    let showsLoading: Bool
     let text: FeedPageRowText
     let addTarget: LibraryAddTarget?
     let selecting: Bool
@@ -643,7 +654,7 @@ private struct BrowserTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, subtitle: text.subtitle,
                                   artworkURL: row.imageURL, duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
-                                  pending: row.pending, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
+                                  pending: showsLoading, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: more, selecting: selecting)
                 }
             }

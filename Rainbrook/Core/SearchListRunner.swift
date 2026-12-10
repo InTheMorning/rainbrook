@@ -30,6 +30,9 @@ public actor ListRunner<List: CrateList> {
 
     private var generation: UInt64 = 0
     private var readContinuation: AsyncStream<(UInt64, List.View)>.Continuation?
+    private var pageOptionsTask: Task<Void, Never>?
+    /// Changes at each open and each close of a page. An open that waited can then find a later event.
+    private var pageOpening: UInt64 = 0
     private var filterTask: Task<Void, Never>?
     private var filterSource: SavedCatalogFilter?
     private var continuation: AsyncStream<List.View>.Continuation?
@@ -55,6 +58,7 @@ public actor ListRunner<List: CrateList> {
 
     deinit {
         filterTask?.cancel()
+        pageOptionsTask?.cancel()
         for task in operations.values { task.cancel() }
         continuation?.finish()
         readContinuation?.finish()
@@ -86,6 +90,9 @@ public actor ListRunner<List: CrateList> {
         continuation?.yield(list.view())
         readContinuation?.yield((generation, list.view()))
         if List.isClosed(event) {
+            pageOpening &+= 1
+            pageOptionsTask?.cancel()
+            pageOptionsTask = nil
             for task in operations.values { task.cancel() }
             operations.removeAll()
         }
@@ -99,11 +106,13 @@ public actor ListRunner<List: CrateList> {
     private func run(_ effect: ListEffect) {
         let token = UUID()
         switch effect {
-        case .send(let request, let text):
+        case .send(let request, let text, let body):
             operations[token] = Task {
                 do {
                     guard let url = URL(string: text) else { throw URLError(.badURL) }
-                    let response = try await http.get(url)
+                    let response: (status: Int, retryAfter: String?, body: Data)
+                    if let body { response = try await http.post(url, json: body) }
+                    else { response = try await http.get(url) }
                     guard !Task.isCancelled else { return }
                     operations[token] = nil
                     send(List.response(request: request, status: UInt16(clamping: response.status),
@@ -284,11 +293,40 @@ extension FeedPage: CrateList {
 }
 
 extension ListRunner where List == FeedPage {
+    /// Opens the page before an options read ends. Known options go first, so the first track request is a group.
+    /// The event `closed` stops the delivery of the options.
+    public func openPage(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil,
+                         client: MusicIndexClient?) async {
+        pageOptionsTask?.cancel()
+        let client = trackGuid == nil ? client : nil
+        pageOpening &+= 1
+        let opening = pageOpening
+        let known = await client?.cachedNodeOptions
+        guard opening == pageOpening else { return }
+        if let known { send(.nodeOptions(options: known)) }
+        send(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid))
+        guard known == nil, let client else { return }
+        pageOptionsTask = Task {
+            let options = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+            guard !Task.isCancelled else { return }
+            send(.nodeOptions(options: options))
+        }
+    }
+
+    /// A failed page sends its failed request again. Each other state starts a full read.
+    public nonisolated static func refreshEvents(state: ListState, kind: FeedPageKind,
+                                                feedGuid: String) -> [FeedPageEvent] {
+        let open = FeedPageEvent.open(kind: kind, feedGuid: feedGuid, trackGuid: nil)
+        if case .failed = state { return [open] }
+        return [.closed, open]
+    }
+
     /// Reads the page until each track request ends. With a track GUID, the model reads only that track, and the
     /// view holds only its row. The view has no rows when no entry has the GUID.
-    public func resolved(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil) async throws -> FeedPageView {
+    public func resolved(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil,
+                         client: MusicIndexClient? = nil) async throws -> FeedPageView {
         let updates = views
-        send(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid))
+        await openPage(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, client: client)
         defer { send(.closed) }
         for await view in updates {
             try Task.checkCancellation()
@@ -334,6 +372,12 @@ extension FeedPageView {
 }
 
 extension FeedPageRow {
+    /// A failed page has no open request, so its pending rows show no loading sign.
+    public func showsLoading(state: ListState) -> Bool {
+        if case .failed = state { return false }
+        return pending
+    }
+
     public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
 }
 
@@ -382,7 +426,7 @@ public struct LibraryIO: CrateList {
             }
             for effect in try model.update(event: event) {
                 switch effect {
-                case .send(let request, let url): transport.append(.send(request: request, url: url))
+                case .send(let request, let url): transport.append(.send(request: request, url: url, body: nil))
                 case .wakeAt(let at): transport.append(.wakeAt(atMs: at))
                 case .saveLibrary(let bytes): libraryBytes = bytes
                 case .saveFollows(let bytes): followBytes = bytes

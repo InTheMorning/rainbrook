@@ -1,0 +1,295 @@
+import Foundation
+import MusicIndexFFI
+import XCTest
+@testable import RainbrookCore
+
+private actor BatchHTTP: MusicIndexHTTP {
+    struct Call: Sendable {
+        let id: UUID
+        let url: URL
+        let body: String?
+    }
+    typealias Answer = (status: Int, retryAfter: String?, body: Data)
+    nonisolated let calls: AsyncStream<Call>
+    private let continuation: AsyncStream<Call>.Continuation
+    private var pending: [UUID: CheckedContinuation<Answer, Error>] = [:]
+    private var recorded: [Call] = []
+
+    init() { (calls, continuation) = AsyncStream.makeStream() }
+
+    func get(_ url: URL) async throws -> Answer { try await request(url, body: nil) }
+    func post(_ url: URL, json: String) async throws -> Answer { try await request(url, body: json) }
+    private func request(_ url: URL, body: String?) async throws -> Answer {
+        let call = Call(id: UUID(), url: url, body: body)
+        return try await withCheckedThrowingContinuation {
+            pending[call.id] = $0
+            recorded.append(call)
+            continuation.yield(call)
+        }
+    }
+    func answer(_ call: Call, status: Int = 200, retryAfter: String? = nil, body: Data = Data()) {
+        pending.removeValue(forKey: call.id)!.resume(returning: (status, retryAfter, body))
+    }
+    func fail(_ call: Call) { pending.removeValue(forKey: call.id)!.resume(throwing: URLError(.networkConnectionLost)) }
+    func history() -> [Call] { recorded }
+}
+
+private final class BatchClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: UInt64 = 1_000
+    func read() -> UInt64 { lock.withLock { value } }
+    func set(_ value: UInt64) { lock.withLock { self.value = value } }
+}
+
+private actor BatchSleep {
+    nonisolated let durations: AsyncStream<Duration>
+    private let continuation: AsyncStream<Duration>.Continuation
+    private var pending: CheckedContinuation<Void, Never>?
+    init() { (durations, continuation) = AsyncStream.makeStream() }
+    func sleep(_ duration: Duration) async {
+        await withCheckedContinuation {
+            pending = $0
+            continuation.yield(duration)
+        }
+    }
+    func wake() { pending?.resume(); pending = nil }
+}
+
+final class BatchTrackReadTests: XCTestCase {
+    private let base = URL(string: "https://node.example")!
+    private func options(_ batch: Bool) -> NodeOptions {
+        nodeOptions(status: 200, body: Data("{\"capabilities\":\(batch ? "[\"track_batch\"]" : "[]")}".utf8))
+    }
+    private func document(_ data: Any) throws -> Data {
+        try JSONSerialization.data(withJSONObject: ["data": data, "pagination": ["has_more": false],
+                                                    "meta": ["api_version": "v1", "node_pubkey": "test"]])
+    }
+    private func track(_ index: Int) -> [String: Any] {
+        ["feed_guid": "f", "track_guid": "t\(index)", "title": "Track \(index)", "feed_title": "Release",
+         "enclosure_url": "https://example.org/\(index).mp3", "created_at": 0, "updated_at": 0, "explicit": false]
+    }
+    private func feed(_ count: Int, kind: FeedPageKind = .release) throws -> Data {
+        var value: [String: Any] = ["feed_guid": "f", "title": "Release", "feed_url": "https://example.org/rss",
+                                    "copy_count": 0, "created_at": 0, "updated_at": 0, "explicit": false]
+        if kind == .release {
+            value["tracks"] = (0..<count).map { ["track_guid": "t\($0)", "title": "Track \($0)"] }
+        } else {
+            value["remote_items"] = (0..<count).map {
+                ["position": $0, "source": "remote_item", "remote_feed_guid": "f", "remote_track_guid": "t\($0)"] as [String: Any]
+            }
+        }
+        return try document(value)
+    }
+    private func group(_ range: Range<Int>) throws -> Data {
+        try document(range.map { ["feed_guid": "f", "track_guid": "t\($0)", "track": track($0), "superseded_by": NSNull()] as [String: Any] })
+    }
+
+    func testJSONRequestAndBatchCapability() async throws {
+        for kind in [FeedPageKind.release, .publicPlaylist] {
+            for batch in [true, false] {
+                let http = BatchHTTP()
+                var calls = http.calls.makeAsyncIterator()
+                let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+                var views = await runner.views.makeAsyncIterator()
+                await runner.send(.nodeOptions(options: options(batch)))
+                await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+                let first = await calls.next()!
+                XCTAssertNil(first.body)
+                await http.answer(first, body: try feed(2, kind: kind))
+                if batch {
+                    let post = await calls.next()!
+                    XCTAssertEqual(post.url.path, "/v1/track-batch")
+                    let json = try XCTUnwrap(post.body)
+                    let pairs = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: [[String: String]]])
+                    XCTAssertEqual(pairs["tracks"], [["feed_guid": "f", "track_guid": "t0"], ["feed_guid": "f", "track_guid": "t1"]])
+                    let request = musicIndexPOSTRequest(post.url, json: json)
+                    XCTAssertEqual(request.httpMethod, "POST")
+                    XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+                    XCTAssertEqual(request.httpBody, Data(json.utf8))
+                    await http.answer(post, body: try group(0..<2))
+                } else {
+                    for index in 0..<2 {
+                        let get = await calls.next()!
+                        XCTAssertNil(get.body)
+                        XCTAssertEqual(get.url.path, "/v1/feeds/f/tracks/t\(index)")
+                        await http.answer(get, body: try document(track(index)))
+                    }
+                }
+                while let view = await views.next() {
+                    if view.header != nil && view.state == .idle && !view.rows.contains(where: \.pending) {
+                        XCTAssertEqual(view.items.count, 2)
+                        break
+                    }
+                }
+                await runner.send(.closed)
+                let history = await http.history()
+                XCTAssertEqual(history.count, batch ? 2 : 3)
+            }
+        }
+    }
+
+    func testPOST429WaitsAndRepeatsBody() async throws {
+        let http = BatchHTTP()
+        let clock = BatchClock()
+        let timer = BatchSleep()
+        var calls = http.calls.makeAsyncIterator()
+        var waits = timer.durations.makeAsyncIterator()
+        let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http,
+                                clock: { clock.read() }, sleep: { await timer.sleep($0) })
+        await runner.send(.nodeOptions(options: options(true)))
+        await runner.openPage(kind: .release, feedGuid: "f", client: nil)
+        await http.answer(await calls.next()!, body: try feed(2))
+        let post = await calls.next()!
+        await http.answer(post, status: 429, retryAfter: "7")
+        let duration = await waits.next()
+        XCTAssertEqual(duration, .seconds(7))
+        clock.set(8_000)
+        await timer.wake()
+        let retry = await calls.next()!
+        XCTAssertEqual(retry.url, post.url)
+        XCTAssertEqual(retry.body, post.body)
+        await runner.send(.closed)
+        await http.answer(retry, body: try group(0..<2))
+    }
+
+    func testFailedGroupKeepsRowsAndRefreshRetriesOnlyGroup() async throws {
+        for kind in [FeedPageKind.release, .publicPlaylist] {
+            let http = BatchHTTP()
+            var calls = http.calls.makeAsyncIterator()
+            let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+            var views = await runner.views.makeAsyncIterator()
+            await runner.send(.nodeOptions(options: options(true)))
+            await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+            await http.answer(await calls.next()!, body: try feed(102, kind: kind))
+            await http.answer(await calls.next()!, body: try group(0..<100))
+            let second = await calls.next()!
+            await http.fail(second)
+            while let view = await views.next() {
+                guard case .failed = view.state else { continue }
+                XCTAssertEqual(view.items.count, 100)
+                XCTAssertEqual(view.rows.count, 102)
+                XCTAssertTrue(view.rows.suffix(2).allSatisfy(\.pending))
+                XCTAssertTrue(view.rows.allSatisfy { !$0.showsLoading(state: view.state) })
+                let events = ListRunner<FeedPage>.refreshEvents(state: view.state, kind: kind, feedGuid: "f")
+                XCTAssertEqual(events.count, 1)
+                guard case .open = events[0] else { return XCTFail("Expected open") }
+                await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+                break
+            }
+            let retry = await calls.next()!
+            XCTAssertEqual(retry.url.path, "/v1/track-batch")
+            XCTAssertEqual(retry.body, second.body)
+            await http.answer(retry, body: try group(100..<102))
+            while let view = await views.next() {
+                if view.state == .idle && view.items.count == 102 { break }
+            }
+            await runner.send(.closed)
+            let history = await http.history()
+            XCTAssertEqual(history.filter { $0.url.path == "/v1/feeds/f" }.count, 1)
+        }
+        for state in [ListState.idle, .loading, .paused(untilMs: 100)] {
+            let events = ListRunner<FeedPage>.refreshEvents(state: state, kind: .release, feedGuid: "f")
+            XCTAssertEqual(events.count, 2)
+            guard case .closed = events[0], case .open = events[1] else { return XCTFail("Expected closed and open") }
+        }
+    }
+
+    func testPagesOpenWhileOptionsArePendingAndShareSuccessfulRead() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let client = MusicIndexClient(http: http, base: base)
+        let first = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+        let second = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+        await first.openPage(kind: .release, feedGuid: "a", client: client)
+        await second.openPage(kind: .release, feedGuid: "b", client: client)
+        var initial: [BatchHTTP.Call] = []
+        for _ in 0..<3 { initial.append(await calls.next()!) }
+        let optionsCall = try XCTUnwrap(initial.first { $0.url.absoluteString == nodeOptionsUrl(baseUrl: base.absoluteString) })
+        XCTAssertEqual(Set(initial.filter { $0.id != optionsCall.id }.map(\.url.path)), ["/v1/feeds/a", "/v1/feeds/b"])
+        await first.send(.closed)
+        await http.answer(optionsCall, body: Data(#"{"capabilities":["track_batch"]}"#.utf8))
+        let options = await client.readNodeOptions(now: 0)
+        XCTAssertTrue(options.trackBatch)
+        let third = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+        await third.openPage(kind: .release, feedGuid: "c", client: client)
+        let thirdCall = await calls.next()!
+        XCTAssertEqual(thirdCall.url.path, "/v1/feeds/c")
+        await second.send(.closed)
+        await third.send(.closed)
+        for call in initial where call.id != optionsCall.id { await http.answer(call, status: 500) }
+        await http.answer(thirdCall, status: 500)
+        _ = await client.readNodeOptions(now: 0)
+        let history = await http.history()
+        XCTAssertEqual(history.filter { $0.url == optionsCall.url }.count, 1)
+    }
+
+    func testOptionsFailureCanRetryAnd429KeepsPause() async throws {
+        for failure in [0, 500, 429] {
+            let http = BatchHTTP()
+            var calls = http.calls.makeAsyncIterator()
+            let client = MusicIndexClient(http: http, base: base)
+            let read = Task { await client.readNodeOptions(now: 10) }
+            let call = await calls.next()!
+            if failure == 0 { await http.fail(call) }
+            else { await http.answer(call, status: failure, retryAfter: "5") }
+            let fallback = await read.value
+            XCTAssertFalse(fallback.trackBatch)
+            if failure == 429 {
+                _ = await client.readNodeOptions(now: 12)
+                let history = await http.history()
+                XCTAssertEqual(history.count, 1)
+            }
+            let retry = Task { await client.readNodeOptions(now: 16) }
+            await http.answer(await calls.next()!, body: Data(#"{"capabilities":["track_batch"]}"#.utf8))
+            let options = await retry.value
+            XCTAssertTrue(options.trackBatch)
+            _ = await client.readNodeOptions(now: 20)
+            let history = await http.history()
+            XCTAssertEqual(history.count, 2)
+        }
+    }
+
+    func testPageAfterFailedOptionsReadsThemAgain() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let client = MusicIndexClient(http: http, base: base)
+        for guid in ["a", "b"] {
+            let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+            await runner.openPage(kind: .release, feedGuid: guid, client: client)
+            let pair = [await calls.next()!, await calls.next()!]
+            XCTAssertEqual(pair.filter { $0.url.path == "/v1/feeds/\(guid)" }.count, 1)
+            let optionsURL = nodeOptionsUrl(baseUrl: base.absoluteString)
+            let read = try XCTUnwrap(pair.first { $0.url.absoluteString == optionsURL })
+            await http.answer(read, status: guid == "a" ? 500 : 200,
+                              body: Data(#"{"capabilities":["track_batch"]}"#.utf8))
+            if guid == "a" {
+                // A direct call could join the first read. Wait until the client ends it.
+                while await client.isReadingNodeOptions { await Task.yield() }
+            } else {
+                let options = await client.readNodeOptions(now: 0)
+                XCTAssertTrue(options.trackBatch)
+            }
+            await runner.send(.closed)
+            for call in pair where call.id != read.id { await http.answer(call, status: 500) }
+        }
+        let history = await http.history()
+        XCTAssertEqual(history.count, 4)
+    }
+
+    func testFailedBatchStopsLibraryAdd() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let client = MusicIndexClient(http: http, base: base)
+        let read = Task { await client.readNodeOptions(now: 0) }
+        await http.answer(await calls.next()!, body: Data(#"{"capabilities":["track_batch"]}"#.utf8))
+        _ = await read.value
+        let add = Task { try await client.libraryItems(for: .releaseFeed(feedGuid: "f")) }
+        await http.answer(await calls.next()!, body: try feed(102))
+        await http.answer(await calls.next()!, body: try group(0..<100))
+        await http.answer(await calls.next()!, status: 500)
+        do {
+            _ = try await add.value
+            XCTFail("Expected a failed release add")
+        } catch { XCTAssertEqual(error as? LibraryAddError, .UnplayableRelease) }
+    }
+}

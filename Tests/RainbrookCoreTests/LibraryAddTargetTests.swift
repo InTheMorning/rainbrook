@@ -91,7 +91,7 @@ final class LibraryAddTargetTests: XCTestCase {
     }
 
     func testReleaseFeedTargetReadsPlayableTracks() async throws {
-        let http = FakeMusicIndexHTTP([answer(feed), answer(track)])
+        let http = FakeMusicIndexHTTP([answer(feed), answer(track)], optionsAnswer: .init(status: 200, retryAfter: nil, body: Data()))
         let result = try await MusicIndexClient(http: http).libraryItems(for: .releaseFeed(feedGuid: "r"))
         guard case .release(let release) = result else { return XCTFail("Expected a release") }
         XCTAssertEqual(release.feedGuid, "r")
@@ -101,13 +101,14 @@ final class LibraryAddTargetTests: XCTestCase {
         XCTAssertEqual(release.releaseDate, 123)
         XCTAssertEqual(release.artworkURL?.absoluteString, "https://example.org/art.jpg")
         XCTAssertEqual(release.tracks.map(\.trackGuid), ["t"])
-        let calls = await http.callCount()
-        XCTAssertEqual(calls, 2)
+        let options = URL(string: nodeOptionsUrl(baseUrl: MusicIndexClient.defaultBase.absoluteString))
+        let urls = await http.requestedURLs()
+        XCTAssertEqual(urls.filter { $0 != options }.map(\.path), ["/v1/feeds/r", "/v1/feeds/r/tracks/t"])
     }
 
     func testFailedReadsThrow() async throws {
         for target in [LibraryAddTarget.track(feedGuid: "r", trackGuid: "t"), .releaseFeed(feedGuid: "r")] {
-            let http = FakeMusicIndexHTTP([answer("", status: 500)])
+            let http = FakeMusicIndexHTTP([answer("", status: 500)], optionsAnswer: .init(status: 200, retryAfter: nil, body: Data()))
             do {
                 _ = try await MusicIndexClient(http: http).libraryItems(for: target)
                 XCTFail("Expected a read error")
@@ -123,7 +124,7 @@ final class LibraryAddTargetTests: XCTestCase {
     func testUnplayableReleaseAndUnresolvedTrackThrow() async throws {
         let unplayable = #"{"data":{"feed_guid":"r","track_guid":"t","title":"Track"}}"#
         for target in [LibraryAddTarget.track(feedGuid: "r", trackGuid: "t"), .releaseFeed(feedGuid: "r")] {
-            let http = FakeMusicIndexHTTP([answer(feed), answer(unplayable)])
+            let http = FakeMusicIndexHTTP([answer(feed), answer(unplayable)], optionsAnswer: .init(status: 200, retryAfter: nil, body: Data()))
             do {
                 _ = try await MusicIndexClient(http: http).libraryItems(for: target)
                 XCTFail("Expected an unplayable item error")

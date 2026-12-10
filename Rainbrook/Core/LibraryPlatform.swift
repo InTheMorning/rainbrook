@@ -153,12 +153,17 @@ extension LibraryTrack {
     }
 }
 extension LibraryRelease {
-    public init?(feedGuid: String, release: FeedPageRelease, rows: [FeedPageRow]) {
-        let page = FeedPageView(kind: .release, state: .idle, header: nil, release: release,
-                                rows: rows, canPlay: true)
+    /// Gives no release when the page is not complete. The crate examines the state and the rows of the page.
+    public init?(feedGuid: String, page: FeedPageView) {
         guard let items = try? libraryAddItems(target: .releaseFeed(feedGuid: feedGuid), page: page),
               case .release(let value) = items else { return nil }
         self = value
+    }
+
+    /// The release for the actions of a release page. A release in the Library keeps its actions while its page
+    /// is not complete.
+    public static func forActions(feedGuid: String, page: FeedPageView?, library: [LibraryRelease]) -> LibraryRelease? {
+        page.flatMap { LibraryRelease(feedGuid: feedGuid, page: $0) } ?? library.first { $0.feedGuid == feedGuid }
     }
 }
 

@@ -249,9 +249,9 @@ private struct BrowserPage: View {
         .modifier(MoreSheet(title: moreTitle, isPresented: $showingMore,
                             canPlay: !moreRows.compactMap(\.row.item).isEmpty,
                             canAdd: canAddMore, canRemove: canRemoveMore,
-                            canDownload: !isPartRelease && moreRows.contains { $0.row.item.map { downloads.canDownload($0.trackGuid) } ?? false },
-                            canRemoveDownload: moreRows.contains { $0.row.item.map { downloads.hasDownload($0.trackGuid) } ?? false },
-                            canAddToPlaylist: !moreRows.compactMap(\.row.item).isEmpty,
+                            canDownload: !isPartRelease && moreTrackGuids.contains { downloads.canDownload($0) },
+                            canRemoveDownload: moreTrackGuids.contains { downloads.hasDownload($0) },
+                            canAddToPlaylist: !moreTrackGuids.isEmpty,
                             perform: { act($0, rows: moreRows, anchorID: moreAnchor) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
@@ -298,12 +298,6 @@ private struct BrowserPage: View {
     }
 
     private var feedPageKind: FeedPageKind { headerKind == .publicPlaylist ? .publicPlaylist : .release }
-
-    /// True when the page has its header and each track request ended.
-    private var isResolved: Bool {
-        guard let page, page.header != nil else { return false }
-        return !page.rows.contains(where: \.pending)
-    }
 
     private var headerTypeWord: String? {
         switch headerKind {
@@ -352,7 +346,7 @@ private struct BrowserPage: View {
             if case .release(let guid, _) = route {
                 ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
                                      ?? .release(inLibrary: library.contains(feedGuid: guid), tracks: []),
-                                     release: release, canAdd: page?.canPlay == true && isResolved,
+                                     release: release, canAdd: page?.canAddRelease == true,
                                      add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
                                      more: { openMore(anchorID: nil) })
             }
@@ -380,16 +374,17 @@ private struct BrowserPage: View {
     private var moreTitle: String { moreAnchor == nil ? title : moreRows.first?.row.title ?? title }
     private var release: LibraryRelease? {
         guard case .release(let guid, _) = route else { return nil }
-        // A release with pending rows is not complete. The Library must not save part of it.
-        return page.flatMap { view in
-            isResolved ? view.release.flatMap { LibraryRelease(feedGuid: guid, release: $0, rows: view.rows) } : nil
-        }
-            ?? library.contents.releases.first { $0.feedGuid == guid }
+        return .forActions(feedGuid: guid, page: page, library: library.contents.releases)
     }
-    /// True when **More** of the header has only a part of the tracks of the release.
+    /// The tracks that the actions of **More** use. A release in the Library has them before its page is complete.
+    private var moreTrackGuids: [String] {
+        if moreAnchor == nil, let release { return release.tracks.map(\.trackGuid) }
+        return moreRows.compactMap(\.row.item?.trackGuid)
+    }
+    /// True when **More** of the header has no complete release.
     private var isPartRelease: Bool {
         guard case .release = route else { return false }
-        return moreAnchor == nil && release == nil && !isResolved
+        return moreAnchor == nil && release == nil
     }
     private var canAddMore: Bool {
         if isPartRelease { return false }
@@ -431,6 +426,9 @@ private struct BrowserPage: View {
         moreAnchor = anchorID
         let items = rows.compactMap(\.row.item).compactMap(QueueItem.init)
         let pageRelease = anchorID == nil ? release : nil
+        // The page can change while **More** is open. Do not save a part of a release as single tracks.
+        if case .release = route, anchorID == nil, pageRelease == nil,
+           action == .addToLibrary || action == .download { return }
         beforeRows = pageRows
         operation = Task { @MainActor in
             guard !Task.isCancelled else { return }

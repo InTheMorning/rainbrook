@@ -1,0 +1,59 @@
+# Library Task 002: Add A Release Only From A Complete Page
+
+Status: implemented. The mechanical checks are in §Result. The visual check is open.
+
+## Source
+
+- Sender: the orchestrator session, 2026-12-10.
+- Model: musicindex-lib `574e15a` (`docs/tasks/api-task-017.md` in that repository).
+
+## Owning Records
+
+- musicindex ADR 0125: the crate owns the list rules.
+- musicindex ADR 0117 R-CORE-1 and R-CORE-7: the client logic is in musicindex-lib, and a script builds the binding.
+- Rainbrook ADR 0044 items 15 and 45: the state icon and the actions of **More**.
+
+## Goal
+
+The crate tells if the Library can add the release of a page. The app does not calculate this rule again.
+
+## Base components
+
+| Component | Status | Location | Reason |
+| --- | --- | --- | --- |
+| Release add rule | reuse | ~/build/musicindex-lib/api/src/library/add.rs | `can_add_release` owns the rule. |
+| Binding build | extend | scripts/build-musicindex-ffi.sh | `lib_revision` changes to `574e15a`. |
+| Library release from a page | extend | Rainbrook/Core/LibraryPlatform.swift | It gives the full page view to the crate. |
+| Page screen | extend | Rainbrook/BrowserPages.swift | It uses `canAddRelease` and deletes `isResolved`. |
+| Page test helpers | reuse | Tests/RainbrookCoreTests/BatchTrackReadTests.swift | They control each request of a real `FeedPage`. |
+
+## Mechanical Criteria
+
+1. C1: a Loading, Paused, Failed or pending page gives no release for an add or a download. A complete page gives one.
+2. C2: the crate refuses a page with pending rows also when a caller gives the idle state.
+3. C3: a release in the Library keeps its full track list for its actions while its page is not complete.
+4. C4: a single track add stays possible when its row is loaded.
+5. C5: `APPIMAGE_EXTRACT_AND_RUN=1 scripts/check.sh` passes.
+
+## Visual Criterion
+
+1. While the page of a release in the Library loads, **More** of the header shows the Library actions of that release.
+
+## Result
+
+- `LibraryRelease.forActions` gives the page release when the crate accepts the page. If not, it gives the stored
+  release.
+- **More** of the header uses the tracks of that release for **Download**, **Remove Download** and
+  **Add to Playlist…**. Before, these actions were missing while the page of a stored release loaded.
+- If the page changes while **More** is open, **Add to Library** and **Download** do nothing without a complete
+  release. No test proves this, because the check is in the screen.
+- No Swift test reads `library-read-add-cases.json`. The keys `end_state` and `replace_state_with_idle` need no
+  change here.
+
+| Criterion | Result | Proof |
+| --- | --- | --- |
+| C1 to C4 | passed | `testReleaseActionsNeedACompletePage` |
+| C5 | passed | `scripts/check.sh`: 856 tests, 0 failures. |
+
+The main session wrote the code. `gpt-6-astra` reviewed it and found one defect: the new test could wait with no end
+after a failed read. The main session corrected it.

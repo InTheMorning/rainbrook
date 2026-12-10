@@ -292,4 +292,75 @@ final class BatchTrackReadTests: XCTestCase {
             XCTFail("Expected a failed release add")
         } catch { XCTAssertEqual(error as? LibraryAddError, .UnplayableRelease) }
     }
+
+    /// Examines one page view of a release that is not complete.
+    private func expectNoReleaseAction(_ view: FeedPageView, stored: LibraryRelease, line: UInt = #line) {
+        XCTAssertFalse(view.canAddRelease, line: line)
+        XCTAssertNil(LibraryRelease.forActions(feedGuid: "f", page: view, library: []), line: line)
+        // A release in the Library keeps its full track list for its actions.
+        XCTAssertEqual(LibraryRelease.forActions(feedGuid: "f", page: view, library: [stored]), stored, line: line)
+    }
+
+    func testReleaseActionsNeedACompletePage() async throws {
+        let track = LibraryTrack(feedGuid: "f", trackGuid: "stored", title: "Stored", artist: "Artist", releaseTitle: "Release",
+                                 typeWord: "Album", audioURL: URL(string: "https://example.org/stored.mp3")!)
+        let stored = LibraryRelease(feedGuid: "f", title: "Stored", artist: "Artist", typeWord: "Album", tracks: [track])
+        XCTAssertNil(LibraryRelease.forActions(feedGuid: "f", page: nil, library: []))
+        XCTAssertEqual(LibraryRelease.forActions(feedGuid: "f", page: nil, library: [stored]), stored)
+
+        let http = BatchHTTP()
+        let clock = BatchClock()
+        let timer = BatchSleep()
+        var calls = http.calls.makeAsyncIterator()
+        var waits = timer.durations.makeAsyncIterator()
+        let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http,
+                                clock: { clock.read() }, sleep: { await timer.sleep($0) })
+        var views = await runner.views.makeAsyncIterator()
+        /// Reads the views until one has the state, and examines each view before it.
+        func next(_ matches: (FeedPageView) -> Bool) async throws -> FeedPageView {
+            while let view = await views.next() {
+                if matches(view) { return view }
+                expectNoReleaseAction(view, stored: stored)
+                // No more view comes after a failed read, so a wait would not end.
+                if case .failed(let message) = view.state { throw URLError(.badServerResponse, userInfo: ["state": "\(message)"]) }
+            }
+            throw URLError(.cancelled)
+        }
+        await runner.send(.nodeOptions(options: options(true)))
+        await runner.openPage(kind: .release, feedGuid: "f", client: nil)
+        await http.answer(await calls.next()!, body: try feed(102))
+        let pending = try await next { $0.state == .loading && $0.rows.count == 102 }
+        XCTAssertTrue(pending.rows.allSatisfy(\.pending))
+        expectNoReleaseAction(pending, stored: stored)
+
+        await http.answer(await calls.next()!, body: try group(0..<100))
+        let loading = try await next { $0.state == .loading && $0.items.count == 100 }
+        expectNoReleaseAction(loading, stored: stored)
+        // The crate must refuse the page from its rows also when a caller gives the idle state.
+        var idle = loading
+        idle.state = .idle
+        XCTAssertNil(LibraryRelease(feedGuid: "f", page: idle))
+        // A loaded row of the same page gives its track.
+        let item = try XCTUnwrap(loading.rows[0].item)
+        let release = try XCTUnwrap(loading.release)
+        XCTAssertEqual(LibraryTrack(item: item, release: release)?.trackGuid, "t0")
+
+        await http.answer(await calls.next()!, status: 429, retryAfter: "7")
+        let paused = try await next { if case .paused = $0.state { true } else { false } }
+        expectNoReleaseAction(paused, stored: stored)
+        _ = await waits.next()
+        clock.set(8_000)
+        await timer.wake()
+        await http.fail(await calls.next()!)
+        let failed = try await next { if case .failed = $0.state { true } else { false } }
+        expectNoReleaseAction(failed, stored: stored)
+
+        await runner.openPage(kind: .release, feedGuid: "f", client: nil)
+        await http.answer(await calls.next()!, body: try group(100..<102))
+        let complete = try await next { $0.state == .idle && $0.items.count == 102 }
+        XCTAssertTrue(complete.canAddRelease)
+        let full = try XCTUnwrap(LibraryRelease.forActions(feedGuid: "f", page: complete, library: []))
+        XCTAssertEqual(full.tracks.count, 102)
+        await runner.send(.closed)
+    }
 }

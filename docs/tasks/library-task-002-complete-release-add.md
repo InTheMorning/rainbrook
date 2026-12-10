@@ -1,6 +1,6 @@
 # Library Task 002: Add A Release Only From A Complete Page
 
-Status: implemented. The mechanical checks are in §Result. The visual check is open.
+Status: implemented. The mechanical checks passed. A person must examine the visual criterion.
 
 ## Source
 
@@ -57,3 +57,12 @@ The crate tells if the Library can add the release of a page. The app does not c
 
 The main session wrote the code. `gpt-6-astra` reviewed it and found one defect: the new test could wait with no end
 after a failed read. The main session corrected it.
+
+Visual check of the main session: iPhone 17 Pro with iOS 27.2 in the simulator, light and dark, mock answers, build of
+`aa6c6aa`. The agent check passed:
+
+- While the page of a stored release loaded, **More** showed **Add to Playlist…**, **Download** and
+  **Remove from Library**.
+- After a failed group, **Add to Library** of the header was disabled. **More** had no **Add to Library** and no
+  **Download**. **Add to Library** of a loaded track worked.
+- After a pull to refresh completed the page, the release add worked.

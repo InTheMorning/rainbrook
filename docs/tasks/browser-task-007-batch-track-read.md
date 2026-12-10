@@ -1,6 +1,7 @@
 # Browser Task 007: Page Tracks In Groups With A POST Request
 
-Status: implemented. The mechanical checks passed. The visual checks are open.
+Status: implemented. The mechanical checks passed. The main session examined V2 with mock answers. A person
+must examine V1 and V2 after the stophammer deploy.
 
 ## Source
 
@@ -54,8 +55,8 @@ sends the same page requests as before.
 6. Add a Core function that gives the events of a pull to refresh. In the state "failed", it gives only `.open`. In
    each other state, it gives `.closed` and `.open` as now. `BrowserPages` uses it. Correct the comment there.
 7. A pending row shows no loading sign when the page state is "failed". Put the rule in a Core function that takes
-   the row and the state. The row stays disabled, and the row data does not change. `isResolved` and `hasGrayTrack`
-   keep the pending value of the crate, because the Library must not save a part of a release.
+   the row and the state. The row stays disabled, and the row data does not change. `hasGrayTrack`
+   keeps the pending value of the crate. Library Task 002 owns the rule for a release add.
 8. Change the test doubles for the new protocol function. Add the tests of the mechanical criteria.
 
 ## Operator Choice
@@ -126,3 +127,18 @@ Checks of the main session:
 | A8 | passed | `scripts/check.sh`: 855 tests, 0 failures. |
 
 `gpt-6.1-sol` wrote the code. `gpt-6-astra` reviewed it and found two defects. The main session corrected the two.
+
+Visual check of the main session: iPhone 17 Pro with iOS 27.2 in the simulator, light and dark, mock answers, build of
+`aa6c6aa`. The first group had the status 200, and the second group had the status 503.
+
+| Criterion | Result |
+| --- | --- |
+| V1 | open: it needs the real node. |
+| V2, release page | agent check passed. The 100 loaded rows stayed, and one line "musicindex is not available" was visible. No gray row had a loading sign. |
+| V2, playlist page | agent check passed, with the same result. |
+
+The check of V2 found an older defect. After a long scroll and back, the glow of the page header covered the failure
+line. Commit `be35077` corrects it. The line stayed readable in the last check.
+
+Observation: on a release page that is not complete, **Add to Playlist…** of the header adds only the loaded tracks.
+No criterion covers this.

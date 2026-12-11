@@ -55,6 +55,7 @@ struct PrivateReleasePage: View {
             }
         }
         .listStyle(.plain)
+        .durationColumn(for: tracks.map { $0.durationSeconds.map(Int.init) })
         .navigationTitle(release?.title ?? title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

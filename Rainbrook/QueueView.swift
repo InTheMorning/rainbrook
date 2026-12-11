@@ -28,6 +28,12 @@ struct QueueView: View {
 struct QueueList: View {
     @ObservedObject var player: RadioPlayer
 
+    private var durations: [Int?] {
+        let queue = player.queue
+        return ([queue.current].compactMap { $0 } + queue.upNext + queue.context + queue.history)
+            .map { $0.durationSeconds.map { Int($0) } }
+    }
+
     var body: some View {
         List {
             Section {
@@ -52,6 +58,7 @@ struct QueueList: View {
             }
             QueueHistorySection(items: player.queue.history)
         }
+        .durationColumn(for: durations)
         .libraryRowActionMessages()
     }
 }

@@ -153,6 +153,9 @@
       action at the row, or the failure text of the release page.
     - The tap of **Queued** and **Downloading** stops the download. A downloaded file of the release stays. The tap
       of **Download failed** starts the download again. Each other tap opens the **More** sheet of the row.
+    - In a list of rows, each icon is at the same horizontal position. The icon has one frame of 44 points or more,
+      with a tap or with no tap. The count of a partly downloaded release is at the left of the ring. In a list that
+      has rows with **More**, the arrow of a link row with a state icon has the width of **More**.
 16. On a release page, the Library action of ADR 0048 item 32 shows the state icon of item 15 for the release, with
     the word **Add to Library**, **In Library**, **Queued**, **Downloading**, **Partly downloaded**, **Downloaded**
     or **Download failed**. Its tap is the tap of item 15.
@@ -274,11 +277,13 @@
 51. A track row shows, in this sequence: the track number or the playlist position where the screen has one, the
     artwork, the title, the second line, the state icon of item 15, and the duration. Each track row has this
     content: in the Library, on a release page, on a public or personal playlist page, in Search, in the **Queue**
-    segment and in the queue sheet. The title and the second line have one line each.
+    segment and in the queue sheet. The title and the second line have one line each. The duration has one column in a
+    list, aligned at the right. Its width is the width of the longest duration of that list, and not less than the
+    width of "00:00". A row with no duration keeps the column.
 
     At an accessibility text size (`DynamicTypeSize.isAccessibilitySize`), these rules replace the one-line rule:
     - The title and the second line use as many lines as they need. The second line keeps its dot.
-    - The duration is below the second line, on one line.
+    - The duration is below the second line, on one line. The count of a partly downloaded release is also there.
     - The artwork stays at the left. The state icon and the controls after it stay at the right.
     - The row is as tall as its text needs.
     - The button **Follow** of a row is below the row content, on its own line, with its text on one line. It starts
@@ -374,6 +379,10 @@ puts the handle at the left side, and **Up Next** already has it there.
   state icon and the duration of a row (items 50 and 53). The title and the second line have no line limit at an
   accessibility text size (item 51). The two rows with the button **Follow** use one layout, `FollowableRow`
   (item 51).
+- `ItemRowTests`: the state icon has one frame with a tap and with no tap, and the count is at the left of the ring
+  (item 15). The arrow of a link row uses the width of **More**. `DurationColumn` gives the widest text of a list, and
+  each list with a duration uses it (item 51). The gate runs on Linux with no SwiftUI, so no test measures the layout.
+  An agent measures the icon positions in simulator screenshots ([report](../reviews/2026-12-11-icon-column.md)).
 - `LibraryItemStateTests`: each of the seven states of item 15 gives its symbol, its color role, its tap and its
   word. An item in the Library with a file gives **Downloaded**. A release follows the sequence of item 15.
 - `LibraryAddTargetTests`: an add from a row with track data makes no request. An add from a row with no track

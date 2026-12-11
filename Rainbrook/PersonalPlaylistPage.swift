@@ -61,6 +61,7 @@ struct PersonalPlaylistPage: View {
                 if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 tracksSection(playlist)
+                    .durationColumn(for: playlist.entries.map { $0.track.durationSeconds.map(Int.init) })
             } else {
                 Text("This playlist was deleted.").foregroundStyle(.secondary)
             }

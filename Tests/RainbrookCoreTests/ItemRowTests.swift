@@ -34,8 +34,10 @@ final class ItemRowTests: XCTestCase {
         for text in ["titleText", "subtitleLine.font(.caption)"] {
             XCTAssertTrue(label.contains(text + ".lineLimit(wrapsText ? nil : 1)"), wrapRule + "Correct \(text).")
         }
-        for use in ["if wrapsText { durationText.lineLimit(1) }", "if !wrapsText { durationText }"] {
-            XCTAssertEqual(label.components(separatedBy: use).count, 2, wrapRule + "Show the duration one time: \(use).")
+        for use in ["if wrapsText { durationText.lineLimit(1) }", "if !wrapsText { durationColumn }",
+                    "if wrapsText, let count = state?.countText", "!(hasColumn && dynamicTypeSize.isAccessibilitySize)"] {
+            XCTAssertEqual(label.components(separatedBy: use).count, 2,
+                           wrapRule + "Show the duration and the count one time: \(use).")
         }
     }
 
@@ -58,11 +60,58 @@ final class ItemRowTests: XCTestCase {
         }
     }
 
+    /// On 2026-12-11, the plus and the check mark of one list were 13 points apart.
+    func testStateIconsOfAListHaveOneColumn() throws {
+        let rule = "ADR 0044 items 15 and 51: each state icon of a list is at the same horizontal position. "
+        let files = try sources()
+        let text = try XCTUnwrap(files.first { $0.name == "ListControls.swift" }).text
+        let icon = try XCTUnwrap(text.components(separatedBy: "struct LibraryStateIcon: View {").last?
+            .components(separatedBy: "\n}\n").first)
+        XCTAssertEqual(icon.components(separatedBy: ".frame(width: hasFrame ? max(44, symbolWidth) : nil)").count, 2,
+                       rule + "Draw the picture one time, in the frame that does not change.")
+        for part in ["label: { content.contentShape(Rectangle()) }", "} else { content }", "let hasFrame = hasColumn || tap != nil"] {
+            XCTAssertTrue(icon.contains(part), rule + "Use the same content with a tap and with no tap.")
+        }
+        let count = try XCTUnwrap(icon.range(of: "Text(count)")?.lowerBound)
+        let picture = try XCTUnwrap(icon.range(of: "LibraryStatePicture(")?.lowerBound)
+        XCTAssertLessThan(count, picture, rule + "Keep the count at the left of the ring.")
+        for name in ["BrowserPages", "LibraryView", "PersonalPlaylistPage", "PrivateReleasePage", "QueueView",
+                     "SearchBrowseView", "SearchView"] {
+            let file = try XCTUnwrap(files.first { $0.name == name + ".swift" }).text
+            XCTAssertTrue(file.contains(".durationColumn(for:"), rule + "Give the list of \(name) its duration column.")
+        }
+    }
+
+    /// On 2026-12-11, **In your Library** of Search had a track row with **More** and release rows with the arrow of a
+    /// link. Their icons were 30 points apart.
+    func testLinkRowsOfAListWithMoreKeepTheIconColumn() throws {
+        let rule = "ADR 0044 item 15: each state icon of a list is at the same horizontal position. "
+        let files = try sources()
+        let controls = try XCTUnwrap(files.first { $0.name == "ListControls.swift" }).text
+        for part in [".frame(width: MoreButton.width, alignment: .trailing)",
+                     ".navigationLinkIndicatorVisibility(drawsArrow ? .hidden : .automatic)"] {
+            XCTAssertTrue(controls.contains(part), rule + "Give the arrow of RowLink the width of More.")
+        }
+        XCTAssertTrue(controls.contains("RowLink(route: route, label: label)"), rule + "Use RowLink in LibraryRouteLink.")
+        let search = try XCTUnwrap(files.first { $0.name == "SearchView.swift" }).text
+        XCTAssertTrue(search.contains(".moreColumn(hasLibraryTrack)"), rule + "Tell the Search list that it has More.")
+        XCTAssertTrue(search.contains("RowLink(route: row.target.route"), rule + "Use RowLink for a Search result.")
+    }
+
+    func testDurationColumnHasTheWidthOfTheLongestDuration() {
+        XCTAssertNil(DurationColumn.widestText([Int?]()))
+        XCTAssertNil(DurationColumn.widestText([nil, nil]))
+        XCTAssertEqual(DurationColumn.widestText([185, nil]), "00:00")
+        XCTAssertEqual(DurationColumn.widestText([185, 760]), "00:00")
+        XCTAssertEqual(DurationColumn.widestText([185, 3723]), "0:00:00")
+        XCTAssertEqual(DurationColumn.widestText([36_000]), "00:00:00")
+    }
+
     func testNoSecondRowViewDrawsTheRowParts() throws {
         // PageHeaderView shows the large artwork of a page. LiveItemLabel shows a live item, not a release or a track.
         let allowed: [String: Set<String>] = ["BrowserArtwork(": ["PageHeaderView.swift", "LiveView.swift"],
-                                             "LibraryStateIcon(": ["BrowserPages.swift"]]
-        for part in ["BrowserArtwork(", "LibraryStateIcon(", "PlayTimeText.text("] {
+                                             "LibraryStatePicture(": ["BrowserPages.swift"]]
+        for part in ["BrowserArtwork(", "LibraryStateIcon(", "LibraryStatePicture(", "PlayTimeText.text("] {
             for source in try sources() where source.name != "ListControls.swift" {
                 XCTAssertFalse(
                     source.text.contains(part) && !(allowed[part] ?? []).contains(source.name),

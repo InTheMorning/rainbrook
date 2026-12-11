@@ -644,6 +644,14 @@ private struct PageTracksSection: View {
     let perform: (MoreAction, PageTrack) -> Void
     let undo: (ActionMessage) -> Void
 
+    /// A row that waits for its data counts as a short duration, because its progress view is in the column.
+    private var durations: [Int?] {
+        rows.map { row in
+            guard case .row(let track) = row else { return nil }
+            return track.row.pending ? 0 : track.row.durationSecs.map(Int.init)
+        }
+    }
+
     var body: some View {
         Section {
             ForEach(rows) { actionRow in
@@ -661,6 +669,7 @@ private struct PageTracksSection: View {
                     ActionMessageRow(text: captured.text) { undo(captured) }
                 }
             }
+            .durationColumn(for: durations)
             if !showsAll, let title = section.showAllTitle {
                 Button(title) { showsAll = true }.frame(minHeight: 44)
             }
@@ -701,7 +710,7 @@ private struct ReleaseLibraryAction: View {
             }
         } label: {
             HStack {
-                LibraryStateIcon(state: state, showsCount: false).accessibilityHidden(true)
+                LibraryStatePicture(state: state).accessibilityHidden(true)
                 Text(state.pageWord)
             }
             .frame(minHeight: 44)

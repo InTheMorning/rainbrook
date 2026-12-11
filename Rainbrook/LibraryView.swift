@@ -125,6 +125,7 @@ private struct LibraryItemsView: View {
                                     toggle: { selection.toggle(track.id, selectable: selectable) },
                                     perform: { action in act(action, tracks: [track]) })
                 }
+                .durationColumn(for: tracks.map { $0.durationSeconds.map(Int.init) })
             }
             Section {
                 if filterIsEmpty {

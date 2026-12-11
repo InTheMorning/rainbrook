@@ -7,3 +7,14 @@ public enum ItemRow {
     /// The distance from the left edge of a row to its text, in points: the artwork of 44 points and the space after it.
     public static let textInset = 52.0
 }
+
+/// ADR 0044 item 51: the durations of one list have one column width, so each state icon is at the same position.
+public enum DurationColumn {
+    /// The text that gives the column its width: the longest duration of the list, with space for "12:40" or more.
+    /// Thus a subsequent page with such a duration does not move the icons. With no duration, the list has no column.
+    public static func widestText(_ seconds: some Sequence<Int?>) -> String? {
+        guard let longest = seconds.compactMap({ $0 }).max() else { return nil }
+        let text = PlayTimeText.text(seconds: Double(max(longest, 600)))
+        return String(text.map { $0.isNumber ? "0" : $0 })
+    }
+}

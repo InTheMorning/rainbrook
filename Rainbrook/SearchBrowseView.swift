@@ -30,6 +30,7 @@ struct SearchBrowseView: View {
             NewestBrowseList(filter: tracks?.filter, rows: tracks?.rows ?? [], state: tracks?.state,
                              isShown: tab == .tracks, reachedEnd: { if let tracks { reachedTracksEnd(tracks) } },
                              label: RecentTrackRowView.init)
+                .durationColumn(for: (tracks?.rows ?? []).map { $0.durationSecs.map { Int(clamping: $0) } })
                 .opacity(tab == .tracks ? 1 : 0)
                 .allowsHitTesting(tab == .tracks)
         }

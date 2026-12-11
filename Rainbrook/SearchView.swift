@@ -395,6 +395,20 @@ private struct SearchResults: View {
                 SearchExamples(examples: examples, submit: submit)
             }
         }
+        .durationColumn(for: durations)
+        .moreColumn(hasLibraryTrack)
+    }
+
+    private var hasLibraryTrack: Bool {
+        scope == nil && libraryRows.contains { if case .track = $0 { true } else { false } }
+    }
+
+    private var durations: [Int?] {
+        let found = (selected?.rows ?? search?.all.tracks ?? []).map { $0.durationSecs.map { Int(clamping: $0) } }
+        guard scope == nil else { return found }
+        return found + libraryRows.map { row in
+            if case .track(_, let track) = row { track.durationSeconds.map(Int.init) } else { nil }
+        }
     }
 
     @ViewBuilder
@@ -511,10 +525,8 @@ private struct BrowserResultRow: View {
 
     var body: some View {
         FollowableRow(follow: row.target.route.follow) {
-            NavigationLink(value: row.target.route) {
-                label
-            }
-            .buttonStyle(.plain)
+            RowLink(route: row.target.route, hasStateIcon: addTarget != nil) { label }
+                .buttonStyle(.plain)
         }
         .libraryRowMessage(anchorID: row.id)
     }

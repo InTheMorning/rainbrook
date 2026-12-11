@@ -178,6 +178,7 @@ struct LibraryItemLabel: View {
     var subtitleIsMuted = false
     var isPrivate = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.listDurationText) private var listDurationText
     /// Half of the height of a capital letter of the caption text. It puts the dot at the middle of the first line.
     @ScaledMetric(relativeTo: .caption) private var dotRise = 4.0
 
@@ -225,10 +226,14 @@ struct LibraryItemLabel: View {
                         }
                     }
                     if wrapsText { durationText.lineLimit(1) }
+                    // The state icon gives the count to VoiceOver.
+                    if wrapsText, let count = state?.countText {
+                        Text(count).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+                    }
                 }
                 Spacer(minLength: 0)
                 stateIcons
-                if !wrapsText { durationText }
+                if !wrapsText { durationColumn }
             }
             .frame(minHeight: ItemRow.height)
             .contentShape(Rectangle())
@@ -254,7 +259,7 @@ struct LibraryItemLabel: View {
 
     @ViewBuilder
     private var stateIcons: some View {
-        if let state { LibraryStateIcon(state: state, tap: stateTap) }
+        if let state { LibraryStateIcon(state: state, tap: stateTap, hasColumn: view == .rows) }
     }
 
     @ViewBuilder
@@ -265,6 +270,17 @@ struct LibraryItemLabel: View {
             Text(PlayTimeText.text(seconds: Double(duration)))
                 .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                 .accessibilityLabel(PlayTimeText.spoken(seconds: Double(duration)))
+        }
+    }
+
+    /// A row with no duration keeps the column of its list.
+    @ViewBuilder
+    private var durationColumn: some View {
+        if let widest = listDurationText ?? (pending || duration != nil ? DurationColumn.widestText([duration ?? 0]) : nil) {
+            ZStack(alignment: .trailing) {
+                Text(widest).font(.caption).monospacedDigit().hidden()
+                durationText
+            }
         }
     }
 
@@ -398,32 +414,93 @@ struct ReleaseRowLabel: View {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var listDurationText: String? = nil
+    @Entry var listHasMore = false
+}
+
+extension View {
+    /// Gives the rows of a list one duration column (ADR 0044 item 51). Use it on each list that shows a duration.
+    func durationColumn(for seconds: some Sequence<Int?>) -> some View {
+        environment(\.listDurationText, DurationColumn.widestText(seconds))
+    }
+
+    /// Use it on a list that has rows with **More** and link rows. The arrow of a `RowLink` then gets the width of
+    /// **More** (ADR 0044 item 15).
+    func moreColumn(_ hasMore: Bool) -> some View { environment(\.listHasMore, hasMore) }
+}
+
+/// The link of a list row. The arrow of the system is narrower than **More**, and it moved the state icon of the link
+/// rows by 30 points. In a list with **More**, the row draws the arrow itself at the same position.
+struct RowLink<Label: View>: View {
+    let route: BrowserRoute
+    var hasStateIcon = true
+    @ViewBuilder let label: () -> Label
+    @Environment(\.listHasMore) private var listHasMore
+
+    var body: some View {
+        let drawsArrow = listHasMore && hasStateIcon
+        NavigationLink(value: route) {
+            HStack {
+                label()
+                if drawsArrow {
+                    Image(systemName: "chevron.forward").font(.body.weight(.semibold)).imageScale(.small)
+                        .foregroundStyle(.tertiary)
+                        .frame(width: MoreButton.width, alignment: .trailing)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .navigationLinkIndicatorVisibility(drawsArrow ? .hidden : .automatic)
+    }
+}
+
+/// ADR 0044 item 15: the icon of a row has the same frame with a tap and with no tap, and the count is at its left.
+/// Thus the icons of a list are in one column.
 struct LibraryStateIcon: View {
-    @ScaledMetric private var iconSize = 16.0
+    @ScaledMetric private var symbolWidth = 20.0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let state: LibraryItemState
     var tap: ((LibraryItemState.Tap) -> Void)?
-    var showsCount = true
+    /// False in a tile. A tile has no column, so an icon with no tap keeps its own size there.
+    let hasColumn: Bool
 
     var body: some View {
         Group {
             if let tap {
-                Button { tap(state.tap) } label: {
-                    picture.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityHint(state.tap.hint)
-            } else { picture }
+                Button { tap(state.tap) } label: { content.contentShape(Rectangle()) }
+                    .buttonStyle(.borderless)
+                    .accessibilityHint(state.tap.hint)
+            } else { content }
         }
-        .foregroundStyle(color)
+        .foregroundStyle(state.color)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.word)
     }
 
-    @ViewBuilder
-    private var picture: some View {
-        if let symbol = state.symbol { Image(systemName: symbol).font(.system(size: iconSize)) }
-        else {
-            HStack(spacing: 4) {
+    /// The symbol is narrower than its frame, so the negative space puts the count near the ring.
+    private var content: some View {
+        let hasFrame = hasColumn || tap != nil
+        return HStack(spacing: hasFrame ? -10 : 4) {
+            // A row shows the count below its text at an accessibility text size.
+            if let count = state.countText, !(hasColumn && dynamicTypeSize.isAccessibilitySize) {
+                Text(count).font(.caption).monospacedDigit().lineLimit(1).fixedSize()
+            }
+            LibraryStatePicture(state: state)
+                .frame(width: hasFrame ? max(44, symbolWidth) : nil)
+                .frame(minHeight: hasFrame ? 44 : nil)
+        }
+    }
+}
+
+struct LibraryStatePicture: View {
+    @ScaledMetric private var iconSize = 16.0
+    let state: LibraryItemState
+
+    var body: some View {
+        Group {
+            if let symbol = state.symbol { Image(systemName: symbol).font(.system(size: iconSize)) }
+            else {
                 ZStack {
                     Circle().stroke(lineWidth: 2).opacity(isDownloading ? 0.25 : 1)
                     if case .downloading(let fraction) = state {
@@ -434,20 +511,24 @@ struct LibraryStateIcon: View {
                     }
                 }
                 .frame(width: iconSize, height: iconSize)
-                if showsCount, case .partly(let count, let total) = state {
-                    Text("\(count) of \(total)").font(.caption).monospacedDigit()
-                }
             }
         }
+        .foregroundStyle(state.color)
     }
 
     private var isDownloading: Bool {
         if case .downloading = state { return true }
         return false
     }
+}
 
-    private var color: Color {
-        switch state.colorRole {
+private extension LibraryItemState {
+    var countText: String? {
+        if case .partly(let count, let total) = self { "\(count) of \(total)" } else { nil }
+    }
+
+    var color: Color {
+        switch colorRole {
         case .secondary: .secondary
         case .accent: Color(token: ColorTokens.accent)
         case .warning: Color(token: ColorTokens.warning)
@@ -480,7 +561,7 @@ struct LibraryRouteLink<Label: View>: View {
             Button { openRoute(route) } label: { label() }
                 .buttonStyle(.plain)
         } else {
-            NavigationLink(value: route) { label() }
+            RowLink(route: route, label: label)
         }
     }
 }

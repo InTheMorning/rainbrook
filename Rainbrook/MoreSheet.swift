@@ -43,11 +43,12 @@ struct MoreSheet: ViewModifier {
 }
 
 struct MoreButton: View {
+    static let width: CGFloat = 44
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label("More", systemImage: "ellipsis").labelStyle(.iconOnly).frame(width: 44, height: 44)
+            Label("More", systemImage: "ellipsis").labelStyle(.iconOnly).frame(width: Self.width, height: 44)
         }
         .buttonStyle(.borderless)
     }

@@ -54,6 +54,7 @@ final class SearchListRunnerTests: XCTestCase {
     func testLiveTabClosed() async throws { try await checkLive(.closed) }
     func testLiveTabPaused() async throws { try await checkLive(.paused) }
     func testLiveTabWake() async throws { try await checkLive(.wake) }
+    func testLiveTabMyStationsOpen() async throws { try await checkMyStations(.open) }
 
     private enum Scenario { case open, closed, paused, wake }
 
@@ -86,6 +87,19 @@ final class SearchListRunnerTests: XCTestCase {
                         states: { [$0.state, $0.music.state] },
                         titles: { ($0.music.liveNow + $0.music.startingSoon).map(\.title) },
                         expected: ["Tonight's Listening Party", "Tonight's Listening Party"])
+    }
+
+    /// FollowsModel.openLive sends Segment(myStations) before Open, so the followed sections read (musicindex ADR 0140).
+    private func checkMyStations(_ scenario: Scenario) async throws {
+        try await check(scenario, make: { () -> LiveTabList in
+                            let list = LiveTabList(baseUrl: base.absoluteString)
+                            _ = list.update(event: .segment(segment: .myStations, nowMs: 100, unixSecs: 1_710_299_000))
+                            return list
+                        },
+                        open: .open(feeds: ["feed-guid"], artistKeys: ["artist"], nowMs: 100, unixSecs: 1_710_299_000),
+                        paused: .appPaused, resumed: .appResumed(nowMs: 100, unixSecs: 1_710_299_000),
+                        states: { [$0.state] }, titles: { $0.liveNow.map(\.title) + $0.newReleases.map(\.title) },
+                        expected: ["Tonight's Listening Party", "Feed Title", "Second Feed"])
     }
 
     private func check<List: CrateList>(

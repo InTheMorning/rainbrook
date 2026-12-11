@@ -101,7 +101,9 @@ struct SearchView: View {
                 SearchBrowseView(tab: query.isEmpty ? browse.tab : nil, recent: recent, artists: artists, tracks: tracks,
                                  reachedEnd: { view in Task { await recentRunner?.reachedEnd(of: view) } },
                                  sendArtist: sendArtist,
-                                 reachedTracksEnd: { Task { await tracksRunner?.send(.loadMore) } })
+                                 reachedArtistsEnd: { view in Task { await artistRunner?.reachedEnd(of: view) } },
+                                 reachedArtistsStart: { view in Task { await artistRunner?.reachedStart(of: view) } },
+                                 reachedTracksEnd: { view in Task { await tracksRunner?.reachedEnd(of: view) } })
                 if !query.isEmpty {
                     List {
                         SearchResults(

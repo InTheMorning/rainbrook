@@ -13,19 +13,22 @@ public protocol CrateList: Sendable {
     static func filter(_ filter: ListFilter?) -> Event?
     static var closed: Event { get }
     static func isClosed(_ event: Event) -> Bool
-    /// The event that continues the list when the person sees its end and no new row came.
-    static func continuation(of view: View, at position: ListPosition) -> Event?
+    /// The load events that the list needs while the person sees an edge with no new row. The crate owns the rule.
+    /// A list with no row has no edge that the person saw. A sort, a jump, a filter change or a new search gives that
+    /// state first, so the list then forgets the edge of the rows before it.
+    func continuations(at position: inout ListPosition) -> [Event]
 }
 
 extension CrateList {
-    public static func continuation(of view: View, at position: ListPosition) -> Event? { nil }
+    public func continuations(at position: inout ListPosition) -> [Event] { [] }
 }
 
-/// The rows at the end that the screen shows for each list or search scope.
+/// The edge rows from the time when the screen showed the edge.
 public struct ListPosition: Sendable {
-    var recentEnd: [RecentFeedRow]?
+    var firstRow: String?
+    var lastRow: String?
     var scope: SearchListScope?
-    var ends: [SearchListScope: [SearchListRow]] = [:]
+    var ends: [SearchListScope: (lastRow: String?, rows: UInt32)] = [:]
 }
 
 public typealias SearchListRunner = ListRunner<SearchList>
@@ -95,8 +98,8 @@ public actor ListRunner<List: CrateList> {
 
     public func send(_ event: List.Event) {
         for effect in list.update(event: event) { run(effect) }
-        let view = continued()
-        continuation?.yield(view)
+        continueAtEdges()
+        continuation?.yield(list.view())
         if List.isClosed(event) {
             pageOpening &+= 1
             pageOptionsTask?.cancel()
@@ -112,13 +115,10 @@ public actor ListRunner<List: CrateList> {
     }
 
     /// Continues the list before the screen gets the view, so a page with no visible row does not show as the end.
-    private func continued() -> List.View {
-        var view = list.view()
-        while let event = List.continuation(of: view, at: position) {
+    private func continueAtEdges() {
+        for event in list.continuations(at: &position) {
             for effect in list.update(event: event) { run(effect) }
-            view = list.view()
         }
-        return view
     }
 
     private func run(_ effect: ListEffect) {
@@ -169,12 +169,13 @@ extension ListRunner where List == SearchList {
     /// The screen shows `scope`, or **All** for `nil`.
     public func show(_ scope: SearchListScope?) {
         position.scope = scope
-        continuation?.yield(continued())
+        continueAtEdges()
+        continuation?.yield(list.view())
     }
 
     /// The last row of `view` appeared. A failed page loads again only here, because the person scrolled to it.
     public func reachedEnd(of view: SearchListScopeView) {
-        position.ends[view.scope] = view.rows
+        position.ends[view.scope] = (lastRow: view.rows.last?.id, rows: UInt32(clamping: view.rows.count))
         send(.loadMore(scope: view.scope))
     }
 }
@@ -182,8 +183,30 @@ extension ListRunner where List == SearchList {
 extension ListRunner where List == RecentFeedsList {
     /// A row near the end of `view` appeared. A failed page loads again only here, because the person scrolled to it.
     public func reachedEnd(of view: RecentFeedsView) {
-        position.recentEnd = view.rows
+        position.lastRow = view.rows.last?.id
         send(.loadMore)
+    }
+}
+
+extension ListRunner where List == RecentTracksList {
+    /// A row near the end of `view` appeared. A failed page loads again only here, because the person scrolled to it.
+    public func reachedEnd(of view: RecentTracksView) {
+        position.lastRow = view.rows.last?.id
+        send(.loadMore)
+    }
+}
+
+extension ListRunner where List == ArtistBrowseList {
+    /// A row near the end of `view` appeared. A failed page loads again only here, because the person scrolled to it.
+    public func reachedEnd(of view: ArtistBrowseView) {
+        position.lastRow = view.rows.last?.id
+        send(.loadMore)
+    }
+
+    /// A row near the start of `view` appeared. A failed page loads again only here, because the person scrolled to it.
+    public func reachedStart(of view: ArtistBrowseView) {
+        position.firstRow = view.rows.first?.id
+        send(.loadEarlier)
     }
 }
 
@@ -198,12 +221,11 @@ extension SearchList: CrateList {
     public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
-    /// `canLoadMore` is also true after a failure, so only an idle scope continues.
-    public static func continuation(of view: View, at position: ListPosition) -> Event? {
-        guard let shown = view.scopes.first(where: { $0.scope == position.scope }),
-              shown.state == .idle, shown.canLoadMore,
-              shown.rows.isEmpty || shown.rows == position.ends[shown.scope] else { return nil }
-        return .loadMore(scope: shown.scope)
+    public func continuations(at position: inout ListPosition) -> [Event] {
+        for shown in view().scopes where shown.rows.isEmpty { position.ends[shown.scope] = nil }
+        guard let scope = position.scope else { return [] }
+        let end = position.ends[scope]
+        return needsMore(scope: scope, lastRow: end?.lastRow, rows: end?.rows ?? 0) ? [.loadMore(scope: scope)] : []
     }
 }
 
@@ -218,10 +240,9 @@ extension RecentFeedsList: CrateList {
     public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
-    public static func continuation(of view: View, at position: ListPosition) -> Event? {
-        guard view.state == .idle, view.canLoadMore,
-              view.rows.isEmpty || view.rows == position.recentEnd else { return nil }
-        return .loadMore
+    public func continuations(at position: inout ListPosition) -> [Event] {
+        if view().rows.isEmpty { position.lastRow = nil }
+        return needsMore(lastRow: position.lastRow) ? [.loadMore] : []
     }
 }
 
@@ -249,6 +270,11 @@ extension ArtistBrowseList: CrateList {
     public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+    public func continuations(at position: inout ListPosition) -> [Event] {
+        if view().rows.isEmpty { (position.firstRow, position.lastRow) = (nil, nil) }
+        return (needsMore(lastRow: position.lastRow) ? [.loadMore] : [])
+            + (needsEarlier(firstRow: position.firstRow) ? [.loadEarlier] : [])
+    }
 }
 
 extension RecentTracksList: CrateList {
@@ -262,6 +288,10 @@ extension RecentTracksList: CrateList {
     public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+    public func continuations(at position: inout ListPosition) -> [Event] {
+        if view().rows.isEmpty { position.lastRow = nil }
+        return needsMore(lastRow: position.lastRow) ? [.loadMore] : []
+    }
 }
 
 extension LiveTabList: CrateList {

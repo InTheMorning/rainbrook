@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 struct LetterRailView: View {
@@ -12,8 +13,9 @@ struct LetterRailView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let letters = LetterRail.shown(limit: Int(geometry.size.height / 14))
-            let marked = LetterRail.marked(dragging ?? rail.visible, in: letters)
+            let positions = UInt32(max(0, geometry.size.height / 14))
+            let letters = railLetters(positions: positions)
+            let marked = (dragging ?? rail.visible).flatMap { railMarkedLetter(letter: $0, positions: positions) }
             VStack(spacing: 0) {
                 ForEach(letters, id: \.self) { letter in
                     Text(letter)
@@ -32,7 +34,7 @@ struct LetterRailView: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        let letter = LetterRail.letter(at: value.location.y / max(1, geometry.size.height))
+                        let letter = railLetterAt(fraction: value.location.y / max(1, geometry.size.height))
                         guard dragging != letter else { return }
                         dragging = letter
                         choose(letter, delayed: true)
@@ -45,13 +47,13 @@ struct LetterRailView: View {
         .accessibilityLabel("Letter")
         .accessibilityValue(LetterRail.spoken(rail.value))
         .accessibilityAdjustableAction { direction in
-            let offset: Int
+            let offset: Int32
             switch direction {
             case .increment: offset = 1
             case .decrement: offset = -1
             @unknown default: return
             }
-            choose(LetterRail.step(from: rail.value, by: offset), delayed: false)
+            choose(railLetterStep(letter: rail.value, offset: offset), delayed: false)
         }
         .sensoryFeedback(.selection, trigger: feedback)
         .onDisappear { pending?.cancel() }

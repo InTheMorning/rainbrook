@@ -249,7 +249,6 @@ private actor ControlledSearchHTTP: MusicIndexHTTP {
     private typealias Answer = (status: Int, retryAfter: String?, body: Data)
     private var requests: [URL] = []
     private var pending: [(URL, CheckedContinuation<Answer, Error>)] = []
-    private var callWaiters: [(Int, CheckedContinuation<Void, Never>)] = []
     private var completionWaiters: [(Int, CheckedContinuation<Int, Never>)] = []
     private var completed = 0
     private var canceled = 0
@@ -258,9 +257,6 @@ private actor ControlledSearchHTTP: MusicIndexHTTP {
         requests.append(url)
         let result = try await withCheckedThrowingContinuation { continuation in
             pending.append((url, continuation))
-            let ready = callWaiters.filter { requests.count >= $0.0 }
-            callWaiters.removeAll { requests.count >= $0.0 }
-            for (_, waiter) in ready { waiter.resume() }
         }
         if Task.isCancelled { canceled += 1 }
         completed += 1
@@ -272,9 +268,13 @@ private actor ControlledSearchHTTP: MusicIndexHTTP {
 
     func urls() -> [URL] { requests }
     func cancellations() -> Int { canceled }
-    func waitForCalls(_ count: Int) async {
-        if requests.count >= count { return }
-        await withCheckedContinuation { callWaiters.append((count, $0)) }
+    /// A request that does not come fails the test and does not stop the test run.
+    func waitForCalls(_ count: Int, file: StaticString = #filePath, line: UInt = #line) async {
+        for _ in 0..<1_500 {
+            if requests.count >= count { return }
+            try? await Task.sleep(for: .milliseconds(2))
+        }
+        XCTFail("Expected \(count) requests, got \(requests.count)", file: file, line: line)
     }
     func waitForCompletions(_ count: Int) async -> Int {
         if completed >= count { return completed }
@@ -712,6 +712,113 @@ extension SearchListRunnerTests {
         await http.failAll()
         let failed = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
         XCTAssertTrue(failed.rows.isEmpty)
+        await runner.send(.closed)
+    }
+}
+
+/// The runner asks the crate after each event (ADR 0050 items 18 and 24). A page with no new row keeps the edge.
+extension SearchListRunnerTests {
+    private func artistPage(_ names: [String], next: String?) -> Data {
+        let rows = names.map { #"{"kind":"name","name":"\#($0)","sort_name":"\#($0.lowercased())","key":"\#($0)","feed_guid":null,"image_url":null,"release_count":1,"newest_release_at":1}"# }.joined(separator: ",")
+        let pagination = next.map { #""has_more":true,"cursor":"\#($0)""# } ?? #""has_more":false,"cursor":null"#
+        return Data(#"{"data":[\#(rows)],"pagination":{\#(pagination)},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)
+    }
+
+    func testArtistsContinueAtTheEndAndStopAtARepeatedPage() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, artistNewest: true), http: http)
+        await runner.send(.open)
+        await http.waitForCalls(1)
+        await http.answerAll(body: artistPage(["Ada"], next: "p2"))
+        let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        let before = await http.urls()
+        XCTAssertEqual(before.count, 1, "The list does not continue before the person sees its end.")
+        await runner.reachedEnd(of: first)
+        await http.waitForCalls(2)
+        await http.answerAll(body: artistPage(["Ada"], next: "p3"))
+        await http.waitForCalls(3)
+        await http.answerAll(body: artistPage(["Bob"], next: "p4"))
+        let second = try await Self.listView(runner) { $0.state == .idle && $0.rows.count == 2 }
+        await runner.reachedEnd(of: second)
+        await http.waitForCalls(4)
+        await http.answerAll(body: artistPage(["Bob"], next: "p4"))
+        let stopped = try await Self.listView(runner) { $0.state == .idle }
+        XCTAssertEqual(stopped.rows.map(\.name), ["Ada", "Bob"])
+        let after = await http.urls()
+        XCTAssertEqual(after.count, 4)
+        await runner.send(.closed)
+    }
+
+    func testANewSortForgetsTheEndThatThePersonSaw() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, artistNewest: true), http: http)
+        await runner.send(.open)
+        await http.waitForCalls(1)
+        await http.answerAll(body: artistPage(["Ada", "Bob"], next: "p2"))
+        let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        await runner.reachedEnd(of: first)
+        await http.waitForCalls(2)
+        await http.answerAll(body: artistPage(["Cid"], next: "p3"))
+        _ = try await Self.listView(runner) { $0.state == .idle && $0.rows.count == 3 }
+        await runner.send(.sort(sort: .newest))
+        await http.waitForCalls(3)
+        await http.answerAll(body: artistPage(["Cid", "Bob"], next: "n2"))
+        let newest = try await Self.listView(runner) { !$0.rows.isEmpty }
+        XCTAssertEqual(newest.rows.map(\.name), ["Cid", "Bob"])
+        XCTAssertEqual(newest.state, .idle, "The same last row as before the sort is not a seen end.")
+        let urls = await http.urls()
+        XCTAssertEqual(urls.count, 3)
+        await runner.send(.closed)
+    }
+
+    func testArtistsContinueAtTheStartAfterAJump() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, artistNewest: true), http: http)
+        await runner.send(.open)
+        await http.waitForCalls(1)
+        await http.answerAll(body: artistPage(["Ada"], next: "p2"))
+        _ = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        await runner.send(.jump(letter: "M"))
+        await http.waitForCalls(2)
+        await http.answerAll(body: artistPage(["Mia", "Moe"], next: nil))
+        let jumped = try await Self.listView(runner) { $0.state == .idle && $0.rows.count == 2 }
+        XCTAssertTrue(jumped.showsLetterRail)
+        let before = await http.urls()
+        XCTAssertEqual(before.count, 2, "The list does not continue before the person sees its start.")
+        await runner.reachedStart(of: jumped)
+        await http.waitForCalls(3)
+        await http.answerAll(body: artistPage(["Mia"], next: "e2"))
+        await http.waitForCalls(4)
+        await http.answerAll(body: artistPage(["Lou"], next: "e3"))
+        let earlier = try await Self.listView(runner) { $0.earlierState == .idle && $0.rows.count == 3 }
+        XCTAssertEqual(earlier.groups.map(\.letter), ["L", "M"])
+        XCTAssertEqual(earlier.groups.map { earlier.rows(of: $0).map(\.name) }, [["Lou"], ["Mia", "Moe"]])
+        await runner.reachedStart(of: earlier)
+        await http.waitForCalls(5)
+        await http.answerAll(body: artistPage(["Lou"], next: "e3"))
+        let stopped = try await Self.listView(runner) { $0.earlierState == .idle }
+        XCTAssertEqual(stopped.rows.map(\.name), ["Lou", "Mia", "Moe"])
+        let after = await http.urls()
+        XCTAssertEqual(after.count, 5)
+        await runner.send(.closed)
+    }
+
+    func testTracksContinueAtTheEndAndStopAtARepeatedPage() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: RecentTracksList(baseUrl: base.absoluteString), http: http)
+        await runner.send(.open)
+        await http.waitForCalls(1)
+        await http.answerAll(body: tracksPage(["one"], next: "p2"))
+        let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        await runner.reachedEnd(of: first)
+        await http.waitForCalls(2)
+        await http.answerAll(body: tracksPage(["one"], next: "p3"))
+        await http.waitForCalls(3)
+        await http.answerAll(body: tracksPage(["one"], next: "p3"))
+        let stopped = try await Self.listView(runner) { $0.state == .idle }
+        XCTAssertEqual(stopped.rows.map(\.id), ["track:f-one:one"])
+        let urls = await http.urls()
+        XCTAssertEqual(urls.count, 3)
         await runner.send(.closed)
     }
 }

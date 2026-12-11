@@ -129,13 +129,13 @@ Mechanical, in the tests of each app:
 - The last browse tab **Tracks** with no track capability gives **Releases** (item 17).
 - The model gives the entries **A to Z** and **Newest** for **Artists**, and no sort menu for **Releases** and
   **Tracks**. Without the capabilities for **Newest**, it gives no sort menu for **Artists** (items 9 to 12).
-- The model gives the letter rail only for **Artists** with **A to Z** (item 21).
-- An increase of the rail value from "#" gives "A". An increase from "Z" keeps "Z", and a decrease from "#" keeps "#"
-  (item 29).
 - The target of an artist name with no feed gives the page of that name (item 19).
 
 Mechanical, in the case files of musicindex-lib and the tests of Stophammer:
 
+- The artist list gives the letter rail only for **A to Z** (item 21).
+- An increase of the rail value from "#" gives "A". An increase from "Z" keeps "Z", and a decrease from "#" keeps "#"
+  (item 29).
 - The artist list reads to the last row, past 10 pages. A page with no visible row does not stop it (item 18).
 - A jump to "K" and the loads of the earlier rows give the same sequence as the full list (item 24).
 - A jump to a letter with no artist gives the next artist. An answer for an earlier jump does not change the list
@@ -156,7 +156,8 @@ Visual, by an agent on a simulator first, then by the operator, on the iPhone an
 - After a page opens and closes, each tab has its scroll position.
 
 The agent reviews give the results on the iPhone simulator:
-[**Releases** and **Artists**](../reviews/2026-12-10-browse-tabs.md) and [**Tracks**](../reviews/2026-12-11-tracks-tab.md).
+[**Releases** and **Artists**](../reviews/2026-12-10-browse-tabs.md), [**Tracks**](../reviews/2026-12-11-tracks-tab.md)
+and [the shared list logic](../reviews/2026-12-11-shared-browse-logic.md).
 The checks of the operator are open.
 
 ## Alternatives Considered
@@ -192,3 +193,7 @@ A screen reader would read 27 items before or after the list. One adjustable con
   low screen (item 27).
 - Open for the operator, selected by Rainbrook, 2026-12-11: the app reads the capabilities again each time it comes to
   the foreground (item 17).
+- Open for the operator, selected by musicindex-lib, 2026-12-11: when the node gives a page again that the list
+  read before, the automatic load stops (item 18). The rail stays after a jump that fails and gives no row (item 21).
+- Open: after a letter jump, a load of earlier rows shows other rows for a moment
+  ([review](../reviews/2026-12-11-shared-browse-logic.md)).

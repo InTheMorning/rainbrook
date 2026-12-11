@@ -12,7 +12,9 @@ struct SearchBrowseView: View {
     let tracks: RecentTracksView?
     let reachedEnd: (RecentFeedsView) -> Void
     let sendArtist: (ArtistBrowseEvent) -> Void
-    let reachedTracksEnd: () -> Void
+    let reachedArtistsEnd: (ArtistBrowseView) -> Void
+    let reachedArtistsStart: (ArtistBrowseView) -> Void
+    let reachedTracksEnd: (RecentTracksView) -> Void
 
     var body: some View {
         ZStack {
@@ -21,11 +23,13 @@ struct SearchBrowseView: View {
                              label: RecentSearchReleaseRow.init)
                 .opacity(tab == .releases ? 1 : 0)
                 .allowsHitTesting(tab == .releases)
-            ArtistBrowseListView(view: artists, isShown: tab == .artists, send: sendArtist)
+            ArtistBrowseListView(view: artists, isShown: tab == .artists, send: sendArtist,
+                                 reachedEnd: reachedArtistsEnd, reachedStart: reachedArtistsStart)
                 .opacity(tab == .artists ? 1 : 0)
                 .allowsHitTesting(tab == .artists)
             NewestBrowseList(filter: tracks?.filter, rows: tracks?.rows ?? [], state: tracks?.state,
-                             isShown: tab == .tracks, reachedEnd: reachedTracksEnd, label: RecentTrackRowView.init)
+                             isShown: tab == .tracks, reachedEnd: { if let tracks { reachedTracksEnd(tracks) } },
+                             label: RecentTrackRowView.init)
                 .opacity(tab == .tracks ? 1 : 0)
                 .allowsHitTesting(tab == .tracks)
         }
@@ -180,18 +184,16 @@ private struct ArtistBrowseListView: View {
     let view: ArtistBrowseView?
     let isShown: Bool
     let send: (ArtistBrowseEvent) -> Void
+    let reachedEnd: (ArtistBrowseView) -> Void
+    let reachedStart: (ArtistBrowseView) -> Void
     @State private var positions = BrowseRowPositions()
     @State private var rail = LetterRail()
     @State private var usedJump: UInt64?
     @State private var jumpOpen = false
-    @State private var sections: [ArtistBrowseSection] = []
+    /// The view of the rows in the list. It changes only after `positions` has the row that must keep its position.
+    @State private var listed: ArtistBrowseView?
     @State private var earlierIDs: Set<String> = []
     @State private var laterIDs: Set<String> = []
-
-    private var showsRail: Bool {
-        SearchBrowse.showsRail(tab: .artists, sort: view?.sort ?? .aToZ)
-            && (!(view?.rows.isEmpty ?? true) || jumpOpen)
-    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -209,39 +211,14 @@ private struct ArtistBrowseListView: View {
                             }
                             .accessibilityHidden(!isShown)
                         }
-                        ForEach(sections) { section in
-                            Section {
-                                ForEach(section.rows, id: \.id) { row in
-                                    ArtistBrowseRowView(row: row)
-                                        .id(row.id)
-                                        .background {
-                                            GeometryReader { geometry in
-                                                let frame = geometry.frame(in: .global)
-                                                Color.clear
-                                                    .onChange(of: frame, initial: true) { _, frame in
-                                                        positions.frames[row.id] = frame
-                                                        updateVisibleLetter()
-                                                    }
-                                            }
-                                        }
-                                        .background { ScrollViewFinder { positions.scrollView = $0 } }
-                                        .accessibilityHidden(!isShown)
-                                        .onAppear { appeared(row, view: view) }
-                                        .onDisappear { positions.frames[row.id] = nil }
-                                }
-                            } header: {
-                                if let heading = section.heading {
-                                    Text(heading)
-                                        .accessibilityAddTraits(.isHeader)
-                                        .accessibilityHidden(!isShown)
-                                        .background {
-                                            GeometryReader { geometry in
-                                                let height = geometry.size.height
-                                                Color.clear.onChange(of: height, initial: true) { _, height in
-                                                    positions.headerHeight = height + 16
-                                                }
-                                            }
-                                        }
+                        if let listed, listed.groups.isEmpty {
+                            Section { rows(listed.rows[...], of: listed) }
+                        } else if let listed {
+                            ForEach(listed.groups, id: \.id) { group in
+                                Section {
+                                    rows(listed.rows(of: group), of: listed)
+                                } header: {
+                                    heading(group.letter)
                                 }
                             }
                         }
@@ -254,7 +231,7 @@ private struct ArtistBrowseListView: View {
                     positions.list = frame
                     updateVisibleLetter()
                 }
-                if showsRail {
+                if view?.showsLetterRail == true {
                     LetterRailView(rail: $rail) { letter in
                         jumpOpen = true
                         send(.jump(letter: letter))
@@ -264,7 +241,7 @@ private struct ArtistBrowseListView: View {
             }
             .background(Color(.systemGroupedBackground))
             .onChange(of: view, initial: true) { old, new in
-                sections = new?.sections ?? []
+                listed = new
                 earlierIDs = Set((new?.rows.prefix(20) ?? []).map(\.id))
                 laterIDs = Set((new?.rows.suffix(20) ?? []).map(\.id))
                 positions.headings = Dictionary((new?.rows ?? []).map { ($0.id, $0.heading ?? "#") }) { first, _ in first }
@@ -285,6 +262,41 @@ private struct ArtistBrowseListView: View {
         }
     }
 
+    private func rows(_ rows: ArraySlice<ArtistBrowseRow>, of listed: ArtistBrowseView) -> some View {
+        ForEach(rows, id: \.id) { row in
+            ArtistBrowseRowView(row: row)
+                .id(row.id)
+                .background {
+                    GeometryReader { geometry in
+                        let frame = geometry.frame(in: .global)
+                        Color.clear
+                            .onChange(of: frame, initial: true) { _, frame in
+                                positions.frames[row.id] = frame
+                                updateVisibleLetter()
+                            }
+                    }
+                }
+                .background { ScrollViewFinder { positions.scrollView = $0 } }
+                .accessibilityHidden(!isShown)
+                .onAppear { appeared(row, of: listed) }
+                .onDisappear { positions.frames[row.id] = nil }
+        }
+    }
+
+    private func heading(_ letter: String) -> some View {
+        Text(letter)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHidden(!isShown)
+            .background {
+                GeometryReader { geometry in
+                    let height = geometry.size.height
+                    Color.clear.onChange(of: height, initial: true) { _, height in
+                        positions.headerHeight = height + 16
+                    }
+                }
+            }
+    }
+
     private func place(_ id: String, at minY: CGFloat?, with proxy: ScrollViewProxy) {
         let number = positions.start(id, at: minY)
         Task { @MainActor in
@@ -300,11 +312,9 @@ private struct ArtistBrowseListView: View {
         }
     }
 
-    private func appeared(_ row: ArtistBrowseRow, view: ArtistBrowseView) {
-        if laterIDs.contains(row.id), view.canLoadMore { send(.loadMore) }
-        if earlierIDs.contains(row.id), view.canLoadEarlier {
-            send(.loadEarlier)
-        }
+    private func appeared(_ row: ArtistBrowseRow, of listed: ArtistBrowseView) {
+        if laterIDs.contains(row.id) { reachedEnd(listed) }
+        if earlierIDs.contains(row.id) { reachedStart(listed) }
     }
 
     private func updateVisibleLetter() {

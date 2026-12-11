@@ -56,7 +56,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - ADR 0050 (the browse tabs of Search) is accepted. It also applies to Rainbrook for Android. The iPhone
   has the browse tabs **Releases**, **Artists** and **Tracks**. **Tracks** shows only when the node states the
   capability `recent_tracks`. The checks of the operator are open
-  ([review 1](docs/reviews/2026-12-10-browse-tabs.md), [review 2](docs/reviews/2026-12-11-tracks-tab.md)).
+  ([review 1](docs/reviews/2026-12-10-browse-tabs.md), [review 2](docs/reviews/2026-12-11-tracks-tab.md),
+  [review 3](docs/reviews/2026-12-11-shared-browse-logic.md)).
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The player screen shows the heart of an on-demand play
   ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). A station track has a heart with no fill and no amount

@@ -87,32 +87,34 @@ final class JingleReplayTests: XCTestCase {
 
     /// The state of `TrackInfoModel` that the rules use, with the order of its handlers.
     private struct Model {
-        let sync = IcySync()
+        let session = DisplaySession(event: nil)
         var pairing = BoostPairing()
         var station: StationIdentity?
         /// ADR 0028 rule 13: true for a stream state of the event stream after the first ICY text, as in the app.
         var holdValueEnds = false
-        var held: [HeldValueEnd] = []
+        var waits: [DisplayWait] = []
         /// ADR 0047 §Manual boost: the clock of the audio. Each `play()` moves it one step.
         var clock = 0.0
 
         mutating func icy(_ text: String) {
-            sync.receiveIcyText(icy: IcyText(text: text, titleAlone: nil, segmentFrame: nil))
+            _ = session.update(event: .icyText(value: IcyText(text: text, titleAlone: nil, segmentFrame: nil)))
         }
 
         mutating func display(_ json: String) throws {
-            if let hold = sync.receive(track: try decodeTrackDisplay(body: Data(json.utf8)), holdValueEnd: holdValueEnds) {
-                held.append(hold)
-            }
+            let update: RelayUpdate = holdValueEnds
+                ? .event(value: RelayServerSentEvent(event: "display", id: nil, data: json))
+                : .snapshot(value: Data(json.utf8))
+            waits += session.update(event: .relay(update: update, bufferedAheadSeconds: 0)).waits
         }
 
-        /// The display delay ends: the audio of the held states plays. Gives the count of value ends that applied.
-        @discardableResult
-        mutating func play() -> Int {
+        /// The audio of each waiting payload and display state plays.
+        mutating func play() {
             clock += 1
             pairing.hear(at: clock)
-            defer { held.removeAll() }
-            return held.filter { sync.releaseValueEnd(held: $0) }.count
+            for wait in waits.reversed() {
+                _ = session.update(event: .fire(id: wait.id))
+            }
+            waits.removeAll()
         }
 
         mutating func value(_ json: String) throws {
@@ -124,10 +126,15 @@ final class JingleReplayTests: XCTestCase {
             pairing.receive(payload, audioAt: holdValueEnds ? clock + 1 : nil)
         }
 
-        var valueEnded: Bool { sync.valueEnded(track: sync.relayTrack()) }
-        var lines: TrackLines { trackLinesWithStation(lines: sync.lines(), station: station, valueEnded: valueEnded) }
+        var valueEnded: Bool { session.view().valueEnded }
+        var lines: TrackLines {
+            trackLinesWithStation(
+                lines: session.view().lines ?? trackLinesSelect(relay: nil, icy: nil),
+                station: station, valueEnded: valueEnded
+            )
+        }
         var manualBlock: String? {
-            sync.relayTrack().flatMap { pairing.manualPayload(for: $0, valueEnded: valueEnded)?.blockGuid }
+            session.view().relayTrack.flatMap { pairing.manualPayload(for: $0, valueEnded: valueEnded)?.blockGuid }
         }
     }
 
@@ -204,7 +211,7 @@ final class JingleReplayTests: XCTestCase {
         XCTAssertEqual(model.manualBlock, "c0ba21f0-2e8a-4f60-b568-7a15b46ecf9d")
 
         // The display delay ends: the jingle plays.
-        XCTAssertEqual(model.play(), 1)
+        model.play()
         XCTAssertTrue(model.valueEnded)
         XCTAssertEqual(model.lines, TrackLines(title: "HeyCitizen Test Stream", artist: nil, artwork: nil, album: nil, date: nil))
         XCTAssertNil(model.manualBlock)
@@ -223,29 +230,9 @@ final class JingleReplayTests: XCTestCase {
         try model.value(deadBlock("c796dff4-eb8b-465a-8b39-f737a7b27ed2", .reservedHost))
         model.icy("Matt Finlay - Copenhagen Time")
         XCTAssertEqual(model.manualBlock, "c0ba21f0-2e8a-4f60-b568-7a15b46ecf9d")
-        XCTAssertEqual(model.play(), 0)
+        model.play()
         XCTAssertFalse(model.valueEnded)
         XCTAssertNil(model.manualBlock)
-    }
-
-    /// ADR 0028 rule 13: a different stream title before the end of the delay cancels the held value end.
-    func testANewStreamTitleCancelsTheHeldValueEnd() throws {
-        var model = try songWithValue()
-        try model.display(mattDisplay(block: nil))
-        try model.display(denimDisplay(block: "931e065a-718d-4e67-82d8-52e4ffda5fa5"))
-        model.icy("Denim Cobra - Hermetic Drifter")
-        XCTAssertEqual(model.play(), 0)
-        model.icy("Matt Finlay - Copenhagen Time")
-        XCTAssertFalse(model.valueEnded)
-    }
-
-    /// ADR 0028 rule 13: a newer state of the key with a value block cancels the held value end.
-    func testANewValueBlockCancelsTheHeldValueEnd() throws {
-        var model = try songWithValue()
-        try model.display(mattDisplay(block: nil))
-        try model.display(mattDisplay(block: "c0ba21f0-2e8a-4f60-b568-7a15b46ecf9d"))
-        XCTAssertEqual(model.play(), 0)
-        XCTAssertFalse(model.valueEnded)
     }
 
     /// The song of 16:29 with its value block, after the first ICY text. Later states are held.

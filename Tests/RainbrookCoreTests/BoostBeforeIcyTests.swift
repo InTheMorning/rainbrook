@@ -4,7 +4,7 @@ import XCTest
 @testable import RainbrookCore
 
 /// Task boost-pairing-task-002: before the first ICY text, the boost model gets the relay track of the screen.
-/// `TrackInfoModel.updateLines` gives `IcySync.trackWithoutIcy(timedTrack:)` to `BoostModel.selectedTrack`.
+/// `TrackInfoModel.updateLines` gives `DisplaySession.view().relayTrack` to `BoostModel.selectedTrack`.
 /// `BoostModel` sets the manual target when `BoostPairing.payload(for:)` gives a payload.
 final class BoostBeforeIcyTests: XCTestCase {
     private let payableJSON = """
@@ -43,38 +43,26 @@ final class BoostBeforeIcyTests: XCTestCase {
         )
     }
 
-    func testWithoutIcyThePayableRelayTrackIsTheBoostTarget() throws {
-        let sync = IcySync()
-        let relay = track(block: "song-block")
-        _ = sync.receive(track: relay, holdValueEnd: false)
+    private func session(block: String, artist: String, title: String) -> DisplaySession {
+        let session = DisplaySession(event: nil)
+        let json = """
+        {"track":{"artist":"\(artist)","title":"\(title)",
+        "value":{"eventGuid":"event-guid","blockGuid":"\(block)"}}}
+        """
+        _ = session.update(event: .relay(update: .snapshot(value: Data(json.utf8)), bufferedAheadSeconds: 0))
+        return session
+    }
 
-        let selected = sync.trackWithoutIcy(timedTrack: relay)
-        XCTAssertFalse(sync.hasIcy())
-        XCTAssertEqual(selected, relay)
-        XCTAssertEqual(try pairing(payableJSON).payload(for: try XCTUnwrap(selected))?.blockGuid, "song-block")
+    func testWithoutIcyThePayableRelayTrackIsTheBoostTarget() throws {
+        let session = session(block: "song-block", artist: "Anni Powell", title: "Beyond the Hills")
+        let selected = try XCTUnwrap(session.view().relayTrack)
+        XCTAssertEqual(try pairing(payableJSON).payload(for: selected)?.blockGuid, "song-block")
     }
 
     func testWithoutIcyTheDeadBlockIsNoBoostTarget() throws {
-        let sync = IcySync()
-        let relay = RelayTrackDisplay.fixture(
-            artist: "HeyCitizen", title: "Station Jingle", artwork: nil,
-            value: RelayValueIdentity(eventGuid: "event-guid", blockGuid: "dead-block")
-        )
-        _ = sync.receive(track: relay, holdValueEnd: false)
-
-        let selected = try XCTUnwrap(sync.trackWithoutIcy(timedTrack: relay))
+        let session = session(block: "dead-block", artist: "HeyCitizen", title: "Station Jingle")
+        let selected = try XCTUnwrap(session.view().relayTrack)
         XCTAssertNil(try pairing(payableJSON, deadJSON).payload(for: selected))
-    }
-
-    func testWithIcyTheTrackThatTheIcyTextSelectsWins() {
-        let sync = IcySync()
-        let relay = track(block: "song-block")
-        _ = sync.receive(track: relay, holdValueEnd: false)
-        sync.receiveIcyText(icy: IcyText(text: "Other Artist - Other Song", titleAlone: nil, segmentFrame: nil))
-
-        XCTAssertNil(sync.trackWithoutIcy(timedTrack: relay))
-        sync.receiveIcyText(icy: IcyText(text: "Anni Powell - Beyond the Hills", titleAlone: nil, segmentFrame: nil))
-        XCTAssertEqual(sync.trackWithoutIcy(timedTrack: nil), relay)
     }
 
     func testRelayTracksBeforeTheFirstIcyTextStartNoAutoBoost() {

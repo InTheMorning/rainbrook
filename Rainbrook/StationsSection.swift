@@ -6,7 +6,7 @@ import RainbrookCore
 /// The station that the editor opens for, or nil for a new station.
 struct StationEditorTarget: Identifiable {
     let id = UUID()
-    let station: Station?
+    let station: RainbrookCore.Station?
 }
 
 /// ADR 0048 items 6 to 11: station playback, editing and Undo in Live.
@@ -58,7 +58,7 @@ struct StationsSection: View {
         }
     }
 
-    private func stationRow(_ station: Station) -> some View {
+    private func stationRow(_ station: RainbrookCore.Station) -> some View {
         let isSelected = station.id == selectedID
         return HStack {
             Button {
@@ -93,25 +93,25 @@ struct StationsSection: View {
         }
     }
 
-    private func openEditor(_ station: Station?) {
+    private func openEditor(_ station: RainbrookCore.Station?) {
         editorTarget = StationEditorTarget(station: station)
     }
 
-    private func play(_ station: Station) {
+    private func play(_ station: RainbrookCore.Station) {
         StationStore().select(id: station.id)
         reloadStations()
         player.playStationFromControls()
         trackInfo.reloadSettings()
     }
 
-    private func delete(_ station: Station) {
+    private func delete(_ station: RainbrookCore.Station) {
         StationsSection.delete(station, player: player, trackInfo: trackInfo, undoCenter: undoCenter)
         reloadStations()
     }
 
     /// Deletes the station with Undo. The section reloads its rows from the `UserDefaults` notification.
     static func delete(
-        _ station: Station, player: RadioPlayer, trackInfo: TrackInfoModel, undoCenter: UndoCenter
+        _ station: RainbrookCore.Station, player: RadioPlayer, trackInfo: TrackInfoModel, undoCenter: UndoCenter
     ) {
         guard let deletion = StationStore().deleteForUndo(id: station.id) else { return }
         if deletion.wasSelected { player.stop() }

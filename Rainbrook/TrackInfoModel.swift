@@ -32,10 +32,9 @@ final class TrackInfoModel: ObservableObject {
     /// Decides and pays the boosts of the session.
     let boost: BoostModel
 
-    /// One streamed display state that waits for the buffered audio.
-    private struct PendingApply {
+    /// One session wait on the audio clock.
+    private struct SessionWait {
         let id: UInt64
-        let track: RelayTrackDisplay?
         /// The audio time when the state applies.
         var dueAt: Double
         /// The monotonic time of arrival plus the delay. A new item after a pause uses it (ADR 0035 item 10).
@@ -61,9 +60,10 @@ final class TrackInfoModel: ObservableObject {
     private var queueArtworkID: String?
     private var event: RelayEvent?
     private var playbackActive = false
-    private var relayTrack: RelayTrackDisplay?
-    /// ADR 0011: the display states and the ICY text of this playback session.
-    private var sync = IcySync()
+    private var socketTrack: RelayTrackDisplay?
+    /// The binding owns the relay display rules of this playback.
+    private var session = DisplaySession(event: nil)
+    private var lastIcyText: String?
     private var icyLogLine = IcyLogLine()
     /// The display client of the relay, or the Socket.IO client that gives the display and the value (ADR 0032).
     private var client: RelayClientRunner?
@@ -98,10 +98,7 @@ final class TrackInfoModel: ObservableObject {
     private var recordedRelayTrack: RelayTrackDisplay?
     private var recordedValueEnded = false
     private var valueStatus: RelayStatus?
-    private var pending: [PendingApply] = []
-    /// ADR 0028 rule 13: the held value ends and their audio times, by key.
-    /// `liveDueAt` is the monotonic time of arrival plus the delay (ADR 0035 §The HLS window item 10).
-    private var valueEnds: [String: (held: HeldValueEnd, dueAt: Double, liveDueAt: Double)] = [:]
+    private var waits: [SessionWait] = []
     /// The one task that waits for the earliest audio time: a display state, a value end or a relay payload
     /// (ADR 0047 §Manual boost).
     private var timerTask: Task<Void, Never>?
@@ -109,7 +106,6 @@ final class TrackInfoModel: ObservableObject {
     private var audioJumpCount = 0
     /// The lost count of the last audio clock. A change moves each waiting time to its live time.
     private var audioLostCount = 0
-    private var nextApplyID: UInt64 = 0
     private var subscriptions = Set<AnyCancellable>()
 
     init(
@@ -133,6 +129,7 @@ final class TrackInfoModel: ObservableObject {
         self.musicIndex = musicIndex
         // ADR 0017 §The station: the live value address of the selected station gives the event.
         self.event = StationStore().selected?.event
+        self.session = DisplaySession(event: event)
         // The clock sends only changes, so the counts start from the current clock.
         self.audioJumpCount = player.audioClock.jumpCount
         self.audioLostCount = player.audioClock.lostCount
@@ -322,8 +319,9 @@ final class TrackInfoModel: ObservableObject {
             event = newEvent
             stopRelay()
             relayStatus = nil
-            sync.clearStates()
-            setRelayTrack(nil)
+            socketTrack = nil
+            waits.removeAll()
+            updateSession(.eventChanged(event: newEvent))
             // ADR 0028: the station identity belongs to the event.
             stationChanged(nil)
             // ADR 0047 §The trigger: a change of the live value address ends the session.
@@ -340,9 +338,11 @@ final class TrackInfoModel: ObservableObject {
         if displaySource == .track {
             playbackActive = false
             stopRelay()
-            sync = IcySync()
+            session = DisplaySession(event: event)
+            lastIcyText = nil
+            waits.removeAll()
+            socketTrack = nil
             icyLogLine = IcyLogLine()
-            relayTrack = nil
             boost.sessionEnded()
             updateLines()
             return
@@ -355,10 +355,13 @@ final class TrackInfoModel: ObservableObject {
         } else {
             stopRelay()
             // ADR 0011 §The session: Stop starts a new session with no ICY.
-            sync = IcySync()
+            session = DisplaySession(event: event)
+            lastIcyText = nil
+            waits.removeAll()
+            socketTrack = nil
             icyLogLine = IcyLogLine()
-            cancelPendingApplies()
-            setRelayTrack(nil)
+            armTimer()
+            updateLines()
             // ADR 0012 §The trigger: Stop and a playback error end the session.
             boost.sessionEnded()
         }
@@ -367,8 +370,9 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0017 §The fallback: the alternate stream starts a new ICY session and a new trigger session.
     /// The list of display states, the relay client, the pairing and the paid blocks stay.
     private func alternateStreamStarted() {
-        sync.resetIcy()
-        setRelayTrack(nil)
+        lastIcyText = nil
+        socketTrack = nil
+        updateSession(.alternateStream)
         // ADR 0032 rule 10: the next repeated payload shows the Socket.IO state again.
         newSocketSession()
         boost.streamChanged()
@@ -463,7 +467,7 @@ final class TrackInfoModel: ObservableObject {
             PlaybackDiagnostics.record("Live value source: \(selection == .socketIO ? "Socket.IO" : "relay")")
             // ADR 0038 rule 5: a Socket.IO source gives song keys to the boost trigger, not ICY texts.
             if selection == .relay, let text = self.icyTextBeforeSource {
-                self.boost.icyText(text, track: self.sync.relayTrack())
+                self.boost.icyText(text, track: self.session.view().relayTrack)
             }
             self.icyTextBeforeSource = nil
             guard self.playbackActive else { return }
@@ -488,7 +492,8 @@ final class TrackInfoModel: ObservableObject {
         updatesTask = nil
         pathTask?.cancel()
         pathTask = nil
-        cancelPendingApplies()
+        waits.removeAll()
+        armTimer()
         if let client {
             Task { await client.stop() }
         }
@@ -503,58 +508,20 @@ final class TrackInfoModel: ObservableObject {
 
     private func handle(_ update: RelayUpdate) {
         guard displaySource != .track else { return }
+        var endsSession = false
         switch update {
         case .snapshot(let data):
-            let track: RelayTrackDisplay?
             do {
-                track = try decodeTrackDisplay(body: data)
+                let track = try decodeTrackDisplay(body: data)
+                prefetchArtwork(track)
+                // A valid snapshot before ICY cancels the session waits.
+                if !session.view().hasIcy { waits.removeAll() }
             } catch {
-                return
+                // The binding ignores an invalid display body.
             }
-            prefetchArtwork(track)
-            _ = sync.receive(track: track, holdValueEnd: false)
-            if sync.hasIcy() {
-                // ADR 0011: the ICY text releases the state. No timed apply.
-                updateLines()
-            } else {
-                cancelPendingApplies()
-                setRelayTrack(track)
-            }
-        case .event(let streamed):
-            let track: RelayTrackDisplay?
-            do {
-                track = try decodeTrackDisplay(body: Data(streamed.data.utf8))
-            } catch {
-                return
-            }
-            // ADR 0028 rule 13: with ICY, the stream title does not change at a jingle. So the value end waits
-            // for the display delay. Without ICY, the timed apply of the state gives the delay.
-            prefetchArtwork(track)
-            let delay = Duration.milliseconds(displayDelayMilliseconds(bufferedAhead: player.bufferedAheadSeconds()))
-            let held = sync.receive(track: track, holdValueEnd: sync.hasIcy())
-            if sync.hasIcy() {
-                // ADR 0011: the ICY text releases the state. No timed apply.
-                if let held {
-                    scheduleValueEnd(held, after: delay)
-                }
-                updateLines()
-            } else {
-                schedule(track, after: delay)
-            }
-        case .replay(let streamed):
-            // ADR 0018 §The replay on connect: a replayed state goes only into the ICY sync list.
-            // It does not go to the timed apply, and it does not set the relay track.
-            let track: RelayTrackDisplay?
-            do {
-                track = try decodeTrackDisplay(body: Data(streamed.data.utf8))
-            } catch {
-                return
-            }
-            prefetchArtwork(track)
-            _ = sync.receive(track: track, holdValueEnd: false)
-            if sync.hasIcy() {
-                // ADR 0011: the ICY text releases the state.
-                updateLines()
+        case .event(let streamed), .replay(let streamed):
+            if let track = try? decodeTrackDisplay(body: Data(streamed.data.utf8)) {
+                prefetchArtwork(track)
             }
         case .status(let status):
             if status != relayStatus {
@@ -567,22 +534,17 @@ final class TrackInfoModel: ObservableObject {
                 pathTask = nil
                 relayStopped = true
                 stopValueClient()
-                cancelPendingApplies()
-                sync.clearStates()
-                setRelayTrack(nil)
+                waits.removeAll()
                 // ADR 0012: no relay tracks are available, so the boost session ends.
-                boost.sessionEnded()
-            case .waiting:
-                // ADR 0011 §The session: with ICY, backoff keeps the list and the selection.
-                guard !sync.hasIcy() else { break }
-                // ADR 0008 §Fallback: without ICY, backoff gives no relay track.
-                // The next snapshot gives the relay track again.
-                cancelPendingApplies()
-                setRelayTrack(nil)
+                endsSession = true
+            case .waiting where !session.view().hasIcy:
+                waits.removeAll()
             default:
                 break
             }
         }
+        updateSession(.relay(update: update, bufferedAheadSeconds: player.bufferedAheadSeconds()))
+        if endsSession { boost.sessionEnded() }
     }
 
     // MARK: - Live value client
@@ -709,7 +671,8 @@ final class TrackInfoModel: ObservableObject {
             // ADR 0038 rules 1 and 2: curiohoster sends the payload after its own delay. The state and its payload
             // apply when they arrive.
             handleValue(update)
-            setRelayTrack(track)
+            socketTrack = track
+            updateLines()
         case .status(let status):
             socketKeys.status(status: status)
             if status != relayStatus {
@@ -790,39 +753,24 @@ final class TrackInfoModel: ObservableObject {
         updateNowPlaying()
     }
 
-    // MARK: - Delayed applies
+    // MARK: - Session waits
 
-    /// Applies a streamed display state after the delay. The delay counts on the audio clock.
-    private func schedule(_ track: RelayTrackDisplay?, after delay: Duration) {
-        nextApplyID &+= 1
-        pending.append(PendingApply(
-            id: nextApplyID,
-            track: track,
-            dueAt: player.audioTime + delay.seconds,
-            liveDueAt: Self.uptime + delay.seconds
-        ))
-        armTimer()
+    /// Passes an input to the binding and puts its waits on the audio clock.
+    private func updateSession(_ event: DisplayEvent) {
+        applySessionResult(session.update(event: event))
     }
 
-    /// Applies one pending state. The states that arrived before it are older, so they are removed.
-    private func firePendingApply(_ id: UInt64) {
-        guard let index = pending.firstIndex(where: { $0.id == id }) else { return }
-        let track = pending[index].track
-        pending.removeSubrange(...index)
-        setRelayTrack(track)
-    }
-
-    private func cancelPendingApplies() {
-        pending.removeAll()
-        valueEnds.removeAll()
+    private func applySessionResult(_ result: DisplayResult) {
+        for wait in result.waits {
+            let seconds = Double(wait.milliseconds) / 1000
+            waits.append(SessionWait(
+                id: wait.id,
+                dueAt: player.audioTime + seconds,
+                liveDueAt: Self.uptime + seconds
+            ))
+        }
         armTimer()
-    }
-
-    /// ADR 0028 rule 13: applies a held value end after the delay, on the audio clock.
-    private func scheduleValueEnd(_ held: HeldValueEnd, after delay: Duration) {
-        PlaybackDiagnostics.record("Value end held: \(String(format: "%.1f", delay.seconds)) s")
-        valueEnds[held.key] = (held, player.audioTime + delay.seconds, Self.uptime + delay.seconds)
-        armTimer()
+        updateLines()
     }
 
     // MARK: - The audio clock
@@ -833,10 +781,9 @@ final class TrackInfoModel: ObservableObject {
             audioLostCount = clock.lostCount
             // ADR 0035 §The HLS window item 10: the new item plays at the start offset, so the clock has no offset.
             // Each waiting time changes to its live time.
-            for index in pending.indices {
-                pending[index].dueAt = pending[index].liveDueAt
+            for index in waits.indices {
+                waits[index].dueAt = waits[index].liveDueAt
             }
-            valueEnds = valueEnds.mapValues { ($0.held, $0.liveDueAt, $0.liveDueAt) }
             audioJumpCount = clock.jumpCount
             boost.positionLost()
             newSocketSession()
@@ -857,7 +804,7 @@ final class TrackInfoModel: ObservableObject {
         timerTask?.cancel()
         timerTask = nil
         guard !player.audioClock.isPaused else { return }
-        let deadlines = pending.map(\.dueAt) + valueEnds.values.map(\.dueAt) + [boost.nextAudioTime].compactMap { $0 }
+        let deadlines = waits.map(\.dueAt) + [boost.nextAudioTime].compactMap { $0 }
         guard let earliest = deadlines.min() else { return }
         let wait = max(0, earliest - player.audioTime)
         timerTask = Task { [weak self] in
@@ -876,59 +823,40 @@ final class TrackInfoModel: ObservableObject {
     /// Applies each item with an audio time that passed, then waits for the next item.
     private func fireDueItems() {
         let now = player.audioTime
-        // The newest due state applies. The states before it are older, so they are removed.
-        if let last = pending.lastIndex(where: { $0.dueAt <= now }) {
-            firePendingApply(pending[last].id)
-        }
-        for entry in valueEnds.values where entry.dueAt <= now {
-            releaseValueEnd(entry.held)
+        let due = waits.filter { $0.dueAt <= now }.reversed()
+        waits.removeAll { $0.dueAt <= now }
+        for wait in due {
+            updateSession(.fire(id: wait.id))
         }
         boost.hearPayloads(at: now)
         armTimer()
     }
 
-    private func releaseValueEnd(_ held: HeldValueEnd) {
-        valueEnds[held.key] = nil
-        guard sync.releaseValueEnd(held: held) else { return }
-        updateLines()
-    }
-
     // MARK: - Lines, artwork and Now Playing
 
-    private func setRelayTrack(_ track: RelayTrackDisplay?) {
-        relayTrack = track
-        updateLines()
-    }
-
-    /// Gives an ICY text to the sync. A nil text changes nothing, because Stop makes a new sync.
+    /// Gives an ICY text to the session. Stop makes a new session.
     private func icyTextChanged(_ icyText: IcyText?) {
         guard displaySource != .track, let icyText else { return }
         let text = icyText.text
         if let line = icyLogLine.line(for: icyText) {
             PlaybackDiagnostics.record(line)
         }
-        let firstIcyText = !sync.hasIcy()
-        // ADR 0027: the sync tries the ID3 title alone when the text gives no match.
-        // ADR 0030: a segment frame with a play ID releases the held state with the same play ID.
-        sync.receiveIcyText(icy: icyText)
-        // ADR 0032 rule 9 and ADR 0038 rule 5: a Socket.IO source holds no state for ICY. The trigger gets its song keys.
-        guard !isSocketSource else {
-            updateLines()
-            return
+        if !session.view().hasIcy {
+            waits.removeAll()
         }
-        // ADR 0032 rule 12: before the probe selects the source, the boost trigger gets no ICY text.
-        if event?.form == .eventQuery, source == nil {
-            icyTextBeforeSource = text
-            updateLines()
-            return
+        lastIcyText = text
+        let result = session.update(event: .icyText(value: icyText))
+        // ADR 0032 rule 9 and ADR 0038 rule 5: the Socket.IO trigger gets song keys.
+        if !isSocketSource {
+            // ADR 0032 rule 12: the boost trigger waits for the source selection.
+            if event?.form == .eventQuery, source == nil {
+                icyTextBeforeSource = text
+            } else {
+                // ADR 0047 §The switch back: give the selected relay track to the trigger.
+                boost.icyText(text, track: session.view().relayTrack)
+            }
         }
-        // ADR 0047 §The switch back: give the relay track that the sync selects for this text.
-        boost.icyText(text, track: sync.relayTrack())
-        if firstIcyText {
-            // ADR 0011 §The session: the first ICY text cancels the pending timed applies.
-            cancelPendingApplies()
-        }
-        updateLines()
+        applySessionResult(result)
     }
 
     private func updateInfoFeed() {
@@ -986,24 +914,27 @@ final class TrackInfoModel: ObservableObject {
         // ADR 0032 rule 9: a Socket.IO source holds no state for ICY.
         // ADR 0032 rule 11: a Socket.IO state with no value identity gives the boost model no track,
         // so the title pairing of ADR 0026 cannot select an older block.
+        let view = session.view()
+        let relayTrack = isSocketSource ? socketTrack : view.relayTrack
+        let icyTrack = view.hasIcy ? lastIcyText.flatMap { icyTitleParse(text: $0) } : nil
         let selected = isSocketSource
-            ? relayTrack.flatMap { $0.value == nil ? nil : $0 }
-            : sync.trackWithoutIcy(timedTrack: relayTrack)
+            ? socketTrack.flatMap { $0.value == nil ? nil : $0 }
+            : view.relayTrack
         // ADR 0028: a track whose value block ended is a jingle or the time between songs.
         // The Boost button is gray, and the station lines show.
-        let valueEnded = sync.valueEnded(track: selected)
+        let valueEnded = view.valueEnded
         boost.selectedTrack(selected, valueEnded: valueEnded)
         recordRelayTrack(selected, valueEnded: valueEnded)
         let baseLines: TrackLines
         if isSocketSource {
             // ADR 0032 rule 9: before the first state, the ICY title shows.
-            baseLines = trackLinesSelect(relay: relayTrack, icy: sync.icyTrack())
+            baseLines = trackLinesSelect(relay: socketTrack, icy: icyTrack)
         } else {
-            baseLines = sync.hasIcy() ? sync.lines() : trackLinesSelect(relay: relayTrack, icy: nil)
+            baseLines = view.lines ?? trackLinesSelect(relay: nil, icy: nil)
         }
         let newLines: TrackLines
         if let liveItem {
-            if valueEnded || (relayTrack == nil && sync.icyTrack() == nil) {
+            if valueEnded || (relayTrack == nil && icyTrack == nil) {
                 newLines = TrackLines(title: liveItem.title, artist: liveItem.feedTitle, artwork: nil, album: nil, date: nil)
             } else {
                 newLines = baseLines

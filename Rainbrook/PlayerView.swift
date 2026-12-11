@@ -12,7 +12,7 @@ struct PlayerView: View {
     /// ADR 0017 §The station list: Play is active only with a selected station.
     @State private var selectedStation = StationStore().selected
     @State private var showingQueue = false
-    @State private var editedStation: Station?
+    @State private var editedStation: RainbrookCore.Station?
     @State private var showingBoost = false
     /// ADR 0031 rule 14: the links of the moment that the sheet opened, or nil while the sheet is closed.
     @State private var shownSupportLinks: SupportLinksSelection?
@@ -47,7 +47,7 @@ struct PlayerView: View {
         )
     }
 
-    private var playingStation: Station? {
+    private var playingStation: RainbrookCore.Station? {
         guard player.transport != .track, player.liveItem == nil, player.state.canStop else { return nil }
         return selectedStation
     }

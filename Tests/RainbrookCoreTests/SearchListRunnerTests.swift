@@ -83,8 +83,9 @@ final class SearchListRunnerTests: XCTestCase {
         try await check(scenario, make: { LiveTabList(baseUrl: base.absoluteString) },
                         open: .open(feeds: ["feed-guid"], artistKeys: ["artist"], nowMs: 100, unixSecs: 1_710_299_000),
                         paused: .appPaused, resumed: .appResumed(nowMs: 100, unixSecs: 1_710_299_000),
-                        states: { [$0.state] }, titles: { $0.liveNow.map(\.title) + $0.newReleases.map(\.title) },
-                        expected: ["Tonight's Listening Party", "Feed Title", "Second Feed"])
+                        states: { [$0.state, $0.music.state] },
+                        titles: { ($0.music.liveNow + $0.music.startingSoon).map(\.title) },
+                        expected: ["Tonight's Listening Party", "Tonight's Listening Party"])
     }
 
     private func check<List: CrateList>(
@@ -127,7 +128,8 @@ final class SearchListRunnerTests: XCTestCase {
             "/v1/search": fixture(),
             "/v1/feeds/recent": data("recent-feeds"),
             "/v1/artist-names": data("artist-names"),
-            "/v1/live-items": data("live-items")
+            "/v1/live-items": data("live-items"),
+            "/podcast/v1/live-items": data("live-items")
         ]
         await http.answerAll(bodyFor: { bodies[$0.path]! })
         if scenario == .closed {

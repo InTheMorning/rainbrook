@@ -69,9 +69,8 @@ The checks are from 2026-12-11, with the build of commit `442ee73` on `p3` and t
 
 ## Open Points
 
-- At the largest text size, the title and the second line of a track row are cut, for example "Bo…" and "Tra…". The
-  duration uses two lines. The shared label `LibraryItemLabel` causes this, and ADR 0044 item 51 gives one line to
-  each text. A change needs a decision of the operator. This task does not change the rows.
+- Closed on 2026-12-11: at the largest text size, the title and the second line of a track row were cut. ADR 0044
+  item 51 now lets the text wrap ([review](2026-12-11-wrapped-rows.md)).
 - After a fast scroll, the app also loads the page after the next page. The probable cause is that a row uses the old
   list of rows when it appears. The effect is one early request.
 - A tap on the search field can give no focus while a page closes. In eight tries after the page closed, the field got

@@ -177,6 +177,12 @@ struct LibraryItemLabel: View {
     var titleIsMuted = false
     var subtitleIsMuted = false
     var isPrivate = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Half of the height of a capital letter of the caption text. It puts the dot at the middle of the first line.
+    @ScaledMetric(relativeTo: .caption) private var dotRise = 4.0
+
+    /// ADR 0044 item 51: at an accessibility text size, the row shows its complete text on as many lines as it needs.
+    private var wrapsText: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         if view == .tiles {
@@ -207,19 +213,22 @@ struct LibraryItemLabel: View {
                 }
                 BrowserArtwork(cover: cover, color: color)
                 VStack(alignment: .leading, spacing: 4) {
-                    titleText.lineLimit(1)
+                    titleText.lineLimit(wrapsText ? nil : 1)
                     if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
                     if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
-                        HStack(spacing: 6) {
+                        HStack(alignment: wrapsText ? .firstTextBaseline : .center, spacing: 6) {
                             if let subtitleSymbol { Image(systemName: subtitleSymbol).foregroundStyle(.secondary).accessibilityHidden(true) }
-                            if showsTypeDotInRows { typeDot }
-                            subtitleLine.font(.caption).lineLimit(1)
+                            if showsTypeDotInRows {
+                                typeDot.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + dotRise }
+                            }
+                            subtitleLine.font(.caption).lineLimit(wrapsText ? nil : 1)
                         }
                     }
+                    if wrapsText { durationText.lineLimit(1) }
                 }
                 Spacer(minLength: 0)
                 stateIcons
-                durationText
+                if !wrapsText { durationText }
             }
             .frame(minHeight: ItemRow.height)
             .contentShape(Rectangle())

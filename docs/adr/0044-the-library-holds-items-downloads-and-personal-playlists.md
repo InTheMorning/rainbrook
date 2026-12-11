@@ -34,6 +34,10 @@
 - Operator choice, 2026-12-08, relayed by the orchestrator session: icon set A of musicindex ADR 0126 (accepted in
   musicindex `b0ec05b`). The plus shows on each track row and each release row. When a row has no track data, the
   app reads the feed first and then adds.
+- Revised: 2026-12-11. Item 51 gives the rows complete text on more than one line at the accessibility text sizes.
+- Operator choice, 2026-12-11, relayed by the orchestrator session: at the very large text sizes, the text of a list
+  row wraps and is not cut, in the two phone apps. The operator saw a sketch of the track row and said: "yes. i am
+  not very concerned with row height when it improves legibility".
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Changed by: [ADR 0045](0045-a-private-feed-in-the-library.md). A Library item has a source, and a private feed
@@ -271,6 +275,16 @@
     artwork, the title, the second line, the state icon of item 15, and the duration. Each track row has this
     content: in the Library, on a release page, on a public or personal playlist page, in Search, in the **Queue**
     segment and in the queue sheet. The title and the second line have one line each.
+
+    At an accessibility text size (`DynamicTypeSize.isAccessibilitySize`), these rules replace the one-line rule:
+    - The title and the second line use as many lines as they need. The second line keeps its dot.
+    - The duration is below the second line, on one line.
+    - The artwork stays at the left. The state icon and the controls after it stay at the right.
+    - The row is as tall as its text needs.
+
+    This exception applies to each row of `LibraryItemLabel`, also a release row and an artist row. It also binds
+    Rainbrook for Android, at the text sizes that Android uses for the same purpose. Android cites this item and
+    keeps its own dimensions (musicindex ADR 0045 R-SYSTEM-1).
 52. A release row has the content of item 51 with no number and no duration. It shows the state icon of its
     release. This applies in the Library, in Search, on an artist page, on a curator page and
     in **New from your artists**.
@@ -352,7 +366,8 @@ puts the handle at the left side, and **Up Next** already has it there.
 - `LibraryListsTests`: with no follows, the model of **Public** gives the public playlists. The follows come before
   the public playlists (item 36).
 - `ItemRowTests`: the row height is one constant of 56 points, and only `LibraryItemLabel` draws the artwork, the
-  state icon and the duration of a row (items 50 and 53).
+  state icon and the duration of a row (items 50 and 53). The title and the second line have no line limit at an
+  accessibility text size (item 51).
 - `LibraryItemStateTests`: each of the seven states of item 15 gives its symbol, its color role, its tap and its
   word. An item in the Library with a file gives **Downloaded**. A release follows the sequence of item 15.
 - `LibraryAddTargetTests`: an add from a row with track data makes no request. An add from a row with no track
@@ -378,6 +393,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - With no follows, Playlists › **Public** shows public playlists and no text that sends the listener to Search.
 - On each screen of item 51, a track row shows the artwork, the icons and the duration in the same position. A
   release row shows the artwork and the state icon in the same position. A row shows one state icon.
+- At the first and at the largest accessibility text size, in Light and in Dark, each row of item 51 shows its
+  complete title, second line and duration. At a usual text size, the rows have one line for each text.
 - A list with an item in each state of item 15 shows the icons, the colors and the taps of musicindex ADR 0126
   R-LIBRARY-2. A tap on the plus of a Search row adds the item, and the row then shows **In Library**.
 - A tap on a **Downloading** icon stops the download. A tap on a **Download failed** icon starts it again. The ring

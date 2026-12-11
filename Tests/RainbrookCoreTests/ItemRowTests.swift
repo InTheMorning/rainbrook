@@ -8,6 +8,9 @@ final class ItemRowTests: XCTestCase {
     private let owner = "ADR 0044 items 50 to 53: a release row and a track row use LibraryItemLabel in "
         + "Rainbrook/ListControls.swift, through TrackRowLabel or ReleaseRowLabel. "
 
+    private let wrapRule = "ADR 0044 item 51: at an accessibility text size, the title and the second line of "
+        + "LibraryItemLabel have no line limit, and the duration is below them on one line. "
+
     private func sources() throws -> [(name: String, text: String)] {
         let folder = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -22,6 +25,18 @@ final class ItemRowTests: XCTestCase {
         XCTAssertEqual(ItemRow.height, 56)
         let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
         XCTAssertTrue(label.contains(".frame(minHeight: ItemRow.height)"), owner + "Keep the row height in ItemRow.height.")
+    }
+
+    /// On 2026-12-11, the largest text size cut the title to "Bo…" and the second line to "Tra…".
+    func testRowTextWrapsAtTheAccessibilityTextSizes() throws {
+        let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
+        XCTAssertTrue(label.contains("var wrapsText: Bool { dynamicTypeSize.isAccessibilitySize }"), wrapRule)
+        for text in ["titleText", "subtitleLine.font(.caption)"] {
+            XCTAssertTrue(label.contains(text + ".lineLimit(wrapsText ? nil : 1)"), wrapRule + "Correct \(text).")
+        }
+        for use in ["if wrapsText { durationText.lineLimit(1) }", "if !wrapsText { durationText }"] {
+            XCTAssertEqual(label.components(separatedBy: use).count, 2, wrapRule + "Show the duration one time: \(use).")
+        }
     }
 
     func testNoSecondRowViewDrawsTheRowParts() throws {

@@ -25,6 +25,8 @@
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype"
   (`https://claude.ai/artifact/QdoMTg3qoR1UqJqYtXtFJU`). This record gives their screens in words.
+- Operator choice, 2026-12-10, relayed by the orchestrator session: on the boost sheet, **Auto-boost** is above
+  **Payments**. Item 52 gives the sequence.
 - Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
   The daily limit is only on the Auto-boost screen.
 - Changes: [ADR 0017](0017-stations-with-alternate-stream.md) §The station list, the items "Settings has a
@@ -308,7 +310,7 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 ### The boost sheet
 
 52. The boost sheet has **Cancel** and the title **Boost**. Below them are the title and the artist of the target.
-    Then the sheet has four sections, in this sequence: the send group, **Payments**, **Auto-boost** and **Boost
+    Then the sheet has four sections, in this sequence: the send group, **Auto-boost**, **Payments** and **Boost
     history**.
 53. The send group has **Amount** (from **Boost amount**), **Message** (empty), the routing fee estimate of
     ADR 0047 §The routing fee, and the main button "Send N sats". The estimate text is "Routing fees are extra:

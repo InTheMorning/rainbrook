@@ -15,6 +15,9 @@ struct BoostSheet: View {
     @State private var isSending = false
     @State private var resultText: String?
     @State private var entryID: UUID?
+    @State private var autoBoostSheet: BoostAutoBoostSheet?
+    @State private var autoBoostValue = Self.storedAutoBoostValue()
+    @State private var overrides = BoostOverrides().all
     @Environment(\.dismiss) private var dismiss
 
     init(
@@ -42,17 +45,30 @@ struct BoostSheet: View {
                     amountText: $amountText, message: $message, preview: preview,
                     isSending: isSending, resultText: resultText, send: send
                 )
+                BoostAutoBoostSection(
+                    targets: overrideTargets, line: autoBoostLine, boost: boost,
+                    settingsValue: autoBoostValue, overrides: overrides, sheet: $autoBoostSheet
+                )
                 if !preview.shares.isEmpty {
                     BoostPaymentsSection(
                         routes: BoostRoutes(shares: preview.shares),
                         footer: target.map { BoostSheetText.paymentsFooter(target: $0, amountSats: amount ?? 0) } ?? ""
                     )
                 }
-                BoostAutoBoostSection(targets: overrideTargets, line: autoBoostLine, boost: boost)
                 BoostHistoryList(openedEntryID: entryID, closedRow: true)
             }
             .environmentObject(boost)
             .keyboardDismissal(.screen)
+            .sheet(item: $autoBoostSheet, onDismiss: reloadAutoBoost) { sheet in
+                switch sheet {
+                case .override(let target): BoostOverrideSheet(targets: [target])
+                case .settings:
+                    SettingsView(boostStatus: boost.status, opensAutoBoost: true).environmentObject(boost)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+                reloadAutoBoost()
+            }
             .navigationTitle("Boost")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -62,6 +78,16 @@ struct BoostSheet: View {
                 }
             }
         }
+    }
+
+    private func reloadAutoBoost() {
+        autoBoostValue = Self.storedAutoBoostValue()
+        overrides = BoostOverrides().all
+    }
+
+    private static func storedAutoBoostValue() -> String {
+        let settings = BoostSettings()
+        return BoostSheetText.autoBoostSettingsValue(enabled: settings.isEnabled, amountSats: settings.amountSats)
     }
 
     private func send() {

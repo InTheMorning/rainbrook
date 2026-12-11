@@ -74,7 +74,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `StationList.swift` | StationList selects station list actions. |
 | `TrackSection.swift` | TrackSection selects the visible track rows. |
 | `ActionMessageViews.swift` | ActionMessageViews shows action messages and Undo. |
-| `BoostSheetSections.swift` | BoostSheetSections shows boost payments, auto-boost and history. |
+| `BoostSheetSections.swift` | BoostSheetSections shows auto-boost, boost payments and history. |
 | `BoostsSettingsView.swift` | BoostsSettingsView shows boost settings and history. |
 | `DownloadModel.swift` | DownloadModel runs downloads and updates their state. |
 | `KeyboardDismissal.swift` | KeyboardDismissal closes the keyboard for supported gestures. |
@@ -187,7 +187,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostStatusText` | Selects the boost result text for the Wallet section of Settings. |
 | `BoostHistory` | Keeps the last 200 boosts, newest first, in a file (ADR 0036). |
 | `BoostModel` | Decides and pays the auto-boosts and the manual boosts of a session, and keeps the history (ADR 0036). |
-| `BoostSheet` | Sends a manual boost, and shows **Payments**, **Auto-boost** and **Boost history** (ADR 0048 items 52 to 58). |
+| `BoostSheet` | Sends a manual boost, and shows **Auto-boost**, **Payments** and **Boost history** (ADR 0048 items 52 to 58). |
 
 The Xcode target compiles the Swift source files into the app.
 The Swift package exposes the `Rainbrook` app library and an internal `RainbrookCore` target.

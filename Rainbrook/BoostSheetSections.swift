@@ -190,21 +190,36 @@ private struct BoostRouteDisclosureStyle: DisclosureGroupStyle {
     }
 }
 
+/// The sheets that the **Auto-boost** section opens (ADR 0048 item 56).
+enum BoostAutoBoostSheet: Identifiable {
+    case override(BoostOverrideSheet.Target)
+    case settings
+
+    var id: BoostOverrideTarget? {
+        switch self {
+        case .override(let target): target.id
+        case .settings: nil
+        }
+    }
+}
+
+/// The owner of this section presents `sheet` from a view outside the rows. A `.sheet` on a `Section` in a `Form`
+/// opened one sheet for the header, one for each row and one for the footer, and all of them closed
+/// (operator report, 2026-12-10).
 @MainActor
 struct BoostAutoBoostSection: View {
     let targets: [BoostOverrideSheet.Target]
     let line: String?
     @ObservedObject var boost: BoostModel
-    @State private var selectedTarget: BoostOverrideSheet.Target?
-    @State private var showingSettings = false
-    @State private var settings = BoostSettings()
-    @State private var overrides = BoostOverrides()
+    let settingsValue: String
+    let overrides: [BoostOverride]
+    @Binding var sheet: BoostAutoBoostSheet?
 
     var body: some View {
         Section {
             if let line {
                 if let target = targets.first {
-                    Button { selectedTarget = target } label: {
+                    Button { sheet = .override(target) } label: {
                         Text(line)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
@@ -219,22 +234,20 @@ struct BoostAutoBoostSection: View {
                 Text(result).frame(minHeight: 44)
             }
             ForEach(targets) { target in
-                Button { selectedTarget = target } label: {
+                Button { sheet = .override(target) } label: {
                     LabeledContent(
                         BoostSheetText.overrideTitle(for: target.target),
-                        value: BoostSheetText.overrideValue(for: overrides.choice(for: target.target))
+                        value: BoostSheetText.overrideValue(for: overrides.first { $0.target == target.target }?.choice)
                     )
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
-            Button { showingSettings = true } label: {
-                LabeledContent("Auto-boost settings", value: BoostSheetText.autoBoostSettingsValue(
-                    enabled: settings.isEnabled, amountSats: settings.amountSats
-                ))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+            Button { sheet = .settings } label: {
+                LabeledContent("Auto-boost settings", value: settingsValue)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         } header: {
@@ -242,18 +255,6 @@ struct BoostAutoBoostSection: View {
         } footer: {
             Text(BoostSheetText.autoBoostFooter())
         }
-        .sheet(item: $selectedTarget, onDismiss: reload) { target in
-            BoostOverrideSheet(targets: [target])
-        }
-        .sheet(isPresented: $showingSettings, onDismiss: reload) {
-            SettingsView(boostStatus: boost.status, opensAutoBoost: true).environmentObject(boost)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in reload() }
-    }
-
-    private func reload() {
-        settings = BoostSettings()
-        overrides = BoostOverrides()
     }
 }
 #endif

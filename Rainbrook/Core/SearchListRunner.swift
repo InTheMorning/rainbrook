@@ -527,3 +527,47 @@ public struct LibraryIO: CrateList {
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
+
+/// Runs station requests through the existing list transport (ADR 0051).
+/// Only ListRunner accesses this adapter after initialization.
+public final class StationIO: CrateList, @unchecked Sendable {
+    public typealias Event = StationEvent
+    public struct View: Sendable {
+        public let stations: StationListView
+        public let revision: UInt64
+        public let result: StationResult?
+    }
+    private let model: MusicIndexFFI.StationList
+    private let store: StationStore
+    private var result: StationResult?
+    private var revision: UInt64 = 0
+
+    public init(model: MusicIndexFFI.StationList, store: StationStore) {
+        self.model = model
+        self.store = store
+    }
+    public func update(event: Event) -> [ListEffect] {
+        let result = model.update(event: event)
+        if result.changed { store.save(model) }
+        self.result = result
+        revision &+= 1
+        return result.effects
+    }
+    public func view() -> View { View(stations: model.view(), revision: revision, result: result) }
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static func filter(_ filter: ListFilter?) -> Event? { nil }
+    // StationList has no close event. No caller sends this placeholder.
+    public static var closed: Event { .clock(nowMs: 0) }
+    public static func isClosed(_ event: Event) -> Bool { false }
+}
+
+extension ListRunner where List == StationIO {
+    public func stationSend(_ event: StationEvent) -> StationIO.View {
+        send(event)
+        return list.view()
+    }
+}

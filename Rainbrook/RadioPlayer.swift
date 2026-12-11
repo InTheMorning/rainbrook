@@ -93,6 +93,9 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0037 §A live item item 1: uses the station playback path.
     func playLiveItem(_ row: LiveTabRow) {
         guard row.canPlay else { return }
+        stationRequestTask?.cancel()
+        stationRequestTask = nil
+        StationsModel.shared.cancelPlay()
         if paused, liveItem?.id == row.id, activeURL == row.streamURL {
             resume()
             return
@@ -115,7 +118,9 @@ final class RadioPlayer: ObservableObject {
     private let audioSession = AVAudioSession.sharedInstance()
     private var player: AVPlayer?
     /// The station and its primary stream for the same-station check at the start of `play()`.
-    private var activeStationID: UUID?
+    private var activeStationID: String?
+    private var stationRequestTask: Task<Void, Never>?
+    @Published private(set) var stationPlay: StationPlay?
     private var activeURL: URL?
     /// ADR 0017 §The fallback: the streams of the station, and the index of the stream that plays.
     /// ADR 0020 §Stream quality: each stream is the result of the read at Play, for this playback session.
@@ -238,6 +243,9 @@ final class RadioPlayer: ObservableObject {
             fail(error.localizedDescription)
             throw error
         }
+        await stationRequestTask?.value
+        try Task.checkCancellation()
+        if state == .stopped { throw PlaybackError(message: "Playback stopped before the stream started.") }
         // ADR 0017 §The fallback: a fallback changes sessionID, so wait on playbackID.
         let expectedID = playbackID
         while playbackID == expectedID {
@@ -255,6 +263,9 @@ final class RadioPlayer: ObservableObject {
     }
 
     func stop() {
+        stationRequestTask?.cancel()
+        stationRequestTask = nil
+        StationsModel.shared.cancelPlay()
         pauseTrackPlay()
         keepTrackPosition()
         request.stop()
@@ -330,7 +341,7 @@ final class RadioPlayer: ObservableObject {
     func nextTrack() {
         guard transportPreviousNext(source: transport) == .queueTracks, queueView.current != nil else { return }
         leaveTrackPlay(ended: false)
-        switch updateQueue(.next(endAction: QueueSettings().endAction, hasStation: StationStore().selected != nil)) {
+        switch updateQueue(.next(endAction: QueueSettings().endAction, hasStation: StationsModel.shared.selected != nil)) {
         case .play:
             startTrack()
         case .playStation:
@@ -408,6 +419,10 @@ final class RadioPlayer: ObservableObject {
         request.stop()
         releasePlayer()
         queueEnded = false
+        stationRequestTask?.cancel()
+        stationRequestTask = nil
+        StationsModel.shared.cancelPlay()
+        stationPlay = nil
         liveItem = nil
         liveItemIsLiveNow = false
         lastSource = .track
@@ -475,7 +490,8 @@ final class RadioPlayer: ObservableObject {
             else { try play(liveRow: liveItem) }
             return
         }
-        if paused, let station = StationStore().selected, station.id == activeStationID, station.stream == activeURL {
+        if paused, let station = StationsModel.shared.selected, station.id == activeStationID,
+           station.streams.first.flatMap(URL.init(string:)) == activeURL {
             resume()
             return
         }
@@ -728,12 +744,27 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
-    private func play(liveRow: LiveTabRow? = nil) throws {
-        let station = StationStore().selected
-        guard let primaryURL = liveRow?.streamURL ?? station?.stream else {
+    func stationUnavailable(_ text: String) { fail(text) }
+
+    func playStation(_ station: StationPlay) {
+        do { try play(station: station) }
+        catch { fail(error.localizedDescription) }
+    }
+
+    private func play(liveRow: LiveTabRow? = nil, station: StationPlay? = nil) throws {
+        if liveRow == nil, station == nil {
+            guard StationsModel.shared.selected != nil else {
+                throw PlaybackError(message: "Open Rainbrook and add a station first.")
+            }
+            stationRequestTask?.cancel()
+            stationRequestTask = Task { await StationsModel.shared.playSelected() }
+            return
+        }
+        guard let primaryURL = liveRow?.streamURL ?? station?.streams.first.flatMap(URL.init(string:)) else {
             throw PlaybackError(message: "Open Rainbrook and add a station first.")
         }
         if lastSource == .track {
+            stationRequestTask = nil
             stop()
             lastSource = .icecastStation
             transport = TransportSource.icecastStation
@@ -744,6 +775,7 @@ final class RadioPlayer: ObservableObject {
         // ADR 0017 §The station list: a tap on a different station starts it.
         if request.wantsPlayback, activeStationID == stationID, activeURL == primaryURL,
            liveItem?.id == liveRow?.id {
+            stationPlay = station
             return
         }
         // A change from a playing station to a different station starts a new session
@@ -756,6 +788,7 @@ final class RadioPlayer: ObservableObject {
         request.stop()
         request.play()
         liveItem = liveRow
+        stationPlay = station
         liveItemIsLiveNow = isLiveNow
         lastSource = .icecastStation
         transport = TransportSource.icecastStation
@@ -766,7 +799,7 @@ final class RadioPlayer: ObservableObject {
         streams = []
         streamIndex = 0
         usingAlternateStream = false
-        let stationStreams = liveRow == nil ? (station?.streams ?? []) : [primaryURL]
+        let stationStreams = liveRow == nil ? (station?.streams.compactMap(URL.init(string:)) ?? []) : [primaryURL]
         let quality = StreamQualitySetting().quality
         sessionActive = false
         state = .connecting

@@ -235,7 +235,9 @@ final class BoostModel: ObservableObject {
             .map { BoostOverrideTarget.release(feedGuid: $0) }
         let amount = BoostOverrides().amount(
             permitted: completed.inScope, release: release,
-            station: StationStore().selected.map { .station(id: $0.id) }, defaultAmount: settings.amountSats
+            station: StationsModel.shared.selected.flatMap { row in
+                UUID(uuidString: row.id).map { .station(id: $0) }
+            }, defaultAmount: settings.amountSats
         )
         let amountSats: Int
         switch amount {
@@ -526,7 +528,7 @@ final class BoostModel: ObservableObject {
     /// The record data of one boost: the action, a new UUID and the name of the selected station.
     /// ADR 0023 §The boost record. Each split of the boost gets this value.
     private static func context(action: BoostAction) -> BoostContext {
-        BoostContext(action: action, uuid: UUID(), stationName: StationStore().selected?.name)
+        BoostContext(action: action, uuid: UUID(), stationName: StationsModel.shared.selected?.name)
     }
 
     /// Pays the parts of one boost. The auto-boost and the manual boost use this path.

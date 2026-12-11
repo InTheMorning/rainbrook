@@ -1,12 +1,13 @@
 #if os(iOS)
 import SwiftUI
 import RainbrookCore
+import MusicIndexFFI
 
 /// Adds a station or changes a station. ADR 0017 §The station and §The station list.
 @MainActor
 struct StationEditorView: View {
     /// The station to change, or nil for a new station.
-    private let station: Station?
+    private let station: StationRow?
     private let onDelete: () -> Void
     @State private var name: String
     @State private var streamText: String
@@ -18,14 +19,15 @@ struct StationEditorView: View {
 
     @FocusState private var focusedField: Field?
     @State private var error: String?
+    @State private var saving = false
     @Environment(\.dismiss) private var dismiss
 
-    init(station: Station?, onDelete: @escaping () -> Void) {
+    init(station: StationRow?, onDelete: @escaping () -> Void) {
         self.station = station
         self.onDelete = onDelete
         _name = State(initialValue: station?.name ?? "")
-        _streamText = State(initialValue: station?.stream.absoluteString ?? "")
-        _alternateStreamText = State(initialValue: station?.alternateStream?.absoluteString ?? "")
+        _streamText = State(initialValue: station?.streams.first ?? "")
+        _alternateStreamText = State(initialValue: station?.streams.dropFirst().first ?? "")
         _trackInfoText = State(initialValue: station?.trackInfo ?? "")
     }
 
@@ -105,7 +107,7 @@ struct StationEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
-                        .disabled(!canSave)
+                        .disabled(!canSave || saving)
                         .accessibilityIdentifier("saveStation")
                 }
             }
@@ -121,26 +123,24 @@ struct StationEditorView: View {
             .autocorrectionDisabled()
     }
 
-    /// Makes a station with the same id, and saves it through StationStore.
-    /// On an error, the editor shows the StationError text and stays open.
+    /// Sends the fields to the crate. An error keeps the editor open.
     private func save() {
-        do {
-            let result = try Station(
-                id: station?.id ?? UUID(),
-                name: name,
-                streamText: streamText,
-                alternateStreamText: alternateStreamText,
-                trackInfoText: trackInfoText
-            )
-            let store = StationStore()
-            if station == nil {
-                try store.add(result)
+        guard !saving else { return }
+        saving = true
+        Task {
+            defer { saving = false }
+            let id = station?.id ?? UUID().uuidString
+            let event: StationEvent = station == nil
+                ? .addTyped(id: id, name: name, stream: streamText,
+                            alternateStream: alternateStreamText, trackInfo: trackInfoText)
+                : .updateTyped(id: id, name: name, stream: streamText,
+                               alternateStream: alternateStreamText, trackInfo: trackInfoText)
+            guard let result = await StationsModel.shared.send(event) else { return }
+            if let error = result.error {
+                self.error = stationErrorText(error: error, appName: "Rainbrook")
             } else {
-                store.update(result)
+                dismiss()
             }
-            dismiss()
-        } catch {
-            self.error = error.localizedDescription
         }
     }
 }

@@ -6,7 +6,7 @@ import RainbrookCore
 /// The station that the editor opens for, or nil for a new station.
 struct StationEditorTarget: Identifiable {
     let id = UUID()
-    let station: RainbrookCore.Station?
+    let station: StationRow?
 }
 
 /// ADR 0048 items 6 to 11: station playback, editing and Undo in Live.
@@ -18,59 +18,62 @@ struct StationsSection: View {
     @ObservedObject var trackInfo: TrackInfoModel
     @EnvironmentObject private var undoCenter: UndoCenter
     @Binding var editorTarget: StationEditorTarget?
-    @State private var stations = StationStore().stations
-    @State private var selectedID = StationStore().selectedID
+    private let stations = StationsModel.shared
 
     var body: some View {
         Section {
-            if stations.isEmpty {
+            if stations.view.rows.isEmpty {
                 Text("Add a station to play.")
                     .foregroundStyle(.secondary)
             }
-            ForEach(StationList.rows(stations: stations)) { row in
-                switch row {
-                case .station(let station):
-                    stationRow(station)
-                        .swipeActions {
-                            Button("Delete Station", role: .destructive) {
-                                delete(station)
-                            }
-                        }
-                }
+            ForEach(stations.view.rows, id: \.id) { station in
+                stationRow(station)
+                    .swipeActions {
+                        Button("Delete Station", role: .destructive) { delete(station) }
+                    }
             }
             Button("Add Station") { openEditor(nil) }
-                .disabled(stations.count >= StationStore.maximumCount)
+                .disabled(stations.view.isFull)
                 .accessibilityIdentifier("addStation")
         } header: {
             Text("Stations")
         } footer: {
             VStack(alignment: .leading) {
-                Text("A tap on a station plays it. The more button edits it.")
                 if let relayMessage = RelayStatusText.message(for: trackInfo.relayStatus) {
                     Text(relayMessage)
                         .accessibilityIdentifier("trackInfoStatus")
                 }
             }
         }
-        .onAppear(perform: reloadStations)
-        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
-            reloadStations()
-        }
+        .task { await stations.open() }
     }
 
-    private func stationRow(_ station: RainbrookCore.Station) -> some View {
-        let isSelected = station.id == selectedID
+    private func stationRow(_ station: StationRow) -> some View {
+        let isSelected = station.id == stations.view.selected
         return HStack {
             Button {
                 play(station)
             } label: {
                 HStack {
+                    if case .feed = station.kind {
+                        BrowserArtwork(cover: Cover(station.imageUrl.flatMap(URL.init(string:)), source: .index),
+                                       color: ColorTokens.feed)
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(station.name)
                             .foregroundStyle(.primary)
-                        Text(station.stream.host ?? station.stream.absoluteString)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        if station.kind == .typed, let stream = station.streams.first {
+                            Text(URL(string: stream)?.host ?? stream)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        if station.showsLiveDot { LiveDot() }
+                        if station.state == .offAir {
+                            Text("Off air").foregroundStyle(.secondary)
+                        }
+                        if case .failed(let text) = station.state {
+                            Text(text).foregroundStyle(.secondary)
+                        }
                     }
                     Spacer()
                     if isSelected {
@@ -81,48 +84,50 @@ struct StationsSection: View {
                 }
                 .contentShape(Rectangle())
             }
+            .disabled(!station.canPlay)
             .buttonStyle(.plain)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
-            Button {
-                openEditor(station)
-            } label: {
-                Label("Edit \(station.name)", systemImage: "ellipsis.circle")
-                    .labelStyle(.iconOnly)
+            if station.kind == .typed {
+                Button { openEditor(station) } label: {
+                    Label("Edit \(station.name)", systemImage: "ellipsis.circle")
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.borderless)
+            } else {
+                Menu {
+                    Button("Delete Station", role: .destructive) { delete(station) }
+                } label: {
+                    Label("More", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+                }
+                .buttonStyle(.borderless)
             }
-            .buttonStyle(.borderless)
         }
     }
 
-    private func openEditor(_ station: RainbrookCore.Station?) {
+    private func openEditor(_ station: StationRow?) {
         editorTarget = StationEditorTarget(station: station)
     }
 
-    private func play(_ station: RainbrookCore.Station) {
-        StationStore().select(id: station.id)
-        reloadStations()
-        player.playStationFromControls()
-        trackInfo.reloadSettings()
+    private func play(_ station: StationRow) {
+        Task {
+            await stations.send(.select(id: station.id))
+            player.playStationFromControls()
+        }
     }
 
-    private func delete(_ station: RainbrookCore.Station) {
-        StationsSection.delete(station, player: player, trackInfo: trackInfo, undoCenter: undoCenter)
-        reloadStations()
+    private func delete(_ station: StationRow) {
+        Self.delete(station, player: player, trackInfo: trackInfo, undoCenter: undoCenter)
     }
 
-    /// Deletes the station with Undo. The section reloads its rows from the `UserDefaults` notification.
     static func delete(
-        _ station: RainbrookCore.Station, player: RadioPlayer, trackInfo: TrackInfoModel, undoCenter: UndoCenter
+        _ station: StationRow, player: RadioPlayer, trackInfo: TrackInfoModel, undoCenter: UndoCenter
     ) {
-        guard let deletion = StationStore().deleteForUndo(id: station.id) else { return }
-        if deletion.wasSelected { player.stop() }
-        undoCenter.removed(Removal(item: .station, title: station.name, count: 1), undo: .station(deletion))
-        trackInfo.reloadSettings()
-    }
-
-    private func reloadStations() {
-        let store = StationStore()
-        stations = store.stations
-        selectedID = store.selectedID
+        Task {
+            guard let deletion = await StationsModel.shared.send(.delete(id: station.id))?.deletion else { return }
+            if deletion.wasSelected { player.stop() }
+            undoCenter.removed(Removal(item: .station, title: station.name, count: 1), undo: .station(deletion))
+            trackInfo.reloadSettings()
+        }
     }
 }
 

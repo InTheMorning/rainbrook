@@ -10,7 +10,12 @@ struct RainbrookApp: App {
 
     @StateObject private var undoCenter = UndoCenter()
 
+    private let follows: FollowsModel
+
     init() {
+        let follows = FollowsModel()
+        self.follows = follows
+        StationsModel.shared.configure(client: follows.client)
         // SwiftPM links the app code as a static archive. This reference keeps
         // RadioIntents.o, and so the App Intents, in the xtool binary. See ADR 0003.
         RadioShortcuts.updateAppShortcutParameters()
@@ -20,13 +25,13 @@ struct RainbrookApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(player: RadioPlayer.shared)
+            RootView(player: RadioPlayer.shared, follows: follows)
                 .environmentObject(undoCenter)
                 // Operator choice, 2026-12-05: the accent of musicindex-assets tokens.json is the tint of the app.
                 .tint(Color(token: ColorTokens.accent))
                 .onOpenURL { url in
                     switch RadioURLAction(url) {
-                    case .play?: RadioPlayer.shared.playFromControls()
+                    case .play?: RadioPlayer.shared.playStationFromControls()
                     case .stop?: RadioPlayer.shared.stop()
                     case nil: break
                     }

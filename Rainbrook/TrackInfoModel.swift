@@ -128,7 +128,7 @@ final class TrackInfoModel: ObservableObject {
         self.documents = documents
         self.musicIndex = musicIndex
         // ADR 0017 §The station: the live value address of the selected station gives the event.
-        self.event = StationStore().selected?.event
+        self.event = StationsModel.shared.selected?.trackInfo.flatMap { try? parseRelayEvent(uri: $0) }
         self.session = DisplaySession(event: event)
         // The clock sends only changes, so the counts start from the current clock.
         self.audioJumpCount = player.audioClock.jumpCount
@@ -181,6 +181,17 @@ final class TrackInfoModel: ObservableObject {
                 self.resolveLiveValue()
                 self.applyEvent(self.sourceEvent)
                 self.updateLines()
+            }
+            .store(in: &subscriptions)
+        player.$stationPlay
+            .sink { [weak self] station in
+                guard let self else { return }
+                // Published sends before storage changes. Resolve after the new value is stored.
+                Task { @MainActor [weak self] in
+                    guard let self, self.player.stationPlay == station else { return }
+                    self.resolveLiveValue()
+                    self.applyEvent(self.sourceEvent)
+                }
             }
             .store(in: &subscriptions)
         queueItem = player.queueView.current
@@ -250,7 +261,8 @@ final class TrackInfoModel: ObservableObject {
         if liveItem != nil {
             return liveItemEvent?.event
         }
-        return StationStore().selected?.event
+        if player.stationPlay?.liveValues.isEmpty == false { return liveItemEvent?.event }
+        return StationsModel.shared.selected?.trackInfo.flatMap { try? parseRelayEvent(uri: $0) }
     }
 
     /// ADR 0032 items 13 to 15: selects the live value of the live item. A `musicindex` value needs a read of its
@@ -259,8 +271,10 @@ final class TrackInfoModel: ObservableObject {
         liveValueTask?.cancel()
         liveValueTask = nil
         liveItemEvent = nil
-        guard let row = liveItem else { return }
-        switch LiveItemEvent.plan(values: row.liveValues) {
+        let station = player.stationPlay
+        guard let values = liveItem?.liveValues ?? station?.liveValues else { return }
+        let row = liveItem
+        switch LiveItemEvent.plan(values: values) {
         case .none:
             break
         case .event(let value):
@@ -269,7 +283,7 @@ final class TrackInfoModel: ObservableObject {
             let documents = self.documents
             liveValueTask = Task { [weak self] in
                 let value = await LiveItemEvent.resolve(document: url, fallback: fallback, fetcher: documents)
-                guard !Task.isCancelled, let self, self.liveItem == row else { return }
+                guard !Task.isCancelled, let self, self.liveItem == row, self.player.stationPlay == station else { return }
                 self.liveValueTask = nil
                 self.liveItemEvent = value
                 PlaybackDiagnostics.record("Live value document: \(Self.diagnosticText(value, fallback: fallback))")
@@ -385,7 +399,8 @@ final class TrackInfoModel: ObservableObject {
     private func startRelay() {
         guard client == nil, probeTask == nil, let event else { return }
         // ADR 0032 item 15: the document of a live item selects the source, so no probe occurs.
-        if source == nil, liveItem != nil, let value = liveItemEvent, value.event == event {
+        if source == nil, liveItem != nil || player.stationPlay?.liveValues.isEmpty == false,
+           let value = liveItemEvent, value.event == event {
             source = value.source
         }
         // ADR 0032 rule 3: a query form address needs the probe before the first client.

@@ -142,8 +142,8 @@ final class ItemRowTests: XCTestCase {
     }
 
     func testNoSecondRowViewDrawsTheRowParts() throws {
-        // PageHeaderView shows the large artwork of a page. LiveItemLabel shows a live item, not a release or a track.
-        let allowed: [String: Set<String>] = ["BrowserArtwork(": ["PageHeaderView.swift", "LiveView.swift"],
+        // PageHeaderView shows page artwork. Live items and stations have their own rows.
+        let allowed: [String: Set<String>] = ["BrowserArtwork(": ["PageHeaderView.swift", "LiveView.swift", "StationsSection.swift"],
                                              "LibraryStatePicture(": ["BrowserPages.swift"]]
         for part in ["BrowserArtwork(", "LibraryStateIcon(", "LibraryStatePicture(", "playTimeText("] {
             for source in try sources() where source.name != "ListControls.swift" {

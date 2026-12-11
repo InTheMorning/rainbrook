@@ -10,9 +10,9 @@ struct PlayerView: View {
     @ObservedObject var player: RadioPlayer
     @ObservedObject var trackInfo: TrackInfoModel
     /// ADR 0017 §The station list: Play is active only with a selected station.
-    @State private var selectedStation = StationStore().selected
+    private var selectedStation: StationRow? { StationsModel.shared.selected }
     @State private var showingQueue = false
-    @State private var editedStation: RainbrookCore.Station?
+    @State private var editedStation: StationEditorTarget?
     @State private var showingBoost = false
     /// ADR 0031 rule 14: the links of the moment that the sheet opened, or nil while the sheet is closed.
     @State private var shownSupportLinks: SupportLinksSelection?
@@ -47,7 +47,7 @@ struct PlayerView: View {
         )
     }
 
-    private var playingStation: RainbrookCore.Station? {
+    private var playingStation: StationRow? {
         guard player.transport != .track, player.liveItem == nil, player.state.canStop else { return nil }
         return selectedStation
     }
@@ -114,19 +114,13 @@ struct PlayerView: View {
                 QueueView(player: player)
             }
             .sheet(item: $editedStation, onDismiss: {
-                selectedStation = StationStore().selected
                 trackInfo.reloadSettings()
-            }) { station in
-                StationEditorView(station: station) {
-                    let store = StationStore()
-                    guard let deletion = store.deleteForUndo(id: station.id) else { return }
-                    if deletion.wasSelected { player.stop() }
-                    undoCenter.removed(Removal(item: .station, title: station.name, count: 1), undo: .station(deletion))
+            }) { target in
+                StationEditorView(station: target.station) {
+                    if let station = target.station {
+                        StationsSection.delete(station, player: player, trackInfo: trackInfo, undoCenter: undoCenter)
+                    }
                 }
-            }
-            .onAppear { selectedStation = StationStore().selected }
-            .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
-                selectedStation = StationStore().selected
             }
         }
     }
@@ -256,8 +250,11 @@ struct PlayerView: View {
                     .accessibilityLabel("Audio output")
                 PlayerInfoMenu(
                     nowPlaying: trackInfo.nowPlayingInfo,
-                    station: playingStation.map { InfoMenu.StationInfo(name: $0.name, streamURL: $0.stream) },
-                    editStation: { editedStation = playingStation }
+                    station: playingStation.flatMap { row in
+                        guard row.kind == .typed, let stream = row.streams.first.flatMap(URL.init(string:)) else { return nil }
+                        return InfoMenu.StationInfo(name: row.name, streamURL: stream)
+                    },
+                    editStation: { editedStation = StationEditorTarget(station: playingStation) }
                 )
                 .equatable()
                 Button {

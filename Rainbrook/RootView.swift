@@ -14,15 +14,14 @@ struct RootView: View {
     @StateObject private var follows: FollowsModel
     @State private var tabs = BrowserTabs()
     @State private var showingPlayer = false
-    @State private var hasSelectedStation = StationStore().selected != nil
+    private var hasSelectedStation: Bool { StationsModel.shared.selected != nil }
     @State private var liveRootReset = 0
     @State private var libraryRootReset = 0
     @State private var settingsRootReset = 0
     @State private var searchRootReset = 0
 
-    init(player: RadioPlayer) {
+    init(player: RadioPlayer, follows: FollowsModel) {
         self.player = player
-        let follows = FollowsModel()
         _follows = StateObject(wrappedValue: follows)
         _library = StateObject(wrappedValue: follows.library)
         _trackInfo = StateObject(wrappedValue: TrackInfoModel(player: player, musicIndex: follows.client))
@@ -68,13 +67,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             library.send(phase == .active ? .appResumed : .appPaused)
         }
-        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
-            hasSelectedStation = StationStore().selected != nil
-        }
-        .sheet(isPresented: $showingPlayer, onDismiss: {
-            // The Settings sheet of the player can change the selected station.
-            hasSelectedStation = StationStore().selected != nil
-        }) {
+        .sheet(isPresented: $showingPlayer) {
             PlayerView(player: player, trackInfo: trackInfo)
         }
         // ADR 0044 item 50: the sheets also get the models, because the queue sheet shows the Library state.
@@ -87,7 +80,6 @@ struct RootView: View {
     private func select(_ tab: BrowserTabs.Tab) {
         undoCenter.action()
         if tabs.selected == .settings && tab != .settings {
-            hasSelectedStation = StationStore().selected != nil
             trackInfo.reloadSettings()
         }
         // The Settings tab starts fresh each time it opens, as the Settings sheet did. Another screen can change a

@@ -86,8 +86,10 @@ final class UndoCenter: ObservableObject {
                         removed(removal, undo: data)
                     }
                 case .station(let deletion):
-                    StationStore().restore(deletion)
-                    stationRestored?()
+                    Task {
+                        await StationsModel.shared.send(.restore(deletion: deletion))
+                        stationRestored?()
+                    }
                 case .upNext(let items): player?.restoreUpNext(items)
                 }
             case .discard(let data): DownloadModel.shared.commit(data.downloadGuids)

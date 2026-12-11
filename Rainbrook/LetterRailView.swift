@@ -15,7 +15,7 @@ struct LetterRailView: View {
         GeometryReader { geometry in
             let positions = UInt32(max(0, geometry.size.height / 14))
             let letters = railLetters(positions: positions)
-            let marked = (dragging ?? rail.visible).flatMap { railMarkedLetter(letter: $0, positions: positions) }
+            let marked = (dragging ?? rail.marked).flatMap { railMarkedLetter(letter: $0, positions: positions) }
             VStack(spacing: 0) {
                 ForEach(letters, id: \.self) { letter in
                     Text(letter)
@@ -56,11 +56,18 @@ struct LetterRailView: View {
             choose(railLetterStep(letter: rail.value, offset: offset), delayed: false)
         }
         .sensoryFeedback(.selection, trigger: feedback)
-        .onDisappear { pending?.cancel() }
+        .onDisappear {
+            dragging = nil
+            guard let pending else { return }
+            pending.cancel()
+            self.pending = nil
+            rail.cancelChoice()
+        }
     }
 
     private func choose(_ letter: String, delayed: Bool) {
         pending?.cancel()
+        pending = nil
         rail.choose(letter)
         feedback &+= 1
         if delayed {
@@ -68,6 +75,7 @@ struct LetterRailView: View {
                 do { try await Task.sleep(for: .milliseconds(120)) }
                 catch { return }
                 guard !Task.isCancelled else { return }
+                pending = nil
                 jump(letter)
             }
         } else {

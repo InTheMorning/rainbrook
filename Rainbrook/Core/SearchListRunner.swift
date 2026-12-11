@@ -204,7 +204,10 @@ extension ListRunner where List == ArtistBrowseList {
     }
 
     /// A row near the start of `view` appeared. A failed page loads again only here, because the person scrolled to it.
+    /// The call can wait for the actor while the earlier rows come in. Then `view` is old, and its start is not the start
+    /// that the person sees, so it starts no load.
     public func reachedStart(of view: ArtistBrowseView) {
+        guard view.rows.first?.id == list.view().rows.first?.id else { return }
         position.firstRow = view.rows.first?.id
         send(.loadEarlier)
     }

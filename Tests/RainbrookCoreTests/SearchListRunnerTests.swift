@@ -793,6 +793,9 @@ extension SearchListRunnerTests {
         let earlier = try await Self.listView(runner) { $0.earlierState == .idle && $0.rows.count == 3 }
         XCTAssertEqual(earlier.groups.map(\.letter), ["L", "M"])
         XCTAssertEqual(earlier.groups.map { earlier.rows(of: $0).map(\.name) }, [["Lou"], ["Mia", "Moe"]])
+        await runner.reachedStart(of: jumped)
+        let late = try await Self.listView(runner) { _ in true }
+        XCTAssertEqual(late.earlierState, .idle, "A row of the old list starts no load after the earlier rows came in.")
         await runner.reachedStart(of: earlier)
         await http.waitForCalls(5)
         await http.answerAll(body: artistPage(["Lou"], next: "e3"))

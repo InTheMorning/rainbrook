@@ -49,6 +49,28 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertEqual(LetterRail.spoken("Q"), "Q")
     }
 
+    func testRailMarksTheChosenLetterUntilTheJumpArrives() {
+        var rail = LetterRail()
+        rail.show("#")
+        rail.choose("X")
+        XCTAssertEqual(rail.marked, "X", "The visible rows are those of the list before the jump")
+        rail.arrived("Y")
+        XCTAssertEqual(rail.marked, "Y")
+        rail.show("Z")
+        XCTAssertEqual(rail.marked, "Z")
+    }
+
+    func testRailMarksTheVisibleRowsAfterAChoiceThatStartedNoJump() {
+        var rail = LetterRail()
+        rail.show("A")
+        rail.choose("X")
+        rail.cancelChoice()
+        XCTAssertEqual(rail.marked, "A")
+        XCTAssertEqual(rail.value, "A")
+        rail.show("B")
+        XCTAssertEqual(rail.marked, "B")
+    }
+
     func testRailKeepsMissingLetterUntilScrollAfterArrival() {
         var rail = LetterRail()
         XCTAssertEqual(rail.value, "#")
@@ -82,5 +104,25 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertNil(artist.imageURL)
         artist.imageUrl = "https://example.com/cover.jpg"
         XCTAssertEqual(artist.imageURL?.absoluteString, artist.imageUrl)
+    }
+
+    func testARowThatAppearsWhileTheListSettlesStartsNoLoadOfEarlierRows() {
+        var edge = EarlierRowsEdge()
+        edge.setRows((0..<200).map { "h\($0)" } + ["k0"])
+        edge.startSettling()
+        XCTAssertFalse(edge.appeared("h0"))
+        XCTAssertFalse(edge.appeared("k0"))
+        edge.disappeared("h0")
+        XCTAssertFalse(edge.settled(), "The list shows no row near its start")
+        XCTAssertFalse(edge.appeared("h20"))
+        XCTAssertTrue(edge.appeared("h19"), "The person scrolled to the start")
+    }
+
+    func testAVisibleStartLoadsEarlierRowsAfterTheListSettles() {
+        var edge = EarlierRowsEdge()
+        edge.setRows(["k0", "k1"])
+        edge.startSettling()
+        XCTAssertFalse(edge.appeared("k0"))
+        XCTAssertTrue(edge.settled())
     }
 }

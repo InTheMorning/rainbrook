@@ -195,5 +195,5 @@ A screen reader would read 27 items before or after the list. One adjustable con
   the foreground (item 17).
 - Open for the operator, selected by musicindex-lib, 2026-12-11: when the node gives a page again that the list
   read before, the automatic load stops (item 18). The rail stays after a jump that fails and gives no row (item 21).
-- Open: after a letter jump, a load of earlier rows shows other rows for a moment
-  ([review](../reviews/2026-12-11-shared-browse-logic.md)).
+- Open for the operator, selected by Rainbrook, 2026-12-11: during a jump, the rail marks the selected letter until the
+  list arrives (item 26).

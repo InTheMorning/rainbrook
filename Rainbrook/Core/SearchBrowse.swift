@@ -51,6 +51,40 @@ extension RecentTrackRow: Identifiable {
     public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
 }
 
+/// Tells the artist list when a row near its start asks for the earlier rows. While the list puts its rows at the correct
+/// position, it can show other rows for a moment, so a row that appears then starts no load.
+public struct EarlierRowsEdge: Sendable {
+    private var edge: Set<String> = []
+    private var shown: Set<String> = []
+    private var isSettling = false
+
+    public init() {}
+
+    public mutating func setRows(_ ids: some Sequence<String>) {
+        edge = Set(ids.prefix(20))
+    }
+
+    public mutating func startSettling() {
+        isSettling = true
+    }
+
+    /// True when the appearance of the row starts a load.
+    public mutating func appeared(_ id: String) -> Bool {
+        shown.insert(id)
+        return !isSettling && edge.contains(id)
+    }
+
+    public mutating func disappeared(_ id: String) {
+        shown.remove(id)
+    }
+
+    /// The rows have their correct position. True when a row near the start still shows, so its load starts now.
+    public mutating func settled() -> Bool {
+        isSettling = false
+        return !shown.isDisjoint(with: edge)
+    }
+}
+
 /// The selected letter of the rail. The crate owns the letters and their positions.
 public struct LetterRail: Sendable {
     public static func spoken(_ letter: String) -> String {
@@ -60,6 +94,9 @@ public struct LetterRail: Sendable {
     public private(set) var chosen: String?
     public var visible: String?
     public var value: String { chosen ?? visible ?? "#" }
+    /// The letter that the rail marks. Until the list arrives at the chosen letter, the visible rows are those of the
+    /// list before the jump.
+    public var marked: String? { hasArrived ? visible : chosen ?? visible }
     private var arrival: String?
     private var hasArrived = false
 
@@ -69,6 +106,11 @@ public struct LetterRail: Sendable {
         chosen = letter
         arrival = nil
         hasArrived = false
+    }
+
+    /// The jump to the chosen letter was not sent, so the rail marks the visible rows again.
+    public mutating func cancelChoice() {
+        chosen = nil
     }
 
     public mutating func arrived(_ letter: String?) {

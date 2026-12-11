@@ -34,7 +34,7 @@ made answers for the tracks and for "X".
 | A drag along the rail to "M" | Passed ([screen](2026-12-11-shared-browse-logic/rail-drag.png)). |
 | A letter with no artist | Passed. "X" goes to the artists of "Y", and the rail marks "Y" ([screen](2026-12-11-shared-browse-logic/letter-with-no-artist.png)). |
 | Earlier rows after a jump | Passed after the jump to "X": the rows of "W" show above "Y" ([screen](2026-12-11-shared-browse-logic/earlier-rows.png)). |
-| No flash during a load of earlier rows | **Failed** after the jump to "K". See the next section. |
+| No flash during a load of earlier rows | Passed after the correction. See the next section. |
 | The end of **Artists** | Passed. The list stops at "Zz Tower" ([screen](2026-12-11-shared-browse-logic/list-end.png)). |
 | The end of **Tracks**, past a page with only repeated rows | Passed. The list stops at track 60, after three requests ([screen](2026-12-11-shared-browse-logic/tracks-end.png)). |
 | **Newest** | Passed. The list has no heading and no rail ([screen](2026-12-11-shared-browse-logic/newest.png)). |
@@ -43,19 +43,32 @@ made answers for the tracks and for "X".
 
 ## The Flash After A Letter Jump
 
-After the jump to "K", the list loads the rows before "K". For a moment, it shows the first rows of the new page
-([flash](2026-12-11-shared-browse-logic/flash-after-jump-to-k.png)). Then it goes back to "K"
-([end](2026-12-11-shared-browse-logic/jump-to-k-settled.png)). Two screenshot or snapshot series showed "H", and one of
-them also showed "G". The simulator is slow, so the time on an iPhone is not known.
+The build of `98882c8` showed the first rows of the new page for a moment after the jump to "K"
+([flash](2026-12-11-shared-browse-logic/flash-after-jump-to-k.png),
+[end](2026-12-11-shared-browse-logic/jump-to-k-settled.png)). It also made three requests for earlier rows. A subsequent
+change corrects the causes:
 
-The first rows of the new page are on the screen during the flash. Thus the app asks for the next earlier page also.
-The jump to "K" made three requests for earlier rows, and one request is sufficient. The third request had no recorded
-answer, so the number with the live node can be higher.
+| Cause | Correction |
+| --- | --- |
+| The List keeps its content offset when rows come in above, and the correction came after the first frame. | The offset moves in the layout pass that adds the rows. |
+| The first layout uses estimated heights. The rows could be 22 points from their position for approximately 0.1 seconds. | The first frame of the kept row corrects the difference. |
+| The first rows of the new page appeared while the list settled, and each one started a load. | A row that appears while the list settles starts no load (`SearchBrowseTests`). |
+| A call for earlier rows with the view before the load arrived after the load. It started the next page. | The runner ignores a call from an old view (`SearchListRunnerTests`). |
+| After the finger went up, the rail marked the letter of the list before the jump. | The rail marks the selected letter until the list arrives (`SearchBrowseTests`). |
 
-The cause is in the view code. `ArtistBrowseListView` puts the new rows in the list first, and
-`BrowseRowPositions.place` corrects the scroll position after that. This sequence is the same in commit `442ee73`, so
-the flash is probably older than this change. A comparison with the old build did not run, because the simulator
-server disconnected.
+The last cause was also in the code of `98882c8`.
+
+Agent results with the corrected build on `p3`:
+
+| Check | Result |
+| --- | --- |
+| Screenshot series of three jumps to "K" from a new list | Only the loading row and rows of "K" show, and the rail keeps "K" ([series](2026-12-11-shared-browse-logic/jump-to-k-corrected.png)). |
+| Screenshot series of a scroll up with no jump | The rows stay in sequence during the load ([series](2026-12-11-shared-browse-logic/scroll-up-corrected.png)). |
+| Requests for each jump | One for the rows from the letter and one for earlier rows, in each of 13 jumps to "K". The jumps to "X" and "Z" have the same result. |
+| Requests for each scroll to the start of the rows | One, in each of six scrolls with different speeds. |
+| The jump to "X" | It goes to "Y", and the rail marks "Y". |
+| A VoiceOver step on the rail | An increase goes from "K" to "L", and a decrease goes back to "K". |
+| The end of **Artists**, **Newest**, and **A to Z** again | Passed. |
 
 ## Independent Review
 
@@ -67,9 +80,21 @@ A ChatGPT run (`gpt-6-astra`) examined the diff. The main session examined each 
 | The callbacks of the rows used a newer view than the rows in the list. | Corrected. |
 | A test waited with no limit when the crate sent no request. | Corrected. The wait stops after approximately 3 seconds and fails the test. |
 
-The corrections had no second independent review.
+These corrections had no second independent review.
+
+A second run (`gpt-6-astra`) examined the correction of the flash:
+
+| Point | Result |
+| --- | --- |
+| The list could correct the same frame difference two times. | Corrected. The app keeps the corrected frame. |
+| A jump that stopped before its request left the wrong letter on the rail. | Corrected. The rail forgets the letter (`SearchBrowseTests`). No simulator check did this sequence. |
+
+After these two corrections, five jumps to "K" and two scrolls up gave the same results on `p3`. The other checks ran
+before these two corrections.
 
 ## Open Points
 
-- The flash after a letter jump, and the additional requests.
+- After a jump, the first rows of the letter can show below the loading row for a moment. Then they move to the top.
+- A call for later rows with an old view has the same weakness as the call for earlier rows. No check showed an
+  additional request at the end of a list.
 - The checks of a person on an iPhone, the app with the live node, and the VoiceOver focus on the rail.

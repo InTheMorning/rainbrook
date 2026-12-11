@@ -100,10 +100,17 @@ private final class BrowseRowPositions {
     var frames: [String: CGRect] = [:]
     var list: CGRect = .zero
     var headings: [String: String] = [:]
+    var earlierRows = EarlierRowsEdge()
     var headerHeight: CGFloat = 36
-    weak var scrollView: UIScrollView?
+    weak var scrollView: UIScrollView? {
+        didSet { if scrollView !== oldValue { observeHeight() } }
+    }
     private(set) var settling: (id: String, minY: CGFloat?)?
     private var number = 0
+    private var heightObservation: NSKeyValueObservation?
+    /// New rows come in above the visible rows, and the content offset must move with them.
+    private var keepsVisibleRows = false
+    private var correctsFrame = false
 
     var first: (id: String, frame: CGRect)? {
         frames.filter { $0.value.maxY > list.minY && $0.value.minY < list.maxY }
@@ -119,19 +126,63 @@ private final class BrowseRowPositions {
     func start(_ id: String, at minY: CGFloat?) -> Int {
         number += 1
         settling = (id: id, minY: minY)
+        keepsVisibleRows = minY != nil
         return number
     }
 
+    /// A subsequent change of the list adds no rows above, so its height must not move the content offset.
+    func stopKeepingVisibleRows() {
+        keepsVisibleRows = false
+    }
+
+    /// The rows of a `start` before this call are no longer in the list, so its work stops.
+    func cancel() {
+        number += 1
+        settling = nil
+        keepsVisibleRows = false
+        _ = earlierRows.settled()
+    }
+
+    /// A List keeps its content offset when rows come in above, so it would draw the first new rows. The height changes
+    /// in the layout pass that adds the rows. Thus a change of the offset here comes before the first frame with them.
+    private func observeHeight() {
+        heightObservation = scrollView?.observe(\.contentSize, options: [.old, .new]) { [weak self] _, change in
+            guard let old = change.oldValue?.height, let new = change.newValue?.height, old != new else { return }
+            MainActor.assumeIsolated { self?.heightChanged(by: new - old) }
+        }
+    }
+
+    private func heightChanged(by difference: CGFloat) {
+        guard keepsVisibleRows, let scrollView else { return }
+        scrollView.contentOffset.y += difference
+        correctsFrame = true
+    }
+
+    /// The height difference uses estimated heights, so the first layout can put the kept row a few points from its
+    /// position. This call comes before the first frame with that layout. One correction for each change of the height
+    /// is the limit, because a row can give the same frame two times.
+    func frameChanged(_ id: String, to frame: CGRect) {
+        frames[id] = frame
+        guard keepsVisibleRows, correctsFrame, let scrollView, let settling, settling.id == id, let minY = settling.minY
+        else { return }
+        correctsFrame = false
+        scrollView.contentOffset.y += frame.minY - minY
+        // `place` can read the frame before the next layout, and it must not correct the same difference again.
+        frames[id] = frame.offsetBy(dx: 0, dy: minY - frame.minY)
+    }
+
     /// Puts the row of `start` at its global position. `scrollTo` of a List is exact only for the top, the center and
-    /// the bottom, and it uses estimated heights for rows with no layout. Thus the row goes to the top first, and then
-    /// the content offset corrects the difference that the layout shows. After the first correction, a scroll of the
-    /// person stops the work. The result is false when a later call replaces this one.
+    /// the bottom, and it uses estimated heights for rows with no layout. Thus the row of a jump goes to the top first,
+    /// and then the content offset corrects the difference that the layout shows. A row that keeps its position has the
+    /// correct offset already, except for that difference. A scroll of the person stops the work, but not before the
+    /// first correction of a jump. The result is false when a later call replaces this one.
     func place(_ current: Int, scrollToTop: (String) -> Void) async -> Bool {
         await Task.yield()
         guard current == number, let (id, minY) = settling else { return false }
-        scrollToTop(id)
+        let isJump = minY == nil
+        if isJump { scrollToTop(id) }
         var steady = 0
-        var corrected = false
+        var corrected = !isJump
         for _ in 0..<30 where steady < 3 {
             do { try await Task.sleep(for: .milliseconds(16)) } catch { break }
             guard current == number else { return false }
@@ -142,6 +193,7 @@ private final class BrowseRowPositions {
             }
             if corrected, scrollView.isTracking || scrollView.isDecelerating { break }
             corrected = true
+            keepsVisibleRows = false
             let inset = scrollView.adjustedContentInset
             let end = max(-inset.top, scrollView.contentSize.height + inset.bottom - scrollView.bounds.height)
             // The layout of the new rows can change the height of the heading, so each step reads it again.
@@ -156,6 +208,7 @@ private final class BrowseRowPositions {
         }
         guard current == number else { return false }
         settling = nil
+        keepsVisibleRows = false
         return true
     }
 }
@@ -190,30 +243,29 @@ private struct ArtistBrowseListView: View {
     @State private var rail = LetterRail()
     @State private var usedJump: UInt64?
     @State private var jumpOpen = false
-    /// The view of the rows in the list. It changes only after `positions` has the row that must keep its position.
+    /// The view that the list shows. It changes only after `positions` has the row that must keep its position.
     @State private var listed: ArtistBrowseView?
-    @State private var earlierIDs: Set<String> = []
     @State private var laterIDs: Set<String> = []
 
     var body: some View {
         ScrollViewReader { proxy in
             HStack(spacing: 0) {
                 List {
-                    if let view {
-                        if let line = FilterStateText.line(view.filter) {
+                    if let listed {
+                        if let line = FilterStateText.line(listed.filter) {
                             Text(line).foregroundStyle(.secondary).accessibilityHidden(!isShown)
                         }
                         // The row stays while the list has earlier rows, so a load does not move the rows below it.
-                        if view.hasEarlier, !view.rows.isEmpty {
+                        if listed.hasEarlier, !listed.rows.isEmpty {
                             Group {
-                                if case .failed = view.earlierState { BrowseLoadState(state: view.earlierState) }
+                                if case .failed = listed.earlierState { BrowseLoadState(state: listed.earlierState) }
                                 else { BrowseLoadState(state: .loading) }
                             }
                             .accessibilityHidden(!isShown)
                         }
-                        if let listed, listed.groups.isEmpty {
+                        if listed.groups.isEmpty {
                             Section { rows(listed.rows[...], of: listed) }
-                        } else if let listed {
+                        } else {
                             ForEach(listed.groups, id: \.id) { group in
                                 Section {
                                     rows(listed.rows(of: group), of: listed)
@@ -222,11 +274,11 @@ private struct ArtistBrowseListView: View {
                                 }
                             }
                         }
-                        BrowseLoadState(state: view.state).accessibilityHidden(!isShown)
+                        BrowseLoadState(state: listed.state).accessibilityHidden(!isShown)
                     }
                 }
                 // Without headings, the first row has the same space above it as in Releases.
-                .contentMargins(.top, view?.sort == .newest ? 12 : nil, for: .scrollContent)
+                .contentMargins(.top, listed?.sort == .newest ? 12 : nil, for: .scrollContent)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                     positions.list = frame
                     updateVisibleLetter()
@@ -242,9 +294,17 @@ private struct ArtistBrowseListView: View {
             .background(Color(.systemGroupedBackground))
             .onChange(of: view, initial: true) { old, new in
                 listed = new
-                earlierIDs = Set((new?.rows.prefix(20) ?? []).map(\.id))
+                positions.earlierRows.setRows((new?.rows.prefix(20) ?? []).map(\.id))
                 laterIDs = Set((new?.rows.suffix(20) ?? []).map(\.id))
                 positions.headings = Dictionary((new?.rows ?? []).map { ($0.id, $0.heading ?? "#") }) { first, _ in first }
+                if old?.sort != new?.sort || old?.filter != new?.filter {
+                    // The new list has no row of the earlier jump, so the rail must not wait for it.
+                    rail = LetterRail()
+                    jumpOpen = false
+                }
+                if old?.sort != new?.sort || old?.filter != new?.filter || new?.rows.isEmpty != false {
+                    positions.cancel()
+                }
                 if let jump = new?.jump, jump.number != usedJump {
                     usedJump = jump.number
                     place(jump.rowId, at: nil, with: proxy)
@@ -254,6 +314,8 @@ private struct ArtistBrowseListView: View {
                           let kept = positions.kept,
                           new?.rows.contains(where: { $0.id == kept.id }) == true {
                     place(kept.id, at: kept.minY, with: proxy)
+                } else {
+                    positions.stopKeepingVisibleRows()
                 }
                 if old?.sort != new?.sort {
                     positions.frames.removeAll()
@@ -271,7 +333,7 @@ private struct ArtistBrowseListView: View {
                         let frame = geometry.frame(in: .global)
                         Color.clear
                             .onChange(of: frame, initial: true) { _, frame in
-                                positions.frames[row.id] = frame
+                                positions.frameChanged(row.id, to: frame)
                                 updateVisibleLetter()
                             }
                     }
@@ -279,7 +341,10 @@ private struct ArtistBrowseListView: View {
                 .background { ScrollViewFinder { positions.scrollView = $0 } }
                 .accessibilityHidden(!isShown)
                 .onAppear { appeared(row, of: listed) }
-                .onDisappear { positions.frames[row.id] = nil }
+                .onDisappear {
+                    positions.frames[row.id] = nil
+                    positions.earlierRows.disappeared(row.id)
+                }
         }
     }
 
@@ -299,11 +364,13 @@ private struct ArtistBrowseListView: View {
 
     private func place(_ id: String, at minY: CGFloat?, with proxy: ScrollViewProxy) {
         let number = positions.start(id, at: minY)
+        positions.earlierRows.startSettling()
         Task { @MainActor in
             let settled = await positions.place(number) { id in
                 withoutAnimation { proxy.scrollTo(id, anchor: .top) }
             }
             guard settled else { return }
+            if positions.earlierRows.settled(), let listed { reachedStart(listed) }
             guard jumpOpen else { return updateVisibleLetter() }
             jumpOpen = false
             // Near the end of the list, the row cannot go to the top. Thus the rail takes the letter that the list
@@ -314,7 +381,7 @@ private struct ArtistBrowseListView: View {
 
     private func appeared(_ row: ArtistBrowseRow, of listed: ArtistBrowseView) {
         if laterIDs.contains(row.id) { reachedEnd(listed) }
-        if earlierIDs.contains(row.id) { reachedStart(listed) }
+        if positions.earlierRows.appeared(row.id) { reachedStart(listed) }
     }
 
     private func updateVisibleLetter() {

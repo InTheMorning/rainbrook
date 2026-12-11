@@ -53,9 +53,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   ([task](docs/tasks/design-b-task-003-library-matches-in-search.md)). Its agent checks used recorded Index
   answers, because the simulator has no network route. The check with a live network and the human visual checks
   are open ([review 3](docs/reviews/2026-12-09-design-b-packet-3.md)).
-- ADR 0050 (the browse tabs of Search) is accepted. It also applies to Rainbrook for Android. It has no code: the
-  screens wait for the artist browse list of musicindex-lib. Until then, the start page of Search shows only
-  **Releases**.
+- ADR 0050 (the browse tabs of Search) is accepted. It also applies to Rainbrook for Android. The iPhone
+  has the browse tabs **Releases** and **Artists**. **Tracks** waits for musicindex-lib and for the node. The checks of
+  the operator are open ([review](docs/reviews/2026-12-10-browse-tabs.md)).
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The player screen shows the heart of an on-demand play
   ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). A station track has a heart with no fill and no amount
@@ -160,7 +160,11 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - `Rainbrook/Core/` has no SwiftUI, AVFoundation or UIKit import. The host tests run it on Linux. The app files
   that use Apple frameworks are in `Rainbrook/`. ADR 0005 owns the Swift 6 language mode and the check script.
 - Client logic that more than one app uses is in the Rust crates of musicindex-lib (musicindex ADR 0117 R-CORE-1).
-  The app calls them through the UniFFI binding `musicindex-ffi` (R-CORE-2, R-CORE-3). A subject moves one at a
+  New client logic that Rainbrook and Rainbrook for Android will both need starts in musicindex-lib. This applies also
+  when one app gets the feature first (R-CORE-1 item 4). The Swift logic that the parity plan names
+  (`research_notes/client-apps/android-parity-plan.md` of `~/build/musicindex-research`) moves at its step in that plan.
+  Until that step, a defect correction in that logic stays in Swift (R-CORE-9).
+  The app calls the crates through the UniFFI binding `musicindex-ffi` (R-CORE-2, R-CORE-3). A subject moves one at a
   time, and the change that moves it deletes the Swift copy (R-CORE-6). The value subject has moved (R-CORE-8).
   The relay events have moved. The crate `musicindex-relay-client` makes no network call and gives a step function.
   `RelayClientRunner` does the requests and the timers (musicindex ADR 0121).

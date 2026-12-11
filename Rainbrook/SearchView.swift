@@ -22,6 +22,10 @@ struct SearchView: View {
     @State private var submission = 0
     @State private var immediateRequest: Request?
     @State private var cursorRevision = 0
+    @State private var browse = SearchBrowse()
+    @State private var artists: ArtistBrowseView?
+    @State private var artistRunner: ListRunner<ArtistBrowseList>?
+    @State private var artistsOpened = false
     @State private var recent: RecentFeedsView?
     @State private var recentRunner: ListRunner<RecentFeedsList>?
     @State private var message: ActionMessage?
@@ -85,25 +89,26 @@ struct SearchView: View {
                     }
                 )
                 .padding(.horizontal)
+            } else {
+                SegmentedControl(selection: $browse.tab,
+                                 segments: BrowseTab.allCases.map { (value: $0, title: $0.title) })
+                    .padding(.horizontal)
             }
-            List {
-                if query.isEmpty {
-                    if let state = recent?.filter, let line = FilterStateText.line(state) {
-                        Text(line).foregroundStyle(.secondary)
+            ZStack {
+                SearchBrowseView(tab: query.isEmpty ? browse.tab : nil, recent: recent, artists: artists,
+                                 reachedEnd: { view in Task { await recentRunner?.reachedEnd(of: view) } },
+                                 sendArtist: sendArtist)
+                if !query.isEmpty {
+                    List {
+                        SearchResults(
+                            player: player, search: search, scope: scope, query: query,
+                            typingDelay: typingDelay, isCompleted: openedText == query,
+                            examples: options.map { SearchFields.examples(options: $0.plan) } ?? [], submit: submit,
+                            reachedEnd: { view in Task { await runner?.reachedEnd(of: view) } },
+                            libraryRows: libraryRows, libraryMissing: library.contents.lists.searchMissing,
+                            message: $message, beforeRows: $beforeRows, playlistTrack: $playlistTrack
+                        )
                     }
-                    if case .failed(let text) = recent?.state { Text(text).foregroundStyle(.secondary) }
-                    if recent?.state == .loading && recent?.rows.isEmpty == true { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search") }
-                    Section("Releases") {
-                        ForEach(recent?.rows ?? []) { row in RecentSearchReleaseRow(row: row) }
-                    }
-                } else {
-                    SearchResults(
-                        player: player, search: search, scope: scope, query: query,
-                        typingDelay: typingDelay, isCompleted: openedText == query,
-                        examples: options.map { SearchFields.examples(options: $0.plan) } ?? [], submit: submit,
-                        reachedEnd: { view in Task { await runner?.reachedEnd(of: view) } }, libraryRows: libraryRows, libraryMissing: library.contents.lists.searchMissing,
-                        message: $message, beforeRows: $beforeRows, playlistTrack: $playlistTrack
-                    )
                 }
             }
             .sheet(item: $playlistTrack) { track in
@@ -137,8 +142,39 @@ struct SearchView: View {
         .toolbar {
             if !query.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    SearchSortMenu(sort: search?.sort ?? .relevance) { send(.sort(sort: $0)) }
+                    SearchSortMenu(sort: search?.sort ?? .relevance,
+                                   sorts: [.relevance, .aToZ, .zToA, .newest, .oldest],
+                                   title: searchSortTitle) { send(.sort(sort: $0)) }
                 }
+            } else if let artists, !SearchBrowse.sortMenu(tab: browse.tab, sorts: artists.sorts).isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    SearchSortMenu(sort: artists.sort,
+                                   sorts: SearchBrowse.sortMenu(tab: browse.tab, sorts: artists.sorts),
+                                   title: { $0.title }) { sendArtist(.sort(sort: $0)) }
+                }
+            }
+        }
+        .onChange(of: browse.tab) { _, tab in
+            if tab == .artists { artistsOpened = true }
+        }
+        .task(id: artistsOpened) {
+            guard artistsOpened else { return }
+            let current: ListRunner<ArtistBrowseList>
+            if let artistRunner { current = artistRunner }
+            else {
+                let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+                guard !Task.isCancelled else { return }
+                current = ListRunner(list: ArtistBrowseList(baseUrl: follows.client.base.absoluteString,
+                                                            artistNewest: capabilities.artistNewest),
+                                     http: follows.client.http)
+                await current.bindFilter(SavedCatalogFilter.shared)
+                artistRunner = current
+                await current.send(.open)
+            }
+            if scenePhase != .active { await current.send(.appPaused) }
+            for await view in await current.views {
+                guard !Task.isCancelled else { break }
+                artists = view
             }
         }
         .task {
@@ -205,8 +241,14 @@ struct SearchView: View {
             Task {
                 if newPhase == .active { await recentRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
                 else if oldPhase == .active { await recentRunner?.send(.appPaused) }
+                if newPhase == .active { await artistRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
+                else if oldPhase == .active { await artistRunner?.send(.appPaused) }
             }
         }
+    }
+
+    private func sendArtist(_ event: ArtistBrowseEvent) {
+        Task { await artistRunner?.send(event) }
     }
 
     private func send(_ event: SearchListEvent) {
@@ -222,21 +264,21 @@ struct SearchView: View {
     }
 }
 
-private struct SearchSortMenu: View {
-    let sort: SearchListSort
-    let select: (SearchListSort) -> Void
-
-    private let sorts: [SearchListSort] = [.relevance, .aToZ, .zToA, .newest, .oldest]
-
-    private func title(_ value: SearchListSort) -> String {
-        switch value {
-        case .relevance: "Relevance"
-        case .aToZ: ListSort.aToZ.title
-        case .zToA: ListSort.zToA.title
-        case .newest: ListSort.newest.title
-        case .oldest: ListSort.oldest.title
-        }
+private func searchSortTitle(_ value: SearchListSort) -> String {
+    switch value {
+    case .relevance: "Relevance"
+    case .aToZ: ListSort.aToZ.title
+    case .zToA: ListSort.zToA.title
+    case .newest: ListSort.newest.title
+    case .oldest: ListSort.oldest.title
     }
+}
+
+private struct SearchSortMenu<Sort: Hashable>: View {
+    let sort: Sort
+    let sorts: [Sort]
+    let title: (Sort) -> String
+    let select: (Sort) -> Void
 
     var body: some View {
         Menu {
@@ -389,7 +431,7 @@ private struct SearchResultSection: View {
     }
 }
 
-private struct RecentSearchReleaseRow: View {
+struct RecentSearchReleaseRow: View {
     let row: RecentFeedRow
 
     var body: some View {

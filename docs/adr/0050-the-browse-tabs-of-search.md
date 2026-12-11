@@ -1,7 +1,8 @@
 # ADR 0050: Search has browse tabs before a person types
 
-- Status: accepted. No app has the code. The iPhone code and the Android code wait for musicindex-lib. The visual
-  criteria are open.
+- Status: accepted. Rainbrook for iPhone has the code of **Releases** and **Artists**. **Tracks** waits for
+  musicindex-lib and for the node. Rainbrook for Android states its progress in its own repository. The visual criteria
+  are open.
 - Date: 2026-12-10
 - Bar: crosses repositories. The record binds this app and Rainbrook for Android, and it uses lists of musicindex-lib
   and Stophammer.
@@ -66,6 +67,8 @@ gives the start page of Search.
    | **Artists** | A to Z, Newest | Yes |
    | **Tracks** | Newest | No |
 
+   The row "R-LIST-9" of musicindex ADR 0122 confirms these sorts. The browse tabs have rows only and no view control.
+
 10. The sort menu of **Artists** is the menu of ADR 0042 item 10 with the two entries **A to Z** and **Newest**. It
     has the same button and the same position. A check mark shows the current entry.
 11. A browse sort has no reversed entry. musicindex ADR 0053 R-LIST-9 permits a reversed order for releases and
@@ -86,7 +89,10 @@ gives the start page of Search.
 18. Each list loads more rows near its end, until the node has no more rows. A page with no visible row does not stop
     the list, and the person does not tap to continue.
 19. A tap on a row does the same as a tap on that kind of row in the search results. An artist name with no feed
-    opens the page with the releases of that name.
+    opens the page with the releases of that name. That page reads the list `RecentFeedsList` of musicindex-lib with
+    the key of the name and the medium "music", and the node gives the newest release first. A node with no
+    capability `artist_newest` ignores the key and gives each release. With such a node, the page shows "musicindex
+    is not available" and sends no request for the list.
 20. The crates of musicindex-lib give the rows, the text, the heading letter, the letter jump and the pages. An app
     has no rule of its own for them.
 
@@ -108,7 +114,7 @@ gives the start page of Search.
 ### The accessible form of the rail
 
 28. VoiceOver and TalkBack read the rail as one adjustable control. Its name is "Letter", and its value is the
-    current letter. The value of "#" is "Number or symbol".
+    current letter. The value of "#" is "Number or symbol". The musicindex glossary has these words.
 29. An increase goes to the next letter, and a decrease goes to the previous letter. The list moves with each step.
     The focus of the screen reader stays on the rail.
 30. Each letter heading is a heading for the screen reader.
@@ -128,6 +134,8 @@ Mechanical, in the tests of each app:
 - An increase of the rail value from "#" gives "A". An increase from "Z" keeps "Z", and a decrease from "#" keeps "#"
   (item 29).
 - The target of an artist name with no feed gives the page of that name (item 19).
+
+On the iPhone, the checks of the **Tracks** tab come with the code of that tab (item 17).
 
 Mechanical, in the case files of musicindex-lib and the tests of Stophammer:
 
@@ -150,7 +158,8 @@ Visual, by an agent on a simulator first, then by the operator, on the iPhone an
   moves.
 - After a page opens and closes, each tab has its scroll position.
 
-These checks wait for the code of each app. Until then, the gate is open.
+The [agent review](../reviews/2026-12-10-browse-tabs.md) gives the results on the iPhone simulator. The checks of the
+operator are open.
 
 ## Alternatives Considered
 
@@ -183,9 +192,3 @@ A screen reader would read 27 items before or after the list. One adjustable con
   cold start (items 3 and 5).
 - Open for the operator, selected by Rainbrook, 2026-12-10: a letter with no artist (item 22), and fewer letters on a
   low screen (item 27).
-- For the website session: musicindex ADR 0053 R-LIST-9 gives "Yes" for the reversed order of releases and artists.
-  musicindex ADR 0122 applies that rule to the client apps. Item 11 reads "Yes" as a permission. The row
-  "R-LIST-9" of musicindex ADR 0122 must confirm this difference. It must also confirm that **Releases** has only
-  **Newest**.
-- For the website session: the glossary has no entry for "Letter" and "Number or symbol" as names for a screen reader
-  (item 28). The entries must exist before the code ships (musicindex ADR 0087 R-WORD-13).

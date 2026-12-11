@@ -61,63 +61,6 @@ final class SavedCatalogFilterTests: XCTestCase {
         XCTAssertNil(cleared!)
         XCTAssertEqual(model.text, "")
     }
-
-    func testRouteParametersKeepExistingQuery() {
-        let fields = FilterFields(search: [:], lists: [
-            "feeds/by-name": ["feed": ["not_host"]],
-            "feeds/playlist-publishers": ["publisher": ["not_host"]]
-        ])
-        let filter = ListFilter(text: "-host:wavlake.com", fields: fields)
-        let routes: [MusicIndexRoute] = [.feedsByName(artistKey: "Artist & label"), .playlistPublishers]
-        for route in routes {
-            let url = route.url(base: URL(string: "https://example.com")!, cursor: "next", filter: filter)
-            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
-            let params = listFilterParams(filter: filter, route: route.catalogRoute!, medium: nil)
-            XCTAssertEqual(params.state, .full)
-            XCTAssertFalse(params.params.isEmpty)
-            for param in params.params { XCTAssertTrue(query.contains(URLQueryItem(name: param.name, value: param.value))) }
-            XCTAssertTrue(query.contains(URLQueryItem(name: "cursor", value: "next")))
-            if case .feedsByName = route {
-                XCTAssertTrue(query.contains(URLQueryItem(name: "artist_key", value: "Artist & label")))
-            } else { XCTAssertTrue(query.contains(URLQueryItem(name: "limit", value: "200"))) }
-        }
-    }
-
-    private struct CatalogRow: Decodable, Sendable { let id: String }
-
-    @MainActor
-    func testClientReadsCapabilitiesAndKeepsFilterAcrossPages() async throws {
-        let model = SavedCatalogFilter(defaults: UserDefaults(suiteName: "filter-client-\(UUID())")!)
-        model.save("-host:wavlake.com")
-        let capabilities = Data(#"{"list_filters":{"feeds/by-name":{"feed":["not_host"]}}}"#.utf8)
-        let http = FakeMusicIndexHTTP([
-            .init(status: 200, retryAfter: nil, body: capabilities),
-            .init(status: 200, retryAfter: nil,
-                  body: Data(#"{"data":[{"id":"one"}],"pagination":{"has_more":true,"cursor":"next"}}"#.utf8)),
-            .init(status: 200, retryAfter: nil,
-                  body: Data(#"{"data":[{"id":"two"}],"pagination":{"has_more":false}}"#.utf8)),
-            .init(status: 200, retryAfter: nil,
-                  body: Data(#"{"data":[],"pagination":{"has_more":false}}"#.utf8))
-        ])
-        let base = URL(string: "https://example.com")!
-        let client = MusicIndexClient(http: http, base: base, savedFilter: model)
-        let rows: [CatalogRow] = try await client.all(.feedsByName(artistKey: "artist"), now: 0)
-        XCTAssertEqual(rows.map(\.id), ["one", "two"])
-        let urls = await http.requestedURLs()
-        XCTAssertEqual(urls.first?.absoluteString, nodeOptionsUrl(baseUrl: base.absoluteString))
-        for url in urls.dropFirst() {
-            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
-            XCTAssertTrue(query.contains(URLQueryItem(name: "not_host", value: "wavlake.com")))
-            XCTAssertTrue(query.contains(URLQueryItem(name: "artist_key", value: "artist")))
-        }
-        XCTAssertTrue(URLComponents(url: urls[2], resolvingAgainstBaseURL: false)!.queryItems!
-            .contains(URLQueryItem(name: "cursor", value: "next")))
-        let _: MusicIndexPage<CatalogRow> = try await client.page(.feedsByName(artistKey: "artist"), cursor: nil, now: 1)
-        let last = await http.requestedURLs().last!
-        XCTAssertTrue(URLComponents(url: last, resolvingAgainstBaseURL: false)!.queryItems!
-            .contains(URLQueryItem(name: "not_host", value: "wavlake.com")))
-    }
-
 }
 
 extension SavedCatalogFilterTests {
@@ -134,36 +77,6 @@ extension SavedCatalogFilterTests {
         XCTAssertEqual(empty.sections, [.yours])
     }
 
-    func testArtistPageClearedFilterHasNoNoteAfterFailedReload() {
-        let route = MusicIndexRoute.feedsByName(artistKey: "artist")
-        let filter = ListFilter(text: "-host:wavlake.com", fields: FilterFields(search: [:], lists: [:]))
-        var state = CatalogFilterState(route: route, filter: filter)
-        XCTAssertNotNil(state.line(for: filter))
-        XCTAssertNil(state.line(for: nil))
-        state = CatalogFilterState(route: route, filter: nil)
-        XCTAssertEqual(state.state, .off)
-        XCTAssertNil(state.line(for: nil))
-    }
-
-    func testFilterChangeWithFailedRequestLeavesNoPreviousRow() {
-        let fields = FilterFields(search: [:], lists: [:])
-        let first = ListFilter(text: "-host:wavlake.com", fields: fields)
-        let second = ListFilter(text: "-host:example.com", fields: fields)
-        var rows = CatalogRows<String>()
-        rows.begin(filter: first)
-        rows.finish(["first row"], filter: first)
-        rows.begin(filter: first)
-        XCTAssertEqual(rows.rows, ["first row"], "A reload with the same filter keeps its rows.")
-        rows.begin(filter: second)
-        XCTAssertEqual(rows.rows, [], "musicindex ADR 0128 R-QUERY-26 item 8: a new filter removes the previous rows.")
-        rows.finish(["late first row"], filter: first)
-        XCTAssertEqual(rows.rows, [], "A response to the previous filter does not change the rows.")
-        rows.finish(["second row"], filter: second)
-        XCTAssertEqual(rows.rows, ["second row"])
-        rows.begin(filter: nil)
-        XCTAssertEqual(rows.rows, [], "Clearing the filter is also a new filter.")
-    }
-
     func testArtistNamesNoteRequiresCurrentArtistRequest() {
         let options = SearchPlanOptions(sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: true)
         let state = FilterState.partial(missing: ["-host:"], note: "Partial note")
@@ -175,6 +88,4 @@ extension SavedCatalogFilterTests {
             XCTAssertNil(FilterStateText.artistNamesLine(state, isCurrentRequest: true, fields: fields))
         }
     }
-
-
 }

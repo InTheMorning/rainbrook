@@ -22,39 +22,20 @@ public func musicIndexPOSTRequest(_ url: URL, json: String) -> URLRequest {
 /// ADR 0037 §The data source: the routes of the browser.
 public enum MusicIndexRoute: Equatable, Sendable {
     case feed(guid: String)
-    case feedsByName(artistKey: String)
-    case playlistPublishers
-    case artistFacts
     case track(feedGuid: String, trackGuid: String)
     case trackValue(feedGuid: String, trackGuid: String)
 
-    /// ADR 0045 item 7 and musicindex ADR 0124 R-PRIVATE-3 item 4: true when a feed key, a track key or an artist
-    /// key of the route is a local key. A search text is not a key, so this value does not examine it.
+    /// ADR 0045 item 7 and musicindex ADR 0124 R-PRIVATE-3 item 4: do not send local keys in an HTTP request.
     public var holdsPrivateKey: Bool {
         let keys: [String?]
         switch self {
         case .feed(let guid): keys = [guid]
-        case .feedsByName(let artistKey): keys = [artistKey]
         case .track(let feedGuid, let trackGuid), .trackValue(let feedGuid, let trackGuid): keys = [feedGuid, trackGuid]
-        case .playlistPublishers, .artistFacts: keys = []
         }
         return keys.contains { $0?.hasPrefix("private:") == true }
     }
 
-    public var catalogRoute: ListRoute? {
-        switch self {
-        case .feedsByName: .feedsByName
-        case .playlistPublishers: .playlistPublishers
-        default: nil
-        }
-    }
-
-    public func filterParams(_ filter: ListFilter?) -> ListFilterParams {
-        guard let filter, let route = catalogRoute else { return ListFilterParams(state: .off, params: []) }
-        return listFilterParams(filter: filter, route: route, medium: nil)
-    }
-
-    public func url(base: URL, cursor: String?, filter: ListFilter? = nil) -> URL {
+    public func url(base: URL, cursor: String?) -> URL {
         var components = URLComponents(url: base, resolvingAgainstBaseURL: false)!
         var path: String
         var items: [URLQueryItem] = []
@@ -62,24 +43,12 @@ public enum MusicIndexRoute: Equatable, Sendable {
         case .feed(let guid):
             path = "/v1/feeds/\(Self.pathComponent(guid))"
             items.append(URLQueryItem(name: "include", value: "tracks,remote_items,publisher,source_links,source_ids"))
-        case .feedsByName(let artistKey):
-            path = "/v1/feeds/by-name"
-            items.append(URLQueryItem(name: "artist_key", value: artistKey))
-        case .artistFacts:
-            path = "/v1/feeds/recent"
-            items = [URLQueryItem(name: "medium", value: "publisher"),
-                     URLQueryItem(name: "include", value: "link_facts"),
-                     URLQueryItem(name: "limit", value: "200")]
-        case .playlistPublishers:
-            path = "/v1/feeds/playlist-publishers"
-            items.append(URLQueryItem(name: "limit", value: "200"))
         case .trackValue(let feedGuid, let trackGuid):
             path = "/v1/feeds/\(Self.pathComponent(feedGuid))/tracks/\(Self.pathComponent(trackGuid))"
             items.append(URLQueryItem(name: "include", value: "payment_routes"))
         case .track(let feedGuid, let trackGuid):
             path = "/v1/feeds/\(Self.pathComponent(feedGuid))/tracks/\(Self.pathComponent(trackGuid))"
         }
-        items += filterParams(filter).params.map { URLQueryItem(name: $0.name, value: $0.value) }
         if let cursor { items.append(URLQueryItem(name: "cursor", value: cursor)) }
         components.percentEncodedPath = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
         components.queryItems = items
@@ -88,27 +57,6 @@ public enum MusicIndexRoute: Equatable, Sendable {
 
     private static func pathComponent(_ value: String) -> String {
         value.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? value
-    }
-}
-
-public struct MusicIndexPagination: Decodable, Equatable, Sendable {
-    public let cursor: String?
-    public let hasMore: Bool
-    enum CodingKeys: String, CodingKey { case cursor, hasMore = "has_more" }
-}
-
-public struct MusicIndexPage<Row: Decodable & Sendable>: Decodable, Sendable {
-    public let rows: [Row]
-    public let pagination: MusicIndexPagination
-    enum CodingKeys: String, CodingKey { case data, pagination }
-    public init(rows: [Row], pagination: MusicIndexPagination) {
-        self.rows = rows
-        self.pagination = pagination
-    }
-    public init(from decoder: Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        rows = try values.decode([Row].self, forKey: .data)
-        pagination = try values.decode(MusicIndexPagination.self, forKey: .pagination)
     }
 }
 
@@ -230,75 +178,6 @@ public struct PublisherRow: Codable, Hashable, Sendable {
         case twoWayValidated = "two_way_validated", roleAgreement = "role_agreement"
         case publisherRel = "publisher_rel", musicRel = "music_rel"
     }
-
-    public var releaseLink: ReleasePublisherLink? {
-        guard direction == "music_to_publisher", let publisherFeedGuid else { return nil }
-        return ReleasePublisherLink(
-            feedGuid: publisherFeedGuid, remoteFeedTitle: remoteFeedTitle,
-            remoteReleaseArtist: remoteReleaseArtist, remoteReleaseArtistSource: remoteReleaseArtistSource,
-            twoWayValidated: twoWayValidated ?? false, roleAgreement: roleAgreement,
-            publisherRel: publisherRel, musicRel: musicRel
-        )
-    }
-}
-
-public struct PublisherFactsRow: Decodable, Sendable {
-    public let feedGuid: String
-    public let title: String
-    public let imageURL: String?
-    public let releaseArtist: String?
-    public let releaseArtistSource: String?
-    public let twoWayLinkCount: Int64?
-    public let twoWayPlaylistLinkCount: Int64?
-    public let agreedRoles: [String]?
-    public let confirmedReleaseArtists: [String]?
-    public let firstNamedCount: Int64?
-
-    enum CodingKeys: String, CodingKey {
-        case feedGuid = "feed_guid", title, imageURL = "image_url", releaseArtist = "release_artist"
-        case releaseArtistSource = "release_artist_source", twoWayLinkCount = "two_way_link_count"
-        case twoWayPlaylistLinkCount = "two_way_playlist_link_count", agreedRoles = "agreed_roles"
-        case confirmedReleaseArtists = "confirmed_release_artists", firstNamedCount = "first_named_count"
-    }
-
-    public var facts: PublisherFacts {
-        PublisherFacts(title: title, releaseArtist: releaseArtist, releaseArtistSource: releaseArtistSource,
-                       twoWayLinkCount: twoWayLinkCount, twoWayPlaylistLinkCount: twoWayPlaylistLinkCount,
-                       agreedRoles: agreedRoles, confirmedReleaseArtists: confirmedReleaseArtists,
-                       firstNamedCount: firstNamedCount)
-    }
-}
-
-public struct FeedSummaryRow: Decodable, Sendable {
-    public let feedGuid: String
-    public let title: String
-    public let releaseArtist: String?
-    public let releaseDate: Int?
-    public let imageURL: String?
-    public let sortName: String?
-    enum CodingKeys: String, CodingKey {
-        case feedGuid = "feed_guid", title, releaseArtist = "release_artist", releaseDate = "release_date"
-        case imageURL = "image_url", sortName = "sort_name"
-    }
-}
-
-public struct PlaylistPublisherRow: Decodable, Sendable {
-    public let feedGuid: String
-    public let title: String
-    public let imageURL: String?
-    public let agreedRoles: [String]?
-    public let twoWayPlaylistLinkCount: Int64?
-    public let newestPlaylistAt: Int64?
-
-    enum CodingKeys: String, CodingKey {
-        case feedGuid = "feed_guid", title, imageURL = "image_url", agreedRoles = "agreed_roles"
-        case twoWayPlaylistLinkCount = "two_way_playlist_link_count", newestPlaylistAt = "newest_playlist_at"
-    }
-
-    public var curatorItem: CuratorRouteItem {
-        CuratorRouteItem(feedGuid: feedGuid, title: title, agreedRoles: agreedRoles,
-                        twoWayPlaylistLinkCount: twoWayPlaylistLinkCount, newestPlaylistAt: newestPlaylistAt)
-    }
 }
 
 public struct TrackResponse: Decodable, Sendable {
@@ -395,55 +274,9 @@ public actor MusicIndexClient {
         self.savedFilter = savedFilter
     }
 
-    /// Reads one page. `now` is seconds on a monotonic clock that the caller gives.
-    public func page<Row: Decodable & Sendable>(
-        _ route: MusicIndexRoute, cursor: String?, now: Double
-    ) async throws -> MusicIndexPage<Row> {
-        let filter = await currentFilter(route, now: now)
-        return try await page(route, cursor: cursor, now: now, filter: filter)
-    }
-
-    private func page<Row: Decodable & Sendable>(
-        _ route: MusicIndexRoute, cursor: String?, now: Double, filter: ListFilter?
-    ) async throws -> MusicIndexPage<Row> {
-        if route.filterParams(filter).state.blocksRequest {
-            return MusicIndexPage(rows: [], pagination: MusicIndexPagination(cursor: nil, hasMore: false))
-        }
-        let data = try await response(route, cursor: cursor, now: now, filter: filter)
-        do { return try JSONDecoder().decode(MusicIndexPage<Row>.self, from: data) }
-        catch { throw MusicIndexError.decode }
-    }
-
-    /// Reads pages until `has_more` is false, a maximum of 10 pages. Gives all rows in order.
-    public func all<Row: Decodable & Sendable>(_ route: MusicIndexRoute, now: Double) async throws -> [Row] {
-        let filter = await currentFilter(route, now: now)
-        return try await all(route, now: now, filter: filter)
-    }
-
-    public func all<Row: Decodable & Sendable>(
-        _ route: MusicIndexRoute, now: Double, filter: ListFilter?
-    ) async throws -> [Row] {
-        var rows: [Row] = []
-        var cursor: String?
-        for index in 0..<10 {
-            let current: MusicIndexPage<Row> = try await page(route, cursor: cursor, now: now, filter: filter)
-            rows.append(contentsOf: current.rows)
-            guard current.pagination.hasMore, index < 9, let next = current.pagination.cursor else { return rows }
-            cursor = next
-        }
-        return rows
-    }
-
     private func filterSource() async -> SavedCatalogFilter {
         if let savedFilter { return savedFilter }
         return await SavedCatalogFilter.shared
-    }
-
-    private func currentFilter(_ route: MusicIndexRoute, now: Double) async -> ListFilter? {
-        guard route.catalogRoute != nil else { return nil }
-        let source = await filterSource()
-        if cachedNodeOptions == nil, await source.filter != nil { _ = await readNodeOptions(now: now) }
-        return await source.filter
     }
 
     /// Reads one object, for example a feed or a track.
@@ -480,9 +313,9 @@ public actor MusicIndexClient {
         return options
     }
 
-    private func response(_ route: MusicIndexRoute, cursor: String?, now: Double, filter: ListFilter? = nil) async throws -> Data {
+    private func response(_ route: MusicIndexRoute, cursor: String?, now: Double) async throws -> Data {
         guard !route.holdsPrivateKey else { throw MusicIndexError.privateItem }
-        let url = route.url(base: base, cursor: cursor, filter: filter)
+        let url = route.url(base: base, cursor: cursor)
         let answer = try await response(url: url, now: now)
         guard answer.status == 200 else { throw MusicIndexError.status(answer.status) }
         return answer.body

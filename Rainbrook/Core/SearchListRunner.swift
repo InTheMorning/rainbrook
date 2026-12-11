@@ -12,18 +12,18 @@ public protocol CrateList: Sendable {
     static func clock(nowMs: UInt64, unixSecs: Int64) -> Event
     static func filter(_ filter: ListFilter?) -> Event?
     static var closed: Event { get }
-    static func isFilter(_ event: Event) -> Bool
     static func isClosed(_ event: Event) -> Bool
     /// The event that continues the list when the person sees its end and no new row came.
-    static func continuation(of view: View, at position: SearchListPosition) -> Event?
+    static func continuation(of view: View, at position: ListPosition) -> Event?
 }
 
 extension CrateList {
-    public static func continuation(of view: View, at position: SearchListPosition) -> Event? { nil }
+    public static func continuation(of view: View, at position: ListPosition) -> Event? { nil }
 }
 
-/// The scope on the screen, and the rows of each scope when its last row appeared.
-public struct SearchListPosition: Sendable {
+/// The rows at the end that the screen shows for each list or search scope.
+public struct ListPosition: Sendable {
+    var recentEnd: [RecentFeedRow]?
     var scope: SearchListScope?
     var ends: [SearchListScope: [SearchListRow]] = [:]
 }
@@ -40,10 +40,8 @@ public actor ListRunner<List: CrateList> {
         return stream
     }
 
-    private var generation: UInt64 = 0
-    private var readContinuation: AsyncStream<(UInt64, List.View)>.Continuation?
     private var pageOptionsTask: Task<Void, Never>?
-    private var position = SearchListPosition()
+    private var position = ListPosition()
     /// Changes at each open and each close of a page. An open that waited can then find a later event.
     private var pageOpening: UInt64 = 0
     private var filterTask: Task<Void, Never>?
@@ -74,7 +72,6 @@ public actor ListRunner<List: CrateList> {
         pageOptionsTask?.cancel()
         for task in operations.values { task.cancel() }
         continuation?.finish()
-        readContinuation?.finish()
     }
 
     public nonisolated static func nowMs() -> UInt64 {
@@ -97,11 +94,9 @@ public actor ListRunner<List: CrateList> {
     }
 
     public func send(_ event: List.Event) {
-        if List.isFilter(event) { generation &+= 1 }
         for effect in list.update(event: event) { run(effect) }
         let view = continued()
         continuation?.yield(view)
-        readContinuation?.yield((generation, view))
         if List.isClosed(event) {
             pageOpening &+= 1
             pageOptionsTask?.cancel()
@@ -185,29 +180,10 @@ extension ListRunner where List == SearchList {
 }
 
 extension ListRunner where List == RecentFeedsList {
-    /// Reads all pages through the crate events and closes the list when the read ends.
-    public func all(query: RecentFeedsQuery) async -> [RecentFeedRow]? {
-        send(.open(query: query))
-        let (stream, continuation) = AsyncStream.makeStream(of: (UInt64, RecentFeedsView).self)
-        readContinuation = continuation
-        continuation.yield((generation, list.view()))
-        defer {
-            readContinuation = nil
-            continuation.finish()
-            send(.closed)
-        }
-        for await (revision, view) in stream {
-            guard revision == generation else { continue }
-            guard !Task.isCancelled else { return nil }
-            switch view.state {
-            case .idle:
-                if !view.hasMore { return view.rows }
-                if view.canLoadMore { send(.loadMore) }
-            case .failed: return nil
-            case .loading, .paused: continue
-            }
-        }
-        return nil
+    /// A row near the end of `view` appeared. A failed page loads again only here, because the person scrolled to it.
+    public func reachedEnd(of view: RecentFeedsView) {
+        position.recentEnd = view.rows
+        send(.loadMore)
     }
 }
 
@@ -221,10 +197,9 @@ extension SearchList: CrateList {
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
     public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
-    public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
     /// `canLoadMore` is also true after a failure, so only an idle scope continues.
-    public static func continuation(of view: View, at position: SearchListPosition) -> Event? {
+    public static func continuation(of view: View, at position: ListPosition) -> Event? {
         guard let shown = view.scopes.first(where: { $0.scope == position.scope }),
               shown.state == .idle, shown.canLoadMore,
               shown.rows.isEmpty || shown.rows == position.ends[shown.scope] else { return nil }
@@ -242,8 +217,12 @@ extension RecentFeedsList: CrateList {
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
     public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
-    public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+    public static func continuation(of view: View, at position: ListPosition) -> Event? {
+        guard view.state == .idle, view.canLoadMore,
+              view.rows.isEmpty || view.rows == position.recentEnd else { return nil }
+        return .loadMore
+    }
 }
 
 extension ArtistNamesList: CrateList {
@@ -256,7 +235,19 @@ extension ArtistNamesList: CrateList {
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
     public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
-    public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
+    public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+}
+
+extension ArtistBrowseList: CrateList {
+    public typealias Event = ArtistBrowseEvent
+    public typealias View = ArtistBrowseView
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
+    public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 
@@ -270,7 +261,6 @@ extension LiveTabList: CrateList {
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs, unixSecs: unixSecs) }
     public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
-    public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 
@@ -281,6 +271,7 @@ extension SearchListRowTarget {
         case .playlist(let guid, let title): .playlist(feedGuid: guid, title: title)
         case .curator(let guid, let name): .curator(feedGuid: guid, name: name)
         case .artistPublisher(let guid, let name): .artistPublisher(feedGuid: guid, name: name)
+        case .artistName(let key, let name): .artistName(key: key, name: name)
         }
     }
 }
@@ -330,7 +321,6 @@ extension FeedPage: CrateList {
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
     public static func filter(_ filter: ListFilter?) -> Event? { nil }
     public static var closed: Event { .closed }
-    public static func isFilter(_ event: Event) -> Bool { false }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 
@@ -491,6 +481,5 @@ public struct LibraryIO: CrateList {
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs, unixSecs: unixSecs) }
     public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
-    public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }

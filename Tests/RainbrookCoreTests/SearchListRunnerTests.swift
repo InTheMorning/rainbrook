@@ -55,33 +55,6 @@ final class SearchListRunnerTests: XCTestCase {
     func testLiveTabPaused() async throws { try await checkLive(.paused) }
     func testLiveTabWake() async throws { try await checkLive(.wake) }
 
-    func testRecentFeedsAllReadsTwoPagesAndReturnsNilOnThrow() async throws {
-        let http = FakeMusicIndexHTTP([
-            .init(status: 200, retryAfter: nil, body: Data(#"{"data":[{"feed_guid":"p1","title":"One","feed_url":"https://example.com/p1","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"musicL"}],"pagination":{"has_more":true,"cursor":"p2"},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)),
-            .init(status: 200, retryAfter: nil, body: Data(#"{"data":[{"feed_guid":"p2","title":"Two","feed_url":"https://example.com/p2","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"musicL"}],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8))
-        ])
-        let query = RecentFeedsQuery(artistKey: nil, medium: "musicL", limit: 200)
-        let list = RecentFeedsList(baseUrl: base.absoluteString)
-        let runner = ListRunner(list: list, http: http)
-        let rows = await runner.all(query: query)
-        XCTAssertEqual(rows?.map(\.feedGuid), ["p1", "p2"])
-        let urls = await http.requestedURLs()
-        XCTAssertEqual(urls.count, 2)
-        let parameters = urls.map {
-            Dictionary(uniqueKeysWithValues: URLComponents(url: $0, resolvingAgainstBaseURL: false)!
-                .queryItems!.map { ($0.name, $0.value!) })
-        }
-        XCTAssertEqual(parameters[0], ["medium": "musicL", "limit": "200"])
-        XCTAssertEqual(parameters[1], ["medium": "musicL", "limit": "200", "cursor": "p2"])
-        XCTAssertTrue(list.view().rows.isEmpty)
-
-        let failedList = RecentFeedsList(baseUrl: base.absoluteString)
-        let failed = ListRunner(list: failedList, http: FailedOptionsHTTP())
-        let missing = await failed.all(query: query)
-        XCTAssertNil(missing)
-        XCTAssertTrue(failedList.view().rows.isEmpty)
-    }
-
     private enum Scenario { case open, closed, paused, wake }
 
     private func checkSearch(_ scenario: Scenario) async throws {
@@ -161,12 +134,12 @@ final class SearchListRunnerTests: XCTestCase {
             let completed = await http.waitForCompletions(count)
             XCTAssertEqual(completed, count)
             await runner.send(List.clock(nowMs: clock.read(), unixSecs: 1_710_299_000))
-            let result = try await listView(runner) { states($0).allSatisfy { $0 == .idle } }
+            let result = try await Self.listView(runner) { states($0).allSatisfy { $0 == .idle } }
             XCTAssertTrue(titles(result).isEmpty)
             let cancellations = await http.cancellations()
             XCTAssertEqual(cancellations, count)
         } else {
-            let result = try await listView(runner) { states($0).allSatisfy { $0 == .idle } }
+            let result = try await Self.listView(runner) { states($0).allSatisfy { $0 == .idle } }
             XCTAssertEqual(titles(result), expected)
         }
         await runner.send(List.closed)
@@ -177,7 +150,7 @@ final class SearchListRunnerTests: XCTestCase {
         try Data(contentsOf: Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Vectors/musicindex")!)
     }
 
-    private func listView<List: CrateList>(
+    private static func listView<List: CrateList>(
         _ runner: ListRunner<List>, matching predicate: @escaping @Sendable (List.View) -> Bool
     ) async throws -> List.View {
         try await withThrowingTaskGroup(of: List.View.self) { group in
@@ -435,36 +408,6 @@ extension SearchListRunnerTests {
     }
 }
 
-private extension ListRunner where List == RecentFeedsList {
-    func completeThenChangeFilter(request: UInt64, body: Data) {
-        send(.response(request: request, status: 200, retryAfter: nil, body: body, nowMs: 0))
-        send(.filter(filter: nil))
-    }
-}
-
-extension SearchListRunnerTests {
-    func testAllRejectsBufferedCompletionFromEarlierFilter() async throws {
-        let http = ControlledSearchHTTP()
-        let filter = ListFilter(text: "-host:wavlake.com", fields: FilterFields(search: [:], lists: [:]))
-        let query = RecentFeedsQuery(artistKey: nil, medium: "musicL", limit: 200)
-        let probe = RecentFeedsList(baseUrl: base.absoluteString)
-        _ = probe.update(event: .filter(filter: filter))
-        let effects = probe.update(event: .open(query: query))
-        guard case .send(let request, _, _) = effects.first else { return XCTFail("Expected a request") }
-        let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
-        await runner.send(.filter(filter: filter))
-        let result = Task { await runner.all(query: query) }
-        await http.waitForCalls(1)
-        let body = Data(#"{"data":[],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)
-        await runner.completeThenChangeFilter(request: request, body: body)
-        await http.waitForCalls(2)
-        await http.answerAll(body: try data("recent-feeds"))
-        let rows = await result.value
-        XCTAssertEqual(rows?.map(\.title), ["Feed Title", "Second Feed"])
-    }
-
-}
-
 /// A page with no visible row does not stop a result tab, and a failed page does.
 extension SearchListRunnerTests {
     /// A publisher page. An artist row does not show in the scope Labels.
@@ -562,6 +505,175 @@ extension SearchListRunnerTests {
         XCTAssertEqual(second.rows.count, 2)
         let sent = await cursors(http)
         XCTAssertEqual(sent, ["p2", "p3"])
+        await runner.send(.closed)
+    }
+}
+
+extension SearchListRunnerTests {
+    private func recentPage(_ ids: [String], next: String?) -> Data {
+        let rows = ids.map { #"{"feed_guid":"\#($0)","title":"\#($0)","feed_url":"https://example.com/\#($0)","raw_medium":"music","copy_count":0,"created_at":0,"updated_at":0,"explicit":false}"# }.joined(separator: ",")
+        let pagination = next.map { #""has_more":true,"cursor":"\#($0)""# } ?? #""has_more":false"#
+        return Data(#"{"data":[\#(rows)],"pagination":{\#(pagination)},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)
+    }
+
+    @MainActor
+    func testArtistBrowseRunnerReadsTwoPagesWithSavedFilter() async throws {
+        let model = SavedCatalogFilter(defaults: UserDefaults(suiteName: "browse-runner-\(UUID())")!)
+        model.setFields(FilterFields(search: [:], lists: ["artist-names": ["feed": ["not_host"], "publisher": ["not_host"]]]))
+        model.save("-host:wavlake.com")
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, artistNewest: true), http: http)
+        await runner.bindFilter(model)
+        await runner.send(.open)
+        await http.waitForCalls(1)
+        let first = Data(String(decoding: try data("artist-names"), as: UTF8.self)
+            .replacingOccurrences(of: "\"kind\": \"publisher\",", with: "\"kind\": \"publisher\", \"agreed_roles\": [\"artist\"], \"two_way_link_count\": 1,").utf8)
+        let page = String(decoding: first, as: UTF8.self)
+            .replacingOccurrences(of: "\"cursor\": null, \"has_more\": false", with: "\"cursor\": \"next\", \"has_more\": true")
+        await http.answerAll(body: Data(page.utf8))
+        let shown = try await Self.listView(runner) { $0.state == .idle && $0.rows.count == 2 }
+        XCTAssertEqual(shown.rows.map(\.name), ["A Sorted Artist", "A Sorted Publisher"])
+        await runner.send(.loadMore)
+        await http.waitForCalls(2)
+        let second = String(decoding: first, as: UTF8.self)
+            .replacingOccurrences(of: "A Sorted", with: "B Sorted")
+            .replacingOccurrences(of: "a sorted artist", with: "b sorted artist")
+            .replacingOccurrences(of: "publisher-guid", with: "second-publisher")
+        await http.answerAll(body: Data(second.utf8))
+        let finished = try await Self.listView(runner) { $0.state == .idle && !$0.hasMore }
+        XCTAssertEqual(finished.rows.count, 4)
+        let urls = await http.urls()
+        XCTAssertEqual(urls.count, 2)
+        for url in urls {
+            XCTAssertEqual(url.path, "/v1/artist-names")
+            XCTAssertTrue(URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+                .contains(URLQueryItem(name: "not_host", value: "wavlake.com")))
+        }
+        XCTAssertTrue(URLComponents(url: urls[1], resolvingAgainstBaseURL: false)!.queryItems!
+            .contains(URLQueryItem(name: "cursor", value: "next")))
+        await runner.send(.closed)
+    }
+
+    @MainActor
+    func testArtistReleasesKeepFilterAndRowsWhenPageReturns() async throws {
+        let model = SavedCatalogFilter(defaults: UserDefaults(suiteName: "artist-releases-\(UUID())")!)
+        model.save("-host:wavlake.com")
+        let http = ControlledSearchHTTP()
+        let client = MusicIndexClient(http: http, base: base, savedFilter: model)
+        let optionsTask = Task { await client.readNodeOptions(now: 0) }
+        await http.waitForCalls(1)
+        await http.answerAll(body: Data(#"{"capabilities":["artist_newest","artist_role_filter","artist_row_release_artist"],"list_filters":{"feeds/recent":{"feed":["not_host"]}}}"#.utf8))
+        let options = await optionsTask.value
+        XCTAssertTrue(options.artistNewest)
+        let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+        await runner.bindFilter(model)
+        let query = RecentFeedsQuery(artistKey: "Artist & label", medium: "music", limit: nil)
+        await runner.send(.open(query: query))
+        await http.waitForCalls(2)
+        await http.answerAll(body: recentPage(["one"], next: "next"))
+        let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        XCTAssertEqual(first.filter, .full)
+        await runner.reachedEnd(of: first)
+        await http.waitForCalls(3)
+        await http.answerAll(body: recentPage(["two"], next: nil))
+        let final = try await Self.listView(runner) { $0.state == .idle && !$0.hasMore }
+        XCTAssertEqual(final.rows.map(\.feedGuid), ["one", "two"])
+        await runner.send(.open(query: query))
+        let reopened = try await Self.listView(runner) { $0.state == .idle }
+        XCTAssertEqual(reopened.rows, final.rows)
+        let urls = await http.urls()
+        XCTAssertEqual(urls.count, 3)
+        for url in urls.dropFirst() {
+            let params = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+            XCTAssertTrue(params.contains(URLQueryItem(name: "artist_key", value: "Artist & label")))
+            XCTAssertTrue(params.contains(URLQueryItem(name: "medium", value: "music")))
+            XCTAssertTrue(params.contains(URLQueryItem(name: "not_host", value: "wavlake.com")))
+        }
+        await runner.send(.closed)
+    }
+
+    func testRecentFeedsContinueEmptyAndDuplicatePagesAtVisibleEnd() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+        await runner.send(.open(query: RecentFeedsQuery(artistKey: "artist", medium: "music", limit: nil)))
+        await http.waitForCalls(1)
+        await http.answerAll(body: recentPage([], next: "p2"))
+        await http.waitForCalls(2)
+        await http.answerAll(body: recentPage(["one"], next: "p3"))
+        let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        await runner.reachedEnd(of: first)
+        await http.waitForCalls(3)
+        await http.answerAll(body: recentPage(["one"], next: "p4"))
+        await http.waitForCalls(4)
+        await http.answerAll(body: recentPage([], next: "p5"))
+        await http.waitForCalls(5)
+        await http.answerAll(body: recentPage(["two"], next: nil))
+        let final = try await Self.listView(runner) { $0.state == .idle && !$0.hasMore }
+        XCTAssertEqual(final.rows.map(\.feedGuid), ["one", "two"])
+        let urls = await http.urls()
+        XCTAssertEqual(urls.count, 5)
+        await runner.send(.closed)
+    }
+
+    func testRecentFeedsFailureWaitsForPersonAndOpenRetries() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+        let query = RecentFeedsQuery(artistKey: "artist", medium: "music", limit: nil)
+        await runner.send(.open(query: query))
+        await http.waitForCalls(1)
+        await http.answerAll(body: recentPage(["one"], next: "p2"))
+        let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        await runner.reachedEnd(of: first)
+        await http.waitForCalls(2)
+        await http.failAll()
+        let failed = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
+        XCTAssertTrue(failed.canLoadMore)
+        await runner.send(.clock(nowMs: 100))
+        let before = await http.urls()
+        XCTAssertEqual(before.count, 2)
+        await runner.send(.open(query: query))
+        await http.waitForCalls(3)
+        await http.answerAll(body: recentPage(["two"], next: nil))
+        let final = try await Self.listView(runner) { $0.state == .idle && !$0.hasMore }
+        XCTAssertEqual(final.rows.map(\.feedGuid), ["one", "two"])
+        await runner.send(.closed)
+    }
+
+    func testRecentFilterChangeRejectsOldRowsAndClearsNote() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+        let filter = ListFilter(text: "-host:wavlake.com", fields: FilterFields(search: [:], lists: [:]))
+        await runner.send(.filter(filter: filter))
+        await runner.send(.open(query: RecentFeedsQuery(artistKey: "artist", medium: "music", limit: nil)))
+        await http.waitForCalls(1)
+        await http.answerAll(body: recentPage(["one"], next: nil))
+        let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        XCTAssertNotNil(FilterStateText.line(first.filter))
+        await runner.send(.filter(filter: nil))
+        await http.waitForCalls(2)
+        await http.failAll()
+        let failed = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
+        XCTAssertTrue(failed.rows.isEmpty)
+        XCTAssertNil(FilterStateText.line(failed.filter))
+        await runner.send(.closed)
+    }
+}
+
+extension SearchListRunnerTests {
+    func testRecentFilterChangeRejectsLateResponse() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+        let fields = FilterFields(search: [:], lists: [:])
+        await runner.send(.filter(filter: ListFilter(text: "-host:first.example", fields: fields)))
+        await runner.send(.open(query: RecentFeedsQuery(artistKey: "artist", medium: "music", limit: nil)))
+        await http.waitForCalls(1)
+        await runner.send(.filter(filter: ListFilter(text: "-host:second.example", fields: fields)))
+        await http.waitForCalls(2)
+        await http.answerFirst(status: 200, retryAfter: nil, body: recentPage(["old"], next: nil))
+        _ = await http.waitForCompletions(1)
+        await http.failAll()
+        let failed = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
+        XCTAssertTrue(failed.rows.isEmpty)
         await runner.send(.closed)
     }
 }

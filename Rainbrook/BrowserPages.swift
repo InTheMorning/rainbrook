@@ -141,10 +141,18 @@ private struct BrowserPage: View {
     @State private var fundingLinks: [RelaySupportLink] = []
     @State private var page: FeedPageView?
     @State private var pageRunner: ListRunner<FeedPage>?
-    @State private var linkRows = CatalogRows<PageLink>()
-    @State private var catalogState = CatalogFilterState()
+    @State private var links: [PageLink] = []
+    @State private var artistRunner: ListRunner<RecentFeedsList>?
+    @State private var artistView: RecentFeedsView?
+    @State private var loadRevision = 0
     @State private var isUnavailable = false
     @State private var isLoading = false
+
+    /// A new value starts the load again: a changed saved filter, or a refresh before the node answered.
+    private struct LoadID: Hashable {
+        let filter: ListFilter?
+        let revision: Int
+    }
 
     private struct PageLink: Identifiable {
         let id: String
@@ -178,7 +186,7 @@ private struct BrowserPage: View {
                     headerAction(action)
                 }
             }
-            if let line = catalogState.line(for: SavedCatalogFilter.shared.filter) { Text(line).foregroundStyle(.secondary) }
+            if let view = artistView, let line = FilterStateText.line(view.filter) { Text(line).foregroundStyle(.secondary) }
             if let page, case .failed(let text) = page.state {
                 Text(text).foregroundStyle(.secondary)
             } else if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
@@ -230,6 +238,12 @@ private struct BrowserPage: View {
                             if let follow = link.route.follow { BrowserFollowButton(follow: follow) }
                         }
                         .libraryRowMessage(anchorID: link.id)
+                        .onAppear {
+                            if let view = artistView, let runner = artistRunner,
+                               view.rows.suffix(10).contains(where: { $0.id == link.id }) {
+                                Task { await runner.reachedEnd(of: view) }
+                            }
+                        }
                     }
                 }
             }
@@ -290,7 +304,7 @@ private struct BrowserPage: View {
         .sheet(isPresented: $showingOverride, onDismiss: refreshOverride) {
             if let overrideTarget { BoostOverrideSheet(targets: [overrideTarget]) }
         }
-        .task(id: SavedCatalogFilter.shared.filter) { refreshOverride(); await load() }
+        .task(id: LoadID(filter: SavedCatalogFilter.shared.filter, revision: loadRevision)) { refreshOverride(); await load() }
         .refreshable {
             switch route {
             case .release(let guid, _), .playlist(let guid, _):
@@ -302,6 +316,10 @@ private struct BrowserPage: View {
                         await pageRunner.openPage(kind: feedPageKind, feedGuid: guid, client: follows.client)
                     } else { await pageRunner.send(event) }
                 }
+            case .artistName(let key, _):
+                guard let artistRunner else { loadRevision += 1; return }
+                await artistRunner.send(.closed)
+                await artistRunner.send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
             default: await load()
             }
         }
@@ -328,7 +346,6 @@ private struct BrowserPage: View {
         }
     }
 
-    private var links: [PageLink] { linkRows.rows }
     private var supportLinks: [RelaySupportLink] { page?.header?.fundingLinks ?? fundingLinks }
     private var imageURLs: [URL] {
         if let page { return [page.header?.imageUrl.flatMap(URL.init(string:))].compactMap { $0 } + page.rows.compactMap(\.imageURL) }
@@ -492,14 +509,9 @@ private struct BrowserPage: View {
         clear()
         selection.end()
         showsAll = false
-        isLoading = true
+        isLoading = artistView?.rows.isEmpty ?? true
         defer { isLoading = false }
         let now = ProcessInfo.processInfo.systemUptime
-        let filter = SavedCatalogFilter.shared.filter
-        if case .artistName(let key, _) = route {
-            catalogState = CatalogFilterState(route: .feedsByName(artistKey: key), filter: filter)
-        } else { catalogState = CatalogFilterState() }
-        if case .artistName = route { linkRows.begin(filter: filter) }
         do {
             switch route {
             case .personalPlaylist, .privateRelease: break
@@ -522,13 +534,30 @@ private struct BrowserPage: View {
                 await runner.send(.closed)
                 return
             case .artistName(let key, _):
-                let feeds: [FeedSummaryRow] = try await follows.client.all(.feedsByName(artistKey: key), now: now, filter: filter)
-                try Task.checkCancellation()
-                guard filter == SavedCatalogFilter.shared.filter else { return }
-                linkRows.finish(feeds.map {
-                    PageLink(id: $0.feedGuid, title: $0.title, route: .release(feedGuid: $0.feedGuid, title: $0.title),
-                             imageURL: $0.imageURL.flatMap(URL.init(string:)))
-                }, filter: filter)
+                let runner: ListRunner<RecentFeedsList>
+                if let artistRunner {
+                    runner = artistRunner
+                } else {
+                    let options = await follows.client.readNodeOptions(now: now)
+                    try Task.checkCancellation()
+                    guard options.artistNewest else { isUnavailable = true; return }
+                    runner = ListRunner(list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
+                    artistRunner = runner
+                    await runner.bindFilter(SavedCatalogFilter.shared)
+                }
+                let updates = await runner.views
+                await runner.send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
+                for await view in updates {
+                    guard !Task.isCancelled else { return }
+                    artistView = view
+                    links = view.rows.map {
+                        PageLink(id: $0.id, title: $0.title, route: .release(feedGuid: $0.feedGuid, title: $0.title),
+                                 imageURL: $0.imageUrl.flatMap(URL.init(string:)))
+                    }
+                    isLoading = view.rows.isEmpty && view.state == .loading
+                    if case .failed = view.state { isUnavailable = true } else { isUnavailable = false }
+                }
+                return
             case .artistPublisher(let guid, _), .curator(let guid, _):
                 let feed: FeedResponse = try await follows.client.object(.feed(guid: guid), now: now)
                 try Task.checkCancellation()
@@ -538,7 +567,7 @@ private struct BrowserPage: View {
                 if case .curator = route { playlist = true } else { playlist = false }
                 let direction = playlist ? "publisher_to_playlist" : "publisher_to_music"
                 var seen = Set<String>()
-                linkRows.rows = (feed.publisher ?? []).compactMap { row in
+                links = (feed.publisher ?? []).compactMap { row in
                     guard row.direction == direction, let guid = row.musicFeedGuid, seen.insert(guid).inserted else { return nil }
                     let title = row.remoteFeedTitle ?? guid
                     let destination: BrowserRoute = playlist ? .playlist(feedGuid: guid, title: title) : .release(feedGuid: guid, title: title)
@@ -551,7 +580,7 @@ private struct BrowserPage: View {
                     if link.id == guid { linkedFeed = feed }
                     else { linkedFeed = try? await follows.client.object(.feed(guid: link.id), now: now) }
                     try Task.checkCancellation()
-                    linkRows.rows[index] = PageLink(id: link.id, title: link.title, route: link.route,
+                    links[index] = PageLink(id: link.id, title: link.title, route: link.route,
                                                     imageURL: linkedFeed?.imageURL.flatMap(URL.init(string:)))
                 }
             }

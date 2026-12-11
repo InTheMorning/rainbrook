@@ -12,6 +12,9 @@
 - Revised: 2026-12-08. The rules of §The Live tab items 1 to 5 moved to the crate `musicindex-api`, list
   `LiveTabList` (musicindex ADR 0125 R-VIEW-4). The mechanical checks of the Live tab model and of the list reader
   are now in the case file of that crate.
+- Revised: 2026-12-10. The page of an artist name reads `GET /v1/feeds/recent` with the key of the name (ADR 0050
+  item 19). The crate `musicindex-api` reads the pages, and a list that the person scrolls has no page limit (§The
+  data source item 5).
 - Operator choice, 2026-12-02: the operator accepted this record after the review of the same day.
 - Bar: crosses repositories. The browser reads the stophammer HTTP API, which stophammer ADR 0045 §5 owns. It shows
   words that need rows in the musicindex glossary. It fills the queue of
@@ -44,7 +47,7 @@ URL of HitIt and musicindex-lib is `https://api.musicindex.org`. `docs/API.md` o
 | Need | Route |
 | --- | --- |
 | Search | `GET /v1/search` |
-| The releases of an artist | `GET /v1/feeds/by-name?artist_key=KEY` |
+| The releases of an artist | `GET /v1/feeds/recent?artist_key=KEY&medium=music` |
 | An album, a playlist or a publisher feed | `GET /v1/feeds/{guid}` with `include=tracks,remote_items,publisher` |
 | One track with its audio | `GET /v1/feeds/{guid}/tracks/{track_guid}` |
 | Live items | `GET /v1/live-items?view=now`, `upcoming` or `all` |
@@ -64,8 +67,8 @@ stream to each live item row.
 3. Each route, field and limit is of stophammer. This record cites `docs/API.md` and does not restate a field rule.
 4. An answer of 429 stops each browser read to that host. The stop lasts for the seconds of a `Retry-After` header,
    or 30 s with no header. Stophammer sends no such header on 2026-12-02. Each screen keeps the rows that it shows.
-5. A list read follows `pagination.cursor` until `has_more` is false, a maximum of 10 pages. A page with no row for
-   the listener does not stop the read.
+5. A list read follows `pagination.cursor` until `has_more` is false, a maximum of 10 pages. A list that the
+   listener scrolls has no maximum. A page with no row for the listener does not stop the read.
 6. When a read fails, the screen keeps the rows of the last read in this run and shows one line: musicindex is not
    available. The app keeps no copy of API data on the phone, except the follows.
 

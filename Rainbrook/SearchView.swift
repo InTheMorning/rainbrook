@@ -101,7 +101,7 @@ struct SearchView: View {
                         player: player, search: search, scope: scope, query: query,
                         typingDelay: typingDelay, isCompleted: openedText == query,
                         examples: options.map { SearchFields.examples(options: $0.plan) } ?? [], submit: submit,
-                        loadMore: { value in send(.loadMore(scope: value)) }, libraryRows: libraryRows, libraryMissing: library.contents.lists.searchMissing,
+                        reachedEnd: { view in Task { await runner?.reachedEnd(of: view) } }, libraryRows: libraryRows, libraryMissing: library.contents.lists.searchMissing,
                         message: $message, beforeRows: $beforeRows, playlistTrack: $playlistTrack
                     )
                 }
@@ -113,7 +113,10 @@ struct SearchView: View {
             .onChange(of: message != nil) { _, shown in library.send(.searchMessage(shown: shown)) }
             .commitsDownloadDeletions(message, downloads: downloads)
             .onChange(of: query) { _, _ in message = nil }
-            .onChange(of: scope) { _, _ in message = nil }
+            .onChange(of: scope) { _, shown in
+                message = nil
+                Task { await runner?.show(shown) }
+            }
             .task(id: libraryRequest) {
                 let current = libraryRequest
                 library.send(.savedFilter(text: current.savedText))
@@ -166,6 +169,7 @@ struct SearchView: View {
                 runner = current
             }
             guard let runner else { return }
+            await runner.show(scope)
             if scenePhase != .active { await runner.send(.appPaused) }
             for await view in await runner.views {
                 guard !Task.isCancelled else { break }
@@ -260,7 +264,7 @@ private struct SearchResults: View {
     let isCompleted: Bool
     let examples: [String]
     let submit: (String) -> Void
-    let loadMore: (SearchListScope) -> Void
+    let reachedEnd: (SearchListScopeView) -> Void
     let libraryRows: [LibrarySearchRow]
     let libraryMissing: [String]
     @Binding var message: ActionMessage?
@@ -305,7 +309,7 @@ private struct SearchResults: View {
                 ForEach(selected.rows, id: \.id) { row in
                     BrowserResultRow(row: row)
                         .onAppear {
-                            if row.id == selected.rows.last?.id, selected.canLoadMore { loadMore(selected.scope) }
+                            if row.id == selected.rows.last?.id { reachedEnd(selected) }
                         }
                 }
             } else {

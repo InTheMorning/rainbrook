@@ -464,3 +464,104 @@ extension SearchListRunnerTests {
     }
 
 }
+
+/// A page with no visible row does not stop a result tab, and a failed page does.
+extension SearchListRunnerTests {
+    /// A publisher page. An artist row does not show in the scope Labels.
+    private func publishers(_ rows: [(id: String, role: String)], next: String?) -> Data {
+        let data = rows.map {
+            #"{"entity_type":"publisher","entity_id":"\#($0.id)","rank":-1,"quality_score":0,"title":"\#($0.id)","stated_rels":["\#($0.role)"],"agreed_roles":["\#($0.role)"]}"#
+        }.joined(separator: ",")
+        let cursor = next.map { #""cursor":"\#($0)","has_more":true"# } ?? #""has_more":false"#
+        return Data(#"{"data":[\#(data)],"pagination":{\#(cursor)},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)
+    }
+
+    private func cursors(_ http: ControlledSearchHTTP) async -> [String] {
+        await http.urls().compactMap {
+            URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "cursor" }?.value
+        }
+    }
+
+    private func labels(
+        _ runner: SearchListRunner, matching predicate: @escaping @Sendable (SearchListScopeView) -> Bool
+    ) async throws -> SearchListScopeView {
+        let result = try await view(runner) { $0.scopes.first { $0.scope == .labels }.map(predicate) ?? false }
+        return try XCTUnwrap(result.scopes.first { $0.scope == .labels })
+    }
+
+    func testTwoPagesWithNoVisibleRowLoadTheThirdPage() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = runner(http)
+        await runner.show(.labels)
+        await runner.send(.open(text: "title"))
+        await http.waitForCalls(3)
+        await http.answerAll(body: publishers([("a1", "artist")], next: "p2"))
+        await http.waitForCalls(4)
+        await http.answerAll(body: publishers([("a2", "artist")], next: "p3"))
+        await http.waitForCalls(5)
+        await http.answerAll(body: publishers([("l1", "label")], next: "p4"))
+        let shown = try await labels(runner) { $0.state == .idle }
+        XCTAssertEqual(shown.rows.map(\.id).count, 1)
+        XCTAssertTrue(shown.canLoadMore)
+        let sent = await cursors(http)
+        XCTAssertEqual(sent, ["p2", "p3"], "A visible row stops the automatic loads.")
+        await runner.send(.closed)
+    }
+
+    func testAFailedPageStopsTheAutomaticLoads() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = runner(http)
+        await runner.show(.labels)
+        await runner.send(.open(text: "title"))
+        await http.waitForCalls(3)
+        await http.answerAll(body: publishers([("a1", "artist")], next: "p2"))
+        await http.waitForCalls(4)
+        await http.failAll()
+        let failed = try await labels(runner) { if case .failed = $0.state { true } else { false } }
+        XCTAssertTrue(failed.canLoadMore, "The crate permits a load of the failed page.")
+        await runner.show(.labels)
+        await runner.send(.clock(nowMs: 100))
+        let sent = await cursors(http)
+        XCTAssertEqual(sent, ["p2"])
+        await runner.send(.closed)
+    }
+
+    func testASelectedTabContinuesPagesThatLoadedBefore() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = runner(http)
+        await runner.send(.open(text: "title"))
+        await http.waitForCalls(3)
+        await http.answerAll(body: publishers([("a1", "artist")], next: "p2"))
+        _ = try await labels(runner) { $0.state == .idle }
+        let before = await cursors(http)
+        XCTAssertEqual(before, [], "All does not load a second page.")
+        await runner.show(.labels)
+        await http.waitForCalls(4)
+        await http.answerAll(body: publishers([], next: nil))
+        let ended = try await labels(runner) { $0.state == .idle }
+        XCTAssertFalse(ended.hasMore)
+        let sent = await cursors(http)
+        XCTAssertEqual(sent, ["p2"])
+        await runner.send(.closed)
+    }
+
+    func testAPageWithNoNewVisibleRowContinuesAtTheEndOfTheRows() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = runner(http)
+        await runner.show(.labels)
+        await runner.send(.open(text: "title"))
+        await http.waitForCalls(3)
+        await http.answerAll(body: publishers([("l1", "label")], next: "p2"))
+        let first = try await labels(runner) { $0.state == .idle }
+        await runner.reachedEnd(of: first)
+        await http.waitForCalls(4)
+        await http.answerAll(body: publishers([("a1", "artist")], next: "p3"))
+        await http.waitForCalls(5)
+        await http.answerAll(body: publishers([("l2", "label")], next: "p4"))
+        let second = try await labels(runner) { $0.state == .idle }
+        XCTAssertEqual(second.rows.count, 2)
+        let sent = await cursors(http)
+        XCTAssertEqual(sent, ["p2", "p3"])
+        await runner.send(.closed)
+    }
+}

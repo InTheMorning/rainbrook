@@ -14,6 +14,18 @@ public protocol CrateList: Sendable {
     static var closed: Event { get }
     static func isFilter(_ event: Event) -> Bool
     static func isClosed(_ event: Event) -> Bool
+    /// The event that continues the list when the person sees its end and no new row came.
+    static func continuation(of view: View, at position: SearchListPosition) -> Event?
+}
+
+extension CrateList {
+    public static func continuation(of view: View, at position: SearchListPosition) -> Event? { nil }
+}
+
+/// The scope on the screen, and the rows of each scope when its last row appeared.
+public struct SearchListPosition: Sendable {
+    var scope: SearchListScope?
+    var ends: [SearchListScope: [SearchListRow]] = [:]
 }
 
 public typealias SearchListRunner = ListRunner<SearchList>
@@ -31,6 +43,7 @@ public actor ListRunner<List: CrateList> {
     private var generation: UInt64 = 0
     private var readContinuation: AsyncStream<(UInt64, List.View)>.Continuation?
     private var pageOptionsTask: Task<Void, Never>?
+    private var position = SearchListPosition()
     /// Changes at each open and each close of a page. An open that waited can then find a later event.
     private var pageOpening: UInt64 = 0
     private var filterTask: Task<Void, Never>?
@@ -85,10 +98,10 @@ public actor ListRunner<List: CrateList> {
 
     public func send(_ event: List.Event) {
         if List.isFilter(event) { generation &+= 1 }
-        let effects = list.update(event: event)
-        for effect in effects { run(effect) }
-        continuation?.yield(list.view())
-        readContinuation?.yield((generation, list.view()))
+        for effect in list.update(event: event) { run(effect) }
+        let view = continued()
+        continuation?.yield(view)
+        readContinuation?.yield((generation, view))
         if List.isClosed(event) {
             pageOpening &+= 1
             pageOptionsTask?.cancel()
@@ -101,6 +114,16 @@ public actor ListRunner<List: CrateList> {
     public func perform(_ effects: [ListEffect]) {
         for effect in effects { run(effect) }
         continuation?.yield(list.view())
+    }
+
+    /// Continues the list before the screen gets the view, so a page with no visible row does not show as the end.
+    private func continued() -> List.View {
+        var view = list.view()
+        while let event = List.continuation(of: view, at: position) {
+            for effect in list.update(event: event) { run(effect) }
+            view = list.view()
+        }
+        return view
     }
 
     private func run(_ effect: ListEffect) {
@@ -147,6 +170,18 @@ extension ListRunner where List == SearchList {
     ) {
         self.init(list: SearchList(baseUrl: base.absoluteString, options: options), http: http, clock: clock, sleep: sleep)
     }
+
+    /// The screen shows `scope`, or **All** for `nil`.
+    public func show(_ scope: SearchListScope?) {
+        position.scope = scope
+        continuation?.yield(continued())
+    }
+
+    /// The last row of `view` appeared. A failed page loads again only here, because the person scrolled to it.
+    public func reachedEnd(of view: SearchListScopeView) {
+        position.ends[view.scope] = view.rows
+        send(.loadMore(scope: view.scope))
+    }
 }
 
 extension ListRunner where List == RecentFeedsList {
@@ -188,6 +223,13 @@ extension SearchList: CrateList {
     public static var closed: Event { .closed }
     public static func isFilter(_ event: Event) -> Bool { if case .filter = event { true } else { false } }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+    /// `canLoadMore` is also true after a failure, so only an idle scope continues.
+    public static func continuation(of view: View, at position: SearchListPosition) -> Event? {
+        guard let shown = view.scopes.first(where: { $0.scope == position.scope }),
+              shown.state == .idle, shown.canLoadMore,
+              shown.rows.isEmpty || shown.rows == position.ends[shown.scope] else { return nil }
+        return .loadMore(scope: shown.scope)
+    }
 }
 
 extension RecentFeedsList: CrateList {

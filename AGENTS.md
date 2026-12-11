@@ -58,6 +58,11 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   capability `recent_tracks`. The checks of the operator are open
   ([review 1](docs/reviews/2026-12-10-browse-tabs.md), [review 2](docs/reviews/2026-12-11-tracks-tab.md),
   [review 3](docs/reviews/2026-12-11-shared-browse-logic.md)).
+- ADR 0051 (the Live tab has three segments and stations from a feed) is accepted. It applies musicindex ADR 0140.
+  The crate `musicindex-api` holds the segments and the station rules. Swift keeps only the storage, the player and
+  the words. Now the Live tab shows the followed sections, as the segment **My Stations** of the crate. The segments,
+  **Add** and the stations from a feed come in the Live tab packets. The words **Added** and **Off air** and the
+  orchestrator choices of musicindex ADR 0140 are open for the operator.
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The player screen shows the heart of an on-demand play
   ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). A station track has a heart with no fill and no amount

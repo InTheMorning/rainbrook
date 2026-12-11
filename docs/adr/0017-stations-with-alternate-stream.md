@@ -5,6 +5,7 @@
 - Revised: 2026-11-22. The field **Track info** has the shown word **Live value address** (musicindex `docs/glossary.md` at `b6cdb6a`). The orchestrator session relayed the operator choice.
 - Changed by: [ADR 0029](0029-the-app-name-is-rainbrook.md)
 - Changed by: [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md).
+- Changed by: [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md), §The station list.
 - Class: situational. Supersede this record when the station data, the fallback rule or the place of the station list changes.
 - Related:
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md): a fallback starts a new ICY session.

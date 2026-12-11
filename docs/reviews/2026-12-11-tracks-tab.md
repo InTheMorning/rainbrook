@@ -52,7 +52,20 @@ A ChatGPT run (`gpt-6-astra`) examined the diff. The main session examined each 
 | The test of the two pages did not examine the cursor. | Corrected. |
 | The first read of the options can write its result after a newer read. | Not corrected. This needs a delay of the main actor that is longer than a network request. The next return to the foreground corrects the tabs. |
 
-The main session made these corrections after the simulator checks. Tests check them, and the simulator did not.
+The main session made these corrections after the simulator checks above. The next section has the checks of the
+corrected build.
+
+## Checks Of The Corrected Build
+
+The checks are from 2026-12-11, with the build of commit `442ee73` on `p3` and the recorded answers.
+
+| Check | Agent result |
+| --- | --- |
+| The three tabs show, and each list loads | Passed. |
+| The app goes to the background and opens again, with no saved filter | Passed. The three lists kept their rows and their positions. |
+| The same, and the node gives different filter fields | Passed. The three lists kept their positions, and the app sent no request for a list. |
+| The read of the capabilities gives status 200 and a body that is not JSON | Passed. **Tracks** stayed, with its position ([screen](2026-12-11-tracks-tab/unreadable-capabilities.png)). |
+| A tap on the search field after a page closes, 13 tries | The field got the focus in 12 tries. See the open points. |
 
 ## Open Points
 
@@ -61,5 +74,6 @@ The main session made these corrections after the simulator checks. Tests check 
   each text. A change needs a decision of the operator. This task does not change the rows.
 - After a fast scroll, the app also loads the page after the next page. The probable cause is that a row uses the old
   list of rows when it appears. The effect is one early request.
-- One time, a tap on the search field after a page closed gave no focus. It did not occur again in four tries. The
-  cause is not known.
+- A tap on the search field can give no focus while a page closes. In eight tries after the page closed, the field got
+  the focus each time. In five tries while the page closed, it got no focus one time. That tap came less than 0.1 seconds after the tap on the back button. The probable cause is that the closing page still
+  covered the field. An earlier check had one such tap, and its cause is not proved.

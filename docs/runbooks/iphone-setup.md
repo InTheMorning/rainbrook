@@ -20,7 +20,13 @@ Install Rainbrook and start its saved stream when the iPhone connects to the car
 3. Unlock the iPhone.
 4. Accept the device trust request if it appears.
 5. Open a terminal in the Rainbrook project root.
-6. Use this command:
+6. Build the binding of musicindex-lib. The script does nothing if the binding is current:
+
+```sh
+scripts/build-musicindex-ffi.sh
+```
+
+7. Use this command:
 
 ```sh
 xtool dev

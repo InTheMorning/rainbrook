@@ -26,6 +26,9 @@ struct SearchView: View {
     @State private var artists: ArtistBrowseView?
     @State private var artistRunner: ListRunner<ArtistBrowseList>?
     @State private var artistsOpened = false
+    @State private var tracks: RecentTracksView?
+    @State private var tracksRunner: ListRunner<RecentTracksList>?
+    @State private var tracksOpened = false
     @State private var recent: RecentFeedsView?
     @State private var recentRunner: ListRunner<RecentFeedsList>?
     @State private var message: ActionMessage?
@@ -91,13 +94,14 @@ struct SearchView: View {
                 .padding(.horizontal)
             } else {
                 SegmentedControl(selection: $browse.tab,
-                                 segments: BrowseTab.allCases.map { (value: $0, title: $0.title) })
+                                 segments: browse.tabs.map { (value: $0, title: $0.title) })
                     .padding(.horizontal)
             }
             ZStack {
-                SearchBrowseView(tab: query.isEmpty ? browse.tab : nil, recent: recent, artists: artists,
+                SearchBrowseView(tab: query.isEmpty ? browse.tab : nil, recent: recent, artists: artists, tracks: tracks,
                                  reachedEnd: { view in Task { await recentRunner?.reachedEnd(of: view) } },
-                                 sendArtist: sendArtist)
+                                 sendArtist: sendArtist,
+                                 reachedTracksEnd: { Task { await tracksRunner?.send(.loadMore) } })
                 if !query.isEmpty {
                     List {
                         SearchResults(
@@ -156,6 +160,7 @@ struct SearchView: View {
         }
         .onChange(of: browse.tab) { _, tab in
             if tab == .artists { artistsOpened = true }
+            if tab == .tracks { tracksOpened = true }
         }
         .task(id: artistsOpened) {
             guard artistsOpened else { return }
@@ -175,6 +180,22 @@ struct SearchView: View {
             for await view in await current.views {
                 guard !Task.isCancelled else { break }
                 artists = view
+            }
+        }
+        .task(id: tracksOpened) {
+            guard tracksOpened else { return }
+            let current = tracksRunner ?? ListRunner(
+                list: RecentTracksList(baseUrl: follows.client.base.absoluteString), http: follows.client.http
+            )
+            if tracksRunner == nil {
+                await current.bindFilter(SavedCatalogFilter.shared)
+                tracksRunner = current
+                await current.send(.open)
+            }
+            if scenePhase != .active { await current.send(.appPaused) }
+            for await view in await current.views {
+                guard !Task.isCancelled else { break }
+                tracks = view
             }
         }
         .task {
@@ -200,6 +221,7 @@ struct SearchView: View {
                 let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
                 guard !Task.isCancelled else { return }
                 options = capabilities.list
+                browse.recentTracks = capabilities.recentTracks
                 let current = SearchListRunner(http: follows.client.http, base: follows.client.base, options: capabilities.list)
                 await current.bindFilter(SavedCatalogFilter.shared)
                 runner = current
@@ -243,6 +265,13 @@ struct SearchView: View {
                 else if oldPhase == .active { await recentRunner?.send(.appPaused) }
                 if newPhase == .active { await artistRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
                 else if oldPhase == .active { await artistRunner?.send(.appPaused) }
+                if newPhase == .active { await tracksRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
+                else if oldPhase == .active { await tracksRunner?.send(.appPaused) }
+                // ADR 0050 item 17: the node can get or lose the list of the newest tracks while the app runs.
+                if newPhase == .active {
+                    let now = ProcessInfo.processInfo.systemUptime
+                    browse.recentTracks = await follows.client.refreshNodeOptions(now: now).recentTracks
+                }
             }
         }
     }

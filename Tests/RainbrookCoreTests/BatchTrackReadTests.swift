@@ -249,6 +249,27 @@ final class BatchTrackReadTests: XCTestCase {
         }
     }
 
+    /// ADR 0050 item 17: the node can get or lose a capability while the app runs.
+    func testRefreshReadsOptionsAgainAndKeepsThemAfterAFailure() async throws {
+        let with = Data(#"{"capabilities":["recent_tracks"]}"#.utf8)
+        let without = Data(#"{"capabilities":[]}"#.utf8)
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let client = MusicIndexClient(http: http, base: base)
+        let unreadable = Data("<html>".utf8)
+        for (body, status, expected) in [(without, 200, false), (with, 200, true), (without, 500, true),
+                                         (unreadable, 200, true), (without, 200, false)] {
+            let read = Task { await client.refreshNodeOptions(now: 0) }
+            await http.answer(await calls.next()!, status: status, body: body)
+            let options = await read.value
+            XCTAssertEqual(options.recentTracks, expected)
+            let known = await client.readNodeOptions(now: 0)
+            XCTAssertEqual(known, options)
+        }
+        let history = await http.history()
+        XCTAssertEqual(history.count, 5)
+    }
+
     func testPageAfterFailedOptionsReadsThemAgain() async throws {
         let http = BatchHTTP()
         var calls = http.calls.makeAsyncIterator()

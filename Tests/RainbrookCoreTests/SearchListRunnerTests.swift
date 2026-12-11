@@ -554,6 +554,44 @@ extension SearchListRunnerTests {
         await runner.send(.closed)
     }
 
+    private func tracksPage(_ ids: [String], next: String?) -> Data {
+        let rows = ids.map { #"{"track_guid":"\#($0)","feed_guid":"f-\#($0)","title":"\#($0)","feed_title":"Release","created_at":1,"track_artist":"Ada","duration_secs":90}"# }.joined(separator: ",")
+        let pagination = next.map { #""has_more":true,"cursor":"\#($0)""# } ?? #""has_more":false"#
+        return Data(#"{"data":[\#(rows)],"pagination":{\#(pagination)},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)
+    }
+
+    @MainActor
+    func testRecentTracksRunnerReadsTwoPagesWithSavedFilter() async throws {
+        let model = SavedCatalogFilter(defaults: UserDefaults(suiteName: "recent-tracks-\(UUID())")!)
+        model.setFields(FilterFields(search: [:], lists: ["recent-tracks": ["track": ["not_host"]]]))
+        model.save("-host:wavlake.com")
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: RecentTracksList(baseUrl: base.absoluteString), http: http)
+        await runner.bindFilter(model)
+        await runner.send(.open)
+        await http.waitForCalls(1)
+        await http.answerAll(body: tracksPage(["one"], next: "next"))
+        let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        XCTAssertEqual(first.rows.first?.subtitle, "Track · Ada")
+        XCTAssertEqual(first.rows.first?.target.route, .release(feedGuid: "f-one", title: "Release"))
+        await runner.send(.loadMore)
+        await http.waitForCalls(2)
+        await http.answerAll(body: tracksPage(["two"], next: nil))
+        let final = try await Self.listView(runner) { $0.state == .idle && !$0.hasMore }
+        XCTAssertEqual(final.rows.map(\.id), ["track:f-one:one", "track:f-two:two"])
+        let urls = await http.urls()
+        XCTAssertEqual(urls.map(\.path), ["/v1/recent-tracks", "/v1/recent-tracks"])
+        let cursors = urls.map {
+            URLComponents(url: $0, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "cursor" }?.value
+        }
+        XCTAssertEqual(cursors, [nil, "next"])
+        for url in urls {
+            XCTAssertTrue(URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+                .contains(URLQueryItem(name: "not_host", value: "wavlake.com")))
+        }
+        await runner.send(.closed)
+    }
+
     @MainActor
     func testArtistReleasesKeepFilterAndRowsWhenPageReturns() async throws {
         let model = SavedCatalogFilter(defaults: UserDefaults(suiteName: "artist-releases-\(UUID())")!)

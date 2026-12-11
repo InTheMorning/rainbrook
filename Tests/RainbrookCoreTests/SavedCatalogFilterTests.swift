@@ -47,6 +47,8 @@ final class SavedCatalogFilterTests: XCTestCase {
         let (initial, stream) = model.subscription()
         XCTAssertNil(initial)
         var changes = stream.makeAsyncIterator()
+        // With no saved text, new node fields give no change. Thus the first change is the saved text.
+        model.setFields(FilterFields(search: [:], lists: ["recent-tracks": ["track": ["not_host"]]]))
         model.save("-host:wavlake.com")
         let saved = await changes.next()
         XCTAssertEqual(saved??.text, "-host:wavlake.com")

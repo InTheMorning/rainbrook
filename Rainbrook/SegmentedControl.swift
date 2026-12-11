@@ -31,10 +31,13 @@ struct SegmentedControl<Value: Hashable>: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityShowsLargeContentViewer { Text(segment.title) }
                 .accessibilityLabel(accessibilityName?(segment.value) ?? segment.title)
                 .accessibilityAddTraits(selection == segment.value ? .isSelected : [])
             }
         }
+        // A segment cannot become wider. Above this text size a label does not fit, and a long press shows it in large text.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(ColorTokens.segmentedTrackSpace)
         .background(Color(token: ColorTokens.fillSoft), in: RoundedRectangle(cornerRadius: ColorTokens.segmentedTrackRadius))
     }

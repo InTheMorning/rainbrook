@@ -5,48 +5,76 @@ import MusicIndexFFI
 import RainbrookCore
 
 struct SearchBrowseView: View {
-    /// Nil while a search text shows the results. The two lists stay, so each one keeps its scroll position.
+    /// Nil while a search text shows the results. The lists stay, so each one keeps its scroll position.
     let tab: BrowseTab?
     let recent: RecentFeedsView?
     let artists: ArtistBrowseView?
+    let tracks: RecentTracksView?
     let reachedEnd: (RecentFeedsView) -> Void
     let sendArtist: (ArtistBrowseEvent) -> Void
+    let reachedTracksEnd: () -> Void
 
     var body: some View {
         ZStack {
-            RecentBrowseList(view: recent, isShown: tab == .releases, reachedEnd: reachedEnd)
+            NewestBrowseList(filter: recent?.filter, rows: recent?.rows ?? [], state: recent?.state,
+                             isShown: tab == .releases, reachedEnd: { if let recent { reachedEnd(recent) } },
+                             label: RecentSearchReleaseRow.init)
                 .opacity(tab == .releases ? 1 : 0)
                 .allowsHitTesting(tab == .releases)
             ArtistBrowseListView(view: artists, isShown: tab == .artists, send: sendArtist)
                 .opacity(tab == .artists ? 1 : 0)
                 .allowsHitTesting(tab == .artists)
+            NewestBrowseList(filter: tracks?.filter, rows: tracks?.rows ?? [], state: tracks?.state,
+                             isShown: tab == .tracks, reachedEnd: reachedTracksEnd, label: RecentTrackRowView.init)
+                .opacity(tab == .tracks ? 1 : 0)
+                .allowsHitTesting(tab == .tracks)
         }
     }
 }
 
-private struct RecentBrowseList: View {
-    let view: RecentFeedsView?
+/// The list of **Releases** and of **Tracks**: the newest rows first, with no heading.
+private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
+    let filter: FilterState?
+    let rows: [Row]
+    let state: ListState?
     let isShown: Bool
-    let reachedEnd: (RecentFeedsView) -> Void
+    let reachedEnd: () -> Void
+    let label: (Row) -> Label
 
     var body: some View {
         List {
-            if let view {
+            if let filter, let state {
                 Group {
-                    if let line = FilterStateText.line(view.filter) { Text(line).foregroundStyle(.secondary) }
-                    ForEach(view.rows) { row in
-                        RecentSearchReleaseRow(row: row)
+                    if let line = FilterStateText.line(filter) { Text(line).foregroundStyle(.secondary) }
+                    ForEach(rows) { row in
+                        label(row)
                             .onAppear {
-                                if view.rows.suffix(20).contains(where: { $0.id == row.id }) { reachedEnd(view) }
+                                if rows.suffix(20).contains(where: { $0.id == row.id }) { reachedEnd() }
                             }
                     }
-                    BrowseLoadState(state: view.state)
+                    BrowseLoadState(state: state)
                 }
                 // The modifier on the List does not hide its rows from VoiceOver.
                 .accessibilityHidden(!isShown)
             }
         }
         .contentMargins(.top, 12, for: .scrollContent)
+    }
+}
+
+/// The crate gives the complete second line, so the label adds no type word.
+private struct RecentTrackRowView: View {
+    let row: RecentTrackRow
+
+    var body: some View {
+        NavigationLink(value: row.target.route) {
+            TrackRowLabel(trackGuid: row.trackGuid, title: row.title, subtitle: row.subtitle,
+                          cover: Cover(row.imageURL, source: .index), duration: row.durationSecs.map { Int(clamping: $0) },
+                          showsTypeDotInRows: true, subtitleIsMuted: row.subtitleIsFallback,
+                          addTarget: .track(feedGuid: row.feedGuid, trackGuid: row.trackGuid), anchorID: row.id)
+        }
+        .buttonStyle(.plain)
+        .libraryRowMessage(anchorID: row.id)
     }
 }
 

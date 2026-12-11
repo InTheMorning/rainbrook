@@ -2,18 +2,24 @@ import Foundation
 import MusicIndexFFI
 
 public enum BrowseTab: CaseIterable, Sendable {
-    case releases, artists
+    case releases, artists, tracks
 
     public var title: String {
         switch self {
         case .releases: "Releases"
         case .artists: "Artists"
+        case .tracks: "Tracks"
         }
     }
 }
 
 public struct SearchBrowse: Sendable {
     public var tab: BrowseTab = .releases
+    /// The node gives the list of the newest tracks (ADR 0050 item 17).
+    public var recentTracks = false {
+        didSet { if !tabs.contains(tab) { tab = .releases } }
+    }
+    public var tabs: [BrowseTab] { recentTracks ? [.releases, .artists, .tracks] : [.releases, .artists] }
 
     public init() {}
 
@@ -62,6 +68,10 @@ extension ArtistBrowseView {
 }
 
 extension ArtistBrowseRow {
+    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
+}
+
+extension RecentTrackRow: Identifiable {
     public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
 }
 

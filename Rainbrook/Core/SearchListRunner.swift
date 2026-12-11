@@ -251,6 +251,19 @@ extension ArtistBrowseList: CrateList {
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 
+extension RecentTracksList: CrateList {
+    public typealias Event = RecentTracksEvent
+    public typealias View = RecentTracksView
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
+    public static var closed: Event { .closed }
+    public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+}
+
 extension LiveTabList: CrateList {
     public typealias Event = LiveTabEvent
     public typealias View = LiveTabView

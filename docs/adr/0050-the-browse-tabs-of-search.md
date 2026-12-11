@@ -1,8 +1,7 @@
 # ADR 0050: Search has browse tabs before a person types
 
-- Status: accepted. Rainbrook for iPhone has the code of **Releases** and **Artists**. **Tracks** waits for
-  musicindex-lib and for the node. Rainbrook for Android states its progress in its own repository. The visual criteria
-  are open.
+- Status: accepted. Rainbrook for iPhone has the code of the three tabs. Rainbrook for Android states its progress
+  in its own repository. The visual criteria are open.
 - Date: 2026-12-10
 - Bar: crosses repositories. The record binds this app and Rainbrook for Android, and it uses lists of musicindex-lib
   and Stophammer.
@@ -135,8 +134,6 @@ Mechanical, in the tests of each app:
   (item 29).
 - The target of an artist name with no feed gives the page of that name (item 19).
 
-On the iPhone, the checks of the **Tracks** tab come with the code of that tab (item 17).
-
 Mechanical, in the case files of musicindex-lib and the tests of Stophammer:
 
 - The artist list reads to the last row, past 10 pages. A page with no visible row does not stop it (item 18).
@@ -158,8 +155,9 @@ Visual, by an agent on a simulator first, then by the operator, on the iPhone an
   moves.
 - After a page opens and closes, each tab has its scroll position.
 
-The [agent review](../reviews/2026-12-10-browse-tabs.md) gives the results on the iPhone simulator. The checks of the
-operator are open.
+The agent reviews give the results on the iPhone simulator:
+[**Releases** and **Artists**](../reviews/2026-12-10-browse-tabs.md) and [**Tracks**](../reviews/2026-12-11-tracks-tab.md).
+The checks of the operator are open.
 
 ## Alternatives Considered
 
@@ -192,3 +190,5 @@ A screen reader would read 27 items before or after the list. One adjustable con
   cold start (items 3 and 5).
 - Open for the operator, selected by Rainbrook, 2026-12-10: a letter with no artist (item 22), and fewer letters on a
   low screen (item 27).
+- Open for the operator, selected by Rainbrook, 2026-12-11: the app reads the capabilities again each time it comes to
+  the foreground (item 17).

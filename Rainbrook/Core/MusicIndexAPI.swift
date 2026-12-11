@@ -289,6 +289,12 @@ public actor MusicIndexClient {
     /// Reads the node options one time through the shared HTTP pause. After a failed read, the next call reads again.
     public func readNodeOptions(now: Double) async -> NodeOptions {
         if let cachedNodeOptions { return cachedNodeOptions }
+        return await refreshNodeOptions(now: now)
+    }
+
+    /// Reads the node options again, because the node can change while the app runs. A failed read keeps the known
+    /// options.
+    public func refreshNodeOptions(now: Double) async -> NodeOptions {
         if let nodeOptionsTask { return await nodeOptionsTask.value }
         let task = Task { await self.fetchNodeOptions(now: now) }
         nodeOptionsTask = task
@@ -302,9 +308,14 @@ public actor MusicIndexClient {
             let url = URL(string: nodeOptionsUrl(baseUrl: base.absoluteString))!
             let answer = try await response(url: url, now: now)
             options = nodeOptions(status: UInt16(clamping: answer.status), body: answer.body)
-            successful = answer.status == 200
+            // The crate gives the default options for a body that it cannot read, so the app examines the body.
+            successful = answer.status == 200 && (try? JSONSerialization.jsonObject(with: answer.body)) is [String: Any]
         } catch {
             options = nodeOptions(status: 0, body: Data())
+        }
+        if !successful, let cachedNodeOptions {
+            nodeOptionsTask = nil
+            return cachedNodeOptions
         }
         let source = await filterSource()
         await source.setFields(options.filterFields)

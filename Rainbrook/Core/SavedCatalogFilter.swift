@@ -46,8 +46,10 @@ public final class SavedCatalogFilter {
 
     public func setFields(_ fields: FilterFields) {
         guard self.fields != fields else { return }
+        let previous = filter
         self.fields = fields
-        publish()
+        // A list starts again after each filter event. With no saved filter, new fields must not move the list.
+        if filter != previous { publish() }
     }
 
     public func reload() {

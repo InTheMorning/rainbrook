@@ -39,6 +39,25 @@ final class ItemRowTests: XCTestCase {
         }
     }
 
+    /// On 2026-12-11, the button **Follow** at the right broke the name of an artist into "An/ge/ls/Ju/nk". The first
+    /// correction then showed "Followi…", because the automatic label style measured only the icon.
+    func testTheTwoFollowRowsUseOneStackedLayout() throws {
+        let rule = "ADR 0044 item 51: at an accessibility text size, the button Follow is below the row content. "
+        let files = try sources()
+        let uses = files.flatMap { file in
+            Array(repeating: file.name, count: file.text.components(separatedBy: "FollowableRow(follow:").count - 1)
+        }
+        XCTAssertEqual(uses.sorted(), ["BrowserPages.swift", "SearchView.swift"],
+                       rule + "Use FollowableRow for each row that has the button.")
+        let pages = try XCTUnwrap(files.first { $0.name == "BrowserPages.swift" }).text
+        let layout = try XCTUnwrap(pages.components(separatedBy: "struct FollowableRow").last?
+            .components(separatedBy: "\n}\n").first)
+        for part in ["let stacks = dynamicTypeSize.isAccessibilitySize", "stacks ? AnyLayout(VStackLayout(",
+                     ".padding(.leading, ItemRow.textInset)", ".labelStyle(.titleAndIcon)", ".lineLimit(1)"] {
+            XCTAssertTrue(layout.contains(part), rule + "FollowableRow needs \(part).")
+        }
+    }
+
     func testNoSecondRowViewDrawsTheRowParts() throws {
         // PageHeaderView shows the large artwork of a page. LiveItemLabel shows a live item, not a release or a track.
         let allowed: [String: Set<String>] = ["BrowserArtwork(": ["PageHeaderView.swift", "LiveView.swift"],

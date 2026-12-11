@@ -48,6 +48,38 @@ struct BrowserFollowButton: View {
     }
 }
 
+/// ADR 0044 item 51: a row link with its **Follow** button. At an accessibility text size, the button is below the link.
+@MainActor
+struct FollowableRow<Link: View>: View {
+    let follow: Follow?
+    @ViewBuilder let link: Link
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let stacks = dynamicTypeSize.isAccessibilitySize
+        let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        layout {
+            link
+            if let follow {
+                if stacks {
+                    ViewThatFits(in: .horizontal) {
+                        BrowserFollowButton(follow: follow).padding(.leading, ItemRow.textInset)
+                        // A narrow phone makes the text smaller before it cuts the text.
+                        BrowserFollowButton(follow: follow).minimumScaleFactor(0.5)
+                    }
+                    // The automatic label style measures only the icon here. The button then cuts its text.
+                    .labelStyle(.titleAndIcon)
+                    .lineLimit(1)
+                } else {
+                    BrowserFollowButton(follow: follow)
+                }
+            }
+        }
+        // The list selects the separator edge from the button text. The stacked row keeps it at the row text.
+        .alignmentGuide(.listRowSeparatorLeading) { stacks ? ItemRow.textInset : $0[.listRowSeparatorLeading] }
+    }
+}
+
 /// musicindex ADR 0021 R-ART-2 and ADR 0122 R-CLIENT-5: missing art shows the logo shape in the entity color of the
 /// item, at each dimension. The shape has no icon and no letters.
 struct BrowserArtwork: View {
@@ -224,7 +256,7 @@ private struct BrowserPage: View {
             } else {
                 Section(headerKind == .curator ? "Playlists" : "Releases") {
                     ForEach(links) { link in
-                        HStack {
+                        FollowableRow(follow: link.route.follow) {
                             NavigationLink(value: link.route) {
                                 ReleaseRowLabel(route: link.route, title: link.title, subtitle: "",
                                                 cover: Cover(link.imageURL, source: .index),
@@ -235,7 +267,6 @@ private struct BrowserPage: View {
                                                 }(), anchorID: link.id)
                             }
                             .buttonStyle(.plain)
-                            if let follow = link.route.follow { BrowserFollowButton(follow: follow) }
                         }
                         .libraryRowMessage(anchorID: link.id)
                         .onAppear {

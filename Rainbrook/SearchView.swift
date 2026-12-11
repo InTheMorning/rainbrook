@@ -508,12 +508,11 @@ private struct BrowserResultRow: View {
     let row: SearchListRow
 
     var body: some View {
-        HStack {
+        FollowableRow(follow: row.target.route.follow) {
             NavigationLink(value: row.target.route) {
                 label
             }
             .buttonStyle(.plain)
-            if let follow = row.target.route.follow { BrowserFollowButton(follow: follow) }
         }
         .libraryRowMessage(anchorID: row.id)
     }

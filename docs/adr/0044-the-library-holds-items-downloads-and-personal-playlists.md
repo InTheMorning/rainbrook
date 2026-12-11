@@ -281,6 +281,9 @@
     - The duration is below the second line, on one line.
     - The artwork stays at the left. The state icon and the controls after it stay at the right.
     - The row is as tall as its text needs.
+    - The button **Follow** of a row is below the row content, on its own line, with its text on one line. It starts
+      at the left edge of the row text. If it does not fit there, it starts at the left edge of the row. It stays a
+      separate control from the link, and its height is 44 points or more. The row separator starts at the row text.
 
     This exception applies to each row of `LibraryItemLabel`, also a release row and an artist row. It also binds
     Rainbrook for Android, at the text sizes that Android uses for the same purpose. Android cites this item and
@@ -343,6 +346,8 @@ puts the handle at the left side, and **Up Next** already has it there.
   The queue has its own sequence, so a sort does not apply.
 - Orchestrator choice, 2026-12-06, open for the operator: the tab opens on **Public**, as before (item 35). The app
   does not keep the last segment.
+- Orchestrator choice, 2026-12-11, open for the operator: at an accessibility text size, **Follow** is below the row
+  content (item 51). It applies the operator choice of the same day: legibility comes before row height.
 
 ## Acceptance Criteria
 
@@ -367,7 +372,8 @@ puts the handle at the left side, and **Up Next** already has it there.
   the public playlists (item 36).
 - `ItemRowTests`: the row height is one constant of 56 points, and only `LibraryItemLabel` draws the artwork, the
   state icon and the duration of a row (items 50 and 53). The title and the second line have no line limit at an
-  accessibility text size (item 51).
+  accessibility text size (item 51). The two rows with the button **Follow** use one layout, `FollowableRow`
+  (item 51).
 - `LibraryItemStateTests`: each of the seven states of item 15 gives its symbol, its color role, its tap and its
   word. An item in the Library with a file gives **Downloaded**. A release follows the sequence of item 15.
 - `LibraryAddTargetTests`: an add from a row with track data makes no request. An add from a row with no track
@@ -395,6 +401,8 @@ A person must examine these items on an iPhone. Report each item as open until a
   release row shows the artwork and the state icon in the same position. A row shows one state icon.
 - At the first and at the largest accessibility text size, in Light and in Dark, each row of item 51 shows its
   complete title, second line and duration. At a usual text size, the rows have one line for each text.
+- At the same two sizes, the button **Follow** of a Search row and of a curator row is below the text. **Follow** and
+  **Following** each show on one line.
 - A list with an item in each state of item 15 shows the icons, the colors and the taps of musicindex ADR 0126
   R-LIBRARY-2. A tap on the plus of a Search row adds the item, and the row then shows **In Library**.
 - A tap on a **Downloading** icon stops the download. A tap on a **Download failed** icon starts it again. The ring

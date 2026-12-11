@@ -38,6 +38,9 @@
 - Operator choice, 2026-12-11, relayed by the orchestrator session: at the very large text sizes, the text of a list
   row wraps and is not cut, in the two phone apps. The operator saw a sketch of the track row and said: "yes. i am
   not very concerned with row height when it improves legibility".
+- Revised: 2026-12-11. Item 45 gives the **More** sheet to a release row. Before, the tap of item 15 did nothing on
+  the release rows of the Library, the artist page and **Live**. It also did nothing on the rows of Search and the
+  queue.
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Changed by: [ADR 0045](0045-a-private-feed-in-the-library.md). A Library item has a source, and a private feed
@@ -236,8 +239,9 @@
 
 ### The More sheet
 
-45. **More** on a release page, a playlist page, a personal playlist page and a track row opens a sheet with the
-    name of the item and these actions, in this sequence:
+45. **More** opens a sheet with the name of the item. It is on a release page, a playlist page, a personal playlist
+    page and a track row. The state icon of a release row or a track row opens the same sheet at the row (item 15).
+    The sheet has these actions, in this sequence:
     1. **Play Next** and **Add to Queue**. For a list, they take each track that can play, in the list sequence.
     2. **Add to Playlist…**.
     3. On a release, a track of a release and a track of a public playlist: the Library actions that apply, from
@@ -383,6 +387,8 @@ puts the handle at the left side, and **Up Next** already has it there.
   (item 15). The arrow of a link row uses the width of **More**. `DurationColumn` gives the widest text of a list, and
   each list with a duration uses it (item 51). The gate runs on Linux with no SwiftUI, so no test measures the layout.
   An agent measures the icon positions in simulator screenshots ([report](../reviews/2026-12-11-icon-column.md)).
+- `ItemRowTests`: a row with no **More** sheet of its screen opens its own sheet from the state icon (items 15 and
+  45). A message that changes to nil does not start its deletions before **Undo** operates (item 49).
 - `LibraryItemStateTests`: each of the seven states of item 15 gives its symbol, its color role, its tap and its
   word. An item in the Library with a file gives **Downloaded**. A release follows the sequence of item 15.
 - `LibraryAddTargetTests`: an add from a row with track data makes no request. An add from a row with no track

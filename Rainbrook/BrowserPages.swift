@@ -283,7 +283,7 @@ private struct BrowserPage: View {
         .scrollContentBackground(.hidden)
         .background(Color(uiColor: .systemBackground))
         .navigationBarTitleDisplayMode(.inline)
-        .libraryRowActionMessages()
+        .libraryRowActionMessages(player: player)
         .clearsActionMessage($message)
         .commitsDownloadDeletions(message, downloads: downloads)
         .clearsActionMessage($failure)

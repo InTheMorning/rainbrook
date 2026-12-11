@@ -71,7 +71,7 @@ struct PersonalPlaylistPage: View {
         .background(Color(uiColor: .systemBackground))
         .navigationTitle(playlist?.name ?? name)
         .navigationBarTitleDisplayMode(.inline)
-        .libraryRowActionMessages()
+        .libraryRowActionMessages(player: player)
         .clearsActionMessage($message)
         .commitsDownloadDeletions(message, downloads: downloads)
         .safeAreaInset(edge: .bottom, spacing: 0) {

@@ -33,7 +33,7 @@ struct SearchView: View {
     @State private var recentRunner: ListRunner<RecentFeedsList>?
     @State private var message: ActionMessage?
     @State private var beforeRows: [LibrarySearchRow] = []
-    @State private var playlistTrack: LibraryTrack?
+    @State private var playlistItem: LibraryMoreItem?
     private var libraryRows: [LibrarySearchRow] { library.contents.lists.search }
 
     private struct LibraryRequest: Equatable {
@@ -112,13 +112,13 @@ struct SearchView: View {
                             examples: options.map { SearchFields.examples(options: $0.plan) } ?? [], submit: submit,
                             reachedEnd: { view in Task { await runner?.reachedEnd(of: view) } },
                             libraryRows: libraryRows, libraryMissing: library.contents.lists.searchMissing,
-                            message: $message, beforeRows: $beforeRows, playlistTrack: $playlistTrack
+                            message: $message, beforeRows: $beforeRows, playlistItem: $playlistItem
                         )
                     }
                 }
             }
-            .sheet(item: $playlistTrack) { track in
-                AddToPlaylistSheet(tracks: [track], anchorID: "track:\(track.id)") { message = $0 }
+            .sheet(item: $playlistItem) { item in
+                AddToPlaylistSheet(tracks: item.tracks, anchorID: item.anchorID) { message = $0 }
             }
             .clearsActionMessage($message)
             .onChange(of: message != nil) { _, shown in library.send(.searchMessage(shown: shown)) }
@@ -143,7 +143,7 @@ struct SearchView: View {
                 }, submit: submit)
             }
         }
-        .libraryRowActionMessages()
+        .libraryRowActionMessages(player: player)
         .keyboardDismissal(.screen)
         .toolbar {
             if !query.isEmpty {
@@ -342,7 +342,7 @@ private struct SearchResults: View {
     let libraryMissing: [String]
     @Binding var message: ActionMessage?
     @Binding var beforeRows: [LibrarySearchRow]
-    @Binding var playlistTrack: LibraryTrack?
+    @Binding var playlistItem: LibraryMoreItem?
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
@@ -428,11 +428,12 @@ private struct SearchResults: View {
                         switch row {
                         case .release(_, let release, let matchedTrack):
                             LibraryReleaseRow(release: release, view: .rows, selecting: false, selected: false,
-                                              toggle: {}, matchedTrack: matchedTrack)
+                                              toggle: {}, perform: { act($0, item: LibraryMoreItem(release: release, anchorID: row.id)) },
+                                              matchedTrack: matchedTrack)
                         case .track(_, let track):
                             LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
                                             selecting: false, selected: false, toggle: {},
-                                            perform: { act($0, track: track) }, contextTitle: "In your Library")
+                                            perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) }, contextTitle: "In your Library")
                         }
                     case .message(let captured, _):
                         ActionMessageRow(text: captured.text) {
@@ -445,21 +446,18 @@ private struct SearchResults: View {
         }
     }
 
-    private func act(_ action: MoreAction, track: LibraryTrack) {
+    private func act(_ action: MoreAction, item: LibraryMoreItem) {
         beforeRows = libraryRows
         playlists.message = nil
         if let message { downloads.commit(message) }
         message = nil
         if action == .addToPlaylist {
-            playlistTrack = track
+            playlistItem = item
         } else if action == .playNext || action == .addToQueue {
-            message = queueActionMessage(action, items: [track.queueItem], titles: [track.title],
-                                         anchorID: "track:\(track.id)", player: player)
+            message = moreActionMessage(action, item: item, player: player, library: library, downloads: downloads)
         } else {
             library.send(.searchMessage(shown: true))
-            message = libraryActionMessage(action, release: nil, tracks: [track], titles: [track.title],
-                                           unit: .track, anchorID: "track:\(track.id)",
-                                           library: library, downloads: downloads)
+            message = moreActionMessage(action, item: item, player: player, library: library, downloads: downloads)
             if message == nil { library.send(.searchMessage(shown: false)) }
         }
     }

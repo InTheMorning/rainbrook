@@ -35,7 +35,7 @@ struct LiveView: View {
                 NewArtistReleases(rows: follows.liveTab.newReleases)
             }
         }
-        .libraryRowActionMessages()
+        .libraryRowActionMessages(player: player)
         .clearsActionMessage($pendingDeletion)
         .stationEditorSheet(
             target: $stationEditorTarget, player: player, trackInfo: trackInfo, pending: $pendingDeletion

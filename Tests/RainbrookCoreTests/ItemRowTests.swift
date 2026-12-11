@@ -98,6 +98,41 @@ final class ItemRowTests: XCTestCase {
         XCTAssertTrue(search.contains("RowLink(route: row.target.route"), rule + "Use RowLink for a Search result.")
     }
 
+    /// On 2026-12-11, the check mark of a Search row, a browse row, an artist page row, a queue row and a release row of
+    /// the Library had no tap, because those rows gave no **More**.
+    func testStateIconOfEachRowOpensTheMoreSheet() throws {
+        let rule = "ADR 0044 items 15 and 45: a tap on a state icon of a Library item opens the More sheet of its row. "
+        let files = try sources()
+        let text = { (name: String) in try XCTUnwrap(files.first { $0.name == name }).text }
+        let controls = try text("ListControls.swift")
+        for name in ["TrackRowLabel", "ReleaseRowLabel"] {
+            let label = try XCTUnwrap(controls.components(separatedBy: "struct \(name): View {").last?
+                .components(separatedBy: "\n}\n").first)
+            XCTAssertTrue(label.contains(".rowMoreSheet(for: moreItem, isPresented: $showingMore)")
+                          && label.contains("case .more: if let more { more() } else { showingMore = true }"),
+                          rule + "\(name) must open its own sheet when the row gives no More.")
+        }
+        let library = try text("LibraryView.swift")
+        XCTAssertEqual(library.components(separatedBy: "case .more: showingMore = true").count, 3,
+                       rule + "Open the sheet from LibraryReleaseRow and LibraryTrackRow.")
+        for file in files where file.text.contains(" TrackRowLabel(") || file.text.contains(" ReleaseRowLabel(") {
+            // SearchView.swift puts the modifier on the screen that holds SearchBrowseView.
+            let screen = file.name == "SearchBrowseView.swift" ? try text("SearchView.swift") : file.text
+            XCTAssertTrue(screen.contains(".libraryRowActionMessages(player: player)"),
+                          rule + "Add .libraryRowActionMessages(player:) to the screen of \(file.name).")
+        }
+    }
+
+    func testClearedMessageKeepsItsDownloadsUntilUndoOperates() throws {
+        let files = try sources()
+        let actions = try XCTUnwrap(files.first { $0.name == "LibraryActions.swift" }).text
+        let views = try XCTUnwrap(files.first { $0.name == "ActionMessageViews.swift" }).text
+        XCTAssertTrue(actions.contains("if let replaced = oldValue?.message, let result, replaced != result.message {")
+                      && views.contains(".commitsDownloadDeletions(actions.result?.message, downloads: .shared)"),
+                      "ADR 0044 item 49: the tap on Undo also clears the message. Only a different message starts the "
+                      + "deletions in didSet. Let commitsDownloadDeletions start them for a cleared message.")
+    }
+
     func testDurationColumnHasTheWidthOfTheLongestDuration() {
         XCTAssertNil(DurationColumn.widestText([Int?]()))
         XCTAssertNil(DurationColumn.widestText([nil, nil]))

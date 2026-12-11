@@ -300,6 +300,7 @@ struct TrackRowLabel: View {
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var follows: FollowsModel
     @Environment(\.libraryRowActions) private var actions
+    @State private var showingMore = false
     let trackGuid: String?
     let title: String
     let subtitle: String
@@ -334,10 +335,17 @@ struct TrackRowLabel: View {
             showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
             isPrivate: isPrivate || privateTrack != nil
         )
+        .rowMoreSheet(for: moreItem, isPresented: $showingMore)
+    }
+
+    private var moreItem: LibraryMoreItem? {
+        library.contents.allTracks.first { $0.trackGuid == trackGuid }
+            .map { LibraryMoreItem(track: $0, anchorID: anchorID ?? $0.trackGuid) }
     }
 
     private func handler(_ state: LibraryItemState?) -> ((LibraryItemState.Tap) -> Void)? {
-        guard !selecting, let state, state.tap != .more || more != nil else { return nil }
+        guard !selecting, let state else { return nil }
+        if state.tap == .more && more == nil && (moreItem == nil || actions == nil) { return nil }
         if state.tap == .addToLibrary && (addTarget == nil || actions == nil) { return nil }
         return { tap in
             switch tap {
@@ -346,7 +354,7 @@ struct TrackRowLabel: View {
                     actions?.add(addTarget, anchorID: anchorID ?? trackGuid ?? title, client: follows.client,
                                  library: library, downloads: downloads)
                 }
-            case .more: more?()
+            case .more: if let more { more() } else { showingMore = true }
             case .stopDownload: if let trackGuid { downloads.stop([trackGuid]) }
             case .retryDownload:
                 let tracks: [LibraryTrack]
@@ -365,6 +373,7 @@ struct ReleaseRowLabel: View {
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var follows: FollowsModel
     @Environment(\.libraryRowActions) private var actions
+    @State private var showingMore = false
     let route: BrowserRoute
     let title: String
     let subtitle: String
@@ -394,10 +403,16 @@ struct ReleaseRowLabel: View {
             state: state, stateTap: handler(state),
             showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted
         )
+        .rowMoreSheet(for: moreItem, isPresented: $showingMore)
+    }
+
+    private var moreItem: LibraryMoreItem? {
+        release.map { LibraryMoreItem(release: $0, anchorID: anchorID ?? $0.feedGuid) }
     }
 
     private func handler(_ state: LibraryItemState?) -> ((LibraryItemState.Tap) -> Void)? {
-        guard let state, state.tap != .more || more != nil else { return nil }
+        guard let state else { return nil }
+        if state.tap == .more && more == nil && (moreItem == nil || actions == nil) { return nil }
         if state.tap == .addToLibrary && (addTarget == nil || actions == nil) { return nil }
         return { tap in
             switch tap {
@@ -406,7 +421,7 @@ struct ReleaseRowLabel: View {
                     actions?.add(addTarget, anchorID: anchorID ?? feedGuid ?? title, client: follows.client,
                                  library: library, downloads: downloads)
                 }
-            case .more: more?()
+            case .more: if let more { more() } else { showingMore = true }
             case .stopDownload: downloads.stop(Set(release?.tracks.map(\.trackGuid) ?? []))
             case .retryDownload: _ = downloads.enqueue(release?.tracks ?? [])
             }

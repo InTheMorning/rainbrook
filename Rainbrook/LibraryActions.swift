@@ -54,6 +54,47 @@ func libraryActionMessage(
     }
 }
 
+/// The release or the track of a row for its **More** sheet (ADR 0044 items 15 and 45).
+struct LibraryMoreItem: Identifiable {
+    let anchorID: String
+    let title: String
+    let release: LibraryRelease?
+    let tracks: [LibraryTrack]
+
+    var id: String { anchorID }
+    var copyURL: String? {
+        guard case .privateFeed(let source) = release?.librarySource ?? tracks.first?.librarySource else { return nil }
+        return source.url
+    }
+
+    init(release: LibraryRelease, anchorID: String) {
+        self.anchorID = anchorID
+        title = release.title
+        self.release = release
+        tracks = release.tracks
+    }
+
+    init(track: LibraryTrack, anchorID: String) {
+        self.anchorID = anchorID
+        title = track.title
+        release = nil
+        tracks = [track]
+    }
+}
+
+/// Does an action of the **More** sheet of a row. **Add to Playlist…** opens a sheet, so the caller does it.
+@MainActor
+func moreActionMessage(_ action: MoreAction, item: LibraryMoreItem, player: RadioPlayer,
+                       library: LibraryModel, downloads: DownloadModel) -> ActionMessage? {
+    if action == .playNext || action == .addToQueue {
+        return queueActionMessage(action, items: item.tracks.map(\.queueItem), titles: item.tracks.map(\.title),
+                                  anchorID: item.anchorID, player: player)
+    }
+    return libraryActionMessage(action, release: item.release, tracks: item.tracks, titles: [item.title],
+                                unit: item.release == nil ? .track : .release, anchorID: item.anchorID,
+                                library: library, downloads: downloads)
+}
+
 /// ADR 0044 item 15: the add from the tap of "Not in Library" on a row.
 @MainActor
 func addToLibrary(
@@ -84,8 +125,38 @@ final class LibraryRowActions: ObservableObject {
         let message: ActionMessage?
     }
 
-    @Published var result: Result?
+    let player: RadioPlayer
+    /// An add can end at any time and replace a removal message before a view sees the change. Thus the deletions of
+    /// the replaced message start here. A change to nil must not start them: the tap on **Undo** also clears the
+    /// message, before its action operates. `commitsDownloadDeletions` starts them after the tap.
+    @Published var result: Result? {
+        didSet {
+            if let replaced = oldValue?.message, let result, replaced != result.message {
+                DownloadModel.shared.commit(replaced)
+            }
+        }
+    }
+    @Published var playlistItem: LibraryMoreItem?
     private var operations: [String: Task<Void, Never>] = [:]
+
+    init(player: RadioPlayer) { self.player = player }
+
+    func perform(_ action: MoreAction, item: LibraryMoreItem, library: LibraryModel, downloads: DownloadModel) {
+        result = nil
+        if action == .addToPlaylist {
+            playlistItem = item
+            return
+        }
+        if let message = moreActionMessage(action, item: item, player: player, library: library, downloads: downloads) {
+            show(message, anchorID: item.anchorID)
+        } else if let error = library.error {
+            result = Result(anchorID: item.anchorID, text: error, message: nil)
+        }
+    }
+
+    func show(_ message: ActionMessage, anchorID: String) {
+        result = Result(anchorID: anchorID, text: message.text, message: message)
+    }
 
     func add(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
              library: LibraryModel, downloads: DownloadModel) {
@@ -96,7 +167,7 @@ final class LibraryRowActions: ObservableObject {
             do {
                 if let message = try await addToLibrary(target: target, anchorID: anchorID, client: client,
                                                        library: library, downloads: downloads) {
-                    result = Result(anchorID: anchorID, text: message.text, message: message)
+                    show(message, anchorID: anchorID)
                 }
             } catch {
                 if !Task.isCancelled {

@@ -42,6 +42,54 @@ struct MoreSheet: ViewModifier {
     }
 }
 
+/// ADR 0044 item 45: the **More** sheet of a row with an item of the Library.
+private struct LibraryItemMoreSheet: ViewModifier {
+    @EnvironmentObject private var downloads: DownloadModel
+    let item: LibraryMoreItem?
+    @Binding var isPresented: Bool
+    let perform: (MoreAction) -> Void
+
+    func body(content: Content) -> some View {
+        let tracks = item?.tracks ?? []
+        content.modifier(MoreSheet(
+            title: item?.title ?? "", isPresented: $isPresented, canPlay: !tracks.isEmpty,
+            canAdd: false, canRemove: true,
+            canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
+            canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
+            canAddToPlaylist: !tracks.isEmpty, copyURL: item?.copyURL, perform: perform
+        ))
+    }
+}
+
+/// ADR 0044 item 15: the sheet of a row on a screen with `libraryRowActionMessages(player:)`. It is on the row, so its
+/// arrow points at the row.
+private struct RowMoreSheet: ViewModifier {
+    @Environment(\.libraryRowActions) private var actions
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var playlists: PersonalPlaylistsModel
+    let item: LibraryMoreItem?
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content.moreSheet(for: item, isPresented: $isPresented) { action in
+            playlists.message = nil
+            if let item { actions?.perform(action, item: item, library: library, downloads: downloads) }
+        }
+    }
+}
+
+extension View {
+    func rowMoreSheet(for item: LibraryMoreItem?, isPresented: Binding<Bool>) -> some View {
+        modifier(RowMoreSheet(item: item, isPresented: isPresented))
+    }
+
+    func moreSheet(for item: LibraryMoreItem?, isPresented: Binding<Bool>,
+                   perform: @escaping (MoreAction) -> Void) -> some View {
+        modifier(LibraryItemMoreSheet(item: item, isPresented: isPresented, perform: perform))
+    }
+}
+
 struct MoreButton: View {
     static let width: CGFloat = 44
     let action: () -> Void

@@ -59,7 +59,7 @@ struct QueueList: View {
             QueueHistorySection(items: player.queue.history)
         }
         .durationColumn(for: durations)
-        .libraryRowActionMessages()
+        .libraryRowActionMessages(player: player)
     }
 }
 
@@ -97,13 +97,15 @@ private struct QueueHistorySection: View {
 
 private struct QueueItemRow: View {
     let item: QueueItem
+    /// An item can be in the context and in the history with one ID. The message of an action shows only at its row.
+    @State private var anchorID = UUID().uuidString
 
     // ADR 0044 item 51: the queue shows the shared track row.
     var body: some View {
         TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.artist ?? "",
                       cover: item.cover, duration: item.durationSeconds.map { Int($0) },
-                      addTarget: .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid), anchorID: item.id.uuidString)
-            .libraryRowMessage(anchorID: item.id.uuidString)
+                      addTarget: .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid), anchorID: anchorID)
+            .libraryRowMessage(anchorID: anchorID)
     }
 }
 

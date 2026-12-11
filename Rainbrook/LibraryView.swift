@@ -39,7 +39,7 @@ private struct LibraryItemsView: View {
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
     @Binding private var addedMessage: ActionMessage?
     let addFeed: () -> Void
-    @State private var playlistTracks: [LibraryTrack]?
+    @State private var playlistItem: LibraryMoreItem?
     @State private var sort: ListSort
     @State private var view: ListView
     @State private var show: ReleaseShow
@@ -113,9 +113,9 @@ private struct LibraryItemsView: View {
                                     lastRowTitle: selection.isActive ? nil : PrivateFeedText.addRow,
                                     lastRowAction: addFeed) { release in
                     LibraryReleaseRow(release: release, view: view, selecting: selection.isActive,
-                                      selected: selection.selected.contains(release.id)) {
-                        selection.toggle(release.id, selectable: selectable)
-                    }
+                                      selected: selection.selected.contains(release.id),
+                                      toggle: { selection.toggle(release.id, selectable: selectable) },
+                                      perform: { act($0, item: LibraryMoreItem(release: release, anchorID: release.id)) })
                 }
             } else {
                 LibraryListSections(rows: tracks, sort: sort, view: view, librarySections: sections,
@@ -123,7 +123,7 @@ private struct LibraryItemsView: View {
                     LibraryTrackRow(track: track, tracks: tracks, player: player, view: view,
                                     selecting: selection.isActive, selected: selection.selected.contains(track.id),
                                     toggle: { selection.toggle(track.id, selectable: selectable) },
-                                    perform: { action in act(action, tracks: [track]) })
+                                    perform: { act($0, item: LibraryMoreItem(track: track, anchorID: track.id)) })
                 }
                 .durationColumn(for: tracks.map { $0.durationSeconds.map(Int.init) })
             }
@@ -143,10 +143,8 @@ private struct LibraryItemsView: View {
                 }
             } footer: { Text(footer) }
         }
-        .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
-            if let playlistTracks {
-                AddToPlaylistSheet(tracks: playlistTracks, anchorID: playlistTracks.first?.id) { message = $0 }
-            }
+        .sheet(item: $playlistItem) { item in
+            AddToPlaylistSheet(tracks: item.tracks, anchorID: item.anchorID) { message = $0 }
         }
         .onAppear { library.send(.sort(list: list.libraryList, sort: sort)); showAddedMessage() }
         .onChange(of: addedMessage) { _, _ in showAddedMessage() }
@@ -261,27 +259,21 @@ private struct LibraryItemsView: View {
         }
     }
 
-    private func act(_ action: MoreAction, tracks selected: [LibraryTrack]) {
+    private func act(_ action: MoreAction, item: LibraryMoreItem) {
+        beforeReleases = releases
         beforeTracks = tracks
         playlists.message = nil
         if action == .addToPlaylist {
             if let message { downloads.commit(message) }
             message = nil
-            playlistTracks = selected
+            playlistItem = item
             return
         }
         if let message { downloads.commit(message) }
         message = nil
         selection.end()
         Task { @MainActor in
-            if action == .playNext || action == .addToQueue {
-                message = queueActionMessage(action, items: selected.map(\.queueItem), titles: selected.map(\.title),
-                                             anchorID: selected.first?.id, player: player)
-            } else {
-                message = libraryActionMessage(action, release: nil, tracks: selected, titles: selected.map(\.title),
-                                               unit: .track, anchorID: selected.first?.id,
-                                               library: library, downloads: downloads)
-            }
+            message = moreActionMessage(action, item: item, player: player, library: library, downloads: downloads)
         }
     }
 }
@@ -338,7 +330,9 @@ struct LibraryReleaseRow: View {
     let selecting: Bool
     let selected: Bool
     let toggle: () -> Void
+    let perform: (MoreAction) -> Void
     var matchedTrack: String? = nil
+    @State private var showingMore = false
 
     var body: some View {
         Group {
@@ -360,6 +354,7 @@ struct LibraryReleaseRow: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(selecting && release.tracks.isEmpty ? .secondary : .primary)
+        .moreSheet(for: LibraryMoreItem(release: release, anchorID: release.id), isPresented: $showingMore, perform: perform)
     }
 
     private var label: some View {
@@ -367,11 +362,11 @@ struct LibraryReleaseRow: View {
                          cover: release.cover, typeWord: release.typeWord, color: ColorTokens.feed,
                          date: release.date, view: view,
                          state: downloads.state(release: release, library: library),
-                         stateTap: selecting || downloads.state(release: release, library: library).tap == .more ? nil : { tap in
+                         stateTap: selecting ? nil : { tap in
                              switch tap {
                              case .stopDownload: downloads.stop(Set(release.tracks.map(\.trackGuid)))
                              case .retryDownload: _ = downloads.enqueue(release.tracks)
-                             case .more: break
+                             case .more: showingMore = true
                              case .addToLibrary: break
                              }
                          }, isPrivate: release.isPrivate)
@@ -433,13 +428,7 @@ struct LibraryTrackRow: View {
                 Button("Add to Queue") { perform(.addToQueue) }
             }
         }
-        .modifier(MoreSheet(title: track.title, isPresented: $showingMore, canPlay: true,
-                            canAdd: false, canRemove: true,
-                            canDownload: downloads.canDownload(track.trackGuid),
-                            canRemoveDownload: downloads.hasDownload(track.trackGuid),
-                            canAddToPlaylist: true,
-                            copyURL: { if case .privateFeed(let source) = track.librarySource { source.url } else { nil } }(),
-                            perform: perform))
+        .moreSheet(for: LibraryMoreItem(track: track, anchorID: track.id), isPresented: $showingMore, perform: perform)
     }
 }
 #endif

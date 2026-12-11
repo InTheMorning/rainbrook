@@ -14,7 +14,7 @@ public enum DurationColumn {
     /// Thus a subsequent page with such a duration does not move the icons. With no duration, the list has no column.
     public static func widestText(_ seconds: some Sequence<Int?>) -> String? {
         guard let longest = seconds.compactMap({ $0 }).max() else { return nil }
-        let text = PlayTimeText.text(seconds: Double(max(longest, 600)))
+        let text = playTimeText(seconds: Double(max(longest, 600)))
         return String(text.map { $0.isNumber ? "0" : $0 })
     }
 }

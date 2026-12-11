@@ -105,10 +105,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   `Cover` with its source: index, private feed or relay. `CoverStore` keeps the downloaded covers in a disk cache of
   200 MB, but not the relay images. The human visual checks of ADR 0049 are open.
 - ADR 0034 (the playback queue) and ADR 0035 (transport, seek and the HLS window) are accepted. Core has the models of the browser and
-  queue plan: `PlaybackQueue`, `MusicIndexClient`, the follows (`Follows.swift`), the context of an album and a
-  playlist (`BrowserContext`), the track source of `TransportModel`, `PlayedAudio`, the Live tab runner (`LiveTab`),
-  the overrides (`BoostOverrides`), the plays of a track (`OnDemandPlays`) and the auto-boost line
-  (`AutoBoostLine`).
+  queue plan: `MusicIndexClient`, the follows (`Follows.swift`), the context of an album and a
+  playlist (`BrowserContext`), the Live tab runner (`LiveTab`), the overrides (`BoostOverrides`) and the auto-boost
+  line (`AutoBoostLine`).
 - The app opens on the tabs **Live**, **Library**, **Settings** and **Search** (`RootView`, ADR 0048 item 1). **Search** finds
   artists, releases, tracks, playlists and curators, and opens their pages. A page has **Follow**, and a release page
   or a playlist page starts the queue (app task 003). The player opens the queue screen, and the Playback screen of Settings has
@@ -168,6 +167,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   time, and the change that moves it deletes the Swift copy (R-CORE-6). The value subject has moved (R-CORE-8).
   The relay events have moved. The crate `musicindex-relay-client` makes no network call and gives a step function.
   `RelayClientRunner` does the requests and the timers (musicindex ADR 0121).
+  The queue, the end action, the play count, the playback log, the player screen, the transport and the time text
+  have moved (parity step 2). `RadioPlayer` keeps each crate model and publishes its view. The relay display
+  session has not moved yet.
 - musicindex-lib parses the NWC URI, and it makes and reads each NWC event (musicindex ADR 0123).
   `NWCClient` keeps the relay connection and the time limits (ADR 0007 §Module boundaries).
 - The data rules and the text rules of a row of the three apps apply here (musicindex ADR 0122 R-CLIENT-1).

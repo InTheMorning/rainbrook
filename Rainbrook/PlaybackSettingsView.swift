@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 /// ADR 0048 items 22 and 23: the Playback screen. Each change is stored at once (item 16).
@@ -19,8 +20,8 @@ struct PlaybackSettingsView: View {
                 }
                 .accessibilityIdentifier("chimeToggle")
                 Picker(selection: $endAction) {
-                    ForEach(QueueEndAction.allCases, id: \.self) { action in
-                        Text(action.label).tag(action)
+                    ForEach([QueueEndAction.stop, .playStation, .repeatContext], id: \.self) { action in
+                        Text(queueEndActionLabel(action: action)).tag(action)
                     }
                 } label: {
                     Text("At end of queue")

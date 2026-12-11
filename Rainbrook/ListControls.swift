@@ -239,9 +239,9 @@ struct LibraryItemLabel: View {
         if pending {
             ProgressView().accessibilityLabel("Loading")
         } else if let duration {
-            Text(PlayTimeText.text(seconds: Double(duration)))
+            Text(playTimeText(seconds: Double(duration)))
                 .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                .accessibilityLabel(PlayTimeText.spoken(seconds: Double(duration)))
+                .accessibilityLabel(playTimeSpoken(seconds: Double(duration)))
         }
     }
 

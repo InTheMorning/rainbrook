@@ -2,6 +2,7 @@
 import Foundation
 import os
 import RainbrookCore
+import MusicIndexFFI
 
 /// Keeps the playback log in a file. ADR 0022 §The playback log owns these rules.
 ///
@@ -40,28 +41,34 @@ actor PlaybackLogStore {
         guard !loaded else { return }
         loaded = true
         guard let data = try? Data(contentsOf: fileURL),
-              let stored = try? PlaybackLog.decode(data) else { return }
-        log = PlaybackLog(entries: stored.entries + log.entries)
+              let stored = try? PlaybackLog.read(bytes: data) else { return }
+        for entry in log.view() { stored.update(event: .add(entry: entry)) }
+        log = stored
     }
 
     /// Adds an entry with the current date, and schedules a write.
     func add(_ text: String) {
         load()
-        log.add(PlaybackLog.Entry(date: Date(), text: text))
+        log.update(event: .add(entry: LogEntry(date: Date().timeIntervalSinceReferenceDate, text: text)))
         unsaved = true
         scheduleWrite()
     }
 
     /// The entries, oldest first.
-    func entries() -> [PlaybackLog.Entry] {
+    func entries() -> [LogEntry] {
         load()
-        return log.entries
+        return log.view()
+    }
+
+    func text() -> String {
+        load()
+        return log.text()
     }
 
     /// Removes all entries, and writes the empty log immediately.
     func clear() {
         load()
-        log.clear()
+        log.update(event: .clear)
         writeTask?.cancel()
         writeTask = nil
         write()
@@ -99,7 +106,7 @@ actor PlaybackLogStore {
     /// Creates the folder of the file when the folder is missing. Ignores a write error.
     private func write() {
         unsaved = false
-        guard let data = try? log.encoded() else { return }
+        let data = log.toJson()
         let folder = fileURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? data.write(to: fileURL, options: .atomic)

@@ -145,7 +145,7 @@ final class ItemRowTests: XCTestCase {
         // PageHeaderView shows the large artwork of a page. LiveItemLabel shows a live item, not a release or a track.
         let allowed: [String: Set<String>] = ["BrowserArtwork(": ["PageHeaderView.swift", "LiveView.swift"],
                                              "LibraryStatePicture(": ["BrowserPages.swift"]]
-        for part in ["BrowserArtwork(", "LibraryStateIcon(", "LibraryStatePicture(", "PlayTimeText.text("] {
+        for part in ["BrowserArtwork(", "LibraryStateIcon(", "LibraryStatePicture(", "playTimeText("] {
             for source in try sources() where source.name != "ListControls.swift" {
                 XCTAssertFalse(
                     source.text.contains(part) && !(allowed[part] ?? []).contains(source.name),

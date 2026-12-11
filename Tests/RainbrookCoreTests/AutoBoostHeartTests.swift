@@ -151,24 +151,26 @@ final class AutoBoostHeartTests: XCTestCase {
     }
 
     func testFullHeartWaitsForBoostMomentAndNextPlayStartsEmpty() throws {
-        let itemID = UUID()
-        var plays = OnDemandPlays()
-        XCTAssertNil(plays.start(itemID: itemID, durationSeconds: 90, at: 0))
-        for second in 1...60 { plays.played(to: Double(second)) }
-        let full = try XCTUnwrap(plays.current)
-        XCTAssertEqual(heart(played: full.audio.playedSeconds).fill, 1)
-        XCTAssertFalse(full.audio.boosted)
-        for second in 61...89 { plays.played(to: Double(second)) }
-        XCTAssertEqual(heart(played: try XCTUnwrap(plays.current).audio.playedSeconds).fill, 1)
-        let moment = try XCTUnwrap(plays.leave(ended: true))
-        XCTAssertEqual(moment.playID, full.id)
+        let itemID = UUID().uuidString
+        let plays = OnDemandPlays()
+        XCTAssertEqual(plays.update(event: .start(itemId: itemID, playId: UUID().uuidString, durationSeconds: 90, position: 0)), .none)
+        for second in 1...60 { _ = plays.update(event: .played(position: Double(second))) }
+        let full = try XCTUnwrap(plays.view().current)
+        XCTAssertEqual(heart(played: full.playedSeconds).fill, 1)
+        XCTAssertFalse(full.boosted)
+        for second in 61...89 { _ = plays.update(event: .played(position: Double(second))) }
+        XCTAssertEqual(heart(played: try XCTUnwrap(plays.view().current).playedSeconds).fill, 1)
+        guard case .left(let moment) = plays.update(event: .leave(ended: true)) else {
+            return XCTFail("Expected the completed play.")
+        }
+        XCTAssertEqual(moment.playId, full.playId)
         XCTAssertEqual(moment.playedSeconds, 90)
         let destination = try XCTUnwrap(payableDestination(route: RelayRoute(
             kind: "lnaddress", address: "artist@merchant.io", name: nil,
             split: 100, fee: false, customKey: nil, customValue: nil
         )))
         let payload = try XCTUnwrap(onDemandPayload(play: RelayTrackPlay(
-            title: "Song", feedGuid: "feed", itemGuid: "track", feedTitle: nil, playId: moment.playID.uuidString,
+            title: "Song", feedGuid: "feed", itemGuid: "track", feedTitle: nil, playId: moment.playId,
             destinations: [destination]
         )))
         let decision = BoostPlan.decideOnDemand(
@@ -177,12 +179,12 @@ final class AutoBoostHeartTests: XCTestCase {
             moment: moment, minimumPlaySeconds: 60, paidSongs: nil
         )
         XCTAssertEqual(decision, .pay(payload: payload, parts: BoostSplit.parts(amountSats: 100, destinations: [destination])))
-        XCTAssertNil(plays.current)
-        XCTAssertNil(plays.leave(ended: true))
-        XCTAssertNil(plays.start(itemID: itemID, durationSeconds: 90, at: 0))
-        let next = try XCTUnwrap(plays.current)
-        XCTAssertNotEqual(next.id, full.id)
-        XCTAssertEqual(heart(played: next.audio.playedSeconds).fill, 0)
-        XCTAssertEqual(heart(played: full.audio.playedSeconds).fill, 1)
+        XCTAssertNil(plays.view().current)
+        XCTAssertEqual(plays.update(event: .leave(ended: true)), .none)
+        XCTAssertEqual(plays.update(event: .start(itemId: itemID, playId: UUID().uuidString, durationSeconds: 90, position: 0)), .none)
+        let next = try XCTUnwrap(plays.view().current)
+        XCTAssertNotEqual(next.playId, full.playId)
+        XCTAssertEqual(heart(played: next.playedSeconds).fill, 0)
+        XCTAssertEqual(heart(played: full.playedSeconds).fill, 1)
     }
 }

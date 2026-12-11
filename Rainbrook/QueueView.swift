@@ -31,7 +31,7 @@ struct QueueList: View {
     @ObservedObject var player: RadioPlayer
 
     private var durations: [Int?] {
-        let queue = player.queue
+        let queue = player.queueView
         return ([queue.current].compactMap { $0 } + queue.upNext + queue.context + queue.history)
             .map { $0.durationSeconds.map { Int($0) } }
     }
@@ -39,26 +39,26 @@ struct QueueList: View {
     var body: some View {
         List {
             Section {
-                if let current = player.queue.current {
+                if let current = player.queueView.current {
                     QueueItemRow(item: current)
                 }
             }
             UpNextSection(player: player)
             Section {
-                let remaining = player.queue.context.dropFirst((player.queue.contextPosition ?? -1) + 1)
+                let remaining = player.queueView.context.dropFirst(player.queueView.contextPosition.map { Int($0) + 1 } ?? 0)
                 ForEach(remaining) { item in
                     QueueItemRow(item: item)
                 }
             } header: {
                 VStack(alignment: .leading) {
                     Text("Playing from")
-                    if let title = player.queue.contextTitle {
+                    if let title = player.queueView.contextTitle {
                         Text(title)
                     }
                 }
                 .textCase(nil)
             }
-            QueueHistorySection(items: player.queue.history)
+            QueueHistorySection(items: player.queueView.history)
         }
         .durationColumn(for: durations)
         .libraryRowActions(player: player)
@@ -70,7 +70,7 @@ private struct QueueHistorySection: View {
 
     private struct Entry: Identifiable {
         struct ID: Hashable {
-            let itemID: UUID
+            let itemID: String
             let occurrence: Int
         }
         let id: ID
@@ -78,7 +78,7 @@ private struct QueueHistorySection: View {
     }
 
     private var entries: [Entry] {
-        var counts: [UUID: Int] = [:]
+        var counts: [String: Int] = [:]
         return items.reversed().map { item in
             let occurrence = counts[item.id, default: 0]
             counts[item.id] = occurrence + 1
@@ -115,12 +115,12 @@ private struct QueueItemRow: View {
 private struct UpNextSection: View {
     @EnvironmentObject private var undoCenter: UndoCenter
     @ObservedObject var player: RadioPlayer
-    @State private var draggedID: UUID?
+    @State private var draggedID: String?
     @State private var insertionIndex: Int?
 
     private func remove(_ offsets: IndexSet) {
-        let items = offsets.filter(player.queue.upNext.indices.contains).map {
-            IndexedQueueItem(index: $0, item: player.queue.upNext[$0])
+        let items = offsets.filter(player.queueView.upNext.indices.contains).map {
+            IndexedQueueItem(index: $0, item: player.queueView.upNext[$0])
         }
         guard !items.isEmpty else { return }
         player.removeUpNext(at: offsets)
@@ -130,24 +130,24 @@ private struct UpNextSection: View {
 
     var body: some View {
         Section {
-            if player.queue.upNext.isEmpty {
+            if player.queueView.upNext.isEmpty {
                 Text("Play Next and Add to Queue put a track here.")
                     .foregroundStyle(.secondary)
                     .frame(minHeight: 44)
             } else {
-                ForEach(player.queue.upNext) { item in
+                ForEach(player.queueView.upNext) { item in
                     ReorderRow(
                         item: item,
-                        items: player.queue.upNext,
+                        items: player.queueView.upNext,
                         draggedID: $draggedID,
                         insertionIndex: $insertionIndex,
                         move: player.moveUpNext
                     ) { QueueItemRow(item: item) }
                     .accessibilityAdjustableAction { direction in
-                        guard let index = player.queue.upNext.firstIndex(where: { $0.id == item.id }) else { return }
+                        guard let index = player.queueView.upNext.firstIndex(where: { $0.id == item.id }) else { return }
                         switch direction {
                         case .increment:
-                            if index + 1 < player.queue.upNext.count {
+                            if index + 1 < player.queueView.upNext.count {
                                 player.moveUpNext(from: IndexSet(integer: index), to: index + 2)
                             }
                         case .decrement:
@@ -162,14 +162,14 @@ private struct UpNextSection: View {
             HStack {
                 Text("Up Next")
                 Spacer()
-                if !player.queue.upNext.isEmpty {
-                    Button("Clear") { remove(IndexSet(player.queue.upNext.indices)) }
+                if !player.queueView.upNext.isEmpty {
+                    Button("Clear") { remove(IndexSet(player.queueView.upNext.indices)) }
                         .frame(minWidth: 44, minHeight: 44)
                 }
             }
             .textCase(nil)
         }
-        .onChange(of: player.queue.upNext) { _, _ in
+        .onChange(of: player.queueView.upNext) { _, _ in
             draggedID = nil
             insertionIndex = nil
         }

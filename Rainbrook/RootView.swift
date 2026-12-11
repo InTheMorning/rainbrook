@@ -60,7 +60,7 @@ struct RootView: View {
                                  stationRestored: { trackInfo.reloadSettings() })
             trackInfo.boost.musicIndex = follows.client
             trackInfo.boost.library = library
-            if let play = player.plays.current, let item = player.queue.current {
+            if let play = player.plays.current, let item = player.queueView.current {
                 trackInfo.boost.startOnDemandPlay(play, item: item)
             }
             await follows.load()
@@ -105,7 +105,7 @@ struct RootView: View {
     private var miniPlayer: some View {
         VStack(spacing: 0) {
             Color.clear.frame(height: 0).undoPill()
-            if hasSelectedStation || player.queue.current != nil || player.liveItem != nil {
+            if hasSelectedStation || player.queueView.current != nil || player.liveItem != nil {
                 MiniPlayer(
                     player: player,
                     trackInfo: trackInfo,
@@ -158,15 +158,16 @@ private struct MiniPlayer: View {
     let openPlayer: () -> Void
     @State private var showingBoost = false
 
-    private var model: PlayerScreenModel {
-        PlayerScreenModel(
+    private var model: PlayerScreenView {
+        playerScreen(input: PlayerScreenInput(
             state: player.state,
             hasSavedStream: hasSelectedStation || player.liveItem != nil,
             waitingForNetwork: player.waitingForNetwork,
-            transport: player.transport,
+            source: player.transport,
             window: player.window,
-            position: player.position
-        )
+            position: player.position,
+            durationSeconds: player.trackDuration
+        ))
     }
 
     var body: some View {
@@ -242,7 +243,7 @@ private struct MiniPlayer: View {
         .accessibilityHidden(true)
     }
 
-    private static func controlSymbol(_ control: PlayerScreenModel.Control) -> String {
+    private static func controlSymbol(_ control: MainControl) -> String {
         switch control {
         case .play: "play.circle.fill"
         case .pause: "pause.circle.fill"
@@ -250,7 +251,7 @@ private struct MiniPlayer: View {
         }
     }
 
-    private static func controlLabel(_ control: PlayerScreenModel.Control) -> String {
+    private static func controlLabel(_ control: MainControl) -> String {
         switch control {
         case .play: "Play"
         case .pause: "Pause"

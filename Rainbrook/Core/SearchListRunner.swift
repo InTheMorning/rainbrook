@@ -419,15 +419,13 @@ extension ListRunner where List == FeedPage {
 
 extension QueueItem {
     public init?(_ item: FeedPageItem) {
-        guard let audio = URL(string: item.audioUrl) else { return nil }
-        self.init(feedGuid: item.feedGuid, trackGuid: item.trackGuid, title: item.title, artist: item.artist,
-                  imageURL: item.imageUrl.flatMap(URL.init(string:)), audioURL: audio,
-                  durationSeconds: item.durationSecs.map(Double.init))
+        guard URL(string: item.audioUrl) != nil else { return nil }
+        self = queueItem(item: item, id: UUID().uuidString)
     }
 
     public var feedPageItem: FeedPageItem {
         FeedPageItem(feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
-                     imageUrl: imageURL?.absoluteString, audioUrl: audioURL.absoluteString,
+                     imageUrl: imageUrl, audioUrl: audioUrl,
                      durationSecs: durationSeconds.map(Int64.init))
     }
 }

@@ -7,10 +7,10 @@ private enum QueueDrag {
 }
 
 @MainActor
-struct ReorderRow<Item: Identifiable, Content: View>: View where Item.ID == UUID {
+struct ReorderRow<Item: Identifiable, Content: View>: View {
     let item: Item
     let items: [Item]
-    @Binding var draggedID: UUID?
+    @Binding var draggedID: Item.ID?
     @Binding var insertionIndex: Int?
     let move: (IndexSet, Int) -> Void
     @ViewBuilder let content: () -> Content
@@ -29,7 +29,7 @@ struct ReorderRow<Item: Identifiable, Content: View>: View where Item.ID == UUID
                     draggedID = item.id
                     insertionIndex = nil
                     return NSItemProvider(
-                        item: Data(item.id.uuidString.utf8) as NSData,
+                        item: Data(String(describing: item.id).utf8) as NSData,
                         typeIdentifier: QueueDrag.itemType.identifier
                     )
                 }
@@ -63,11 +63,11 @@ struct ReorderRow<Item: Identifiable, Content: View>: View where Item.ID == UUID
     }
 }
 
-private struct ReorderDropDelegate<Item: Identifiable>: DropDelegate where Item.ID == UUID {
+private struct ReorderDropDelegate<Item: Identifiable>: DropDelegate {
     let items: [Item]
     let index: Int
     let rowHeight: CGFloat
-    @Binding var draggedID: UUID?
+    @Binding var draggedID: Item.ID?
     @Binding var insertionIndex: Int?
     let move: (IndexSet, Int) -> Void
 

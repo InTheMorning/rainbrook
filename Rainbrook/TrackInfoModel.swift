@@ -50,7 +50,7 @@ final class TrackInfoModel: ObservableObject {
     private let documents: any DocumentFetching
     private let polling: any PollingHTTP
 
-    private var displaySource: TransportModel.Source = .icecastStation
+    private var displaySource: TransportSource = .icecastStation
     private var liveItem: LiveTabRow?
     private var liveItemImage: UIImage?
     private var liveItemImageTask: Task<Void, Never>?
@@ -58,7 +58,7 @@ final class TrackInfoModel: ObservableObject {
     private var liveItemEvent: LiveItemEvent?
     private var liveValueTask: Task<Void, Never>?
     private var queueItem: QueueItem?
-    private var queueArtworkID: UUID?
+    private var queueArtworkID: String?
     private var event: RelayEvent?
     private var playbackActive = false
     private var relayTrack: RelayTrackDisplay?
@@ -169,7 +169,7 @@ final class TrackInfoModel: ObservableObject {
                     self.boost.selectedPlay(Self.playID(plays, item: item), title: item.title, artist: item.artist)
                 }
                 guard let play = plays.current,
-                      let item = self.player.queue.current, item.id == play.itemID else { return }
+                      let item = self.player.queueView.current, item.id == play.itemId else { return }
                 self.boost.startOnDemandPlay(play, item: item)
             }
             .store(in: &subscriptions)
@@ -186,16 +186,16 @@ final class TrackInfoModel: ObservableObject {
                 self.updateLines()
             }
             .store(in: &subscriptions)
-        queueItem = player.queue.current
+        queueItem = player.queueView.current
         player.$transport
             .sink { [weak self] transport in
                 guard let self else { return }
-                self.displaySource = transport.source
+                self.displaySource = transport
                 self.playbackChanged(self.player.state)
                 self.updateLines()
             }
             .store(in: &subscriptions)
-        player.$queue
+        player.$queueView
             .sink { [weak self] queue in
                 guard let self else { return }
                 let changed = self.queueItem != queue.current
@@ -948,9 +948,9 @@ final class TrackInfoModel: ObservableObject {
     }
 
     /// The id of the current play when it is a play of `item`, or nil.
-    private static func playID(_ plays: OnDemandPlays, item: QueueItem) -> UUID? {
-        guard let play = plays.current, play.itemID == item.id else { return nil }
-        return play.id
+    private static func playID(_ plays: OnDemandView, item: QueueItem) -> UUID? {
+        guard let play = plays.current, play.itemId == item.id else { return nil }
+        return UUID(uuidString: play.playId)
     }
 
     private func updateLines() {

@@ -303,7 +303,7 @@ extension BoostPlanTests {
             BoostPlan.decideOnDemand(
                 enabled: enabled, amount: amount, payload: value, paidBlocks: blocks,
                 limit: limit ?? usedLimit, day: day,
-                moment: OnDemandPlays.Moment(playID: UUID(), itemID: UUID(), playedSeconds: seconds, durationSeconds: 45.2),
+                moment: PlayMoment(playId: UUID().uuidString, itemId: UUID().uuidString, playedSeconds: seconds, durationSeconds: 45.2),
                 minimumPlaySeconds: 60, paidSongs: record
             )
         }
@@ -344,7 +344,7 @@ extension BoostPlanTests {
                       duration: Double? = 45, minimum: Int = 60) -> BoostDecision {
             BoostPlan.decideOnDemand(enabled: true, amount: .amount(100), payload: payload, paidBlocks: blocks,
                                      limit: openLimit, day: day,
-                                     moment: OnDemandPlays.Moment(playID: UUID(), itemID: UUID(), playedSeconds: seconds, durationSeconds: duration),
+                                     moment: PlayMoment(playId: UUID().uuidString, itemId: UUID().uuidString, playedSeconds: seconds, durationSeconds: duration),
                                      minimumPlaySeconds: minimum, paidSongs: songs)
         }
         XCTAssertEqual(decision(first, blocks: [first.blockGuid], songs: nil), .skip(.alreadyPaid))

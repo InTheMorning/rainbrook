@@ -48,7 +48,7 @@ public enum BoostPlan {
     /// ADR 0047 §Auto-boost of an on-demand item items 6 and 7, §Overrides and §The limits.
     public static func decideOnDemand(
         enabled: Bool, amount: AutoBoostAmount, payload: RelayValuePayload?, paidBlocks: Set<String>,
-        limit: SpendingLimit, day: String, moment: OnDemandPlays.Moment, minimumPlaySeconds: Int,
+        limit: SpendingLimit, day: String, moment: PlayMoment, minimumPlaySeconds: Int,
         paidSongs: DailySongRecord?
     ) -> BoostDecision {
         guard enabled else { return .skip(.disabled) }
@@ -63,8 +63,8 @@ public enum BoostPlan {
         if let paidSongs, let identity = DailySongRecord.songIdentity(of: payload), paidSongs.contains(identity, on: day) {
             return .skip(.songPaidToday)
         }
-        let audio = PlayedAudio(itemID: moment.itemID, durationSeconds: moment.durationSeconds)
-        let threshold = audio.thresholdSeconds(minimumPlaySeconds: minimumPlaySeconds)
+        let threshold = boostThresholdSeconds(durationSeconds: moment.durationSeconds,
+                                              minimumPlaySeconds: Int64(minimumPlaySeconds))
         guard moment.playedSeconds >= threshold else {
             return .skip(.tooShort(minimumSeconds: Int(threshold.rounded(.up))))
         }

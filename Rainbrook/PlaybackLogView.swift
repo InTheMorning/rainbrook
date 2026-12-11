@@ -58,8 +58,7 @@ struct PlaybackLogView: View {
 
     /// Reads the entries from the store. The store reads the file off the main actor.
     private func reload() async {
-        let log = PlaybackLog(entries: await PlaybackLogStore.shared.entries())
-        text = log.text()
+        text = await PlaybackLogStore.shared.text()
         lines = text.isEmpty ? [] : text.components(separatedBy: "\n")
     }
 

@@ -25,7 +25,7 @@ final class ChimeSettingTests: XCTestCase {
     }
 
     func testChimePlaysOnlyWhileConnecting() {
-        let states: [PlaybackState] = [.stopped, .connecting, .playing, .interrupted, .failed("Error")]
+        let states: [PlaybackState] = [.stopped, .connecting, .playing, .interrupted, .failed(message: "Error")]
         for state in states {
             XCTAssertEqual(ChimeSetting.shouldPlay(state: state, enabled: true, dropSeconds: nil), state == .connecting)
             XCTAssertFalse(ChimeSetting.shouldPlay(state: state, enabled: false, dropSeconds: nil))

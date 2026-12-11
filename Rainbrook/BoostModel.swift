@@ -270,16 +270,17 @@ final class BoostModel: ObservableObject {
     }
 
     /// ADR 0047 §The value of an on-demand item item 5: reads the value and the override targets when a play starts.
-    func startOnDemandPlay(_ play: OnDemandPlays.Play, item: QueueItem) {
-        guard playReads[play.id] == nil else { return }
+    func startOnDemandPlay(_ play: CurrentPlay, item: QueueItem) {
+        guard let playID = UUID(uuidString: play.playId) else { return }
+        guard playReads[playID] == nil else { return }
         if item.feedGuid.hasPrefix("private:") {
             guard let library else { return }
             let track = library.contents.allTracks.first { $0.trackGuid == item.trackGuid && $0.feedGuid == item.feedGuid }
             let release = BoostOverrides.onDemandTargets(feedGuid: item.feedGuid)
-            let value = PlayValue(payload: track?.valuePayload(playID: play.id), release: release,
+            let value = PlayValue(payload: track?.valuePayload(playID: playID), release: release,
                                   targets: [.init(target: release, name: track?.releaseTitle ?? item.title)])
-            playReads[play.id] = Task { value }
-            playValues[play.id] = value
+            playReads[playID] = Task { value }
+            playValues[playID] = value
             updateActions()
             return
         }
@@ -307,25 +308,26 @@ final class BoostModel: ObservableObject {
             let release = BoostOverrides.onDemandTargets(feedGuid: item.feedGuid)
             let named = [BoostOverrideSheet.Target(target: release, name: feed?.title ?? item.title)]
             let value = await track
-            let payload = value.flatMap { onDemandPayload(play: $0.valuePlay(playID: play.id)) }
+            let payload = value.flatMap { onDemandPayload(play: $0.valuePlay(playID: playID)) }
             return PlayValue(
                 payload: feed == nil ? nil : payload,
                 release: release, targets: named
             )
         }
-        playReads[play.id] = read
+        playReads[playID] = read
         Task { [weak self] in
             let value = await read.value
-            guard let self, self.playReads[play.id] != nil else { return }
+            guard let self, self.playReads[playID] != nil else { return }
             self.objectWillChange.send()
-            self.playValues[play.id] = value
+            self.playValues[playID] = value
             self.updateActions()
         }
     }
 
     /// ADR 0047 §Auto-boost of an on-demand item items 6 and 7: decides and pays at the boost moment of a play.
-    func onDemandMoment(_ moment: OnDemandPlays.Moment, item: QueueItem) {
-        let read = playReads[moment.playID]
+    func onDemandMoment(_ moment: PlayMoment, item: QueueItem) {
+        guard let playID = UUID(uuidString: moment.playId) else { return }
+        let read = playReads[playID]
         let settings = BoostSettings()
         let day = SpendingLimit.dayKey(for: Date())
         Task {
@@ -341,10 +343,10 @@ final class BoostModel: ObservableObject {
             if case .amount(let value) = amount { sats = value } else { sats = settings.amountSats }
             self.completeAutoBoost(
                 decision, amountSats: sats, day: day, title: item.title, artist: item.artist, onDemand: true,
-                boostedPlayID: moment.playID
+                boostedPlayID: playID
             )
-            self.playReads[moment.playID] = nil
-            self.playValues[moment.playID] = nil
+            self.playReads[playID] = nil
+            self.playValues[playID] = nil
             self.updateActions()
         }
     }
@@ -356,30 +358,34 @@ final class BoostModel: ObservableObject {
         )
     }
 
-    func overrideTargets(for play: OnDemandPlays.Play?) -> [BoostOverrideSheet.Target] {
-        guard let play else { return [] }
-        return playValues[play.id]?.targets ?? []
+    func overrideTargets(for play: CurrentPlay?) -> [BoostOverrideSheet.Target] {
+        guard let play, let playID = UUID(uuidString: play.playId) else { return [] }
+        return playValues[playID]?.targets ?? []
     }
 
-    func autoBoostLine(for play: OnDemandPlays.Play?) -> String? {
-        guard let play else { return nil }
+    func autoBoostLine(for play: CurrentPlay?) -> String? {
+        guard let play, let playID = UUID(uuidString: play.playId) else { return nil }
         let settings = BoostSettings()
-        let value = playValues[play.id]
+        let value = playValues[playID]
         return AutoBoostLine.before(
             enabled: settings.isEnabled, amount: onDemandAmount(value, settings: settings),
-            hasValue: value.map { $0.payload != nil }, playedSeconds: play.audio.playedSeconds,
-            thresholdSeconds: play.audio.thresholdSeconds(minimumPlaySeconds: settings.minimumPlaySeconds)
+            hasValue: value.map { $0.payload != nil }, playedSeconds: play.playedSeconds,
+            thresholdSeconds: boostThresholdSeconds(
+                durationSeconds: play.durationSeconds, minimumPlaySeconds: Int64(settings.minimumPlaySeconds)
+            )
         )
     }
 
-    func autoBoostHeart(for play: OnDemandPlays.Play?, reduceMotion: Bool) -> AutoBoostHeart {
-        guard let play else { return .none }
+    func autoBoostHeart(for play: CurrentPlay?, reduceMotion: Bool) -> AutoBoostHeart {
+        guard let play, let playID = UUID(uuidString: play.playId) else { return .none }
         let settings = BoostSettings()
-        let value = playValues[play.id]
+        let value = playValues[playID]
         return AutoBoostHeart.make(
             enabled: settings.isEnabled, amount: onDemandAmount(value, settings: settings),
-            hasValue: value.map { $0.payload != nil }, playedSeconds: play.audio.playedSeconds,
-            thresholdSeconds: play.audio.thresholdSeconds(minimumPlaySeconds: settings.minimumPlaySeconds),
+            hasValue: value.map { $0.payload != nil }, playedSeconds: play.playedSeconds,
+            thresholdSeconds: boostThresholdSeconds(
+                durationSeconds: play.durationSeconds, minimumPlaySeconds: Int64(settings.minimumPlaySeconds)
+            ),
             reduceMotion: reduceMotion
         )
     }

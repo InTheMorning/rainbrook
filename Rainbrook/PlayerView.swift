@@ -27,33 +27,33 @@ struct PlayerView: View {
         self.trackInfo = trackInfo
     }
 
-    private var model: PlayerScreenModel {
-        PlayerScreenModel(
+    private var model: PlayerScreenView {
+        playerScreen(input: PlayerScreenInput(
             state: player.state,
             hasSavedStream: selectedStation != nil || player.liveItem != nil,
             waitingForNetwork: player.waitingForNetwork,
-            transport: player.transport,
+            source: player.transport,
             window: player.window,
             position: player.position,
             durationSeconds: player.trackDuration
-        )
+        ))
     }
 
-    private var sourceName: PlayerScreenModel.SourceName {
-        PlayerScreenModel.sourceName(
+    private var sourceName: SourceName {
+        MusicIndexFFI.sourceName(
             liveItem: player.liveItem,
-            queueContextTitle: player.transport.source == .track ? player.queue.contextTitle : nil,
-            stationName: selectedStation?.name
+            queueContextTitle: player.transport == .track ? player.queueView.contextTitle : nil,
+            stationName: selectedStation?.name, appName: "Rainbrook"
         )
     }
 
     private var playingStation: Station? {
-        guard player.transport.source != .track, player.liveItem == nil, player.state.canStop else { return nil }
+        guard player.transport != .track, player.liveItem == nil, player.state.canStop else { return nil }
         return selectedStation
     }
 
     private var isAtLiveOffset: Bool {
-        guard player.transport.hasWindow, let window = player.window,
+        guard transportHasWindow(source: player.transport), let window = player.window,
               let position = player.position, position.isFinite else { return false }
         return window.distanceBehind(position: position) <= window.effectiveOffset()
     }
@@ -100,7 +100,7 @@ struct PlayerView: View {
                     }
                     .accessibilityLabel("Close the player")
                 }
-                if player.queue.current != nil {
+                if player.queueView.current != nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { showingQueue = true } label: {
                             Label("Up Next", systemImage: "list.bullet")
@@ -161,7 +161,7 @@ struct PlayerView: View {
                         .accessibilityIdentifier("publicationDate")
                 }
                 if player.liveItem != nil, player.liveItemIsLiveNow,
-                   player.transport.source == .icecastStation || isAtLiveOffset {
+                   player.transport == .icecastStation || isAtLiveOffset {
                     LiveDot()
                 }
                 // ADR 0014 §Player screen: no status line while the stream plays.
@@ -185,9 +185,9 @@ struct PlayerView: View {
 
             // ADR 0035 §The player screen item 4: an HLS station keeps the row of the window while it is stopped.
             // A source with no window has no row, and the main control stays at the bottom of the text space.
-            if player.transport.seekRange == .item {
+            if transportSeekRange(source: player.transport) == .item {
                 trackSeekRow(model.seekRow)
-            } else if player.transport.hasWindow {
+            } else if transportHasWindow(source: player.transport) {
                 windowRow(model.windowRow)
             }
 
@@ -195,21 +195,21 @@ struct PlayerView: View {
                 // ADR 0035 §The player screen item 4: a control that the source does not have is not shown,
                 // and no other control moves into its position.
                 Button {
-                    if player.transport.previousNext == .queueTracks {
+                    if transportPreviousNext(source: player.transport) == .queueTracks {
                         player.previousTrack()
                     } else {
                         player.goBack()
                     }
                 } label: {
-                    Image(systemName: player.transport.previousNext == .queueTracks ? "backward.end.fill" : "gobackward.15")
+                    Image(systemName: transportPreviousNext(source: player.transport) == .queueTracks ? "backward.end.fill" : "gobackward.15")
                         .font(.title2)
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel(player.transport.previousNext == .queueTracks ? "Previous" : "Back 15 seconds")
+                .accessibilityLabel(transportPreviousNext(source: player.transport) == .queueTracks ? "Previous" : "Back 15 seconds")
                 .accessibilityIdentifier("backButton")
-                .opacity(player.transport.previousNext == .queueTracks || model.windowRow != nil ? 1 : 0)
-                .disabled(player.transport.previousNext != .queueTracks && model.windowRow == nil)
-                .accessibilityHidden(player.transport.previousNext != .queueTracks && model.windowRow == nil)
+                .opacity(transportPreviousNext(source: player.transport) == .queueTracks || model.windowRow != nil ? 1 : 0)
+                .disabled(transportPreviousNext(source: player.transport) != .queueTracks && model.windowRow == nil)
+                .accessibilityHidden(transportPreviousNext(source: player.transport) != .queueTracks && model.windowRow == nil)
 
                 Button {
                     switch model.control {
@@ -232,21 +232,21 @@ struct PlayerView: View {
 
                 // ADR 0035 §The HLS window item 8: **Go live** shows only behind the threshold.
                 Button {
-                    if player.transport.previousNext == .queueTracks {
+                    if transportPreviousNext(source: player.transport) == .queueTracks {
                         player.nextTrack()
                     } else {
                         player.goLive()
                     }
                 } label: {
-                    Image(systemName: player.transport.previousNext == .queueTracks ? "forward.end.fill" : "forward.end")
+                    Image(systemName: transportPreviousNext(source: player.transport) == .queueTracks ? "forward.end.fill" : "forward.end")
                         .font(.title2)
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel(player.transport.previousNext == .queueTracks ? "Next" : "Go live")
+                .accessibilityLabel(transportPreviousNext(source: player.transport) == .queueTracks ? "Next" : "Go live")
                 .accessibilityIdentifier("goLiveButton")
-                .opacity(player.transport.previousNext == .queueTracks || model.windowRow?.showsGoLive == true ? 1 : 0)
-                .disabled(player.transport.previousNext != .queueTracks && model.windowRow?.showsGoLive != true)
-                .accessibilityHidden(player.transport.previousNext != .queueTracks && model.windowRow?.showsGoLive != true)
+                .opacity(transportPreviousNext(source: player.transport) == .queueTracks || model.windowRow?.showsGoLive == true ? 1 : 0)
+                .disabled(transportPreviousNext(source: player.transport) != .queueTracks && model.windowRow?.showsGoLive != true)
+                .accessibilityHidden(transportPreviousNext(source: player.transport) != .queueTracks && model.windowRow?.showsGoLive != true)
             }
 
             // ADR 0048 item 39: AirPlay, Info, Support links and Boost. Boost is the largest button.
@@ -281,7 +281,7 @@ struct PlayerView: View {
                 } label: {
                     PlayerBoostHeart(
                         heart: autoBoostHeart,
-                        showsMark: player.transport.source == .track && trackInfo.boost.heartMarkShown,
+                        showsMark: player.transport == .track && trackInfo.boost.heartMarkShown,
                         sends: trackInfo.boost.autoBoostSends, reduceMotion: reduceMotion
                     )
                 }
@@ -302,24 +302,26 @@ struct PlayerView: View {
     }
 
     private var autoBoostHeart: AutoBoostHeart {
-        guard player.transport.source == .track else { return .none }
+        guard player.transport == .track else { return .none }
         return trackInfo.boost.autoBoostHeart(for: player.plays.current, reduceMotion: reduceMotion)
     }
 
     private func currentOverrideTargets() -> [BoostOverrideSheet.Target] {
         let targets = trackInfo.boost.overrideTargets(for: player.plays.current)
-        if targets.isEmpty, let item = player.queue.current {
+        if targets.isEmpty, let item = player.queueView.current {
             return [.init(target: .release(feedGuid: item.feedGuid), name: trackInfo.lines.album ?? item.title)]
         }
         return targets
     }
 
-    private func trackSeekRow(_ row: PlayerScreenModel.SeekRow?) -> some View {
+    private func trackSeekRow(_ row: SeekRow?) -> some View {
         VStack(spacing: 4) {
             if let row, let duration = player.trackDuration {
                 Slider(
                     value: Binding(
-                        get: { min(max(0, seekDraft ?? row.fraction * duration), duration) },
+                        get: {
+                            playerSeekRow(position: seekDraft ?? row.fraction * duration, durationSeconds: duration).fraction * duration
+                        },
                         set: { seekDraft = $0 }
                     ),
                     in: 0...duration
@@ -341,7 +343,7 @@ struct PlayerView: View {
                     }
                 }
                 .accessibilityIdentifier("trackSeekBar")
-                .id(player.queue.current?.id)
+                .id(player.queueView.current?.id)
                 .onDisappear { seekDraft = nil }
             } else {
                 Color.clear.frame(height: 44)
@@ -357,7 +359,7 @@ struct PlayerView: View {
         }
     }
 
-    private static func controlSymbol(_ control: PlayerScreenModel.Control) -> String {
+    private static func controlSymbol(_ control: MainControl) -> String {
         switch control {
         case .play: return "play.circle.fill"
         case .pause: return "pause.circle.fill"
@@ -365,7 +367,7 @@ struct PlayerView: View {
         }
     }
 
-    private static func controlLabel(_ control: PlayerScreenModel.Control) -> String {
+    private static func controlLabel(_ control: MainControl) -> String {
         switch control {
         case .play: return "Play"
         case .pause: return "Pause"
@@ -374,16 +376,16 @@ struct PlayerView: View {
     }
 
     /// ADR 0035 §The HLS window: the seek bar and the distance line. With no row, the space stays and shows nothing.
-    private func windowRow(_ row: PlayerScreenModel.WindowRow?) -> some View {
+    private func windowRow(_ row: WindowRow?) -> some View {
         VStack(spacing: 4) {
-            if let row, row.window.latestPosition() > row.window.start() {
+            if let row, row.latestPosition > row.start {
                 Slider(
                     value: Binding(
                         // The window moves during a drag, so the draft stays in the window.
-                        get: { row.window.clamp(position: seekDraft ?? row.barPosition) },
+                        get: { player.window?.clamp(position: seekDraft ?? row.barPosition) ?? row.barPosition },
                         set: { seekDraft = $0 }
                     ),
-                    in: row.window.start()...row.window.latestPosition()
+                    in: row.start...row.latestPosition
                 ) { editing in
                     // Item 6: the seek occurs when the listener releases the bar.
                     if !editing, let draft = seekDraft {
@@ -394,7 +396,7 @@ struct PlayerView: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel("Position")
                 .accessibilityValue(
-                    PlayTimeText.spoken(seconds: row.window.distanceBehind(position: row.position)) + " behind live"
+                    player.window.map { playTimeSpoken(seconds: $0.distanceBehind(position: row.position)) + " behind live" } ?? ""
                 )
                 .accessibilityAdjustableAction { direction in
                     switch direction {

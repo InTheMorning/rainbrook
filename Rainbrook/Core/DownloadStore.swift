@@ -104,7 +104,7 @@ public struct DownloadStore: Sendable {
 
 /// ADR 0044 item 29: the player uses a downloaded file before the audio URL.
 public enum PlaybackSource {
-    public static func url(for item: QueueItem, store: DownloadStore) -> URL {
+    public static func url(for item: QueueItem, store: DownloadStore) -> URL? {
         store.file(trackGuid: item.trackGuid) ?? item.audioURL
     }
 }

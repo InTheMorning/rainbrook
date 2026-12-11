@@ -12,6 +12,8 @@
   The mockups show the Search tab of this record.
 - Changes: ADR 0037 §Search items 1, 2 and 4.
 - Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). In **All**, Search shows the Library matches first (item 2).
+- Changed by: [ADR 0050](0050-the-browse-tabs-of-search.md). Before a query, Search has browse tabs (item 7), and the
+  **Artists** tab has a sort menu (item 10).
 - Revised: 2026-12-08. The search list moved to the crate `musicindex-api` (musicindex ADR 0125 R-API-2). The
   mechanical checks of the requests and the role query are now in the case file of that crate.
 - Revised: 2026-12-08. The node options, the artist names of the field panel and the **Releases** of the empty
@@ -61,14 +63,14 @@
 5. Search has the scopes of musicindex ADR 0085 R-SCOPE-1: **All**, **Releases**, **Tracks**, **Artists** and
    **Labels**. **Releases** holds albums, EPs, singles and playlists.
 6. Each scope except **All** shows a count (musicindex ADR 0118 R-QUERY-9).
-7. Search shows no live item, before a query or after a query. The Live tab is the page of the live items. The
-   start page of Search shows only **Releases**. This differs from musicindex ADR 0107 R-SITE-3, which shows
-   **Live now** first on musicindex.org. The app deletes the Live part of `BrowserSearch` in the same change.
+7. Search shows no live item, before a query or after a query. The Live tab is the page of the live items.
+   This differs from musicindex ADR 0107 R-SITE-3, which shows **Live now** first on musicindex.org. ADR 0050
+   gives the tabs of the start page. The app deletes the Live part of `BrowserSearch` in the same change.
 8. The scope bar is the segmented control of ADR 0041 items 7 to 9. It has 5 segments, which is the maximum.
 9. A curator row shows only under **All** (musicindex ADR 0118 R-QUERY-23 and ADR 0085 R-SCOPE-1 item 4).
 10. With a query, the title row has a sort menu with **Relevance**, **A to Z**, **Z to A**, **Newest** and
     **Oldest** (musicindex ADR 0054 R-LIST-13 item 2). **Relevance** is the default. A result has rows only, with no
-    view icons (musicindex ADR 0053 R-LIST-10).
+    view icons (musicindex ADR 0053 R-LIST-10). ADR 0050 items 9 to 12 give the sorts before a query.
 
 ### The field list
 
@@ -113,7 +115,8 @@ Visual, for the operator:
 - On an iPhone, type `artist:` and select a name from the list. Type `kind:` and select `single`. Run the search.
   Compare the scopes, the counts and the rows with musicindex.org for the same text.
 - Type `is:downloaded`. The note of musicindex ADR 0049 R-QUERY-2 shows.
-- Before a query, the start page of Search shows **Releases** and no **Live now**.
+- Before a query, the start page of Search shows the browse tabs of ADR 0050, with **Releases** selected and no
+  **Live now**.
 - Clear the field. The list of example queries shows, and a tap on an example query runs it.
 - These checks need a Mac and an iPhone or a simulator. Until that run, the gate is open.
 

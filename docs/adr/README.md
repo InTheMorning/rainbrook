@@ -47,3 +47,4 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0047](0047-boosts.md) | Boosts | accepted. It supersedes ADR 0036 and keeps its section names. The heart of §The signals comes in a packet of design B. The route of an episode song has no code. The visual acceptance criteria are open. |
 | [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md) | The tabs, Settings, the pages, the player and the boost sheet | accepted. It supersedes ADR 0040. The saved filter visual criteria are open. |
 | [ADR 0049](0049-the-shared-cover-loader.md) | The shared cover loader | accepted. It changes ADR 0008 and ADR 0015. The visual acceptance criteria are open. |
+| [ADR 0050](0050-the-browse-tabs-of-search.md) | Search has browse tabs before a person types | accepted. It changes ADR 0042 and applies also to Rainbrook for Android. No app has the code. The visual criteria are open. |

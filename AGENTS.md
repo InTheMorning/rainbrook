@@ -53,6 +53,9 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
   ([task](docs/tasks/design-b-task-003-library-matches-in-search.md)). Its agent checks used recorded Index
   answers, because the simulator has no network route. The check with a live network and the human visual checks
   are open ([review 3](docs/reviews/2026-12-09-design-b-packet-3.md)).
+- ADR 0050 (the browse tabs of Search) is accepted. It also applies to Rainbrook for Android. It has no code: the
+  screens wait for the artist browse list of musicindex-lib. Until then, the start page of Search shows only
+  **Releases**.
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The player screen shows the heart of an on-demand play
   ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). A station track has a heart with no fill and no amount

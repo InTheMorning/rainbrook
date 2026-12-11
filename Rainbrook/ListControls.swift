@@ -61,9 +61,6 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     var keepsOrder = false
     var librarySections: [LibrarySection]?
     var trailingIDs: Set<String> = []
-    var before: [Row] = []
-    var message: ActionMessage?
-    var undo: ((ActionMessage) -> Void)?
     /// ADR 0046 item 9: an accent row at the end of the last section, such as **Add Private Feed…**.
     var lastRowTitle: String?
     var lastRowAction: (() -> Void)?
@@ -75,10 +72,10 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
                 if section.rows.isEmpty, let emptyText { Text(emptyText) }
                 if view == .tiles {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 16) {
-                        ForEach(section.rows) { row in actionContent(row.action) }
+                        ForEach(section.rows) { row in content(row) }
                     }
                 } else {
-                    ForEach(section.rows) { row in actionContent(row.action) }
+                    ForEach(section.rows) { row in content(row) }
                 }
                 if section.key == sections.last?.key, let lastRowTitle, let lastRowAction {
                     Button(lastRowTitle, action: lastRowAction)
@@ -105,51 +102,26 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
         }
     }
 
-    private var sections: [(key: String, letter: String, rows: [SortableActionRow<Row>])] {
+    private var sections: [(key: String, letter: String, rows: [Row])] {
         if let librarySections {
-            var sections = librarySections.compactMap { section -> (key: String, letter: String, rows: [SortableActionRow<Row>])? in
+            var sections = librarySections.compactMap { section -> (key: String, letter: String, rows: [Row])? in
                 let ids = Set(section.ids).subtracting(trailingIDs)
-                let rows = actionRows.filter { ids.contains($0.id) }
-                return rows.isEmpty ? nil : (key: section.letter, letter: section.letter, rows: rows)
+                let sectionRows = rows.filter { ids.contains($0.id) }
+                return sectionRows.isEmpty ? nil : (key: section.letter, letter: section.letter, rows: sectionRows)
             }
-            let trailing = actionRows.filter { trailingIDs.contains($0.id) }
+            let trailing = rows.filter { trailingIDs.contains($0.id) }
             if !trailing.isEmpty { sections.append((key: "trailing", letter: "", rows: trailing)) }
             return sections
         }
-        let rows = actionRows.filter { !trailingIDs.contains($0.id) }
-        let trailing = actionRows.filter { trailingIDs.contains($0.id) }
-        let letters = keepsOrder ? [(letter: "", rows: rows)] : ListOrder.letterSections(rows, by: sort)
+        let orderedRows = rows.filter { !trailingIDs.contains($0.id) }
+        let trailing = rows.filter { trailingIDs.contains($0.id) }
+        let letters = keepsOrder ? [(letter: "", rows: orderedRows)] : ListOrder.letterSections(orderedRows, by: sort)
         var sections = letters.filter { !$0.rows.isEmpty }.map { (key: $0.letter, letter: $0.letter, rows: $0.rows) }
         if !trailing.isEmpty { sections.append((key: "trailing", letter: "", rows: trailing)) }
         if sections.isEmpty, heading != nil { sections.append((key: "", letter: "", rows: [])) }
         return sections
     }
 
-    private var actionRows: [SortableActionRow<Row>] {
-        ActionRows.rows(before: before, after: rows, message: message).map { SortableActionRow(action: $0) }
-    }
-
-    @ViewBuilder
-    private func actionContent(_ action: ActionRow<Row>) -> some View {
-        switch action {
-        case .row(let row): content(row)
-        case .message(let message, _):
-            ActionMessageRow(text: message.text) { undo?(message) }
-        }
-    }
-}
-
-private struct SortableActionRow<Row: ListSortable & Identifiable & Sendable>: ListSortable, Identifiable
-where Row.ID == String {
-    let action: ActionRow<Row>
-    var id: String { action.id }
-    private var row: Row {
-        switch action {
-        case .row(let row), .message(_, let row): row
-        }
-    }
-    var sortName: String { row.sortName }
-    var sortDateForDisplay: Date? { row.sortDateForDisplay }
 }
 
 /// ADR 0044 items 50 to 53: the one label of a release row and a track row on each screen. A wrapper view adds the
@@ -297,6 +269,7 @@ struct LibraryItemLabel: View {
 @MainActor
 struct TrackRowLabel: View {
     @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var undoCenter: UndoCenter
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var follows: FollowsModel
     @Environment(\.libraryRowActions) private var actions
@@ -352,7 +325,7 @@ struct TrackRowLabel: View {
             case .addToLibrary:
                 if let addTarget {
                     actions?.add(addTarget, anchorID: anchorID ?? trackGuid ?? title, client: follows.client,
-                                 library: library, downloads: downloads)
+                                 library: library, downloads: downloads, undoCenter: undoCenter)
                 }
             case .more: if let more { more() } else { showingMore = true }
             case .stopDownload: if let trackGuid { downloads.stop([trackGuid]) }
@@ -370,6 +343,7 @@ struct TrackRowLabel: View {
 @MainActor
 struct ReleaseRowLabel: View {
     @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var undoCenter: UndoCenter
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var follows: FollowsModel
     @Environment(\.libraryRowActions) private var actions
@@ -419,7 +393,7 @@ struct ReleaseRowLabel: View {
             case .addToLibrary:
                 if let addTarget {
                     actions?.add(addTarget, anchorID: anchorID ?? feedGuid ?? title, client: follows.client,
-                                 library: library, downloads: downloads)
+                                 library: library, downloads: downloads, undoCenter: undoCenter)
                 }
             case .more: if let more { more() } else { showingMore = true }
             case .stopDownload: downloads.stop(Set(release?.tracks.map(\.trackGuid) ?? []))

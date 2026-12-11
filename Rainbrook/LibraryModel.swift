@@ -93,15 +93,14 @@ final class LibraryModel: ObservableObject {
         }
     }
 
-    func addPrivateFeed(url: String) async throws -> ActionMessage? {
+    func addPrivateFeed(url: String) async throws -> String? {
         let outcome = try await privateFeeds.add(url: url, now: Date())
         try Task.checkCancellation()
         guard let feed = outcome.feed else { throw PrivateFeedFetchError.unreadable }
         let release = LibraryRelease(privateFeed: feed, source: outcome.source)
-        let message = change(titles: [release.title], unit: .release, anchorID: release.id, removing: false,
-                             events: [.addRelease(release: release)])
-        if message == nil { throw CocoaError(.fileWriteUnknown) }
-        return message
+        let message = change(events: [.addRelease(release: release)])
+        if !message { throw CocoaError(.fileWriteUnknown) }
+        return release.id
     }
 
     func refreshPrivateFeeds() async {
@@ -153,22 +152,14 @@ final class LibraryModel: ObservableObject {
         }
     }
 
-    func change(titles: [String], unit: ActionUnit, anchorID: String?, removing: Bool,
-                events: [LibraryEvent]) -> ActionMessage? {
+    func change(events: [LibraryEvent]) -> Bool {
         let before = contents
-        guard send(events) else { return nil }
-        guard before.releases != contents.releases || before.singleTracks != contents.singleTracks else { return nil }
-        let name = ActionMessageText.name(titles: titles, unit: unit)
-        let text = removing ? ActionMessageText.removedFromLibrary(name) : ActionMessageText.addedToLibrary(name)
-        return ActionMessage(anchorID: anchorID, text: text, undo: .library(before: before))
+        guard send(events) else { return false }
+        return before.releases != contents.releases || before.singleTracks != contents.singleTracks
     }
 
     func restore(_ before: MusicIndexFFI.LibraryView) {
-        var events: [LibraryEvent] = contents.releases.map { .removeRelease(feedGuid: $0.feedGuid) }
-        events += contents.singleTracks.map { .removeTrack(trackGuid: $0.trackGuid) }
-        events += before.releases.map { .addRelease(release: $0) }
-        events += before.singleTracks.map { .addTrack(track: $0) }
-        send(events)
+        send(libraryRestorationEvents(before: before, current: contents))
     }
 }
 #endif

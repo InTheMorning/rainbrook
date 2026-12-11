@@ -124,13 +124,13 @@ final class DownloadModel: ObservableObject {
         try? store.writePendingDeletions(pending)
     }
 
-    func keep(_ message: ActionMessage) {
-        pending.subtract(message.deleteOnClear)
+    func keep(_ guids: Set<String>) {
+        pending.subtract(guids)
         try? store.writePendingDeletions(pending)
     }
 
-    func commit(_ message: ActionMessage) {
-        let guids = pending.intersection(message.deleteOnClear)
+    func commit(_ trackGuids: Set<String>) {
+        let guids = pending.intersection(trackGuids)
         cancelAndDelete(guids)
         pending.subtract(guids)
         try? store.writePendingDeletions(pending)

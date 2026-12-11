@@ -2,21 +2,6 @@ import Foundation
 import MusicIndexFFI
 
 public enum LibraryPresentation {
-    public static func mergeSections(before: [LibrarySection], current: [LibrarySection]) -> [LibrarySection] {
-        var result = current
-        var preceding: String?
-        for section in before {
-            if let index = result.firstIndex(where: { $0.letter == section.letter }) {
-                var ids = Set(result[index].ids)
-                result[index].ids += section.ids.filter { ids.insert($0).inserted }
-            } else {
-                let index = preceding.flatMap { letter in result.firstIndex { $0.letter == letter }.map { $0 + 1 } } ?? 0
-                result.insert(section, at: index)
-            }
-            preceding = section.letter
-        }
-        return result
-    }
     /// ADR 0046 item 13: filters releases without changing their sequence.
     public static func releases(
         _ releases: [LibraryRelease], show: ReleaseShow, state: (LibraryRelease) -> LibraryItemState

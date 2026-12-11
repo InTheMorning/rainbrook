@@ -6,6 +6,8 @@
 - Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Revised: 2026-12-07. §The end of the queue item 2: the switch **Then play the station** becomes the setting
   **At end of queue**, with three options. Operator choice of 2026-12-07, Finding 2 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
+- Revised: 2026-12-11. §Start, add and remove item 4: **Clear** and the swipe delete of an item of **Up Next** show
+  the undo pill of ADR 0048 item 59. **Undo** puts back each item at its position. Source: musicindex ADR 0139.
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -65,7 +67,9 @@ item of the context plays.
 2. **Play Next** puts an item at the start of **Up Next**. **Add to Queue** puts an item at the end of **Up Next**.
 3. The listener can reorder **Up Next** and remove an item from it. The queue screen uses the shared list rules
    below.
-4. **Clear** removes all items of **Up Next**. The context stays.
+4. **Clear** removes all items of **Up Next**. The context stays. **Clear** and the swipe delete of an item show the
+   undo pill of ADR 0048 item 59. **Undo** puts back each removed item at its position. An item that plays at that
+   time does not come back.
 
 ### The end of the queue
 
@@ -140,6 +144,8 @@ a station and on the end of the queue. The app task that starts a station or the
 - `PlaybackQueueTests` exists, and it tests each invariant above.
 - The queue model exposes the context, its position, **Up Next** and the history. A test reads each part.
 - A test stores a queue in a file, reads it again and gets the same items and position.
+- `PlaybackQueueTests`: the undo of **Clear** and of one delete puts back each item at its position, and not the item
+  that plays (item 4).
 - `scripts/check.sh` passes.
 
 ### Visual
@@ -149,6 +155,7 @@ A person must examine these items on an iPhone. Report each item as open until a
 - A tap on a track of an album plays that track, and the next track of the album follows.
 - **Play Next** and **Add to Queue** put the item in the correct position of **Up Next**.
 - A drag from the handle at the left side reorders **Up Next**, with an insertion line.
+- **Clear** in **Up Next**: the pill floats above the lower edge of the sheet. **Undo** puts back the items.
 - A station that starts and stops leaves the queue as it was.
 - With **At end of queue** set to **Stop**, playback stops at the end of the queue.
 - With **Play selected station**, the selected station starts at the end of the queue.

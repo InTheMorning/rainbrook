@@ -9,7 +9,7 @@ struct PrivateFeedSheet: View {
     @State private var url = ""
     @State private var operation: Task<Void, Never>?
     @State private var failure: String?
-    let added: (ActionMessage?) -> Void
+    let added: (String?) -> Void
 
     var body: some View {
         NavigationStack {

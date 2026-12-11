@@ -8,6 +8,8 @@ import RainbrookCore
 struct RainbrookApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
+    @StateObject private var undoCenter = UndoCenter()
+
     init() {
         // SwiftPM links the app code as a static archive. This reference keeps
         // RadioIntents.o, and so the App Intents, in the xtool binary. See ADR 0003.
@@ -19,6 +21,7 @@ struct RainbrookApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(player: RadioPlayer.shared)
+                .environmentObject(undoCenter)
                 // Operator choice, 2026-12-05: the accent of musicindex-assets tokens.json is the tint of the app.
                 .tint(Color(token: ColorTokens.accent))
                 .onOpenURL { url in
@@ -35,6 +38,7 @@ struct RainbrookApp: App {
         .onChange(of: scenePhase) { _, phase in
             // ADR 0022 §The playback log: write the log when the app goes to the background.
             guard phase == .background else { return }
+            undoCenter.background()
             Task { await PlaybackLogStore.shared.flush() }
         }
     }

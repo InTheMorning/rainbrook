@@ -5,6 +5,7 @@ import RainbrookCore
 
 @MainActor
 struct PersonalPlaylistPage: View {
+    @EnvironmentObject private var undoCenter: UndoCenter
     let id: UUID
     let name: String
     let player: RadioPlayer
@@ -13,8 +14,6 @@ struct PersonalPlaylistPage: View {
     @EnvironmentObject private var downloads: DownloadModel
     @Environment(\.dismiss) private var dismiss
     @State private var selection = ListSelection()
-    @State private var message: ActionMessage?
-    @State private var before: [PersonalEntryRow] = []
     @State private var showingMore = false
     @State private var moreAnchor: String?
     @State private var addingTracks: [LibraryTrack]?
@@ -43,7 +42,7 @@ struct PersonalPlaylistPage: View {
                     ForEach(Array(pageActions(kind: .personalPlaylist, canPlay: !rows.isEmpty,
                                                      hasFunding: false).enumerated()), id: \.offset) { _, action in
                         if action == .play {
-                            Button { clear(); play(at: 0) } label: {
+                            Button { play(at: 0) } label: {
                                 Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44)
                                     .foregroundStyle(Color.onAccent)
                             }
@@ -55,9 +54,7 @@ struct PersonalPlaylistPage: View {
                         }
                     }
                 }
-                if let message, message.anchorID == nil {
-                    ActionMessageRow(text: message.text) { undo(message) }
-                }
+
                 if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 tracksSection(playlist)
@@ -71,9 +68,7 @@ struct PersonalPlaylistPage: View {
         .background(Color(uiColor: .systemBackground))
         .navigationTitle(playlist?.name ?? name)
         .navigationBarTitleDisplayMode(.inline)
-        .libraryRowActionMessages(player: player)
-        .clearsActionMessage($message)
-        .commitsDownloadDeletions(message, downloads: downloads)
+        .libraryRowActions(player: player)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if playlist != nil, selection.isActive { selectionBar }
         }
@@ -89,7 +84,7 @@ struct PersonalPlaylistPage: View {
                             perform: { act($0, on: moreRows, anchorID: moreAnchor) }))
         .sheet(isPresented: Binding(get: { addingTracks != nil }, set: { if !$0 { addingTracks = nil } })) {
             if let addingTracks {
-                AddToPlaylistSheet(tracks: addingTracks, anchorID: moreAnchor) { message = $0 }
+                AddToPlaylistSheet(tracks: addingTracks) {}
             }
         }
         .onChange(of: playlist?.entries) { _, _ in
@@ -100,20 +95,14 @@ struct PersonalPlaylistPage: View {
 
     private func tracksSection(_ playlist: PersonalPlaylist) -> some View {
         Section {
-            ForEach(ActionRows.rows(before: before, after: shownRows, message: message)) { row in
-                switch row {
-                case .row(let row):
-                    PersonalTrackRow(row: row, entries: playlist.entries, selecting: selection.isActive,
-                                     selected: selection.selected.contains(row.id),
-                                     draggedID: $draggedID, insertionIndex: $insertionIndex,
-                                     play: {
-                                         clear()
-                                         if selection.isActive { selection.toggle(row.id, selectable: selectable) }
-                                         else if let index = rows.firstIndex(where: { $0.id == row.id }) { play(at: index) }
-                                     }, more: { openMore(row.id) }, move: move)
-                case .message(let captured, _):
-                    ActionMessageRow(text: captured.text) { undo(captured) }
-                }
+            ForEach(shownRows) { row in
+                PersonalTrackRow(row: row, entries: playlist.entries, selecting: selection.isActive,
+                                 selected: selection.selected.contains(row.id),
+                                 draggedID: $draggedID, insertionIndex: $insertionIndex,
+                                 play: {
+                                     if selection.isActive { selection.toggle(row.id, selectable: selectable) }
+                                     else if let index = rows.firstIndex(where: { $0.id == row.id }) { play(at: index) }
+                                 }, more: { openMore(row.id) }, move: move)
             }
             if !showsAll, let title = trackSection.showAllTitle {
                 Button(title) { showsAll = true }.frame(minHeight: 44)
@@ -123,7 +112,6 @@ struct PersonalPlaylistPage: View {
                 Text("Tracks")
                 Spacer()
                 Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
-                    clear()
                     if selection.isActive { selection.toggleAll(selectable: selectable) }
                     else { selection.start() }
                 }
@@ -141,19 +129,12 @@ struct PersonalPlaylistPage: View {
                             canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
                             download: { act(.download, on: selected, anchorID: selected.first?.id) },
                             removeDownload: { act(.removeDownload, on: selected, anchorID: selected.first?.id) },
-                            done: { clear(); selection.end() },
+                            done: { selection.end() },
                             add: { act(.addToLibrary, on: selected, anchorID: selected.first?.id) },
                             remove: { act(.removeFromPlaylist, on: selected, anchorID: selected.first?.id) })
     }
 
-    private func clear() {
-        if let message { downloads.commit(message) }
-        message = nil
-        playlists.message = nil
-    }
-
     private func openMore(_ anchor: String?) {
-        clear()
         moreAnchor = anchor
         showingMore = true
     }
@@ -162,26 +143,14 @@ struct PersonalPlaylistPage: View {
         player.playContext(rows.map { $0.entry.track.queueItem }, at: index, title: playlist?.name ?? name)
     }
 
-    private func undo(_ captured: ActionMessage) {
-        undoAction(captured, library: library, player: player, playlists: playlists)
-        message = nil
-    }
-
     private func move(_ source: IndexSet, _ destination: Int) {
-        guard let playlist, let index = source.first, playlist.entries.indices.contains(index) else { return }
-        let entry = playlist.entries[index]
-        clear()
-        before = rows
-        let position = min(max(destination - source.filter { $0 < destination }.count, 0), rows.count - source.count) + 1
-        message = playlists.change(text: ActionMessageText.moved(entry.track.title, position: position),
-                                   anchorID: entry.id.uuidString) { $0.move(in: id, from: source, to: destination) }
+        undoCenter.action()
+        playlists.change { $0.move(in: id, from: source, to: destination) }
     }
 
     private func act(_ action: MoreAction, on affected: [PersonalEntryRow], anchorID: String?) {
         guard let playlist else { return }
-        clear()
         selection.end()
-        before = rows
         moreAnchor = anchorID
         let tracks = affected.map(\.entry.track)
         let titles = tracks.map(\.title)
@@ -189,24 +158,23 @@ struct PersonalPlaylistPage: View {
         case .addToPlaylist:
             addingTracks = tracks
         case .deletePlaylist:
-            let deleted = playlists.change(text: ActionMessageText.deletedPlaylist(playlist.name),
-                                           anchorID: id.uuidString, reopen: id) { $0.delete(id: id) }
-            if let deleted {
-                playlists.message = deleted
+            if let before = playlists.change(update: { $0.delete(id: id) }) {
+                undoCenter.removed(Removal(item: .playlist, title: playlist.name, count: 1),
+                                   undo: .playlists(before: before, reopen: id))
                 dismiss()
             }
         case .removeFromPlaylist:
-            let name = ActionMessageText.name(titles: titles, unit: .track)
-            message = playlists.change(text: ActionMessageText.removedFromPlaylist(name, playlist: playlist.name),
-                                       anchorID: anchorID) {
+            if let before = playlists.change(update: {
                 $0.remove(entryIDs: Set(affected.map(\.entry.id)), from: id)
+            }) {
+                undoCenter.removed(Removal(item: .track, title: titles.first ?? "", count: UInt32(clamping: titles.count)),
+                                   undo: .playlists(before: before, reopen: nil))
             }
         case .playNext, .addToQueue:
-            message = queueActionMessage(action, items: tracks.map(\.queueItem), titles: titles,
-                                         anchorID: anchorID, player: player)
+            addToUpNext(action, items: tracks.map(\.queueItem), player: player, undoCenter: undoCenter)
         default:
-            message = libraryActionMessage(action, release: nil, tracks: tracks, titles: titles, unit: .track,
-                                           anchorID: anchorID, library: library, downloads: downloads)
+            performLibraryAction(action, release: nil, tracks: tracks, titles: titles, unit: .track,
+                                           library: library, downloads: downloads, undoCenter: undoCenter)
         }
     }
 }
@@ -260,7 +228,7 @@ private struct PersonalTrackRow: View {
             .accessibilityAddTraits(selected ? .isSelected : [])
             if !selecting { MoreButton(action: more) }
         }
-        .libraryRowMessage(anchorID: row.id)
+        .libraryRowFailure(anchorID: row.id)
     }
 }
 #endif

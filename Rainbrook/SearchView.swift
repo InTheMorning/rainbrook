@@ -31,8 +31,6 @@ struct SearchView: View {
     @State private var tracksOpened = false
     @State private var recent: RecentFeedsView?
     @State private var recentRunner: ListRunner<RecentFeedsList>?
-    @State private var message: ActionMessage?
-    @State private var beforeRows: [LibrarySearchRow] = []
     @State private var playlistItem: LibraryMoreItem?
     private var libraryRows: [LibrarySearchRow] { library.contents.lists.search }
 
@@ -112,20 +110,15 @@ struct SearchView: View {
                             examples: options.map { SearchFields.examples(options: $0.plan) } ?? [], submit: submit,
                             reachedEnd: { view in Task { await runner?.reachedEnd(of: view) } },
                             libraryRows: libraryRows, libraryMissing: library.contents.lists.searchMissing,
-                            message: $message, beforeRows: $beforeRows, playlistItem: $playlistItem
+                            playlistItem: $playlistItem
                         )
                     }
                 }
             }
             .sheet(item: $playlistItem) { item in
-                AddToPlaylistSheet(tracks: item.tracks, anchorID: item.anchorID) { message = $0 }
+                AddToPlaylistSheet(tracks: item.tracks) {}
             }
-            .clearsActionMessage($message)
-            .onChange(of: message != nil) { _, shown in library.send(.searchMessage(shown: shown)) }
-            .commitsDownloadDeletions(message, downloads: downloads)
-            .onChange(of: query) { _, _ in message = nil }
             .onChange(of: scope) { _, shown in
-                message = nil
                 Task { await runner?.show(shown) }
             }
             .task(id: libraryRequest) {
@@ -143,7 +136,7 @@ struct SearchView: View {
                 }, submit: submit)
             }
         }
-        .libraryRowActionMessages(player: player)
+        .libraryRowActions(player: player)
         .keyboardDismissal(.screen)
         .toolbar {
             if !query.isEmpty {
@@ -329,6 +322,7 @@ private struct SearchSortMenu<Sort: Hashable>: View {
 
 @MainActor
 private struct SearchResults: View {
+    @EnvironmentObject private var undoCenter: UndoCenter
     let player: RadioPlayer
     let search: SearchListView?
     let scope: SearchListScope?
@@ -340,12 +334,9 @@ private struct SearchResults: View {
     let reachedEnd: (SearchListScopeView) -> Void
     let libraryRows: [LibrarySearchRow]
     let libraryMissing: [String]
-    @Binding var message: ActionMessage?
-    @Binding var beforeRows: [LibrarySearchRow]
     @Binding var playlistItem: LibraryMoreItem?
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
-    @EnvironmentObject private var playlists: PersonalPlaylistsModel
     private var selected: SearchListScopeView? { search?.scopes.first { $0.scope == scope } }
     private var note: SearchNote? { scope == nil ? search?.all.note : selected?.note }
     private var states: [ListState] {
@@ -390,7 +381,7 @@ private struct SearchResults: View {
                 SearchResultSection(title: "Tracks", rows: search?.all.tracks ?? [])
                 SearchResultSection(title: "Artists and labels", rows: search?.all.publishers ?? [])
             }
-            if !typingDelay && isCompleted && states.allSatisfy({ $0 == .idle }) && isEmpty && libraryRows.isEmpty && message == nil && note == nil {
+            if !typingDelay && isCompleted && states.allSatisfy({ $0 == .idle }) && isEmpty && libraryRows.isEmpty && note == nil {
                 Text("No results for \(query).").foregroundStyle(.secondary)
                 SearchExamples(examples: examples, submit: submit)
             }
@@ -418,28 +409,20 @@ private struct SearchResults: View {
             if case .track(_, let track) = row { track } else { nil }
         }
         // ADR 0046 item 27: with no match, the section does not show, also with an error.
-        if scope == nil && (!rows.isEmpty || message != nil) {
+        if scope == nil && !rows.isEmpty {
             Section("In your Library") {
                 if let line = FilterStateText.libraryLine(libraryMissing) { Text(line).foregroundStyle(.secondary) }
                 if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
-                ForEach(ActionRows.rows(before: beforeRows, after: rows, message: message)) { action in
-                    switch action {
-                    case .row(let row):
-                        switch row {
-                        case .release(_, let release, let matchedTrack):
-                            LibraryReleaseRow(release: release, view: .rows, selecting: false, selected: false,
-                                              toggle: {}, perform: { act($0, item: LibraryMoreItem(release: release, anchorID: row.id)) },
-                                              matchedTrack: matchedTrack)
-                        case .track(_, let track):
-                            LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
-                                            selecting: false, selected: false, toggle: {},
-                                            perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) }, contextTitle: "In your Library")
-                        }
-                    case .message(let captured, _):
-                        ActionMessageRow(text: captured.text) {
-                            undoAction(captured, library: library, player: player, playlists: playlists, downloads: downloads)
-                            message = nil
-                        }
+                ForEach(rows) { row in
+                    switch row {
+                    case .release(_, let release, let matchedTrack):
+                        LibraryReleaseRow(release: release, view: .rows, selecting: false, selected: false,
+                                          toggle: {}, perform: { act($0, item: LibraryMoreItem(release: release, anchorID: row.id)) },
+                                          matchedTrack: matchedTrack)
+                    case .track(_, let track):
+                        LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
+                                        selecting: false, selected: false, toggle: {},
+                                        perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) }, contextTitle: "In your Library")
                     }
                 }
             }
@@ -447,18 +430,10 @@ private struct SearchResults: View {
     }
 
     private func act(_ action: MoreAction, item: LibraryMoreItem) {
-        beforeRows = libraryRows
-        playlists.message = nil
-        if let message { downloads.commit(message) }
-        message = nil
-        if action == .addToPlaylist {
-            playlistItem = item
-        } else if action == .playNext || action == .addToQueue {
-            message = moreActionMessage(action, item: item, player: player, library: library, downloads: downloads)
-        } else {
-            library.send(.searchMessage(shown: true))
-            message = moreActionMessage(action, item: item, player: player, library: library, downloads: downloads)
-            if message == nil { library.send(.searchMessage(shown: false)) }
+        if action == .addToPlaylist { playlistItem = item }
+        else {
+            performMoreAction(action, item: item, player: player, library: library,
+                              downloads: downloads, undoCenter: undoCenter)
         }
     }
 }
@@ -485,7 +460,7 @@ struct RecentSearchReleaseRow: View {
                             addTarget: .releaseFeed(feedGuid: row.feedGuid))
         }
         .buttonStyle(.plain)
-        .libraryRowMessage(anchorID: row.feedGuid)
+        .libraryRowFailure(anchorID: row.feedGuid)
     }
 }
 
@@ -526,7 +501,7 @@ private struct BrowserResultRow: View {
             RowLink(route: row.target.route, hasStateIcon: addTarget != nil) { label }
                 .buttonStyle(.plain)
         }
-        .libraryRowMessage(anchorID: row.id)
+        .libraryRowFailure(anchorID: row.id)
     }
 
     /// ADR 0044 items 51 and 52: a track row and a release row use the shared label. musicindex ADR 0122 R-CLIENT-4

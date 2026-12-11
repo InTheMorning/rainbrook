@@ -5,6 +5,7 @@ import RainbrookCore
 
 @MainActor
 struct RootView: View {
+    @EnvironmentObject private var undoCenter: UndoCenter
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var player: RadioPlayer
     @StateObject private var trackInfo: TrackInfoModel
@@ -55,6 +56,8 @@ struct RootView: View {
                 .tag(BrowserTabs.Tab.search)
         }
         .task {
+            undoCenter.configure(library: library, playlists: playlists, player: player,
+                                 stationRestored: { trackInfo.reloadSettings() })
             trackInfo.boost.musicIndex = follows.client
             trackInfo.boost.library = library
             if let play = player.plays.current, let item = player.queue.current {
@@ -82,6 +85,7 @@ struct RootView: View {
     }
 
     private func select(_ tab: BrowserTabs.Tab) {
+        undoCenter.action()
         if tabs.selected == .settings && tab != .settings {
             hasSelectedStation = StationStore().selected != nil
             trackInfo.reloadSettings()
@@ -99,7 +103,8 @@ struct RootView: View {
     }
 
     private var miniPlayer: some View {
-        Group {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: 0).undoPill()
             if hasSelectedStation || player.queue.current != nil || player.liveItem != nil {
                 MiniPlayer(
                     player: player,

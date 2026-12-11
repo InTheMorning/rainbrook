@@ -12,30 +12,17 @@ public struct StationDeletion: Equatable, Sendable {
         self.wasSelected = wasSelected
     }
 
-    /// ADR 0048 item 60: the message in the deleted row.
-    public var message: String { "Deleted \"\(station.name)\"." }
 }
 
-/// ADR 0048 item 60: a station row or its delete message.
 public enum StationListRow: Equatable, Sendable, Identifiable {
     case station(Station)
-    case deleted(StationDeletion)
-
     public var id: UUID {
-        switch self {
-        case .station(let station): station.id
-        case .deleted(let deletion): deletion.station.id
-        }
+        switch self { case .station(let station): station.id }
     }
 }
 
 public enum StationList {
-    /// ADR 0048 item 60: keeps the position of the deleted row.
-    public static func rows(stations: [Station], pending: StationDeletion?) -> [StationListRow] {
-        var rows = stations.map { StationListRow.station($0) }
-        if let pending {
-            rows.insert(.deleted(pending), at: max(0, min(pending.index, rows.count)))
-        }
-        return rows
+    public static func rows(stations: [Station]) -> [StationListRow] {
+        stations.map { .station($0) }
     }
 }

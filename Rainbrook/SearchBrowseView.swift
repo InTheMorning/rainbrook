@@ -79,7 +79,7 @@ private struct RecentTrackRowView: View {
                           addTarget: .track(feedGuid: row.feedGuid, trackGuid: row.trackGuid), anchorID: row.id)
         }
         .buttonStyle(.plain)
-        .libraryRowMessage(anchorID: row.id)
+        .libraryRowFailure(anchorID: row.id)
     }
 }
 

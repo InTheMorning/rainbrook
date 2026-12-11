@@ -41,6 +41,8 @@
 - Revised: 2026-12-11. Item 45 gives the **More** sheet to a release row. Before, the tap of item 15 did nothing on
   the release rows of the Library, the artist page and **Live**. It also did nothing on the rows of Search and the
   queue.
+- Revised: 2026-12-11. Items 15, 33, 47 and 48: an addition shows no message. A removal shows the undo pill of
+  ADR 0048 item 59. The files of a removed download go when the undo ends. Source: musicindex ADR 0139.
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Changed by: [ADR 0045](0045-a-private-feed-in-the-library.md). A Library item has a source, and a private feed
@@ -152,8 +154,8 @@
       track or some tracks are downloaded, the release is in the Library or not. The ring of **Downloading** of a
       release shows the part of all its tracks.
     - The tap of **Not in Library** adds the item. When the row has no track data, the app reads the feed of the
-      item first. The plus stays until the add ends. The add shows the message of ADR 0048 §The message of an
-      action at the row, or the failure text of the release page.
+      item first. The plus stays until the add ends. The add shows no message (ADR 0048 item 60). A failure
+      shows its text at the row, or the failure text of the release page.
     - The tap of **Queued** and **Downloading** stops the download. A downloaded file of the release stays. The tap
       of **Download failed** starts the download again. Each other tap opens the **More** sheet of the row.
     - In a list of rows, each icon is at the same horizontal position. The icon has one frame of 44 points or more,
@@ -196,9 +198,9 @@
     removes the items and deletes their files.
 32. **Download what you add** in Settings › Playback is off by default. When it is on, each **Add to Library** also
     downloads the items.
-33. After a **Remove Download** or a **Remove from Library**, the app deletes the files when the message of the
-    action goes. The message goes at the next action of the listener (ADR 0048 item 64). **Undo** before that time keeps the files. If the
-    app stops before that time, it deletes the files at the next start.
+33. After a **Remove Download** or a **Remove from Library**, the app deletes the files when the undo ends
+    (musicindex ADR 0139 R-NOTICE-2 item 7). The end of the pill is not the end of the undo. **Undo** before that
+    time keeps the files. If the app stops before that time, it deletes the files at the next start.
 34. An auto-boost of a track that plays from a file uses the trigger of ADR 0047. Without the network, the payment
     follows ADR 0047 §The retry and §The failure reason.
 
@@ -254,23 +256,12 @@
 
 ### The messages
 
-47. Each of these changes shows the message of ADR 0048 §The message of an action, with **Undo**:
-
-    | Change | Text |
-    | --- | --- |
-    | Add to Library | Added NAME to the Library. With item 32: Added NAME to the Library. Downloading. |
-    | Download | Downloading NAME. |
-    | Remove Download | Removed the download of NAME. It stays in the Library. |
-    | Remove from Library | Removed NAME from the Library. |
-    | Play Next | NAME plays next. For a list: N tracks play next. |
-    | Add to Queue | Added NAME to Up Next. For a list: Added N tracks to Up Next. |
-    | Add to a playlist | Added NAME to "PLAYLIST". |
-    | New Playlist | Created "PLAYLIST". |
-    | A move in a personal playlist | Moved "TRACK" to position N. |
-    | Remove from Playlist | Removed NAME from "PLAYLIST". |
-    | Delete Playlist | Deleted "PLAYLIST". |
-
-48. NAME is the title in quotation marks for one item, or a count such as "2 tracks" for more than one.
+47. **Remove Download**, **Remove from Library**, **Remove from Playlist** and **Delete Playlist** show the undo
+    pill of ADR 0048 item 59. **Play Next** and **Add to Queue** show the short pill. musicindex-lib gives each text.
+    **Add to Library**, **Download**, **Add to Playlist…**, **New Playlist** and a move show no message.
+48. A pill gives the title of one item, or the count for more than one. **Remove from Library** counts the tracks,
+    the releases or the artists of the action. **Remove Download** counts its tracks, or names its release.
+    **Remove from Playlist** counts the tracks.
 49. **Undo** gives back the state before the change. **Undo** of **Delete Playlist** also opens the page again.
 
 ### The item rows
@@ -376,7 +367,6 @@ puts the handle at the left side, and **Up Next** already has it there.
 - A Core test: the personal playlist store makes, renames, moves an entry and deletes a playlist, and each **Undo**
   gives back the state before.
 - A Core test: the **More** sheet model gives the actions of item 45 for each item kind.
-- A Core test: the message texts of item 47 for one item and for three items.
 - `LibraryListsTests`: with no follows, the model of **Public** gives the public playlists. The follows come before
   the public playlists (item 36).
 - `ItemRowTests`: the row height is one constant of 56 points, and only `LibraryItemLabel` draws the artwork, the
@@ -388,7 +378,7 @@ puts the handle at the left side, and **Up Next** already has it there.
   each list with a duration uses it (item 51). The gate runs on Linux with no SwiftUI, so no test measures the layout.
   An agent measures the icon positions in simulator screenshots ([report](../reviews/2026-12-11-icon-column.md)).
 - `ItemRowTests`: a row with no **More** sheet of its screen opens its own sheet from the state icon (items 15 and
-  45). A message that changes to nil does not start its deletions before **Undo** operates (item 49).
+  45). **Undo** of a removed download keeps its files until the undo ends (items 33 and 49).
 - `LibraryItemStateTests`: each of the seven states of item 15 gives its symbol, its color role, its tap and its
   word. An item in the Library with a file gives **Downloaded**. A release follows the sequence of item 15.
 - `LibraryAddTargetTests`: an add from a row with track data makes no request. An add from a row with no track

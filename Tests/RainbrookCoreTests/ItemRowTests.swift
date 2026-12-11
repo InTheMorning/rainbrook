@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import MusicIndexFFI
 @testable import RainbrookCore
 
 /// Operator finding 4 of 2026-12-07: the release rows and the track rows used five views and four views, each with
@@ -118,21 +119,19 @@ final class ItemRowTests: XCTestCase {
         for file in files where file.text.contains(" TrackRowLabel(") || file.text.contains(" ReleaseRowLabel(") {
             // SearchView.swift puts the modifier on the screen that holds SearchBrowseView.
             let screen = file.name == "SearchBrowseView.swift" ? try text("SearchView.swift") : file.text
-            XCTAssertTrue(screen.contains(".libraryRowActionMessages(player: player)"),
+            XCTAssertTrue(screen.contains(".libraryRowActions(player: player)"),
                           rule + "Add .libraryRowActionMessages(player:) to the screen of \(file.name).")
         }
     }
 
-    func testClearedMessageKeepsItsDownloadsUntilUndoOperates() throws {
-        let files = try sources()
-        let actions = try XCTUnwrap(files.first { $0.name == "LibraryActions.swift" }).text
-        let views = try XCTUnwrap(files.first { $0.name == "ActionMessageViews.swift" }).text
-        XCTAssertTrue(actions.contains("if let replaced = oldValue?.message, let result, replaced != result.message {")
-                      && views.contains(".commitsDownloadDeletions(actions.result?.message, downloads: .shared)"),
-                      "ADR 0044 item 49: the tap on Undo also clears the message. Only a different message starts the "
-                      + "deletions in didSet. Let commitsDownloadDeletions start them for a cleared message.")
+    func testClearedMessageKeepsItsDownloadsUntilUndoOperates() {
+        var pills = UndoPills()
+        let data = ActionMessage.Undo.download(trackGuids: ["t"])
+        _ = pills.removed(Removal(item: .download, title: "T", count: 1), undo: data, time: .usual, nowMs: 0)
+        XCTAssertEqual(pills.clock(nowMs: 10_000), [])
+        XCTAssertNil(pills.view.pill)
+        XCTAssertEqual(pills.undo(number: 1), [.putBack(data)])
     }
-
     func testDurationColumnHasTheWidthOfTheLongestDuration() {
         XCTAssertNil(DurationColumn.widestText([Int?]()))
         XCTAssertNil(DurationColumn.widestText([nil, nil]))

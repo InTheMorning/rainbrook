@@ -33,28 +33,30 @@ final class PlaybackQueueTests: XCTestCase {
         XCTAssertEqual(appended, before)
     }
 
-    func testQueueUndoRemovesOnlyAddedIDsStillInUpNext() {
-        let context = [item("context"), item("remaining")]
-        let first = item("same"), second = item("same"), existing = item("same")
+    func testRestoreUpNextAfterClearAndSwipe() {
+        let a = item("A"), b = item("B"), c = item("C")
         var queue = PlaybackQueue()
-        queue.startContext(context, at: 0)
-        queue.addToQueue(existing)
-        queue.playNext([first, second])
-        XCTAssertEqual(queue.advance(), first)
-        queue.resumeSeconds = 12
-        let message = ActionMessage(anchorID: nil, text: "Added", undo: .queue(ids: [first.id, second.id]))
-        guard case .queue(let ids) = message.undo else { return XCTFail("Missing queue IDs") }
-        queue.removeUpNext(ids: ids.union([context[0].id, UUID()]))
-        XCTAssertEqual(queue.upNext, [existing])
-        XCTAssertEqual(queue.current, first)
-        XCTAssertEqual(queue.history, [context[0]])
-        XCTAssertEqual(queue.context, context)
-        XCTAssertEqual(queue.contextPosition, 0)
-        XCTAssertEqual(queue.resumeSeconds, 12)
-        let before = queue
-        queue.removeUpNext(ids: ids)
-        queue.removeUpNext(ids: [])
-        XCTAssertEqual(queue, before)
+        queue.addToQueue([a, b, c])
+        queue.clearUpNext()
+        queue.restoreUpNext([IndexedQueueItem(index: 1, item: b), IndexedQueueItem(index: 0, item: a)])
+        XCTAssertEqual(queue.upNext, [a, b])
+        queue.addToQueue(c)
+        queue.removeUpNext(at: IndexSet(integer: 1))
+        queue.restoreUpNext([IndexedQueueItem(index: 1, item: b)])
+        XCTAssertEqual(queue.upNext, [a, b, c])
+    }
+
+    func testRestoreUpNextSkipsCurrentAndDuplicatesAndClampsIndices() {
+        let a = item("A"), b = item("B"), c = item("C")
+        var queue = PlaybackQueue()
+        queue.startContext([a], at: 0)
+        queue.addToQueue(b)
+        queue.restoreUpNext([IndexedQueueItem(index: 1, item: a), IndexedQueueItem(index: 0, item: b),
+                             IndexedQueueItem(index: 100, item: c), IndexedQueueItem(index: 2, item: c)])
+        XCTAssertEqual(queue.upNext, [b, c])
+        queue.clearUpNext()
+        queue.restoreUpNext([IndexedQueueItem(index: -10, item: b)])
+        XCTAssertEqual(queue.upNext, [b])
     }
 
     func testWithNewIDKeepsAllOtherFields() {

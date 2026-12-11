@@ -6,6 +6,7 @@ import RainbrookCore
 
 @MainActor
 struct PlayerView: View {
+    @EnvironmentObject private var undoCenter: UndoCenter
     @ObservedObject var player: RadioPlayer
     @ObservedObject var trackInfo: TrackInfoModel
     /// ADR 0017 §The station list: Play is active only with a selected station.
@@ -75,6 +76,7 @@ struct PlayerView: View {
                 }
             }
             .padding(24)
+            .undoPill(priority: 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle(sourceName.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -119,8 +121,7 @@ struct PlayerView: View {
                     let store = StationStore()
                     guard let deletion = store.deleteForUndo(id: station.id) else { return }
                     if deletion.wasSelected { player.stop() }
-                    // ADR 0048 item 65: VoiceOver reads the delete message.
-                    AccessibilityNotification.Announcement(deletion.message).post()
+                    undoCenter.removed(Removal(item: .station, title: station.name, count: 1), undo: .station(deletion))
                 }
             }
             .onAppear { selectedStation = StationStore().selected }

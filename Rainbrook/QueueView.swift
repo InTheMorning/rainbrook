@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 /// The queue screen as a sheet of the full player (ADR 0048 item 39).
@@ -11,6 +12,7 @@ struct QueueView: View {
     var body: some View {
         NavigationStack {
             QueueList(player: player)
+                .undoPill(priority: 2)
                 .navigationTitle("Up Next")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -59,7 +61,7 @@ struct QueueList: View {
             QueueHistorySection(items: player.queue.history)
         }
         .durationColumn(for: durations)
-        .libraryRowActionMessages(player: player)
+        .libraryRowActions(player: player)
     }
 }
 
@@ -97,7 +99,7 @@ private struct QueueHistorySection: View {
 
 private struct QueueItemRow: View {
     let item: QueueItem
-    /// An item can be in the context and in the history with one ID. The message of an action shows only at its row.
+    /// An item can be in the context and in the history with one ID. Each occurrence has its own row.
     @State private var anchorID = UUID().uuidString
 
     // ADR 0044 item 51: the queue shows the shared track row.
@@ -105,15 +107,26 @@ private struct QueueItemRow: View {
         TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.artist ?? "",
                       cover: item.cover, duration: item.durationSeconds.map { Int($0) },
                       addTarget: .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid), anchorID: anchorID)
-            .libraryRowMessage(anchorID: anchorID)
+            .libraryRowFailure(anchorID: anchorID)
     }
 }
 
 @MainActor
 private struct UpNextSection: View {
+    @EnvironmentObject private var undoCenter: UndoCenter
     @ObservedObject var player: RadioPlayer
     @State private var draggedID: UUID?
     @State private var insertionIndex: Int?
+
+    private func remove(_ offsets: IndexSet) {
+        let items = offsets.filter(player.queue.upNext.indices.contains).map {
+            IndexedQueueItem(index: $0, item: player.queue.upNext[$0])
+        }
+        guard !items.isEmpty else { return }
+        player.removeUpNext(at: offsets)
+        undoCenter.removed(Removal(item: .track, title: items[0].item.title, count: UInt32(clamping: items.count)),
+                           undo: .upNext(items))
+    }
 
     var body: some View {
         Section {
@@ -143,14 +156,14 @@ private struct UpNextSection: View {
                         }
                     }
                 }
-                .onDelete(perform: player.removeUpNext)
+                .onDelete(perform: remove)
             }
         } header: {
             HStack {
                 Text("Up Next")
                 Spacer()
                 if !player.queue.upNext.isEmpty {
-                    Button("Clear", action: player.clearUpNext)
+                    Button("Clear") { remove(IndexSet(player.queue.upNext.indices)) }
                         .frame(minWidth: 44, minHeight: 44)
                 }
             }

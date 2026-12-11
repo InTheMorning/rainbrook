@@ -73,6 +73,23 @@ public struct PersonalPlaylists: Codable, Equatable, Sendable {
         playlists[index].entries.removeAll { entryIDs.contains($0.id) }
     }
 
+    /// Restores missing playlists and entries.
+    public func restoring(_ before: PersonalPlaylists) -> PersonalPlaylists {
+        var restored = self
+        for (index, playlist) in before.playlists.enumerated() {
+            if let current = restored.playlists.firstIndex(where: { $0.id == playlist.id }) {
+                var ids = Set(restored.playlists[current].entries.map(\.id))
+                for (entryIndex, entry) in playlist.entries.enumerated() where ids.insert(entry.id).inserted {
+                    let insertion = min(entryIndex, restored.playlists[current].entries.count)
+                    restored.playlists[current].entries.insert(entry, at: insertion)
+                }
+            } else {
+                restored.playlists.insert(playlist, at: min(index, restored.playlists.count))
+            }
+        }
+        return restored
+    }
+
     public mutating func delete(id: UUID) {
         playlists.removeAll { $0.id == id }
     }

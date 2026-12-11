@@ -150,20 +150,18 @@ struct MarkShape: Shape {
 
 @MainActor
 private struct BrowserPage: View {
+    @EnvironmentObject private var undoCenter: UndoCenter
     let route: BrowserRoute
     let player: RadioPlayer
     @EnvironmentObject private var follows: FollowsModel
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var library: LibraryModel
-    @EnvironmentObject private var playlists: PersonalPlaylistsModel
     @State private var playlistTracks: [LibraryTrack]?
     @State private var selection = ListSelection()
-    @State private var message: ActionMessage?
     @State private var failure: String?
     @State private var showingMore = false
     @State private var moreAnchor: String?
     @State private var operation: Task<Void, Never>?
-    @State private var beforeRows: [PageTrack] = []
     @State private var showingOverride = false
     @State private var overrideChoice: BoostOverrideChoice?
     @State private var showingSupportLinks = false
@@ -222,10 +220,8 @@ private struct BrowserPage: View {
             if let page, case .failed(let text) = page.state {
                 Text(text).foregroundStyle(.secondary)
             } else if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
-            if let message, message.anchorID == nil {
-                ActionMessageRow(text: message.text) { undo(message) }
-            }
-            if let failure { ActionMessageRow(text: failure) }
+
+            if let failure { Text(failure).onAppear { AccessibilityNotification.Announcement(failure).post() } }
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
             if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
@@ -233,7 +229,7 @@ private struct BrowserPage: View {
             }
             if let page {
                 PageTracksSection(
-                    rows: ActionRows.rows(before: beforeRows, after: shownRows, message: message),
+                    rows: shownRows,
                     releaseContext: page.release, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
                     hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending },
                     selection: $selection, selectable: selectable,
@@ -250,8 +246,7 @@ private struct BrowserPage: View {
                         }
                     },
                     more: { openMore(anchorID: $0.id) },
-                    perform: { action, track in act(action, rows: [track], anchorID: track.id) },
-                    undo: undo
+                    perform: { action, track in act(action, rows: [track], anchorID: track.id) }
                 )
             } else {
                 Section(headerKind == .curator ? "Playlists" : "Releases") {
@@ -268,7 +263,7 @@ private struct BrowserPage: View {
                             }
                             .buttonStyle(.plain)
                         }
-                        .libraryRowMessage(anchorID: link.id)
+                        .libraryRowFailure(anchorID: link.id)
                         .onAppear {
                             if let view = artistView, let runner = artistRunner,
                                view.rows.suffix(10).contains(where: { $0.id == link.id }) {
@@ -283,10 +278,7 @@ private struct BrowserPage: View {
         .scrollContentBackground(.hidden)
         .background(Color(uiColor: .systemBackground))
         .navigationBarTitleDisplayMode(.inline)
-        .libraryRowActionMessages(player: player)
-        .clearsActionMessage($message)
-        .commitsDownloadDeletions(message, downloads: downloads)
-        .clearsActionMessage($failure)
+        .libraryRowActions(player: player)
         .navigationTitle(title)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
@@ -320,9 +312,7 @@ private struct BrowserPage: View {
                             perform: { act($0, rows: moreRows, anchorID: moreAnchor) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
-                AddToPlaylistSheet(tracks: playlistTracks, anchorID: moreAnchor) { result in
-                    message = result
-                }
+                AddToPlaylistSheet(tracks: playlistTracks) {}
             }
         }
         .onDisappear {
@@ -469,22 +459,13 @@ private struct BrowserPage: View {
 
     private func clear() {
         operation?.cancel()
-        if let message { downloads.commit(message) }
-        message = nil
         failure = nil
-        playlists.message = nil
     }
 
     private func openMore(anchorID: String?) {
         clear()
         moreAnchor = anchorID
         showingMore = true
-    }
-
-    private func undo(_ captured: ActionMessage) {
-        operation?.cancel()
-        undoAction(captured, library: library, player: player, playlists: playlists)
-        message = nil
     }
 
     private func act(_ action: MoreAction, rows: [PageTrack], anchorID: String?) {
@@ -495,12 +476,10 @@ private struct BrowserPage: View {
         let pageRelease = anchorID == nil ? release : nil
         // The page can change while **More** is open. Do not save a part of a release or of a playlist.
         if !moreAllows(action, anchorID: anchorID) { return }
-        beforeRows = pageRows
         operation = Task { @MainActor in
             guard !Task.isCancelled else { return }
             if action == .playNext || action == .addToQueue {
-                message = queueActionMessage(action, items: items, titles: items.map(\.title),
-                                             anchorID: anchorID, player: player)
+                addToUpNext(action, items: items, player: player, undoCenter: undoCenter)
                 return
             }
             let removing = action == .removeFromLibrary
@@ -526,10 +505,10 @@ private struct BrowserPage: View {
                     playlistTracks = tracks
                     return
                 }
-                message = libraryActionMessage(action, release: pageRelease, tracks: tracks,
+                performLibraryAction(action, release: pageRelease, tracks: tracks,
                                                titles: pageRelease.map { [$0.title] } ?? affected.map(\.title),
-                                               unit: pageRelease == nil ? .track : .release, anchorID: anchorID,
-                                               library: library, downloads: downloads)
+                                               unit: pageRelease == nil ? .track : .release,
+                                               library: library, downloads: downloads, undoCenter: undoCenter)
             } catch {
                 if !Task.isCancelled { failure = "musicindex is not available" }
             }
@@ -628,7 +607,7 @@ private struct PageTrack: Identifiable, Sendable {
 }
 
 private struct PageTracksSection: View {
-    let rows: [ActionRow<PageTrack>]
+    let rows: [PageTrack]
     let releaseContext: FeedPageRelease?
     let state: ListState
     let section: TrackSection
@@ -642,32 +621,26 @@ private struct PageTracksSection: View {
     let play: (PageTrack) -> Void
     let more: (PageTrack) -> Void
     let perform: (MoreAction, PageTrack) -> Void
-    let undo: (ActionMessage) -> Void
 
     /// A row that waits for its data counts as a short duration, because its progress view is in the column.
     private var durations: [Int?] {
         rows.map { row in
-            guard case .row(let track) = row else { return nil }
+            let track = row
             return track.row.pending ? 0 : track.row.durationSecs.map(Int.init)
         }
     }
 
     var body: some View {
         Section {
-            ForEach(rows) { actionRow in
-                switch actionRow {
-                case .row(let track):
-                    BrowserTrackRow(row: track.row, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
-                                    addTarget: track.row.item.map { item in
-                                        if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) { return .tracks(tracks: [track]) }
-                                        return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid)
-                                    },
-                                    selecting: selection.isActive, selected: selection.selected.contains(track.id),
-                                    play: { play(track) }, more: { more(track) },
-                                    perform: { perform($0, track) })
-                case .message(let captured, _):
-                    ActionMessageRow(text: captured.text) { undo(captured) }
-                }
+            ForEach(rows) { track in
+                BrowserTrackRow(row: track.row, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
+                                addTarget: track.row.item.map { item in
+                                    if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) { return .tracks(tracks: [track]) }
+                                    return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid)
+                                },
+                                selecting: selection.isActive, selected: selection.selected.contains(track.id),
+                                play: { play(track) }, more: { more(track) },
+                                perform: { perform($0, track) })
             }
             .durationColumn(for: durations)
             if !showsAll, let title = section.showAllTitle {
@@ -748,7 +721,7 @@ private struct BrowserTrackRow: View {
             .disabled(row.item == nil)
             if !selecting { MoreButton(action: more) }
         }
-        .libraryRowMessage(anchorID: String(row.id))
+        .libraryRowFailure(anchorID: String(row.id))
         .foregroundStyle(row.item == nil ? .secondary : .primary)
         .contextMenu { if !selecting { queueActions } }
         .swipeActions(edge: .leading) { if !selecting { queueActions } }

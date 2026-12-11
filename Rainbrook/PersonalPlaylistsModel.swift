@@ -7,7 +7,6 @@ import RainbrookCore
 final class PersonalPlaylistsModel: ObservableObject {
     @Published private(set) var contents: PersonalPlaylists
     @Published private(set) var error: String?
-    @Published var message: ActionMessage?
     private let store: PersonalPlaylistStore
 
     init(store: PersonalPlaylistStore = .standardPlaylists) {
@@ -15,19 +14,18 @@ final class PersonalPlaylistsModel: ObservableObject {
         contents = store.read()
     }
 
-    func change(text: String, anchorID: String?, reopen: UUID? = nil,
-                update: (inout PersonalPlaylists) -> Void) -> ActionMessage? {
-        message = nil
+    @discardableResult
+    func change(update: (inout PersonalPlaylists) -> Void) -> PersonalPlaylists? {
         let before = contents
         var updated = before
         update(&updated)
         guard updated != before, save(updated) else { return nil }
-        return ActionMessage(anchorID: anchorID, text: text, undo: .playlists(before: before, reopen: reopen))
+        return before
     }
 
     @discardableResult
     func restore(_ before: PersonalPlaylists) -> Bool {
-        save(before)
+        save(contents.restoring(before))
     }
 
     @discardableResult

@@ -4,6 +4,7 @@ import UIKit
 import RainbrookCore
 
 struct MoreSheet: ViewModifier {
+    @EnvironmentObject private var undoCenter: UndoCenter
     let title: String
     @Binding var isPresented: Bool
     let canPlay: Bool
@@ -17,27 +18,33 @@ struct MoreSheet: ViewModifier {
     var copyURL: String?
     let perform: (MoreAction) -> Void
 
+    private func performAction(_ action: MoreAction) {
+        if ![MoreAction.playNext, .addToQueue, .removeFromLibrary, .removeDownload,
+             .deletePlaylist, .removeFromPlaylist].contains(action) { undoCenter.action() }
+        perform(action)
+    }
+
     func body(content: Content) -> some View {
         content.confirmationDialog(title, isPresented: $isPresented, titleVisibility: .visible) {
-            Button("Play Next") { perform(.playNext) }.disabled(!canPlay)
-            Button("Add to Queue") { perform(.addToQueue) }.disabled(!canPlay)
-            if canAddToPlaylist { Button("Add to Playlist…") { perform(.addToPlaylist) } }
+            Button("Play Next") { performAction(.playNext) }.disabled(!canPlay)
+            Button("Add to Queue") { performAction(.addToQueue) }.disabled(!canPlay)
+            if canAddToPlaylist { Button("Add to Playlist…") { performAction(.addToPlaylist) } }
             if let copyURL {
-                Button(PrivateFeedText.copyURL) { UIPasteboard.general.string = copyURL }
+                Button(PrivateFeedText.copyURL) { undoCenter.action(); UIPasteboard.general.string = copyURL }
             }
-            if canAdd { Button("Add to Library") { perform(.addToLibrary) } }
-            if canDownload { Button("Download") { perform(.download) } }
-            if canRemoveDownload { Button("Remove Download") { perform(.removeDownload) } }
+            if canAdd { Button("Add to Library") { performAction(.addToLibrary) } }
+            if canDownload { Button("Download") { performAction(.download) } }
+            if canRemoveDownload { Button("Remove Download") { performAction(.removeDownload) } }
             if canRemove {
-                Button("Remove from Library", role: .destructive) { perform(.removeFromLibrary) }
+                Button("Remove from Library", role: .destructive) { performAction(.removeFromLibrary) }
             }
             if canDeletePlaylist {
-                Button("Delete Playlist", role: .destructive) { perform(.deletePlaylist) }
+                Button("Delete Playlist", role: .destructive) { performAction(.deletePlaylist) }
             }
             if canRemoveFromPlaylist {
-                Button("Remove from Playlist", role: .destructive) { perform(.removeFromPlaylist) }
+                Button("Remove from Playlist", role: .destructive) { performAction(.removeFromPlaylist) }
             }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) { undoCenter.action() }
         }
     }
 }
@@ -61,20 +68,19 @@ private struct LibraryItemMoreSheet: ViewModifier {
     }
 }
 
-/// ADR 0044 item 15: the sheet of a row on a screen with `libraryRowActionMessages(player:)`. It is on the row, so its
+/// ADR 0044 item 15: the sheet of a row on a screen with `libraryRowActions(player:)`. It is on the row, so its
 /// arrow points at the row.
 private struct RowMoreSheet: ViewModifier {
+    @EnvironmentObject private var undoCenter: UndoCenter
     @Environment(\.libraryRowActions) private var actions
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
-    @EnvironmentObject private var playlists: PersonalPlaylistsModel
     let item: LibraryMoreItem?
     @Binding var isPresented: Bool
 
     func body(content: Content) -> some View {
         content.moreSheet(for: item, isPresented: $isPresented) { action in
-            playlists.message = nil
-            if let item { actions?.perform(action, item: item, library: library, downloads: downloads) }
+            if let item { actions?.perform(action, item: item, library: library, downloads: downloads, undoCenter: undoCenter) }
         }
     }
 }
@@ -103,22 +109,17 @@ struct MoreButton: View {
 }
 
 @MainActor
-func queueActionMessage(
-    _ action: MoreAction, items: [QueueItem], titles: [String], anchorID: String?, player: RadioPlayer
-) -> ActionMessage? {
-    guard !items.isEmpty else { return nil }
+func addToUpNext(_ action: MoreAction, items: [QueueItem], player: RadioPlayer, undoCenter: UndoCenter) {
+    guard !items.isEmpty else { return }
     let inserted = items.map { $0.withNewID() }
-    let name = ActionMessageText.name(titles: titles, unit: .track)
-    let text: String
     switch action {
     case .playNext:
         player.playNext(inserted)
-        text = ActionMessageText.playNext(name, count: inserted.count)
+        undoCenter.addedToUpNext(place: .next, tracks: inserted.count)
     case .addToQueue:
         player.addToQueue(inserted)
-        text = ActionMessageText.addedToQueue(name, count: inserted.count)
-    default: return nil
+        undoCenter.addedToUpNext(place: .end, tracks: inserted.count)
+    default: break
     }
-    return ActionMessage(anchorID: anchorID, text: text, undo: .queue(ids: Set(inserted.map(\.id))))
 }
 #endif

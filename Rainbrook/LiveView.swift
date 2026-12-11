@@ -7,7 +7,7 @@ import RainbrookCore
 struct LiveView: View {
     let player: RadioPlayer
     @ObservedObject var trackInfo: TrackInfoModel
-    @State private var pendingDeletion: StationDeletion?
+    @EnvironmentObject private var undoCenter: UndoCenter
     @State private var stationEditorTarget: StationEditorTarget?
     @EnvironmentObject private var follows: FollowsModel
     @Environment(\.scenePhase) private var scenePhase
@@ -28,17 +28,16 @@ struct LiveView: View {
                 LiveItemsSection(title: "Starting soon", rows: follows.liveTab.startingSoon, player: player)
             }
             StationsSection(
-                player: player, trackInfo: trackInfo, pending: $pendingDeletion, editorTarget: $stationEditorTarget
+                player: player, trackInfo: trackInfo, editorTarget: $stationEditorTarget
             )
             if !LiveTab.needsFollow(follows.list) {
                 LiveItemsSection(title: "Recently live", rows: follows.liveTab.recentlyLive, player: player)
                 NewArtistReleases(rows: follows.liveTab.newReleases)
             }
         }
-        .libraryRowActionMessages(player: player)
-        .clearsActionMessage($pendingDeletion)
+        .libraryRowActions(player: player)
         .stationEditorSheet(
-            target: $stationEditorTarget, player: player, trackInfo: trackInfo, pending: $pendingDeletion
+            target: $stationEditorTarget, player: player, trackInfo: trackInfo, undoCenter: undoCenter
         )
         .task {
             await follows.openLive(isActive: scenePhase == .active)
@@ -142,7 +141,7 @@ private struct NewArtistReleases: View {
                                         subtitleIsMuted: row.subtitleIsFallback,
                                         addTarget: .releaseFeed(feedGuid: row.id))
                     }
-                    .libraryRowMessage(anchorID: row.id)
+                    .libraryRowFailure(anchorID: row.id)
                 }
             }
         }

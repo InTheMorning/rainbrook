@@ -13,6 +13,12 @@
   has one of four results, and each result mark has its own color.
 - Revised: 2026-12-07. Items 22 and 23: the row **At end of queue**, and one line below each row name in place of
   the footer. Operator choice of 2026-12-07, Findings 1 and 2 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
+- Revised: 2026-12-11. Items 10 and 59 to 65: a removal shows the undo pill of musicindex ADR 0139, and **Play
+  Next** and **Add to Queue** show its short pill. An addition shows no message. This replaces the operator choice of
+  2026-12-05 about the row that keeps the message until the next action.
+- Operator choice, 2026-12-11, relayed by the orchestrator session: option A of the drawings of musicindex ADR 0139,
+  the small pill. **Play Next** and **Add to Queue** show the same pill with a short text for approximately 3 seconds
+  and with no **Undo**.
 - Operator choice, 2026-12-07, relayed by the orchestrator session: "Boost history should be a collapsed row.
   Opening it should show color-coded items instead of all-flat color successes, partial and failure icons." The
   source is finding 7 of the operator findings of 2026-12-07 in musicindex-research.
@@ -125,8 +131,8 @@ check of the text, and the app stores the text. Before this record, the iPhone a
 9. The station editor has **Cancel**, the title and **Save**. Its fields are **Name**, **Stream**, **Alternate
    stream** and **Live value address**, in that sequence. **Save** is not active while the stream field is empty
    (ADR 0017). A station is an item that the listener makes, not a setting, so the editor keeps **Save**.
-10. The editor of a station that exists has **Delete Station** at the end. A delete from the editor or from the swipe
-    shows the message of §The message of an action, with **Undo**. A delete of the selected station stops the
+10. The editor of a station that exists has **Delete Station** at the end. A delete from the editor, from the swipe
+    or from the player shows the undo pill of item 59. The row leaves the list immediately. A delete of the selected station stops the
     playback (ADR 0017). **Undo** gives back the station and its selection. It does not start the playback.
 11. When the editor saves, and when the selected station changes, the app reads the relay event address of the
     selected station again. If the address changed, `TrackInfoModel` starts the relay client again.
@@ -352,24 +358,32 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
     - Failed: the `danger` token of musicindex-assets.
     - Not known yet: the system gray.
 
-### The message of an action
+### The pill of an action
 
-59. A change that the listener can take back shows one message with **Undo**, where the change occurred
-    (musicindex ADR 0026 R-NOTICE-1 item 1). Item 10 and ADR 0044 item 47 list these changes and their texts.
-60. When the change removes a row, the row stays in its place. The text of the row becomes the message, for example
-    `Deleted "Night Drive".`, and **Undo** is a button at the end of the row.
-61. When the change removes more than one row of a selection, the first row shows one message for all of them, for
-    example `Removed 3 tracks from the Library.` The other rows leave the list.
-62. When the change closes the screen of the item, the row of the item in the list below shows the message. Examples:
-    **Delete Station** in the station editor, and **Delete Playlist** on the page of a personal playlist.
-63. When the change adds or moves an item, the message shows where the listener did the action:
-    - For an action of a row, in that row, after the More sheet closes.
-    - For an action of the page header, in one line below the action buttons.
-    - For a move in a personal playlist, in the row that moved.
-64. The message has no timer. It stays until the next action of the listener: a tap on a different control, a
-    navigation or a tab change. A scroll is not an action. Then the removed row leaves, or the line goes and the row
-    shows its usual text. The app shows no toast and no bar (R-NOTICE-1 item 3).
-65. When the message shows, VoiceOver reads its text. **Undo** is a button with the name "Undo".
+musicindex ADR 0139 R-NOTICE-2 and R-NOTICE-4 give the pill, its position, its time and its texts. These items give
+the parts of Rainbrook.
+
+59. These removals show the undo pill:
+    - **Remove from Library**, **Remove Download**, **Remove from Playlist** and **Delete Playlist**.
+    - A deleted station (item 10).
+    - **Clear** of **Up Next**, and the swipe delete of an item of **Up Next** (ADR 0034 §Start, add and remove
+      item 4).
+
+    **Play Next** and **Add to Queue** show the short pill.
+60. An addition, a move and **New Playlist** show no message. The state icon or the row shows the result. A failure
+    shows its text at the row of the action, or in the line below the header buttons, until the next tap.
+61. musicindex-lib keeps the one pending undo and gives the text of each pill (`PillModel`, musicindex ADR 0117
+    R-CORE-1 item 4). One undo center of the app keeps the data that **Undo** puts back, the timer and the change to
+    the background.
+62. The root screen, the player and the **Up Next** sheet each show the pill. On the player and in the sheet, the pill
+    floats above the lower edge of the screen.
+63. The shake undo of iPhone does the pending undo, also after the pill left (R-NOTICE-2 item 8). Its menu names the
+    text of the pill.
+64. When the scene phase becomes the background, the undo ends. The app then deletes the files of a removed download
+    (ADR 0044 item 33).
+65. VoiceOver announces a pill one time for each pill number. With VoiceOver, the undo pill stays until the next
+    action: a tab change, or an action of a **More** sheet or of the selection bar. **Undo** is a button with the
+    name "Undo".
 
 ### The saved filter
 
@@ -491,8 +505,9 @@ Settings. The two apps keep one place.
   failed and one part unknown.
 - `BoostHistoryTests`: the history model gives each of the four results of item 57, with its mark.
 - A Core test: a delete of a station and its **Undo** give back the station list and the selection.
-- A Core test: the action message model keeps the removed row in its place with the message until the next action.
-  The model has no timer. A scroll keeps the message, and a tap on a different control removes the row.
+- `UndoPillsTests`: a removal stores the data of its undo, and **Undo** gives the same data back. A new removal and the
+  background give the data of the old undo for the deletion of its files. A pill is announced one time for each number
+  (items 59, 61, 64 and 65).
 - `scripts/check.sh` passes.
 
 ### Visual
@@ -507,8 +522,11 @@ A person must examine these items on an iPhone. Report each item as open until a
   valid amount.
 - A release page shows the header with grain, then **Play**, the Library action, **Auto-boost**, **Support links**
   and **More** in one row. An artist page has no **Auto-boost**.
-- Delete a station. Its row stays in its place and reads `Deleted "NAME".` with **Undo**. The row stays after a
-  wait of one minute, and it leaves after a tap on a different control. No toast and no bar show.
+- Delete a station from the player. The pill `Deleted "NAME"` with **Undo** floats above the lower edge of the
+  player. After **Undo**, the station is back and selected, and it does not play.
+- Remove a track from a personal playlist. The row leaves, and the pill floats above the mini player. The list does
+  not move for it. The pill leaves after approximately 10 seconds. A shake then offers the same undo.
+- **Play Next** on a track. The short pill `Plays next` shows for approximately 3 seconds, with no **Undo**.
 - The player screen has no **Settings** button. The info button opens the menu of item 49.
 - The boost sheet shows the four sections. A tap on a split row shows the full address. After **Send**, the result
   shows and the new entry is open in **Boost history**.

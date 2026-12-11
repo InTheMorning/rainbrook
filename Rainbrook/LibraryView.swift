@@ -7,7 +7,7 @@ struct LibraryView: View {
     let player: RadioPlayer
     @State private var selected = LibraryList.initial
     @State private var showingPrivateFeed = false
-    @State private var addedMessage: ActionMessage?
+    @State private var addedFeedID: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -16,14 +16,14 @@ struct LibraryView: View {
             if selected == .playlists {
                 PlaylistsView()
             } else {
-                LibraryItemsView(list: selected.list, player: player, addedMessage: $addedMessage,
+                LibraryItemsView(list: selected.list, player: player, addedFeedID: $addedFeedID,
                                  addFeed: { showingPrivateFeed = true }).id(selected)
             }
         }
         .sheet(isPresented: $showingPrivateFeed) {
             PrivateFeedSheet { result in
                 selected = .releases
-                addedMessage = result
+                addedFeedID = result
             }
         }
     }
@@ -31,26 +31,23 @@ struct LibraryView: View {
 
 @MainActor
 private struct LibraryItemsView: View {
+    @EnvironmentObject private var undoCenter: UndoCenter
     let list: ListID
     let player: RadioPlayer
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var follows: FollowsModel
-    @EnvironmentObject private var playlists: PersonalPlaylistsModel
-    @Binding private var addedMessage: ActionMessage?
+    @Binding private var addedFeedID: String?
     let addFeed: () -> Void
     @State private var playlistItem: LibraryMoreItem?
     @State private var sort: ListSort
     @State private var view: ListView
     @State private var show: ReleaseShow
     @State private var selection = ListSelection()
-    @State private var message: ActionMessage?
-    @State private var beforeReleases: [LibraryRelease] = []
-    @State private var beforeTracks: [LibraryTrack] = []
     private let preferences = ListPreferences()
 
-    init(list: ListID, player: RadioPlayer, addedMessage: Binding<ActionMessage?>, addFeed: @escaping () -> Void) {
-        _addedMessage = addedMessage
+    init(list: ListID, player: RadioPlayer, addedFeedID: Binding<String?>, addFeed: @escaping () -> Void) {
+        _addedFeedID = addedFeedID
         self.addFeed = addFeed
         self.list = list
         self.player = player
@@ -69,14 +66,7 @@ private struct LibraryItemsView: View {
     private var artists: [LibraryArtistRow] { library.contents.lists.artists }
     private var sections: [LibrarySection] {
         let index = list == .artists ? 0 : list == .releases ? 1 : 2
-        if let message {
-            switch message.undo {
-            case .library(let before), .download(let before, _):
-                return LibraryPresentation.mergeSections(before: before.lists.sections[index],
-                                                         current: library.contents.lists.sections[index])
-            default: break
-            }
-        }
+
         return library.contents.lists.sections[index]
     }
     private var actionUnit: ActionUnit { list == .artists ? .artist : list == .releases ? .release : .track }
@@ -100,8 +90,7 @@ private struct LibraryItemsView: View {
             }
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if list == .artists {
-                LibraryListSections(rows: artists, sort: sort, view: view, librarySections: sections, trailingIDs: ["noArtist"],
-                                    before: beforeArtists, message: message, undo: undo) { row in
+                LibraryListSections(rows: artists, sort: sort, view: view, librarySections: sections, trailingIDs: ["noArtist"]) { row in
                     LibraryArtistRowView(row: row, view: view, selecting: selection.isActive,
                                      selected: selection.selected.contains(row.id)) {
                         selection.toggle(row.id, selectable: selectable)
@@ -109,7 +98,6 @@ private struct LibraryItemsView: View {
                 }
             } else if list == .releases {
                 LibraryListSections(rows: releases, sort: sort, view: view, librarySections: sections,
-                                    before: beforeReleases, message: message, undo: undo,
                                     lastRowTitle: selection.isActive ? nil : PrivateFeedText.addRow,
                                     lastRowAction: addFeed) { release in
                     LibraryReleaseRow(release: release, view: view, selecting: selection.isActive,
@@ -118,8 +106,7 @@ private struct LibraryItemsView: View {
                                       perform: { act($0, item: LibraryMoreItem(release: release, anchorID: release.id)) })
                 }
             } else {
-                LibraryListSections(rows: tracks, sort: sort, view: view, librarySections: sections,
-                                    before: beforeTracks, message: message, undo: undo) { track in
+                LibraryListSections(rows: tracks, sort: sort, view: view, librarySections: sections) { track in
                     LibraryTrackRow(track: track, tracks: tracks, player: player, view: view,
                                     selecting: selection.isActive, selected: selection.selected.contains(track.id),
                                     toggle: { selection.toggle(track.id, selectable: selectable) },
@@ -132,11 +119,11 @@ private struct LibraryItemsView: View {
                     Text("No release matches this filter.").foregroundStyle(.secondary)
                     Button("Show All Releases") { showBinding.wrappedValue = .all }
                         .frame(minHeight: 44)
-                } else if (list == .artists && artists.isEmpty && message == nil) || (list == .releases && releases.isEmpty && message == nil)
-                    || (list == .tracks && tracks.isEmpty && message == nil) {
+                } else if (list == .artists && artists.isEmpty) || (list == .releases && releases.isEmpty)
+                    || (list == .tracks && tracks.isEmpty) {
                     Text("Add a release or a track with More or Select.").foregroundStyle(.secondary)
                 }
-                if list == .releases && !selection.isActive && releases.isEmpty && message == nil {
+                if list == .releases && !selection.isActive && releases.isEmpty {
                     Button(PrivateFeedText.addRow, action: addFeed)
                         .foregroundStyle(Color(token: ColorTokens.accent))
                         .frame(minHeight: 44)
@@ -144,12 +131,10 @@ private struct LibraryItemsView: View {
             } footer: { Text(footer) }
         }
         .sheet(item: $playlistItem) { item in
-            AddToPlaylistSheet(tracks: item.tracks, anchorID: item.anchorID) { message = $0 }
+            AddToPlaylistSheet(tracks: item.tracks) {}
         }
-        .onAppear { library.send(.sort(list: list.libraryList, sort: sort)); showAddedMessage() }
-        .onChange(of: addedMessage) { _, _ in showAddedMessage() }
-        .clearsActionMessage($message)
-        .commitsDownloadDeletions(message, downloads: downloads)
+        .onAppear { library.send(.sort(list: list.libraryList, sort: sort)); showAddedFeed() }
+        .onChange(of: addedFeedID) { _, _ in showAddedFeed() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
                 SelectionBar(count: selection.selected.count, unit: actionUnit,
@@ -165,7 +150,6 @@ private struct LibraryItemsView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 0) {
                     Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
-                        message = nil
                         if selection.isActive { selection.toggleAll(selectable: selectable) }
                         else { selection.start() }
                     }
@@ -188,41 +172,24 @@ private struct LibraryItemsView: View {
             guard list == .artists else { return }
             await library.loadArtists(client: follows.client, refresh: true)
         }
-        .onChange(of: sort) { _, value in message = nil; preferences.setSort(value, for: list); library.send(.sort(list: list.libraryList, sort: value)) }
-        .onChange(of: view) { _, value in message = nil; preferences.setView(value, for: list) }
+        .onChange(of: sort) { _, value in preferences.setSort(value, for: list); library.send(.sort(list: list.libraryList, sort: value)) }
+        .onChange(of: view) { _, value in preferences.setView(value, for: list) }
         .onChange(of: show) { _, value in preferences.setShow(value, for: list) }
     }
 
-    private func showAddedMessage() {
-        guard list == .releases, let addedMessage else { return }
-        if let message { downloads.commit(message) }
-        show = LibraryPresentation.show(show, keeping: addedMessage.anchorID, shownIDs: releases.map(\.id))
-        message = addedMessage
-        self.addedMessage = nil
+    private func showAddedFeed() {
+        guard list == .releases, let addedFeedID else { return }
+        show = LibraryPresentation.show(show, keeping: addedFeedID, shownIDs: releases.map(\.id))
+        self.addedFeedID = nil
     }
 
     private var showBinding: Binding<ReleaseShow> {
         Binding {
             show
         } set: { value in
-            if let message { downloads.commit(message) }
-            message = nil
             selection.end()
             show = value
         }
-    }
-
-    private var beforeArtists: [LibraryArtistRow] {
-        guard let message else { return [] }
-        switch message.undo {
-        case .library(let before), .download(let before, _): return before.lists.artists
-        default: return []
-        }
-    }
-
-    private func undo(_ captured: ActionMessage) {
-        undoAction(captured, library: library, player: player, playlists: playlists)
-        message = nil
     }
 
     private var selectedDownloadTracks: [LibraryTrack] {
@@ -243,37 +210,23 @@ private struct LibraryItemsView: View {
         let artistFeeds = Set(selectedArtists.flatMap(\.feedGuids))
         let titles = list == .artists ? selectedArtists.map(\.title)
             : list == .releases ? selectedReleases.map(\.title) : selected.map(\.title)
-        let anchor = list == .artists ? selectedArtists.first?.id
-            : list == .releases ? selectedReleases.first?.id : selected.first?.id
-        beforeReleases = releases
-        beforeTracks = tracks
-        playlists.message = nil
-        if let message { downloads.commit(message) }
-        message = nil
         selection.end()
         Task { @MainActor in
-            message = libraryActionMessage(action, release: nil, tracks: selected, titles: titles,
-                                           unit: actionUnit, anchorID: anchor,
-                                           library: library, downloads: downloads,
+            performLibraryAction(action, release: nil, tracks: selected, titles: titles,
+                                           unit: actionUnit,
+                                           library: library, downloads: downloads, undoCenter: undoCenter,
                                            artistFeedGuids: artistFeeds)
         }
     }
 
     private func act(_ action: MoreAction, item: LibraryMoreItem) {
-        beforeReleases = releases
-        beforeTracks = tracks
-        playlists.message = nil
         if action == .addToPlaylist {
-            if let message { downloads.commit(message) }
-            message = nil
             playlistItem = item
             return
         }
-        if let message { downloads.commit(message) }
-        message = nil
         selection.end()
         Task { @MainActor in
-            message = moreActionMessage(action, item: item, player: player, library: library, downloads: downloads)
+            performMoreAction(action, item: item, player: player, library: library, downloads: downloads, undoCenter: undoCenter)
         }
     }
 }

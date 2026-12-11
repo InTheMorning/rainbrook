@@ -1,0 +1,69 @@
+import MusicIndexFFI
+
+public enum UndoEffect: Equatable, Sendable {
+    case putBack(ActionMessage.Undo)
+    case discard(ActionMessage.Undo)
+    case announce(String)
+    case schedule(atMs: UInt64)
+}
+
+/// Keeps app data for the pending undo of musicindex ADR 0139.
+public struct UndoPills {
+    private let model = PillModel()
+    private var nextUndo: UInt64 = 1
+    private struct PendingUndo {
+        let removal: Removal
+        let undo: ActionMessage.Undo
+    }
+    private var data: [UInt64: PendingUndo] = [:]
+    private var announced: UInt64 = 0
+
+    public init() {}
+    public var view: PillView { model.view() }
+    public func removal(number: UInt64) -> Removal? { data[number]?.removal }
+
+    public mutating func removed(_ removal: Removal, undo: ActionMessage.Undo,
+                                 time: UndoPillTime, nowMs: UInt64) -> [UndoEffect] {
+        let number = nextUndo
+        nextUndo += 1
+        data[number] = PendingUndo(removal: removal, undo: undo)
+        return send(.removed(undo: number, removal: removal, time: time, nowMs: nowMs))
+    }
+
+    public mutating func addedToUpNext(place: UpNextPlace, tracks: UInt32, nowMs: UInt64) -> [UndoEffect] {
+        send(.addedToUpNext(place: place, tracks: tracks, nowMs: nowMs))
+    }
+    public mutating func clock(nowMs: UInt64) -> [UndoEffect] { send(.clock(nowMs: nowMs)) }
+    public mutating func action() -> [UndoEffect] { send(.action) }
+    public mutating func undo(number: UInt64) -> [UndoEffect] { send(.undo(undo: number)) }
+    public mutating func background() -> [UndoEffect] { send(.background) }
+
+    private mutating func send(_ event: PillEvent) -> [UndoEffect] {
+        let previousEnd = view.pill?.endsAtMs
+        var effects: [UndoEffect] = []
+        if let end = model.update(event: event) {
+            switch end {
+            case .putBack(let number):
+                if let undo = data.removeValue(forKey: number) { effects.append(.putBack(undo.undo)) }
+            case .discard(let number):
+                if let undo = data.removeValue(forKey: number) { effects.append(.discard(undo.undo)) }
+            }
+        }
+        if let pill = view.pill {
+            if pill.number > announced {
+                announced = pill.number
+                effects.append(.announce(pill.text))
+            }
+            if let end = pill.endsAtMs, end != previousEnd { effects.append(.schedule(atMs: end)) }
+        }
+        return effects
+    }
+}
+
+/// Restores missing Library items and keeps the current items.
+public func libraryRestorationEvents(before: LibraryView, current: LibraryView) -> [LibraryEvent] {
+    let releases = Set(current.releases.map(\.feedGuid))
+    let tracks = Set(current.singleTracks.map(\.trackGuid))
+    return before.releases.filter { !releases.contains($0.feedGuid) }.map { .addRelease(release: $0) }
+        + before.singleTracks.filter { !tracks.contains($0.trackGuid) }.map { .addTrack(track: $0) }
+}

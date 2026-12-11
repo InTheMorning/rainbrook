@@ -4,17 +4,15 @@ import RainbrookCore
 
 @MainActor
 struct PrivateReleasePage: View {
+    @EnvironmentObject private var undoCenter: UndoCenter
     let feedGuid: String
     let title: String
     let player: RadioPlayer
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
-    @EnvironmentObject private var playlists: PersonalPlaylistsModel
     @State private var showingMore = false
     @State private var playlistTracks: [LibraryTrack]?
-    @State private var message: ActionMessage?
     @State private var selection = ListSelection()
-    @State private var before: [LibraryTrack] = []
 
     private var release: LibraryRelease? { library.contents.releases.first { $0.feedGuid == feedGuid } }
     private var tracks: [LibraryTrack] { release?.tracks ?? [] }
@@ -32,7 +30,6 @@ struct PrivateReleasePage: View {
                                subtitle: nil, cover: release.cover,
                                covers: [release.cover].compactMap { $0 }, typeWord: release.typeWord) {
                     Button {
-                        clear()
                         player.playContext(tracks.map(\.queueItem), at: 0, title: release.title)
                     } label: {
                         Label("Play", systemImage: "play.fill").frame(minHeight: 44).foregroundStyle(Color.onAccent)
@@ -42,11 +39,8 @@ struct PrivateReleasePage: View {
                     MoreButton { showingMore = true }
                 }
             }
-            if let message, message.anchorID == nil {
-                ActionMessageRow(text: message.text) { undo(message) }
-            }
-            LibraryListSections(rows: tracks, sort: .aToZ, view: .rows, keepsOrder: true,
-                                before: before, message: message, undo: undo) { track in
+
+            LibraryListSections(rows: tracks, sort: .aToZ, view: .rows, keepsOrder: true) { track in
                 LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
                                 selecting: selection.isActive, selected: selection.selected.contains(track.id),
                                 toggle: { selection.toggle(track.id, selectable: selectable) },
@@ -61,7 +55,6 @@ struct PrivateReleasePage: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
-                    clear()
                     if selection.isActive { selection.toggleAll(selectable: selectable) }
                     else { selection.start() }
                 }
@@ -88,38 +81,21 @@ struct PrivateReleasePage: View {
                             perform: { act($0, tracks: tracks, wholeRelease: true) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
-                AddToPlaylistSheet(tracks: playlistTracks, anchorID: nil) { message = $0 }
+                AddToPlaylistSheet(tracks: playlistTracks) {}
             }
         }
-        .clearsActionMessage($message)
-        .commitsDownloadDeletions(message, downloads: downloads)
-    }
-
-    private func clear() {
-        if let message { downloads.commit(message) }
-        message = nil
-        playlists.message = nil
-    }
-
-    private func undo(_ captured: ActionMessage) {
-        undoAction(captured, library: library, player: player, playlists: playlists)
-        message = nil
     }
 
     private func act(_ action: MoreAction, tracks affected: [LibraryTrack], wholeRelease: Bool) {
-        clear()
         selection.end()
-        before = tracks
-        let anchor = wholeRelease ? nil : affected.first?.id
         if action == .addToPlaylist { playlistTracks = affected; return }
         if action == .playNext || action == .addToQueue {
-            message = queueActionMessage(action, items: affected.map(\.queueItem), titles: affected.map(\.title),
-                                         anchorID: anchor, player: player)
+            addToUpNext(action, items: affected.map(\.queueItem), player: player, undoCenter: undoCenter)
         } else {
-            message = libraryActionMessage(action, release: wholeRelease ? release : nil, tracks: affected,
+            performLibraryAction(action, release: wholeRelease ? release : nil, tracks: affected,
                                            titles: wholeRelease ? [release?.title ?? title] : affected.map(\.title),
-                                           unit: wholeRelease ? .release : .track, anchorID: anchor,
-                                           library: library, downloads: downloads)
+                                           unit: wholeRelease ? .release : .track,
+                                           library: library, downloads: downloads, undoCenter: undoCenter)
         }
     }
 }

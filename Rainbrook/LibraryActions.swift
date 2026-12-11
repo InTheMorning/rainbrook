@@ -1,16 +1,16 @@
 #if os(iOS)
 import Foundation
 import Combine
+import MusicIndexFFI
 import RainbrookCore
 
 @MainActor
-func libraryActionMessage(
+func performLibraryAction(
     _ action: MoreAction, release: LibraryRelease?, tracks: [LibraryTrack], titles: [String],
-    unit: ActionUnit, anchorID: String?, library: LibraryModel, downloads: DownloadModel,
-    artistFeedGuids: Set<String> = []
-) -> ActionMessage? {
+    unit: ActionUnit, library: LibraryModel, downloads: DownloadModel,
+    undoCenter: UndoCenter, artistFeedGuids: Set<String> = []
+) {
     let before = library.contents
-    let name = ActionMessageText.name(titles: titles, unit: unit)
     switch action {
     case .addToLibrary, .download, .removeFromLibrary:
         let removing = action == .removeFromLibrary
@@ -25,32 +25,27 @@ func libraryActionMessage(
         } else {
             events = tracks.map { removing ? .removeTrack(trackGuid: $0.trackGuid) : .addTrack(track: $0) }
         }
-        let changed = library.change(titles: titles, unit: unit, anchorID: anchorID, removing: removing, events: events)
-        // ADR 0044 item 47: a Library write error prevents a download.
-        guard library.error == nil else { return nil }
+        let changed = library.change(events: events)
+        guard library.error == nil else { return }
         if removing {
-            guard changed != nil else { return nil }
+            guard changed else { return }
             let removed = Set(before.allTracks.map(\.trackGuid)).subtracting(library.contents.allTracks.map(\.trackGuid))
-            let deletions = Set(removed.filter { downloads.hasDownload($0) })
-            downloads.markForDeletion(deletions)
-            return ActionMessage(anchorID: anchorID, text: ActionMessageText.removedFromLibrary(name),
-                                 undo: .library(before: before), deleteOnClear: deletions)
+            let guids = Set(removed.filter { downloads.hasDownload($0) })
+            downloads.markForDeletion(guids)
+            let item: RemovedItem = unit == .artist ? .artist : unit == .release ? .release : .track
+            undoCenter.removed(Removal(item: item, title: titles.first ?? "", count: UInt32(clamping: titles.count)),
+                               undo: .library(before: before, downloads: guids))
+        } else {
+            let automatic = action == .addToLibrary && DownloadWhatYouAddSetting().isEnabled
+            if action == .download || (automatic && changed) { _ = downloads.enqueue(tracks) }
         }
-        let automatic = action == .addToLibrary && DownloadWhatYouAddSetting().isEnabled
-        if action == .download || (automatic && changed != nil) {
-            let guids = downloads.enqueue(tracks)
-            guard changed != nil || !guids.isEmpty else { return nil }
-            let text = automatic ? ActionMessageText.addedToLibraryDownloading(name) : ActionMessageText.downloading(name)
-            return ActionMessage(anchorID: anchorID, text: text, undo: .download(before: before, trackGuids: guids))
-        }
-        return changed
     case .removeDownload:
         let guids = Set(tracks.map(\.trackGuid).filter { downloads.hasDownload($0) })
-        guard !guids.isEmpty else { return nil }
+        guard !guids.isEmpty else { return }
         downloads.markForDeletion(guids)
-        return ActionMessage(anchorID: anchorID, text: ActionMessageText.removedDownload(name),
-                             undo: .keepDownloads, deleteOnClear: guids)
-    default: return nil
+        undoCenter.removed(Removal(item: .download, title: titles.first ?? "", count: UInt32(clamping: titles.count)),
+                           undo: .download(trackGuids: guids))
+    default: break
     }
 }
 
@@ -82,25 +77,21 @@ struct LibraryMoreItem: Identifiable {
     }
 }
 
-/// Does an action of the **More** sheet of a row. **Add to Playlist…** opens a sheet, so the caller does it.
 @MainActor
-func moreActionMessage(_ action: MoreAction, item: LibraryMoreItem, player: RadioPlayer,
-                       library: LibraryModel, downloads: DownloadModel) -> ActionMessage? {
+func performMoreAction(_ action: MoreAction, item: LibraryMoreItem, player: RadioPlayer,
+                       library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter) {
     if action == .playNext || action == .addToQueue {
-        return queueActionMessage(action, items: item.tracks.map(\.queueItem), titles: item.tracks.map(\.title),
-                                  anchorID: item.anchorID, player: player)
+        addToUpNext(action, items: item.tracks.map(\.queueItem), player: player, undoCenter: undoCenter)
+    } else {
+        performLibraryAction(action, release: item.release, tracks: item.tracks, titles: [item.title],
+                             unit: item.release == nil ? .track : .release,
+                             library: library, downloads: downloads, undoCenter: undoCenter)
     }
-    return libraryActionMessage(action, release: item.release, tracks: item.tracks, titles: [item.title],
-                                unit: item.release == nil ? .track : .release, anchorID: item.anchorID,
-                                library: library, downloads: downloads)
 }
 
-/// ADR 0044 item 15: the add from the tap of "Not in Library" on a row.
 @MainActor
-func addToLibrary(
-    target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
-    library: LibraryModel, downloads: DownloadModel
-) async throws -> ActionMessage? {
+func addToLibrary(target: LibraryAddTarget, client: MusicIndexClient,
+                  library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter) async throws {
     let items = try await client.libraryItems(for: target)
     try Task.checkCancellation()
     let release: LibraryRelease?
@@ -109,69 +100,47 @@ func addToLibrary(
     case .release(let value): release = value; tracks = value.tracks
     case .tracks(let values): release = nil; tracks = values
     }
-    let message = libraryActionMessage(.addToLibrary, release: release, tracks: tracks,
-                                      titles: release.map { [$0.title] } ?? tracks.map(\.title),
-                                      unit: release == nil ? .track : .release, anchorID: anchorID,
-                                      library: library, downloads: downloads)
+    performLibraryAction(.addToLibrary, release: release, tracks: tracks,
+                         titles: release.map { [$0.title] } ?? tracks.map(\.title),
+                         unit: release == nil ? .track : .release,
+                         library: library, downloads: downloads, undoCenter: undoCenter)
     if let error = library.error { throw NSError(domain: error, code: 1) }
-    return message
 }
 
 @MainActor
 final class LibraryRowActions: ObservableObject {
-    struct Result: Equatable {
+    struct Failure: Equatable {
         let anchorID: String
         let text: String
-        let message: ActionMessage?
     }
-
     let player: RadioPlayer
-    /// An add can end at any time and replace a removal message before a view sees the change. Thus the deletions of
-    /// the replaced message start here. A change to nil must not start them: the tap on **Undo** also clears the
-    /// message, before its action operates. `commitsDownloadDeletions` starts them after the tap.
-    @Published var result: Result? {
-        didSet {
-            if let replaced = oldValue?.message, let result, replaced != result.message {
-                DownloadModel.shared.commit(replaced)
-            }
-        }
-    }
+    @Published var failure: Failure?
     @Published var playlistItem: LibraryMoreItem?
     private var operations: [String: Task<Void, Never>] = [:]
 
     init(player: RadioPlayer) { self.player = player }
 
-    func perform(_ action: MoreAction, item: LibraryMoreItem, library: LibraryModel, downloads: DownloadModel) {
-        result = nil
-        if action == .addToPlaylist {
-            playlistItem = item
-            return
-        }
-        if let message = moreActionMessage(action, item: item, player: player, library: library, downloads: downloads) {
-            show(message, anchorID: item.anchorID)
-        } else if let error = library.error {
-            result = Result(anchorID: item.anchorID, text: error, message: nil)
-        }
-    }
-
-    func show(_ message: ActionMessage, anchorID: String) {
-        result = Result(anchorID: anchorID, text: message.text, message: message)
+    func perform(_ action: MoreAction, item: LibraryMoreItem, library: LibraryModel,
+                 downloads: DownloadModel, undoCenter: UndoCenter) {
+        failure = nil
+        if action == .addToPlaylist { playlistItem = item; return }
+        performMoreAction(action, item: item, player: player, library: library, downloads: downloads, undoCenter: undoCenter)
+        if let error = library.error { failure = Failure(anchorID: item.anchorID, text: error) }
     }
 
     func add(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
-             library: LibraryModel, downloads: DownloadModel) {
+             library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter) {
         guard operations[anchorID] == nil else { return }
-        result = nil
+        failure = nil
+        undoCenter.action()
         operations[anchorID] = Task { @MainActor in
             defer { operations.removeValue(forKey: anchorID) }
             do {
-                if let message = try await addToLibrary(target: target, anchorID: anchorID, client: client,
-                                                       library: library, downloads: downloads) {
-                    show(message, anchorID: anchorID)
-                }
+                try await addToLibrary(target: target, client: client, library: library,
+                                       downloads: downloads, undoCenter: undoCenter)
             } catch {
                 if !Task.isCancelled {
-                    result = Result(anchorID: anchorID, text: library.error ?? "musicindex is not available", message: nil)
+                    failure = Failure(anchorID: anchorID, text: library.error ?? "musicindex is not available")
                 }
             }
         }

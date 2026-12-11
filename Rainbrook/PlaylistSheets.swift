@@ -7,9 +7,7 @@ struct NewPlaylistSheet: View {
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
     @Environment(\.dismiss) private var dismiss
     let tracks: [LibraryTrack]
-    let anchorID: String?
-    var anchorCreatedPlaylist = false
-    let completed: (ActionMessage) -> Void
+    let completed: () -> Void
     @State private var name = ""
 
     var body: some View {
@@ -30,11 +28,11 @@ struct NewPlaylistSheet: View {
     private func create() {
         var id: UUID?
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let message = playlists.change(text: ActionMessageText.createdPlaylist(trimmed), anchorID: anchorID) {
+        let changed = playlists.change {
             id = $0.create(name: trimmed, tracks: tracks, now: Date())
         }
-        if let message, let id {
-            completed(ActionMessage(anchorID: anchorCreatedPlaylist ? id.uuidString : anchorID, text: message.text, undo: message.undo))
+        if changed != nil, id != nil {
+            completed()
             dismiss()
         }
     }
@@ -58,12 +56,11 @@ struct AddToPlaylistSheet: View {
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
     @Environment(\.dismiss) private var dismiss
     let tracks: [LibraryTrack]
-    let anchorID: String?
-    let completed: (ActionMessage) -> Void
+    let completed: () -> Void
     @State private var creating = false
     var body: some View {
         if creating {
-            NewPlaylistSheet(tracks: tracks, anchorID: anchorID, completed: completed)
+            NewPlaylistSheet(tracks: tracks, completed: completed)
         } else {
             NavigationStack {
                 List {
@@ -93,10 +90,8 @@ struct AddToPlaylistSheet: View {
     }
 
     private func add(to playlist: PersonalPlaylist) {
-        let name = ActionMessageText.name(titles: tracks.map(\.title), unit: .track)
-        if let message = playlists.change(text: ActionMessageText.addedToPlaylist(name, playlist: playlist.name),
-                                          anchorID: anchorID, update: { $0.add(tracks, to: playlist.id) }) {
-            completed(message)
+        if playlists.change(update: { $0.add(tracks, to: playlist.id) }) != nil {
+            completed()
             dismiss()
         }
     }

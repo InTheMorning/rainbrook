@@ -40,6 +40,16 @@ extension QueueItem {
     }
 }
 
+public struct IndexedQueueItem: Equatable, Sendable {
+    public let index: Int
+    public let item: QueueItem
+
+    public init(index: Int, item: QueueItem) {
+        self.index = index
+        self.item = item
+    }
+}
+
 public enum QueueOrigin: String, Codable, Equatable, Sendable {
     case context, upNext
 }
@@ -108,9 +118,11 @@ public struct PlaybackQueue: Codable, Equatable, Sendable {
         upNext.append(contentsOf: items)
     }
 
-    /// ADR 0048 item 59: Undo removes only added items that remain in Up Next.
-    public mutating func removeUpNext(ids: Set<UUID>) {
-        upNext.removeAll { ids.contains($0.id) }
+    public mutating func restoreUpNext(_ items: [IndexedQueueItem]) {
+        for entry in items.sorted(by: { $0.index < $1.index }) {
+            guard current?.id != entry.item.id, !upNext.contains(where: { $0.id == entry.item.id }) else { continue }
+            upNext.insert(entry.item, at: max(0, min(entry.index, upNext.count)))
+        }
     }
 
     /// Moves selected items within Up Next.

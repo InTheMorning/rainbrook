@@ -273,11 +273,6 @@ struct LibraryItemLabel: View {
 @MainActor
 struct TrackRowLabel: View {
     @EnvironmentObject private var library: LibraryModel
-    @EnvironmentObject private var undoCenter: UndoCenter
-    @EnvironmentObject private var downloads: DownloadModel
-    @EnvironmentObject private var follows: FollowsModel
-    @Environment(\.libraryRowActions) private var actions
-    @State private var showingMore = false
     let trackGuid: String?
     let title: String
     let subtitle: String
@@ -303,16 +298,41 @@ struct TrackRowLabel: View {
     }
 
     var body: some View {
+        TrackStateControl(trackGuid: trackGuid, title: title, addTarget: addTarget,
+                          anchorID: anchorID, more: more, selecting: selecting) { state, tap in
+            LibraryItemLabel(
+                title: title, subtitle: privateTrack.map { (try? privateTrackRow(track: $0).secondLine) ?? "" } ?? subtitle,
+                cover: cover, typeWord: typeWord, color: color, date: nil,
+                view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, duration: duration, pending: pending,
+                state: state, stateTap: tap, number: number,
+                showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
+                isPrivate: isPrivate || privateTrack != nil
+            )
+        }
+    }
+}
+
+/// Track rows and the player use the same state, tap handler and sheet.
+@MainActor
+struct TrackStateControl<Content: View>: View {
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var undoCenter: UndoCenter
+    @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var follows: FollowsModel
+    @Environment(\.libraryRowActions) private var actions
+    @State private var showingMore = false
+    let trackGuid: String?
+    let title: String
+    var addTarget: LibraryAddTarget?
+    var anchorID: String?
+    var more: (() -> Void)?
+    var selecting = false
+    @ViewBuilder let content: (LibraryItemState?, ((LibraryItemState.Tap) -> Void)?) -> Content
+
+    var body: some View {
         let state = trackGuid.map { downloads.state(trackGuid: $0, library: library) }
-        LibraryItemLabel(
-            title: title, subtitle: privateTrack.map { (try? privateTrackRow(track: $0).secondLine) ?? "" } ?? subtitle,
-            cover: cover, typeWord: typeWord, color: color, date: nil,
-            view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, duration: duration, pending: pending,
-            state: state, stateTap: handler(state), number: number,
-            showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
-            isPrivate: isPrivate || privateTrack != nil
-        )
-        .rowMoreSheet(for: moreItem, isPresented: $showingMore)
+        content(state, handler(state))
+            .rowMoreSheet(for: moreItem, isPresented: $showingMore)
     }
 
     private var moreItem: LibraryMoreItem? {

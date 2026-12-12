@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0048 items 49 to 51: the links and commands of the player info menu.
 public enum InfoMenu {
@@ -34,7 +35,7 @@ public enum InfoMenu {
     }
 
     public enum Action: Equatable, Sendable {
-        case open(URL), copy(String), editStation
+        case open(URL), copy(String), editStation, openRelease(BrowserRoute)
     }
 
     public struct Entry: Equatable, Sendable {
@@ -47,8 +48,14 @@ public enum InfoMenu {
         public let entries: [Entry]
     }
 
-    public static func groups(nowPlaying: NowPlaying?, station: StationInfo?) -> [Group] {
+    public static func groups(nowPlaying: NowPlaying?, station: StationInfo?,
+                              song: TrackActions.Song? = nil, supportLinks: [RelaySupportLink] = []) -> [Group] {
         var groups: [Group] = []
+        if let song {
+            groups.append(Group(title: "Song: \(song.title)", entries: [
+                Entry(title: "Open Release", action: .openRelease(.release(feedGuid: song.feedGuid, title: song.title)))
+            ]))
+        }
         if let item = nowPlaying {
             var entries: [Entry] = []
             if let url = item.livePageURL { entries.append(Entry(title: "Open Live Page", action: .open(url))) }
@@ -70,6 +77,11 @@ public enum InfoMenu {
             }
             if !entries.isEmpty { groups.append(Group(title: "Now playing: \(item.title)", entries: entries)) }
         }
+        let links = supportLinks.compactMap { link -> Entry? in
+            guard let url = URL(string: link.url), let host = url.host else { return nil }
+            return Entry(title: link.label.flatMap { $0.isEmpty ? nil : $0 } ?? host, action: .open(url))
+        }
+        if !links.isEmpty { groups.append(Group(title: "Support links", entries: links)) }
         if let station {
             var entries: [Entry] = []
             if let url = station.websiteURL, let host = url.host {
@@ -82,7 +94,8 @@ public enum InfoMenu {
         return groups
     }
 
-    public static func isActive(nowPlaying: NowPlaying?, station: StationInfo?) -> Bool {
-        !groups(nowPlaying: nowPlaying, station: station).isEmpty
+    public static func isActive(nowPlaying: NowPlaying?, station: StationInfo?,
+                                song: TrackActions.Song? = nil, supportLinks: [RelaySupportLink] = []) -> Bool {
+        !groups(nowPlaying: nowPlaying, station: station, song: song, supportLinks: supportLinks).isEmpty
     }
 }

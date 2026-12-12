@@ -22,6 +22,13 @@ final class TrackInfoModel: ObservableObject {
     private var infoFeedTask: Task<Void, Never>?
     private let musicIndex: MusicIndexClient
 
+    var song: TrackActions.Song? {
+        if displaySource == .track {
+            return TrackActions.Song.select(queue: queueItem, title: lines.title, payload: nil)
+        }
+        return boost.actions.song
+    }
+
     var nowPlayingInfo: InfoMenu.NowPlaying {
         InfoMenu.NowPlaying(
             title: lines.title, feedGuid: infoFeedGuid.map { isPrivateKey(key: $0) } == true ? nil : infoFeedGuid,

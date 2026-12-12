@@ -14,6 +14,7 @@ struct RootView: View {
     @StateObject private var follows: FollowsModel
     @State private var tabs = BrowserTabs()
     @State private var showingPlayer = false
+    @State private var routeRequest: PlayerRouteRequest?
     private var hasSelectedStation: Bool { StationsModel.shared.selected != nil }
     @State private var liveRootReset = 0
     @State private var libraryRootReset = 0
@@ -32,12 +33,12 @@ struct RootView: View {
             get: { tabs.selected },
             set: { select($0) }
         )) {
-            BrowserTabRoot(title: "Live", resetID: liveRootReset, player: player, trackInfo: trackInfo,
+            BrowserTabRoot(title: "Live", tab: .live, request: routeRequest, resetID: liveRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
                 .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(BrowserTabs.Tab.live)
 
-            BrowserTabRoot(title: "Library", resetID: libraryRootReset, player: player, trackInfo: trackInfo,
+            BrowserTabRoot(title: "Library", tab: .library, request: routeRequest, resetID: libraryRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
                 .tabItem { Label("Library", systemImage: "square.stack") }
                 .tag(BrowserTabs.Tab.library)
@@ -49,7 +50,7 @@ struct RootView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(BrowserTabs.Tab.settings)
 
-            BrowserTabRoot(title: "Search", resetID: searchRootReset, player: player, trackInfo: trackInfo,
+            BrowserTabRoot(title: "Search", tab: .search, request: routeRequest, resetID: searchRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
                 .tag(BrowserTabs.Tab.search)
@@ -69,6 +70,11 @@ struct RootView: View {
         }
         .sheet(isPresented: $showingPlayer) {
             PlayerView(player: player, trackInfo: trackInfo)
+                .environment(\.openBrowserRoute, OpenBrowserRoute { route in
+                    showingPlayer = false
+                    if tabs.selected == .settings { select(.library) }
+                    routeRequest = PlayerRouteRequest(tab: tabs.selected, route: route)
+                })
         }
         // ADR 0044 item 50: the sheets also get the models, because the queue sheet shows the Library state.
         .environmentObject(follows)
@@ -109,9 +115,17 @@ struct RootView: View {
     }
 }
 
+private struct PlayerRouteRequest: Equatable {
+    let id = UUID()
+    let tab: BrowserTabs.Tab
+    let route: BrowserRoute
+}
+
 @MainActor
 private struct BrowserTabRoot<MiniPlayerView: View>: View {
     let title: String
+    let tab: BrowserTabs.Tab
+    let request: PlayerRouteRequest?
     let resetID: Int
     let player: RadioPlayer
     let trackInfo: TrackInfoModel
@@ -121,6 +135,7 @@ private struct BrowserTabRoot<MiniPlayerView: View>: View {
     let miniPlayer: MiniPlayerView
     @State private var path: [BrowserRoute] = []
     @State private var previousResetID = 0
+    @State private var previousRequestID: UUID?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -134,6 +149,11 @@ private struct BrowserTabRoot<MiniPlayerView: View>: View {
                 .navigationTitle(title)
         }
         .environment(\.openBrowserRoute, OpenBrowserRoute { path.append($0) })
+        .onChange(of: request, initial: true) { _, request in
+            guard let request, request.tab == tab, request.id != previousRequestID else { return }
+            previousRequestID = request.id
+            path.append(request.route)
+        }
         .onChange(of: resetID) { _, value in
             guard previousResetID != value else { return }
             previousResetID = value

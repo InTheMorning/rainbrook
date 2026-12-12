@@ -29,6 +29,45 @@ final class PlayerScreenModelTests: XCTestCase {
 
     private let link = RelaySupportLink(url: "https://host.example/support", label: "Support", shownText: "Support")
 
+
+    func testQueueSongUsesQueueIdentityWithoutValue() {
+        let item = QueueItem(feedGuid: "queue-feed", trackGuid: "queue-track", title: "Queue song",
+                             audioURL: URL(string: "https://example.com/song.mp3")!)
+        XCTAssertEqual(TrackActions.Song.select(queue: item, title: "Old title", payload: nil),
+                       TrackActions.Song(feedGuid: "queue-feed", itemGuid: "queue-track", title: "Queue song"))
+    }
+
+    func testLiveSongUsesManualPayloadAndShownTitle() {
+        var payload = payablePayload(blockGuid: "block-a")
+        payload.feedGuid = "song-feed"
+        payload.itemGuid = "song-item"
+        payload.title = "Payload title"
+        var pairing = BoostPairing()
+        pairing.receive(payload)
+        let actions = TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing)
+        XCTAssertEqual(actions.song, TrackActions.Song(feedGuid: "song-feed", itemGuid: "song-item", title: "Song"))
+        XCTAssertNil(TrackActions(track: track(blockGuid: "block-a"), valueEnded: true, pairing: pairing).song)
+        var deadBlock = payload
+        deadBlock.blockGuid = "dead"
+        deadBlock.isDeadBlock = true
+        pairing.receive(deadBlock)
+        XCTAssertNil(TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing).song)
+    }
+
+    func testLiveSongNeedsBothNonemptyGUIDsAndPayload() {
+        var payload = payablePayload(blockGuid: "block-a")
+        for (feed, item) in [("f", nil), (nil, "i"), ("f", ""), ("", "i")] as [(String?, String?)] {
+            payload.feedGuid = feed
+            payload.itemGuid = item
+            var pairing = BoostPairing()
+            pairing.receive(payload)
+            XCTAssertNil(TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing).song)
+        }
+        XCTAssertNil(TrackActions.Song.select(queue: nil, title: "ICY song", payload: nil))
+        XCTAssertNil(TrackActions(track: track(blockGuid: "missing"), valueEnded: false, pairing: BoostPairing()).song)
+        XCTAssertNil(TrackActions.none.song)
+    }
+
     func testRoutesWithNoFundingGiveBoostOnAndSupportLinksOff() {
         var pairing = BoostPairing()
         pairing.receive(payablePayload(blockGuid: "block-a"))

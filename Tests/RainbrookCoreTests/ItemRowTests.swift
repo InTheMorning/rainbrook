@@ -106,12 +106,15 @@ final class ItemRowTests: XCTestCase {
         let files = try sources()
         let text = { (name: String) in try XCTUnwrap(files.first { $0.name == name }).text }
         let controls = try text("ListControls.swift")
-        for name in ["TrackRowLabel", "ReleaseRowLabel"] {
-            let label = try XCTUnwrap(controls.components(separatedBy: "struct \(name): View {").last?
+        let trackRow = try XCTUnwrap(controls.components(separatedBy: "struct TrackRowLabel: View {").last?
+            .components(separatedBy: "\n}\n").first)
+        XCTAssertTrue(trackRow.contains("TrackStateControl(trackGuid:"), rule + "Use the shared track control.")
+        for declaration in ["TrackStateControl<Content: View>", "ReleaseRowLabel"] {
+            let label = try XCTUnwrap(controls.components(separatedBy: "struct \(declaration): View {").last?
                 .components(separatedBy: "\n}\n").first)
             XCTAssertTrue(label.contains(".rowMoreSheet(for: moreItem, isPresented: $showingMore)")
                           && label.contains("case .more: if let more { more() } else { showingMore = true }"),
-                          rule + "\(name) must open its own sheet when the row gives no More.")
+                          rule + "\(declaration) must open its sheet when the row gives no More.")
         }
         let library = try text("LibraryView.swift")
         XCTAssertEqual(library.components(separatedBy: "case .more: showingMore = true").count, 3,
@@ -144,7 +147,8 @@ final class ItemRowTests: XCTestCase {
     func testNoSecondRowViewDrawsTheRowParts() throws {
         // PageHeaderView shows page artwork. Live items and stations have their own rows.
         let allowed: [String: Set<String>] = ["BrowserArtwork(": ["PageHeaderView.swift", "LiveView.swift", "StationsSection.swift"],
-                                             "LibraryStatePicture(": ["BrowserPages.swift"]]
+                                             "LibraryStatePicture(": ["BrowserPages.swift"],
+                                             "LibraryStateIcon(": ["PlayerView.swift"]]
         for part in ["BrowserArtwork(", "LibraryStateIcon(", "LibraryStatePicture(", "playTimeText("] {
             for source in try sources() where source.name != "ListControls.swift" {
                 XCTAssertFalse(

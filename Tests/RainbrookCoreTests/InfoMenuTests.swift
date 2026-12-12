@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -57,4 +58,30 @@ final class InfoMenuTests: XCTestCase {
             XCTAssertEqual(InfoMenu.groups(nowPlaying: item, station: nil).first?.entries.map(\.title), titles)
         }
     }
+    func testSongAndSupportLinksGiveAllFourGroupsInOrder() throws {
+        let song = try XCTUnwrap(TrackActions.Song(feedGuid: "song-feed", itemGuid: "song-item", title: "Song"))
+        let links = [
+            RelaySupportLink(url: website.absoluteString, label: "Support artist", shownText: "Support artist"),
+            RelaySupportLink(url: rss.absoluteString, label: nil, shownText: "artist.example")
+        ]
+        let groups = InfoMenu.groups(
+            nowPlaying: .init(title: "Show", rssURL: rss),
+            station: .init(name: "Radio", streamURL: stream), song: song, supportLinks: links
+        )
+        XCTAssertEqual(groups.map(\.title), ["Song: Song", "Now playing: Show", "Support links", "Station: Radio"])
+        XCTAssertEqual(groups[0].entries.map(\.title), ["Open Release"])
+        XCTAssertEqual(groups[0].entries.map(\.action), [.openRelease(.release(feedGuid: "song-feed", title: "Song"))])
+        XCTAssertEqual(groups[2].entries.map(\.title), ["Support artist", "artist.example"])
+        XCTAssertEqual(groups[2].entries.map(\.action), [.open(website), .open(rss)])
+    }
+
+    func testSongOrSupportLinksAloneMakeMenuActive() throws {
+        let song = try XCTUnwrap(TrackActions.Song(feedGuid: "f", itemGuid: "i", title: "Song"))
+        XCTAssertTrue(InfoMenu.isActive(nowPlaying: nil, station: nil, song: song))
+        let links = [RelaySupportLink(url: website.absoluteString, label: nil, shownText: "artist.example")]
+        XCTAssertTrue(InfoMenu.isActive(nowPlaying: nil, station: nil, supportLinks: links))
+        XCTAssertEqual(InfoMenu.groups(nowPlaying: nil, station: nil, song: song).map(\.title), ["Song: Song"])
+        XCTAssertEqual(InfoMenu.groups(nowPlaying: nil, station: nil, supportLinks: []).map(\.title), [])
+    }
+
 }

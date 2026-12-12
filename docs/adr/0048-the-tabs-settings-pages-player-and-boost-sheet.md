@@ -24,6 +24,10 @@
 - Operator choice, 2026-12-07, relayed by the orchestrator session: "Boost history should be a collapsed row.
   Opening it should show color-coded items instead of all-flat color successes, partial and failure icons." The
   source is finding 7 of the operator findings of 2026-12-07 in musicindex-research.
+- Operator choice, 2026-12-12, relayed by the orchestrator session, with no mockup: the **Support links** button
+  leaves the player button row, and its links become the group **Support links** of the info menu. Its place in the
+  row gets the Library state icon of the song that plays, with the states and the taps of a track row. The info
+  menu gets the first group **Song: TITLE** with **Open Release**. Items 39, 49, 50 and 51 give the rules.
 - Operator choice, 2026-12-06: the edit button of a station row shows three dots in a circle
   (`ellipsis.circle`), not the info symbol. The operator rejected the wrench and the pencil. The cause: the
   player uses the info button for a menu, and the gear is the Settings button of the tab. Items 6 and 7 give the
@@ -45,8 +49,10 @@
   **Add Station**. The editor has **Delete Station**. The more button of a row opens its editor.
 - Changes: [ADR 0022](0022-playback-log-and-artwork-retry.md) §The playback log, the path "Settings › Playback log".
   The path is **Settings › Diagnostics › Playback log**.
-- Changes: [ADR 0031](0031-episode-date-and-support-links.md) §The Support links button. The button row has the
-  info button between AirPlay and **Support links**.
+- Changes: [ADR 0031](0031-episode-date-and-support-links.md) §The Support links button items 10 to 13. The
+  player has no **Support links** button. The links are the group **Support links** of the info menu (item 49).
+  The button row has the info button and the Library state icon of the song that plays (item 51). Items 14 to 16
+  stay for the **Support links** button of a page (item 37).
 - Changes: [ADR 0036](../archive/adr/0036-boosts.md) §Settings, §Overrides items 2, 3, 5, 9, 10 and 11, §Manual boost (the split bullet and the
   **Payment details** bullet), §The split item 5 and §The history. The boost items are
   on the **Boosts** screen. The boost sheet has the splits, the auto-boost rows and the boost history. An override
@@ -280,8 +286,8 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
       is selected. It does not show while the stream plays, because the main control shows that state. It does not
       show while the app is stopped with a selected station, because **Play** shows that state.
     - The controls of ADR 0035 §The sources and §The player screen.
-    - The button row: the AirPlay route button, the info button, **Support links** and **Boost**. **Boost** opens the
-      boost sheet.
+    - The button row: the AirPlay route button, the info button, the Library state icon of the song that plays
+      (item 51) and **Boost**. **Boost** opens the boost sheet.
     - In the navigation bar: the button that closes the player, the name of the source, and **Up Next** of ADR 0034
       while a queue track plays.
 40. The name of the source in the navigation bar is the station name, the show name with the episode name below
@@ -310,16 +316,26 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 
 ### The info menu
 
-49. The info button opens a menu with one group for each source:
+49. The info button opens a menu with these groups, in this sequence:
+    - **Song: TITLE**, when the song that plays has a song identity (item 51): **Open Release**. It opens the
+      release page (`BrowserRoute.release`) of the feed GUID of the song.
     - **Now playing: TITLE**: **Listing on musicindex.org** (`https://musicindex.org/#feed=GUID`, musicindex
       ADR 0085 R-LINK-1 item 2), **Website: HOST**, **Nostr** (`https://njump.me/NPUB`, musicindex ADR 0067
       item 115), **RSS feed** and **Copy RSS URL**. A live item adds **Open Live Page** first. An item shows only
       the links that its feed has.
+    - **Support links**, when ADR 0031 items 17 and 18 make the links active: one entry for each link, in the
+      sequence of `funding`. An entry shows the label of the link, else its host name. A tap opens the URL in the
+      default browser.
     - **Station: NAME**, while a station plays: **Website: HOST** if the station has one, **Copy Stream URL** and
       **Edit Station**.
 50. The menu has no API JSON and no GUID. A link opens in the browser. A copy shows its result at the menu
-    (musicindex ADR 0026 R-NOTICE-1 item 1).
-51. The info button is not active when no group has an entry.
+    (musicindex ADR 0026 R-NOTICE-1 item 1). The info button is not active when no group has an entry.
+51. The Library state icon of the button row shows the song that plays. The song identity is the feed GUID and
+    the item GUID of the live song (the payload that pairs with the relay track, or the Socket.IO payload), or of
+    the queue track. The icon has the image, the states and the taps of a track row (`LibraryItemState`,
+    musicindex ADR 0126). A tap adds the song to the Library, stops or retries a download, or else opens the menu
+    with **Remove from Library** and **Download** or **Remove Download**. With no song identity, for example with
+    an ICY text only, the icon is not active.
 
 ### The boost sheet
 

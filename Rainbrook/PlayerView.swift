@@ -14,8 +14,6 @@ struct PlayerView: View {
     @State private var showingQueue = false
     @State private var editedStation: StationEditorTarget?
     @State private var showingBoost = false
-    /// ADR 0031 rule 14: the links of the moment that the sheet opened, or nil while the sheet is closed.
-    @State private var shownSupportLinks: SupportLinksSelection?
     /// ADR 0035 §The HLS window item 6: the bar position during a drag. The seek occurs when the listener releases the bar.
     @State private var seekDraft: Double?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -77,6 +75,7 @@ struct PlayerView: View {
             }
             .padding(24)
             .undoPill(priority: 1)
+            .libraryRowActions(player: player)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle(sourceName.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -243,13 +242,14 @@ struct PlayerView: View {
                 .accessibilityHidden(transportPreviousNext(source: player.transport) != .queueTracks && model.windowRow?.showsGoLive != true)
             }
 
-            // ADR 0048 item 39: AirPlay, Info, Support links and Boost. Boost is the largest button.
+            // ADR 0048 item 39: AirPlay, Info, the song state and Boost. Boost is the largest button.
             HStack(spacing: 24) {
                 AudioRoutePicker()
                     .frame(width: 44, height: 44)
                     .accessibilityLabel("Audio output")
                 PlayerInfoMenu(
                     nowPlaying: trackInfo.nowPlayingInfo,
+                    song: trackInfo.song, supportLinks: trackInfo.boost.actions.supportLinks,
                     station: playingStation.flatMap { row in
                         guard row.kind == .typed, let stream = row.streams.first.flatMap(URL.init(string:)) else { return nil }
                         return InfoMenu.StationInfo(name: row.name, streamURL: stream)
@@ -257,21 +257,13 @@ struct PlayerView: View {
                     editStation: { editedStation = StationEditorTarget(station: playingStation) }
                 )
                 .equatable()
-                Button {
-                    shownSupportLinks = SupportLinksSelection(
-                        title: sourceName.title, links: trackInfo.boost.actions.supportLinks
-                    )
-                } label: {
-                    Label("Support links", systemImage: "link")
-                        .labelStyle(.iconOnly)
-                        .font(.title2)
+                TrackStateControl(
+                    trackGuid: trackInfo.song?.itemGuid, title: trackInfo.song?.title ?? "",
+                    addTarget: trackInfo.song.map { .track(feedGuid: $0.feedGuid, trackGuid: $0.itemGuid) }
+                ) { state, tap in
+                    LibraryStateIcon(state: state ?? .notInLibrary, tap: tap, hasColumn: true)
                         .frame(width: 44, height: 44)
-                }
-                // ADR 0031 rule 12: the button stays in the row when it is not active.
-                .disabled(!trackInfo.boost.actions.isSupportLinksActive)
-                .accessibilityIdentifier("supportLinksButton")
-                .sheet(item: $shownSupportLinks) { selection in
-                    SupportLinksSheet(title: selection.title, links: selection.links)
+                        .accessibilityIdentifier("songStateButton")
                 }
                 // ADR 0047 §The signals item 1: the play time of a station candidate grows with no published change,
                 // so the heart reads it again each second.
@@ -482,33 +474,30 @@ private struct PlayerBoostHeartSymbol: View {
     }
 }
 
-/// ADR 0031 rule 14: the links that the sheet keeps while it is open.
-private struct SupportLinksSelection: Identifiable {
-    let id = UUID()
-    let title: String
-    let links: [RelaySupportLink]
-}
-
 /// The player screen draws again each second with the playback position. An open menu that draws again
 /// pulses, so the menu draws again only when its items change (`Equatable`).
 @MainActor
 private struct PlayerInfoMenu: View, Equatable {
     let nowPlaying: InfoMenu.NowPlaying?
+    let song: TrackActions.Song?
+    let supportLinks: [RelaySupportLink]
     let station: InfoMenu.StationInfo?
     let editStation: () -> Void
     @Environment(\.openURL) private var openURL
+    @Environment(\.openBrowserRoute) private var openBrowserRoute
     @State private var copyID: UUID?
 
     /// The closure is not compared. It reads the station when the listener taps the entry.
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.nowPlaying == rhs.nowPlaying && lhs.station == rhs.station
+            && lhs.song == rhs.song && lhs.supportLinks == rhs.supportLinks
     }
 
     var body: some View {
         Menu {
-            ForEach(InfoMenu.groups(nowPlaying: nowPlaying, station: station), id: \.title) { group in
+            ForEach(InfoMenu.groups(nowPlaying: nowPlaying, station: station, song: song, supportLinks: supportLinks), id: \.title) { group in
                 Section(group.title) {
-                    ForEach(group.entries, id: \.title) { entry in
+                    ForEach(Array(group.entries.enumerated()), id: \.offset) { _, entry in
                         Button(entry.title) {
                             switch entry.action {
                             case .open(let url): openURL(url)
@@ -516,6 +505,7 @@ private struct PlayerInfoMenu: View, Equatable {
                                 UIPasteboard.general.string = text
                                 copyID = UUID()
                             case .editStation: editStation()
+                            case .openRelease(let route): openBrowserRoute(route)
                             }
                         }
                     }
@@ -527,7 +517,7 @@ private struct PlayerInfoMenu: View, Equatable {
                 .font(.title2)
                 .frame(width: 44, height: 44)
         }
-        .disabled(!InfoMenu.isActive(nowPlaying: nowPlaying, station: station))
+        .disabled(!InfoMenu.isActive(nowPlaying: nowPlaying, station: station, song: song, supportLinks: supportLinks))
         .accessibilityIdentifier("infoButton")
         .accessibilityValue(copyID == nil ? "" : "Copied")
         .overlay(alignment: .bottom) {

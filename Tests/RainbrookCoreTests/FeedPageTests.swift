@@ -49,7 +49,7 @@ final class FeedPageTests: XCTestCase {
             return FeedPageRow(id: UInt64(index), title: item.title, titleIsFallback: false, artist: nil, artistIsFallback: false,
                                durationSecs: nil, imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))
         }
-        let view = FeedPageView(kind: .release, state: .idle, header: nil, release: nil, rows: rows, canPlay: true)
+        let view = FeedPageView(kind: .release, state: .idle, header: nil, footer: nil, release: nil, rows: rows, canPlay: true)
         XCTAssertEqual(view.queue.items.map(\.trackGuid), ["t1", "t2"])
         XCTAssertEqual(view.queue.positions, [1: 0, 2: 1])
     }

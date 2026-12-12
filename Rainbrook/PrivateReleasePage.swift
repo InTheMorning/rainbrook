@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 @MainActor
@@ -11,6 +12,7 @@ struct PrivateReleasePage: View {
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
     @State private var showingMore = false
+    @State private var headerTitleVisible = true
     @State private var playlistTracks: [LibraryTrack]?
     @State private var selection = ListSelection()
 
@@ -28,15 +30,19 @@ struct PrivateReleasePage: View {
             if let release {
                 PageHeaderView(kind: .release, title: release.title,
                                subtitle: nil, cover: release.cover,
-                               covers: [release.cover].compactMap { $0 }, typeWord: release.typeWord) {
-                    Button {
-                        player.playContext(tracks.map(\.queueItem), at: 0, title: release.title)
-                    } label: {
-                        Label("Play", systemImage: "play.fill").frame(minHeight: 44).foregroundStyle(Color.onAccent)
+                               covers: [release.cover].compactMap { $0 },
+                               metadata: release.typeWord, titleVisible: $headerTitleVisible) {
+                    PageActionRow(playState: tracks.isEmpty ? .notAvailable : .available,
+                                  play: { player.playContext(tracks.map(\.queueItem), at: 0, title: release.title) },
+                                  shuffle: {
+                        let items = tracks.map(\.queueItem)
+                        let order = shuffleOrder(count: UInt32(items.count), seed: UInt64.random(in: .min ... .max))
+                        player.playContext(order.map { items[Int($0)] }, at: 0, title: release.title)
+                    }) {
+                        ReleaseLibraryAction(state: downloads.state(release: release, library: library),
+                                             release: release, canAdd: false, add: {},
+                                             more: { showingMore = true })
                     }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(tracks.isEmpty)
-                    MoreButton { showingMore = true }
                 }
             }
 
@@ -47,12 +53,19 @@ struct PrivateReleasePage: View {
                                 perform: { act($0, tracks: [track], wholeRelease: false) },
                                 contextTitle: release?.title ?? title)
             }
+            if let total = pageTotalText(durations: tracks.map { $0.durationSeconds }) {
+                Text(total).font(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden)
+            }
         }
         .listStyle(.plain)
         .durationColumn(for: tracks.map { $0.durationSeconds.map(Int.init) })
-        .navigationTitle(release?.title ?? title)
+        .navigationTitle(PageHeaderText.barTitle(pageTitle: release?.title ?? title, headerTitleVisible: headerTitleVisible) ?? "")
+        .toolbarRole(.editor)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if !selection.isActive { MoreButton { showingMore = true } }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
                     if selection.isActive { selection.toggleAll(selectable: selectable) }

@@ -135,7 +135,7 @@ extension LibraryRelease {
 
 extension LibraryTrack {
     public init?(item: FeedPageItem, release: FeedPageRelease) {
-        let page = FeedPageView(kind: .release, state: .idle, header: nil, release: release,
+        let page = FeedPageView(kind: .release, state: .idle, header: nil, footer: nil, release: release,
                                 rows: [], canPlay: true)
         guard let track = try? libraryAddTracks(items: [item], pages: [page]).first else { return nil }
         self = track

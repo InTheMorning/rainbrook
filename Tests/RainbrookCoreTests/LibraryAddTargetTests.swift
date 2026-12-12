@@ -30,7 +30,7 @@ final class LibraryAddTargetTests: XCTestCase {
         let row = FeedPageRow(id: 0, title: "Track", titleIsFallback: false, artist: nil,
                              artistIsFallback: false, durationSecs: nil, imageUrl: nil,
                              pending: false, item: item, queueIndex: 0)
-        let page = FeedPageView(kind: .release, state: .idle, header: nil, release: release, rows: [row], canPlay: true)
+        let page = FeedPageView(kind: .release, state: .idle, header: nil, footer: nil, release: release, rows: [row], canPlay: true)
         XCTAssertThrowsError(try libraryAddItems(target: .releaseFeed(feedGuid: "r"), page: page)) {
             XCTAssertEqual($0 as? LibraryAddError, .UnplayableRelease)
         }

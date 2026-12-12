@@ -10,9 +10,10 @@ struct PageHeaderView<Actions: View>: View {
     let subtitle: PageSubtitle?
     let cover: Cover?
     let covers: [Cover]
-    var typeWord: String?
+    let metadata: String?
+    var description: String? = nil
+    @Binding var titleVisible: Bool
     @ViewBuilder let actions: () -> Actions
-    @State private var actionsWidth: CGFloat = 0
     @Environment(\.openBrowserRoute) private var openRoute
 
     private var artIsRound: Bool { kind == .artist || kind == .curator }
@@ -33,51 +34,30 @@ struct PageHeaderView<Actions: View>: View {
             } else {
                 BrowserArtwork(cover: cover, color: entity, size: 160)
             }
-            HStack {
-                if kind == .personalPlaylist {
-                    Image(systemName: "lock.fill").font(.caption).accessibilityHidden(true)
-                } else {
-                    Circle().fill(Color(token: entity)).frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize).accessibilityHidden(true)
-                }
-                if let word = typeWord {
-                    Text(word).font(.caption.bold())
-                }
-            }
-            .foregroundStyle(Color(token: ColorTokens.text))
             Text(title).font(.title2.bold()).multilineTextAlignment(.center)
                 .foregroundStyle(Color(token: ColorTokens.text))
                 .accessibilityAddTraits(.isHeader)
-            if let subtitle {
+                .onGeometryChange(for: Bool.self) { geometry in
+                    geometry.frame(in: .scrollView).maxY > 0
+                } action: { titleVisible = $0 }
+            if let subtitle, kind != .artist {
                 if let route = subtitle.link?.route {
-                    // A NavigationLink in a List row fills the row and gets a disclosure arrow. The header row has
-                    // no insets, so the link went to the edges of the screen (operator screenshot, 2026-12-06).
-                    Button { openRoute(route) } label: { Text(subtitle.text).underline() }
+                    Button { openRoute(route) } label: { Text(subtitle.text) }
                         .buttonStyle(.plain)
                         .frame(minHeight: 44)
-                        .foregroundStyle(Color(token: ColorTokens.textMuted))
+                        .foregroundStyle(Color.accentColor)
                 } else {
-                    Text(subtitle.text).foregroundStyle(Color(token: ColorTokens.textMuted))
+                    Text(subtitle.text).foregroundStyle(Color.accentColor)
                 }
             }
-            ScrollView(.horizontal) {
-                HStack(spacing: 10) { actions() }
-                    .buttonStyle(.tinted)
-                    .environment(\.tintedButtonLook, .glowHeader)
-                    .labelStyle(.titleAndIcon)
-                    .padding(.horizontal, 16)
-                    .frame(minWidth: actionsWidth)
-            }
-            .scrollIndicators(.hidden)
-            .background {
-                GeometryReader { geometry in
-                    Color.clear
-                        .onAppear { actionsWidth = geometry.size.width }
-                        .onChange(of: geometry.size.width) { _, width in actionsWidth = width }
-                }
+            if let metadata { Text(metadata).foregroundStyle(.secondary) }
+            actions()
+                .environment(\.tintedButtonLook, .glowHeader)
+                .padding(.horizontal, 16)
+            if let description, !description.isEmpty {
+                PageDescription(title: title, text: description).padding(.horizontal, 16)
             }
         }
-        // The text token goes on the type line and the title only. On the container it replaced the label colour of
-        // each bordered action, and the Play label was black on the accent (2.8:1, operator screenshot, 2026-12-09).
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
         .background(alignment: .top) {
@@ -88,6 +68,126 @@ struct PageHeaderView<Actions: View>: View {
         .listRowSeparator(.hidden)
         // The glow is higher than this row. Without this, a header that scrolls back into view covers the next row.
         .zIndex(-1)
+    }
+}
+
+struct PageActionRow<Right: View>: View {
+    let playState: PagePlay
+    var loading = false
+    let play: () -> Void
+    let shuffle: () -> Void
+    @ViewBuilder let right: () -> Right
+
+    var body: some View {
+        HStack {
+            if playState != .none {
+                Button(action: shuffle) {
+                    Image(systemName: "shuffle").frame(width: 44, height: 44)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
+                .accessibilityLabel("Shuffle")
+                .disabled(playState != .available || loading)
+                .frame(width: 64)
+                Spacer(minLength: 12)
+                Button(action: play) {
+                    HStack {
+                        if loading { ProgressView().tint(Color.onAccent) }
+                        Label("Play", systemImage: "play.fill").labelStyle(.titleAndIcon)
+                    }
+                    .frame(minWidth: 100, minHeight: 44)
+                    .foregroundStyle(Color.onAccent)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(playState != .available || loading)
+                Spacer(minLength: 12)
+            } else {
+                Spacer()
+            }
+            right().frame(width: 64, height: 64)
+            if playState == .none { Spacer() }
+        }
+    }
+}
+
+struct PageHeaderMenu: View {
+    let items: [PageMenuItem]
+    var overrideTitle = "Auto-boost"
+    var reverseTitle = "Reverse order"
+    /// `TrackSection.hasReverse`: a short list and a personal playlist have no reverse (task 015 §Operator choices).
+    var canReverse = true
+    let perform: (PageMenuItem) -> Void
+
+    var body: some View {
+        Menu {
+            ForEach(items.filter { $0 != .share && ($0 != .reverseOrder || canReverse) }, id: \.self) { item in
+                Button(title(item)) { perform(item) }
+            }
+        } label: { Image(systemName: "ellipsis") }
+        .accessibilityLabel("More")
+    }
+
+    private func title(_ item: PageMenuItem) -> String {
+        switch item {
+        case .playNext: "Play Next"
+        case .addToQueue: "Add to Queue"
+        case .download: "Download"
+        case .addToPlaylist: "Add to Playlist…"
+        case .autoBoost: overrideTitle
+        case .supportLinks: "Support links"
+        case .select: "Select"
+        case .reverseOrder: reverseTitle
+        case .share: "Share"
+        }
+    }
+}
+
+private struct PageDescription: View {
+    let title: String
+    let text: String
+    @State private var showingFullText = false
+    @State private var fullHeight: CGFloat = 0
+    @State private var limitedHeight: CGFloat = 0
+
+    var body: some View {
+        Button { showingFullText = true } label: {
+            Text(text)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { limitedHeight = $0 }
+                .background {
+                    Text(text).fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                        .hidden()
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if fullHeight > limitedHeight + 1 {
+                        Text("MORE").font(.caption.bold())
+                            .padding(.leading, 20)
+                            .background {
+                                LinearGradient(colors: [.clear, Color(uiColor: .systemBackground),
+                                                        Color(uiColor: .systemBackground)],
+                                               startPoint: .leading, endPoint: .trailing)
+                            }
+                            .accessibilityHidden(true)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .sheet(isPresented: $showingFullText) {
+            NavigationStack {
+                ScrollView { Text(text).frame(maxWidth: .infinity, alignment: .leading).padding() }
+                    .navigationTitle(title)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Close") { showingFullText = false }
+                        }
+                    }
+            }
+        }
     }
 }
 

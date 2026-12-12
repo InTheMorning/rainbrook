@@ -20,6 +20,7 @@ struct PersonalPlaylistPage: View {
     @State private var draggedID: String?
     @State private var insertionIndex: Int?
     @State private var showsAll = false
+    @State private var headerTitleVisible = true
 
     private var playlist: PersonalPlaylist? { playlists.contents.playlist(id: id) }
     private var rows: [PersonalEntryRow] { playlist?.entries.map { PersonalEntryRow(entry: $0) } ?? [] }
@@ -32,27 +33,21 @@ struct PersonalPlaylistPage: View {
     private var selected: [PersonalEntryRow] { rows.filter { selection.selected.contains($0.id) } }
     private var moreRows: [PersonalEntryRow] { rows.filter { moreAnchor == nil || $0.id == moreAnchor } }
 
+    private var actions: PageActions { pageActions(kind: .personalPlaylist, canPlay: !rows.isEmpty, hasFunding: false) }
+
     var body: some View {
         List {
             if let playlist {
                 PageHeaderView(kind: .personalPlaylist, title: playlist.name, subtitle: nil,
                                cover: rows.first?.entry.track.cover,
                                covers: rows.compactMap { $0.entry.track.cover },
-                               typeWord: "Your playlist · on this iPhone") {
-                    ForEach(Array(pageActions(kind: .personalPlaylist, canPlay: !rows.isEmpty,
-                                                     hasFunding: false).enumerated()), id: \.offset) { _, action in
-                        if action == .play {
-                            Button { play(at: 0) } label: {
-                                Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44)
-                                    .foregroundStyle(Color.onAccent)
-                            }
-                            .buttonStyle(.borderedProminent)
-                        } else if action == .more {
-                            Button { openMore(nil) } label: {
-                                Label("More", systemImage: "ellipsis").frame(minWidth: 44, minHeight: 44)
-                            }
-                        }
-                    }
+                               metadata: PageHeaderText.metadata(playlistMetadataLine(updated: nil)),
+                               titleVisible: $headerTitleVisible) {
+                    PageActionRow(playState: actions.play, play: { play(at: 0) }, shuffle: {
+                        let items = rows.map { $0.entry.track.queueItem }
+                        let order = shuffleOrder(count: UInt32(items.count), seed: UInt64.random(in: .min ... .max))
+                        player.playContext(order.map { items[Int($0)] }, at: 0, title: playlist.name)
+                    }) { Color.clear }
                 }
 
                 if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
@@ -65,7 +60,17 @@ struct PersonalPlaylistPage: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Color(uiColor: .systemBackground))
-        .navigationTitle(playlist?.name ?? name)
+        .navigationTitle(PageHeaderText.barTitle(pageTitle: playlist?.name ?? name, headerTitleVisible: headerTitleVisible) ?? "")
+        .toolbarRole(.editor)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if selection.isActive {
+                    Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
+                } else {
+                    PageHeaderMenu(items: actions.menu, canReverse: trackSection.hasReverse, perform: menuAction)
+                }
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .libraryRowActions(player: player)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -106,16 +111,21 @@ struct PersonalPlaylistPage: View {
             if !showsAll, let title = trackSection.showAllTitle {
                 Button(title) { showsAll = true }.frame(minHeight: 44)
             }
-        } header: {
-            HStack {
-                Text("Tracks")
-                Spacer()
-                Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
-                    if selection.isActive { selection.toggleAll(selectable: selectable) }
-                    else { selection.start() }
-                }
-                .frame(minHeight: 44)
+        } footer: {
+            if let total = pageTotalText(durations: rows.map { $0.entry.track.durationSeconds }) {
+                Text(total).foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private func menuAction(_ item: PageMenuItem) {
+        switch item {
+        case .playNext: act(.playNext, on: rows, anchorID: nil)
+        case .addToQueue: act(.addToQueue, on: rows, anchorID: nil)
+        case .download: act(.download, on: rows, anchorID: nil)
+        case .addToPlaylist: act(.addToPlaylist, on: rows, anchorID: nil)
+        case .select: selection.start()
+        default: break
         }
     }
 

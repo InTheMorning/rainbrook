@@ -29,18 +29,29 @@ struct BrowserDestinations<MiniPlayerView: View>: ViewModifier {
 struct BrowserFollowButton: View {
     @EnvironmentObject private var follows: FollowsModel
     let follow: Follow
+    var circular = false
 
     var body: some View {
         let selected = follows.contains(follow)
-        Button { follows.toggle(follow) } label: {
-            ZStack {
-                Label("Following", systemImage: "checkmark").hidden().accessibilityHidden(true)
-                Label(selected ? "Following" : "Follow", systemImage: selected ? "checkmark" : "plus")
+        Group {
+            if circular {
+                Button { follows.toggle(follow) } label: {
+                    Image(systemName: selected ? "checkmark" : "plus").frame(width: 44, height: 44)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
+            } else {
+                Button { follows.toggle(follow) } label: {
+                    ZStack {
+                        Label("Following", systemImage: "checkmark").hidden().accessibilityHidden(true)
+                        Label(selected ? "Following" : "Follow", systemImage: selected ? "checkmark" : "plus")
+                    }
+                    .padding(.horizontal, 8)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.tinted)
             }
-            .padding(.horizontal, 8)
-            .frame(minWidth: 44, minHeight: 44)
         }
-        .buttonStyle(.tinted)
         .disabled(!follows.isLoaded)
         .accessibilityLabel(selected ? "Following" : "Follow")
         .accessibilityValue(follow.name)
@@ -166,6 +177,8 @@ private struct BrowserPage: View {
     @State private var overrideChoice: BoostOverrideChoice?
     @State private var showingSupportLinks = false
     @State private var showsAll = false
+    @State private var headerTitleVisible = true
+    @State private var artistLoading = false
     @State private var reversed = false
     @State private var pageImageURL: URL?
     @State private var fundingLinks: [RelaySupportLink] = []
@@ -210,10 +223,20 @@ private struct BrowserPage: View {
             PageHeaderView(kind: headerKind, title: page?.header?.title ?? title,
                            subtitle: page?.header?.subtitle,
                            cover: Cover(page?.header?.imageUrl.flatMap(URL.init(string:)) ?? pageImageURL ?? imageURLs.first, source: .index),
-                           covers: imageURLs.compactMap { Cover($0, source: .index) }, typeWord: headerTypeWord) {
-                ForEach(Array((page?.header?.actions ?? pageActions(kind: headerKind, canPlay: false,
-                                                 hasFunding: !supportLinks.isEmpty)).enumerated()), id: \.offset) { _, action in
-                    headerAction(action)
+                           covers: imageURLs.compactMap { Cover($0, source: .index) },
+                           metadata: headerMetadata, description: page?.header?.description,
+                           titleVisible: $headerTitleVisible) {
+                PageActionRow(playState: actions.play, loading: artistLoading,
+                              play: { playPage(shuffled: false) }, shuffle: { playPage(shuffled: true) }) {
+                    if actions.right == .library, case .release(let guid, _) = route {
+                        ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
+                                             ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: []),
+                                             release: release, canAdd: page?.canAddRelease == true,
+                                             add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
+                                             more: { openMore(anchorID: nil) })
+                    } else if actions.right == .follow, let follow = route.follow {
+                        BrowserFollowButton(follow: follow, circular: true)
+                    } else { Color.clear }
                 }
             }
             if let view = artistView, let line = FilterStateText.line(view.filter) { Text(line).foregroundStyle(.secondary) }
@@ -231,13 +254,8 @@ private struct BrowserPage: View {
                 PageTracksSection(
                     rows: shownRows,
                     releaseContext: page.release, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
-                    hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending },
+                    hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending }, footer: page.footer,
                     selection: $selection, selectable: selectable,
-                    select: {
-                        clear()
-                        if selection.isActive { selection.toggleAll(selectable: selectable) }
-                        else { selection.start() }
-                    },
                     play: { track in
                         clear()
                         if selection.isActive { selection.toggle(track.id, selectable: selectable) }
@@ -279,7 +297,19 @@ private struct BrowserPage: View {
         .background(Color(uiColor: .systemBackground))
         .navigationBarTitleDisplayMode(.inline)
         .libraryRowActions(player: player)
-        .navigationTitle(title)
+        .navigationTitle(PageHeaderText.barTitle(pageTitle: page?.header?.title ?? title, headerTitleVisible: headerTitleVisible) ?? "")
+        .toolbarRole(.editor)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if selection.isActive {
+                    Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
+                } else {
+                    PageHeaderMenu(items: actions.menu, overrideTitle: overrideTitle,
+                                   reverseTitle: TrackSection.reverseName(kind: feedPageKind, reversed: reversed),
+                                   canReverse: trackSection.hasReverse, perform: menuAction)
+                }
+            }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
                 SelectionBar(count: selection.selected.count, unit: .track,
@@ -358,13 +388,18 @@ private struct BrowserPage: View {
 
     private var feedPageKind: FeedPageKind { headerKind == .publicPlaylist ? .publicPlaylist : .release }
 
-    private var headerTypeWord: String? {
-        switch headerKind {
-        case .artist: "Artist"
-        case .curator: "Curator"
-        case .personalPlaylist: "Your playlist · on this iPhone"
-        case .release, .publicPlaylist: page?.header?.typeWord
+    private var actions: PageActions {
+        page?.header?.actions ?? pageActions(kind: headerKind, canPlay: headerKind == .artist && !links.isEmpty,
+                                             hasFunding: !supportLinks.isEmpty)
+    }
+
+    private var headerMetadata: String? {
+        if headerKind == .artist {
+            let complete = artistView?.hasMore == false
+            return PageHeaderText.metadata(artistMetadataLine(releases: complete ? Int64(links.count) : nil))
         }
+        if headerKind == .curator { return "Curator" }
+        return page?.header?.metadataLine.map { PageHeaderText.metadata($0) }
     }
 
     private var supportLinks: [RelaySupportLink] { page?.header?.fundingLinks ?? fundingLinks }
@@ -388,41 +423,94 @@ private struct BrowserPage: View {
         overrideChoice = overrideTarget.flatMap { BoostOverrides().choice(for: $0.target) }
     }
 
-    @ViewBuilder
-    private func headerAction(_ action: PageAction) -> some View {
-        switch action {
-        case .play:
-            Button {
-                clear()
-                if let page { player.playContext(page.items, at: 0, title: title) }
-            } label: {
-                Label("Play", systemImage: "play.fill").frame(minWidth: 44, minHeight: 44)
-                    .foregroundStyle(Color.onAccent)
+    private func menuAction(_ item: PageMenuItem) {
+        switch item {
+        case .playNext, .addToQueue, .download, .addToPlaylist:
+            let action: MoreAction
+            switch item {
+            case .playNext: action = .playNext
+            case .addToQueue: action = .addToQueue
+            case .download: action = .download
+            default: action = .addToPlaylist
             }
-                .buttonStyle(.borderedProminent)
-        case .library:
-            if case .release(let guid, _) = route {
-                ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
-                                     ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: []),
-                                     release: release, canAdd: page?.canAddRelease == true,
-                                     add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
-                                     more: { openMore(anchorID: nil) })
-            }
-        case .follow:
-            if let follow = route.follow { BrowserFollowButton(follow: follow) }
-        case .autoBoost:
-            Button { clear(); showingOverride = true } label: {
-                Label(overrideTitle, systemImage: "bolt.fill").frame(minWidth: 44, minHeight: 44)
-            }
-        case .supportLinks:
-            Button { clear(); showingSupportLinks = true } label: {
-                Label("Support links", systemImage: "link").frame(minWidth: 44, minHeight: 44)
-            }
-        case .more:
-            Button { openMore(anchorID: nil) } label: {
-                Label("More", systemImage: "ellipsis").frame(minWidth: 44, minHeight: 44)
-            }
+            if headerKind == .artist {
+                loadArtistItems { items in
+                    addToUpNext(action, items: items, player: player, undoCenter: undoCenter)
+                }
+            } else { act(action, rows: pageRows, anchorID: nil) }
+        case .autoBoost: clear(); showingOverride = true
+        case .supportLinks: clear(); showingSupportLinks = true
+        case .select: clear(); selection.start()
+        case .reverseOrder: reversed.toggle()
+        case .share: break
         }
+    }
+
+    private func playPage(shuffled: Bool) {
+        guard !artistLoading else { return }
+        clear()
+        let start: ([QueueItem]) -> Void = { items in
+            let ordered = shuffled
+                ? shuffleOrder(count: UInt32(items.count), seed: UInt64.random(in: .min ... .max)).map { items[Int($0)] }
+                : items
+            player.playContext(ordered, at: 0, title: title)
+        }
+        if headerKind == .artist { loadArtistItems(perform: start) }
+        else { start(page?.items ?? []) }
+    }
+
+    private func loadArtistItems(perform: @escaping ([QueueItem]) -> Void) {
+        guard !artistLoading else { return }
+        clear()
+        artistLoading = true
+        operation = Task { @MainActor in
+            defer { artistLoading = false }
+            var releases: [ArtistRelease] = []
+            for guid in await artistReleaseGuids() {
+                guard !Task.isCancelled else { return }
+                let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
+                if let view = try? await runner.resolved(kind: .release, feedGuid: guid, client: follows.client) {
+                    releases.append(ArtistRelease(releaseDate: view.release?.releaseDate,
+                                                  items: view.rows.compactMap(\.item)))
+                }
+                await runner.send(.closed)
+            }
+            guard !Task.isCancelled else { return }
+            perform(artistPlayItems(releases: releases).compactMap(QueueItem.init))
+        }
+    }
+
+    /// ADR 0142 R-PAGEHEADER-5: Play of an artist uses all releases. The page shows only the loaded part of the
+    /// artist list, so a separate runner loads each page of the list before Play starts.
+    private func artistReleaseGuids() async -> [String] {
+        let shown = links.compactMap { link -> String? in
+            if case .release(let guid, _) = link.route { return guid }
+            return nil
+        }
+        guard case .artistName(let key, _) = route, artistView?.hasMore == true else { return shown }
+        let runner = ListRunner(list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
+        await runner.bindFilter(SavedCatalogFilter.shared)
+        let updates = await runner.views
+        await runner.send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
+        var guids = shown
+        // The stream first gives the list before the open. Read the rows only after a request starts and ends.
+        var requestSeen = false
+        for await view in updates {
+            guard !Task.isCancelled else { break }
+            switch view.state {
+            case .loading, .paused: requestSeen = true; continue
+            case .failed: break
+            case .idle: guard requestSeen else { continue }
+            }
+            if view.rows.count >= guids.count { guids = view.rows.map(\.feedGuid) }
+            if case .failed = view.state { break }
+            // Request a page only when the list can send one. Otherwise no request starts and the loop waits.
+            guard view.hasMore, view.canLoadMore else { break }
+            requestSeen = false
+            await runner.reachedEnd(of: view)
+        }
+        await runner.send(.closed)
+        return guids
     }
 
     private var pageRows: [PageTrack] { page?.rows.map { PageTrack(row: $0) } ?? [] }
@@ -615,9 +703,9 @@ private struct PageTracksSection: View {
     @Binding var reversed: Bool
     let kind: FeedPageKind
     let hasGrayTrack: Bool
+    let footer: PageFooter?
     @Binding var selection: ListSelection
     let selectable: Set<String>
-    let select: () -> Void
     let play: (PageTrack) -> Void
     let more: (PageTrack) -> Void
     let perform: (MoreAction, PageTrack) -> Void
@@ -638,26 +726,20 @@ private struct PageTracksSection: View {
             if !showsAll, let title = section.showAllTitle {
                 Button(title) { showsAll = true }.frame(minHeight: 44)
             }
-        } header: {
-            HStack {
-                Text("Tracks")
-                Spacer()
-                Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select", action: select)
-                    .frame(minHeight: 44)
-                if section.hasReverse {
-                    Button { reversed.toggle() } label: {
-                        Image(systemName: "arrow.up.arrow.down").frame(minWidth: 44, minHeight: 44)
-                    }
-                    .accessibilityLabel(TrackSection.reverseName(kind: kind, reversed: reversed))
-                }
-            }
         } footer: {
-            if let text = TrackSection.footer(hasGrayTrack: hasGrayTrack) { Text(text) }
+            VStack(alignment: .leading, spacing: 4) {
+                if let footer {
+                    if let date = footer.date { Text(PageHeaderText.date(unixSecs: date, part: nil)) }
+                    Text(footer.total)
+                }
+                if let text = TrackSection.footer(hasGrayTrack: hasGrayTrack) { Text(text) }
+            }
+            .foregroundStyle(.secondary)
         }
     }
 }
 
-private struct ReleaseLibraryAction: View {
+struct ReleaseLibraryAction: View {
     @EnvironmentObject private var downloads: DownloadModel
     let state: LibraryItemState
     let release: LibraryRelease?
@@ -674,12 +756,11 @@ private struct ReleaseLibraryAction: View {
             case .retryDownload: _ = downloads.enqueue(release?.tracks ?? [])
             }
         } label: {
-            HStack {
-                LibraryStatePicture(state: state).accessibilityHidden(true)
-                Text(libraryItemPageWord(state: state))
-            }
-            .frame(minHeight: 44)
+            LibraryStatePicture(state: state).accessibilityHidden(true)
+                .frame(width: 44, height: 44)
         }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
         .accessibilityLabel(libraryItemWord(state: state))
         .accessibilityHint(libraryItemTap(state: state).hint)
         .disabled(state == .notInLibrary && !canAdd)

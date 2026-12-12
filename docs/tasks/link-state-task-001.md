@@ -2,11 +2,11 @@
 
 - Owner: musicindex ADR 0143 R-LINKSTATE-1 to R-LINKSTATE-4, in `../musicindex/docs/adr/`. ADR 0132 items 83, 84
   and 89 give the role agreement.
-- Lib: musicindex-lib `f44a634` (publisher task 005 and api task 032, with their orchestrator choices).
-  `scripts/build-musicindex-ffi.sh` has `lib_revision=f44a634`. The main session built `Vendor/musicindex-ffi`. Do
+- Lib: musicindex-lib `62b1ace` (publisher task 005 and api task 032, with their orchestrator choices).
+  `scripts/build-musicindex-ffi.sh` has `lib_revision=62b1ace`. The main session built `Vendor/musicindex-ffi`. Do
   not change the pin.
 - Requester: the orchestrator session, 2026-12-12.
-- Status: open. Lib `f44a634` gives a state for each place in §Places.
+- Status: open. Lib `62b1ace` gives a state for each place in §Places.
 
 ## Goal
 
@@ -96,11 +96,12 @@ Read these in `Vendor/musicindex-ffi/MusicIndexFFI/MusicIndexFFI.swift`:
 7. The artist publisher page and the curator page (`BrowserPages.swift`, the `.artistPublisher` and `.curator`
    case of `load()`). Open them with the `FeedPage` runner and `FeedPageKind.artistPublisher` or `.curator`, the
    same as `.release`. Delete the Swift selection of the `publisher_to_music` and `publisher_to_playlist` rows.
-   - The list shows `works.listed`. A state 1 work has the filled dot. A state 2 work has the ring and the muted
-     subtitle `linkStateView(state:).label`.
+   - The list shows `works.listed`. A state 1 work has the filled dot. A state 2 work has the ring. The muted
+     subtitle of each work is `PageWork.rowText` (lib `b73ce84`), for example "Artist" or
+     "Artist · role from the release".
    - `works.claims` shows in a second section "Claims" after the list, only when it is not empty. The section
      note is `linkStateView(state: .claim).helpText`. Each claim row has the ring and the muted subtitle
-     `linkStateView(state: .claim).label`.
+     `PageWork.rowText`.
    - A conflict link shows nowhere. The lib puts it in no list. The app adds no rule.
    - Use `PageWork.imageUrl`. Delete the extra feed reads for the image when the work has an image URL.
    - Use the header of `FeedPageView` for these pages, as the release page does. Remove the Swift count of
@@ -156,6 +157,8 @@ Main session review, 2026-12-12:
 - Visual: the main session took the dark and light shots on the simulator. The publisher page used a mock body. In
   that body, one row has `role_agreement` "both", so the page shows one state 1 row, three state 2 rows and one
   claim. The live node gives no claim on a search row yet, because stophammer d44b07b is not deployed.
-- Operator choice, open: a confirmed row on the publisher page shows the filled dot with no word after it.
+- Closed: a confirmed row on the publisher page showed the filled dot with no word after it. Lib `b73ce84` gives
+  `PageWork.rowText`, and lib `62b1ace` joins two or more roles, for example "Artist · Label". The works rows show
+  that text. The app adds no rule.
 - Operator choice, open: a tap on a header name with no feed GUID opens the search page in the current tab.
 - Operator choice, open: the Library artist rows now show the type word next to the dot.

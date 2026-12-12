@@ -707,7 +707,7 @@ private struct PageWorkRow: View {
         FollowableRow(follow: work.target.route.follow) {
             NavigationLink(value: work.target.route) {
                 ReleaseRowLabel(route: work.target.route, title: work.title,
-                                subtitle: work.state == .confirmed ? "" : state.label,
+                                subtitle: work.rowText,
                                 cover: Cover(work.imageUrl.flatMap(URL.init(string:)), source: .index),
                                 color: work.target.route.follow?.kind == .playlist ? ColorTokens.playlist : ColorTokens.feed,
                                 showsTypeDotInRows: true, marker: state.marker, subtitleIsMuted: true,

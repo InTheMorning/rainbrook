@@ -53,13 +53,13 @@ final class ItemRowTests: XCTestCase {
 
     /// On 2026-12-11, the button **Follow** at the right broke the name of an artist into "An/ge/ls/Ju/nk". The first
     /// correction then showed "Followi…", because the automatic label style measured only the icon.
-    func testTheTwoFollowRowsUseOneStackedLayout() throws {
+    func testFollowRowsUseOneStackedLayout() throws {
         let rule = "ADR 0044 item 51: at an accessibility text size, the button Follow is below the row content. "
         let files = try sources()
         let uses = files.flatMap { file in
             Array(repeating: file.name, count: file.text.components(separatedBy: "FollowableRow(follow:").count - 1)
         }
-        XCTAssertEqual(uses.sorted(), ["BrowserPages.swift", "SearchView.swift"],
+        XCTAssertEqual(uses.sorted(), ["BrowserPages.swift", "BrowserPages.swift", "SearchView.swift"],
                        rule + "Use FollowableRow for each row that has the button.")
         let pages = try XCTUnwrap(files.first { $0.name == "BrowserPages.swift" }).text
         let layout = try XCTUnwrap(pages.components(separatedBy: "struct FollowableRow").last?

@@ -406,9 +406,10 @@ private struct ArtistBrowseRowView: View {
         NavigationLink(value: row.target.route) {
             ReleaseRowLabel(route: row.target.route, title: row.name, subtitle: row.subtitle,
                             cover: Cover(row.imageURL, source: .index), color: ColorTokens.entity(row.dot),
-                            showsTypeDotInRows: true, hollowDot: row.hollow)
+                            showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow))
         }
         .buttonStyle(.plain)
+        .accessibilityHint(linkStateView(state: row.linkState).helpText)
     }
 }
 #endif

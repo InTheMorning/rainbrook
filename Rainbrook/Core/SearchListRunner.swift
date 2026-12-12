@@ -318,6 +318,7 @@ extension SearchListRowTarget {
         case .curator(let guid, let name): .curator(feedGuid: guid, name: name)
         case .artistPublisher(let guid, let name): .artistPublisher(feedGuid: guid, name: name)
         case .artistName(let key, let name): .artistName(key: key, name: name)
+        case .search(let query): .search(query: query)
         }
     }
 }

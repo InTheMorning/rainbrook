@@ -264,13 +264,14 @@ private struct LibraryArtistRowView: View {
         .buttonStyle(.plain)
         .frame(minHeight: 44)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([row.title, row.detail].joined(separator: ", "))
+        .accessibilityLabel([row.title, row.typeWord, row.detail].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityHint(row.linkState.map { linkStateView(state: $0).helpText } ?? "")
     }
 
     private var label: some View {
         LibraryItemLabel(title: row.title, subtitle: row.detail, cover: row.cover,
-                         typeWord: "Artist", color: ColorTokens.artist, date: row.date, view: view,
-                         showsTypeDotInRows: true, hollowDot: row.hollowDot)
+                         typeWord: row.typeWord ?? "", color: ColorTokens.artist, date: row.date, view: view,
+                         showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow), showsTypeWordInRows: true)
     }
 }
 

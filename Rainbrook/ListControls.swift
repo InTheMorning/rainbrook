@@ -140,7 +140,7 @@ struct LibraryItemLabel: View {
     let view: ListView
     var subtitleSymbol: String?
     var showsTypeDotInRows = false
-    var hollowDot = false
+    var marker: LinkMarker = .filled
     var duration: Int?
     var pending = false
     var state: LibraryItemState?
@@ -180,7 +180,7 @@ struct LibraryItemLabel: View {
                 .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 HStack {
                     typeDot
-                    Text(typeWord)
+                    Text(typeWord).foregroundStyle(marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.primary))
                     stateIcons
                 }
                 .font(.caption)
@@ -202,7 +202,7 @@ struct LibraryItemLabel: View {
                     } else if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
                         HStack(alignment: wrapsText ? .firstTextBaseline : .center, spacing: 6) {
                             if let subtitleSymbol { Image(systemName: subtitleSymbol).foregroundStyle(.secondary).accessibilityHidden(true) }
-                            if showsTypeDotInRows {
+                            if showsTypeDotInRows && marker != .none {
                                 typeDot.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + dotRise }
                             }
                             subtitleLine.font(.caption).lineLimit(wrapsText ? nil : 1)
@@ -285,7 +285,7 @@ struct LibraryItemLabel: View {
         let style = subtitleIsMuted ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
         let credit = Text(subtitle).foregroundStyle(style)
         guard showsTypeWordInRows, !typeWord.isEmpty else { return credit }
-        let word = Text(typeWord).foregroundStyle(.secondary)
+        let word = Text(typeWord).foregroundStyle(typeWordStyle)
         return subtitle.isEmpty ? word : word + Text(" · ").foregroundStyle(.secondary) + credit
     }
 
@@ -316,12 +316,20 @@ struct LibraryItemLabel: View {
         }
     }
 
+    /// ADR 0143 R-LINKSTATE-3: the word of a claim has the muted text color. Each other type word keeps its color.
+    private var typeWordStyle: AnyShapeStyle {
+        marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
+    }
+
+    @ViewBuilder
     private var typeDot: some View {
-        Circle()
-            .fill(hollowDot ? Color.clear : Color(token: color))
-            .overlay { if hollowDot { Circle().strokeBorder(Color(token: color), lineWidth: 1.5) } }
-            .frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize)
-            .accessibilityHidden(true)
+        if marker != .none {
+            Circle()
+                .fill(marker == .filled ? Color(token: color) : Color.clear)
+                .overlay { if marker != .filled { Circle().strokeBorder(Color(token: color), lineWidth: 1.5) } }
+                .frame(width: ColorTokens.typeDotSize, height: ColorTokens.typeDotSize)
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -340,7 +348,7 @@ struct TrackRowLabel: View {
     var color = ColorTokens.track
     var typeWord = "Track"
     var showsTypeDotInRows = false
-    var hollowDot = false
+    var marker: LinkMarker = .filled
     var showsTypeWordInRows = false
     var titleIsMuted = false
     var subtitleIsMuted = false
@@ -361,7 +369,7 @@ struct TrackRowLabel: View {
             LibraryItemLabel(
                 title: title, subtitle: privateTrack.map { (try? privateTrackRow(track: $0).secondLine) ?? "" } ?? subtitle,
                 cover: cover, typeWord: typeWord, color: color, date: nil,
-                view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, duration: duration, pending: pending,
+                view: .rows, showsTypeDotInRows: showsTypeDotInRows, marker: marker, duration: duration, pending: pending,
                 state: state, stateTap: tap, number: number, layout: layout,
                 isPlaying: layout != nil && trackGuid != nil && trackGuid == nowPlayingTrackGuid,
                 showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
@@ -438,7 +446,7 @@ struct ReleaseRowLabel: View {
     var color = ColorTokens.feed
     var typeWord = ""
     var showsTypeDotInRows = false
-    var hollowDot = false
+    var marker: LinkMarker = .filled
     var showsTypeWordInRows = false
     var subtitleIsMuted = false
     var addTarget: LibraryAddTarget?
@@ -456,7 +464,7 @@ struct ReleaseRowLabel: View {
         let state = feedGuid.map { _ in release.map { downloads.state(release: $0, library: library) } ?? .notInLibrary }
         LibraryItemLabel(
             title: title, subtitle: subtitle, cover: cover, typeWord: typeWord, color: color, date: nil,
-            view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot,
+            view: .rows, showsTypeDotInRows: showsTypeDotInRows, marker: marker,
             state: state, stateTap: handler(state),
             showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted
         )
@@ -665,7 +673,7 @@ struct FollowListRow: View {
                 typeWord: row.curator?.label ?? (row.follow.kind == .curator ? "Curator" : row.follow.kind == .playlist ? "Playlist" : "Artist"),
                 color: row.entityColor,
                 date: nil, view: view, showsTypeDotInRows: row.curator != nil,
-                hollowDot: row.curator != nil && row.curator?.role == nil
+                marker: row.curator != nil && row.curator?.role == nil ? .hollow : .filled
             )
         }
         .buttonStyle(.plain)

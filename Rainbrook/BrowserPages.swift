@@ -16,6 +16,8 @@ struct BrowserDestinations<MiniPlayerView: View>: ViewModifier {
                     PersonalPlaylistPage(id: id, name: name, player: player)
                 } else if case .privateRelease(let guid, let title) = route {
                     PrivateReleasePage(feedGuid: guid, title: title, player: player)
+                } else if case .search(let query) = route {
+                    SearchView(player: player, initialQuery: query).id(route)
                 } else {
                     BrowserPage(route: route, player: player).id(route)
                 }
@@ -180,8 +182,6 @@ private struct BrowserPage: View {
     @State private var headerTitleVisible = true
     @State private var artistLoading = false
     @State private var reversed = false
-    @State private var pageImageURL: URL?
-    @State private var fundingLinks: [RelaySupportLink] = []
     @State private var page: FeedPageView?
     @State private var pageRunner: ListRunner<FeedPage>?
     @State private var links: [PageLink] = []
@@ -206,6 +206,7 @@ private struct BrowserPage: View {
 
     private var title: String {
         switch route {
+        case .search(let query): query
         case .artistName(_, let title), .artistPublisher(_, let title), .release(_, let title),
              .privateRelease(_, let title), .playlist(_, let title), .personalPlaylist(_, let title), .curator(_, let title): title
         }
@@ -222,7 +223,7 @@ private struct BrowserPage: View {
         List {
             PageHeaderView(kind: headerKind, title: page?.header?.title ?? title,
                            subtitle: page?.header?.subtitle,
-                           cover: Cover(page?.header?.imageUrl.flatMap(URL.init(string:)) ?? pageImageURL ?? imageURLs.first, source: .index),
+                           cover: Cover(page?.header?.imageUrl.flatMap(URL.init(string:)) ?? imageURLs.first, source: .index),
                            covers: imageURLs.compactMap { Cover($0, source: .index) },
                            metadata: headerMetadata, description: page?.header?.description,
                            titleVisible: $headerTitleVisible) {
@@ -250,7 +251,13 @@ private struct BrowserPage: View {
             if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
                 LiveItemsSection(title: "Live", rows: follows.liveRows(for: follow), player: player)
             }
-            if let page {
+            if let works = page?.works {
+                PageWorksSection(title: headerKind == .curator ? "Playlists" : "Releases", works: works.listed)
+                if !works.claims.isEmpty {
+                    PageWorksSection(title: "Claims", works: works.claims,
+                                     note: linkStateView(state: .claim).helpText)
+                }
+            } else if let page {
                 PageTracksSection(
                     rows: shownRows,
                     releaseContext: page.release, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
@@ -358,7 +365,7 @@ private struct BrowserPage: View {
         .task(id: LoadID(filter: SavedCatalogFilter.shared.filter, revision: loadRevision)) { refreshOverride(); await load() }
         .refreshable {
             switch route {
-            case .release(let guid, _), .playlist(let guid, _):
+            case .release(let guid, _), .playlist(let guid, _), .artistPublisher(let guid, _), .curator(let guid, _):
                 // A failed page sends its failed request again. Each other state starts a full read.
                 // With no runner, the load task has not started the page yet.
                 guard let pageRunner else { return }
@@ -383,10 +390,18 @@ private struct BrowserPage: View {
         case .playlist: .publicPlaylist
         case .curator: .curator
         case .personalPlaylist: .personalPlaylist
+        case .search: .artist
         }
     }
 
-    private var feedPageKind: FeedPageKind { headerKind == .publicPlaylist ? .publicPlaylist : .release }
+    private var feedPageKind: FeedPageKind {
+        switch route {
+        case .artistPublisher: .artistPublisher
+        case .curator: .curator
+        case .playlist: .publicPlaylist
+        default: .release
+        }
+    }
 
     private var actions: PageActions {
         page?.header?.actions ?? pageActions(kind: headerKind, canPlay: headerKind == .artist && !links.isEmpty,
@@ -394,19 +409,16 @@ private struct BrowserPage: View {
     }
 
     private var headerMetadata: String? {
-        if headerKind == .artist {
-            // A publisher feed gives its full release list at once. The name list loads in pages.
-            let complete: Bool
-            if case .artistPublisher = route { complete = !isLoading } else { complete = artistView?.hasMore == false }
-            return PageHeaderText.metadata(artistMetadataLine(releases: complete ? Int64(links.count) : nil))
+        if case .artistName = route {
+            return PageHeaderText.metadata(artistMetadataLine(releases: artistView?.hasMore == false ? Int64(links.count) : nil))
         }
-        if headerKind == .curator { return "Curator" }
         return page?.header?.metadataLine.map { PageHeaderText.metadata($0) }
     }
 
-    private var supportLinks: [RelaySupportLink] { page?.header?.fundingLinks ?? fundingLinks }
+    private var supportLinks: [RelaySupportLink] { page?.header?.fundingLinks ?? [] }
     private var imageURLs: [URL] {
-        if let page { return [page.header?.imageUrl.flatMap(URL.init(string:))].compactMap { $0 } + page.rows.compactMap(\.imageURL) }
+        if let page { return [page.header?.imageUrl.flatMap(URL.init(string:))].compactMap { $0 } + page.rows.compactMap(\.imageURL)
+            + ((page.works?.listed ?? []) + (page.works?.claims ?? [])).compactMap { $0.imageUrl.flatMap(URL.init(string:)) } }
         return links.compactMap(\.imageURL)
     }
     private var trackSection: TrackSection { TrackSection(count: pageRows.count, reversible: true) }
@@ -485,6 +497,7 @@ private struct BrowserPage: View {
     /// ADR 0142 R-PAGEHEADER-5: Play of an artist uses all releases. The page shows only the loaded part of the
     /// artist list, so a separate runner loads each page of the list before Play starts.
     private func artistReleaseGuids() async -> [String] {
+        if let works = page?.works { return works.listed.map(\.feedGuid) }
         let shown = links.compactMap { link -> String? in
             if case .release(let guid, _) = link.route { return guid }
             return nil
@@ -614,8 +627,8 @@ private struct BrowserPage: View {
         let now = ProcessInfo.processInfo.systemUptime
         do {
             switch route {
-            case .personalPlaylist, .privateRelease: break
-            case .release(let guid, _), .playlist(let guid, _):
+            case .personalPlaylist, .privateRelease, .search: break
+            case .release(let guid, _), .playlist(let guid, _), .artistPublisher(let guid, _), .curator(let guid, _):
                 if let pageRunner { await pageRunner.send(.closed) }
                 let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
                 pageRunner = runner
@@ -658,36 +671,55 @@ private struct BrowserPage: View {
                     if case .failed = view.state { isUnavailable = true } else { isUnavailable = false }
                 }
                 return
-            case .artistPublisher(let guid, _), .curator(let guid, _):
-                let feed: FeedResponse = try await follows.client.object(.feed(guid: guid), now: now)
-                try Task.checkCancellation()
-                pageImageURL = feed.imageURL.flatMap(URL.init(string:))
-                fundingLinks = feed.fundingLinks
-                let playlist: Bool
-                if case .curator = route { playlist = true } else { playlist = false }
-                let direction = playlist ? "publisher_to_playlist" : "publisher_to_music"
-                var seen = Set<String>()
-                links = (feed.publisher ?? []).compactMap { row in
-                    guard row.direction == direction, let guid = row.musicFeedGuid, seen.insert(guid).inserted else { return nil }
-                    let title = row.remoteFeedTitle ?? guid
-                    let destination: BrowserRoute = playlist ? .playlist(feedGuid: guid, title: title) : .release(feedGuid: guid, title: title)
-                    return PageLink(id: guid, title: title, route: destination, imageURL: nil)
-                }
-                // The publisher rows have no image. Read only the feeds that the glow can use.
-                for index in links.indices.prefix(ColorTokens.glowCandidates) {
-                    let link = links[index]
-                    let linkedFeed: FeedResponse?
-                    if link.id == guid { linkedFeed = feed }
-                    else { linkedFeed = try? await follows.client.object(.feed(guid: link.id), now: now) }
-                    try Task.checkCancellation()
-                    links[index] = PageLink(id: link.id, title: link.title, route: link.route,
-                                                    imageURL: linkedFeed?.imageURL.flatMap(URL.init(string:)))
-                }
             }
             isUnavailable = false
         } catch {
             if !Task.isCancelled { isUnavailable = true }
         }
+    }
+}
+
+private struct PageWorksSection: View {
+    let title: String
+    let works: [PageWork]
+    var note: String? = nil
+
+    var body: some View {
+        Section {
+            ForEach(works, id: \.feedGuid) { work in
+                PageWorkRow(work: work)
+            }
+        } header: {
+            Text(title)
+        } footer: {
+            if let note { Text(note).foregroundStyle(.secondary) }
+        }
+    }
+}
+
+private struct PageWorkRow: View {
+    let work: PageWork
+
+    var body: some View {
+        let state = linkStateView(state: work.state)
+        FollowableRow(follow: work.target.route.follow) {
+            NavigationLink(value: work.target.route) {
+                ReleaseRowLabel(route: work.target.route, title: work.title,
+                                subtitle: work.state == .confirmed ? "" : state.label,
+                                cover: Cover(work.imageUrl.flatMap(URL.init(string:)), source: .index),
+                                color: work.target.route.follow?.kind == .playlist ? ColorTokens.playlist : ColorTokens.feed,
+                                showsTypeDotInRows: true, marker: state.marker, subtitleIsMuted: true,
+                                addTarget: addTarget, anchorID: work.feedGuid)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(state.helpText)
+        }
+        .libraryRowFailure(anchorID: work.feedGuid)
+    }
+
+    private var addTarget: LibraryAddTarget? {
+        if case .release(let guid, _) = work.target.route { return .releaseFeed(feedGuid: guid) }
+        return nil
     }
 }
 

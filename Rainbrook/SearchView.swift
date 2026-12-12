@@ -10,7 +10,12 @@ struct SearchView: View {
     @EnvironmentObject private var follows: FollowsModel
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
-    @State private var text = ""
+    init(player: RadioPlayer, initialQuery: String = "") {
+        self.player = player
+        _text = State(initialValue: initialQuery)
+    }
+
+    @State private var text: String
     @FocusState private var fieldFocused: Bool
     @Environment(\.scenePhase) private var scenePhase
     @State private var scope: SearchListScope?
@@ -500,6 +505,7 @@ private struct BrowserResultRow: View {
         FollowableRow(follow: row.target.route.follow) {
             RowLink(route: row.target.route, hasStateIcon: addTarget != nil) { label }
                 .buttonStyle(.plain)
+                .accessibilityHint(row.linkState.map { linkStateView(state: $0).helpText } ?? "")
         }
         .libraryRowFailure(anchorID: row.id)
     }
@@ -512,13 +518,13 @@ private struct BrowserResultRow: View {
         if row.trackGuid != nil {
             TrackRowLabel(trackGuid: row.trackGuid, title: row.title, subtitle: row.subtitle ?? "",
                           cover: Cover(row.imageURL, source: .index), duration: row.durationSecs.map { Int(clamping: $0) }, color: color,
-                          typeWord: row.typeWord ?? "", showsTypeDotInRows: true, hollowDot: row.hollow,
+                          typeWord: row.typeWord ?? "", showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
                           showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
                           addTarget: addTarget, anchorID: row.id)
         } else {
             ReleaseRowLabel(route: row.target.route, title: row.title, subtitle: row.subtitle ?? "", cover: Cover(row.imageURL, source: .index),
                             color: color, typeWord: row.typeWord ?? "", showsTypeDotInRows: true,
-                            hollowDot: row.hollow, showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
+                            marker: rowLinkMarker(state: row.linkState, hollow: row.hollow), showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: addTarget, anchorID: row.id)
         }
     }

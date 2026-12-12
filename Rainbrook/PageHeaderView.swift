@@ -14,8 +14,6 @@ struct PageHeaderView<Actions: View>: View {
     var description: String? = nil
     @Binding var titleVisible: Bool
     @ViewBuilder let actions: () -> Actions
-    @Environment(\.openBrowserRoute) private var openRoute
-
     private var artIsRound: Bool { kind == .artist || kind == .curator }
 
     private var entity: ColorTokens.Pair {
@@ -41,14 +39,7 @@ struct PageHeaderView<Actions: View>: View {
                     geometry.frame(in: .scrollView).maxY > 0
                 } action: { titleVisible = $0 }
             if let subtitle, kind != .artist {
-                if let route = subtitle.link?.route {
-                    Button { openRoute(route) } label: { Text(subtitle.text) }
-                        .buttonStyle(.plain)
-                        .frame(minHeight: 44)
-                        .foregroundStyle(Color.accentColor)
-                } else {
-                    Text(subtitle.text).foregroundStyle(Color.accentColor)
-                }
+                PageSubtitleView(subtitle: subtitle)
             }
             if let metadata { Text(metadata).foregroundStyle(.secondary) }
             actions()
@@ -68,6 +59,25 @@ struct PageHeaderView<Actions: View>: View {
         .listRowSeparator(.hidden)
         // The glow is higher than this row. Without this, a header that scrolls back into view covers the next row.
         .zIndex(-1)
+    }
+}
+
+private struct PageSubtitleView: View {
+    let subtitle: PageSubtitle
+    @Environment(\.openBrowserRoute) private var openRoute
+
+    var body: some View {
+        let values = HeaderLinkText(subtitle: subtitle)
+        let label = Text(values.name).foregroundStyle(Color.accentColor)
+            + Text(values.stateText).foregroundStyle(Color(token: ColorTokens.textMuted))
+        Group {
+            if let route = values.route {
+                Button { openRoute(route) } label: { label }
+                    .buttonStyle(.plain)
+                    .frame(minHeight: 44)
+            } else { label }
+        }
+        .accessibilityHint(values.helpText)
     }
 }
 

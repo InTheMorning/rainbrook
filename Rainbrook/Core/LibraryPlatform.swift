@@ -24,7 +24,6 @@ extension LibraryArtistRow: Identifiable {
     public var cover: Cover? { Cover(artworkURL, source: .index) }
     public var artworkURL: URL? { artworkUrl.flatMap(URL.init(string:)) }
     public var canSelect: Bool { !feedGuids.isEmpty }
-    public var hollowDot: Bool { kind == .inferred }
     public var detail: String {
         feedGuids.isEmpty ? "Following" : ActionMessageText.count(feedGuids.count, unit: .release)
     }

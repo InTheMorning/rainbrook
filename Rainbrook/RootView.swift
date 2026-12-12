@@ -255,7 +255,8 @@ private struct MiniPlayer: View {
 
 extension View {
     /// ADR 0048 §The tabs item 2: the mini player stays above the tabs, and the keyboard covers it, as in the system
-    /// music apps. The content keeps a clear inset of the same height, so that its last row ends above the keyboard.
+    /// music apps. Without the keyboard, the content keeps a clear inset of the mini player height. With the keyboard,
+    /// the keyboard inset alone applies, so that the last row ends directly above the keyboard.
     func miniPlayerInset<Bar: View>(_ bar: Bar) -> some View {
         modifier(MiniPlayerInset(bar: bar))
     }
@@ -263,19 +264,33 @@ extension View {
 
 private struct MiniPlayerInset<Bar: View>: ViewModifier {
     let bar: Bar
-    @State private var height: CGFloat = 0
+    @State private var barHeight: CGFloat = 0
+    /// The height of the area above the keyboard, and the height of the full area that the keyboard can cover.
+    @State private var visibleHeight: CGFloat = 0
+    @State private var fullHeight: CGFloat = 0
+
+    /// The keyboard inset already lifts the content. The clear inset adds only the part of the mini player that the
+    /// keyboard does not cover.
+    private var contentInset: CGFloat {
+        max(0, barHeight - max(0, fullHeight - visibleHeight))
+    }
 
     func body(content: Content) -> some View {
         content
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: contentInset) }
             .overlay {
-                Color.clear
-                    .ignoresSafeArea(.keyboard, edges: .bottom)
-                    .overlay(alignment: .bottom) {
-                        bar
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-                            .ignoresSafeArea(.keyboard, edges: .bottom)
-                    }
+                ZStack {
+                    Color.clear
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
+                    Color.clear
+                        .ignoresSafeArea(.keyboard, edges: .bottom)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                        .overlay(alignment: .bottom) {
+                            bar
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
+                                .ignoresSafeArea(.keyboard, edges: .bottom)
+                        }
+                }
             }
     }
 }

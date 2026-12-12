@@ -273,19 +273,23 @@ struct PlayerView: View {
                 .sheet(item: $shownSupportLinks) { selection in
                     SupportLinksSheet(title: selection.title, links: selection.links)
                 }
-                Button {
-                    showingBoost = true
-                } label: {
-                    PlayerBoostHeart(
-                        heart: autoBoostHeart,
-                        showsMark: player.transport == .track && trackInfo.boost.heartMarkShown,
-                        sends: trackInfo.boost.autoBoostSends, reduceMotion: reduceMotion
-                    )
+                // ADR 0047 §The signals item 1: the play time of a station candidate grows with no published change,
+                // so the heart reads it again each second.
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let heart = autoBoostHeart
+                    Button {
+                        showingBoost = true
+                    } label: {
+                        PlayerBoostHeart(
+                            heart: heart, showsMark: trackInfo.boost.heartMarkShown,
+                            sends: trackInfo.boost.autoBoostSends, reduceMotion: reduceMotion
+                        )
+                    }
+                    .disabled(!trackInfo.boost.actions.isBoostActive)
+                    .accessibilityLabel("Boost")
+                    .accessibilityValue(heart.accessibilityValue ?? "")
+                    .accessibilityIdentifier("boostButton")
                 }
-                .disabled(!trackInfo.boost.actions.isBoostActive)
-                .accessibilityLabel("Boost")
-                .accessibilityValue(autoBoostHeart.accessibilityValue ?? "")
-                .accessibilityIdentifier("boostButton")
                 // ADR 0047 §Manual boost: the sheet keeps the track of the moment that it opened.
                 .sheet(isPresented: $showingBoost) {
                     BoostSheet(
@@ -298,8 +302,9 @@ struct PlayerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// ADR 0047 §The signals: a queue track uses its play, and a station or a live item uses the trigger candidate.
     private var autoBoostHeart: AutoBoostHeart {
-        guard player.transport == .track else { return .none }
+        guard player.transport == .track else { return trackInfo.boost.stationAutoBoostHeart(reduceMotion: reduceMotion) }
         return trackInfo.boost.autoBoostHeart(for: player.plays.current, reduceMotion: reduceMotion)
     }
 

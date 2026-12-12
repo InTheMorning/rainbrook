@@ -1,7 +1,8 @@
 # ADR 0047: Boosts
 
 - Status: accepted. The rules of ADR 0036 have code, as ADR 0036 gave. The heart of §The signals items 1 to 8 has code
-  for an on-demand play (design B task 004). The route of an episode song has no code. The visual acceptance criteria are open.
+  for an on-demand play and for a station candidate or a live item candidate. The route of an episode song has no code.
+  The visual acceptance criteria are open.
 - Date: 2026-12-09
 - Supersedes: [ADR 0036](../archive/adr/0036-boosts.md), Boosts. ADR 0036 had three "Changed by" lines (ADR 0038,
   ADR 0039 and ADR 0040). The auto-boost heart of design B is a fourth change. This record restates each live rule of
@@ -548,9 +549,10 @@ commit `78d20a0` changes the meaning of "Auto-boost". It also puts the other wor
   result (§The signals item 5). The fill of Reduce Motion has steps of one quarter (item 8).
 - Operator choice, selected by Rainbrook, 2026-12-09: the mini player keeps its heart with no fill. Design B item
   P-8 names only the player screen.
-- Operator choice, selected by Rainbrook, 2026-12-09: the app gives the play time of an on-demand play to the
-  screen. It does not give the play time of a station candidate yet, and the scope of a station candidate is known
-  only at its start. Until the app gives both, the heart of a station track has no fill and no amount.
+- Operator choice, 2026-12-11, relayed by the orchestrator session (defect correction): the heart of a station
+  candidate and of a live item candidate fills and shows the amount, as §The signals items 1 to 8 give. The operator
+  saw an empty heart during a live show song that auto-boost paid. The trigger gives the running candidate, its play
+  time and the scope from its start. No candidate gives the heart with no fill and no amount.
 
 ## Alternatives considered
 
@@ -652,6 +654,8 @@ These rules apply while this decision is current.
   §The signals item 7. A full heart stays full until the boost moment, and the send gives no fill. A failed result
   gives the red mark. With **Auto-boost** off, the model gives no fill and no amount. With Reduce Motion, the fill
   is a multiple of one quarter.
+- `BoostTriggerTests`: the trigger gives no running candidate for the first text of a session, an empty text and
+  after the end of the session. A running candidate gives its play time, its track and the scope from its start.
 - `scripts/check.sh` passes.
 
 ### Visual
@@ -684,6 +688,9 @@ A person must examine these items on an iPhone. Report each item as open until a
 - On an album track, the heart fills during the minimum play time and shows the amount below it, in dark and in
   light (board N1 of design B). At the end of the track, the heart pulses and becomes empty. The boost sheet shows
   the result.
+- On a station and on a Socket.IO live show, the heart has no fill for the first song after the start. From the
+  second song, the heart fills during **Minimum play time** and shows the amount. A block type that is off gives the
+  heart with no fill.
 - A failed auto-boost shows the red mark on the heart, and the boost sheet tells what failed.
 - With Reduce Motion on, the heart fills in steps and does not pulse.
 - An override of **Never auto-boost** for a release stops the auto-boost of a track of that release. The heart has

@@ -137,8 +137,11 @@ final class BoostModel: ObservableObject {
     func icyText(_ text: String, track: RelayTrackDisplay?) {
         let time = audioTime()
         trigger.stationsAndLiveItems = BoostSettings().stationsAndLiveItems
-        guard let completed = trigger.receiveIcyText(text, track: track, at: time) else { return }
-        boost(completed)
+        let candidateID = trigger.running?.id
+        let completed = trigger.receiveIcyText(text, track: track, at: time)
+        candidateChanged()
+        guard let completed else { return }
+        boost(completed, candidateID: candidateID)
     }
 
     /// Gives the relay track that ICY sync selected to the trigger.
@@ -149,13 +152,15 @@ final class BoostModel: ObservableObject {
     func selectedTrack(_ track: RelayTrackDisplay?, valueEnded: Bool = false) {
         let time = audioTime()
         trigger.stationsAndLiveItems = BoostSettings().stationsAndLiveItems
+        let candidateID = trigger.running?.id
         let completed = trigger.selectedTrack(track, at: time)
+        candidateChanged()
         currentTrack = track
         currentValueEnded = valueEnded
         currentPlay = nil
         updateActions()
         if let completed {
-            boost(completed)
+            boost(completed, candidateID: candidateID)
         }
     }
 
@@ -229,16 +234,26 @@ final class BoostModel: ObservableObject {
 
     // MARK: - Boost
 
-    private func boost(_ completed: BoostTrigger.Completed) {
-        let settings = BoostSettings()
-        let release = completed.track.flatMap { pairing.payload(for: $0)?.feedGuid }
+    /// ADR 0047 §Overrides item 3: the amount of a station candidate, from its track and its scope.
+    private func stationAmount(track: RelayTrackDisplay?, inScope: Bool, settings: BoostSettings) -> AutoBoostAmount {
+        let release = track.flatMap { pairing.payload(for: $0)?.feedGuid }
             .map { BoostOverrideTarget.release(feedGuid: $0) }
-        let amount = BoostOverrides().amount(
-            permitted: completed.inScope, release: release,
+        return BoostOverrides().amount(
+            permitted: inScope, release: release,
             station: StationsModel.shared.selected.flatMap { row in
                 UUID(uuidString: row.id).map { .station(id: $0) }
             }, defaultAmount: settings.amountSats
         )
+    }
+
+    /// ADR 0047 §The signals item 5: a new station candidate is the next play for the mark of a failed result.
+    private func candidateChanged() {
+        if let id = trigger.running?.id { heartMark.playStarted(id) }
+    }
+
+    private func boost(_ completed: BoostTrigger.Completed, candidateID: UUID?) {
+        let settings = BoostSettings()
+        let amount = stationAmount(track: completed.track, inScope: completed.inScope, settings: settings)
         let amountSats: Int
         switch amount {
         case .amount(let value): amountSats = value
@@ -267,7 +282,8 @@ final class BoostModel: ObservableObject {
 
         completeAutoBoost(
             decision, amountSats: amountSats, day: day,
-            title: completed.track?.title, artist: completed.track?.artist, onDemand: false
+            title: completed.track?.title, artist: completed.track?.artist, onDemand: false,
+            boostedPlayID: candidateID
         )
     }
 
@@ -392,6 +408,22 @@ final class BoostModel: ObservableObject {
         )
     }
 
+    /// ADR 0047 §The signals items 1 to 8 for a station or a live item: the candidate of the trigger fills the heart.
+    /// The threshold is **Minimum play time**. No candidate gives the empty heart: the first text of a session, an
+    /// empty text, and the empty song key of a block type that is off (ADR 0047 §The trigger item 9).
+    func stationAutoBoostHeart(reduceMotion: Bool) -> AutoBoostHeart {
+        guard let running = trigger.running else { return .none }
+        let settings = BoostSettings()
+        return AutoBoostHeart.make(
+            enabled: settings.isEnabled,
+            amount: stationAmount(track: running.track, inScope: running.inScope, settings: settings),
+            hasValue: running.track.map { pairing.payload(for: $0) != nil } ?? false,
+            playedSeconds: running.playedSeconds(at: audioTime()),
+            thresholdSeconds: Double(settings.minimumPlaySeconds),
+            reduceMotion: reduceMotion
+        )
+    }
+
     /// The shared steps of the station auto-boost and the on-demand auto-boost after the decision.
     private func completeAutoBoost(
         _ decision: BoostDecision, amountSats: Int, day: String, title: String?, artist: String?, onDemand: Bool,
@@ -427,6 +459,11 @@ final class BoostModel: ObservableObject {
         }
     }
 
+    /// The play that shows the mark now: the on-demand play, or the running station candidate.
+    private func heartPlayID(onDemand: Bool) -> UUID? {
+        onDemand ? currentPlay?.id : trigger.running?.id
+    }
+
     /// Pays one auto-boost, then sets the status, the result line of an on-demand play and the history entry.
     /// Two boosts can run at the same time. Each boost has its own payer.
     private func payAutoBoost(
@@ -438,21 +475,18 @@ final class BoostModel: ObservableObject {
         // ADR 0047 §The signals item 4: the heart pulses at the send, not when no wallet is connected.
         guard let result = await pay(
             parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context,
-            onSend: onDemand ? { [weak self] in self?.autoBoostSends += 1 } : nil
+            onSend: { [weak self] in self?.autoBoostSends += 1 }
         ) else {
             status = BoostStatusText.noWallet
-            if onDemand {
-                heartMark.record(failed: true, boostedPlayID: boostedPlayID, currentPlayID: currentPlay?.id)
-            }
+            heartMark.record(failed: true, boostedPlayID: boostedPlayID, currentPlayID: heartPlayID(onDemand: onDemand))
             if onDemand, let title { autoBoostResultLine = title + ". " + BoostStatusText.noWallet }
             return
         }
         status = BoostStatusText.text(for: result)
-        if onDemand {
-            heartMark.record(
-                failed: AutoBoostHeartMark.failed(result), boostedPlayID: boostedPlayID, currentPlayID: currentPlay?.id
-            )
-        }
+        heartMark.record(
+            failed: AutoBoostHeartMark.failed(result), boostedPlayID: boostedPlayID,
+            currentPlayID: heartPlayID(onDemand: onDemand)
+        )
         if onDemand, let title {
             autoBoostResultLine = AutoBoostLine.after(
                 title: title, amountSats: amountSats, recipients: payload.destinations.compactMap(\.name), result: result

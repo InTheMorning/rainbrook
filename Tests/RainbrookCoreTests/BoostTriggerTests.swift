@@ -352,4 +352,42 @@ final class BoostTriggerTests: XCTestCase {
         // The dropped candidate for "Song T" never completes.
         XCTAssertNil(trigger.receiveIcyText("Song U", track: nil, at: 700))
     }
+    // MARK: - The running candidate (ADR 0047 §The signals item 1)
+
+    func testRunningIsNilForTheFirstTextAndForAnEmptyText() {
+        var trigger = BoostTrigger()
+        XCTAssertNil(trigger.running)
+        _ = trigger.receiveIcyText("A", track: nil, at: 0)
+        XCTAssertNil(trigger.running, "The first text of a session starts no candidate.")
+        _ = trigger.receiveIcyText("B", track: nil, at: 10)
+        XCTAssertNotNil(trigger.running)
+        _ = trigger.receiveIcyText("", track: nil, at: 20)
+        XCTAssertNil(trigger.running, "An empty text, also the empty song key of a block type that is off, starts none.")
+    }
+
+    func testRunningGivesThePlayTimeTheTrackAndTheScope() throws {
+        var trigger = BoostTrigger()
+        _ = trigger.receiveIcyText("A", track: nil, at: 0)
+        trigger.stationsAndLiveItems = false
+        _ = trigger.receiveIcyText("B", track: nil, at: 10)
+        let running = try XCTUnwrap(trigger.running)
+        XCTAssertEqual(running.playedSeconds(at: 46), 36)
+        XCTAssertEqual(running.playedSeconds(at: 5), 0, "A time before the start gives no negative play time.")
+        XCTAssertFalse(running.inScope)
+
+        _ = trigger.selectedTrack(track(block: "block-b", title: "Song B"), at: 12)
+        XCTAssertEqual(trigger.running?.track?.title, "Song B")
+        XCTAssertEqual(trigger.running?.id, running.id, "A new selected track keeps the candidate.")
+    }
+
+    func testEachCandidateHasItsOwnIdentityAndEndSessionDropsIt() throws {
+        var trigger = BoostTrigger()
+        _ = trigger.receiveIcyText("A", track: nil, at: 0)
+        _ = trigger.receiveIcyText("B", track: nil, at: 10)
+        let first = try XCTUnwrap(trigger.running?.id)
+        _ = trigger.receiveIcyText("C", track: nil, at: 20)
+        XCTAssertNotEqual(trigger.running?.id, first)
+        trigger.endSession()
+        XCTAssertNil(trigger.running)
+    }
 }

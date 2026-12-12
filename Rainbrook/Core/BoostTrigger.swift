@@ -29,12 +29,28 @@ public struct BoostTrigger: Equatable, Sendable {
         }
     }
 
+    /// The candidate that runs, for the heart of ADR 0047 §The signals.
+    public struct Running: Equatable, Sendable {
+        /// Identifies the candidate for the mark of a failed result (§The signals item 5).
+        public let id: UUID
+        /// The newest relay track that ICY sync selected for the candidate, or nil.
+        public let track: RelayTrackDisplay?
+        /// The time of the ICY text that started the candidate, on the clock of the caller.
+        public let startTime: Double
+        /// The value of `stationsAndLiveItems` when the candidate started.
+        public let inScope: Bool
+
+        /// The play time at `time`, on the same clock as `startTime`.
+        public func playedSeconds(at time: Double) -> Double { max(0, time - startTime) }
+    }
+
     /// Holds the ICY text of a candidate, its newest selected relay track, and its start time.
     private struct Candidate: Equatable, Sendable {
         let icyText: String
         var track: RelayTrackDisplay?
         let startTime: Double
         let inScope: Bool
+        var id = UUID()
     }
 
     /// The ICY text that plays, as received, or nil before the first text of the session.
@@ -59,6 +75,11 @@ public struct BoostTrigger: Equatable, Sendable {
     public var stationsAndLiveItems = true
 
     public init() {}
+
+    /// The candidate that runs, or nil. The first text of a session, an empty text and an empty song key start none.
+    public var running: Running? {
+        candidate.map { Running(id: $0.id, track: $0.track, startTime: $0.startTime, inScope: $0.inScope) }
+    }
 
     /// Gives a completed candidate, or nil.
     /// `track` is the relay track that ICY sync selects for `text`, or nil.

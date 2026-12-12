@@ -709,8 +709,8 @@ private struct PageWorkRow: View {
                 ReleaseRowLabel(route: work.target.route, title: work.title,
                                 subtitle: work.rowText,
                                 cover: Cover(work.imageUrl.flatMap(URL.init(string:)), source: .index),
-                                color: work.target.route.follow?.kind == .playlist ? ColorTokens.playlist : ColorTokens.feed,
-                                showsTypeDotInRows: true, marker: state.marker, subtitleIsMuted: true,
+                                color: ColorTokens.entity(work.dot),
+                                showsTypeDotInRows: true, marker: rowLinkMarker(state: work.state, hollow: work.hollow), subtitleIsMuted: true,
                                 addTarget: addTarget, anchorID: work.feedGuid)
             }
             .buttonStyle(.plain)

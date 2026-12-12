@@ -64,10 +64,28 @@ final class ItemRowTests: XCTestCase {
         let pages = try XCTUnwrap(files.first { $0.name == "BrowserPages.swift" }).text
         let layout = try XCTUnwrap(pages.components(separatedBy: "struct FollowableRow").last?
             .components(separatedBy: "\n}\n").first)
-        for part in ["let stacks = dynamicTypeSize.isAccessibilitySize", "stacks ? AnyLayout(VStackLayout(",
-                     ".padding(.leading, ItemRow.textInset)", ".labelStyle(.titleAndIcon)", ".lineLimit(1)"] {
+        for part in ["FollowControl.control(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) == .symbolAndWord",
+                     "stacks ? AnyLayout(VStackLayout(", ".padding(.leading, ItemRow.textInset)",
+                     ".labelStyle(.titleAndIcon)", ".lineLimit(1)", "BrowserFollowButton(follow: follow, circular: true)"] {
             XCTAssertTrue(layout.contains(part), rule + "FollowableRow needs \(part).")
         }
+        XCTAssertTrue(pages.contains(".accessibilityLabel(FollowControl.label(isFollowing: selected))"),
+                      rule + "BrowserFollowButton takes its accessibility label from FollowControl.label.")
+    }
+
+    /// On 2026-12-12, the button **Follow** with its word cut the name of a label in Search to "Test Recor…".
+    func testFollowControlOfARow() {
+        let rule = "ADR 0044 item 51, operator choice of 2026-12-12: "
+        XCTAssertEqual(FollowControl.control(isAccessibilitySize: false), .symbol,
+                       rule + "at a default text size, a row shows the symbol only. Correct FollowControl.control.")
+        XCTAssertEqual(FollowControl.control(isAccessibilitySize: true), .symbolAndWord,
+                       rule + "at an accessibility text size, the control has its word below the row content.")
+        XCTAssertEqual(FollowControl.label(isFollowing: false), "Follow",
+                       rule + "the accessibility label stays Follow. Correct FollowControl.label.")
+        XCTAssertEqual(FollowControl.label(isFollowing: true), "Following",
+                       rule + "the accessibility label stays Following. Correct FollowControl.label.")
+        XCTAssertEqual(FollowControl.symbolName(isFollowing: false), "plus")
+        XCTAssertEqual(FollowControl.symbolName(isFollowing: true), "checkmark")
     }
 
     /// On 2026-12-11, the plus and the check mark of one list were 13 points apart.

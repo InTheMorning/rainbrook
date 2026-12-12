@@ -38,15 +38,16 @@ struct BrowserFollowButton: View {
         Group {
             if circular {
                 Button { follows.toggle(follow) } label: {
-                    Image(systemName: selected ? "checkmark" : "plus").frame(width: 44, height: 44)
+                    Image(systemName: FollowControl.symbolName(isFollowing: selected)).frame(width: 44, height: 44)
                 }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
             } else {
                 Button { follows.toggle(follow) } label: {
                     ZStack {
-                        Label("Following", systemImage: "checkmark").hidden().accessibilityHidden(true)
-                        Label(selected ? "Following" : "Follow", systemImage: selected ? "checkmark" : "plus")
+                        Label(FollowControl.label(isFollowing: true), systemImage: FollowControl.symbolName(isFollowing: true))
+                            .hidden().accessibilityHidden(true)
+                        Label(FollowControl.label(isFollowing: selected), systemImage: FollowControl.symbolName(isFollowing: selected))
                     }
                     .padding(.horizontal, 8)
                     .frame(minWidth: 44, minHeight: 44)
@@ -55,13 +56,14 @@ struct BrowserFollowButton: View {
             }
         }
         .disabled(!follows.isLoaded)
-        .accessibilityLabel(selected ? "Following" : "Follow")
+        .accessibilityLabel(FollowControl.label(isFollowing: selected))
         .accessibilityValue(follow.name)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-/// ADR 0044 item 51: a row link with its **Follow** button. At an accessibility text size, the button is below the link.
+/// ADR 0044 item 51: a row link with its **Follow** control. At a default text size, the control is the symbol in a
+/// circle at the right. At an accessibility text size, the control has its word and is below the link.
 @MainActor
 struct FollowableRow<Link: View>: View {
     let follow: Follow?
@@ -69,7 +71,7 @@ struct FollowableRow<Link: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let stacks = dynamicTypeSize.isAccessibilitySize
+        let stacks = FollowControl.control(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) == .symbolAndWord
         let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
         layout {
             link
@@ -84,7 +86,7 @@ struct FollowableRow<Link: View>: View {
                     .labelStyle(.titleAndIcon)
                     .lineLimit(1)
                 } else {
-                    BrowserFollowButton(follow: follow)
+                    BrowserFollowButton(follow: follow, circular: true)
                 }
             }
         }

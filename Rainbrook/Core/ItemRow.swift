@@ -8,6 +8,27 @@ public enum ItemRow {
     public static let textInset = 52.0
 }
 
+/// ADR 0044 item 51: the **Follow** control of a list row.
+public enum FollowControl: Equatable, Sendable {
+    /// The symbol only, in a circle of 44 points, at the right of the row. The title and the second line keep one line
+    /// each.
+    case symbol
+    /// The symbol and the word, below the row content.
+    case symbolAndWord
+
+    /// Operator choice of 2026-12-12: at a default text size, a row shows the symbol only. At an accessibility text
+    /// size, the row shows the symbol and the word below its content.
+    public static func control(isAccessibilitySize: Bool) -> FollowControl {
+        isAccessibilitySize ? .symbolAndWord : .symbol
+    }
+
+    /// The word of the control and its accessibility label. The symbol-only control keeps this label.
+    public static func label(isFollowing: Bool) -> String { isFollowing ? "Following" : "Follow" }
+
+    /// The SF Symbol of the control.
+    public static func symbolName(isFollowing: Bool) -> String { isFollowing ? "checkmark" : "plus" }
+}
+
 /// musicindex ADR 0141 R-TRACKROW-1: the number column of a list has the width of two digits. A list with a number of
 /// three or more digits makes the column as wide as that number. The number is at the center of the column.
 public enum NumberColumn {

@@ -43,6 +43,10 @@
   queue.
 - Revised: 2026-12-11. Items 15, 33, 47 and 48: an addition shows no message. A removal shows the undo pill of
   ADR 0048 item 59. The files of a removed download go when the undo ends. Source: musicindex ADR 0139.
+- Revised: 2026-12-12. Item 51: at a default text size, the **Follow** control of a row shows only its symbol, in a
+  circle of 44 points. The accessibility text sizes keep the control with its word below the row content.
+- Operator choice, 2026-12-12, relayed by the orchestrator session: option B of the two mockups, because the button
+  with its word cut the name of a label in Search to "Test Recor…".
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Changed by: [ADR 0045](0045-a-private-feed-in-the-library.md). A Library item has a source, and a private feed
@@ -280,6 +284,10 @@
     playlist page. Those rows show the duration on the second line and have no duration column. Only the release
     rows show a number.
 
+    At a default text size, the **Follow** control of a row is its symbol only, a plus or a check mark, in a circle of
+    44 points at the right of the row. The title and the second line keep one line each. The accessibility label of
+    the control is **Follow** or **Following**, and its value is the name.
+
     At an accessibility text size (`DynamicTypeSize.isAccessibilitySize`), these rules replace the one-line rule:
     - The title and the second line use as many lines as they need. The second line keeps its dot.
     - The duration is below the second line, on one line. The count of a partly downloaded release is also there.
@@ -418,6 +426,8 @@ A person must examine these items on an iPhone. Report each item as open until a
   complete title, second line and duration. At a usual text size, the rows have one line for each text.
 - At the same two sizes, the button **Follow** of a Search row and of a curator row is below the text. **Follow** and
   **Following** each show on one line.
+- At the default text size, the **Follow** control of a Search row is the symbol in a circle, and the name of the row
+  shows in full when it fits next to the control.
 - A list with an item in each state of item 15 shows the icons, the colors and the taps of musicindex ADR 0126
   R-LIBRARY-2. A tap on the plus of a Search row adds the item, and the row then shows **In Library**.
 - A tap on a **Downloading** icon stops the download. A tap on a **Download failed** icon starts it again. The ring

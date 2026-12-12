@@ -305,7 +305,7 @@ private struct BrowserPage: View {
                     Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
                 } else {
                     PageHeaderMenu(items: actions.menu, overrideTitle: overrideTitle,
-                                   reverseTitle: TrackSection.reverseName(kind: feedPageKind, reversed: reversed),
+                                   reverse: TrackSection.reverseItem(kind: feedPageKind, reversed: reversed),
                                    canReverse: trackSection.hasReverse, perform: menuAction)
                 }
             }

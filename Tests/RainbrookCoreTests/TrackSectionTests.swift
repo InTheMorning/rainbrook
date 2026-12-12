@@ -26,4 +26,13 @@ final class TrackSectionTests: XCTestCase {
         XCTAssertEqual(TrackSection.footer(hasGrayTrack: true), "A gray track cannot play.")
         XCTAssertNil(TrackSection.footer(hasGrayTrack: false))
     }
+
+    /// musicindex ADR 0054 R-LIST-14 items 1 to 3: the visible word is "Reverse". The name of the sequence is only the
+    /// accessible name, and the check mark is the reversed state.
+    func testReverseMenuItemShowsTheWordAndNamesTheSequenceForAssistiveTechnology() {
+        XCTAssertEqual(TrackSection.reverseItem(kind: .release, reversed: false),
+                       .init(title: "Reverse", accessibilityLabel: "Reverse, now Track Order", isOn: false))
+        XCTAssertEqual(TrackSection.reverseItem(kind: .publicPlaylist, reversed: true),
+                       .init(title: "Reverse", accessibilityLabel: "Reverse, now Playlist Order, Reversed", isOn: true))
+    }
 }

@@ -27,6 +27,18 @@ public struct TrackSection: Equatable, Sendable {
         return "Reverse, now \(order)" + (reversed ? ", Reversed" : "")
     }
 
+    /// The Reverse item of the page menu (musicindex ADR 0054 R-LIST-14). The visible title is "Reverse" (item 1).
+    /// The check mark is the pressed state (item 2). The accessible name states the current sequence (item 3).
+    public struct ReverseItem: Equatable, Sendable {
+        public let title: String
+        public let accessibilityLabel: String
+        public let isOn: Bool
+    }
+
+    public static func reverseItem(kind: FeedPageKind, reversed: Bool) -> ReverseItem {
+        ReverseItem(title: "Reverse", accessibilityLabel: reverseName(kind: kind, reversed: reversed), isOn: reversed)
+    }
+
     public static func footer(hasGrayTrack: Bool) -> String? {
         hasGrayTrack ? "A gray track cannot play." : nil
     }

@@ -198,7 +198,7 @@ struct LibraryItemLabel: View {
                     titleText.lineLimit(wrapsText ? nil : TrackRowLines.titleLines(layout))
                     if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
                     if let lines {
-                        trackLine(lines).font(.caption).lineLimit(wrapsText ? nil : 1)
+                        trackLine(lines).font(.caption).lineLimit(wrapsText ? nil : TrackRowLines.secondLineLimit(layout))
                     } else if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
                         HStack(alignment: wrapsText ? .firstTextBaseline : .center, spacing: 6) {
                             if let subtitleSymbol { Image(systemName: subtitleSymbol).foregroundStyle(.secondary).accessibilityHidden(true) }
@@ -252,8 +252,9 @@ struct LibraryItemLabel: View {
         }
     }
 
-    /// musicindex ADR 0141: "artist · duration", or the duration of a track of one release. A long artist name is cut
-    /// first. A fallback artist has the muted color (musicindex ADR 0122 R-CLIENT-3 item 3).
+    /// musicindex ADR 0141: "artist · duration" as one text, or the duration of a track of one release. A long line
+    /// wraps, so the duration stays in view. A fallback artist has the muted color (musicindex ADR 0122 R-CLIENT-3
+    /// item 3).
     private func trackLine(_ lines: TrackRowLines) -> some View {
         let artistStyle = subtitleIsMuted ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
         var text = lines.artist.map { Text($0).foregroundStyle(artistStyle) }

@@ -39,9 +39,10 @@ final class ItemRowTests: XCTestCase {
         XCTAssertTrue(label.contains("var wrapsText: Bool { dynamicTypeSize.isAccessibilitySize }"), wrapRule)
         XCTAssertTrue(label.contains("titleText.lineLimit(wrapsText ? nil : TrackRowLines.titleLines(layout))"),
                       wrapRule + "Correct titleText.")
-        for text in ["subtitleLine.font(.caption)", "trackLine(lines).font(.caption)"] {
-            XCTAssertTrue(label.contains(text + ".lineLimit(wrapsText ? nil : 1)"), wrapRule + "Correct \(text).")
-        }
+        XCTAssertTrue(label.contains("subtitleLine.font(.caption).lineLimit(wrapsText ? nil : 1)"),
+                      wrapRule + "Correct subtitleLine.")
+        XCTAssertTrue(label.contains("trackLine(lines).font(.caption).lineLimit(wrapsText ? nil : TrackRowLines.secondLineLimit(layout))"),
+                      wrapRule + "Correct trackLine.")
         for use in ["if wrapsText && layout == nil { durationText.lineLimit(1) }",
                     "if !wrapsText && layout == nil { durationColumn }",
                     "if wrapsText, let count = state?.countText", "!(hasColumn && dynamicTypeSize.isAccessibilitySize)"] {
@@ -169,7 +170,11 @@ final class ItemRowTests: XCTestCase {
         XCTAssertEqual(release.number, 10)
         XCTAssertEqual(release.secondLine, "3:05")
         XCTAssertEqual(TrackRowLines.titleLines(.oneRelease), 2)
-        XCTAssertEqual(TrackRowLines.titleLines(.manyReleases), 1)
+        // R-TRACKROW-3 item 1.2: a playlist row wraps a long title and a long second line, so the duration stays in view.
+        XCTAssertEqual(TrackRowLines.titleLines(.manyReleases), 2, rule)
+        XCTAssertNil(TrackRowLines.secondLineLimit(.manyReleases), rule)
+        XCTAssertEqual(TrackRowLines.secondLineLimit(.oneRelease), 1)
+        XCTAssertEqual(TrackRowLines.titleLines(nil), 1)
     }
 
     func testDurationColumnHasTheWidthOfTheLongestDuration() {

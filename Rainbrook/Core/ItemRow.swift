@@ -49,8 +49,12 @@ public struct TrackRowLines: Equatable, Sendable {
         layout == .oneRelease ? 64 : ItemRow.height
     }
 
-    /// A row of one release shows the title on one or two lines.
-    public static func titleLines(_ layout: TrackRowLayout?) -> Int { layout == .oneRelease ? 2 : 1 }
+    /// R-TRACKROW-2 and R-TRACKROW-3: the title of a track row shows on one or two lines.
+    public static func titleLines(_ layout: TrackRowLayout?) -> Int { layout == nil ? 1 : 2 }
+
+    /// R-TRACKROW-3 item 1.2: a long second line of a playlist row wraps, so the duration stays in view. The second
+    /// line of a release row is only the duration.
+    public static func secondLineLimit(_ layout: TrackRowLayout?) -> Int? { layout == .manyReleases ? nil : 1 }
 }
 
 /// ADR 0044 item 51: the durations of one list have one column width, so each state icon is at the same position.

@@ -135,6 +135,14 @@ final class ItemRowTests: XCTestCase {
         XCTAssertNil(pills.view.pill)
         XCTAssertEqual(pills.undo(number: 1), [.putBack(data)])
     }
+    func testNumberColumnHasOneWidthForEachList() {
+        XCTAssertNil(NumberColumn.widestText([Int]()))
+        // Rows 6 to 9 and rows 10 to 12 of one release use the same text, so the artwork does not move at row 10.
+        XCTAssertEqual(NumberColumn.widestText(1...9), "0")
+        XCTAssertEqual(NumberColumn.widestText(1...12), "00")
+        XCTAssertEqual(NumberColumn.widestText([3, 120, 7]), "000")
+    }
+
     func testDurationColumnHasTheWidthOfTheLongestDuration() {
         XCTAssertNil(DurationColumn.widestText([Int?]()))
         XCTAssertNil(DurationColumn.widestText([nil, nil]))

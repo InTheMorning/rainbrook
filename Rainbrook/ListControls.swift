@@ -155,6 +155,7 @@ struct LibraryItemLabel: View {
     var isPrivate = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.listDurationText) private var listDurationText
+    @Environment(\.listNumberText) private var listNumberText
     /// Half of the height of a capital letter of the caption text. It puts the dot at the middle of the first line.
     @ScaledMetric(relativeTo: .caption) private var dotRise = 4.0
 
@@ -186,7 +187,11 @@ struct LibraryItemLabel: View {
         } else {
             HStack {
                 if let number {
-                    Text("\(number)").monospacedDigit().foregroundStyle(.secondary)
+                    // The hidden text gives the column of the list its width in the same text style.
+                    ZStack(alignment: .trailing) {
+                        Text(listNumberText ?? NumberColumn.widestText([number]) ?? "").monospacedDigit().hidden()
+                        Text("\(number)").monospacedDigit().foregroundStyle(.secondary)
+                    }
                 }
                 BrowserArtwork(cover: cover, color: color)
                 VStack(alignment: .leading, spacing: 4) {
@@ -429,6 +434,7 @@ struct ReleaseRowLabel: View {
 
 extension EnvironmentValues {
     @Entry var listDurationText: String? = nil
+    @Entry var listNumberText: String? = nil
     @Entry var listHasMore = false
 }
 
@@ -436,6 +442,11 @@ extension View {
     /// Gives the rows of a list one duration column (ADR 0044 item 51). Use it on each list that shows a duration.
     func durationColumn(for seconds: some Sequence<Int?>) -> some View {
         environment(\.listDurationText, DurationColumn.widestText(seconds))
+    }
+
+    /// Gives the track numbers of a list one column (ADR 0044 item 51). Use it on each list that shows a number.
+    func numberColumn(for numbers: some Sequence<Int>) -> some View {
+        environment(\.listNumberText, NumberColumn.widestText(numbers))
     }
 
     /// Use it on a list that has rows with **More** and link rows. The arrow of a `RowLink` then gets the width of

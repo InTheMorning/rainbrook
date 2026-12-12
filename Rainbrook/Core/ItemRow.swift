@@ -8,6 +8,17 @@ public enum ItemRow {
     public static let textInset = 52.0
 }
 
+/// ADR 0044 item 51: the track numbers of one list have one column width. Thus the artwork and the title of each row
+/// start at the same position, also from row 10. The number is at the right side of the column.
+public enum NumberColumn {
+    /// The text that gives the column its width: one "0" for each digit of the largest number. With no number, the
+    /// list has no column.
+    public static func widestText(_ numbers: some Sequence<Int>) -> String? {
+        guard let largest = numbers.max() else { return nil }
+        return String(repeating: "0", count: String(max(largest, 0)).count)
+    }
+}
+
 /// ADR 0044 item 51: the durations of one list have one column width, so each state icon is at the same position.
 public enum DurationColumn {
     /// The text that gives the column its width: the longest duration of the list, with space for "12:40" or more.

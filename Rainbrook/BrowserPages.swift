@@ -643,6 +643,7 @@ private struct PageTracksSection: View {
                                 perform: { perform($0, track) })
             }
             .durationColumn(for: durations)
+            .numberColumn(for: rows.map { Int($0.row.id) + 1 })
             if !showsAll, let title = section.showAllTitle {
                 Button(title) { showsAll = true }.frame(minHeight: 44)
             }

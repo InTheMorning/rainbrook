@@ -19,7 +19,7 @@ public enum ActionMessageText {
 /// The app data for one pending undo (musicindex ADR 0139).
 public enum ActionMessage {
     public enum Undo: Equatable, Sendable {
-        case playlists(before: PersonalPlaylists, reopen: UUID?)
+        case playlists(before: PlaylistsSnapshot, reopen: String?)
         case library(before: MusicIndexFFI.LibraryView, downloads: Set<String>)
         case download(trackGuids: Set<String>)
         case station(StationDeletion)

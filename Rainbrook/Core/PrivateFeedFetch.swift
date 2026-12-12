@@ -19,81 +19,29 @@ public struct PrivateFeedHTTPResponse: Sendable {
     }
 }
 
-public enum PrivateFeedFetchError: Error, Equatable, Sendable {
-    case unreadable, noMedium, noAudioEnclosure, network
-
-    public var text: String {
-        switch self {
-        case .unreadable: PrivateFeedText.unreadable
-        case .noMedium: PrivateFeedText.noMedium
-        case .noAudioEnclosure: PrivateFeedText.noAudioEnclosure
-        case .network: PrivateFeedText.network
-        }
-    }
-}
-
-public struct PrivateFeedFetchOutcome: Sendable {
-    public let source: PrivateFeedSource
-    public let feed: PrivateFeed?
-    public let error: PrivateFeedFetchError?
-    public let skipped: Bool
-}
-
-public actor PrivateFeedFetcher {
+/// Runs the HTTP call that the crate supplies.
+public struct PrivateFeedHTTPRunner: Sendable {
     private let http: any PrivateFeedHTTP
-    private var attempts: [String: PrivateFeedSource] = [:]
 
     public init(http: any PrivateFeedHTTP) { self.http = http }
 
-    public func add(url: String, now: Date) async throws -> PrivateFeedFetchOutcome {
-        let outcome = await fetch(source: PrivateFeedSource(url: url), now: now, adding: true)
-        if let error = outcome.error { throw error }
-        return outcome
-    }
-
-    public func refresh(source: PrivateFeedSource, now: Date) async -> PrivateFeedFetchOutcome {
-        let latest = attempts[source.url]
-        let current = (latest?.lastFetch ?? .distantPast) > (source.lastFetch ?? .distantPast) ? latest! : source
-        if let lastFetch = current.lastFetch, now.timeIntervalSince(lastFetch) < 3600 {
-            return PrivateFeedFetchOutcome(source: current, feed: nil, error: nil, skipped: true)
+    public func run(_ step: PrivateFeedStep) async -> PrivateFeedOutcome {
+        switch step {
+        case .done(let outcome): return outcome
+        case .request(let request):
+            let response: PrivateFeedResponse
+            do {
+                guard let url = URL(string: request.url) else { throw URLError(.badURL) }
+                let headers = Dictionary(request.headers.map { ($0.name, $0.value) }, uniquingKeysWith: { _, last in last })
+                let result = try await http.get(url, headers: headers)
+                response = .http(status: UInt16(clamping: result.status), etag: result.etag,
+                                 lastModified: result.lastModified, body: result.body)
+            } catch {
+                response = .networkFailed
+            }
+            return privateFeedFinish(request: request, response: response)
         }
-        return await fetch(source: current, now: now, adding: false)
-    }
-
-    private func fetch(source: PrivateFeedSource, now: Date, adding: Bool) async -> PrivateFeedFetchOutcome {
-        var updated = source
-        updated.lastFetch = now
-        updated.lastResult = .failed
-        attempts[source.url] = updated
-        func outcome(_ feed: PrivateFeed? = nil, error: PrivateFeedFetchError? = nil) -> PrivateFeedFetchOutcome {
-            attempts[source.url] = updated
-            return PrivateFeedFetchOutcome(source: updated, feed: feed, error: error, skipped: false)
-        }
-        guard let url = URL(string: source.url), url.scheme?.lowercased() == "https", url.host != nil else {
-            return outcome(error: .unreadable)
-        }
-        var headers: [String: String] = [:]
-        if !adding {
-            headers["If-None-Match"] = source.etag
-            headers["If-Modified-Since"] = source.lastModified
-        }
-        let response: PrivateFeedHTTPResponse
-        do { response = try await http.get(url, headers: headers) }
-        catch { return outcome(error: .network) }
-        if response.status == 304, !adding {
-            updated.lastResult = .notModified
-            return outcome()
-        }
-        guard response.status == 200 else { return outcome(error: .network) }
-        updated.etag = response.etag
-        updated.lastModified = response.lastModified
-        guard let text = String(data: response.body, encoding: .utf8) else { return outcome(error: .unreadable) }
-        do {
-            let feed = try parsePrivateFeed(text: text, url: source.url)
-            updated.lastResult = adding ? .added : .changed
-            return outcome(feed)
-        } catch PrivateFeedError.NoMedium { return outcome(error: .noMedium) }
-        catch PrivateFeedError.NoAudioEnclosure { return outcome(error: .noAudioEnclosure) }
-        catch { return outcome(error: .unreadable) }
     }
 }
+
+extension PrivateFeedFetchError: Error {}

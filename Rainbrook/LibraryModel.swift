@@ -13,7 +13,7 @@ final class LibraryModel: ObservableObject {
     let runner: ListRunner<LibraryIO>
     private let libraryStore: JSONFileStore<Data>
     private let followStore: FollowFileStore
-    private let privateFeeds: PrivateFeedFetcher
+    private let privateFeeds: PrivateFeedHTTPRunner
     private var refreshingPrivateFeeds = false
     private var loadingArtists = false
     private var loaded = false
@@ -22,7 +22,7 @@ final class LibraryModel: ObservableObject {
     private var transport: Task<Void, Never>?
 
     init(client: MusicIndexClient, privateFeedHTTP: any PrivateFeedHTTP = URLSessionPrivateFeedHTTP()) {
-        privateFeeds = PrivateFeedFetcher(http: privateFeedHTTP)
+        privateFeeds = PrivateFeedHTTPRunner(http: privateFeedHTTP)
         let store = JSONFileStore<Data>.standard(name: "library.json", empty: Data())
         libraryStore = store
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -94,30 +94,30 @@ final class LibraryModel: ObservableObject {
     }
 
     func addPrivateFeed(url: String) async throws -> String? {
-        let outcome = try await privateFeeds.add(url: url, now: Date())
+        let outcome = await privateFeeds.run(privateFeedAdd(url: url, nowMs: UInt64(Date().timeIntervalSince1970 * 1_000)))
         try Task.checkCancellation()
+        if let error = outcome.error { throw error }
         guard let feed = outcome.feed else { throw PrivateFeedFetchError.unreadable }
-        let release = LibraryRelease(privateFeed: feed, source: outcome.source)
-        let message = change(events: [.addRelease(release: release)])
+        let earlier = Set(contents.privateFeeds.map(\.feedGuid))
+        let message = change(events: [.addPrivateFeed(feed: feed, source: outcome.source, releaseId: UUID().uuidString,
+                                                     trackIds: feed.items.map { _ in UUID().uuidString })])
         if !message { throw CocoaError(.fileWriteUnknown) }
-        return release.id
+        // The crate makes the key of the release. The new key is the one that was not in the view before.
+        return contents.privateFeeds.first { !earlier.contains($0.feedGuid) }?.feedGuid
     }
 
     func refreshPrivateFeeds() async {
         guard !refreshingPrivateFeeds else { return }
         refreshingPrivateFeeds = true
         defer { refreshingPrivateFeeds = false }
-        for release in contents.releases where release.isPrivate {
-            guard !Task.isCancelled, case .privateFeed(let source) = release.librarySource else { continue }
-            let outcome = await privateFeeds.refresh(source: source, now: Date())
+        for entry in contents.privateFeeds {
+            guard !Task.isCancelled,
+                  let release = contents.releases.first(where: { $0.feedGuid == entry.feedGuid }) else { continue }
+            let outcome = await privateFeeds.run(privateFeedRefresh(source: entry.source, nowMs: UInt64(Date().timeIntervalSince1970 * 1_000)))
             guard !Task.isCancelled, contents.releases.contains(release) else { continue }
-            let downloaded = Set(contents.allTracks.filter { DownloadModel.shared.hasDownload($0.trackGuid) }.map(\.trackGuid))
-            let refreshed = release.applying(outcome, downloadedTrackKeys: downloaded)
-            if refreshed != release {
-                let removed = Set(release.tracks.map(\.trackGuid)).subtracting(refreshed.tracks.map(\.trackGuid))
-                let singles = contents.singleTracks.filter { removed.contains($0.trackGuid) }
-                send([.addRelease(release: refreshed)] + singles.map { .removeTrack(trackGuid: $0.trackGuid) })
-            }
+            let downloaded = contents.allTracks.filter { DownloadModel.shared.hasDownload($0.trackGuid) }.map(\.trackGuid)
+            send(.applyPrivateFeed(feedGuid: entry.feedGuid, outcome: outcome, downloadedTrackKeys: downloaded,
+                                   trackIds: (outcome.feed?.items ?? []).map { _ in UUID().uuidString }))
         }
     }
 

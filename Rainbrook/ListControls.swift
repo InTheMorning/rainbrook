@@ -59,6 +59,7 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     var headingAction: (() -> Void)?
     var emptyText: String?
     var keepsOrder = false
+    var rowsAreSorted = false
     var librarySections: [LibrarySection]?
     var trailingIDs: Set<String> = []
     /// ADR 0046 item 9: an accent row at the end of the last section, such as **Add Private Feed…**.
@@ -115,8 +116,11 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
         }
         let orderedRows = rows.filter { !trailingIDs.contains($0.id) }
         let trailing = rows.filter { trailingIDs.contains($0.id) }
-        let letters = keepsOrder ? [(letter: "", rows: orderedRows)] : ListOrder.letterSections(orderedRows, by: sort)
-        var sections = letters.filter { !$0.rows.isEmpty }.map { (key: $0.letter, letter: $0.letter, rows: $0.rows) }
+        let letters = keepsOrder ? [(letter: "", rows: orderedRows)] : ListOrder.letterSections(orderedRows, by: sort, presorted: rowsAreSorted)
+        var sections = letters.filter { !$0.rows.isEmpty }.enumerated().map {
+            (key: rowsAreSorted ? String($0.offset) : $0.element.letter,
+             letter: $0.element.letter, rows: $0.element.rows)
+        }
         if !trailing.isEmpty { sections.append((key: "trailing", letter: "", rows: trailing)) }
         if sections.isEmpty, heading != nil { sections.append((key: "", letter: "", rows: [])) }
         return sections
@@ -162,7 +166,7 @@ struct LibraryItemLabel: View {
             VStack(alignment: .leading, spacing: 6) {
                 BrowserArtwork(cover: cover, color: color, size: nil).aspectRatio(1, contentMode: .fit)
                 titleText.font(.headline).lineLimit(2)
-                if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
+                if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
                 HStack {
                     if let subtitleSymbol { Image(systemName: subtitleSymbol).accessibilityHidden(true) }
                     Text(subtitle)
@@ -187,7 +191,7 @@ struct LibraryItemLabel: View {
                 BrowserArtwork(cover: cover, color: color)
                 VStack(alignment: .leading, spacing: 4) {
                     titleText.lineLimit(wrapsText ? nil : 1)
-                    if isPrivate { Text(PrivateFeedText.rowMark).font(.caption).foregroundStyle(.secondary) }
+                    if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
                     if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
                         HStack(alignment: wrapsText ? .firstTextBaseline : .center, spacing: 6) {
                             if let subtitleSymbol { Image(systemName: subtitleSymbol).foregroundStyle(.secondary).accessibilityHidden(true) }
@@ -301,7 +305,7 @@ struct TrackRowLabel: View {
     var body: some View {
         let state = trackGuid.map { downloads.state(trackGuid: $0, library: library) }
         LibraryItemLabel(
-            title: title, subtitle: privateTrack.map { PrivateFeedText.row($0).secondLine } ?? subtitle,
+            title: title, subtitle: privateTrack.map { (try? privateTrackRow(track: $0).secondLine) ?? "" } ?? subtitle,
             cover: cover, typeWord: typeWord, color: color, date: nil,
             view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, duration: duration, pending: pending,
             state: state, stateTap: handler(state), number: number,

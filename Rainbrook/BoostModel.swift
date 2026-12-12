@@ -279,7 +279,7 @@ final class BoostModel: ObservableObject {
             guard let library else { return }
             let track = library.contents.allTracks.first { $0.trackGuid == item.trackGuid && $0.feedGuid == item.feedGuid }
             let release = BoostOverrides.onDemandTargets(feedGuid: item.feedGuid)
-            let value = PlayValue(payload: track?.valuePayload(playID: playID), release: release,
+            let value = PlayValue(payload: track.flatMap { try? privateValuePayload(track: $0, playId: playID.uuidString) }, release: release,
                                   targets: [.init(target: release, name: track?.releaseTitle ?? item.title)])
             playReads[playID] = Task { value }
             playValues[playID] = value

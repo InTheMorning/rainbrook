@@ -326,7 +326,7 @@ struct LibraryReleaseRow: View {
     }
 
     private var secondLine: String {
-        let text = PrivateFeedText.row(release).secondLine
+        let text = (try? privateReleaseRow(release: release).secondLine) ?? ""
         guard let matchedTrack else { return text }
         return "\(text) · track \"\(matchedTrack)\""
     }
@@ -357,7 +357,7 @@ struct LibraryTrackRow: View {
             } label: {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    LibraryItemLabel(title: track.title, subtitle: PrivateFeedText.row(track).secondLine,
+                    LibraryItemLabel(title: track.title, subtitle: (try? privateTrackRow(track: track).secondLine) ?? "",
                                      cover: track.cover, typeWord: track.isPrivate ? track.typeWord : "Track", color: ColorTokens.track,
                                      date: track.date, view: view, duration: track.durationSeconds.map(Int.init),
                                      state: downloads.state(trackGuid: track.trackGuid, library: library),

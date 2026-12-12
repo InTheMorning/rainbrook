@@ -7,7 +7,7 @@ public enum BrowserRoute: Hashable, Sendable {
     case release(feedGuid: String, title: String)
     case privateRelease(feedGuid: String, title: String)
     case playlist(feedGuid: String, title: String)
-    case personalPlaylist(id: UUID, name: String)
+    case personalPlaylist(id: String, name: String)
     case curator(feedGuid: String, name: String)
 
     /// ADR 0037 §Follows item 3: the type and key of the follow.

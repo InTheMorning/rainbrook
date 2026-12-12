@@ -8,7 +8,7 @@ import RainbrookCore
 final class UndoCenter: ObservableObject {
     @Published private(set) var view = PillView(pill: nil, undo: nil)
     let undoManager = UndoManager()
-    @Published var reopenPlaylist: UUID?
+    @Published var reopenPlaylist: String?
     @Published private var hosts: [UUID: (priority: Int, order: UInt64)] = [:]
     private var hostOrder: UInt64 = 0
     private var pills = UndoPills()

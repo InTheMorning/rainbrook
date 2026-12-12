@@ -22,7 +22,7 @@ struct PlaylistsView: View {
     }
 
     var body: some View {
-        let model = PlaylistsSections(personal: playlists.contents, library: library.contents, sort: sort)
+        let model = playlistsSections(playlists: playlists.snapshot(), library: library.contents, sort: sort)
         List {
             ForEach(model.sections, id: \.self) { section in
                 switch section {
@@ -33,7 +33,7 @@ struct PlaylistsView: View {
                     if let line = FilterStateText.line(library.contents.curatorFilter) {
                         Text(line).foregroundStyle(.secondary)
                     }
-                    LibraryListSections(rows: model.curators, sort: sort, view: view, heading: section.title,
+                    LibraryListSections(rows: model.curators, sort: sort, view: view, heading: playlistsSectionTitle(section: section),
                                         keepsOrder: true) { row in
                         FollowListRow(row: row, view: view)
                     }
@@ -41,7 +41,7 @@ struct PlaylistsView: View {
                     if let line = FilterStateText.line(library.contents.publicFilter) {
                         Text(line).foregroundStyle(.secondary)
                     }
-                    LibraryListSections(rows: model.publicRows, sort: sort, view: view, heading: section.title, keepsOrder: true) { row in
+                    LibraryListSections(rows: model.publicRows, sort: sort, view: view, heading: playlistsSectionTitle(section: section), keepsOrder: true) { row in
                         FollowListRow(row: row, view: view)
                     }
                 }
@@ -99,19 +99,19 @@ private struct PersonalPlaylistsContent: View {
     var body: some View {
         if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
         LibraryListSections(rows: rows.map { PersonalListRow(playlist: $0) }, sort: sort, view: view,
-                            heading: PlaylistsSections.Section.yours.title, headingActionTitle: "+ New",
-                            headingAction: create, emptyText: "Make a playlist with + New.") { row in
+                            heading: playlistsSectionTitle(section: .yours), headingActionTitle: "+ New",
+                            headingAction: create, emptyText: "Make a playlist with + New.", rowsAreSorted: true) { row in
             LibraryRouteLink(route: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name), view: view) {
                 LibraryItemLabel(title: row.playlist.name,
                                  subtitle: ActionMessageText.count(row.playlist.entries.count, unit: .track) + " · on this iPhone",
                                  cover: row.playlist.entries.first?.track.cover,
                                  typeWord: "Your playlist · on this iPhone", color: ColorTokens.playlist,
-                                 date: row.playlist.created, view: view, subtitleSymbol: "lock.fill")
+                                 date: Date(timeIntervalSince1970: Double(row.playlist.created)), view: view, subtitleSymbol: "lock.fill")
             }
             .buttonStyle(.plain)
             .swipeActions {
                 Button("Delete Playlist", role: .destructive) {
-                    if let before = playlists.change(update: { $0.delete(id: row.playlist.id) }) {
+                    if let before = playlists.change(.delete(playlistId: row.playlist.id)) {
                         undoCenter.removed(Removal(item: .playlist, title: row.playlist.name, count: 1),
                                            undo: .playlists(before: before, reopen: nil))
                     }
@@ -123,8 +123,8 @@ private struct PersonalPlaylistsContent: View {
 
 private struct PersonalListRow: ListSortable, Identifiable, Sendable {
     let playlist: PersonalPlaylist
-    var id: String { playlist.id.uuidString }
+    var id: String { playlist.id }
     var sortName: String { playlist.name }
-    var sortDateForDisplay: Date? { playlist.created }
+    var sortDateForDisplay: Date? { Date(timeIntervalSince1970: Double(playlist.created)) }
 }
 #endif

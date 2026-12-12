@@ -92,26 +92,21 @@ extension LibraryTrack {
         releaseTitle: String, typeWord: String, releaseDate: Date? = nil,
         durationSeconds: Int? = nil, artworkURL: URL? = nil, audioURL: URL,
         releaseKind: String? = nil, trackCount: Int? = nil,
-        source: LibrarySource? = nil, medium: String? = nil, podcastGuid: String? = nil,
-        valueBlocks: [StoredPrivateFeedValueBlock]? = nil
+        source: String? = nil, medium: String? = nil, podcastGuid: String? = nil,
+        valueBlocks: String? = nil
     ) {
         self.init(feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
                   artistInputs: nil, releaseTitle: releaseTitle, typeWord: typeWord,
                   releaseKind: releaseKind, trackCount: trackCount.map(Int64.init),
-                  source: LibraryJSON.text(source), medium: medium, podcastGuid: podcastGuid,
-                  valueBlocks: LibraryJSON.text(valueBlocks),
+                  source: source, medium: medium, podcastGuid: podcastGuid,
+                  valueBlocks: valueBlocks,
                   releaseDate: releaseDate.map { Int64($0.timeIntervalSince1970) },
                   artworkUrl: artworkURL?.absoluteString,
                   durationSeconds: durationSeconds.map(Int64.init), audioUrl: audioURL.absoluteString,
                   match: nil, itemGuid: nil, channelValueBlocks: nil)
     }
     public var librarySource: LibrarySource? {
-        get { LibraryJSON.read(source) }
-        set { source = LibraryJSON.text(newValue) }
-    }
-    public var storedValueBlocks: [StoredPrivateFeedValueBlock]? {
-        get { LibraryJSON.read(valueBlocks) }
-        set { valueBlocks = LibraryJSON.text(newValue) }
+        LibraryJSON.read(source)
     }
 }
 
@@ -121,33 +116,24 @@ extension LibraryRelease {
         typeWord: String, releaseDate: Date? = nil,
         artworkURL: URL? = nil, tracks: [LibraryTrack],
         releaseKind: String? = nil, trackCount: Int? = nil,
-        source: LibrarySource? = nil, medium: String? = nil, podcastGuid: String? = nil,
-        valueBlocks: [StoredPrivateFeedValueBlock]? = nil
+        source: String? = nil, medium: String? = nil, podcastGuid: String? = nil,
+        valueBlocks: String? = nil
     ) {
         self.init(feedGuid: feedGuid, title: title, artist: artist,
                   artistInputs: nil, typeWord: typeWord,
                   releaseKind: releaseKind, trackCount: trackCount.map(Int64.init),
-                  source: LibraryJSON.text(source), medium: medium, podcastGuid: podcastGuid,
-                  valueBlocks: LibraryJSON.text(valueBlocks),
+                  source: source, medium: medium, podcastGuid: podcastGuid,
+                  valueBlocks: valueBlocks,
                   releaseDate: releaseDate.map { Int64($0.timeIntervalSince1970) },
                   artworkUrl: artworkURL?.absoluteString,
                   tracks: tracks)
     }
     public var librarySource: LibrarySource? {
-        get { LibraryJSON.read(source) }
-        set { source = LibraryJSON.text(newValue) }
-    }
-    public var storedValueBlocks: [StoredPrivateFeedValueBlock]? {
-        get { LibraryJSON.read(valueBlocks) }
-        set { valueBlocks = LibraryJSON.text(newValue) }
+        LibraryJSON.read(source)
     }
 }
 
 extension LibraryTrack {
-    public var storedChannelValueBlocks: [StoredPrivateFeedValueBlock]? {
-        get { LibraryJSON.read(channelValueBlocks) }
-        set { channelValueBlocks = LibraryJSON.text(newValue) }
-    }
     public init?(item: FeedPageItem, release: FeedPageRelease) {
         let page = FeedPageView(kind: .release, state: .idle, header: nil, release: release,
                                 rows: [], canPlay: true)
@@ -194,65 +180,8 @@ extension FeedPageView {
 }
 
 enum LibraryJSON {
-    static func text<T: Encodable>(_ value: T?) -> String? {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return value.flatMap { try? encoder.encode($0) }.flatMap { String(data: $0, encoding: .utf8) }
-    }
     static func read<T: Decodable>(_ text: String?) -> T? {
         text.flatMap { try? JSONDecoder().decode(T.self, from: Data($0.utf8)) }
-    }
-}
-
-// Personal playlists keep the existing Swift JSON track format. The crate reads and writes that format.
-extension LibraryTrack: Codable {
-    public init(from decoder: any Decoder) throws {
-        let value = try LibraryJSONValue(from: decoder)
-        let data = try JSONEncoder().encode(["releases": LibraryJSONValue.array([]), "singleTracks": LibraryJSONValue.array([value])])
-        let model = MusicIndexFFI.LibraryModel()
-        _ = try model.update(event: .load(library: data, follows: nil))
-        guard let track = model.view().singleTracks.first else {
-            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Cannot read the stored track."))
-        }
-        self = track
-    }
-    public func encode(to encoder: any Encoder) throws {
-        let model = MusicIndexFFI.LibraryModel()
-        let effects = try model.update(event: .addTrack(track: self))
-        for case .saveLibrary(let data) in effects {
-            let object = try JSONDecoder().decode([String: LibraryJSONValue].self, from: data)
-            if case .array(let tracks) = object["singleTracks"], let track = tracks.first {
-                try track.encode(to: encoder)
-                return
-            }
-        }
-        throw EncodingError.invalidValue(self, .init(codingPath: encoder.codingPath, debugDescription: "Cannot write the stored track."))
-    }
-}
-
-private enum LibraryJSONValue: Codable {
-    case object([String: LibraryJSONValue]), array([LibraryJSONValue]), string(String), integer(Int64), number(Double), bool(Bool), null
-    init(from decoder: any Decoder) throws {
-        let value = try decoder.singleValueContainer()
-        if value.decodeNil() { self = .null }
-        else if let x = try? value.decode(Bool.self) { self = .bool(x) }
-        else if let x = try? value.decode(Int64.self) { self = .integer(x) }
-        else if let x = try? value.decode(Double.self) { self = .number(x) }
-        else if let x = try? value.decode(String.self) { self = .string(x) }
-        else if let x = try? value.decode([LibraryJSONValue].self) { self = .array(x) }
-        else { self = .object(try value.decode([String: LibraryJSONValue].self)) }
-    }
-    func encode(to encoder: any Encoder) throws {
-        var value = encoder.singleValueContainer()
-        switch self {
-        case .object(let x): try value.encode(x)
-        case .array(let x): try value.encode(x)
-        case .string(let x): try value.encode(x)
-        case .integer(let x): try value.encode(x)
-        case .number(let x): try value.encode(x)
-        case .bool(let x): try value.encode(x)
-        case .null: try value.encodeNil()
-        }
     }
 }
 

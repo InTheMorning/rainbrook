@@ -28,15 +28,6 @@ public enum LibraryPresentation {
 
 }
 
-extension PersonalPlaylist: ListSortable {
-    public var sortName: String { name }
-    public var sortDateForDisplay: Date? { created }
-}
-
-public func personalPlaylistRows(_ playlists: PersonalPlaylists, sort: ListSort) -> [PersonalPlaylist] {
-    ListOrder.sorted(playlists.playlists, by: sort)
-}
-
 extension MusicIndexFFI.LibraryList {
     public static var ordered: [Self] { [.releases, .artists, .tracks, .playlists] }
     public static var initial: Self { .releases }

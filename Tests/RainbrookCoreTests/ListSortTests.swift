@@ -56,6 +56,17 @@ final class ListSortTests: XCTestCase {
         XCTAssertEqual(ListOrder.letterSections(rows, by: .zToA).first?.rows.map(\.sortName), ["Track 15", "Track 2"])
     }
 
+    func testPresortedSectionsKeepEveryRowInTheSuppliedOrder() {
+        let rows = ["ä", "a", "Ø", "O", "ß", "ss"].map { Row(sortName: $0) }
+        for sort in ListSort.allCases {
+            let sections = ListOrder.letterSections(rows, by: sort, presorted: true)
+            XCTAssertEqual(sections.flatMap(\.rows), rows)
+        }
+        let sections = ListOrder.letterSections(rows, by: .aToZ, presorted: true)
+        XCTAssertEqual(sections.map(\.letter), ["A", "#", "O", "#", "S"])
+        XCTAssertEqual(sections.first?.rows.map(\.sortName), ["ä", "a"])
+    }
+
     func testEmptyListsAndSortTitles() {
         let rows: [Row] = []
         for sort in ListSort.allCases {

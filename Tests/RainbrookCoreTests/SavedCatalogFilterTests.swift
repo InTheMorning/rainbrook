@@ -66,19 +66,6 @@ final class SavedCatalogFilterTests: XCTestCase {
 }
 
 extension SavedCatalogFilterTests {
-    func testEmptyPlaylistSectionsKeepFilterNotes() {
-        for state: FilterState in [.noRow, .partial(missing: ["role:"], note: "Partial note"),
-                                   .tooManyExclusions(note: "Exclusions note")] {
-            var data = libraryFixture()
-            data.publicFilter = state
-            data.curatorFilter = state
-            let sections = PlaylistsSections(personal: PersonalPlaylists(), library: data, sort: .aToZ)
-            XCTAssertEqual(sections.sections, [.yours, .curators, .publicList])
-        }
-        let empty = PlaylistsSections(personal: PersonalPlaylists(), library: libraryFixture(), sort: .aToZ)
-        XCTAssertEqual(empty.sections, [.yours])
-    }
-
     func testArtistNamesNoteRequiresCurrentArtistRequest() {
         let options = SearchPlanOptions(sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: true)
         let state = FilterState.partial(missing: ["-host:"], note: "Partial note")

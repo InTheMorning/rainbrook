@@ -6,7 +6,7 @@ import RainbrookCore
 @MainActor
 struct PersonalPlaylistPage: View {
     @EnvironmentObject private var undoCenter: UndoCenter
-    let id: UUID
+    let id: String
     let name: String
     let player: RadioPlayer
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
@@ -17,7 +17,7 @@ struct PersonalPlaylistPage: View {
     @State private var showingMore = false
     @State private var moreAnchor: String?
     @State private var addingTracks: [LibraryTrack]?
-    @State private var draggedID: UUID?
+    @State private var draggedID: String?
     @State private var insertionIndex: Int?
     @State private var showsAll = false
 
@@ -145,7 +145,7 @@ struct PersonalPlaylistPage: View {
 
     private func move(_ source: IndexSet, _ destination: Int) {
         undoCenter.action()
-        playlists.change { $0.move(in: id, from: source, to: destination) }
+        playlists.change(.move(playlistId: id, from: source.map { UInt32(clamping: $0) }, to: UInt32(clamping: destination)))
     }
 
     private func act(_ action: MoreAction, on affected: [PersonalEntryRow], anchorID: String?) {
@@ -158,15 +158,13 @@ struct PersonalPlaylistPage: View {
         case .addToPlaylist:
             addingTracks = tracks
         case .deletePlaylist:
-            if let before = playlists.change(update: { $0.delete(id: id) }) {
+            if let before = playlists.change(.delete(playlistId: id)) {
                 undoCenter.removed(Removal(item: .playlist, title: playlist.name, count: 1),
                                    undo: .playlists(before: before, reopen: id))
                 dismiss()
             }
         case .removeFromPlaylist:
-            if let before = playlists.change(update: {
-                $0.remove(entryIDs: Set(affected.map(\.entry.id)), from: id)
-            }) {
+            if let before = playlists.change(.remove(playlistId: id, entryIds: affected.map(\.entry.id))) {
                 undoCenter.removed(Removal(item: .track, title: titles.first ?? "", count: UInt32(clamping: titles.count)),
                                    undo: .playlists(before: before, reopen: nil))
             }
@@ -181,7 +179,7 @@ struct PersonalPlaylistPage: View {
 
 private struct PersonalEntryRow: Identifiable, Sendable {
     let entry: PersonalPlaylistEntry
-    var id: String { entry.id.uuidString }
+    var id: String { entry.id }
 }
 
 private struct PersonalTrackRow: View {
@@ -189,7 +187,7 @@ private struct PersonalTrackRow: View {
     let entries: [PersonalPlaylistEntry]
     let selecting: Bool
     let selected: Bool
-    @Binding var draggedID: UUID?
+    @Binding var draggedID: String?
     @Binding var insertionIndex: Int?
     let play: () -> Void
     let more: () -> Void
@@ -218,7 +216,7 @@ private struct PersonalTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
-                                  subtitle: row.entry.track.isPrivate ? PrivateFeedText.row(row.entry.track).secondLine : row.entry.track.artist, cover: row.entry.track.cover,
+                                  subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track).secondLine) ?? "" : row.entry.track.artist, cover: row.entry.track.cover,
                                   duration: row.entry.track.durationSeconds.map(Int.init), number: index.map { $0 + 1 }, isPrivate: row.entry.track.isPrivate,
                                   addTarget: .tracks(tracks: [row.entry.track]), anchorID: row.id,
                                   more: more, selecting: selecting)

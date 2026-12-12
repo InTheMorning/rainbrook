@@ -26,12 +26,7 @@ struct NewPlaylistSheet: View {
     }
 
     private func create() {
-        var id: UUID?
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let changed = playlists.change {
-            id = $0.create(name: trimmed, tracks: tracks, now: Date())
-        }
-        if changed != nil, id != nil {
+        if playlists.create(name: name, tracks: tracks) {
             completed()
             dismiss()
         }
@@ -90,7 +85,7 @@ struct AddToPlaylistSheet: View {
     }
 
     private func add(to playlist: PersonalPlaylist) {
-        if playlists.change(update: { $0.add(tracks, to: playlist.id) }) != nil {
+        if playlists.add(tracks, to: playlist.id) {
             completed()
             dismiss()
         }

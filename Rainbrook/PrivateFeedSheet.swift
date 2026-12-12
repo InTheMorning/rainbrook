@@ -34,7 +34,7 @@ struct PrivateFeedSheet: View {
                     }
                 }
             }
-            .alert(PrivateFeedText.alertTitle, isPresented: Binding(
+            .alert(privateFeedAlertTitle(), isPresented: Binding(
                 get: { failure != nil }, set: { if !$0 { failure = nil } }
             )) {
                 Button("OK", role: .cancel) { failure = nil }
@@ -55,7 +55,7 @@ struct PrivateFeedSheet: View {
                 dismiss()
             } catch {
                 guard !Task.isCancelled else { return }
-                failure = (error as? PrivateFeedFetchError)?.text ?? library.error ?? PrivateFeedText.network
+                failure = (error as? PrivateFeedFetchError).map { privateFeedErrorText(error: $0) } ?? library.error ?? privateFeedErrorText(error: .network)
             }
         }
     }

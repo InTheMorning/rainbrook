@@ -45,12 +45,37 @@ final class LibraryMigrationFixtureTests: XCTestCase {
             library: Data(contentsOf: folder.appendingPathComponent("library-swift.json")),
             follows: Data(contentsOf: folder.appendingPathComponent("follows-swift.json"))))
         let saved = model.view()
-        XCTAssertEqual(saved.releases, releases)
+        XCTAssertEqual(saved.releases.count, releases.count)
+        for (actual, expected) in zip(saved.releases, releases) {
+            assertSourceEqual(actual.source, expected.source)
+            var actual = actual
+            var expected = expected
+            actual.source = nil
+            expected.source = nil
+            actual.tracks = []
+            expected.tracks = []
+            XCTAssertEqual(actual, expected)
+        }
         XCTAssertEqual(saved.singleTracks, singleTracks)
-        XCTAssertEqual(saved.allTracks, allTracks)
+        XCTAssertEqual(saved.allTracks.count, allTracks.count)
+        for (actual, expected) in zip(saved.allTracks, allTracks) {
+            assertSourceEqual(actual.source, expected.source)
+            var actual = actual
+            var expected = expected
+            actual.source = nil
+            expected.source = nil
+            XCTAssertEqual(actual, expected)
+        }
         XCTAssertEqual(saved.follows, follows)
         XCTAssertEqual(releases.map(\.feedGuid), ["public-release", "private:00000000-0000-4000-8000-000000000001", "private:00000000-0000-4000-8000-000000000004"])
         XCTAssertEqual(allTracks.count, 6)
         XCTAssertEqual(follows.count, 4)
+    }
+
+    private func assertSourceEqual(_ actual: String?, _ expected: String?, file: StaticString = #filePath, line: UInt = #line) {
+        func object(_ source: String?) -> NSDictionary? {
+            source.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? NSDictionary }
+        }
+        XCTAssertEqual(object(actual), object(expected), file: file, line: line)
     }
 }

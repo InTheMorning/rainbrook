@@ -108,27 +108,6 @@ final class UndoPillsTests: XCTestCase {
         XCTAssertEqual(libraryRestorationEvents(before: before, current: model.view()), [])
     }
 
-    func testPlaylistRestorationKeepsLaterPlaylistsAndEntries() throws {
-        let track = LibraryTrack(feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
-                                 releaseTitle: "Release", typeWord: "Album", audioURL: URL(string: "https://example.org/t")!)
-        var current = PersonalPlaylists()
-        let deleted = try XCTUnwrap(current.create(name: "Deleted", tracks: [track], now: .distantPast))
-        let kept = try XCTUnwrap(current.create(name: "Kept", tracks: [track, track, track], now: .distantPast))
-        let before = current
-        let entries = try XCTUnwrap(before.playlist(id: kept)).entries
-        current.delete(id: deleted)
-        current.remove(entryIDs: [entries[0].id, entries[2].id], from: kept)
-        current.add([track], to: kept)
-        let laterEntry = try XCTUnwrap(current.playlist(id: kept)?.entries.last)
-        let later = try XCTUnwrap(current.create(name: "Later", tracks: [track], now: .distantFuture))
-        let restored = current.restoring(before)
-        XCTAssertEqual(restored.playlists.map(\.id), [deleted, kept, later])
-        XCTAssertEqual(restored.playlist(id: deleted), before.playlist(id: deleted))
-        XCTAssertEqual(restored.playlist(id: kept)?.entries, entries + [laterEntry])
-        XCTAssertEqual(restored.playlist(id: later), current.playlist(id: later))
-        XCTAssertEqual(restored.restoring(before), restored)
-    }
-
     func testFailedRestorationCanRegisterTheSameRemovalAgain() throws {
         var pills = UndoPills()
         _ = pills.removed(removal, undo: data, time: .usual, nowMs: 0)
@@ -154,20 +133,23 @@ final class UndoPillsTests: XCTestCase {
             }
         }
     }
-    func testPlaylistUndoKeepsStateAndOptionalReopenID() throws {
-        let track = LibraryTrack(feedGuid: "f", trackGuid: "t", title: "T", artist: "A",
-                                 releaseTitle: "R", typeWord: "Album", audioURL: URL(string: "https://example.org/t")!)
-        var playlists = PersonalPlaylists()
-        let id = try XCTUnwrap(playlists.create(name: "Night", tracks: [track, track], now: Date(timeIntervalSince1970: 100)))
-        let before = playlists
-        for reopen in [nil, id] as [UUID?] {
+    func testPlaylistUndoKeepsSnapshotAndOptionalReopenID() throws {
+        let model = PlaylistsModel()
+        _ = try model.update(event: .create(id: "night", name: "Night", entries: [], nowMs: 100_000))
+        let before = model.snapshot()
+        for reopen in [nil, "night"] as [String?] {
             let data = ActionMessage.Undo.playlists(before: before, reopen: reopen)
-            playlists.delete(id: id)
-            guard case .playlists(let restored, let pageID) = data else { return XCTFail("Missing playlists") }
-            XCTAssertEqual(restored, before)
+            var pills = UndoPills()
+            _ = pills.removed(removal, undo: data, time: .usual, nowMs: 0)
+            _ = try model.update(event: .delete(playlistId: "night"))
+            let effects = pills.undo(number: 1)
+            guard case .putBack(.playlists(let snapshot, let pageID)) = effects.first else {
+                return XCTFail("Missing playlist snapshot")
+            }
+            XCTAssertEqual(snapshot, before)
             XCTAssertEqual(pageID, reopen)
-            XCTAssertNotEqual(playlists, restored)
-            playlists = restored
+            _ = model.restore(snapshot: snapshot)
+            XCTAssertEqual(model.view().playlists.map(\.id), ["night"])
         }
     }
 

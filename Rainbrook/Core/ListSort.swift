@@ -90,10 +90,22 @@ public enum ListOrder {
 
     /// ADR 0044 item 12: gives the letter sections in the direction of the sort.
     public static func letterSections<Row: ListSortable>(
-        _ rows: [Row], by sort: ListSort
+        _ rows: [Row], by sort: ListSort, presorted: Bool = false
     ) -> [(letter: String, rows: [Row])] {
-        let ordered = sorted(rows, by: sort)
+        let ordered = presorted ? rows : sorted(rows, by: sort)
         guard sort == .aToZ || sort == .zToA else { return [(letter: "", rows: ordered)] }
+        if presorted {
+            var sections: [(letter: String, rows: [Row])] = []
+            for row in ordered {
+                let heading = letter(of: row.sortName)
+                if sections.last?.letter == heading {
+                    sections[sections.count - 1].rows.append(row)
+                } else {
+                    sections.append((letter: heading, rows: [row]))
+                }
+            }
+            return sections
+        }
         let groups = Dictionary(grouping: ordered) { letter(of: $0.sortName) }
         let letters = groups.keys.sorted(by: sort == .aToZ ? (<) : (>))
         return letters.map { (letter: $0, rows: groups[$0] ?? []) }

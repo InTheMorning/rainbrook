@@ -361,9 +361,12 @@ puts the handle at the left side, and **Up Next** already has it there.
   then "#".
 - A Core test: the selection model gives the four icons of item 19, with the active state for each mix of Library
   states. A Library list has no **Add to Library** icon. A personal playlist gives **Remove from Playlist**.
-- A Core test: the download queue starts at most three downloads, never two of one release, and tries a failed
-  download three times. A fourth failure gives **Download failed**.
-- A Core test: the player source of a track with a file is the file, and else the audio URL.
+- The case files `api/cases/download/queue-cases.json`, `model-cases.json` and `playback-cases.json` of
+  musicindex-lib: the download queue starts at most three downloads, never two of one release, and tries a failed
+  download three times. A fourth failure gives **Download failed**. The player source of a track with a file is the
+  file, and else the audio URL.
+- `DownloadStoreTests`: the store reads the `queue.json` and `pending-deletions.json` of an iPhone and writes them
+  again with no loss.
 - A Core test: the personal playlist store makes, renames, moves an entry and deletes a playlist, and each **Undo**
   gives back the state before.
 - A Core test: the **More** sheet model gives the actions of item 45 for each item kind.
@@ -379,8 +382,9 @@ puts the handle at the left side, and **Up Next** already has it there.
   An agent measures the icon positions in simulator screenshots ([report](../reviews/2026-12-11-icon-column.md)).
 - `ItemRowTests`: a row with no **More** sheet of its screen opens its own sheet from the state icon (items 15 and
   45). **Undo** of a removed download keeps its files until the undo ends (items 33 and 49).
-- `LibraryItemStateTests`: each of the seven states of item 15 gives its symbol, its color role, its tap and its
-  word. An item in the Library with a file gives **Downloaded**. A release follows the sequence of item 15.
+- `LibraryItemStateTests`: each of the seven states of item 15 gives its symbol. The case file
+  `api/cases/download/item-state-cases.json` of musicindex-lib gives the color role, the tap and the word of each
+  state. An item in the Library with a file gives **Downloaded**. A release follows the sequence of item 15.
 - `LibraryAddTargetTests`: an add from a row with track data makes no request. An add from a row with no track
   data reads the feed and gives the Library item.
 - `PlaylistsSegmentTests`: the segments of item 35 in their sequence, the tab opens on **Public**, and **Queue** has

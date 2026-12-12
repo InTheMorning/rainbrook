@@ -2,6 +2,7 @@
 import Foundation
 import Combine
 import os
+import MusicIndexFFI
 import RainbrookCore
 
 @MainActor
@@ -9,29 +10,25 @@ final class DownloadModel: ObservableObject {
     static let shared = DownloadModel()
     static let sessionIdentifier = (Bundle.main.bundleIdentifier ?? "org.rainbrook.Rainbrook") + ".downloads"
 
-    @Published private var queue: DownloadQueue
-    @Published private var files: Set<String>
-    @Published private var pending: Set<String> = []
-    @Published private var fractions: [String: Double] = [:]
+    @Published private var revision: UInt64 = 0
+
+    private let model: MusicIndexFFI.DownloadModel
     private let store = DownloadStore.standard
     private var tasks: [String: URLSessionTask] = [:]
     private var wake: Task<Void, Never>?
     private var backgroundEventsFinished = false
     private var backgroundWaiter: CheckedContinuation<Void, Never>?
-    private var ready = false
-    private var earlyResults: [(String, Int, Bool, Double?)] = []
     private let delegate: DownloadSessionDelegate
     private var session: URLSession!
 
+    private static var now: UInt64 { UInt64(ProcessInfo.processInfo.systemUptime * 1000) }
+
     private init() {
-        var restored = store.readQueue()
-        let deletions = store.readPendingDeletions()
-        delegate = DownloadSessionDelegate(deletions: deletions)
-        restored.cancel(trackGuids: deletions)
-        queue = restored
-        store.delete(trackGuids: deletions)
-        try? store.writePendingDeletions([])
-        files = store.downloadedTrackGuids()
+        let model = MusicIndexFFI.DownloadModel()
+        self.model = model
+        delegate = DownloadSessionDelegate(model: model)
+        send(.launch(queue: store.readQueueBytes(), pendingDeletions: store.readPendingDeletionsBytes(),
+                     downloaded: Array(store.downloadedTrackGuids())))
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
         configuration.allowsConstrainedNetworkAccess = false
         configuration.allowsCellularAccess = true
@@ -39,23 +36,11 @@ final class DownloadModel: ObservableObject {
         session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
         Task {
             let existing = await session.allTasks
-            for task in existing {
-                if let guid = task.taskDescription, queue.state(trackGuid: guid) == .running,
-                   task.state != .canceling, task.state != .completed {
-                    tasks[guid] = task
-                    task.resume()
-                } else {
-                    delegate.cancel(taskID: task.taskIdentifier)
-                    task.cancel()
-                }
-            }
-            for (guid, taskID, succeeded, retryAfter) in earlyResults {
-                completed(guid: guid, taskID: taskID, succeeded: succeeded, retryAfter: retryAfter, recovering: true)
-            }
-            earlyResults.removeAll()
-            queue.requeueRunning(except: Set(tasks.keys))
-            ready = true
-            advance()
+            for task in existing { tasks[String(task.taskIdentifier)] = task }
+            send(.recovered(tasks: existing.map {
+                ExistingTask(trackGuid: $0.taskDescription, taskId: String($0.taskIdentifier),
+                             live: $0.state != .canceling && $0.state != .completed)
+            }, nowMs: Self.now))
         }
     }
 
@@ -77,151 +62,96 @@ final class DownloadModel: ObservableObject {
     }
 
     func state(trackGuid: String, library: LibraryModel) -> LibraryItemState {
-        let inLibrary = library.contains(trackGuid: trackGuid)
-        return LibraryItemState.track(inLibrary: inLibrary,
-                                      hasFile: !pending.contains(trackGuid) && files.contains(trackGuid),
-                                      job: pending.contains(trackGuid) ? nil : queue.state(trackGuid: trackGuid),
-                                      fraction: fractions[trackGuid])
+        model.trackState(trackGuid: trackGuid, inLibrary: library.contains(trackGuid: trackGuid))
     }
 
     func state(release: LibraryRelease, library: LibraryModel) -> LibraryItemState {
-        LibraryItemState.release(inLibrary: library.contains(feedGuid: release.feedGuid),
-                                 tracks: release.tracks.map { state(trackGuid: $0.trackGuid, library: library) })
+        model.releaseState(inLibrary: library.contains(feedGuid: release.feedGuid), tracks: release.tracks.map {
+            DownloadTrack(trackGuid: $0.trackGuid, inLibrary: library.contains(trackGuid: $0.trackGuid))
+        })
     }
 
-    func stop(_ guids: Set<String>) {
-        cancelAndDelete(Set(guids.filter {
-            let state = queue.state(trackGuid: $0)
-            return state == .queued || state == .running
-        }))
-    }
+    func stop(_ guids: Set<String>) { send(.stop(trackGuids: Array(guids), nowMs: Self.now)) }
 
+    /// The model keeps a new fraction only when the rounded percent changes. The screens draw again only then.
     fileprivate func progress(guid: String, taskID: Int, fraction: Double?) {
-        guard tasks[guid]?.taskIdentifier == taskID, queue.state(trackGuid: guid) == .running else { return }
-        if let fraction {
-            let percent = (fraction * 100).rounded()
-            if fractions[guid].map({ ($0 * 100).rounded() }) != percent { fractions[guid] = fraction }
-        } else if fractions[guid] != nil { fractions.removeValue(forKey: guid) }
+        let before = model.trackState(trackGuid: guid, inLibrary: true)
+        run(delegate.update(.progress(trackGuid: guid, taskId: String(taskID), fraction: fraction)))
+        if model.trackState(trackGuid: guid, inLibrary: true) != before { revision &+= 1 }
     }
 
-    func canDownload(_ guid: String) -> Bool {
-        !files.contains(guid) && queue.state(trackGuid: guid) != .queued && queue.state(trackGuid: guid) != .running
-    }
-
-    func hasDownload(_ guid: String) -> Bool {
-        !pending.contains(guid) && (files.contains(guid) || queue.state(trackGuid: guid) != nil)
-    }
+    func canDownload(_ guid: String) -> Bool { model.canDownload(trackGuid: guid) }
+    func hasDownload(_ guid: String) -> Bool { model.hasDownload(trackGuid: guid) }
+    func playsFromFile(_ guid: String) -> Bool { model.playsFromFile(trackGuid: guid) }
 
     func enqueue(_ tracks: [LibraryTrack]) -> Set<String> {
-        let jobs = tracks.filter { canDownload($0.trackGuid) }.map(DownloadJob.init(track:))
-        queue.enqueue(jobs)
-        advance()
+        let jobs = tracks.filter { model.canDownload(trackGuid: $0.trackGuid) }.compactMap { try? downloadJob(track: $0) }
+        send(.enqueue(jobs: jobs, nowMs: Self.now))
         return Set(jobs.map(\.trackGuid))
     }
 
-    func markForDeletion(_ guids: Set<String>) {
-        pending.formUnion(guids)
-        try? store.writePendingDeletions(pending)
+    func markForDeletion(_ guids: Set<String>) { send(.markForDeletion(trackGuids: Array(guids))) }
+    func keep(_ guids: Set<String>) { send(.keep(trackGuids: Array(guids))) }
+    func commit(_ guids: Set<String>) { send(.commit(trackGuids: Array(guids), nowMs: Self.now)) }
+    func cancelAndDelete(_ guids: Set<String>) { send(.cancelAndDelete(trackGuids: Array(guids), nowMs: Self.now)) }
+
+    fileprivate func completed(guid: String, taskID: Int, outcome: DownloadOutcome) {
+        tasks.removeValue(forKey: String(taskID))
+        send(.completed(trackGuid: guid, taskId: String(taskID), outcome: outcome, nowMs: Self.now))
     }
 
-    func keep(_ guids: Set<String>) {
-        pending.subtract(guids)
-        try? store.writePendingDeletions(pending)
+    private func send(_ event: DownloadEvent) {
+        revision &+= 1
+        run(delegate.update(event))
     }
 
-    func commit(_ trackGuids: Set<String>) {
-        let guids = pending.intersection(trackGuids)
-        cancelAndDelete(guids)
-        pending.subtract(guids)
-        try? store.writePendingDeletions(pending)
-    }
-
-    func cancelAndDelete(_ guids: Set<String>) {
-        delegate.block(trackGuids: guids)
-        for guid in guids {
-            fractions.removeValue(forKey: guid)
-            if let task = tasks.removeValue(forKey: guid) {
-                delegate.cancel(taskID: task.taskIdentifier)
-                task.cancel()
-            }
-        }
-        queue.cancel(trackGuids: guids)
-        store.delete(trackGuids: guids)
-        files.subtract(guids)
-        advance()
-    }
-
-    fileprivate func completed(
-        guid: String, taskID: Int, succeeded: Bool, retryAfter: Double?, recovering: Bool = false
-    ) {
-        guard ready || recovering else {
-            earlyResults.append((guid, taskID, succeeded, retryAfter))
-            return
-        }
-        guard tasks[guid]?.taskIdentifier == taskID
-                || (recovering && tasks[guid] == nil && queue.state(trackGuid: guid) == .running) else { return }
-        tasks.removeValue(forKey: guid)
-        fractions.removeValue(forKey: guid)
-        if succeeded {
-            queue.finished(trackGuid: guid)
-            files.insert(guid)
-        } else {
-            queue.failed(trackGuid: guid, rateLimitSeconds: retryAfter, now: ProcessInfo.processInfo.systemUptime)
-        }
-        advance()
-    }
-
-    private func advance() {
-        guard ready else { return }
-        wake?.cancel()
-        let now = ProcessInfo.processInfo.systemUptime
-        let jobs = queue.start(now: now)
-        for job in jobs {
-            let task = session.downloadTask(with: job.audioURL)
-            task.taskDescription = job.trackGuid
-            delegate.allow(taskID: task.taskIdentifier, guid: job.trackGuid)
-            tasks[job.trackGuid] = task
-        }
-        try? store.writeQueue(queue)
-        for job in jobs { tasks[job.trackGuid]?.resume() }
-        if let next = queue.nextStart(now: now) {
-            wake = Task { [weak self] in
-                do { try await Task.sleep(for: .seconds(max(0, next - ProcessInfo.processInfo.systemUptime))) }
-                catch { return }
-                self?.advance()
+    private func run(_ effects: [DownloadEffect]) {
+        for effect in effects {
+            switch effect {
+            case .startDownload(let job):
+                // Register the task before another event can reach the model.
+                // A URL that is not HTTP gets no task. The model counts a failed try for it.
+                guard let url = URL(string: job.audioUrl), ["http", "https"].contains(url.scheme?.lowercased()) else {
+                    let id = "unstarted-" + job.trackGuid
+                    run(delegate.update(.taskStarted(trackGuid: job.trackGuid, taskId: id)))
+                    run(delegate.update(.completed(trackGuid: job.trackGuid, taskId: id,
+                                                   outcome: .failed(status: nil, retryAfter: nil), nowMs: Self.now)))
+                    continue
+                }
+                let task = session.downloadTask(with: url)
+                task.taskDescription = job.trackGuid
+                tasks[String(task.taskIdentifier)] = task
+                run(delegate.update(.taskStarted(trackGuid: job.trackGuid, taskId: String(task.taskIdentifier))))
+            case .resumeTask(let id): tasks[id]?.resume()
+            case .cancelTask(let id): tasks.removeValue(forKey: id)?.cancel()
+            case .deleteFiles(let guids): store.delete(trackGuids: Set(guids))
+            case .saveQueue(let json): try? store.writeQueueBytes(json)
+            case .savePendingDeletions(let json): try? store.writePendingDeletionsBytes(json)
+            case .wakeAt(let at):
+                wake?.cancel()
+                wake = Task { [weak self] in
+                    let now = Self.now
+                    let delay = at > now ? at - now : 0
+                    do { try await Task.sleep(for: .milliseconds(delay)) }
+                    catch { return }
+                    self?.send(.wake(nowMs: Self.now))
+                }
             }
         }
     }
 }
 
 private final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegate {
-    private struct FileAccess: Sendable {
-        var blockedGuids: Set<String>
-        var canceledTasks: Set<Int> = []
-        var allowedTasks: [Int: String] = [:]
-    }
+    private let access: OSAllocatedUnfairLock<MusicIndexFFI.DownloadModel>
 
-    private let access: OSAllocatedUnfairLock<FileAccess>
-
-    init(deletions: Set<String>) {
-        access = OSAllocatedUnfairLock(initialState: FileAccess(blockedGuids: deletions))
+    init(model: MusicIndexFFI.DownloadModel) {
+        access = OSAllocatedUnfairLock(initialState: model)
         super.init()
     }
 
-    func allow(taskID: Int, guid: String) {
-        access.withLock { $0.allowedTasks[taskID] = guid }
-    }
-
-    func block(trackGuids: Set<String>) {
-        access.withLock {
-            $0.blockedGuids.formUnion(trackGuids)
-            $0.allowedTasks = $0.allowedTasks.filter { !trackGuids.contains($0.value) }
-        }
-    }
-
-    func cancel(taskID: Int) {
-        // ADR 0044 item 33: prevent the canceled task from writing before the model deletes its file.
-        _ = access.withLock { $0.canceledTasks.insert(taskID) }
+    // The lock keeps model updates and file storage in sequence.
+    func update(_ event: DownloadEvent) -> [DownloadEffect] {
+        access.withLock { $0.update(event: event) }
     }
 
     func urlSession(
@@ -230,7 +160,7 @@ private final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegat
     ) {
         guard let guid = downloadTask.taskDescription else { return }
         let fraction = totalBytesExpectedToWrite > 0
-            ? min(1, max(0, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite))) : nil
+            ? Double(totalBytesWritten) / Double(totalBytesExpectedToWrite) : nil
         let taskID = downloadTask.taskIdentifier
         Task { @MainActor in DownloadModel.shared.progress(guid: guid, taskID: taskID, fraction: fraction) }
     }
@@ -240,21 +170,17 @@ private final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegat
         let response = downloadTask.response as? HTTPURLResponse
         var succeeded = false
         if let status = response?.statusCode, (200...299).contains(status), let url = downloadTask.originalRequest?.url {
-            let job = DownloadJob(feedGuid: "", trackGuid: guid, audioURL: url)
-            succeeded = access.withLock { state in
-                let id = downloadTask.taskIdentifier
-                guard !state.canceledTasks.contains(id),
-                      !state.blockedGuids.contains(guid) || state.allowedTasks[id] == guid else { return false }
+            let job = DownloadJob(feedGuid: "", trackGuid: guid, audioUrl: url.absoluteString)
+            succeeded = access.withLock { model in
+                guard model.mayStore(trackGuid: guid, taskId: String(downloadTask.taskIdentifier)) else { return false }
                 return (try? DownloadStore.standard.store(location, job: job)) != nil
             }
         }
-        let result = succeeded
-        let retry = response?.statusCode == 429
-            ? RetryAfter.seconds(header: response?.value(forHTTPHeaderField: "Retry-After")) : nil
+        let outcome: DownloadOutcome = succeeded ? .stored : .failed(
+            status: response.map { UInt16(clamping: $0.statusCode) },
+            retryAfter: response?.value(forHTTPHeaderField: "Retry-After"))
         let taskID = downloadTask.taskIdentifier
-        Task { @MainActor in
-            DownloadModel.shared.completed(guid: guid, taskID: taskID, succeeded: result, retryAfter: retry)
-        }
+        Task { @MainActor in DownloadModel.shared.completed(guid: guid, taskID: taskID, outcome: outcome) }
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
@@ -267,7 +193,7 @@ private final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegat
         guard failure.domain != NSURLErrorDomain || failure.code != NSURLErrorCancelled else { return }
         let taskID = task.taskIdentifier
         Task { @MainActor in
-            DownloadModel.shared.completed(guid: guid, taskID: taskID, succeeded: false, retryAfter: nil)
+            DownloadModel.shared.completed(guid: guid, taskID: taskID, outcome: .failed(status: nil, retryAfter: nil))
         }
     }
 }

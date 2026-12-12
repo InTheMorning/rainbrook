@@ -19,13 +19,12 @@ final class DownloadStoreTests: XCTestCase {
     func testStoreMovesSafeFileAndDeletesAcrossExtensions() throws {
         try withFolder { folder, store in
             let guid = "../track/音楽?%"
-            let job = DownloadJob(feedGuid: "f", trackGuid: guid, audioURL: URL(string: "https://example.org/audio.aac")!)
+            let job = DownloadJob(feedGuid: "f", trackGuid: guid, audioUrl: "https://example.org/audio.aac")
             let source = try temporary(folder)
             let file = try store.store(source, job: job)
             XCTAssertFalse(FileManager.default.fileExists(atPath: source.path))
             XCTAssertEqual(file.deletingLastPathComponent().standardizedFileURL,
                            folder.appendingPathComponent("Downloads").standardizedFileURL)
-            XCTAssertEqual(file.pathExtension, "aac")
             XCTAssertEqual(try Data(contentsOf: file), Data("audio".utf8))
             XCTAssertEqual(store.file(trackGuid: guid), file)
             XCTAssertEqual(store.downloadedTrackGuids(), [guid])
@@ -33,9 +32,8 @@ final class DownloadStoreTests: XCTestCase {
             XCTAssertEqual(try file.deletingLastPathComponent().resourceValues(
                 forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
             #endif
-            let replacement = DownloadJob(feedGuid: "f", trackGuid: guid, audioURL: URL(string: "https://example.org/audio")!)
+            let replacement = DownloadJob(feedGuid: "f", trackGuid: guid, audioUrl: "https://example.org/audio")
             let replaced = try store.store(temporary(folder), job: replacement)
-            XCTAssertEqual(replaced.pathExtension, "mp3")
             XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
             XCTAssertEqual(store.file(trackGuid: guid), replaced)
             _ = try store.store(temporary(folder), job: replacement)
@@ -45,39 +43,46 @@ final class DownloadStoreTests: XCTestCase {
         }
     }
 
-    func testQueueAndPendingDeletionsPersistenceAndInvalidFiles() throws {
-        try withFolder { folder, store in
-            XCTAssertTrue(store.readPendingDeletions().isEmpty)
-            XCTAssertEqual(store.readQueue(), DownloadQueue())
-            var queue = DownloadQueue()
-            queue.enqueue([DownloadJob(feedGuid: "f", trackGuid: "t", audioURL: URL(string: "https://example.org/a")!)])
-            _ = queue.start(now: 0)
+    func testQueueAndPendingDeletionsPersistence() throws {
+        try withFolder { _, store in
+            let queue = DownloadQueue()
+            queue.enqueue(jobs: [DownloadJob(feedGuid: "f", trackGuid: "t", audioUrl: "https://example.org/a")])
             try store.writeQueue(queue)
             try store.writePendingDeletions(["t", "other"])
-            XCTAssertEqual(store.readQueue(), queue)
+            XCTAssertEqual(store.readQueue().write(), queue.write())
             XCTAssertEqual(store.readPendingDeletions(), ["t", "other"])
             XCTAssertTrue(store.downloadedTrackGuids().isEmpty)
-            for name in ["queue.json", "pending-deletions.json"] {
-                try Data("bad JSON".utf8).write(to: folder.appendingPathComponent("Downloads/\(name)"))
-            }
-            XCTAssertEqual(store.readQueue(), DownloadQueue())
-            XCTAssertTrue(store.readPendingDeletions().isEmpty)
         }
     }
 
-    func testPlaybackSourceAndLibraryJob() throws {
+    func testStoredIPhoneDownloadFilesRoundTripWithoutLoss() throws {
+        let queueJSON = #"""
+        {"entries":[
+          {"job":{"feedGuid":"feed-a","trackGuid":"queued",
+                  "audioURL":"https://example.org/audio.mp3?token=example&part=1"},
+           "state":{"queued":{}},"tries":0},
+          {"job":{"feedGuid":"feed-b","trackGuid":"running","audioURL":"https://example.org/running.aac"},
+           "state":{"running":{}},"tries":1},
+          {"job":{"feedGuid":"feed-c","trackGuid":"failed","audioURL":"https://example.org/failed.mp3"},
+           "state":{"failed":{}},"tries":3}
+        ]}
+        """#
+        let pendingJSON = #"["running","queued"]"#
         try withFolder { folder, store in
-            let track = LibraryTrack(feedGuid: "f", trackGuid: "t", title: "T", artist: "A",
-                                     releaseTitle: "R", typeWord: "Album", audioURL: URL(string: "https://example.org/a.mp3")!)
-            let job = DownloadJob(track: track)
-            XCTAssertEqual(job.feedGuid, track.feedGuid)
-            XCTAssertEqual(job.id, track.trackGuid)
-            XCTAssertEqual(job.audioURL, track.audioURL)
-            XCTAssertEqual(PlaybackSource.url(for: track.queueItem, store: store), track.audioURL)
-            let file = try store.store(temporary(folder), job: job)
-            XCTAssertEqual(PlaybackSource.url(for: track.queueItem, store: store), file)
-            let other = QueueItem(feedGuid: "f", trackGuid: "other", title: "Other", audioURL: track.audioURL)
-            XCTAssertEqual(PlaybackSource.url(for: other, store: store), other.audioURL)
+            let downloads = folder.appendingPathComponent("Downloads")
+            try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+            try Data(queueJSON.utf8).write(to: downloads.appendingPathComponent("queue.json"))
+            try Data(pendingJSON.utf8).write(to: downloads.appendingPathComponent("pending-deletions.json"))
+            let queue = store.readQueue()
+            let pending = store.readPendingDeletions()
+            try store.writeQueue(queue)
+            try store.writePendingDeletions(pending)
+            let before = try JSONSerialization.jsonObject(with: Data(queueJSON.utf8)) as? NSDictionary
+            let after = try JSONSerialization.jsonObject(with: XCTUnwrap(store.readQueueBytes())) as? NSDictionary
+            XCTAssertNotNil(before)
+            XCTAssertEqual(after, before)
+            let storedPending = try JSONSerialization.jsonObject(with: XCTUnwrap(store.readPendingDeletionsBytes()))
+            XCTAssertEqual(Set(try XCTUnwrap(storedPending as? [String])), ["running", "queued"])
         }
     }
 
@@ -86,7 +91,6 @@ final class DownloadStoreTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let setting = DownloadWhatYouAddSetting(defaults: defaults)
-        XCTAssertFalse(setting.isEnabled)
         setting.isEnabled = true
         XCTAssertTrue(DownloadWhatYouAddSetting(defaults: defaults).isEnabled)
         setting.isEnabled = false

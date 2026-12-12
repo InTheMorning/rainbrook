@@ -414,8 +414,15 @@ final class RadioPlayer: ObservableObject {
     }
 
     private func startTrack() {
-        guard let current = queueView.current,
-              let audioURL = PlaybackSource.url(for: current, store: DownloadStore.standard) else { return }
+        guard let current = queueView.current else { return }
+        let source = playbackSource(item: current, downloaded:
+            DownloadModel.shared.playsFromFile(current.trackGuid) ? [current.trackGuid] : [])
+        let audioURL: URL?
+        switch source {
+        case .file(let guid): audioURL = DownloadStore.standard.file(trackGuid: guid)
+        case .stream(let url): audioURL = URL(string: url)
+        }
+        guard let audioURL else { return }
         request.stop()
         releasePlayer()
         queueEnded = false

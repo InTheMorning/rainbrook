@@ -1,8 +1,9 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0044 item 32: Download what you add is off by default.
 public struct DownloadWhatYouAddSetting {
-    public static let key = "rainbrook.downloads.downloadWhatYouAdd"
+    public static let key = downloadWhatYouAddKey()
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
@@ -10,7 +11,9 @@ public struct DownloadWhatYouAddSetting {
     }
 
     public var isEnabled: Bool {
-        get { defaults.bool(forKey: Self.key) }
+        get {
+            (defaults.object(forKey: Self.key) as? Bool) ?? downloadWhatYouAddDefault()
+        }
         nonmutating set { defaults.set(newValue, forKey: Self.key) }
     }
 }

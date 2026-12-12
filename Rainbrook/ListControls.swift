@@ -144,7 +144,7 @@ struct LibraryItemLabel: View {
     var duration: Int?
     var pending = false
     var state: LibraryItemState?
-    var stateTap: ((LibraryItemState.Tap) -> Void)?
+    var stateTap: ((DownloadTap) -> Void)?
     /// The track number of a page or the position in a personal playlist.
     var number: Int?
     /// Search shows the type word before the subtitle (musicindex ADR 0122 R-CLIENT-4).
@@ -327,7 +327,7 @@ struct TrackStateControl<Content: View>: View {
     var anchorID: String?
     var more: (() -> Void)?
     var selecting = false
-    @ViewBuilder let content: (LibraryItemState?, ((LibraryItemState.Tap) -> Void)?) -> Content
+    @ViewBuilder let content: (LibraryItemState?, ((DownloadTap) -> Void)?) -> Content
 
     var body: some View {
         let state = trackGuid.map { downloads.state(trackGuid: $0, library: library) }
@@ -340,10 +340,10 @@ struct TrackStateControl<Content: View>: View {
             .map { LibraryMoreItem(track: $0, anchorID: anchorID ?? $0.trackGuid) }
     }
 
-    private func handler(_ state: LibraryItemState?) -> ((LibraryItemState.Tap) -> Void)? {
+    private func handler(_ state: LibraryItemState?) -> ((DownloadTap) -> Void)? {
         guard !selecting, let state else { return nil }
-        if state.tap == .more && more == nil && (moreItem == nil || actions == nil) { return nil }
-        if state.tap == .addToLibrary && (addTarget == nil || actions == nil) { return nil }
+        if libraryItemTap(state: state) == .more && more == nil && (moreItem == nil || actions == nil) { return nil }
+        if libraryItemTap(state: state) == .addToLibrary && (addTarget == nil || actions == nil) { return nil }
         return { tap in
             switch tap {
             case .addToLibrary:
@@ -408,10 +408,10 @@ struct ReleaseRowLabel: View {
         release.map { LibraryMoreItem(release: $0, anchorID: anchorID ?? $0.feedGuid) }
     }
 
-    private func handler(_ state: LibraryItemState?) -> ((LibraryItemState.Tap) -> Void)? {
+    private func handler(_ state: LibraryItemState?) -> ((DownloadTap) -> Void)? {
         guard let state else { return nil }
-        if state.tap == .more && more == nil && (moreItem == nil || actions == nil) { return nil }
-        if state.tap == .addToLibrary && (addTarget == nil || actions == nil) { return nil }
+        if libraryItemTap(state: state) == .more && more == nil && (moreItem == nil || actions == nil) { return nil }
+        if libraryItemTap(state: state) == .addToLibrary && (addTarget == nil || actions == nil) { return nil }
         return { tap in
             switch tap {
             case .addToLibrary:
@@ -474,21 +474,21 @@ struct LibraryStateIcon: View {
     @ScaledMetric private var symbolWidth = 20.0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let state: LibraryItemState
-    var tap: ((LibraryItemState.Tap) -> Void)?
+    var tap: ((DownloadTap) -> Void)?
     /// False in a tile. A tile has no column, so an icon with no tap keeps its own size there.
     let hasColumn: Bool
 
     var body: some View {
         Group {
             if let tap {
-                Button { tap(state.tap) } label: { content.contentShape(Rectangle()) }
+                Button { tap(libraryItemTap(state: state)) } label: { content.contentShape(Rectangle()) }
                     .buttonStyle(.borderless)
-                    .accessibilityHint(state.tap.hint)
+                    .accessibilityHint(libraryItemTap(state: state).hint)
             } else { content }
         }
         .foregroundStyle(state.color)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(state.word)
+        .accessibilityLabel(libraryItemWord(state: state))
     }
 
     /// The symbol is narrower than its frame, so the negative space puts the count near the ring.
@@ -541,7 +541,7 @@ private extension LibraryItemState {
     }
 
     var color: Color {
-        switch colorRole {
+        switch libraryItemColorRole(state: self) {
         case .secondary: .secondary
         case .accent: Color(token: ColorTokens.accent)
         case .warning: Color(token: ColorTokens.warning)
@@ -549,7 +549,7 @@ private extension LibraryItemState {
     }
 }
 
-extension LibraryItemState.Tap {
+extension DownloadTap {
     /// The VoiceOver hint of the tap of a state icon.
     var hint: String {
         switch self {

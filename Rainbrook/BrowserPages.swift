@@ -403,7 +403,7 @@ private struct BrowserPage: View {
         case .library:
             if case .release(let guid, _) = route {
                 ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
-                                     ?? .release(inLibrary: library.contains(feedGuid: guid), tracks: []),
+                                     ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: []),
                                      release: release, canAdd: page?.canAddRelease == true,
                                      add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
                                      more: { openMore(anchorID: nil) })
@@ -675,7 +675,7 @@ private struct ReleaseLibraryAction: View {
 
     var body: some View {
         Button {
-            switch state.tap {
+            switch libraryItemTap(state: state) {
             case .addToLibrary: add()
             case .more: more()
             case .stopDownload: downloads.stop(Set(release?.tracks.map(\.trackGuid) ?? []))
@@ -684,12 +684,12 @@ private struct ReleaseLibraryAction: View {
         } label: {
             HStack {
                 LibraryStatePicture(state: state).accessibilityHidden(true)
-                Text(state.pageWord)
+                Text(libraryItemPageWord(state: state))
             }
             .frame(minHeight: 44)
         }
-        .accessibilityLabel(state.word)
-        .accessibilityHint(state.tap.hint)
+        .accessibilityLabel(libraryItemWord(state: state))
+        .accessibilityHint(libraryItemTap(state: state).hint)
         .disabled(state == .notInLibrary && !canAdd)
     }
 }

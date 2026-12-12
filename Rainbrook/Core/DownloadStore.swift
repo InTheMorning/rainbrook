@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0044 items 28 and 33: audio files, pending deletions and the kept download queue.
 public struct DownloadStore: Sendable {
@@ -17,9 +18,8 @@ public struct DownloadStore: Sendable {
 
     public func store(_ temporary: URL, job: DownloadJob) throws -> URL {
         try prepareFolder()
-        let sourceExtension = job.audioURL.pathExtension
-        let fileExtension = sourceExtension.isEmpty ? "mp3" : sourceExtension
-        let destination = folder.appendingPathComponent(Self.stem(job.trackGuid)).appendingPathExtension(fileExtension)
+        let destination = folder.appendingPathComponent(
+            downloadFileName(trackGuid: job.trackGuid, audioUrl: job.audioUrl))
         let previous = audioFiles().filter { Self.guid($0) == job.trackGuid }
         if FileManager.default.fileExists(atPath: destination.path) {
             try FileManager.default.removeItem(at: destination)
@@ -44,20 +44,25 @@ public struct DownloadStore: Sendable {
     }
 
     public func readPendingDeletions() -> Set<String> {
-        read(Set<String>.self, name: "pending-deletions.json") ?? []
+        Set(MusicIndexFFI.readPendingDeletions(bytes: readPendingDeletionsBytes() ?? Data()))
     }
 
     public func writePendingDeletions(_ trackGuids: Set<String>) throws {
-        try write(trackGuids, name: "pending-deletions.json")
+        try writePendingDeletionsBytes(MusicIndexFFI.writePendingDeletions(trackGuids: Array(trackGuids)))
     }
 
     public func readQueue() -> DownloadQueue {
-        read(DownloadQueue.self, name: "queue.json") ?? DownloadQueue()
+        DownloadQueue.read(bytes: readQueueBytes() ?? Data())
     }
 
     public func writeQueue(_ queue: DownloadQueue) throws {
-        try write(queue, name: "queue.json")
+        try writeQueueBytes(queue.write())
     }
+
+    public func readQueueBytes() -> Data? { read(name: "queue.json") }
+    public func readPendingDeletionsBytes() -> Data? { read(name: "pending-deletions.json") }
+    public func writeQueueBytes(_ bytes: Data) throws { try write(bytes, name: "queue.json") }
+    public func writePendingDeletionsBytes(_ bytes: Data) throws { try write(bytes, name: "pending-deletions.json") }
 
     private func prepareFolder() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -69,13 +74,11 @@ public struct DownloadStore: Sendable {
         #endif
     }
 
-    private func read<Value: Decodable>(_ type: Value.Type, name: String) -> Value? {
-        guard let data = try? Data(contentsOf: folder.appendingPathComponent(name)) else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
+    private func read(name: String) -> Data? {
+        try? Data(contentsOf: folder.appendingPathComponent(name))
     }
 
-    private func write<Value: Encodable>(_ value: Value, name: String) throws {
-        let data = try JSONEncoder().encode(value)
+    private func write(_ data: Data, name: String) throws {
         try prepareFolder()
         try data.write(to: folder.appendingPathComponent(name), options: .atomic)
     }
@@ -87,24 +90,7 @@ public struct DownloadStore: Sendable {
         return files.filter { Self.guid($0) != nil && (try? $0.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true }
     }
 
-    private static func stem(_ guid: String) -> String {
-        "track-" + Data(guid.utf8).base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
-    }
-
     private static func guid(_ file: URL) -> String? {
-        let stem = file.deletingPathExtension().lastPathComponent
-        guard stem.hasPrefix("track-") else { return nil }
-        let encoded = String(stem.dropFirst(6)).replacingOccurrences(of: "-", with: "+")
-            .replacingOccurrences(of: "_", with: "/")
-        guard let data = Data(base64Encoded: encoded) else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-}
-
-/// ADR 0044 item 29: the player uses a downloaded file before the audio URL.
-public enum PlaybackSource {
-    public static func url(for item: QueueItem, store: DownloadStore) -> URL? {
-        store.file(trackGuid: item.trackGuid) ?? item.audioURL
+        downloadTrackGuid(fileName: file.lastPathComponent)
     }
 }

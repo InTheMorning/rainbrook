@@ -275,7 +275,7 @@ final class BoostModel: ObservableObject {
     func startOnDemandPlay(_ play: CurrentPlay, item: QueueItem) {
         guard let playID = UUID(uuidString: play.playId) else { return }
         guard playReads[playID] == nil else { return }
-        if item.feedGuid.hasPrefix("private:") {
+        if isPrivateKey(key: item.feedGuid) {
             guard let library else { return }
             let track = library.contents.allTracks.first { $0.trackGuid == item.trackGuid && $0.feedGuid == item.feedGuid }
             let release = BoostOverrides.onDemandTargets(feedGuid: item.feedGuid)

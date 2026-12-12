@@ -24,7 +24,7 @@ final class TrackInfoModel: ObservableObject {
 
     var nowPlayingInfo: InfoMenu.NowPlaying {
         InfoMenu.NowPlaying(
-            title: lines.title, feedGuid: infoFeedGuid?.hasPrefix("private:") == true ? nil : infoFeedGuid,
+            title: lines.title, feedGuid: infoFeedGuid.map { isPrivateKey(key: $0) } == true ? nil : infoFeedGuid,
             websiteURL: infoFeed?.websiteURL, npub: infoFeed?.npub,
             rssURL: infoFeed?.feedURL.flatMap(URL.init(string:))
         )
@@ -884,7 +884,7 @@ final class TrackInfoModel: ObservableObject {
         infoFeedTask?.cancel()
         infoFeedGuid = guid
         infoFeed = nil
-        guard let guid, !guid.isEmpty, !guid.hasPrefix("private:") else { return }
+        guard let guid, !guid.isEmpty, !isPrivateKey(key: guid) else { return }
         infoFeedTask = Task { [weak self, musicIndex] in
             let feed: FeedResponse? = try? await musicIndex.object(
                 .feed(guid: guid), now: ProcessInfo.processInfo.systemUptime

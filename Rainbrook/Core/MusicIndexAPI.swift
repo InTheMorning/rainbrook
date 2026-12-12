@@ -32,7 +32,7 @@ public enum MusicIndexRoute: Equatable, Sendable {
         case .feed(let guid): keys = [guid]
         case .track(let feedGuid, let trackGuid), .trackValue(let feedGuid, let trackGuid): keys = [feedGuid, trackGuid]
         }
-        return keys.contains { $0?.hasPrefix("private:") == true }
+        return keys.contains { $0.map { isPrivateKey(key: $0) } == true }
     }
 
     public func url(base: URL, cursor: String?) -> URL {

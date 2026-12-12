@@ -5,7 +5,7 @@ extension QueueItem: Identifiable {
     public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
     public var audioURL: URL? { URL(string: audioUrl) }
     public var cover: Cover? {
-        Cover(imageURL, source: feedGuid.hasPrefix("private:") || trackGuid.hasPrefix("private:") ? .privateFeed : .index)
+        Cover(imageURL, source: isPrivateKey(key: feedGuid) || isPrivateKey(key: trackGuid) ? .privateFeed : .index)
     }
 
     public init(

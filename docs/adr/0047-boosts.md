@@ -20,6 +20,8 @@
   of its play. A play with no payable destination keeps **Boost** gray.
 - Operator choice, 2026-12-02: the operator approved the auto-boost defaults, the scope switches and the overrides of
   the playback mockup (the private artifact "Rainbrook browser layout", boards 11 and 12).
+- Operator choice, 2026-12-11, relayed by the orchestrator session: a `song` block of a Socket.IO source is a song,
+  the same as `music` (defect correction). musicindex-lib `b688ce0` maps the two types to a song block.
 - Operator choice, 2026-12-02: the listener selects which block types of a Socket.IO source get an auto-boost
   (ADR 0038).
 - Operator choice, 2026-12-03: the listener can set the daily limit to a custom amount, or to no limit. The default
@@ -199,7 +201,7 @@ The Auto-boost screen has these groups. ADR 0048 item 29 gives the footers.
    - A track of an album or a playlist always gets an auto-boost when **Auto-boost** is on.
 3. **Live show blocks**, below **Stations and live items** (ADR 0038 items 9 to 11). One switch for each block type
    of a Socket.IO source:
-   - **Songs**: the type `music`. The default is on.
+   - **Songs**: the types `music` and `song`. The default is on.
    - **Chapters**: the type `chapter`. The default is off.
    - **Show**: the type `podcast`. The default is off.
    - **Other blocks**: each other type. The default is off.

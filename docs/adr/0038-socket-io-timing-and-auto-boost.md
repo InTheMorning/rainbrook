@@ -5,6 +5,8 @@
 - Bar: opposite choice by mistake. ADR 0036 assumes that a relay payload arrives before its audio. Without this
   record, an agent can add the display delay of the app to a curiohoster payload. The host sends that payload after its
   own delay.
+- Operator choice, 2026-12-11, relayed by the orchestrator session: a `song` block of a Socket.IO source is a song,
+  the same as `music` (defect correction). musicindex-lib `b688ce0` maps the two types to a song block.
 - Operator choice, 2026-12-02: the operator stated that the curiohoster Socket.IO endpoint sends each payload after a
   delay. The app assumes that each payload is in sync with the audio.
 - Glossary: musicindex commit `2a69043` gives a row for each shown word of rule 9 (musicindex ADR 0087 R-WORD-13).
@@ -76,7 +78,7 @@ tell the trigger when a song starts and when it ends.
 
 9. The Auto-boost screen gets the group **Live show blocks** in §Where it applies of ADR 0047, below **Stations and
    live items**. It has one switch for each block type of a Socket.IO source:
-   - **Songs**: the type `music`. The default is on.
+   - **Songs**: the types `music` and `song`. The default is on.
    - **Chapters**: the type `chapter`. The default is off.
    - **Show**: the type `podcast`. The default is off.
    - **Other blocks**: each other type. The default is off.
@@ -89,7 +91,7 @@ tell the trigger when a song starts and when it ends.
   auto-boost candidate starts and ends late by the same time.
 - **Start a candidate at a change of `blockGuid` after the display delay.** ADR 0032 proposed this signal. The delay
   is not necessary, because curiohoster sends the payload after its own delay.
-- **Give an auto-boost to `music` blocks only.** The operator wants the listener to select the block types. A
+- **Give an auto-boost to song blocks only.** The operator wants the listener to select the block types. A
   `podcast` block pays the host of the show, and some listeners want to pay the host.
 
 ## Consequences
@@ -108,7 +110,7 @@ tell the trigger when a song starts and when it ends.
 
 ### Mechanical
 
-- The song key follows rule 4 for a `music` state, a `chapter` state, a `podcast` state and a state with no value
+- The song key follows rule 4 for a `music` state, a `song` state, a `chapter` state, a `podcast` state and a state with no value
   identity. The tests set each switch of rule 9 on and off (Core tests with the payloads of the 2026-11-26 capture).
 - The settings store keeps the four switches of rule 9 with their defaults (Core tests).
 - The trigger completes one candidate for the key sequence: first key A, key B, empty key, with the play time from
@@ -120,7 +122,7 @@ tell the trigger when a song starts and when it ends.
 
 - On a curiohoster live show, the song, the artist, the album and the image change when the song changes in the
   audio.
-- A `music` block heard from its start for the minimum play time gets one auto-boost in the history.
+- A `music` block or a `song` block heard from its start for the minimum play time gets one auto-boost in the history.
 - **Boost** pays the recipients of the shown block.
 - The Auto-boost screen shows the group **Live show blocks** with four switches. The group is disabled while
   **Stations and live items** is off.

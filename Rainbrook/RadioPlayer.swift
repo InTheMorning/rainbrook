@@ -87,6 +87,23 @@ final class RadioPlayer: ObservableObject {
     @Published private(set) var liveItemIsLiveNow = false
 
     func updateLiveItemStatus(_ rows: [LiveTabRow]) {
+        if let id = pendingLaunchLiveID {
+            pendingLaunchLiveID = nil
+            if playbackID == launchPlaybackID {
+                let shown = PlaybackLaunchSource.shown(
+                    stored: .liveItem(id: id), stationIDs: Set(StationsModel.shared.view.rows.map(\.id)),
+                    liveNowIDs: Set(rows.filter(\.canPlay).map(\.id)), queueHasCurrent: queueView.current != nil
+                )
+                if case .liveItem(let liveID) = shown, let row = rows.first(where: { $0.id == liveID && $0.canPlay }) {
+                    liveItem = row
+                    liveItemIsLiveNow = true
+                    lastSource = .icecastStation
+                    transport = .icecastStation
+                    trackDuration = nil
+                    updateNowPlaying()
+                }
+            }
+        }
         liveItemIsLiveNow = rows.contains { $0.id == liveItem?.id }
     }
 
@@ -113,6 +130,13 @@ final class RadioPlayer: ObservableObject {
         fileURL: PlaybackLogStore.defaultFileURL().deletingLastPathComponent().appendingPathComponent("queue.json")
     )
     private var queueSaveTask: Task<Void, Never>?
+    private let launchSourceStore = PlaybackLaunchSourceFileStore(
+        fileURL: PlaybackLogStore.defaultFileURL().deletingLastPathComponent().appendingPathComponent("last-source.json")
+    )
+    private var launchSource: PlaybackLaunchSource?
+    private var launchSourceSaveTask: Task<Void, Never>?
+    private var pendingLaunchLiveID: String?
+    private var launchPlaybackID: UUID?
     private var queueEnded = false
 
     private let audioSession = AVAudioSession.sharedInstance()
@@ -200,12 +224,21 @@ final class RadioPlayer: ObservableObject {
         installRemoteCommands()
         observeNetworkPath()
         let initialPlayback = playbackID
-        Task { @MainActor [weak self, queueStore] in
+        Task { @MainActor [weak self, queueStore, launchSourceStore] in
             let stored = await queueStore.load()
+            let source = await launchSourceStore.load()
             guard let self, self.queueRevision == 0 else { return }
             self.queue = stored
             self.queueView = stored.view()
-            guard stored.view().current != nil, self.playbackID == initialPlayback else { return }
+            guard self.playbackID == initialPlayback else { return }
+            self.launchSource = source
+            self.launchPlaybackID = initialPlayback
+            if case .liveItem(let id) = source { self.pendingLaunchLiveID = id }
+            let shown = PlaybackLaunchSource.shown(
+                stored: source, stationIDs: Set(StationsModel.shared.view.rows.map(\.id)),
+                liveNowIDs: nil, queueHasCurrent: self.queueView.current != nil
+            )
+            guard shown == .queueItem else { return }
             self.lastSource = .track
             self.position = stored.view().resumeSeconds
             self.trackDuration = self.validDuration(stored.view().current?.durationSeconds)
@@ -219,8 +252,10 @@ final class RadioPlayer: ObservableObject {
                 self.keepTrackPosition()
                 let backgroundID = UIApplication.shared.beginBackgroundTask()
                 let save = self.queueSaveTask
+                let sourceSave = self.launchSourceSaveTask
                 Task { @MainActor in
                     await save?.value
+                    await sourceSave?.value
                     if backgroundID != .invalid { UIApplication.shared.endBackgroundTask(backgroundID) }
                 }
             }
@@ -401,6 +436,17 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
+    /// Saves each source change after the preceding write (ADR 0034 §Persistence).
+    private func saveLaunchSource(_ source: PlaybackLaunchSource) {
+        guard launchSource != source else { return }
+        launchSource = source
+        let preceding = launchSourceSaveTask
+        launchSourceSaveTask = Task { [launchSourceStore] in
+            await preceding?.value
+            await launchSourceStore.save(source)
+        }
+    }
+
     /// ADR 0034 §A station and a live item item 2 and §Persistence: keeps the track position.
     private func keepTrackPosition() {
         guard lastSource == .track, queueView.current != nil else { return }
@@ -433,6 +479,7 @@ final class RadioPlayer: ObservableObject {
         liveItem = nil
         liveItemIsLiveNow = false
         lastSource = .track
+        saveLaunchSource(.queue)
         audioClock.pause(at: Self.uptime)
         position = queueView.resumeSeconds
         trackDuration = validDuration(current.durationSeconds)
@@ -779,6 +826,8 @@ final class RadioPlayer: ObservableObject {
         }
         let isLiveNow = liveItem == liveRow ? liveItemIsLiveNow : liveRow?.showsLiveDot == true
         let stationID = liveRow == nil ? station?.id : nil
+        if let liveRow { saveLaunchSource(.liveItem(id: liveRow.id)) }
+        else if let stationID { saveLaunchSource(.station(id: stationID)) }
         // ADR 0017 §The station list: a tap on a different station starts it.
         if request.wantsPlayback, activeStationID == stationID, activeURL == primaryURL,
            liveItem?.id == liveRow?.id {

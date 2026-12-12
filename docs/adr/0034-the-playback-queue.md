@@ -8,6 +8,9 @@
   **At end of queue**, with three options. Operator choice of 2026-12-07, Finding 2 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
 - Revised: 2026-12-11. §Start, add and remove item 4: **Clear** and the swipe delete of an item of **Up Next** show
   the undo pill of ADR 0048 item 59. **Undo** puts back each item at its position. Source: musicindex ADR 0139.
+- Revised: 2026-12-12. §Persistence: the app also stores the last source (a station, a live item or the queue). After
+  a restart, the mini player shows that source. Finding of the operator on the iPhone build of `3ff3291`: the mini
+  player always showed the last track.
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -86,6 +89,20 @@ item of the context plays.
 
 The app stores the queue in a file in its Application Support folder. After a restart of the app, the queue shows
 the same items and the same position. Playback does not start by itself.
+
+The app also stores the last source in a second file in the same folder. The last source is the station, the live
+item or the queue that the listener started last. After a restart, the mini player shows that source. Playback does
+not start by itself. `PlaybackLaunchSource` holds the rule:
+
+1. A stored station shows when the station list has that station.
+2. A stored live item shows when the Live tab gives it as live now.
+3. A stored queue shows the current queue item.
+4. In each other case, the mini player shows the current queue item. When the queue is empty, it shows no item. A
+   station that the listener deleted gives the same result.
+5. A missing file or a bad file gives the stored queue. This is the result for an app that stored no source before.
+
+Operator choice, open: item 4 for a live item that is not live at launch and for a deleted station. The orchestrator
+selected it on 2026-12-12.
 
 ### The words
 

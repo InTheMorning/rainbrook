@@ -69,12 +69,24 @@ final class FollowsModel: ObservableObject {
             await liveRunner.send(.appResumed(nowMs: SearchListRunner.nowMs(),
                                               unixSecs: Int64(Date().timeIntervalSince1970)))
         }
-        // The Live tab shows the followed sections, which are the segment My Stations of musicindex ADR 0140.
-        // A Segment event before Open only sets the segment.
-        await liveRunner.send(.segment(segment: .myStations, nowMs: SearchListRunner.nowMs(),
-                                       unixSecs: Int64(Date().timeIntervalSince1970)))
+        if let event = ListPreferences().liveSegmentEvent(
+            nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)
+        ) {
+            await liveRunner.send(event)
+        }
         await liveRunner.send(.open(feeds: liveFeeds, artistKeys: artistKeys,
                                     nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)))
+        await refreshLiveStations()
+    }
+
+    func selectLiveSegment(_ segment: LiveSegment) async {
+        ListPreferences().setLiveSegment(segment)
+        await liveRunner.send(.segment(segment: segment, nowMs: SearchListRunner.nowMs(),
+                                       unixSecs: Int64(Date().timeIntervalSince1970)))
+    }
+
+    func refreshLiveStations() async {
+        await liveRunner.send(.stations(feedGuids: StationsModel.shared.view.feedGuids))
     }
 
     private func sendLiveFollows() async {

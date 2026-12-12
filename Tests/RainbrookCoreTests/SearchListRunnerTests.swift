@@ -80,6 +80,73 @@ final class SearchListRunnerTests: XCTestCase {
                         expected: ["A Sorted Artist", "A Sorted Publisher"])
     }
 
+    func testStoredLiveSegmentEventBeforeOpen() throws {
+        let defaults = UserDefaults(suiteName: "live-segment-\(UUID())")!
+        let preferences = ListPreferences(defaults: defaults)
+        XCTAssertNil(preferences.liveSegmentEvent(nowMs: 100, unixSecs: 200))
+        XCTAssertEqual(LiveTabList(baseUrl: base.absoluteString).view().segment, .music)
+        for segment in [LiveSegment.myStations, .music, .podcasts] {
+            preferences.setLiveSegment(segment)
+            let restored = ListPreferences(defaults: defaults)
+            let event = try XCTUnwrap(restored.liveSegmentEvent(nowMs: 100, unixSecs: 200))
+            XCTAssertEqual(event, .segment(segment: segment, nowMs: 100, unixSecs: 200))
+            let list = LiveTabList(baseUrl: base.absoluteString)
+            XCTAssertTrue(list.update(event: event).isEmpty)
+            XCTAssertEqual(list.view().segment, segment)
+        }
+        defaults.set("unknown", forKey: "rainbrook.live.segment")
+        XCTAssertNil(preferences.liveSegmentEvent(nowMs: 100, unixSecs: 200))
+    }
+
+    func testLiveRowAddsFeedStationAndUpdatesAdded() async throws {
+        for segment in [LiveSegment.music, .podcasts] {
+            let http = ControlledSearchHTTP()
+            let runner = ListRunner(list: LiveTabList(baseUrl: base.absoluteString), http: http,
+                                    clock: { 100 }, unixClock: { 1_710_299_000 },
+                                    sleep: { _ in throw CancellationError() })
+            await runner.send(.segment(segment: segment, nowMs: 100, unixSecs: 1_710_299_000))
+            await runner.send(.open(feeds: ["feed-guid"], artistKeys: ["artist"],
+                                    nowMs: 100, unixSecs: 1_710_299_000))
+            await http.waitForCalls(segment == .music ? 4 : 2)
+            let body = try data("live-items")
+            await http.answerAll(body: body)
+            let shown = try await Self.listView(runner) {
+                let catalog = segment == .music ? $0.music : $0.podcasts
+                return catalog.state == .idle && !catalog.liveNow.isEmpty
+            }
+            let catalog = segment == .music ? shown.music : shown.podcasts
+            let row = try XCTUnwrap(catalog.liveNow.first)
+            XCTAssertFalse(row.added)
+            let stations = StationList(baseUrl: base.absoluteString)
+            let result = stations.update(event: .addFeed(
+                id: "station", feedGuid: row.feedGuid, group: row.group,
+                liveItemGuid: row.id, title: row.title, imageUrl: row.imageUrl
+            ))
+            XCTAssertTrue(result.changed)
+            XCTAssertNil(result.error)
+            let station = try XCTUnwrap(stations.view().rows.first)
+            XCTAssertEqual(station.kind, .feed(group: row.group, feedGuid: row.feedGuid))
+            XCTAssertEqual(station.name, row.title)
+            XCTAssertEqual(station.imageUrl, row.imageUrl)
+            XCTAssertTrue(station.streams.isEmpty)
+            XCTAssertTrue(stations.toJson().contains(row.id))
+            await runner.send(.stations(feedGuids: stations.view().feedGuids))
+            let added = try await Self.listView(runner) {
+                let catalog = segment == .music ? $0.music : $0.podcasts
+                return catalog.liveNow.first?.added == true
+            }
+            let addedCatalog = segment == .music ? added.music : added.podcasts
+            XCTAssertTrue(addedCatalog.startingSoon.allSatisfy(\.added))
+            _ = stations.update(event: .delete(id: "station"))
+            await runner.send(.stations(feedGuids: stations.view().feedGuids))
+            _ = try await Self.listView(runner) {
+                let catalog = segment == .music ? $0.music : $0.podcasts
+                return catalog.liveNow.first?.added == false
+            }
+            await runner.send(.closed)
+        }
+    }
+
     private func checkLive(_ scenario: Scenario) async throws {
         try await check(scenario, make: { LiveTabList(baseUrl: base.absoluteString) },
                         open: .open(feeds: ["feed-guid"], artistKeys: ["artist"], nowMs: 100, unixSecs: 1_710_299_000),
@@ -89,7 +156,7 @@ final class SearchListRunnerTests: XCTestCase {
                         expected: ["Tonight's Listening Party", "Tonight's Listening Party"])
     }
 
-    /// FollowsModel.openLive sends Segment(myStations) before Open, so the followed sections read (musicindex ADR 0140).
+    /// Segment(myStations) before Open reads the followed sections (musicindex ADR 0140).
     private func checkMyStations(_ scenario: Scenario) async throws {
         try await check(scenario, make: { () -> LiveTabList in
                             let list = LiveTabList(baseUrl: base.absoluteString)

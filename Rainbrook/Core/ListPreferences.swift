@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0046 item 15: keeps the sort, view and release filter on the phone.
 public struct ListPreferences {
@@ -39,6 +40,30 @@ public struct ListPreferences {
     public func setShow(_ show: ReleaseShow, for list: ListID) {
         guard list == .releases else { return }
         defaults.set(show.rawValue, forKey: key(list, "show"))
+    }
+
+    public var liveSegment: LiveSegment? {
+        switch defaults.string(forKey: "rainbrook.live.segment") {
+        case "myStations": .myStations
+        case "music": .music
+        case "podcasts": .podcasts
+        default: nil
+        }
+    }
+
+    public func setLiveSegment(_ segment: LiveSegment) {
+        let value: String
+        switch segment {
+        case .myStations: value = "myStations"
+        case .music: value = "music"
+        case .podcasts: value = "podcasts"
+        }
+        defaults.set(value, forKey: "rainbrook.live.segment")
+    }
+
+    /// ADR 0051 item 2: no stored segment leaves the first selection to the crate.
+    public func liveSegmentEvent(nowMs: UInt64, unixSecs: Int64) -> LiveTabEvent? {
+        liveSegment.map { .segment(segment: $0, nowMs: nowMs, unixSecs: unixSecs) }
     }
 
     private func key(_ list: ListID, _ setting: String) -> String {

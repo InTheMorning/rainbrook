@@ -68,7 +68,7 @@ final class TrackInfoModel: ObservableObject {
     /// The display client of the relay, or the Socket.IO client that gives the display and the value (ADR 0032).
     private var client: RelayClientRunner?
     /// ADR 0032 rule 3: the source of a query form address. Nil before the probe ends, and for the relay form.
-    private var source: LiveSourceSelection?
+    private var source: LiveSource?
     private var probeTask: Task<Void, Never>?
     /// ADR 0032 rule 12: the newest ICY text that arrived before the probe ended.
     /// It goes to the boost trigger only when the probe selects the relay.
@@ -274,12 +274,16 @@ final class TrackInfoModel: ObservableObject {
         let station = player.stationPlay
         guard let values = liveItem?.liveValues ?? station?.liveValues else { return }
         let row = liveItem
-        switch LiveItemEvent.plan(values: values) {
+        switch planLiveItem(values: values) {
         case .none:
             break
         case .event(let value):
             liveItemEvent = value
-        case .document(let url, let fallback):
+        case .document(let text, let fallback):
+            guard let url = URL(string: text) else {
+                liveItemEvent = fallback
+                break
+            }
             let documents = self.documents
             liveValueTask = Task { [weak self] in
                 let value = await LiveItemEvent.resolve(document: url, fallback: fallback, fetcher: documents)
@@ -295,7 +299,7 @@ final class TrackInfoModel: ObservableObject {
     private static func diagnosticText(_ value: LiveItemEvent?, fallback: LiveItemEvent?) -> String {
         guard let value else { return "no live data" }
         if value == fallback { return "not read, Socket.IO value" }
-        return value.source == .socketIO ? "Socket.IO" : "relay"
+        return value.source == .socketIo ? "Socket.IO" : "relay"
     }
 
     private func loadLiveItemImage() {
@@ -468,18 +472,18 @@ final class TrackInfoModel: ObservableObject {
     private func probeSource(_ event: RelayEvent) {
         let fetcher = self.fetcher
         probeTask = Task { [weak self] in
-            let selection: LiveSourceSelection
+            let selection: LiveSource
             do {
                 guard let url = URL(string: event.displayUrl) else { throw URLError(.badURL) }
                 let response = try await fetcher.fetch(url)
-                selection = LiveSourceSelection.decide(status: response.status, body: response.body)
+                selection = decideLiveSource(status: UInt16(exactly: response.status), body: response.body)
             } catch {
-                selection = LiveSourceSelection.decide(status: nil, body: nil)
+                selection = decideLiveSource(status: nil, body: nil)
             }
             guard !Task.isCancelled, let self, self.event == event else { return }
             self.probeTask = nil
             self.source = selection
-            PlaybackDiagnostics.record("Live value source: \(selection == .socketIO ? "Socket.IO" : "relay")")
+            PlaybackDiagnostics.record("Live value source: \(selection == .socketIo ? "Socket.IO" : "relay")")
             // ADR 0038 rule 5: a Socket.IO source gives song keys to the boost trigger, not ICY texts.
             if selection == .relay, let text = self.icyTextBeforeSource {
                 self.boost.icyText(text, track: self.session.view().relayTrack)
@@ -492,7 +496,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// ADR 0032: true when the Socket.IO client gives the display and the value.
     private var isSocketSource: Bool {
-        source == .socketIO
+        source == .socketIo
     }
 
     private func stopRelay() {

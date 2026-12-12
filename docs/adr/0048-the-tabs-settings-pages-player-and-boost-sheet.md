@@ -118,9 +118,9 @@ check of the text, and the app stores the text. Before this record, the iPhone a
 2. The mini player is above the tabs while a source is loaded. It shows the artwork, the title and the artist of
    §The player screen item 39, a **Boost** button and the main control. A tap on the text opens the player screen.
    **Boost** opens the boost sheet. **Boost** is not active without a wallet or without a payable target.
-   The mini player stays above the tabs while the keyboard shows, and the keyboard covers it, as in the system
-   music apps. The list of the tab keeps a clear space of the height of the mini player, so that its last row
-   scrolls above the keyboard. The modifier `miniPlayerInset` in `Rainbrook/RootView.swift` applies this rule.
+   The mini player does not move up with the keyboard. The keyboard covers its position, as in the system music
+   apps. While the keyboard shows, the list of the tab ends directly above the keyboard. The modifier
+   `miniPlayerInset` in `Rainbrook/RootView.swift` applies this rule.
 3. No tab root has a **Settings** button. A page that the listener opened from a tab has a back button at the top
    left.
 4. Each tab has its own navigation stack (ADR 0037 §The tabs item 4).

@@ -42,4 +42,13 @@ public struct SearchFields: Sendable {
     public static func examples(options: SearchPlanOptions) -> [String] {
         exampleQueries(options: options)
     }
+
+    /// The field panel shows only when it has examples, a names line, a row or an error. A panel with no content
+    /// drew a narrow strip of material above the keyboard.
+    public func panelHasContent(text: String, namesLine: String?, options: SearchPlanOptions) -> Bool {
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return !Self.examples(options: options).isEmpty
+        }
+        return namesLine != nil || !rows.isEmpty || error != nil
+    }
 }

@@ -35,4 +35,22 @@ final class SearchFieldsTests: XCTestCase {
         fields.setNames([])
         XCTAssertFalse(fields.rows.contains { if case .name = $0 { true } else { false } })
     }
+
+    func testPanelHasNoContentAfterACompleteArgument() {
+        let text = "duration:3m..5m -title:remix"
+        let fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
+        XCTAssertTrue(fields.rows.isEmpty)
+        XCTAssertNil(fields.error)
+        XCTAssertFalse(fields.panelHasContent(text: text, namesLine: nil, options: options))
+        XCTAssertTrue(fields.panelHasContent(text: text, namesLine: "A line", options: options))
+    }
+
+    func testPanelHasContentForAnEmptyTextAndForRows() {
+        let empty = SearchFields(text: " ", cursor: 1, options: options)
+        XCTAssertTrue(empty.panelHasContent(text: " ", namesLine: nil, options: options))
+        let text = "dur"
+        let fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
+        XCTAssertFalse(fields.rows.isEmpty)
+        XCTAssertTrue(fields.panelHasContent(text: text, namesLine: nil, options: options))
+    }
 }

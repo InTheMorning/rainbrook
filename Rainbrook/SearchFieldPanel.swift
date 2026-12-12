@@ -33,11 +33,14 @@ struct SearchFieldPanel: View {
     }
 
     var body: some View {
+        let namesLine = FilterStateText.artistNamesLine(
+            namesView?.filter, isCurrentRequest: namedRequest == request, fields: fields
+        )
+        // The view stays when it has no content, because its tasks get the artist names.
+        let hasContent = fields.panelHasContent(text: text, namesLine: namesLine, options: options)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if let line = FilterStateText.artistNamesLine(
-                    namesView?.filter, isCurrentRequest: namedRequest == request, fields: fields
-                ) {
+                if let line = namesLine {
                     Text(line).font(.subheadline).foregroundStyle(.secondary)
                 }
                 if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -67,10 +70,12 @@ struct SearchFieldPanel: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal)
         }
-        .frame(maxHeight: 220)
-        .background(.regularMaterial)
+        .frame(maxWidth: .infinity, maxHeight: hasContent ? 220 : 0)
+        .background { if hasContent { Rectangle().fill(.regularMaterial) } }
+        .accessibilityHidden(!hasContent)
         .task {
             let current = runner ?? ListRunner(list: ArtistNamesList(baseUrl: client.base.absoluteString), http: client.http)
             await current.bindFilter(SavedCatalogFilter.shared)

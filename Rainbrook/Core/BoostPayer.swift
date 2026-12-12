@@ -16,18 +16,18 @@ extension NWCClient: WalletPaying {
 }
 
 /// The result of one boost.
-public struct BoostResult: Equatable, Sendable {
-    /// The millisats of the parts with the outcome `.paid`.
-    public let paidMsat: Int64
+public struct BoostPaymentResultSummary: Equatable, Sendable {
+    public let counts: MusicIndexFFI.BoostResult
+    public var paidMsat: Int64 { counts.paidMsat }
     /// The full sats of `paidMsat`, rounded down.
     public var paidSats: Int { Int(wholeSats(msat: UInt64(max(0, paidMsat)))) }
     /// The millisats of the parts with the outcome `.timeout`. The wallet can have paid them.
-    public let unknownMsat: Int64
+    public var unknownMsat: Int64 { counts.unknownMsat }
     /// The full sats of `unknownMsat`, rounded down.
     public var unknownSats: Int { Int(wholeSats(msat: UInt64(max(0, unknownMsat)))) }
-    public let paidParts: Int
-    public let unknownParts: Int
-    public let totalParts: Int
+    public var paidParts: Int64 { counts.paidParts }
+    public var unknownParts: Int64 { counts.unknownParts }
+    public var totalParts: Int64 { counts.totalParts }
     /// One result for each part, in the part sequence. ADR 0047 §The history names the results.
     public let parts: [BoostPartResult]
 
@@ -36,11 +36,10 @@ public struct BoostResult: Equatable, Sendable {
     public init(parts: [BoostPartResult]) {
         let paid = parts.filter { $0.result == .confirmed }
         let unknown = parts.filter { $0.result == .unknown }
-        self.paidMsat = paid.reduce(0) { $0 + $1.msat }
-        self.unknownMsat = unknown.reduce(0) { $0 + $1.msat }
-        self.paidParts = paid.count
-        self.unknownParts = unknown.count
-        self.totalParts = parts.count
+        counts = MusicIndexFFI.BoostResult(
+            paidMsat: paid.reduce(0) { $0 + $1.msat }, unknownMsat: unknown.reduce(0) { $0 + $1.msat },
+            paidParts: Int64(paid.count), unknownParts: Int64(unknown.count), totalParts: Int64(parts.count)
+        )
         self.parts = parts
     }
 }
@@ -105,7 +104,7 @@ public actor BoostPayer {
     /// Each part of the boost gets the same `context` in its boost record (ADR 0023 §The boost record).
     public func pay(
         parts: [BoostPart], payload: RelayValuePayload, amountSats: Int, sender: BoostSender, context: BoostContext
-    ) async -> BoostResult {
+    ) async -> BoostPaymentResultSummary {
         let payments: [BoostRetryPayment] = parts.map { part in
             let amountMsat = part.msat
             let records = BoostRecord.tlvRecords(
@@ -124,7 +123,7 @@ public actor BoostPayer {
         }
         let attempts = await send(payments)
 
-        return BoostResult(parts: parts.indices.map { index in
+        return BoostPaymentResultSummary(parts: parts.indices.map { index in
             let part = parts[index]
             // Each part is sent, so each part has an attempt.
             let attempt = attempts[index] ?? Attempt(result: .failed, failure: .notSent, path: Self.firstPath(of: payments[index]))

@@ -69,7 +69,7 @@ final class BoostPayerTests: XCTestCase {
                 kind: .node(pubkey: pubkey), name: name, split: 50, fee: false,
                 customKey: customKey, customValue: customValue
             ),
-            sats: sats
+            msat: Int64(sats) * 1000
         )
     }
 
@@ -100,7 +100,7 @@ final class BoostPayerTests: XCTestCase {
             )
         }
         let amountSats = 1_000
-        let parts = BoostSplit.parts(amountSats: amountSats, destinations: destinations)
+        let parts = boostParts(amountSats: Int64(amountSats), destinations: destinations)
         let wallet = FakeWallet(outcomes: Array(repeating: .paid, count: parts.count))
         let payer = BoostPayer(wallet: wallet, fetcher: FakeLNURLFetcher([:]))
         _ = await payer.pay(parts: parts, payload: payload, amountSats: amountSats, sender: plainSender, context: context)
@@ -127,7 +127,7 @@ final class BoostPayerTests: XCTestCase {
             preconditionFailure("The part must be a lightning address part.")
         }
         return .lightningAddress(
-            name: name, host: host, amountMsat: Int64(part.sats) * 1000, comment: comment,
+            name: name, host: host, amountMsat: part.msat, comment: comment,
             tlvRecords: records(part, totalSats: totalSats, sender: sender), payerName: sender.senderName
         )
     }
@@ -138,19 +138,19 @@ final class BoostPayerTests: XCTestCase {
                 kind: .lightningAddress(name: name, host: "pay.io"), name: label, split: 50, fee: false,
                 customKey: nil, customValue: nil
             ),
-            sats: sats
+            msat: Int64(sats) * 1000
         )
     }
 
     private func assertCounts(
-        _ result: BoostResult, paidSats: Int, unknownSats: Int, paidParts: Int, unknownParts: Int, totalParts: Int,
+        _ result: BoostPaymentResultSummary, paidSats: Int, unknownSats: Int, paidParts: Int, unknownParts: Int, totalParts: Int,
         file: StaticString = #filePath, line: UInt = #line
     ) {
         XCTAssertEqual(result.paidSats, paidSats, "paidSats", file: file, line: line)
         XCTAssertEqual(result.unknownSats, unknownSats, "unknownSats", file: file, line: line)
-        XCTAssertEqual(result.paidParts, paidParts, "paidParts", file: file, line: line)
-        XCTAssertEqual(result.unknownParts, unknownParts, "unknownParts", file: file, line: line)
-        XCTAssertEqual(result.totalParts, totalParts, "totalParts", file: file, line: line)
+        XCTAssertEqual(result.paidParts, Int64(paidParts), "paidParts", file: file, line: line)
+        XCTAssertEqual(result.unknownParts, Int64(unknownParts), "unknownParts", file: file, line: line)
+        XCTAssertEqual(result.totalParts, Int64(totalParts), "totalParts", file: file, line: line)
     }
 
     private func text(ofHex hex: String) -> String {

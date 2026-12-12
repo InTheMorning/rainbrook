@@ -30,7 +30,7 @@ final class BoostModel: ObservableObject {
     @Published private(set) var autoBoostSends = 0
     @Published private(set) var heartMark = AutoBoostHeartMark()
 
-    var heartMarkShown: Bool { heartMark.isShown }
+    var heartMarkShown: Bool { heartMark.isShown() }
     var musicIndex: MusicIndexClient?
     weak var library: LibraryModel?
     private struct PlayValue: Sendable {
@@ -100,10 +100,10 @@ final class BoostModel: ObservableObject {
             self.history = BoostHistory(entries: merged).entries
         }
         Task { [weak self] in
-            var loaded = await dailySongRecordStore.load()
+            let loaded = await dailySongRecordStore.load()
             guard let self else { return }
             for pending in self.pendingDailySongIdentities {
-                loaded.insert(pending.identity, on: pending.day)
+                loaded.insert(identity: pending.identity, day: pending.day)
             }
             self.pendingDailySongIdentities.removeAll()
             self.dailySongRecord = loaded
@@ -136,9 +136,9 @@ final class BoostModel: ObservableObject {
     /// So the trigger can give the play time of the candidate that the text completes.
     func icyText(_ text: String, track: RelayTrackDisplay?) {
         let time = audioTime()
-        trigger.stationsAndLiveItems = BoostSettings().stationsAndLiveItems
-        let candidateID = trigger.running?.id
-        let completed = trigger.receiveIcyText(text, track: track, at: time)
+        trigger.setStationsAndLiveItems(value: BoostSettings().stationsAndLiveItems)
+        let candidateID = trigger.running()?.id
+        let completed = trigger.receiveText(text: text, track: track, time: time)
         candidateChanged()
         guard let completed else { return }
         boost(completed, candidateID: candidateID)
@@ -151,9 +151,9 @@ final class BoostModel: ObservableObject {
     /// The trigger gets the track with no change, so an auto-boost of the song that ended stays.
     func selectedTrack(_ track: RelayTrackDisplay?, valueEnded: Bool = false) {
         let time = audioTime()
-        trigger.stationsAndLiveItems = BoostSettings().stationsAndLiveItems
-        let candidateID = trigger.running?.id
-        let completed = trigger.selectedTrack(track, at: time)
+        trigger.setStationsAndLiveItems(value: BoostSettings().stationsAndLiveItems)
+        let candidateID = trigger.running()?.id
+        let completed = trigger.selectedTrack(track: track, time: time)
         candidateChanged()
         currentTrack = track
         currentValueEnded = valueEnded
@@ -168,7 +168,8 @@ final class BoostModel: ObservableObject {
     /// The value of the play comes from `startOnDemandPlay`. Until it arrives, no manual target exists.
     func selectedPlay(_ playID: UUID?, title: String, artist: String?) {
         currentPlay = playID.map { (id: $0, title: title, artist: artist) }
-        if let playID { heartMark.playStarted(playID) }
+        objectWillChange.send()
+        if let playID { heartMark.playStarted(id: playID.uuidString) }
         updateActions()
     }
 
@@ -176,18 +177,18 @@ final class BoostModel: ObservableObject {
     /// `audioAt` is the audio time when its audio plays, or nil when it plays now (ADR 0047 §Manual boost).
     /// `liveAt` is the monotonic time of arrival plus the delay.
     func payload(_ payload: RelayValuePayload, audioAt: Double? = nil, liveAt: Double? = nil) {
-        pairing.receive(payload, audioAt: audioAt, liveAt: liveAt)
+        pairing.receive(payload: payload, audioAt: audioAt, liveAt: liveAt)
         updateActions()
     }
 
     /// The audio of each waiting payload with a time at or before `now` plays.
     func hearPayloads(at now: Double) {
-        pairing.hear(at: now)
+        pairing.hear(now: now)
         updateActions()
     }
 
     /// The earliest time when the audio of a waiting payload plays, or nil.
-    var nextAudioTime: Double? { pairing.nextAudioTime }
+    var nextAudioTime: Double? { pairing.nextAudioTime() }
 
     /// ADR 0047 §The trigger item 6: a seek in the HLS window, or a new item after a long pause, drops the candidate.
     /// The payloads, the paid blocks and the history stay. The heard dead block stops (BoostPairing.positionJumped).
@@ -236,52 +237,53 @@ final class BoostModel: ObservableObject {
 
     /// ADR 0047 §Overrides item 3: the amount of a station candidate, from its track and its scope.
     private func stationAmount(track: RelayTrackDisplay?, inScope: Bool, settings: BoostSettings) -> AutoBoostAmount {
-        let release = track.flatMap { pairing.payload(for: $0)?.feedGuid }
+        let release = track.flatMap { pairing.payload(track: $0)?.feedGuid }
             .map { BoostOverrideTarget.release(feedGuid: $0) }
         return BoostOverrides().amount(
             permitted: inScope, release: release,
             station: StationsModel.shared.selected.flatMap { row in
-                UUID(uuidString: row.id).map { .station(id: $0) }
+                UUID(uuidString: row.id).map { .station(id: $0.uuidString) }
             }, defaultAmount: settings.amountSats
         )
     }
 
     /// ADR 0047 §The signals item 5: a new station candidate is the next play for the mark of a failed result.
     private func candidateChanged() {
-        if let id = trigger.running?.id { heartMark.playStarted(id) }
+        objectWillChange.send()
+        if let id = trigger.running()?.id { heartMark.playStarted(id: id) }
     }
 
-    private func boost(_ completed: BoostTrigger.Completed, candidateID: UUID?) {
+    private func boost(_ completed: BoostCompleted, candidateID: String?) {
         let settings = BoostSettings()
         let amount = stationAmount(track: completed.track, inScope: completed.inScope, settings: settings)
-        let amountSats: Int
+        let amountSats: Int64
         switch amount {
         case .amount(let value): amountSats = value
         // ADR 0047 §The limits: the disabled check comes first, so an override gives no text while auto-boost is off.
         case .never(let target):
-            if settings.isEnabled { status = BoostStatusText.text(for: .never(target)) }
+            if settings.isEnabled { status = boostSkipText(reason: .never(target: target)) }
             return
         case .notPermitted:
-            if settings.isEnabled { status = BoostStatusText.text(for: .outOfScope) }
+            if settings.isEnabled { status = boostSkipText(reason: .outOfScope) }
             return
         }
         let day = SpendingLimit.dayKey(for: Date())
-        let decision = BoostPlan.decide(
+        let decision = boostDecide(
             enabled: settings.isEnabled,
             amountSats: amountSats,
             track: completed.track,
             pairing: pairing,
-            paidBlocks: paidBlocks,
-            limit: SpendingLimitStore().limit.recording(reservedSats, on: day),
+            paidBlocks: Array(paidBlocks),
+            limit: spendingLimitRecording(limit: SpendingLimitStore().limit, amount: Int64(reservedSats), day: day),
             day: day,
             playedSeconds: completed.playedSeconds,
-            minimumPlaySeconds: settings.minimumPlaySeconds,
+            minimumPlaySeconds: Int64(settings.minimumPlaySeconds),
             inScope: completed.inScope,
             paidSongs: settings.oncePerSongEachDay ? dailySongRecord : nil
         )
 
         completeAutoBoost(
-            decision, amountSats: amountSats, day: day,
+            decision, amountSats: Int(amountSats), day: day,
             title: completed.track?.title, artist: completed.track?.artist, onDemand: false,
             boostedPlayID: candidateID
         )
@@ -351,17 +353,17 @@ final class BoostModel: ObservableObject {
         Task {
             let value = await read?.value
             let amount = self.onDemandAmount(value, settings: settings)
-            let decision = BoostPlan.decideOnDemand(
-                enabled: settings.isEnabled, amount: amount, payload: value?.payload, paidBlocks: self.paidBlocks,
-                limit: SpendingLimitStore().limit.recording(self.reservedSats, on: day), day: day,
-                moment: moment, minimumPlaySeconds: settings.minimumPlaySeconds,
+            let decision = boostDecideOnDemand(
+                enabled: settings.isEnabled, amount: amount, payload: value?.payload, paidBlocks: Array(self.paidBlocks),
+                limit: spendingLimitRecording(limit: SpendingLimitStore().limit, amount: Int64(self.reservedSats), day: day), day: day,
+                moment: moment, minimumPlaySeconds: Int64(settings.minimumPlaySeconds),
                 paidSongs: settings.oncePerSongEachDay ? self.dailySongRecord : nil
             )
             let sats: Int
-            if case .amount(let value) = amount { sats = value } else { sats = settings.amountSats }
+            if case .amount(let value) = amount { sats = Int(value) } else { sats = settings.amountSats }
             self.completeAutoBoost(
                 decision, amountSats: sats, day: day, title: item.title, artist: item.artist, onDemand: true,
-                boostedPlayID: playID
+                boostedPlayID: playID.uuidString
             )
             self.playReads[playID] = nil
             self.playValues[playID] = nil
@@ -385,7 +387,7 @@ final class BoostModel: ObservableObject {
         guard let play, let playID = UUID(uuidString: play.playId) else { return nil }
         let settings = BoostSettings()
         let value = playValues[playID]
-        return AutoBoostLine.before(
+        return autoBoostLineBefore(
             enabled: settings.isEnabled, amount: onDemandAmount(value, settings: settings),
             hasValue: value.map { $0.payload != nil }, playedSeconds: play.playedSeconds,
             thresholdSeconds: boostThresholdSeconds(
@@ -395,10 +397,10 @@ final class BoostModel: ObservableObject {
     }
 
     func autoBoostHeart(for play: CurrentPlay?, reduceMotion: Bool) -> AutoBoostHeart {
-        guard let play, let playID = UUID(uuidString: play.playId) else { return .none }
+        guard let play, let playID = UUID(uuidString: play.playId) else { return MusicIndexFFI.autoBoostHeart(enabled: false, amount: .notPermitted, hasValue: nil, playedSeconds: 0, thresholdSeconds: 0, reduceMotion: reduceMotion) }
         let settings = BoostSettings()
         let value = playValues[playID]
-        return AutoBoostHeart.make(
+        return MusicIndexFFI.autoBoostHeart(
             enabled: settings.isEnabled, amount: onDemandAmount(value, settings: settings),
             hasValue: value.map { $0.payload != nil }, playedSeconds: play.playedSeconds,
             thresholdSeconds: boostThresholdSeconds(
@@ -412,13 +414,13 @@ final class BoostModel: ObservableObject {
     /// The threshold is **Minimum play time**. No candidate gives the empty heart: the first text of a session, an
     /// empty text, and the empty song key of a block type that is off (ADR 0047 §The trigger item 9).
     func stationAutoBoostHeart(reduceMotion: Bool) -> AutoBoostHeart {
-        guard let running = trigger.running else { return .none }
+        guard let running = trigger.running() else { return MusicIndexFFI.autoBoostHeart(enabled: false, amount: .notPermitted, hasValue: nil, playedSeconds: 0, thresholdSeconds: 0, reduceMotion: reduceMotion) }
         let settings = BoostSettings()
-        return AutoBoostHeart.make(
+        return MusicIndexFFI.autoBoostHeart(
             enabled: settings.isEnabled,
             amount: stationAmount(track: running.track, inScope: running.inScope, settings: settings),
-            hasValue: running.track.map { pairing.payload(for: $0) != nil } ?? false,
-            playedSeconds: running.playedSeconds(at: audioTime()),
+            hasValue: running.track.map { pairing.payload(track: $0) != nil } ?? false,
+            playedSeconds: boostRunningPlayedSeconds(running: running, time: audioTime()),
             thresholdSeconds: Double(settings.minimumPlaySeconds),
             reduceMotion: reduceMotion
         )
@@ -427,22 +429,22 @@ final class BoostModel: ObservableObject {
     /// The shared steps of the station auto-boost and the on-demand auto-boost after the decision.
     private func completeAutoBoost(
         _ decision: BoostDecision, amountSats: Int, day: String, title: String?, artist: String?, onDemand: Bool,
-        boostedPlayID: UUID? = nil
+        boostedPlayID: String? = nil
     ) {
         switch decision {
         case .skip(let reason):
             Self.log.notice("Boost skipped: \(Self.reasonName(reason), privacy: .public)")
             // ADR 0047 §The minimum play time: a tooShort skip adds no block to paidBlocks.
             // So a later full play of the same block can still boost.
-            if let text = BoostStatusText.text(for: reason) {
+            if let text = boostSkipText(reason: reason) {
                 status = text
                 if onDemand, let title { autoBoostResultLine = title + ". " + text }
             }
         case .pay(let payload, let parts):
             // Add the block before the payment starts, so a second completed track cannot pay it again.
             paidBlocks.insert(payload.blockGuid)
-            if let identity = DailySongRecord.songIdentity(of: payload) {
-                dailySongRecord.insert(identity, on: day)
+            if let identity = dailySongIdentity(payload: payload) {
+                dailySongRecord.insert(identity: identity, day: day)
                 if !dailySongRecordLoaded { pendingDailySongIdentities.append((identity, day)) }
                 let record = dailySongRecord
                 Task { await dailySongRecordStore.save(record) }
@@ -460,15 +462,15 @@ final class BoostModel: ObservableObject {
     }
 
     /// The play that shows the mark now: the on-demand play, or the running station candidate.
-    private func heartPlayID(onDemand: Bool) -> UUID? {
-        onDemand ? currentPlay?.id : trigger.running?.id
+    private func heartPlayID(onDemand: Bool) -> String? {
+        onDemand ? currentPlay?.id.uuidString : trigger.running()?.id
     }
 
     /// Pays one auto-boost, then sets the status, the result line of an on-demand play and the history entry.
     /// Two boosts can run at the same time. Each boost has its own payer.
     private func payAutoBoost(
         parts: [BoostPart], payload: RelayValuePayload, amountSats: Int,
-        title: String?, artist: String?, onDemand: Bool, boostedPlayID: UUID?
+        title: String?, artist: String?, onDemand: Bool, boostedPlayID: String?
     ) async {
         let sender = BoostSender(settings: BoostSettings())
         let context = Self.context(action: .auto)
@@ -477,19 +479,21 @@ final class BoostModel: ObservableObject {
             parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context,
             onSend: { [weak self] in self?.autoBoostSends += 1 }
         ) else {
-            status = BoostStatusText.noWallet
-            heartMark.record(failed: true, boostedPlayID: boostedPlayID, currentPlayID: heartPlayID(onDemand: onDemand))
-            if onDemand, let title { autoBoostResultLine = title + ". " + BoostStatusText.noWallet }
+            status = boostNoWalletText()
+            objectWillChange.send()
+            heartMark.record(failed: true, boostedPlayId: boostedPlayID, currentPlayId: heartPlayID(onDemand: onDemand))
+            if onDemand, let title { autoBoostResultLine = title + ". " + boostNoWalletText() }
             return
         }
-        status = BoostStatusText.text(for: result)
+        status = boostStatusText(result: result.counts)
+        objectWillChange.send()
         heartMark.record(
-            failed: AutoBoostHeartMark.failed(result), boostedPlayID: boostedPlayID,
-            currentPlayID: heartPlayID(onDemand: onDemand)
+            failed: boostResultFailed(result: result.counts), boostedPlayId: boostedPlayID,
+            currentPlayId: heartPlayID(onDemand: onDemand)
         )
         if onDemand, let title {
-            autoBoostResultLine = AutoBoostLine.after(
-                title: title, amountSats: amountSats, recipients: payload.destinations.compactMap(\.name), result: result
+            autoBoostResultLine = autoBoostLineAfter(
+                title: title, amountSats: Int64(amountSats), recipients: payload.destinations.compactMap(\.name), result: result.counts
             )
         }
         if let title {
@@ -503,7 +507,7 @@ final class BoostModel: ObservableObject {
 
     /// Gives the split and routing fee estimate for a manual boost before Send (ADR 0047 §Manual boost).
     func manualPreview(target: ManualBoostTarget?, amountSats: Int) -> ManualBoostPreview {
-        guard case .pay(let payload, _) = BoostPlan.decideManual(amountSats: amountSats, target: target, pairing: pairing) else {
+        guard case .pay(let payload, _) = boostDecideManual(amountSats: Int64(amountSats), target: target, pairing: pairing) else {
             return .empty
         }
         return ManualBoostPreview(amountSats: amountSats, destinations: payload.destinations)
@@ -522,11 +526,11 @@ final class BoostModel: ObservableObject {
     /// ADR 0047 §The limits: the daily limit does not stop a manual boost, but its sats count.
     /// A skipped boost gives no history entry.
     func sendManualBoost(target: ManualBoostTarget?, amountSats: Int, message: String) async -> ManualBoostOutcome {
-        let decision = BoostPlan.decideManual(amountSats: amountSats, target: target, pairing: pairing)
+        let decision = boostDecideManual(amountSats: Int64(amountSats), target: target, pairing: pairing)
         switch decision {
         case .skip(let reason):
             Self.log.notice("Manual boost skipped: \(Self.reasonName(reason), privacy: .public)")
-            return ManualBoostOutcome(text: BoostStatusText.text(for: reason) ?? "No boost. No V4V track plays.", entryID: nil)
+            return ManualBoostOutcome(text: boostSkipText(reason: reason) ?? "No boost. No V4V track plays.", entryID: nil)
         case .pay(let payload, let parts):
             let settingsSender = BoostSender(settings: BoostSettings())
             let sender = BoostSender(
@@ -541,10 +545,10 @@ final class BoostModel: ObservableObject {
             guard let result = await pay(
                 parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context
             ) else {
-                status = BoostStatusText.noWallet
-                return ManualBoostOutcome(text: BoostStatusText.noWallet, entryID: nil)
+                status = boostNoWalletText()
+                return ManualBoostOutcome(text: boostNoWalletText(), entryID: nil)
             }
-            let text = BoostStatusText.text(for: result)
+            let text = boostStatusText(result: result.counts)
             status = text
             var entryID: UUID?
             if let target {
@@ -573,7 +577,7 @@ final class BoostModel: ObservableObject {
     private func pay(
         parts: [BoostPart], payload: RelayValuePayload, amountSats: Int, sender: BoostSender, context: BoostContext,
         onSend: (() -> Void)? = nil
-    ) async -> BoostResult? {
+    ) async -> BoostPaymentResultSummary? {
         defer { reservedSats -= amountSats }
         let connection: NWCConnection?
         do {
@@ -617,7 +621,7 @@ final class BoostModel: ObservableObject {
     /// Gives the id of the new entry.
     @discardableResult
     private func addHistoryEntry(
-        kind: BoostHistoryEntry.Kind, title: String, artist: String?, amountSats: Int, message: String?, result: BoostResult
+        kind: BoostHistoryEntry.Kind, title: String, artist: String?, amountSats: Int, message: String?, result: BoostPaymentResultSummary
     ) async -> UUID {
         let entry = BoostHistoryEntry(
             date: Date(),
@@ -687,11 +691,11 @@ final class BoostModel: ObservableObject {
         // ADR 0047 §The limits of a retry: the daily limit stops only an automatic retry of an auto-boost.
         // The boosts that pay at this time count.
         if automaticAttempt != nil, entry.kind == .auto {
-            let limit = SpendingLimitStore().limit.recording(reservedSats, on: day)
+            let limit = spendingLimitRecording(limit: SpendingLimitStore().limit, amount: Int64(reservedSats), day: day)
             // ADR 0039 item 3: with no limit, the retry does not stop.
-            if !limit.permits(amountSats, on: day), let remainingSats = limit.remaining(on: day) {
+            if !spendingLimitPermits(limit: limit, amount: Int64(amountSats), day: day), let remainingSats = spendingLimitRemaining(limit: limit, day: day) {
                 Self.log.notice("Boost retry stopped: \(attemptText, privacy: .public), over the daily limit")
-                status = BoostStatusText.text(for: .overDailyLimit(remainingSats: remainingSats))
+                status = boostSkipText(reason: .overDailyLimit(remainingSats: remainingSats))
                 return false
             }
         }
@@ -708,7 +712,7 @@ final class BoostModel: ObservableObject {
         }
         guard let connection else {
             Self.log.notice("Boost retry not sent: \(attemptText, privacy: .public), no wallet")
-            status = BoostStatusText.noWallet
+            status = boostNoWalletText()
             return false
         }
         let retryCount = entry.parts.filter(\.isRetryable).count
@@ -738,15 +742,16 @@ final class BoostModel: ObservableObject {
         // The store actor writes the file off the main actor.
         _ = await historyStore.update(updatedEntry)
 
-        let result = BoostResult(parts: newParts)
+        let result = BoostPaymentResultSummary(parts: newParts)
         Self.log.notice(
             "Boost retry done: \(attemptText, privacy: .public), \(result.paidParts, privacy: .public) of \(result.totalParts, privacy: .public) parts paid, \(result.unknownParts, privacy: .public) unknown, \(spent, privacy: .public) sats recorded"
         )
-        status = BoostStatusText.retryText(for: result)
+        status = boostRetryText(result: result.counts)
         // ADR 0047 §The signals item 5: the result of a retry is the next result of the mark.
         if entry.kind == .auto {
+            objectWillChange.send()
             heartMark.record(
-                failed: AutoBoostHeartMark.failed(result), boostedPlayID: nil, currentPlayID: currentPlay?.id
+                failed: boostResultFailed(result: result.counts), boostedPlayId: nil, currentPlayId: currentPlay?.id.uuidString
             )
         }
         return updatedEntry.hasRetryableParts

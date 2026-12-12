@@ -3,12 +3,7 @@ import MusicIndexFFI
 /// ADR 0031 §The button states: the states of **Boost** and **Support links** for one display state.
 /// The two states come from the same track, so they agree for each track and change in the same update.
 /// What a manual boost pays (ADR 0047 §Manual boost).
-public enum ManualBoostTarget: Equatable, Sendable {
-    /// The relay track that ICY sync selected. The pairing gives its payload.
-    case station(RelayTrackDisplay)
-    /// The queue track that plays. The payload is the value of the play (ADR 0047 §The value of an on-demand item).
-    case onDemand(title: String, artist: String, payload: RelayValuePayload)
-
+public extension ManualBoostTarget {
     public var title: String {
         switch self {
         case .station(let track): track.title
@@ -68,8 +63,8 @@ public struct TrackActions: Equatable, Sendable {
             supportLinks = []
             return
         }
-        let payload = pairing.manualPayload(for: track, valueEnded: valueEnded)
-        boostTarget = payload == nil ? nil : .station(track)
+        let payload = pairing.manualPayload(track: track, valueEnded: valueEnded)
+        boostTarget = payload == nil ? nil : .station(track: track)
         song = Song.select(queue: nil, title: track.title, payload: payload)
         supportLinks = valueEnded ? [] : track.funding
     }

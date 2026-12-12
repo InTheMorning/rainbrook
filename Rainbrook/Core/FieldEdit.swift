@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0048 item 18: the result of a text or number field edit.
 public enum FieldEdit<Value: Equatable & Sendable>: Equatable, Sendable {
@@ -23,7 +24,7 @@ public enum SettingsEdit {
 
     public static func customDailyLimit(_ text: String, stored: Int) -> FieldEdit<Int> {
         guard let value = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)),
-              DailyLimit.customRange.contains(value) else {
+              (Int(dailyLimitConstants().minimum)...Int(dailyLimitConstants().maximum)).contains(value) else {
             return .invalid("Enter 1 to 1,000,000 sats. The limit stays \(grouped(stored)) sats.")
         }
         return .valid(value)

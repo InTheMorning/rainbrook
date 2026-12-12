@@ -30,7 +30,7 @@ final class BoostRecordTests: XCTestCase {
             kind: .lightningAddress(name: "artist", host: "merchant.io"), name: name,
             split: 100, fee: false, customKey: customKey, customValue: customValue
         )
-        return BoostPart(destination: destination, sats: sats)
+        return BoostPart(destination: destination, msat: Int64(sats) * 1000)
     }
 
     /// A sender with no message and no sender name.

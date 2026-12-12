@@ -74,7 +74,7 @@ final class PrivateFeedLibraryTests: XCTestCase {
             let play = try XCTUnwrap(privateValuePlay(track: restored.tracks[0], playId: UUID().uuidString))
             XCTAssertFalse(play.destinations.isEmpty)
             let payload = try XCTUnwrap(privateValuePayload(track: restored.tracks[0], playId: UUID().uuidString))
-            let part = try XCTUnwrap(BoostSplit.parts(amountSats: 100, destinations: payload.destinations).first)
+            let part = try XCTUnwrap(boostParts(amountSats: 100, destinations: payload.destinations).first)
             let data = BoostRecord.json(part: part, payload: payload, totalSats: 100,
                                         sender: BoostSender(message: nil, senderName: nil, appName: "Rainbrook"),
                                         context: BoostContext(action: .boost, uuid: UUID(), stationName: nil))

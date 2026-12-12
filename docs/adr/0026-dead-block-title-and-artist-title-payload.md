@@ -62,5 +62,5 @@ payload from `BoostPairing`, so these rules apply to each path.
 These rules apply while this decision is current.
 
 - The dead block with a station title is not payable and never pairs. The case file
-  `live-value-cases.json` of musicindex-lib and `BoostPairingTests` enforce it.
-- The title pairing sequence. `BoostPairingTests` enforces it.
+  `live-value-cases.json` of musicindex-lib and `api/cases/boost/pairing-cases.json` of musicindex-lib enforce it.
+- The title pairing sequence. `api/cases/boost/pairing-cases.json` of musicindex-lib enforces it.

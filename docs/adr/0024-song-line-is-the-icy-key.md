@@ -94,11 +94,11 @@ The play time of a chapter candidate starts and stops at the time when the sync 
 - `IcySyncTests` selects the newest of three chapter states with one song line, before and after the ICY text.
 - `IcySyncTests` shows that a state with a song line does not match by its artist and title.
 - `IcySyncTests` shows that a state with no song line matches by its artist and title as before.
-- `BoostPairingTests` pairs each of three chapter states with its own block.
-- `BoostTriggerTests` gives three candidates for three chapter states with one song line, each with its own
+- `api/cases/boost/pairing-cases.json` of musicindex-lib pairs each of three chapter states with its own block.
+- `api/cases/boost/trigger-cases.json` of musicindex-lib gives three candidates for three chapter states with one song line, each with its own
   block. It starts a candidate at a chapter change when no candidate runs. A new block with no equal song line
   causes no chapter change.
-- `BoostTriggerTests` drops the candidate at a reconnect repeat back to an episode file.
+- `api/cases/boost/trigger-cases.json` of musicindex-lib drops the candidate at a reconnect repeat back to an episode file.
 - `scripts/check.sh` passes.
 
 ### Visual

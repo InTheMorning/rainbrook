@@ -23,7 +23,7 @@ public struct ManualBoostPreview: Equatable, Sendable {
 
     /// Builds the split and fee estimate for the amount and destinations (musicindex ADR 0114 R-AMOUNT-7).
     public init(amountSats: Int, destinations: [RelayValueDestination]) {
-        let allShares = BoostSplit.shares(amountSats: amountSats, destinations: destinations)
+        let allShares = boostShares(amountSats: Int64(amountSats), destinations: destinations)
         shares = allShares
         routingFeeSats = BoostRoutingFee.estimateSats(
             parts: allShares.filter { $0.msat > 0 }.map {

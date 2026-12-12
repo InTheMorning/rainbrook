@@ -21,7 +21,7 @@ struct AutoBoostSettingsView: View {
     private var satsSentToday: Int {
         let limit = SpendingLimitStore().limit
         let today = SpendingLimit.dayKey(for: Date())
-        return limit.day == today ? limit.spentSats : 0
+        return limit.day == today ? Int(limit.spentSats) : 0
     }
 
     var body: some View {

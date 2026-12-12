@@ -594,8 +594,8 @@ final class TrackInfoModel: ObservableObject {
             snapshotURL: event.metadataUrl,
             streamURL: event.valueEventsUrl,
             eventName: "remoteValue",
-            // ADR 0018 §The replay on connect: the replay count is BoostPairing.capacity.
-            replayCount: BoostPairing.capacity,
+            // ADR 0018 §The replay on connect: the replay count is boostPairingCapacity() (musicindex-lib).
+            replayCount: Int(boostPairingCapacity()),
             continueCodes: ["metadata_not_found"],
             opener: opener,
             fetcher: fetcher

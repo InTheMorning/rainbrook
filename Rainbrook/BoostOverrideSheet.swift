@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 @MainActor
@@ -113,7 +114,7 @@ struct BoostOverrideSheet: View {
         case .never: value = .never
         case .amount:
             guard let amount = BoostSettings.parseAmount(amountText) else { return }
-            value = .amount(amount)
+            value = .amount(sats: Int64(amount))
         }
         guard BoostOverrides().set(value, for: current.target, name: current.name) else {
             saveFailed = true

@@ -42,15 +42,15 @@ final class PlayerScreenModelTests: XCTestCase {
         payload.feedGuid = "song-feed"
         payload.itemGuid = "song-item"
         payload.title = "Payload title"
-        var pairing = BoostPairing()
-        pairing.receive(payload)
+        let pairing = BoostPairing()
+        pairing.receive(payload: payload, audioAt: nil, liveAt: nil)
         let actions = TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing)
         XCTAssertEqual(actions.song, TrackActions.Song(feedGuid: "song-feed", itemGuid: "song-item", title: "Song"))
         XCTAssertNil(TrackActions(track: track(blockGuid: "block-a"), valueEnded: true, pairing: pairing).song)
         var deadBlock = payload
         deadBlock.blockGuid = "dead"
         deadBlock.isDeadBlock = true
-        pairing.receive(deadBlock)
+        pairing.receive(payload: deadBlock, audioAt: nil, liveAt: nil)
         XCTAssertNil(TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing).song)
     }
 
@@ -59,8 +59,8 @@ final class PlayerScreenModelTests: XCTestCase {
         for (feed, item) in [("f", nil), (nil, "i"), ("f", ""), ("", "i")] as [(String?, String?)] {
             payload.feedGuid = feed
             payload.itemGuid = item
-            var pairing = BoostPairing()
-            pairing.receive(payload)
+            let pairing = BoostPairing()
+            pairing.receive(payload: payload, audioAt: nil, liveAt: nil)
             XCTAssertNil(TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing).song)
         }
         XCTAssertNil(TrackActions.Song.select(queue: nil, title: "ICY song", payload: nil))
@@ -69,8 +69,8 @@ final class PlayerScreenModelTests: XCTestCase {
     }
 
     func testRoutesWithNoFundingGiveBoostOnAndSupportLinksOff() {
-        var pairing = BoostPairing()
-        pairing.receive(payablePayload(blockGuid: "block-a"))
+        let pairing = BoostPairing()
+        pairing.receive(payload: payablePayload(blockGuid: "block-a"), audioAt: nil, liveAt: nil)
 
         let actions = TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing)
 
@@ -79,8 +79,8 @@ final class PlayerScreenModelTests: XCTestCase {
     }
 
     func testFundingWithNoPayableRoutesGivesSupportLinksOnAndBoostOff() {
-        var pairing = BoostPairing()
-        pairing.receive(payablePayload(blockGuid: "block-b", payable: false))
+        let pairing = BoostPairing()
+        pairing.receive(payload: payablePayload(blockGuid: "block-b", payable: false), audioAt: nil, liveAt: nil)
 
         let actions = TrackActions(
             track: track(blockGuid: "block-b", funding: [link]), valueEnded: false, pairing: pairing
@@ -93,11 +93,11 @@ final class PlayerScreenModelTests: XCTestCase {
 
     func testTrackChangeChangesBothStatesInOneValue() {
         // The pairing gets the value block of the second track after the first track.
-        var pairing = BoostPairing()
-        pairing.receive(payablePayload(blockGuid: "block-a"))
+        let pairing = BoostPairing()
+        pairing.receive(payload: payablePayload(blockGuid: "block-a"), audioAt: nil, liveAt: nil)
         let first = TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing)
 
-        pairing.receive(payablePayload(blockGuid: "block-b", payable: false))
+        pairing.receive(payload: payablePayload(blockGuid: "block-b", payable: false), audioAt: nil, liveAt: nil)
         let second = TrackActions(
             track: track(blockGuid: "block-b", funding: [link]), valueEnded: false, pairing: pairing
         )
@@ -108,8 +108,8 @@ final class PlayerScreenModelTests: XCTestCase {
     }
 
     func testEndedValueBlockTurnsOffBothButtons() {
-        var pairing = BoostPairing()
-        pairing.receive(payablePayload(blockGuid: "block-a"))
+        let pairing = BoostPairing()
+        pairing.receive(payload: payablePayload(blockGuid: "block-a"), audioAt: nil, liveAt: nil)
 
         let actions = TrackActions(
             track: track(blockGuid: "block-a", funding: [link]), valueEnded: true, pairing: pairing
@@ -121,30 +121,7 @@ final class PlayerScreenModelTests: XCTestCase {
 
     /// ADR 0047 §Manual boost: a queue track with a payable value has a manual target.
     /// The input is the musicindex track of the fixture, through the map of the app and the crate.
-    func testOnDemandPlayWithPayableValueGivesBoostOn() throws {
-        let url = try XCTUnwrap(Bundle.module.url(
-            forResource: "track-payment-routes", withExtension: "json", subdirectory: "Vectors/musicindex"
-        ))
-        let track = try JSONDecoder().decode(MusicIndexObject<TrackResponse>.self, from: Data(contentsOf: url)).data
-        let payload = try XCTUnwrap(onDemandPayload(play: track.valuePlay(playID: UUID())))
-
-        let actions = TrackActions(onDemandTitle: "The Platform", artist: "HeyCitizen", payload: payload)
-
-        XCTAssertTrue(actions.isBoostActive)
-        XCTAssertEqual(
-            actions.boostTarget, .onDemand(title: "The Platform", artist: "HeyCitizen", payload: payload)
-        )
-        XCTAssertFalse(actions.isSupportLinksActive)
-    }
-
     /// ADR 0047 §Manual boost: a queue track with no payable value, or with no value yet, has no manual target.
-    func testOnDemandPlayWithNoPayableValueGivesBoostOff() {
-        let unpayable = payablePayload(blockGuid: "block-c", payable: false)
-
-        XCTAssertFalse(TrackActions(onDemandTitle: "Song", artist: nil, payload: unpayable).isBoostActive)
-        XCTAssertFalse(TrackActions(onDemandTitle: "Song", artist: nil, payload: nil).isBoostActive)
-    }
-
     func testNoTrackGivesBothButtonsOff() {
         XCTAssertFalse(TrackActions.none.isBoostActive)
         XCTAssertFalse(TrackActions.none.isSupportLinksActive)

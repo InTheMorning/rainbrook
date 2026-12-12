@@ -1,28 +1,5 @@
 import Foundation
-
-/// ADR 0047 §Overrides item 2. The episode and the show wait for a later plan.
-public enum BoostOverrideTarget: Codable, Hashable, Sendable {
-    case release(feedGuid: String)
-    case station(id: UUID)
-}
-
-/// ADR 0047 §Overrides item 1. Use the default means no override.
-public enum BoostOverrideChoice: Codable, Equatable, Sendable {
-    case amount(Int)
-    case never
-}
-
-public struct BoostOverride: Codable, Equatable, Sendable {
-    public let target: BoostOverrideTarget
-    public let name: String
-    public let choice: BoostOverrideChoice
-
-    public init(target: BoostOverrideTarget, name: String, choice: BoostOverrideChoice) {
-        self.target = target
-        self.name = name
-        self.choice = choice
-    }
-}
+import MusicIndexFFI
 
 /// Stores the overrides in UserDefaults. ADR 0047 §Overrides item 10.
 public struct BoostOverrides {
@@ -37,14 +14,14 @@ public struct BoostOverrides {
     public var all: [BoostOverride] {
         guard let data = defaults.data(forKey: key),
               let elements = try? JSONSerialization.jsonObject(with: data) as? [Any] else { return [] }
-        let values = elements.compactMap { element -> BoostOverride? in
+        let decoded = elements.compactMap { element -> BoostOverride? in
             guard JSONSerialization.isValidJSONObject(element),
                   let encoded = try? JSONSerialization.data(withJSONObject: element),
-                  let value = try? JSONDecoder().decode(BoostOverride.self, from: encoded),
-                  Self.isValid(value) else { return nil }
-            return value
+                  let value = try? JSONDecoder().decode(StoredBoostOverride.self, from: encoded) else { return nil }
+            return value.binding
         }
-        if values.count != elements.count, let cleaned = try? JSONEncoder().encode(values) {
+        let values = boostValidOverrides(overrides: decoded)
+        if values.count != elements.count, let cleaned = try? JSONEncoder().encode(try values.map(StoredBoostOverride.init)) {
             defaults.set(cleaned, forKey: key)
         }
         return values
@@ -57,67 +34,68 @@ public struct BoostOverrides {
     /// Sets a target choice. Nil removes the override. ADR 0047 §Overrides items 1 and 7.
     @discardableResult
     public func set(_ choice: BoostOverrideChoice?, for target: BoostOverrideTarget, name: String) -> Bool {
-        if case .amount(let amount) = choice, !BoostSettings.amountRange.contains(amount) { return false }
-        var values = all
-        if let index = values.firstIndex(where: { $0.target == target }) {
-            if let choice {
-                values[index] = BoostOverride(target: target, name: name, choice: choice)
-            } else {
-                values.remove(at: index)
-            }
-        } else if let choice {
-            values.append(BoostOverride(target: target, name: name, choice: choice))
+        guard let values = boostSetOverride(overrides: all, choice: choice, target: target, name: name) else {
+            return false
         }
-        guard let data = try? JSONEncoder().encode(values) else { return false }
+        guard let data = try? JSONEncoder().encode(try values.map(StoredBoostOverride.init)) else { return false }
         defaults.set(data, forKey: key)
         return true
     }
 
-    private static func isValid(_ value: BoostOverride) -> Bool {
-        guard case .amount(let amount) = value.choice else { return true }
-        return BoostSettings.amountRange.contains(amount)
-    }
-}
-
-public enum AutoBoostAmount: Equatable, Sendable {
-    case amount(Int)
-    case notPermitted
-    case never(BoostOverrideTarget)
 }
 
 extension BoostOverrides {
-    /// Selects the most specific permitted override. ADR 0047 §Overrides item 3.
     public func amount(
-        permitted: Bool,
-        release: BoostOverrideTarget?,
-        station: BoostOverrideTarget?,
-        defaultAmount: Int
+        permitted: Bool, release: BoostOverrideTarget?, station: BoostOverrideTarget?, defaultAmount: Int
     ) -> AutoBoostAmount {
-        guard permitted else { return .notPermitted }
-        let candidates: [(BoostOverrideTarget?, Int)] = [(release, 0), (station, 1)]
-        for (candidate, position) in candidates {
-            guard let target = candidate, Self.matchesPosition(target, at: position) else { continue }
-            guard let choice = choice(for: target) else { continue }
-            switch choice {
-            case .amount(let amount): return .amount(amount)
-            case .never: return .never(target)
-            }
-        }
-        return .amount(defaultAmount)
+        boostOverrideAmount(overrides: all, permitted: permitted, release: release, station: station,
+                            defaultAmount: Int64(defaultAmount))
     }
 
-    private static func matchesPosition(_ target: BoostOverrideTarget, at position: Int) -> Bool {
-        switch (position, target) {
-        case (0, .release): return true
-        case (1, .station): return true
-        default: return false
-        }
+    public static func onDemandTargets(feedGuid: String) -> BoostOverrideTarget {
+        boostOnDemandTarget(feedGuid: feedGuid)
     }
 }
 
-extension BoostOverrides {
-    /// ADR 0048 item 29: an on-demand track has only its release target.
-    public static func onDemandTargets(feedGuid: String) -> BoostOverrideTarget {
-        .release(feedGuid: feedGuid)
+// These records preserve the UserDefaults JSON form from before the binding change.
+private struct StoredBoostOverride: Codable {
+    enum Target: Codable {
+        case release(feedGuid: String)
+        case station(id: UUID)
+    }
+    enum Choice: Codable {
+        case amount(Int64)
+        case never
+    }
+    let target: Target
+    let name: String
+    let choice: Choice
+
+    init(_ value: BoostOverride) throws {
+        switch value.target {
+        case .release(let guid): target = .release(feedGuid: guid)
+        case .station(let id): 
+            guard let uuid = UUID(uuidString: id) else { throw EncodingError.invalidValue(id, .init(codingPath: [], debugDescription: "Invalid station UUID")) }
+            target = .station(id: uuid)
+        }
+        name = value.name
+        switch value.choice {
+        case .amount(let sats): choice = .amount(sats)
+        case .never: choice = .never
+        }
+    }
+
+    var binding: BoostOverride {
+        let bindingTarget: BoostOverrideTarget
+        switch target {
+        case .release(let guid): bindingTarget = .release(feedGuid: guid)
+        case .station(let id): bindingTarget = .station(id: id.uuidString)
+        }
+        let bindingChoice: BoostOverrideChoice
+        switch choice {
+        case .amount(let sats): bindingChoice = .amount(sats: sats)
+        case .never: bindingChoice = .never
+        }
+        return BoostOverride(target: bindingTarget, name: name, choice: bindingChoice)
     }
 }

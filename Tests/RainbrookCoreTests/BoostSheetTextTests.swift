@@ -30,7 +30,7 @@ final class BoostSheetTextTests: XCTestCase {
         for album in [nil, "", "Release"] as [String?] {
             let track = RelayTrackDisplay.fixture(artist: "Artist", title: "Track", artwork: nil, album: album)
             let name = album == "Release" ? "Release" : "Track"
-            XCTAssertEqual(BoostSheetText.paymentsFooter(target: .station(track), amountSats: 42), "The split of \(name) for 42 sats.")
+            XCTAssertEqual(BoostSheetText.paymentsFooter(target: .station(track: track), amountSats: 42), "The split of \(name) for 42 sats.")
         }
     }
 
@@ -41,8 +41,8 @@ final class BoostSheetTextTests: XCTestCase {
 
     func testOverrideTitlesAndValues() {
         XCTAssertEqual(BoostSheetText.overrideTitle(for: .release(feedGuid: "release")), "For this release")
-        XCTAssertEqual(BoostSheetText.overrideTitle(for: .station(id: UUID())), "For this station")
-        XCTAssertEqual(BoostSheetText.overrideValue(for: .amount(42)), "42 sats")
+        XCTAssertEqual(BoostSheetText.overrideTitle(for: .station(id: UUID().uuidString)), "For this station")
+        XCTAssertEqual(BoostSheetText.overrideValue(for: .amount(sats: 42)), "42 sats")
         XCTAssertEqual(BoostSheetText.overrideValue(for: .never), "Never")
         XCTAssertEqual(BoostSheetText.overrideValue(for: nil), "Default")
     }

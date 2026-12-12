@@ -4,38 +4,36 @@ import XCTest
 @testable import RainbrookCore
 
 final class DailySongRecordTests: XCTestCase {
-    func testNewDayRemovesEarlierIdentities() {
-        var record = DailySongRecord()
-        record.insert("feed-a item-a", on: "2026-12-02")
-        record.insert("feed-b item-b", on: "2026-12-03")
-        XCTAssertFalse(record.contains("feed-a item-a", on: "2026-12-02"))
-        XCTAssertTrue(record.contains("feed-b item-b", on: "2026-12-03"))
-        XCTAssertEqual(record.day, "2026-12-03")
-    }
-
-    func testSongIdentityNeedsItemGuid() throws {
-        let payload = try XCTUnwrap(decodeLiveValue(body: Data("""
-        {"title":"Track","eventGuid":"event","blockGuid":"block","feedGuid":"feed"}
-        """.utf8)))
-        XCTAssertNil(DailySongRecord.songIdentity(of: payload))
-    }
-
     func testFileStoreLoadsSavedRecordAndReturnsEmptyForMissingOrBadFile() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("daily-song-record.json")
         let missingStore = DailySongRecordFileStore(fileURL: file)
         let missing = await missingStore.load()
-        XCTAssertEqual(missing, DailySongRecord())
+        XCTAssertNil(missing.day())
 
-        var record = DailySongRecord()
-        record.insert("feed item", on: "2026-12-03")
+        let record = DailySongRecord()
+        record.insert(identity: "feed item", day: "2026-12-03")
         await missingStore.save(record)
         let loaded = await DailySongRecordFileStore(fileURL: file).load()
-        XCTAssertEqual(loaded, record)
+        XCTAssertTrue(loaded.contains(identity: "feed item", day: "2026-12-03"))
 
         try Data("not json".utf8).write(to: file)
         let badFile = await DailySongRecordFileStore(fileURL: file).load()
-        XCTAssertEqual(badFile, DailySongRecord())
+        XCTAssertNil(badFile.day())
+    }
+
+    /// A file that the Swift `Codable` record wrote before the binding change stays readable.
+    func testFileStoreReadsTheOldSwiftJSONForm() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("daily-song-record.json")
+        try Data(#"{"day":"2026-12-03","identities":["feed-a item-a","feed-b item-b"]}"#.utf8).write(to: file)
+        let loaded = await DailySongRecordFileStore(fileURL: file).load()
+        XCTAssertEqual(loaded.day(), "2026-12-03")
+        XCTAssertTrue(loaded.contains(identity: "feed-a item-a", day: "2026-12-03"))
+        XCTAssertTrue(loaded.contains(identity: "feed-b item-b", day: "2026-12-03"))
+        XCTAssertFalse(loaded.contains(identity: "feed-a item-a", day: "2026-12-04"))
     }
 }

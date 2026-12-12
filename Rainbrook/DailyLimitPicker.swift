@@ -1,11 +1,12 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 /// ADR 0048 item 29: the daily limit is on the Auto-boost screen.
 struct DailyLimitPicker: View {
     private enum Choice: Hashable {
-        case sats(Int)
+        case sats(Int64)
         case custom
         case noLimit
     }
@@ -22,7 +23,7 @@ struct DailyLimitPicker: View {
         self.pickerIdentifier = pickerIdentifier
         if case .sats(let sats) = dailyLimit.wrappedValue {
             _customAmount = State(initialValue: String(sats))
-            _customSelected = State(initialValue: !SpendingLimit.choices.contains(sats))
+            _customSelected = State(initialValue: !dailyLimitConstants().choices.contains(sats))
         } else {
             _customAmount = State(initialValue: String(SpendingLimitStore().storedDailySats))
             _customSelected = State(initialValue: false)
@@ -33,14 +34,14 @@ struct DailyLimitPicker: View {
         Binding(
             get: {
                 guard case .sats(let sats) = dailyLimit else { return .noLimit }
-                return customSelected || !SpendingLimit.choices.contains(sats) ? .custom : .sats(sats)
+                return customSelected || !dailyLimitConstants().choices.contains(sats) ? .custom : .sats(sats)
             },
             set: { choice in
                 editError = nil
                 switch choice {
                 case .sats(let sats):
                     customSelected = false
-                    dailyLimit = .sats(sats)
+                    dailyLimit = .sats(sats: sats)
                     customAmount = String(sats)
                 case .custom:
                     // ADR 0039 item 2: the field starts with the last amount.
@@ -48,7 +49,7 @@ struct DailyLimitPicker: View {
                     if case .sats(let sats) = dailyLimit {
                         customAmount = String(sats)
                     } else {
-                        dailyLimit = .sats(SpendingLimitStore().storedDailySats)
+                        dailyLimit = .sats(sats: Int64(SpendingLimitStore().storedDailySats))
                         customAmount = String(SpendingLimitStore().storedDailySats)
                     }
                 case .noLimit:
@@ -62,7 +63,7 @@ struct DailyLimitPicker: View {
 
     var body: some View {
         Picker("Daily limit", selection: selection) {
-            ForEach(SpendingLimit.choices, id: \.self) { sats in
+            ForEach(dailyLimitConstants().choices, id: \.self) { sats in
                 Text("\(sats) sats").tag(Choice.sats(sats))
             }
             Text("Custom").tag(Choice.custom)
@@ -77,7 +78,7 @@ struct DailyLimitPicker: View {
                 .onChange(of: customAmount) { _, text in
                     switch SettingsEdit.customDailyLimit(text, stored: SpendingLimitStore().storedDailySats) {
                     case .valid(let value):
-                        dailyLimit = .sats(value)
+                        dailyLimit = .sats(sats: Int64(value))
                         SpendingLimitStore().setDailyLimit(dailyLimit)
                         editError = nil
                     case .invalid(let error): editError = error

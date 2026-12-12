@@ -597,10 +597,10 @@ commit `78d20a0` changes the meaning of "Auto-boost". It also puts the other wor
 
 These rules apply while this decision is current.
 
-- The trigger rules, the switch back and the play time of a station candidate. `BoostTriggerTests` enforces them.
-- The pairing rules and the payable destination rules. `BoostPairingTests` and the case file
+- The trigger rules, the switch back and the play time of a station candidate. `api/cases/boost/trigger-cases.json` of musicindex-lib enforces them.
+- The pairing rules and the payable destination rules. `api/cases/boost/pairing-cases.json` of musicindex-lib and the case file
   `live-value-cases.json` of musicindex-lib enforce them.
-- The split rules. The binding test of musicindex-lib runs each case of the case file, and `BoostSplitTests`
+- The split rules. The binding test of musicindex-lib runs each case of the case file, and `api/cases/boost/split-cases.json` of musicindex-lib
   enforces §The split items 1 to 4.
 - Each payment of a boost sends the full part of its entry. The boost sheet state holds the routing fee estimate.
   `BoostPayerTests` and `BoostRoutingFeeTests` enforce them.
@@ -608,10 +608,10 @@ These rules apply while this decision is current.
 - The app never pays the dead block. The case file `live-value-cases.json` of musicindex-lib enforces it.
 - No manual target while the value block ended, or while the newest heard payload is the dead block. A dead block
   that the listener does not hear yet keeps the manual target of the song. A newer payload and a repeat do not change
-  an audio time. A replay after a snapshot keeps the current song heard. `StationIdentityTests` and `JingleReplayTests`
+  an audio time. A replay after a snapshot keeps the current song heard. `StationIdentityTests` and `api/cases/boost/pairing-cases.json` of musicindex-lib
   enforce it. The wait for the display delay is in `TrackInfoModel`, which uses UIKit. Manual check: read the diff,
   and find "Dead block held:" in the playback log on the phone.
-- No auto-boost exceeds the daily limit, and the minimum play time check. `BoostPlanTests` enforces them.
+- No auto-boost exceeds the daily limit, and the minimum play time check. `api/cases/boost/plan-cases.json` of musicindex-lib enforces them.
 - The settings limits: the amount, the minimum play time, the message, the sender name and the app name.
   `BoostSettingsTests` enforces them.
 - The history keeps 200 entries and maps each outcome to its result. The retryable rule, the stored payment data and
@@ -622,12 +622,12 @@ These rules apply while this decision is current.
 - The secret, the NWC requests, the LNURL requests and the history file stay off the main actor. Manual check:
   examine `BoostModel`, `BoostPayer` and the history store.
 - The scope of a station candidate is its value at the start, and **Once per song each day** uses the daily song
-  record. `BoostTriggerTests`, `BoostPlanTests` and `DailySongRecordTests` enforce them.
+  record. `api/cases/boost/trigger-cases.json` of musicindex-lib, `api/cases/boost/plan-cases.json` of musicindex-lib and `DailySongRecordTests` enforce them.
 - The manual target of a queue track: a payable value gives a target, and a value with no payable destination or
   no value gives none. `PlayerScreenModelTests` enforces it. The selection of the current play is in `BoostModel`
   and `TrackInfoModel`, which use UIKit. Manual check: read the diff.
 - The fill part, the amount, the mark and the VoiceOver value of the heart (§The signals items 1 to 7).
-  `AutoBoostHeartTests` enforces them.
+  `api/cases/boost/heart-cases.json` of musicindex-lib enforces them.
 
 ## Acceptance criteria
 
@@ -641,20 +641,20 @@ These rules apply while this decision is current.
   **Never auto-boost** gives no auto-boost while a manual boost stays possible.
 - `PlayedAudioTests` shows that talk outside the payable range of a song adds no time, that a station start keeps
   the count of the play that waits, and that a new play of the same item starts from zero.
-- `BoostTriggerTests` shows that a pause on HLS stops the play time of a candidate, and **Play** continues it. It
+- `api/cases/boost/trigger-cases.json` of musicindex-lib shows that a pause on HLS stops the play time of a candidate, and **Play** continues it. It
   also shows that a new player item after a pause drops the candidate.
-- `BoostPlanTests` shows that the daily limit stops an auto-boost with an override amount. It also shows that **Once
+- `api/cases/boost/plan-cases.json` of musicindex-lib shows that the daily limit stops an auto-boost with an override amount. It also shows that **Once
   per song each day** stops a second auto-boost of the same song identity on the same day, also after a restart of the
   app. It shows that the record of an earlier local day does not stop an auto-boost.
-- `BoostPlanTests` shows for each of the three records that a second auto-boost with the same key does not start
+- `api/cases/boost/plan-cases.json` of musicindex-lib shows for each of the three records that a second auto-boost with the same key does not start
   while the first runs, that a skipped auto-boost adds no record, and that a failed or unknown part keeps the record.
 - The boost settings model exposes the groups of §Where auto-boost applies with their defaults. A test reads each
   default.
-- `AutoBoostHeartTests`: the heart model gives the fill part from 0 to 1, the amount and the VoiceOver value of
+- `api/cases/boost/heart-cases.json` of musicindex-lib: the heart model gives the fill part from 0 to 1, the amount and the VoiceOver value of
   §The signals item 7. A full heart stays full until the boost moment, and the send gives no fill. A failed result
   gives the red mark. With **Auto-boost** off, the model gives no fill and no amount. With Reduce Motion, the fill
   is a multiple of one quarter.
-- `BoostTriggerTests`: the trigger gives no running candidate for the first text of a session, an empty text and
+- `api/cases/boost/trigger-cases.json` of musicindex-lib: the trigger gives no running candidate for the first text of a session, an empty text and
   after the end of the session. A running candidate gives its play time, its track and the scope from its start.
 - `scripts/check.sh` passes.
 

@@ -45,9 +45,10 @@ The search of 2026-12-12 (ChatGPT `ask`, then the main session read the code) fo
 
 - Orchestrator choice, 2026-12-12: do not derive a state in Swift from `hollow`, and do not match a credit GUID in
   Swift. The lib adds the missing states with the publisher page rows.
-- Open point for the orchestrator: the release page has no rows for its publisher links. The site shows them as the
-  Artist, Label and Other feeds rows of an album page (ADR 0132 item 93). A new section in Rainbrook is a design
-  choice. This task does not add it unless the orchestrator says so.
+- Orchestrator choice, 2026-12-12: the release page shows the lib state on the header artist line (`PageSubtitle`)
+  only. It gets no new section for its links, because ADR 0142 sets that page.
+- Orchestrator choice, 2026-12-12: the Library artist rows are in this task. The lib adds their state with the other
+  row types.
 
 ## Checks
 
@@ -59,8 +60,8 @@ Mechanical:
 
 Visual, by the main session on the simulator:
 
-1. Dark and light shots of a release with a state 1 row, a state 2 row and a claim row.
-2. Dark and light shots of an entity page with a claim section.
+1. Dark and light shots of the artist publisher page with a state 1 row, a state 2 row and a claim section.
+2. Dark and light shots of a release header artist line with its state.
 
 ## Review
 

@@ -20,7 +20,7 @@ struct BrowserDestinations<MiniPlayerView: View>: ViewModifier {
                     BrowserPage(route: route, player: player).id(route)
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+            .miniPlayerInset(miniPlayer)
         }
     }
 }

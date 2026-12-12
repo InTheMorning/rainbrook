@@ -45,7 +45,7 @@ struct RootView: View {
             SettingsView(boostStatus: trackInfo.boost.status, isTabRoot: true)
                 .id(settingsRootReset)
                 .environmentObject(trackInfo.boost)
-                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+                .miniPlayerInset(miniPlayer)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(BrowserTabs.Tab.settings)
 
@@ -129,7 +129,7 @@ private struct BrowserTabRoot<MiniPlayerView: View>: View {
                 else if title == "Live" { LiveView(player: player, trackInfo: trackInfo) }
                 else { LibraryView(player: player) }
             }
-                .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+                .miniPlayerInset(miniPlayer)
                 .modifier(BrowserDestinations(player: player, miniPlayer: miniPlayer))
                 .navigationTitle(title)
         }
@@ -252,4 +252,31 @@ private struct MiniPlayer: View {
     }
 }
 
+
+extension View {
+    /// ADR 0048 §The tabs item 2: the mini player stays above the tabs, and the keyboard covers it, as in the system
+    /// music apps. The content keeps a clear inset of the same height, so that its last row ends above the keyboard.
+    func miniPlayerInset<Bar: View>(_ bar: Bar) -> some View {
+        modifier(MiniPlayerInset(bar: bar))
+    }
+}
+
+private struct MiniPlayerInset<Bar: View>: ViewModifier {
+    let bar: Bar
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
+            .overlay {
+                Color.clear
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+                    .overlay(alignment: .bottom) {
+                        bar
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                            .ignoresSafeArea(.keyboard, edges: .bottom)
+                    }
+            }
+    }
+}
 #endif

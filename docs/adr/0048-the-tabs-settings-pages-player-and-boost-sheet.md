@@ -28,6 +28,9 @@
   (`ellipsis.circle`), not the info symbol. The operator rejected the wrench and the pencil. The cause: the
   player uses the info button for a menu, and the gear is the Settings button of the tab. Items 6 and 7 give the
   change.
+- Operator choice, 2026-12-11, relayed by the orchestrator session: in Search, the mini player must not move up
+  above the keyboard. It stays above the tabs, and the keyboard covers it, as in the system music apps. Item 2
+  gives the rule.
 - Operator choice, 2026-12-06: the mini player shows the track title and the artist of item 39, not the name of
   the source. Item 2 points to item 39, and item 40 names only the navigation bar.
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
@@ -115,6 +118,9 @@ check of the text, and the app stores the text. Before this record, the iPhone a
 2. The mini player is above the tabs while a source is loaded. It shows the artwork, the title and the artist of
    §The player screen item 39, a **Boost** button and the main control. A tap on the text opens the player screen.
    **Boost** opens the boost sheet. **Boost** is not active without a wallet or without a payable target.
+   The mini player stays above the tabs while the keyboard shows, and the keyboard covers it, as in the system
+   music apps. The list of the tab keeps a clear space of the height of the mini player, so that its last row
+   scrolls above the keyboard. The modifier `miniPlayerInset` in `Rainbrook/RootView.swift` applies this rule.
 3. No tab root has a **Settings** button. A page that the listener opened from a tab has a back button at the top
    left.
 4. Each tab has its own navigation stack (ADR 0037 §The tabs item 4).

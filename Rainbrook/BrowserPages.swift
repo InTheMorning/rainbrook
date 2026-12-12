@@ -395,7 +395,9 @@ private struct BrowserPage: View {
 
     private var headerMetadata: String? {
         if headerKind == .artist {
-            let complete = artistView?.hasMore == false
+            // A publisher feed gives its full release list at once. The name list loads in pages.
+            let complete: Bool
+            if case .artistPublisher = route { complete = !isLoading } else { complete = artistView?.hasMore == false }
             return PageHeaderText.metadata(artistMetadataLine(releases: complete ? Int64(links.count) : nil))
         }
         if headerKind == .curator { return "Curator" }

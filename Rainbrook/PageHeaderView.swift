@@ -148,6 +148,9 @@ private struct PageDescription: View {
     @State private var showingFullText = false
     @State private var fullHeight: CGFloat = 0
     @State private var limitedHeight: CGFloat = 0
+    @State private var moreWidth: CGFloat = 0
+
+    private var isTruncated: Bool { fullHeight > limitedHeight + 1 }
 
     var body: some View {
         Button { showingFullText = true } label: {
@@ -161,15 +164,28 @@ private struct PageDescription: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
                         .hidden()
                 }
-                .overlay(alignment: .bottomTrailing) {
-                    if fullHeight > limitedHeight + 1 {
-                        Text("MORE").font(.caption.bold())
-                            .padding(.leading, 20)
-                            .background {
-                                LinearGradient(colors: [.clear, Color(uiColor: .systemBackground),
-                                                        Color(uiColor: .systemBackground)],
-                                               startPoint: .leading, endPoint: .trailing)
+                // The header glow is behind this text, so no fill color can hide the end of the text.
+                // The mask fades the end of the last line and keeps a clear space for MORE.
+                .mask {
+                    if isTruncated {
+                        VStack(spacing: 0) {
+                            Rectangle()
+                            HStack(spacing: 0) {
+                                Rectangle()
+                                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                                    .frame(width: 32)
+                                Color.clear.frame(width: moreWidth + 4)
                             }
+                            .frame(height: limitedHeight / 2)
+                        }
+                    } else {
+                        Rectangle()
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if isTruncated {
+                        Text("MORE").font(.caption.bold())
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { moreWidth = $0 }
                             .accessibilityHidden(true)
                     }
                 }

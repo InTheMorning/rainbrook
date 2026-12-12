@@ -101,6 +101,8 @@ public enum ColorTokens {
     public static let playlist = Pair(dark: "#8edfad", light: "#006238")
     public static let artist = Pair(dark: "#fab5e5", light: "#723763")
     public static let curator = Pair(dark: "#eab9f9", light: "#663c73")
+    /// musicindex ADR 0132 item 39: the entity color of a person. No screen uses it yet.
+    public static let person = Pair(dark: "#dfbeff", light: "#5f3e7a")
     public static let label = Pair(dark: "#875ccf", light: "#8d62d5")
     public static let hosting = Pair(dark: "#7065d8", light: "#756bdf")
     public static let producer = Pair(dark: "#9158c8", light: "#975ecf")

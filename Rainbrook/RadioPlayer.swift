@@ -90,9 +90,9 @@ final class RadioPlayer: ObservableObject {
         if let id = pendingLaunchLiveID {
             pendingLaunchLiveID = nil
             if playbackID == launchPlaybackID {
-                let shown = PlaybackLaunchSource.shown(
-                    stored: .liveItem(id: id), stationIDs: Set(StationsModel.shared.view.rows.map(\.id)),
-                    liveNowIDs: Set(rows.filter(\.canPlay).map(\.id)), queueHasCurrent: queueView.current != nil
+                let shown = launchShown(
+                    stored: .liveItem(id: id), stationIds: StationsModel.shared.view.rows.map(\.id),
+                    liveNowIds: rows.filter(\.canPlay).map(\.id), queueHasCurrent: queueView.current != nil
                 )
                 if case .liveItem(let liveID) = shown, let row = rows.first(where: { $0.id == liveID && $0.canPlay }) {
                     liveItem = row
@@ -133,7 +133,7 @@ final class RadioPlayer: ObservableObject {
     private let launchSourceStore = PlaybackLaunchSourceFileStore(
         fileURL: PlaybackLogStore.defaultFileURL().deletingLastPathComponent().appendingPathComponent("last-source.json")
     )
-    private var launchSource: PlaybackLaunchSource?
+    private var launchSource: LastSource?
     private var launchSourceSaveTask: Task<Void, Never>?
     private var pendingLaunchLiveID: String?
     private var launchPlaybackID: UUID?
@@ -234,11 +234,12 @@ final class RadioPlayer: ObservableObject {
             self.launchSource = source
             self.launchPlaybackID = initialPlayback
             if case .liveItem(let id) = source { self.pendingLaunchLiveID = id }
-            let shown = PlaybackLaunchSource.shown(
-                stored: source, stationIDs: Set(StationsModel.shared.view.rows.map(\.id)),
-                liveNowIDs: nil, queueHasCurrent: self.queueView.current != nil
+            let shown = launchShown(
+                stored: source, stationIds: StationsModel.shared.view.rows.map(\.id),
+                liveNowIds: nil, queueHasCurrent: self.queueView.current != nil
             )
-            guard shown == .queueItem else { return }
+            // While the live rows are not known, the queue item shows.
+            guard shown == .queueItem || shown == .waitForLive else { return }
             self.lastSource = .track
             self.position = stored.view().resumeSeconds
             self.trackDuration = self.validDuration(stored.view().current?.durationSeconds)
@@ -437,7 +438,7 @@ final class RadioPlayer: ObservableObject {
     }
 
     /// Saves each source change after the preceding write (ADR 0034 §Persistence).
-    private func saveLaunchSource(_ source: PlaybackLaunchSource) {
+    private func saveLaunchSource(_ source: LastSource) {
         guard launchSource != source else { return }
         launchSource = source
         let preceding = launchSourceSaveTask

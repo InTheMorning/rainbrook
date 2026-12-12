@@ -11,6 +11,8 @@
 - Revised: 2026-12-12. §Persistence: the app also stores the last source (a station, a live item or the queue). After
   a restart, the mini player shows that source. Finding of the operator on the iPhone build of `3ff3291`: the mini
   player always showed the last track.
+- Revised: 2026-12-12. §Persistence: the function `launchShown` of musicindex-lib `cb8c2a8` holds the rule of the
+  last source (musicindex ADR 0117 R-CORE-1). The app keeps the file store and the live row filter.
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -92,10 +94,13 @@ the same items and the same position. Playback does not start by itself.
 
 The app also stores the last source in a second file in the same folder. The last source is the station, the live
 item or the queue that the listener started last. After a restart, the mini player shows that source. Playback does
-not start by itself. `PlaybackLaunchSource` holds the rule:
+not start by itself. The function `launchShown` of musicindex-lib holds the rule, and its case file
+`api/cases/player/launch-source-cases.json` proves it. The functions `lastSourceRead` and `lastSourceJson` read and
+write the file. The app gives the IDs of all stations and the IDs of the live rows that can play:
 
 1. A stored station shows when the station list has that station.
-2. A stored live item shows when the Live tab gives it as live now.
+2. A stored live item shows when the Live tab gives it as live now. Until the app reads the Live tab rows, the result
+   is `waitForLive`, and the mini player shows the current queue item.
 3. A stored queue shows the current queue item.
 4. In each other case, the mini player shows the current queue item. When the queue is empty, it shows no item. A
    station that the listener deleted gives the same result.

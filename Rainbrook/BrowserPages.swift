@@ -622,14 +622,6 @@ private struct PageTracksSection: View {
     let more: (PageTrack) -> Void
     let perform: (MoreAction, PageTrack) -> Void
 
-    /// A row that waits for its data counts as a short duration, because its progress view is in the column.
-    private var durations: [Int?] {
-        rows.map { row in
-            let track = row
-            return track.row.pending ? 0 : track.row.durationSecs.map(Int.init)
-        }
-    }
-
     var body: some View {
         Section {
             ForEach(rows) { track in
@@ -642,8 +634,7 @@ private struct PageTracksSection: View {
                                 play: { play(track) }, more: { more(track) },
                                 perform: { perform($0, track) })
             }
-            .durationColumn(for: durations)
-            .numberColumn(for: rows.map { Int($0.row.id) + 1 })
+            .numberColumn(for: kind == .release ? rows.map { Int($0.row.id) + 1 } : [])
             if !showsAll, let title = section.showAllTitle {
                 Button(title) { showsAll = true }.frame(minHeight: 44)
             }
@@ -713,7 +704,7 @@ private struct BrowserTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, subtitle: text.subtitle,
                                   cover: Cover(row.imageURL, source: .index), duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
-                                  pending: showsLoading, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
+                                  layout: text.layout, pending: showsLoading, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: more, selecting: selecting)
                 }
             }

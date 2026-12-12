@@ -58,8 +58,6 @@ struct PersonalPlaylistPage: View {
                 if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 tracksSection(playlist)
-                    .durationColumn(for: playlist.entries.map { $0.track.durationSeconds.map(Int.init) })
-                    .numberColumn(for: playlist.entries.indices.map { $0 + 1 })
             } else {
                 Text("This playlist was deleted.").foregroundStyle(.secondary)
             }
@@ -218,7 +216,7 @@ private struct PersonalTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
                                   subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track).secondLine) ?? "" : row.entry.track.artist, cover: row.entry.track.cover,
-                                  duration: row.entry.track.durationSeconds.map(Int.init), number: index.map { $0 + 1 }, isPrivate: row.entry.track.isPrivate,
+                                  duration: row.entry.track.durationSeconds.map(Int.init), layout: .manyReleases, isPrivate: row.entry.track.isPrivate,
                                   addTarget: .tracks(tracks: [row.entry.track]), anchorID: row.id,
                                   more: more, selecting: selecting)
                 }

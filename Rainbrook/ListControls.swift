@@ -145,8 +145,13 @@ struct LibraryItemLabel: View {
     var pending = false
     var state: LibraryItemState?
     var stateTap: ((DownloadTap) -> Void)?
-    /// The track number of a page or the position in a personal playlist.
+    /// The track number of a release.
     var number: Int?
+    /// musicindex ADR 0141: the track row of a release or of a list of tracks from many releases. With nil, the row
+    /// has the duration column of ADR 0044 item 51.
+    var layout: TrackRowLayout?
+    /// musicindex ADR 0141: the row of the track that plays now.
+    var isPlaying = false
     /// Search shows the type word before the subtitle (musicindex ADR 0122 R-CLIENT-4).
     var showsTypeWordInRows = false
     /// musicindex ADR 0122 R-CLIENT-3 item 3: a fallback text has the muted color.
@@ -186,18 +191,15 @@ struct LibraryItemLabel: View {
             .contentShape(Rectangle())
         } else {
             HStack {
-                if let number {
-                    // The hidden text gives the column of the list its width in the same text style.
-                    ZStack(alignment: .trailing) {
-                        Text(listNumberText ?? NumberColumn.widestText([number]) ?? "").monospacedDigit().hidden()
-                        Text("\(number)").monospacedDigit().foregroundStyle(.secondary)
-                    }
-                }
-                BrowserArtwork(cover: cover, color: color)
+                if let number = shownNumber { numberColumn(number) }
+                BrowserArtwork(cover: cover, color: color, size: layout == .manyReleases ? 48 : 44)
+                    .overlay { if isPlaying && layout == .manyReleases { artworkBars } }
                 VStack(alignment: .leading, spacing: 4) {
-                    titleText.lineLimit(wrapsText ? nil : 1)
+                    titleText.lineLimit(wrapsText ? nil : TrackRowLines.titleLines(layout))
                     if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
-                    if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
+                    if let lines {
+                        trackLine(lines).font(.caption).lineLimit(wrapsText ? nil : 1)
+                    } else if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
                         HStack(alignment: wrapsText ? .firstTextBaseline : .center, spacing: 6) {
                             if let subtitleSymbol { Image(systemName: subtitleSymbol).foregroundStyle(.secondary).accessibilityHidden(true) }
                             if showsTypeDotInRows {
@@ -206,7 +208,7 @@ struct LibraryItemLabel: View {
                             subtitleLine.font(.caption).lineLimit(wrapsText ? nil : 1)
                         }
                     }
-                    if wrapsText { durationText.lineLimit(1) }
+                    if wrapsText && layout == nil { durationText.lineLimit(1) }
                     // The state icon gives the count to VoiceOver.
                     if wrapsText, let count = state?.countText {
                         Text(count).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
@@ -214,10 +216,56 @@ struct LibraryItemLabel: View {
                 }
                 Spacer(minLength: 0)
                 stateIcons
-                if !wrapsText { durationColumn }
+                if !wrapsText && layout == nil { durationColumn }
             }
-            .frame(minHeight: ItemRow.height)
+            .frame(minHeight: TrackRowLines.minHeight(layout))
             .contentShape(Rectangle())
+        }
+    }
+
+    private var lines: TrackRowLines? {
+        layout.map { TrackRowLines(layout: $0, number: number, artist: subtitle, durationSeconds: duration) }
+    }
+
+    private var shownNumber: Int? {
+        if let lines { lines.number } else { number }
+    }
+
+    /// musicindex ADR 0141 R-TRACKROW-1: the hidden text gives the column of the list its width in the same text
+    /// style. The number or the bars icon is at the center of the column.
+    private func numberColumn(_ number: Int) -> some View {
+        ZStack {
+            Text(listNumberText ?? NumberColumn.widestText([number]) ?? "").monospacedDigit().hidden()
+            if isPlaying && layout == .oneRelease {
+                NowPlayingBars().foregroundStyle(Color(token: ColorTokens.accent))
+            } else {
+                Text("\(number)").monospacedDigit().foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// musicindex ADR 0141 R-TRACKROW-3: on the row that plays now, the bars icon is on the artwork.
+    private var artworkBars: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.45))
+            NowPlayingBars().foregroundStyle(.white)
+        }
+    }
+
+    /// musicindex ADR 0141: "artist · duration", or the duration of a track of one release. A long artist name is cut
+    /// first. A fallback artist has the muted color (musicindex ADR 0122 R-CLIENT-3 item 3).
+    private func trackLine(_ lines: TrackRowLines) -> some View {
+        let artistStyle = subtitleIsMuted ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
+        var text = lines.artist.map { Text($0).foregroundStyle(artistStyle) }
+        if let duration = lines.duration, !pending {
+            let part = Text(duration).monospacedDigit().foregroundStyle(.secondary)
+            text = text.map { $0 + Text(TrackRowLines.separator).foregroundStyle(.secondary) + part } ?? part
+        }
+        let spoken = [lines.artist, pending ? nil : duration.map { playTimeSpoken(seconds: Double($0)) }]
+            .compactMap { $0 }.joined(separator: ", ")
+        return HStack(spacing: 6) {
+            if let text { text.accessibilityLabel(spoken) }
+            if pending { ProgressView().controlSize(.mini).accessibilityLabel("Loading") }
         }
     }
 
@@ -225,6 +273,8 @@ struct LibraryItemLabel: View {
     private var titleText: some View {
         if titleIsMuted {
             Text(title).foregroundStyle(Color(token: ColorTokens.textMuted))
+        } else if isPlaying && layout == .oneRelease {
+            Text(title).foregroundStyle(Color(token: ColorTokens.accent))
         } else {
             Text(title)
         }
@@ -284,6 +334,7 @@ struct TrackRowLabel: View {
     let cover: Cover?
     let duration: Int?
     var number: Int?
+    var layout: TrackRowLayout?
     var pending = false
     var color = ColorTokens.track
     var typeWord = "Track"
@@ -297,6 +348,7 @@ struct TrackRowLabel: View {
     var anchorID: String?
     var more: (() -> Void)?
     var selecting = false
+    @Environment(\.nowPlayingTrackGuid) private var nowPlayingTrackGuid
 
     private var privateTrack: LibraryTrack? {
         library.contents.allTracks.first { $0.trackGuid == trackGuid && $0.isPrivate }
@@ -309,7 +361,8 @@ struct TrackRowLabel: View {
                 title: title, subtitle: privateTrack.map { (try? privateTrackRow(track: $0).secondLine) ?? "" } ?? subtitle,
                 cover: cover, typeWord: typeWord, color: color, date: nil,
                 view: .rows, showsTypeDotInRows: showsTypeDotInRows, hollowDot: hollowDot, duration: duration, pending: pending,
-                state: state, stateTap: tap, number: number,
+                state: state, stateTap: tap, number: number, layout: layout,
+                isPlaying: layout != nil && trackGuid != nil && trackGuid == nowPlayingTrackGuid,
                 showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
                 isPrivate: isPrivate || privateTrack != nil
             )
@@ -435,6 +488,8 @@ struct ReleaseRowLabel: View {
 extension EnvironmentValues {
     @Entry var listDurationText: String? = nil
     @Entry var listNumberText: String? = nil
+    /// musicindex ADR 0141: the track GUID of the track that plays now, or nil when no track plays.
+    @Entry var nowPlayingTrackGuid: String? = nil
     @Entry var listHasMore = false
 }
 
@@ -444,7 +499,8 @@ extension View {
         environment(\.listDurationText, DurationColumn.widestText(seconds))
     }
 
-    /// Gives the track numbers of a list one column (ADR 0044 item 51). Use it on each list that shows a number.
+    /// Gives the track numbers of a list one column (musicindex ADR 0141 R-TRACKROW-1). Use it on each list that shows
+    /// a number.
     func numberColumn(for numbers: some Sequence<Int>) -> some View {
         environment(\.listNumberText, NumberColumn.widestText(numbers))
     }
@@ -452,6 +508,13 @@ extension View {
     /// Use it on a list that has rows with **More** and link rows. The arrow of a `RowLink` then gets the width of
     /// **More** (ADR 0044 item 15).
     func moreColumn(_ hasMore: Bool) -> some View { environment(\.listHasMore, hasMore) }
+}
+
+/// musicindex ADR 0141: the bars icon of the row that plays now.
+struct NowPlayingBars: View {
+    var body: some View {
+        Image(systemName: "chart.bar.fill").imageScale(.small).accessibilityLabel("Now playing")
+    }
 }
 
 /// The link of a list row. The arrow of the system is narrower than **More**, and it moved the state icon of the link

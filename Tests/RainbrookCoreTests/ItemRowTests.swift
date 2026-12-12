@@ -24,18 +24,26 @@ final class ItemRowTests: XCTestCase {
 
     func testRowHeightIsOneConstant() throws {
         XCTAssertEqual(ItemRow.height, 56)
+        // musicindex ADR 0141 R-TRACKROW-2 item 2: a track row of one release has a minimum height of 64 points.
+        XCTAssertEqual(TrackRowLines.minHeight(nil), ItemRow.height)
+        XCTAssertEqual(TrackRowLines.minHeight(.manyReleases), ItemRow.height)
+        XCTAssertEqual(TrackRowLines.minHeight(.oneRelease), 64)
         let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
-        XCTAssertTrue(label.contains(".frame(minHeight: ItemRow.height)"), owner + "Keep the row height in ItemRow.height.")
+        XCTAssertTrue(label.contains(".frame(minHeight: TrackRowLines.minHeight(layout))"),
+                      owner + "Keep the row height in TrackRowLines.minHeight.")
     }
 
     /// On 2026-12-11, the largest text size cut the title to "Bo…" and the second line to "Tra…".
     func testRowTextWrapsAtTheAccessibilityTextSizes() throws {
         let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
         XCTAssertTrue(label.contains("var wrapsText: Bool { dynamicTypeSize.isAccessibilitySize }"), wrapRule)
-        for text in ["titleText", "subtitleLine.font(.caption)"] {
+        XCTAssertTrue(label.contains("titleText.lineLimit(wrapsText ? nil : TrackRowLines.titleLines(layout))"),
+                      wrapRule + "Correct titleText.")
+        for text in ["subtitleLine.font(.caption)", "trackLine(lines).font(.caption)"] {
             XCTAssertTrue(label.contains(text + ".lineLimit(wrapsText ? nil : 1)"), wrapRule + "Correct \(text).")
         }
-        for use in ["if wrapsText { durationText.lineLimit(1) }", "if !wrapsText { durationColumn }",
+        for use in ["if wrapsText && layout == nil { durationText.lineLimit(1) }",
+                    "if !wrapsText && layout == nil { durationColumn }",
                     "if wrapsText, let count = state?.countText", "!(hasColumn && dynamicTypeSize.isAccessibilitySize)"] {
             XCTAssertEqual(label.components(separatedBy: use).count, 2,
                            wrapRule + "Show the duration and the count one time: \(use).")
@@ -76,8 +84,8 @@ final class ItemRowTests: XCTestCase {
         let count = try XCTUnwrap(icon.range(of: "Text(count)")?.lowerBound)
         let picture = try XCTUnwrap(icon.range(of: "LibraryStatePicture(")?.lowerBound)
         XCTAssertLessThan(count, picture, rule + "Keep the count at the left of the ring.")
-        for name in ["BrowserPages", "LibraryView", "PersonalPlaylistPage", "PrivateReleasePage", "QueueView",
-                     "SearchBrowseView", "SearchView"] {
+        // musicindex ADR 0141: the rows of BrowserPages and PersonalPlaylistPage show the duration on the second line.
+        for name in ["LibraryView", "PrivateReleasePage", "QueueView", "SearchBrowseView", "SearchView"] {
             let file = try XCTUnwrap(files.first { $0.name == name + ".swift" }).text
             XCTAssertTrue(file.contains(".durationColumn(for:"), rule + "Give the list of \(name) its duration column.")
         }
@@ -135,12 +143,33 @@ final class ItemRowTests: XCTestCase {
         XCTAssertNil(pills.view.pill)
         XCTAssertEqual(pills.undo(number: 1), [.putBack(data)])
     }
-    func testNumberColumnHasOneWidthForEachList() {
-        XCTAssertNil(NumberColumn.widestText([Int]()))
-        // Rows 6 to 9 and rows 10 to 12 of one release use the same text, so the artwork does not move at row 10.
-        XCTAssertEqual(NumberColumn.widestText(1...9), "0")
-        XCTAssertEqual(NumberColumn.widestText(1...12), "00")
-        XCTAssertEqual(NumberColumn.widestText([3, 120, 7]), "000")
+    /// musicindex ADR 0141 §How This Decision Is Checked, mechanical check 1 (R-TRACKROW-1 items 1 and 2). Before
+    /// Rainbrook 6725350, the artwork and the title moved approximately 25 points to the right from row 10.
+    func testNumberColumnHasTheWidthOfTwoDigitsOrMore() {
+        let rule = "musicindex ADR 0141 R-TRACKROW-1: the number column has the width of two digits, and a number of "
+            + "three or more digits makes it wider. Correct NumberColumn.widestText in Rainbrook/Core/ItemRow.swift."
+        XCTAssertEqual(NumberColumn.widestText(1...9), "00", rule)
+        XCTAssertEqual(NumberColumn.widestText(1...12), "00", rule)
+        XCTAssertEqual(NumberColumn.widestText(1...120), "000", rule)
+        XCTAssertNil(NumberColumn.widestText([Int]()), rule)
+    }
+
+    /// musicindex ADR 0141 §How This Decision Is Checked, mechanical check 2 (R-TRACKROW-3).
+    func testPlaylistRowGivesArtistAndDurationAndNoNumber() {
+        let rule = "musicindex ADR 0141 R-TRACKROW-3: a playlist row has the second line \"artist · duration\" and no "
+            + "number. Correct TrackRowLines in Rainbrook/Core/ItemRow.swift."
+        let row = TrackRowLines(layout: .manyReleases, number: 4, artist: "Artist", durationSeconds: 185)
+        XCTAssertEqual(row.secondLine, "Artist · 3:05", rule)
+        XCTAssertNil(row.number, rule)
+        // musicindex ADR 0122 R-CLIENT-3 item 2: a row with no artist shows no "Unknown artist".
+        XCTAssertEqual(TrackRowLines(layout: .manyReleases, number: nil, artist: "", durationSeconds: 185).secondLine,
+                       "3:05", rule)
+        // R-TRACKROW-2: a release row keeps its number, and the duration is its second line.
+        let release = TrackRowLines(layout: .oneRelease, number: 10, artist: "Artist", durationSeconds: 185)
+        XCTAssertEqual(release.number, 10)
+        XCTAssertEqual(release.secondLine, "3:05")
+        XCTAssertEqual(TrackRowLines.titleLines(.oneRelease), 2)
+        XCTAssertEqual(TrackRowLines.titleLines(.manyReleases), 1)
     }
 
     func testDurationColumnHasTheWidthOfTheLongestDuration() {

@@ -464,9 +464,13 @@ public struct FeedPageRowText: Equatable, Sendable {
     /// A public playlist row shows the credit line. A release row shows no credit line.
     public let subtitle: String
     public let subtitleIsMuted: Bool
+    /// musicindex ADR 0141 R-TRACKROW-4: a release shows the tracks of one release, and a public playlist shows tracks
+    /// from many releases.
+    public let layout: TrackRowLayout
 
     public init(row: FeedPageRow, kind: FeedPageKind) {
         title = row.title
+        layout = kind == .release ? .oneRelease : .manyReleases
         titleIsMuted = row.titleIsFallback
         let artist = kind == .publicPlaylist ? row.artist : nil
         subtitle = artist ?? ""

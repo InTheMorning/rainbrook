@@ -276,6 +276,10 @@
     list, aligned at the right. Its width is the width of the longest duration of that list, and not less than the
     width of "00:00". A row with no duration keeps the column.
 
+    musicindex ADR 0141 replaces this item for the track rows of a release page and of a public or personal
+    playlist page. Those rows show the duration on the second line and have no duration column. Only the release
+    rows show a number.
+
     At an accessibility text size (`DynamicTypeSize.isAccessibilitySize`), these rules replace the one-line rule:
     - The title and the second line use as many lines as they need. The second line keeps its dot.
     - The duration is below the second line, on one line. The count of a partly downloaded release is also there.
@@ -378,8 +382,9 @@ puts the handle at the left side, and **Up Next** already has it there.
   (item 51).
 - `ItemRowTests`: the state icon has one frame with a tap and with no tap, and the count is at the left of the ring
   (item 15). The arrow of a link row uses the width of **More**. `DurationColumn` gives the widest text of a list, and
-  each list with a duration uses it (item 51). `NumberColumn` gives one width to the track numbers of a list, so the
-  artwork of row 10 starts at the same position as the artwork of row 9 (item 51). The gate runs on Linux with no SwiftUI, so no test measures the layout.
+  each list with a duration uses it (item 51). `NumberColumn` gives the track numbers of a list the width of two digits
+  or more, and `TrackRowLines` gives the second line "artist · duration" of a playlist row with no number
+  (musicindex ADR 0141 mechanical checks 1 and 2). The gate runs on Linux with no SwiftUI, so no test measures the layout.
   An agent measures the icon positions in simulator screenshots ([report](../reviews/2026-12-11-icon-column.md)).
 - `ItemRowTests`: a row with no **More** sheet of its screen opens its own sheet from the state icon (items 15 and
   45). **Undo** of a removed download keeps its files until the undo ends (items 33 and 49).

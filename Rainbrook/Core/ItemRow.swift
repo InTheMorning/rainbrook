@@ -8,15 +8,49 @@ public enum ItemRow {
     public static let textInset = 52.0
 }
 
-/// ADR 0044 item 51: the track numbers of one list have one column width. Thus the artwork and the title of each row
-/// start at the same position, also from row 10. The number is at the right side of the column.
+/// musicindex ADR 0141 R-TRACKROW-1: the number column of a list has the width of two digits. A list with a number of
+/// three or more digits makes the column as wide as that number. The number is at the center of the column.
 public enum NumberColumn {
-    /// The text that gives the column its width: one "0" for each digit of the largest number. With no number, the
-    /// list has no column.
+    /// The text that gives the column its width: one "0" for each digit of the largest number, and two or more. With
+    /// no number, the list has no column.
     public static func widestText(_ numbers: some Sequence<Int>) -> String? {
         guard let largest = numbers.max() else { return nil }
-        return String(repeating: "0", count: String(max(largest, 0)).count)
+        return String(repeating: "0", count: max(2, String(max(largest, 0)).count))
     }
+}
+
+/// musicindex ADR 0141 R-TRACKROW-4: the track row of a list.
+public enum TrackRowLayout: Equatable, Sendable {
+    /// R-TRACKROW-2: the tracks of one release. The row shows the number, and the duration is the second line.
+    case oneRelease
+    /// R-TRACKROW-3: tracks from many releases. The second line is "artist · duration", and the row has no number.
+    case manyReleases
+}
+
+/// musicindex ADR 0141 R-TRACKROW-2 and R-TRACKROW-3: the number and the second line of a track row.
+public struct TrackRowLines: Equatable, Sendable {
+    public static let separator = " · "
+    public let number: Int?
+    /// The artist part of the second line. A row of one release has no artist part.
+    public let artist: String?
+    public let duration: String?
+
+    public init(layout: TrackRowLayout, number: Int?, artist: String?, durationSeconds: Int?) {
+        self.number = layout == .oneRelease ? number : nil
+        self.artist = layout == .manyReleases ? artist.flatMap { $0.isEmpty ? nil : $0 } : nil
+        duration = durationSeconds.map { playTimeText(seconds: Double($0)) }
+    }
+
+    /// The second line, for example "Artist · 3:05".
+    public var secondLine: String { [artist, duration].compactMap { $0 }.joined(separator: Self.separator) }
+
+    /// The minimum height of the row in points. A title on two lines makes a row of one release taller.
+    public static func minHeight(_ layout: TrackRowLayout?) -> Double {
+        layout == .oneRelease ? 64 : ItemRow.height
+    }
+
+    /// A row of one release shows the title on one or two lines.
+    public static func titleLines(_ layout: TrackRowLayout?) -> Int { layout == .oneRelease ? 2 : 1 }
 }
 
 /// ADR 0044 item 51: the durations of one list have one column width, so each state icon is at the same position.

@@ -6,7 +6,7 @@
   Rainbrook ADR 0023 and ADR 0047 give the boost rules. They do not change.
 - Lib: musicindex-lib `c0f36ff`. `scripts/build-musicindex-ffi.sh` has `lib_revision=c0f36ff`. Do not change the pin.
 - Requester: the orchestrator session, 2026-12-13.
-- Status: open. Decision D1 in §Decisions is open.
+- Status: open. Part 1 is open. The history store waits for lib task L6 (D1).
 
 ## Goal
 
@@ -31,18 +31,15 @@ This task deletes those aliases.
 
 ## Decisions
 
-- D1, open for the orchestrator. The lib part result types have no `Codable` form. These types are
-  `BoostPartResult`, `BoostRetryPayment`, `BoostFailure` and their path and kind types. Lib api task 036 §Plan boundary with L6 says that the JSON
-  form of the history file is lib task L6. Lib L6 is not in `c0f36ff`. The app history file must keep its
-  form, including the legacy rules of `BoostHistory.swift` (for example a part with `sats` and no `msat`).
-  - Option A (recommended): the history store keeps a private `Codable` stored form of a part. It converts the
-    stored form to the lib type when it reads, and the lib type to the stored form when it writes.
-    The history entry, the capacity, the file and the texts stay in the app until lib L6.
-
-    Good: this task can complete, and the
-    file form does not change. Bad: the stored form is app code that lib L6 replaces later.
-  - Option B: move the part result types only after lib L6 gives the history file form. Good: no temporary code.
-    Bad: the payer cannot use the lib types until L6, so the type aliases stay.
+- D1, orchestrator choice of 2026-12-13: the lib does task L6 (the history file form) next. The lib part result
+  types have no `Codable` form at `c0f36ff`. Thus this task changes no type of the history store.
+  - `Rainbrook/Core/BoostHistory.swift` keeps its `BoostFailure`, `BoostRetryPayment`, `BoostPartResult` and their
+    `Codable` rules. Do not write a new `Codable` copy of the lib types.
+  - Each file that imports `MusicIndexFFI` and uses a history type keeps a private type alias of that history type.
+    Delete the alias when the history store moves to lib L6.
+  - The history store gives two conversions: from a lib `BoostPartResult` to a history part, and from a history part
+    to a lib `BoostPartResult`. The payer runner uses the first after `finished`. A retry uses the second before
+    `BoostPayer.retry(parts:)`. Delete the two conversions when the history store moves to lib L6.
 
 ## Steps
 
@@ -58,11 +55,11 @@ This task deletes those aliases.
    back with `step` (`fetched`, `fetchFailed`, `walletAnswered` or `walletFailed`), and it stops at `finished`.
 
    Read the exact method names in the binding. `BoostModel.swift` calls the runner for a new boost and for a retry.
-4. `BoostHistory.swift`: use the lib `BoostPartResult` and `BoostRetryPayment`, with the stored form of D1.
+4. `BoostHistory.swift`: add the two conversions of D1. Make no other change to the history types.
 5. `BoostSettings.swift`: delete `parseAmount` and `parseMinimumPlaySeconds`. `BoostSheet.swift` and
    `BoostOverrideSheet.swift` call `boostParseAmount`. Convert `Int64` to `Int` at the call.
-6. Delete the private type aliases of `36aee80` in `Rainbrook/BoostModel.swift`,
-   `Tests/RainbrookCoreTests/BoostPayerTests.swift` and `Tests/RainbrookCoreTests/BoostRecordTests.swift`.
+6. Delete the private type aliases of `36aee80` for `BoostSender`, `BoostContext` and `BoostAction`. Keep an alias
+   of a history type only where D1 permits it.
 7. Tests: delete each test function that a lib case file covers. Keep each test of app I/O.
    - `Bolt11Tests` (13 tests) and `LightningAddressTests` (40 tests): `api/cases/boost/lightning-address-cases.json`
      has a case with the name of each test. Delete a test only when its case exists.
@@ -82,17 +79,20 @@ This task deletes those aliases.
 Mechanical (a test or a search proves each one):
 
 1. `scripts/check.sh` passes.
-2. `grep -rn "typealias Boost" Rainbrook Tests` finds nothing.
-3. `Rainbrook/Core` declares no type named `BoostSender`, `BoostContext`, `BoostAction`, `BoostPartResult` or
-   `BoostRetryPayment`, and no function named `parseAmount`, `parseMinimumPlaySeconds` or `amountMsat`.
+2. `grep -rn "typealias Boost" Rainbrook Tests` finds only aliases of `BoostPartResult`, `BoostRetryPayment` and
+   `BoostFailure` (D1).
+3. `Rainbrook/Core` declares no type named `BoostSender`, `BoostContext` or `BoostAction`, and no function named
+   `parseAmount`, `parseMinimumPlaySeconds` or `amountMsat`.
 4. The runner tests of step 7 pass with a fake HTTPS client and a fake wallet.
-5. The `BoostHistoryTests` legacy JSON tests pass with their expected values of `36aee80`.
-6. The report lists each deleted test with the lib case that covers it, and each kept test with its reason.
+5. A test converts a history part to a lib part and back, and gets the same history part. It does this for a sent
+   part, a failed keysend part with a retry and a failed Lightning address part with a retry.
+6. The `BoostHistoryTests` legacy JSON tests pass with their expected values of `36aee80`.
+7. The report lists each deleted test with the lib case that covers it, and each kept test with its reason.
 
-Visual or manual (a person must do each one; report it as open when it cannot run):
+Visual or manual. A person must do each check. Report a check as open when it cannot run.
 
-1. On the operator iPhone with a wallet: one manual boost of a keysend split and one of a Lightning address split
-   give the same status text and history entry as before this task.
+1. Do one manual boost of a keysend split and one of a Lightning address split on the operator iPhone with a
+   wallet. Each boost gives the same status text and history entry as before this task.
 2. A history file of the version before this task opens with each entry and its result line.
 
 ## Rules for the implementer
@@ -101,6 +101,6 @@ Visual or manual (a person must do each one; report it as open when it cannot ru
 - Do not commit. The main session reads the diff, runs the gate and makes the commit.
 - Do not change the lib pin and do not change files in `~/build/musicindex-lib`. If a lib function is missing,
   stop and report it.
-- Do not decide D1. Use the option that the main session gives in the brief.
+- Follow D1. Do not change the history file form.
 - Put build output in `.build/`, not in `/tmp`. After `scripts/check.sh`, restore the operator app:
   `rm -rf xtool/Rainbrook.app && cp -a .build/operator-3ff3291/xtool/Rainbrook.app xtool/`.

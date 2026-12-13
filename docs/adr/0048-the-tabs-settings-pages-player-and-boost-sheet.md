@@ -225,6 +225,8 @@ check of the text, and the app stores the text. Before this record, the iPhone a
     - An override has no artist target. The targets are a release, an episode, a show and a station. The most
       specific override is the release or the episode, then the show, then the station, then the boost amount.
       ADR 0036 §Overrides items 2, 3, 5, 10 and 11 change to this list.
+    - The episode and the show targets wait for the code of the episode song route (ADR 0047, Status). The code
+      and the `BoostOverrideTarget` of musicindex-lib have only the release and the station targets.
     - At the first start of this version, the app deletes each stored artist override from `UserDefaults`. It
       shows no message.
 

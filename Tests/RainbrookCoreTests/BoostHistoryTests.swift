@@ -367,7 +367,8 @@ final class BoostHistoryTests: XCTestCase {
             ([.confirmed, .failed], .partlyFailed, "✕ 1 of 2 payments failed"),
             ([.unknown, .failed], .partlyFailed, "✕ 1 of 2 payments failed"),
             ([.failed, .failed], .failed, "✕ 2 of 2 payments failed"),
-            ([.failed], .failed, "✕ 1 of 1 payments failed"),
+            ([.failed], .failed, "✕ 1 of 1 payment failed"),
+            ([.unknown], .notKnownYet, "? 1 of 1 payment not known yet"),
             ([.confirmed, .unknown], .notKnownYet, "? 1 of 2 payments not known yet")
         ]
         for (results, expected, line) in cases {

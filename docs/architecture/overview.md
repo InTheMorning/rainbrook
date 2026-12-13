@@ -55,10 +55,10 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostRoutes.swift` | BoostRoutes selects the value routes and their display groups. |
 | `BoostSheetText.swift` | BoostSheetText gives the boost sheet text. |
 | `ColorTokens.swift` | ColorTokens holds the shared color tokens. |
+| `CountText.swift` | CountText gives a count with its singular or plural word. |
 | `DownloadQueue.swift` | DownloadQueue orders the download work. |
 | `DownloadStore.swift` | DownloadStore stores downloaded audio. |
 | `DownloadWhatYouAddSetting.swift` | DownloadWhatYouAddSetting stores the automatic download setting. |
-| `FieldEdit.swift` | FieldEdit validates field edits. |
 | `GrainTile.swift` | GrainTile gives the grain tile. |
 | `HeaderGlow.swift` | HeaderGlow selects the header glow values. |
 | `InfoMenu.swift` | InfoMenu selects the player info menu entries. |

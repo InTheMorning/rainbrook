@@ -12,7 +12,7 @@ public enum ActionMessageText {
         case .release: word = "release"
         case .artist: word = "artist"
         }
-        return "\(count) \(word)\(count == 1 ? "" : "s")"
+        return CountText.count(count, word, word + "s")
     }
 }
 

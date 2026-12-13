@@ -154,7 +154,7 @@ private struct BoostRouteRow: View {
                     Text(row.shortAddress).font(.callout.monospaced()).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.tail).help(row.fullAddress)
                     Spacer(minLength: 8)
-                    Text("\(row.satsText) sats").font(.callout)
+                    Text(row.satsLabel).font(.callout)
                 }
             }
             .frame(minHeight: 44)

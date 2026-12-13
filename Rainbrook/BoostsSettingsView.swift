@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 /// The Boosts screen of ADR 0048 items 26 to 28.
@@ -92,15 +93,15 @@ private struct EachBoostSettingsSection: View {
         }
         .keyboardDismissal(.part)
         .onChange(of: amount) { _, text in
-            switch SettingsEdit.boostAmount(text, stored: BoostSettings().amountSats) {
+            switch boostEditAmount(text: text, stored: Int64(BoostSettings().amountSats)) {
             case .valid(let value):
-                BoostSettings().amountSats = value
+                BoostSettings().amountSats = Int(value)
                 amountError = nil
             case .invalid(let error): amountError = error
             }
         }
         .onChange(of: message) { _, text in
-            switch SettingsEdit.boostMessage(text) {
+            switch boostEditMessage(text: text) {
             case .valid(let value):
                 BoostSettings().message = value
                 messageError = nil
@@ -108,7 +109,7 @@ private struct EachBoostSettingsSection: View {
             }
         }
         .onChange(of: senderName) { _, text in
-            switch SettingsEdit.senderName(text) {
+            switch boostEditSenderName(text: text) {
             case .valid(let value):
                 BoostSettings().senderName = value
                 senderError = nil
@@ -116,7 +117,7 @@ private struct EachBoostSettingsSection: View {
             }
         }
         .onChange(of: appName) { _, text in
-            switch SettingsEdit.appName(text) {
+            switch boostEditAppName(text: text) {
             case .valid(let value):
                 BoostSettings().appName = value
                 appError = nil

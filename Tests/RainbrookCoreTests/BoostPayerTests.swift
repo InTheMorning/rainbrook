@@ -3,6 +3,13 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
+// musicindex-lib c0f36ff also has these four types. They select the app types until the payment task moves the
+// app to the lib types.
+private typealias BoostSender = RainbrookCore.BoostSender
+private typealias BoostContext = RainbrookCore.BoostContext
+private typealias BoostPartResult = RainbrookCore.BoostPartResult
+private typealias BoostRetryPayment = RainbrookCore.BoostRetryPayment
+
 private struct FakeError: Error {}
 
 /// A wallet that gives fixed outcomes and records each call.

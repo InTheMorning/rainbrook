@@ -362,9 +362,9 @@ public enum BoostHistoryText {
         let total = entry.parts.count
         switch entry.result {
         case .failed, .partlyFailed:
-            return "\(entry.parts.filter { $0.result == .failed }.count) of \(total) payments failed"
+            return "\(entry.parts.filter { $0.result == .failed }.count) of \(CountText.count(total, "payment", "payments")) failed"
         case .notKnownYet:
-            return "\(entry.parts.filter { $0.result == .unknown }.count) of \(total) payments not known yet"
+            return "\(entry.parts.filter { $0.result == .unknown }.count) of \(CountText.count(total, "payment", "payments")) not known yet"
         case .confirmed:
             return total == 1 ? "Payment confirmed" : "All \(total) payments confirmed"
         }

@@ -44,12 +44,12 @@ struct AutoBoostSettingsView: View {
             } header: {
                 Text("Auto-boost")
             } footer: {
-                Text("Auto-boost pays your boost amount of \(BoostSettings().amountSats) sats, unless an override applies.")
+                Text("Auto-boost pays your boost amount of \(CountText.sats(BoostSettings().amountSats)), unless an override applies.")
             }
 
             Section {
                 DailyLimitPicker(dailyLimit: $dailyLimit, pickerIdentifier: "autoBoostDailyLimitPicker")
-                LabeledContent("Sats sent today", value: "\(satsSentToday) sats")
+                LabeledContent("Sats sent today", value: CountText.sats(satsSentToday))
             } header: {
                 Text("Limit")
             } footer: {
@@ -92,7 +92,7 @@ struct AutoBoostSettingsView: View {
                                 Spacer()
                                 switch override.choice {
                                 case .never: Text("Off").foregroundStyle(.secondary)
-                                case .amount(let sats): Text("\(sats) sats").foregroundStyle(.secondary)
+                                case .amount(let sats): Text(CountText.sats(sats)).foregroundStyle(.secondary)
                                 }
                             }
                             .frame(minHeight: 44)
@@ -108,9 +108,9 @@ struct AutoBoostSettingsView: View {
         .onChange(of: oncePerSongEachDay) { _, value in BoostSettings().oncePerSongEachDay = value }
         .onChange(of: liveBlocks) { _, value in BoostSettings().liveBlocks = value }
         .onChange(of: boostMinimumPlaySecondsText) { _, text in
-            switch SettingsEdit.minimumPlaySeconds(text, stored: BoostSettings().minimumPlaySeconds) {
+            switch boostEditMinimumPlaySeconds(text: text, stored: Int64(BoostSettings().minimumPlaySeconds)) {
             case .valid(let value):
-                BoostSettings().minimumPlaySeconds = value
+                BoostSettings().minimumPlaySeconds = Int(value)
                 minimumPlayError = nil
             case .invalid(let error): minimumPlayError = error
             }

@@ -64,7 +64,7 @@ struct DailyLimitPicker: View {
     var body: some View {
         Picker("Daily limit", selection: selection) {
             ForEach(dailyLimitConstants().choices, id: \.self) { sats in
-                Text("\(sats) sats").tag(Choice.sats(sats))
+                Text(CountText.sats(sats)).tag(Choice.sats(sats))
             }
             Text("Custom").tag(Choice.custom)
             Text("No limit").tag(Choice.noLimit)
@@ -76,9 +76,9 @@ struct DailyLimitPicker: View {
                 .keyboardType(.numberPad)
                 .accessibilityIdentifier("\(pickerIdentifier)CustomField")
                 .onChange(of: customAmount) { _, text in
-                    switch SettingsEdit.customDailyLimit(text, stored: SpendingLimitStore().storedDailySats) {
+                    switch boostEditDailyLimit(text: text, stored: Int64(SpendingLimitStore().storedDailySats)) {
                     case .valid(let value):
-                        dailyLimit = .sats(sats: Int64(value))
+                        dailyLimit = .sats(sats: value)
                         SpendingLimitStore().setDailyLimit(dailyLimit)
                         editError = nil
                     case .invalid(let error): editError = error

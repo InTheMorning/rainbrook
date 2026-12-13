@@ -91,7 +91,7 @@ private struct BoostHistoryRow: View {
             HStack {
                 Text(entry.kind == .auto ? "Auto" : "Manual")
                 Spacer()
-                Text("\(entry.amountSats) sats")
+                Text(CountText.sats(entry.amountSats))
             }
             HStack(spacing: 4) {
                 Text(BoostHistoryText.mark(for: entry.result)).foregroundStyle(Color.boostResult(entry.result))
@@ -113,7 +113,7 @@ private struct BoostHistoryPayments: View {
             ForEach(Array(entry.parts.enumerated()), id: \.offset) { _, part in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(part.name ?? "Recipient").font(.headline)
-                    Text("\((Double(part.msat) / 1000).formatted(.number.precision(.fractionLength(0...3)))) sats")
+                    Text("\((Double(part.msat) / 1000).formatted(.number.precision(.fractionLength(0...3)))) \(CountText.word(isOne: part.msat == 1000, "sat", "sats"))")
                     HStack(spacing: 4) {
                         Text(BoostHistoryText.mark(for: part.result)).foregroundStyle(Color.boostResult(part.result))
                         Text(BoostHistoryText.label(for: part.result))

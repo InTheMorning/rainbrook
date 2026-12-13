@@ -4,6 +4,14 @@ import MusicIndexFFI
 import os
 import RainbrookCore
 
+// musicindex-lib c0f36ff also has these types. They select the app types until the payment task moves the app to
+// the lib types.
+private typealias BoostSender = RainbrookCore.BoostSender
+private typealias BoostContext = RainbrookCore.BoostContext
+private typealias BoostAction = RainbrookCore.BoostAction
+private typealias BoostPartResult = RainbrookCore.BoostPartResult
+private typealias BoostRetryPayment = RainbrookCore.BoostRetryPayment
+
 /// Decides and pays the auto-boosts and the manual boosts of one playback session. ADR 0047 owns the rules.
 ///
 /// `TrackInfoModel` gives the ICY texts, the relay tracks and the live value payloads to this model.

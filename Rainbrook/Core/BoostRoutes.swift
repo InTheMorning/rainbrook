@@ -17,6 +17,8 @@ public struct BoostRoutes: Equatable, Sendable {
         public var satsText: String {
             (Double(share.msat) / 1000).formatted(.number.precision(.fractionLength(0...3)))
         }
+        /// The sats with the word, for example "1 sat" or "42.75 sats".
+        public var satsLabel: String { "\(satsText) \(CountText.word(isOne: share.msat == 1000, "sat", "sats"))" }
         public var feeText: String? { fee ? "\(percentageText) of the total" : nil }
 
         fileprivate init(share: BoostShare, total: Double) {

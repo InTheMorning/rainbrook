@@ -93,6 +93,7 @@ final class BoostRoutesTests: XCTestCase {
         XCTAssertEqual(node.typeText, "Lightning node")
         XCTAssertEqual(node.percentageText, "33.3 %")
         XCTAssertEqual(node.satsText, "42.75")
+        XCTAssertEqual(node.satsLabel, "42.75 sats")
         XCTAssertEqual(node.sharesText, "Shares: 1 of 3")
         XCTAssertEqual(node.fraction, 1.0 / 3, accuracy: 0.000001)
         XCTAssertEqual(node.share.destination.customKey, "7629169")

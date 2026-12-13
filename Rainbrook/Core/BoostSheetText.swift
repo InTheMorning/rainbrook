@@ -4,13 +4,13 @@ import MusicIndexFFI
 /// The boost sheet texts of ADR 0048 items 53, 55, 56 and 58.
 public enum BoostSheetText {
     public static func sendButton(amountSats: Int) -> String {
-        "Send \(amountSats) sats"
+        "Send \(CountText.sats(amountSats))"
     }
 
     public static func routingFeeEstimate(preview: ManualBoostPreview) -> String {
         let count = preview.shares.filter { $0.msat > 0 }.count
-        let payments = count == 1 ? "1 payment" : "\(count) payments"
-        return "Routing fees are extra: about \(preview.routingFeeSats) sats for \(payments)."
+        let payments = CountText.count(count, "payment", "payments")
+        return "Routing fees are extra: about \(CountText.sats(preview.routingFeeSats)) for \(payments)."
     }
 
     /// A station track names its album, or else its title. A queue track names its title.
@@ -19,11 +19,11 @@ public enum BoostSheetText {
         case .station(let track): track.album.flatMap { $0.isEmpty ? nil : $0 } ?? track.title
         case .onDemand(let title, _, _): title
         }
-        return "The split of \(name) for \(amountSats) sats."
+        return "The split of \(name) for \(CountText.sats(amountSats))."
     }
 
     public static func autoBoostSettingsValue(enabled: Bool, amountSats: Int) -> String {
-        enabled ? "On, \(amountSats) sats" : "Off"
+        enabled ? "On, \(CountText.sats(amountSats))" : "Off"
     }
 
     public static func overrideTitle(for target: BoostOverrideTarget) -> String {
@@ -35,7 +35,7 @@ public enum BoostSheetText {
 
     public static func overrideValue(for choice: BoostOverrideChoice?) -> String {
         switch choice {
-        case .amount(let amount): "\(amount) sats"
+        case .amount(let amount): CountText.sats(amount)
         case .never: "Never"
         case nil: "Default"
         }

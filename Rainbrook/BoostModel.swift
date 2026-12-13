@@ -4,10 +4,6 @@ import MusicIndexFFI
 import os
 import RainbrookCore
 
-// D1 keeps the history types until the history store moves to lib L6.
-private typealias BoostPartResult = RainbrookCore.BoostPartResult
-private typealias BoostRetryPayment = RainbrookCore.BoostRetryPayment
-
 /// Decides and pays the auto-boosts and the manual boosts of one playback session. ADR 0047 owns the rules.
 ///
 /// `TrackInfoModel` gives the ICY texts, the relay tracks and the live value payloads to this model.
@@ -28,7 +24,7 @@ final class BoostModel: ObservableObject {
     /// The boost history, newest first (ADR 0047 §The history).
     @Published private(set) var history: [BoostHistoryEntry] = []
     /// The ids of the history entries with a retry that runs (ADR 0047 §The retry).
-    @Published private(set) var retryingEntries: Set<UUID> = []
+    @Published private(set) var retryingEntries: Set<String> = []
 
     @Published private(set) var autoBoostResultLine: String?
     @Published private(set) var autoBoostSends = 0
@@ -100,8 +96,8 @@ final class BoostModel: ObservableObject {
             // A boost can end before the file loads. Keep its entries first, then the older entries
             // of the file, with no duplicate.
             let known = Set(self.history.map(\.id))
-            let merged = self.history + loaded.entries.filter { !known.contains($0.id) }
-            self.history = BoostHistory(entries: merged).entries
+            let merged = self.history + loaded.filter { !known.contains($0.id) }
+            self.history = Array(merged.prefix(Int(boostHistoryCapacity())))
         }
         Task { [weak self] in
             let loaded = await dailySongRecordStore.load()
@@ -521,7 +517,7 @@ final class BoostModel: ObservableObject {
     struct ManualBoostOutcome {
         let text: String
         /// The history entry of the boost, or nil when the app made no entry.
-        let entryID: UUID?
+        let entryID: String?
     }
 
     /// Sends one manual boost for the given target, and gives the result text for the boost sheet.
@@ -549,7 +545,7 @@ final class BoostModel: ObservableObject {
             }
             let text = boostStatusText(result: result.counts)
             status = text
-            var entryID: UUID?
+            var entryID: String?
             if let target {
                 entryID = await addHistoryEntry(
                     kind: .manual, title: target.title, artist: target.artist,
@@ -620,25 +616,23 @@ final class BoostModel: ObservableObject {
     /// Gives the id of the new entry.
     @discardableResult
     private func addHistoryEntry(
-        kind: BoostHistoryEntry.Kind, title: String, artist: String?, amountSats: Int, message: String?, result: BoostPaymentResultSummary
-    ) async -> UUID {
+        kind: BoostEntryKind, title: String, artist: String?, amountSats: Int, message: String?, result: BoostPaymentResultSummary
+    ) async -> String {
         let entry = BoostHistoryEntry(
-            date: Date(),
+            id: UUID().uuidString, dateSeconds: Int64(Date().timeIntervalSince1970),
             kind: kind,
             title: title,
             artist: artist.flatMap { $0.isEmpty ? nil : $0 },
-            amountSats: amountSats,
+            amountSats: Int64(amountSats),
             message: message,
             parts: result.parts
         )
         // The list on the main actor is the source for the screen. Two boosts that end at the same
         // time are added in the sequence that they end, so a newer entry is never lost from the list.
-        var updated = BoostHistory(entries: history)
-        updated.add(entry)
-        history = updated.entries
+        history = boostHistoryAdd(entries: history, entry: entry)
         // The store actor writes the file off the main actor.
         _ = await historyStore.add(entry)
-        if entry.hasRetryableParts {
+        if boostEntryHasRetryableParts(entry: entry) {
             startAutomaticRetry(entryID: entry.id)
         }
         return entry.id
@@ -648,7 +642,7 @@ final class BoostModel: ObservableObject {
 
     /// Sends the retryable parts of one history entry again. This is the manual retry (ADR 0047 §The retry).
     /// It does nothing when the entry has no retryable part or when a retry of the entry runs.
-    func retry(entryID: UUID) async {
+    func retry(entryID: String) async {
         _ = await retryEntry(id: entryID, automaticAttempt: nil)
     }
 
@@ -658,7 +652,7 @@ final class BoostModel: ObservableObject {
     /// it waits 600 seconds more and sends them again. Then it stops.
     /// The end of a session does not cancel the task. The task stops when the app ends.
     /// `Task.sleep` does not block the main actor.
-    private func startAutomaticRetry(entryID: UUID) {
+    private func startAutomaticRetry(entryID: String) {
         Task { [weak self] in
             for (index, delay) in Self.automaticRetryDelays.enumerated() {
                 try? await Task.sleep(for: delay)
@@ -673,9 +667,9 @@ final class BoostModel: ObservableObject {
     ///
     /// `automaticAttempt` is the number of the automatic retry, or nil for a manual retry.
     /// Gives false when the automatic retries of the entry must stop.
-    private func retryEntry(id: UUID, automaticAttempt: Int?) async -> Bool {
+    private func retryEntry(id: String, automaticAttempt: Int?) async -> Bool {
         let attemptText = automaticAttempt.map { "automatic \($0)" } ?? "manual"
-        guard let entry = history.first(where: { $0.id == id }), entry.hasRetryableParts else { return false }
+        guard let entry = history.first(where: { $0.id == id }), boostEntryHasRetryableParts(entry: entry) else { return false }
         // Only one retry of an entry runs at a time. An automatic retry skips this attempt
         // when a manual retry of the entry runs, and the next automatic retry can occur.
         guard !retryingEntries.contains(id) else {
@@ -685,7 +679,7 @@ final class BoostModel: ObservableObject {
         retryingEntries.insert(id)
         defer { retryingEntries.remove(id) }
 
-        let amountSats = entry.retryableSats
+        let amountSats = Int(boostEntryRetryableSats(entry: entry))
         let day = SpendingLimit.dayKey(for: Date())
         // ADR 0047 §The limits of a retry: the daily limit stops only an automatic retry of an auto-boost.
         // The boosts that pay at this time count.
@@ -714,7 +708,7 @@ final class BoostModel: ObservableObject {
             status = boostNoWalletText()
             return false
         }
-        let retryCount = entry.parts.filter(\.isRetryable).count
+        let retryCount = entry.parts.filter { $0.result == .failed && $0.retry != nil }.count
         Self.log.notice(
             "Boost retry started: \(attemptText, privacy: .public), \(retryCount, privacy: .public) parts, \(amountSats, privacy: .public) sats"
         )
@@ -734,10 +728,11 @@ final class BoostModel: ObservableObject {
         }
 
         // The retry updates the same entry. It adds no new entry.
-        let updatedEntry = entry.replacingParts(newParts)
-        var updated = BoostHistory(entries: history)
-        updated.update(updatedEntry)
-        history = updated.entries
+        let updatedEntry = BoostHistoryEntry(
+            id: entry.id, dateSeconds: entry.dateSeconds, kind: entry.kind, title: entry.title, artist: entry.artist,
+            amountSats: entry.amountSats, message: entry.message, parts: newParts
+        )
+        history = boostHistoryUpdate(entries: history, entry: updatedEntry)
         // The store actor writes the file off the main actor.
         _ = await historyStore.update(updatedEntry)
 
@@ -753,7 +748,7 @@ final class BoostModel: ObservableObject {
                 failed: boostResultFailed(result: result.counts), boostedPlayId: nil, currentPlayId: currentPlay?.id.uuidString
             )
         }
-        return updatedEntry.hasRetryableParts
+        return boostEntryHasRetryableParts(entry: updatedEntry)
     }
 
     /// The name of a skip reason for the log. It contains no title and no key.

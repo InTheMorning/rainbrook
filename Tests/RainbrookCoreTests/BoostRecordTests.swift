@@ -70,37 +70,4 @@ final class BoostRecordTests: XCTestCase {
         XCTAssertEqual(object["value_msat"] as? Int, 42_750)
     }
 
-    // The lib record cases at c0f36ff do not check the two rules below. Delete these tests when a lib case checks
-    // each rule.
-
-    private func record(payloadJSON: String, sender: BoostSender, stationName: String?) throws -> [String: Any] {
-        let destination = RelayValueDestination(
-            kind: .node(pubkey: String(repeating: "c", count: 66)), name: nil,
-            split: 1, fee: false, customKey: nil, customValue: nil
-        )
-        let json = boostRecordJson(
-            part: BoostPart(destination: destination, msat: 5_000), payload: payload(payloadJSON), totalSats: 100,
-            sender: sender, context: BoostContext(action: .boost, uuid: fixedUUID.uuidString, stationName: stationName)
-        )
-        return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
-    }
-
-    func testPodcastIsThePodcastNameOfThePayloadWhenAStationNameIsAlsoSet() throws {
-        let payloadJSON = """
-        { "title": "T", "eventGuid": "e", "blockGuid": "b", "podcastName": "Jazz Hour",
-          "value": { "destinations": [] } }
-        """
-        let object = try record(payloadJSON: payloadJSON, sender: plainSender, stationName: "Radio One")
-
-        XCTAssertEqual(object["podcast"] as? String, "Jazz Hour")
-    }
-
-    func testRecordWithoutMessageAndSenderNameUsesTheSenderAppName() throws {
-        let sender = BoostSender(message: nil, senderName: nil, appName: "MyApp")
-        let object = try record(payloadJSON: shortPayloadJSON, sender: sender, stationName: nil)
-
-        XCTAssertEqual(object["app_name"] as? String, "MyApp")
-        XCTAssertNil(object["message"])
-        XCTAssertNil(object["sender_name"])
-    }
 }

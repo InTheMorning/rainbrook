@@ -3,9 +3,6 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
-// D1 keeps the history types until the history store moves to lib L6.
-private typealias BoostPartResult = RainbrookCore.BoostPartResult
-
 private struct FakeError: Error {}
 
 /// A wallet that gives fixed outcomes and records each call.
@@ -122,9 +119,10 @@ final class BoostPayerTests: XCTestCase {
         let records = [TLVRecord(type: 7_629_169, value: "6162")]
         let failed = BoostPartResult(
             name: "Node", kind: .keysend, msat: 42_750, result: .failed, failure: .notSent,
-            retry: .keysend(pubkey: pubkeyA, amountMsat: 42_750, tlvRecords: records)
+            retry: .keysend(pubkey: pubkeyA, amountMsat: 42_750, tlvRecords: records.map { NwcTlvRecord(tlvType: $0.type, value: $0.value) }),
+            attempts: 1, path: .keysend
         )
-        let confirmed = BoostPartResult(name: "Paid", kind: .keysend, msat: 1000, result: .confirmed)
+        let confirmed = BoostPartResult(name: "Paid", kind: .keysend, msat: 1000, result: .confirmed, failure: nil, retry: nil, attempts: 1, path: .keysend)
         let parts = await runner.retry(parts: [confirmed, failed])
         XCTAssertEqual(parts[0], confirmed)
         XCTAssertEqual(parts[1].result, .confirmed)
@@ -141,7 +139,8 @@ final class BoostPayerTests: XCTestCase {
         let runner = BoostPayerRunner(wallet: wallet, fetcher: fetcher)
         let failed = BoostPartResult(
             name: nil, kind: .lightningAddress, msat: 100_000, result: .failed, failure: .lightningAddress,
-            retry: .lightningAddress(name: "alice", host: "pay.io", amountMsat: 100_000, comment: "")
+            retry: .lightningAddress(name: "alice", host: "pay.io", amountMsat: 100_000, comment: "", tlvRecords: nil, payerName: nil),
+            attempts: 1, path: nil
         )
         let parts = await runner.retry(parts: [failed])
         XCTAssertEqual(parts[0].failure, .lightningAddress)
@@ -163,7 +162,7 @@ final class BoostPayerTests: XCTestCase {
         )
         XCTAssertEqual(result.paidMsat, 0)
         XCTAssertEqual(result.parts[0].failure, .notSent)
-        XCTAssertTrue(result.parts[0].isRetryable)
+        XCTAssertNotNil(result.parts[0].retry)
         let calls = await wallet.calls
         XCTAssertEqual(calls.count, 1)
         let requests = await fetcher.requests

@@ -14,7 +14,7 @@ struct BoostSheet: View {
     @State private var message = ""
     @State private var isSending = false
     @State private var resultText: String?
-    @State private var entryID: UUID?
+    @State private var entryID: String?
     @State private var autoBoostSheet: BoostAutoBoostSheet?
     @State private var autoBoostValue = Self.storedAutoBoostValue()
     @State private var overrides = BoostOverrides().all

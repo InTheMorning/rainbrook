@@ -4,9 +4,10 @@
   only the I/O. The lib tasks are api task 033 (L3, the boost record), api task 034 (L4, the Lightning address and
   BOLT11 steps), api task 035 (the settings) and api task 036 (L5, the payer), in `~/build/musicindex-lib/docs/tasks/`.
   Rainbrook ADR 0023 and ADR 0047 give the boost rules. They do not change.
-- Lib: musicindex-lib `c0f36ff`. `scripts/build-musicindex-ffi.sh` has `lib_revision=c0f36ff`. Do not change the pin.
+- Lib: part 1 used musicindex-lib `c0f36ff`. Part 2 uses `abb531e` (lib api task 039, L6). The main session set
+  `lib_revision=abb531e` in `scripts/build-musicindex-ffi.sh` and built the binding. Do not change the pin.
 - Requester: the orchestrator session, 2026-12-13.
-- Status: Part 1 is implemented. The iPhone checks are open. The history store waits for lib task L6 (D1).
+- Status: parts 1 and 2 are implemented. The iPhone checks are open.
 
 ## Goal
 
@@ -95,6 +96,67 @@ Visual or manual. A person must do each check. Report a check as open when it ca
    wallet. Each boost gives the same status text and history entry as before this task.
 2. A history file of the version before this task opens with each entry and its result line.
 
+## Part 2: The history store
+
+Owner: D1, and the orchestrator choice of 2026-12-13 after the gate of lib `abb531e` (L6) and `42504d7` (two record
+cases). Lib api task 039 gives the history form and its rules. Read `~/build/musicindex-lib/docs/tasks/api-task-039.md`
+at `abb531e` (`git -C ~/build/musicindex-lib show abb531e:docs/tasks/api-task-039.md`).
+
+The binding at `abb531e` declares `BoostHistoryEntry`, `BoostEntryKind`, `BoostEntryResult` and
+`BoostStoredHistory`. The app declares types with the same names. Thus the app does not compile before this part.
+
+### Base components of part 2
+
+| Component | Status | Location | Reason |
+| --- | --- | --- | --- |
+| History entry, list rules, file form and texts | reuse | Vendor/musicindex-ffi/MusicIndexFFI/MusicIndexFFI.swift | `BoostHistoryEntry`, `boostHistoryAdd`, `boostHistoryUpdate`, `boostReadHistory`, `boostWriteHistory`, the `boostEntry…` functions and the `boostHistory…` texts of lib L6. |
+| History file store | extend | Rainbrook/Core/BoostHistory.swift | `BoostHistoryFileStore` keeps the file, the folder and the atomic write. It calls the lib read and write. |
+
+### Steps of part 2
+
+1. `Rainbrook/Core/BoostHistory.swift`: delete the app types `BoostPaymentResult`, `BoostFailure`,
+   `BoostRetryPayment`, `BoostPaymentPath`, `BoostPartResult`, `BoostEntryResult`, `BoostHistoryEntry`,
+   `BoostHistory` and `BoostHistoryText`, their `Codable` code, and the two conversions of part 1. Keep only the I/O:
+   the `BoostHistoryStoring` protocol and `BoostHistoryFileStore`. The store holds `[BoostHistoryEntry]` of the lib.
+2. The store reads the file bytes with `boostReadHistory`. If `rewrite` is true, it writes the history again at once.
+   It adds and updates with `boostHistoryAdd` and `boostHistoryUpdate`. It writes with `boostWriteHistory`. If the
+   write gives nil, the store keeps the old file and logs the error. A missing file gives an empty history.
+3. The app gives the entry id (`UUID().uuidString`) and the date (`Int64(Date().timeIntervalSince1970)`). A view
+   that shows the date makes a `Date` from `dateSeconds`.
+4. `BoostModel.swift`, `BoostHistoryView.swift`, `BoostSheet.swift` and `BoostsSettingsView.swift` use the lib entry
+   and the lib functions for the result, the sums and the texts. A retry makes the new entry with the same fields
+   and the new parts, in place of `replacingParts`.
+5. Delete the last type aliases in `Rainbrook/BoostModel.swift` and `Tests/RainbrookCoreTests/BoostPayerTests.swift`.
+6. Delete `BoostRecordTests.testPodcastIsThePodcastNameOfThePayloadWhenAStationNameIsAlsoSet` and
+   `BoostRecordTests.testRecordWithoutMessageAndSenderNameUsesTheSenderAppName`. The lib record cases
+   `podcast_name_wins_over_station_name` and `app_name_without_message_and_sender_name` cover them.
+7. `BoostHistoryTests`: delete each test that has a case with the same name in
+   `api/cases/boost/history-cases.json`. Delete `testHistoryPartsConvertToLibAndBack`. Keep or add store tests with
+   a temporary file in the test folder: load of a missing file, add and load, update and load, and one bad entry
+   between two good entries (the store keeps two entries and writes the file again).
+8. Update `docs/architecture/overview.md` and the report below.
+
+Main session correction (2026-12-13): the history store does not write over a file that it could not read. At
+HEAD, a damaged file gave an empty list, and the next add replaced the file with one entry. Now the store moves a file
+that the lib cannot read to `<name>.unreadable-<seconds>`. If the store cannot read the file or move it, it does not
+write the file. The Astra review of part 2 found this defect.
+
+### Acceptance criteria of part 2
+
+Mechanical:
+
+1. `scripts/check.sh` passes.
+2. `grep -rn "typealias Boost" Rainbrook Tests` finds nothing.
+3. `Rainbrook/Core/BoostHistory.swift` declares no type except `BoostHistoryStoring` and `BoostHistoryFileStore`,
+   and has no `Codable` conformance.
+4. `grep -rn "libPart\|init(libPart" Rainbrook Tests` finds nothing.
+5. The store tests of step 7 pass.
+6. The report lists each deleted history test with its lib case.
+
+Visual or manual:
+
+1. On the operator iPhone, the boost history of the version before this task shows each entry with its result line.
+
 ## Rules for the implementer
 
 - Write prose in Simplified Technical English: `/home/citizen/.agents/skills/asd-ste100/SKILL.md`.
@@ -105,7 +167,7 @@ Visual or manual. A person must do each check. Report a check as open when it ca
 - Put build output in `.build/`, not in `/tmp`. After `scripts/check.sh`, restore the operator app:
   `rm -rf xtool/Rainbrook.app && cp -a .build/operator-3ff3291/xtool/Rainbrook.app xtool/`.
 
-## Implementation Report
+## Implementation Report Of Part 1
 
 The app uses the lib boost types at `c0f36ff`. The lib pin and the history JSON format stay unchanged.
 
@@ -309,3 +371,100 @@ It checks that a private feed supplies only published identifiers to the boost r
 - The shared prose checker examined the changed documentation. The checker also reported findings in unchanged prose.
 - The operator app is restored from `.build/operator-3ff3291/xtool/Rainbrook.app` after the gate.
 - The iPhone keysend boost, Lightning address boost and existing history file checks remain open.
+
+## Implementation Report Of Part 2
+
+The app uses the lib history types at `abb531e`. The lib pin stays unchanged.
+`BoostHistory.swift` keeps only the store protocol and the file store actor.
+The lib reads and writes the existing JSON format, and supplies the history rules and result texts.
+The store writes the file again when the lib removes an invalid entry.
+If a write fails, the store logs an error.
+
+If the lib cannot encode the entries, the previous file stays.
+
+The app supplies the UUID text and Unix seconds of each new entry.
+The history view makes a `Date` from `dateSeconds`.
+Retries use lib parts directly and keep the other fields of the entry.
+All boost type aliases and history conversions are deleted.
+`BoostsSettingsView.swift` uses the shared history view and needs no change.
+
+### Deleted History Tests
+
+Each case path below is relative to `~/build/musicindex-lib/api/cases/boost/`.
+The history case file names the outcome maps and part rules as cases of lib api task 036.
+
+| Deleted test | Lib case |
+| --- | --- |
+| `BoostHistoryTests.testPartWithoutMsatUsesSatsAsTheLegacyAmount` | `history-cases.json`: `testPartWithoutMsatUsesSatsAsTheLegacyAmount` |
+| `BoostHistoryTests.testPaidGivesConfirmed` | `payer-cases.json`: `testPaidWalletErrorPaidGivesTwoPaidParts` |
+| `BoostHistoryTests.testUnsupportedGivesFailed` | `payer-cases.json`: `testUnsupportedPartHasNoRetryData` |
+| `BoostHistoryTests.testWalletErrorGivesFailed` | `payer-cases.json`: `testKeysendPartWithAWalletErrorKeepsTheReasonTheRecordsAndOneAttempt` |
+| `BoostHistoryTests.testTimeoutGivesUnknown` | `payer-cases.json`: `testTimeoutPartHasNoFailureAndNoRetryData` |
+| `BoostHistoryTests.testInvalidResponseGivesFailed` | `payer-cases.json`: `testAKeysendThatIsPaidOrInvalidGetsNoInvoice` |
+| `BoostHistoryTests.testNotSentGivesFailed` | `payer-cases.json`: `testPaidTimeoutNotSentGivesOnePaidAndOneUnknownPart` |
+| `BoostHistoryTests.testFailureForEachOutcome` | `payer-cases.json`: `testPaidWalletErrorPaidGivesTwoPaidParts`, `testPaidTimeoutNotSentGivesOnePaidAndOneUnknownPart`, `testUnsupportedPartHasNoRetryData`, `testAKeysendThatIsPaidOrInvalidGetsNoInvoice` |
+| `BoostHistoryTests.testIsRetryableForEachFailure` | `payer-cases.json`: `testRetryNeverSendsAnUnknownPartOrAFailedPartWithNoRetryData`, `testLNURLFailureKeepsTheReasonAndTheRetryDataWithTheComment`, `testAKeysendThatIsPaidOrInvalidGetsNoInvoice` |
+| `BoostHistoryTests.testAWalletErrorMessageOf250CharactersKeeps200` | `payer-cases.json`: `error_201_graphemes` |
+| `BoostHistoryTests.testAPartThatDidNotFailHasNoFailureAndNoRetryData` | `payer-cases.json`: `part_result_constructor_rules` |
+| `BoostHistoryTests.testAPartWithAFailureThatIsNotRetryableHasNoRetryData` | `payer-cases.json`: `part_result_constructor_rules` |
+| `BoostHistoryTests.testRetryablePartsAndRetryableSats` | `history-cases.json`: `testRetryablePartsAndRetryableSats` |
+| `BoostHistoryTests.testAnEntryWithNoRetryablePart` | `history-cases.json`: `testAnEntryWithNoRetryablePart` |
+| `BoostHistoryTests.testReplacingPartsKeepsTheOtherFields` | `history-cases.json`: `testReplacingPartsKeepsTheOtherFields` (the read and write of an entry with new parts). No test checks the entry that `BoostModel.swift` makes for a retry. |
+| `BoostHistoryTests.testUpdateReplacesTheEntryAtItsPositionAndKeepsTheOtherEntries` | `history-cases.json`: `testUpdateReplacesTheEntryAtItsPositionAndKeepsTheOtherEntries` |
+| `BoostHistoryTests.testUpdateWithAnUnknownIdChangesNothing` | `history-cases.json`: `testUpdateWithAnUnknownIdChangesNothing` |
+| `BoostHistoryTests.testFileStoreUpdateWritesTheUpdatedEntry` | `history-cases.json`: `testFileStoreUpdateWritesTheUpdatedEntry` |
+| `BoostHistoryTests.testAddPutsTheNewestEntryFirst` | `history-cases.json`: `testAddPutsTheNewestEntryFirst` |
+| `BoostHistoryTests.testAfter201EntriesTheHistoryHas200AndTheFirstEntryIsGone` | `history-cases.json`: `testAfter201EntriesTheHistoryHas200AndTheFirstEntryIsGone` |
+| `BoostHistoryTests.testEncodedThenDecodeGivesAnEqualHistory` | `history-cases.json`: `testEncodedThenDecodeGivesAnEqualHistory` |
+| `BoostHistoryTests.testEncodedThenDecodeKeepsTheFailureTheRetryDataAndTheAttempts` | `history-cases.json`: `testEncodedThenDecodeKeepsTheFailureTheRetryDataAndTheAttempts` |
+| `BoostHistoryTests.testTheHistoryFileOfADR0013DecodesWithOneAttempt` | `history-cases.json`: `testTheHistoryFileOfADR0013DecodesWithOneAttempt` |
+| `BoostHistoryTests.testTheHistoryFileOfADR0016WithALightningAddressPartAndItsRetryDataDecodesWithNoPath` | `history-cases.json`: `testTheHistoryFileOfADR0016WithALightningAddressPartAndItsRetryDataDecodesWithNoPath` |
+| `BoostHistoryTests.testEncodedThenDecodeKeepsThePathAndTheNewRetryData` | `history-cases.json`: `testEncodedThenDecodeKeepsThePathAndTheNewRetryData` |
+| `BoostHistoryTests.testAKeysendPartAlwaysHasThePathKeysend` | `payer-cases.json`: `part_result_constructor_rules` |
+| `BoostHistoryTests.testLoadOfAMissingFileIsEmpty` | `history-cases.json`: `testLoadOfAMissingFileIsEmpty` |
+| `BoostHistoryTests.testANewStoreOnTheSameFileLoadsTheEntryAfterAdd` | `history-cases.json`: `testANewStoreOnTheSameFileLoadsTheEntryAfterAdd` |
+| `BoostHistoryTests.testAFileWithBadJSONLoadsAsEmpty` | `history-cases.json`: `testAFileWithBadJSONLoadsAsEmpty` |
+| `BoostHistoryTests.testLabelForEachResult` | `history-cases.json`: `testLabelForEachResult` |
+| `BoostHistoryTests.testResultLineGivesFailedPartsPrecedence` | `history-cases.json`: `testResultLineGivesFailedPartsPrecedence` |
+| `BoostHistoryTests.testResultLineGivesUnknownPartsPrecedenceOverConfirmedParts` | `history-cases.json`: `testResultLineGivesUnknownPartsPrecedenceOverConfirmedParts` |
+| `BoostHistoryTests.testEntryGivesEachOfTheFourResults` | `history-cases.json`: `testEntryGivesEachOfTheFourResults` |
+| `BoostHistoryTests.testResultLineForConfirmedPayments` | `history-cases.json`: `testResultLineForConfirmedPayments` |
+| `BoostHistoryTests.testPathTextForALightningAddressPart` | `history-cases.json`: `testPathTextForALightningAddressPart` |
+| `BoostHistoryTests.testReasonForEachFailure` | `history-cases.json`: `testReasonForEachFailure` |
+| `BoostHistoryTests.testHistoryPartsConvertToLibAndBack` | No lib case. The two Swift conversions are deleted, so this test has no subject. |
+
+### Deleted Record Tests
+
+| Deleted test | Lib case |
+| --- | --- |
+| `BoostRecordTests.testPodcastIsThePodcastNameOfThePayloadWhenAStationNameIsAlsoSet` | `record-cases.json`: `podcast_name_wins_over_station_name` |
+| `BoostRecordTests.testRecordWithoutMessageAndSenderNameUsesTheSenderAppName` | `record-cases.json`: `app_name_without_message_and_sender_name` |
+
+### Store Tests
+
+The previous file store tests have cases in the lib. New tests check the Swift file I/O.
+Each test uses a temporary folder in `.build/boost-history-tests/`.
+
+| Test | Function |
+| --- | --- |
+| `testStoreLoadsMissingFileWithoutCreatingIt` | Checks that a missing file stays missing and gives no entries. |
+| `testStoreCreatesFolderAndPersistsAddedEntries` | Checks folder creation and a new store after two adds. |
+| `testStorePersistsUpdatedEntryAtItsPosition` | Checks an update and a new store on the same file. |
+| `testStoreRemovesBadEntryAndRewritesFileDuringLoad` | Checks two good entries around one bad entry, and the rewritten bytes. |
+| `testStoreKeepsBadJSONFileWhenItAddsAnEntry` | Checks that bad JSON gives no entries, and that an add keeps the old bytes in a second file. |
+| `testStoreKeepsAnEmptyHistoryFileInPlace` | Checks that a valid empty history file stays in place. |
+| `testStoreKeepsOldFileWhenLibCannotEncodeEntry` | Checks that an invalid UUID prevents a write and keeps the previous file. |
+| `testStoreReturnsEntryWhenFileWriteFails` | Checks that a file write error does not remove the result in memory. |
+
+The four payer runner tests stay. They use fake app HTTPS and wallet I/O with lib part results.
+The settings tests and the two remaining record tests stay for the reasons in the part 1 report.
+The private-feed test stays because it checks the identifiers from the feed.
+
+### Verification Of Part 2
+
+- The host test run passed: 537 tests, with no failures.
+- `scripts/check.sh` passed: 537 host tests, the iOS build and the App Intents checks.
+- Source searches found no boost type aliases, history conversions or Swift copies of the removed boost types.
+- The operator app was restored from `.build/operator-3ff3291/xtool/Rainbrook.app`. Its files match the saved copy.
+- The shared prose checker examined the documentation. Technical terms and findings in unchanged prose remain.
+- The iPhone manual boosts and the history check remain open. This session has no operator iPhone or connected wallet.

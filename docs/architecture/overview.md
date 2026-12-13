@@ -26,8 +26,8 @@ relay /display/events -> RelayClientRunner (musicindex-relay-client) -> TrackInf
 AVPlayer ICY metadata -> IcyMetadataReader (musicindex-stream) -> RadioPlayer.icyText -> IcySync (musicindex-stream) in TrackInfoModel
 
 relay /events (remoteValue) -> RelayClientRunner (musicindex-relay-client) -> BoostModel (BoostPairing)
-ICY text -> TrackInfoModel -> BoostModel (BoostTrigger) -> BoostPlan -> BoostPayerRunner -> NWCClient and LNURL -> BoostHistory
-Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayerRunner -> BoostHistory
+ICY text -> TrackInfoModel -> BoostModel (BoostTrigger) -> BoostPlan -> BoostPayerRunner -> NWCClient and LNURL -> BoostHistoryFileStore
+Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayerRunner -> BoostHistoryFileStore
 
 api.musicindex.org -> MusicIndexClient -> FollowsModel (Follows) -> PlaylistsView
 LiveView -> FollowsModel -> ListRunner -> LiveTabList (musicindex-api) -> MusicIndexHTTP of MusicIndexClient
@@ -39,7 +39,7 @@ LibraryView and LibraryActions -> LibraryModel -> LibraryStore -> LibraryTrackSo
 LibraryActions -> DownloadModel -> DownloadQueue and DownloadStore -> local audio files -> RadioPlayer
 PlaylistsView and PlaylistSheets -> PersonalPlaylistsModel -> PersonalPlaylists -> BrowserContext -> PlaybackQueue
 BoostSheet -> BoostRoutes and BoostSheetText -> payment shares and route display
-RadioPlayer (track source) -> OnDemandPlays -> boostMoments -> TrackInfoModel -> BoostModel -> BoostPlan.decideOnDemand -> BoostPayer
+RadioPlayer (track source) -> OnDemandPlays -> boostMoments -> TrackInfoModel -> BoostModel -> BoostPlan.decideOnDemand -> BoostPayerRunner
 ```
 
 Shortcuts owns the Bluetooth trigger.
@@ -185,10 +185,11 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `NWCPayment` | Holds the keysend and the lightning address data for one NWC payment. |
 | `bolt11AmountMsat` | The binding reads the millisats of an invoice. Swift has no Bolt11 file. |
 | `lightningAddress…` | The binding makes Lightning address requests and checks their answers. Swift has no LightningAddress file (ADR 0023). |
-| `BoostPayerRunner` | BoostPayer.swift runs the HTTPS and wallet effects of the lib BoostPayer. The lib selects payments and retries (ADR 0047). |
+| `BoostPayerRunner` | BoostPayer.swift runs the HTTPS and wallet effects of the lib BoostPayer. The lib selects payments and retries, and gives the stored part results (ADR 0047). |
 | `BoostStatusText` | Selects the boost result text for the Wallet section of Settings. |
-| `BoostHistory` | Keeps the last 200 boosts in the existing JSON format. D1 of boost lib task 001 supplies conversions between history and lib parts. |
-| `BoostModel` | Decides and pays the auto-boosts and the manual boosts of a session, and keeps the history (ADR 0036). |
+| `BoostHistoryFileStore` | BoostHistory.swift keeps file I/O and atomic writes. The lib owns history entries, list rules, JSON and result text (ADR 0047). |
+| `BoostModel` | Runs boosts and retries, supplies entry ids and dates, and publishes the lib history entries (ADR 0047). |
+| `BoostHistoryList` | BoostHistoryView.swift shows the lib entries and result texts. Swift formats each date from Unix seconds (ADR 0048). |
 | `BoostSheet` | Sends a manual boost, and shows **Auto-boost**, **Payments** and **Boost history** (ADR 0048 items 52 to 58). |
 
 The Xcode target compiles the Swift source files into the app.

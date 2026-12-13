@@ -1,4 +1,5 @@
 #if os(iOS)
+import MusicIndexFFI
 import SwiftUI
 import UIKit
 import RainbrookCore
@@ -8,9 +9,9 @@ import RainbrookCore
 @MainActor
 struct BoostHistoryList: View {
     @EnvironmentObject private var boost: BoostModel
-    var openedEntryID: UUID?
+    var openedEntryID: String?
     var closedRow = false
-    @State private var expandedEntries: Set<UUID> = []
+    @State private var expandedEntries: Set<String> = []
     @State private var listOpen = false
 
     var body: some View {
@@ -41,7 +42,7 @@ struct BoostHistoryList: View {
         if boost.history.isEmpty {
             Text("No boosts yet.").foregroundStyle(.secondary)
         }
-        ForEach(boost.history) { entry in
+        ForEach(boost.history, id: \.id) { entry in
             DisclosureGroup(isExpanded: Binding(
                 get: { expandedEntries.contains(entry.id) },
                 set: { expanded in
@@ -87,15 +88,15 @@ private struct BoostHistoryRow: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(entry.title).font(.headline)
             if let artist = entry.artist { Text(artist).foregroundStyle(.secondary) }
-            Text(entry.date, format: .dateTime).foregroundStyle(.secondary)
+            Text(Date(timeIntervalSince1970: TimeInterval(entry.dateSeconds)), format: .dateTime).foregroundStyle(.secondary)
             HStack {
                 Text(entry.kind == .auto ? "Auto" : "Manual")
                 Spacer()
-                Text(CountText.sats(entry.amountSats))
+                Text(CountText.sats(Int(entry.amountSats)))
             }
             HStack(spacing: 4) {
-                Text(BoostHistoryText.mark(for: entry.result)).foregroundStyle(Color.boostResult(entry.result))
-                Text(BoostHistoryText.resultWords(for: entry))
+                Text(boostHistoryEntryMark(result: boostEntryResult(entry: entry))).foregroundStyle(Color.boostResult(boostEntryResult(entry: entry)))
+                Text(boostHistoryResultWords(entry: entry))
             }
         }
         .font(.subheadline)
@@ -115,11 +116,11 @@ private struct BoostHistoryPayments: View {
                     Text(part.name ?? "Recipient").font(.headline)
                     Text("\((Double(part.msat) / 1000).formatted(.number.precision(.fractionLength(0...3)))) \(CountText.word(isOne: part.msat == 1000, "sat", "sats"))")
                     HStack(spacing: 4) {
-                        Text(BoostHistoryText.mark(for: part.result)).foregroundStyle(Color.boostResult(part.result))
-                        Text(BoostHistoryText.label(for: part.result))
+                        Text(boostHistoryPartMark(result: part.result)).foregroundStyle(Color.boostResult(part.result))
+                        Text(boostHistoryPartLabel(result: part.result))
                     }
                     Text(kindText(for: part)).foregroundStyle(.secondary)
-                    if let reason = BoostHistoryText.reason(for: part) {
+                    if let reason = boostHistoryReasonText(part: part) {
                         Text(reason).foregroundStyle(.secondary)
                     }
                     if part.attempts > 1 {
@@ -128,7 +129,7 @@ private struct BoostHistoryPayments: View {
                 }
             }
             if let message = entry.message, !message.isEmpty { Text(message) }
-            if entry.hasRetryableParts {
+            if boostEntryHasRetryableParts(entry: entry) {
                 Button("Retry") {
                     Task { await boost.retry(entryID: entry.id) }
                 }
@@ -143,7 +144,7 @@ private struct BoostHistoryPayments: View {
 
     private func kindText(for part: BoostPartResult) -> String {
         guard part.kind == .lightningAddress else { return "Keysend" }
-        guard let path = BoostHistoryText.path(for: part) else { return "Lightning address" }
+        guard let path = boostHistoryPathText(part: part) else { return "Lightning address" }
         return "Lightning address, \(path.lowercased())"
     }
 }

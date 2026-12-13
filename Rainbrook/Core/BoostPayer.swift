@@ -34,7 +34,7 @@ public struct BoostPaymentResultSummary: Equatable, Sendable {
     /// A result with the part results. The counts come from the part results:
     /// a confirmed part is paid, and an unknown part has an unknown result.
     public init(parts: [BoostPartResult]) {
-        counts = boostResultSummary(parts: parts.map(\.libPart))
+        counts = boostResultSummary(parts: parts)
         self.parts = parts
     }
 }
@@ -59,7 +59,7 @@ public actor BoostPayerRunner {
     }
 
     public func retry(parts: [BoostPartResult]) async -> [BoostPartResult] {
-        await run(MusicIndexFFI.BoostPayer.retry(parts: parts.map(\.libPart)))
+        await run(MusicIndexFFI.BoostPayer.retry(parts: parts))
     }
 
     private func run(_ payer: MusicIndexFFI.BoostPayer) async -> [BoostPartResult] {
@@ -105,7 +105,7 @@ public actor BoostPayerRunner {
                     input = .walletFailed
                 }
             case .finished(let parts):
-                return parts.map(BoostPartResult.init(libPart:))
+                return parts
             }
             effect = payer.step(input: input)
         }

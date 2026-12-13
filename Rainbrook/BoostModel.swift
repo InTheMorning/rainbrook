@@ -4,11 +4,7 @@ import MusicIndexFFI
 import os
 import RainbrookCore
 
-// musicindex-lib c0f36ff also has these types. They select the app types until the payment task moves the app to
-// the lib types.
-private typealias BoostSender = RainbrookCore.BoostSender
-private typealias BoostContext = RainbrookCore.BoostContext
-private typealias BoostAction = RainbrookCore.BoostAction
+// D1 keeps the history types until the history store moves to lib L6.
 private typealias BoostPartResult = RainbrookCore.BoostPartResult
 private typealias BoostRetryPayment = RainbrookCore.BoostRetryPayment
 
@@ -480,7 +476,7 @@ final class BoostModel: ObservableObject {
         parts: [BoostPart], payload: RelayValuePayload, amountSats: Int,
         title: String?, artist: String?, onDemand: Bool, boostedPlayID: String?
     ) async {
-        let sender = BoostSender(settings: BoostSettings())
+        let sender = BoostSettings().sender
         let context = Self.context(action: .auto)
         // ADR 0047 §The signals item 4: the heart pulses at the send, not when no wallet is connected.
         guard let result = await pay(
@@ -540,12 +536,7 @@ final class BoostModel: ObservableObject {
             Self.log.notice("Manual boost skipped: \(Self.reasonName(reason), privacy: .public)")
             return ManualBoostOutcome(text: boostSkipText(reason: reason) ?? "No boost. No V4V track plays.", entryID: nil)
         case .pay(let payload, let parts):
-            let settingsSender = BoostSender(settings: BoostSettings())
-            let sender = BoostSender(
-                message: String(message.prefix(BoostSettings.maxMessageLength)),
-                senderName: settingsSender.senderName,
-                appName: settingsSender.appName
-            )
+            let sender = BoostSettings().sender(message: message)
             // An auto-boost at the same time counts this amount in its limit check.
             reservedSats += amountSats
             Self.log.notice("Manual boost started: \(amountSats, privacy: .public) sats, \(parts.count, privacy: .public) parts")
@@ -574,7 +565,7 @@ final class BoostModel: ObservableObject {
     /// The record data of one boost: the action, a new UUID and the name of the selected station.
     /// ADR 0023 §The boost record. Each split of the boost gets this value.
     private static func context(action: BoostAction) -> BoostContext {
-        BoostContext(action: action, uuid: UUID(), stationName: StationsModel.shared.selected?.name)
+        BoostContext(action: action, uuid: UUID().uuidString, stationName: StationsModel.shared.selected?.name)
     }
 
     /// Pays the parts of one boost. The auto-boost and the manual boost use this path.
@@ -599,7 +590,7 @@ final class BoostModel: ObservableObject {
         }
         onSend?()
         let client = NWCClient(connection: connection, connector: connector, timeout: .seconds(30))
-        let payer = BoostPayer(wallet: client, fetcher: fetcher)
+        let payer = BoostPayerRunner(wallet: client, fetcher: fetcher)
         let result = await payer.pay(
             parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context
         )
@@ -728,7 +719,7 @@ final class BoostModel: ObservableObject {
             "Boost retry started: \(attemptText, privacy: .public), \(retryCount, privacy: .public) parts, \(amountSats, privacy: .public) sats"
         )
         let client = NWCClient(connection: connection, connector: connector, timeout: .seconds(30))
-        let payer = BoostPayer(wallet: client, fetcher: fetcher)
+        let payer = BoostPayerRunner(wallet: client, fetcher: fetcher)
         let newParts = await payer.retry(parts: entry.parts)
 
         // ADR 0047 §The limits of a retry: record only the parts that changed in this retry.

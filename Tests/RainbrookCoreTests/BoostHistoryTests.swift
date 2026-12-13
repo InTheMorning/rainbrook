@@ -426,3 +426,32 @@ final class BoostHistoryTests: XCTestCase {
         XCTAssertNil(BoostHistoryText.reason(for: failedPart(nil)))
     }
 }
+
+extension BoostHistoryTests {
+    func testHistoryPartsConvertToLibAndBack() {
+        let records = [TLVRecord(type: 7_629_169, value: "6162"), TLVRecord(type: 696_969, value: "63")]
+        let parts = [
+            BoostPartResult(name: "Paid", kind: .keysend, msat: 42_750, result: .confirmed),
+            BoostPartResult(
+                name: "Node", kind: .keysend, msat: 1000, result: .failed,
+                failure: .walletError(code: "ERROR", message: "Failed"),
+                retry: .keysend(pubkey: "node", amountMsat: 1000, tlvRecords: records), attempts: 3
+            ),
+            BoostPartResult(
+                name: "Address", kind: .lightningAddress, msat: 2000, result: .failed,
+                failure: .lightningAddress,
+                retry: .lightningAddress(
+                    name: "alice", host: "pay.io", amountMsat: 2000, comment: "Hello",
+                    tlvRecords: records, payerName: "Listener"
+                ), attempts: 2, path: .invoice
+            ),
+            BoostPartResult(
+                name: nil, kind: .lightningAddress, msat: 3000, result: .failed, failure: .notSent,
+                retry: .lightningAddress(name: "old", host: "pay.io", amountMsat: 3000, comment: "")
+            )
+        ]
+        for part in parts {
+            XCTAssertEqual(BoostPartResult(libPart: part.libPart), part)
+        }
+    }
+}

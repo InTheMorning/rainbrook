@@ -434,3 +434,93 @@ public enum BoostHistoryText {
         }
     }
 }
+
+// These conversions end when the history store moves to lib L6 (task 001, D1).
+public extension BoostPartResult {
+    init(libPart part: MusicIndexFFI.BoostPartResult) {
+        self.init(
+            name: part.name, kind: part.kind == .keysend ? .keysend : .lightningAddress,
+            msat: part.msat, result: BoostPaymentResult(libResult: part.result),
+            failure: part.failure.map(BoostFailure.init(libFailure:)),
+            retry: part.retry.map(BoostRetryPayment.init(libRetry:)), attempts: Int(part.attempts),
+            path: part.path.map { $0 == .keysend ? .keysend : .invoice }
+        )
+    }
+
+    var libPart: MusicIndexFFI.BoostPartResult {
+        MusicIndexFFI.BoostPartResult(
+            name: name, kind: kind == .keysend ? .keysend : .lightningAddress,
+            msat: msat, result: result.libResult, failure: failure?.libFailure,
+            retry: retry?.libRetry, attempts: Int64(attempts),
+            path: path.map { $0 == .keysend ? .keysend : .invoice }
+        )
+    }
+}
+
+private extension BoostPaymentResult {
+    init(libResult: MusicIndexFFI.BoostPaymentResult) {
+        switch libResult {
+        case .confirmed: self = .confirmed
+        case .failed: self = .failed
+        case .unknown: self = .unknown
+        }
+    }
+
+    var libResult: MusicIndexFFI.BoostPaymentResult {
+        switch self {
+        case .confirmed: .confirmed
+        case .failed: .failed
+        case .unknown: .unknown
+        }
+    }
+}
+
+private extension BoostFailure {
+    init(libFailure: MusicIndexFFI.BoostFailure) {
+        switch libFailure {
+        case .walletError(let code, let message): self = .walletError(code: code, message: message)
+        case .unsupported: self = .unsupported
+        case .invalidResponse: self = .invalidResponse
+        case .notSent: self = .notSent
+        case .lightningAddress: self = .lightningAddress
+        }
+    }
+
+    var libFailure: MusicIndexFFI.BoostFailure {
+        switch self {
+        case .walletError(let code, let message): .walletError(code: code, message: message)
+        case .unsupported: .unsupported
+        case .invalidResponse: .invalidResponse
+        case .notSent: .notSent
+        case .lightningAddress: .lightningAddress
+        }
+    }
+}
+
+private extension BoostRetryPayment {
+    init(libRetry: MusicIndexFFI.BoostRetryPayment) {
+        switch libRetry {
+        case .keysend(let pubkey, let amount, let records):
+            self = .keysend(pubkey: pubkey, amountMsat: amount,
+                            tlvRecords: records.map { TLVRecord(type: $0.tlvType, value: $0.value) })
+        case .lightningAddress(let name, let host, let amount, let comment, let records, let payerName):
+            self = .lightningAddress(
+                name: name, host: host, amountMsat: amount, comment: comment,
+                tlvRecords: records?.map { TLVRecord(type: $0.tlvType, value: $0.value) }, payerName: payerName
+            )
+        }
+    }
+
+    var libRetry: MusicIndexFFI.BoostRetryPayment {
+        switch self {
+        case .keysend(let pubkey, let amount, let records):
+            .keysend(pubkey: pubkey, amountMsat: amount,
+                     tlvRecords: records.map { NwcTlvRecord(tlvType: $0.type, value: $0.value) })
+        case .lightningAddress(let name, let host, let amount, let comment, let records, let payerName):
+            .lightningAddress(
+                name: name, host: host, amountMsat: amount, comment: comment,
+                tlvRecords: records?.map { NwcTlvRecord(tlvType: $0.type, value: $0.value) }, payerName: payerName
+            )
+        }
+    }
+}

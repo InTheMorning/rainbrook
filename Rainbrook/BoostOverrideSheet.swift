@@ -49,7 +49,7 @@ struct BoostOverrideSheet: View {
                             Text("sats").foregroundStyle(.secondary)
                         }
                         .frame(minHeight: 44)
-                        if BoostSettings.parseAmount(amountText) == nil {
+                        if boostParseAmount(text: amountText).map(Int.init) == nil {
                             Text("Enter 1 to 100,000 sats.")
                         }
                     }
@@ -62,7 +62,7 @@ struct BoostOverrideSheet: View {
                         .contentShape(Rectangle())
                 }
                     .buttonStyle(.borderedProminent)
-                    .disabled(current == nil || (choice == .amount && BoostSettings.parseAmount(amountText) == nil))
+                    .disabled(current == nil || (choice == .amount && boostParseAmount(text: amountText).map(Int.init) == nil))
             }
             .keyboardDismissal(.screen)
             .navigationTitle("Auto-boost")
@@ -113,7 +113,7 @@ struct BoostOverrideSheet: View {
         case .useDefault: value = nil
         case .never: value = .never
         case .amount:
-            guard let amount = BoostSettings.parseAmount(amountText) else { return }
+            guard let amount = boostParseAmount(text: amountText).map(Int.init) else { return }
             value = .amount(sats: Int64(amount))
         }
         guard BoostOverrides().set(value, for: current.target, name: current.name) else {

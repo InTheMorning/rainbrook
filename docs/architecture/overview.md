@@ -26,8 +26,8 @@ relay /display/events -> RelayClientRunner (musicindex-relay-client) -> TrackInf
 AVPlayer ICY metadata -> IcyMetadataReader (musicindex-stream) -> RadioPlayer.icyText -> IcySync (musicindex-stream) in TrackInfoModel
 
 relay /events (remoteValue) -> RelayClientRunner (musicindex-relay-client) -> BoostModel (BoostPairing)
-ICY text -> TrackInfoModel -> BoostModel (BoostTrigger) -> BoostPlan -> BoostPayer -> NWCClient and LNURL -> BoostHistory
-Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayer -> BoostHistory
+ICY text -> TrackInfoModel -> BoostModel (BoostTrigger) -> BoostPlan -> BoostPayerRunner -> NWCClient and LNURL -> BoostHistory
+Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayerRunner -> BoostHistory
 
 api.musicindex.org -> MusicIndexClient -> FollowsModel (Follows) -> PlaylistsView
 LiveView -> FollowsModel -> ListRunner -> LiveTabList (musicindex-api) -> MusicIndexHTTP of MusicIndexClient
@@ -178,16 +178,16 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `TrackInfoModel` | Runs the relay client while playback is connecting or playing, and selects the track and the artwork for the player screen and Now Playing. |
 | `BoostPairing` | Selects the live value payload that pays a completed relay track (ADR 0036). |
 | `BoostTrigger` | Decides when the listener heard a track from its start to its end, tells a switch back from a repeat, and ends a candidate at a chapter change (ADR 0036, ADR 0024). |
-| `BoostSettings` | Stores the auto-boost settings and the minimum play time (ADR 0036). |
+| `BoostSettings` | Stores auto-boost settings in UserDefaults and gives the lib sender. The binding supplies the settings rules (ADR 0047). |
 | `BoostPlan` | Decides if the app pays a boost, and gives its parts or its skip reason (ADR 0036). |
 | `BoostSplit` | Divides a boost amount among the payable destinations of a live payload (ADR 0036 §The split). It gets each part in millisats from `musicindex-value` through `MusicIndexFFI` (musicindex ADR 0117 R-CORE-8). |
-| `BoostRecord` | Holds the message, the sender name and the app name of a boost (ADR 0036). |
+| `boostRecordJson`, `boostTlvRecords` | The binding makes boost records and TLV records. Swift has no BoostRecord file (ADR 0023). |
 | `NWCPayment` | Holds the keysend and the lightning address data for one NWC payment. |
-| `Bolt11` | Reads the amount of a BOLT11 invoice. |
-| `LightningAddress` | Makes the LNURL-pay request and checks its answer for a lightning address payment (ADR 0036). |
-| `BoostPayer` | Pays the parts of a boost through NWC and LNURL, and retries failed parts (ADR 0036). |
+| `bolt11AmountMsat` | The binding reads the millisats of an invoice. Swift has no Bolt11 file. |
+| `lightningAddress…` | The binding makes Lightning address requests and checks their answers. Swift has no LightningAddress file (ADR 0023). |
+| `BoostPayerRunner` | BoostPayer.swift runs the HTTPS and wallet effects of the lib BoostPayer. The lib selects payments and retries (ADR 0047). |
 | `BoostStatusText` | Selects the boost result text for the Wallet section of Settings. |
-| `BoostHistory` | Keeps the last 200 boosts, newest first, in a file (ADR 0036). |
+| `BoostHistory` | Keeps the last 200 boosts in the existing JSON format. D1 of boost lib task 001 supplies conversions between history and lib parts. |
 | `BoostModel` | Decides and pays the auto-boosts and the manual boosts of a session, and keeps the history (ADR 0036). |
 | `BoostSheet` | Sends a manual boost, and shows **Auto-boost**, **Payments** and **Boost history** (ADR 0048 items 52 to 58). |
 

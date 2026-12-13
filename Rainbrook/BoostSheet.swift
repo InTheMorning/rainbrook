@@ -29,7 +29,7 @@ struct BoostSheet: View {
         _target = State(initialValue: boost.manualTarget)
     }
 
-    private var amount: Int? { BoostSettings.parseAmount(amountText) }
+    private var amount: Int? { boostParseAmount(text: amountText).map(Int.init) }
 
     var body: some View {
         let preview = boost.manualPreview(target: target, amountSats: amount ?? 0)
@@ -124,7 +124,7 @@ private struct BoostSendSection: View {
                     Text("sats").foregroundStyle(.secondary)
                 }
                 .frame(minHeight: 44)
-                if BoostSettings.parseAmount(amountText) == nil {
+                if boostParseAmount(text: amountText).map(Int.init) == nil {
                     Text("Enter 1 to 100,000 sats.").foregroundStyle(Color.danger)
                 }
                 TextField("Message", text: $message, axis: .vertical)
@@ -141,12 +141,12 @@ private struct BoostSendSection: View {
                 Button(action: send) {
                     HStack {
                         if isSending { ProgressView() }
-                        Text(BoostSheetText.sendButton(amountSats: BoostSettings.parseAmount(amountText) ?? 0))
+                        Text(BoostSheetText.sendButton(amountSats: boostParseAmount(text: amountText).map(Int.init) ?? 0))
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(isSending || BoostSettings.parseAmount(amountText) == nil)
+                .disabled(isSending || boostParseAmount(text: amountText).map(Int.init) == nil)
                 .accessibilityIdentifier("sendBoostButton")
             }
         }

@@ -133,22 +133,6 @@ final class BoostSettingsTests: XCTestCase {
         XCTAssertEqual(settings.appName, BoostSettings.defaultAppName)
     }
 
-    func testParseAmountGivesTheWholeNumber() {
-        XCTAssertEqual(BoostSettings.parseAmount("1"), 1)
-        XCTAssertEqual(BoostSettings.parseAmount(" 250 "), 250)
-        XCTAssertEqual(BoostSettings.parseAmount("100000"), 100_000)
-    }
-
-    func testParseAmountGivesNilForAnInvalidText() {
-        XCTAssertNil(BoostSettings.parseAmount("0"))
-        XCTAssertNil(BoostSettings.parseAmount("100001"))
-        XCTAssertNil(BoostSettings.parseAmount("-5"))
-        XCTAssertNil(BoostSettings.parseAmount("12.5"))
-        XCTAssertNil(BoostSettings.parseAmount("1e3"))
-        XCTAssertNil(BoostSettings.parseAmount("abc"))
-        XCTAssertNil(BoostSettings.parseAmount(""))
-    }
-
     func testAppNameIsStoredWithoutOuterWhiteSpace() {
         let settings = BoostSettings(defaults: defaults)
         settings.appName = "  MyRadio  "
@@ -176,18 +160,4 @@ final class BoostSettingsTests: XCTestCase {
         let settings = BoostSettings(defaults: defaults)
         XCTAssertEqual(settings.minimumPlaySeconds, BoostSettings.defaultMinimumPlaySeconds)
     }
-
-    func testParseMinimumPlaySecondsGivesTheWholeNumber() {
-        XCTAssertEqual(BoostSettings.parseMinimumPlaySeconds("0"), 0)
-        XCTAssertEqual(BoostSettings.parseMinimumPlaySeconds("600"), 600)
-        XCTAssertEqual(BoostSettings.parseMinimumPlaySeconds(" 60 "), 60)
-    }
-
-    func testParseMinimumPlaySecondsGivesNilForAnInvalidText() {
-        XCTAssertNil(BoostSettings.parseMinimumPlaySeconds("601"))
-        XCTAssertNil(BoostSettings.parseMinimumPlaySeconds("-1"))
-        XCTAssertNil(BoostSettings.parseMinimumPlaySeconds("1.5"))
-        XCTAssertNil(BoostSettings.parseMinimumPlaySeconds("abc"))
-    }
-
 }

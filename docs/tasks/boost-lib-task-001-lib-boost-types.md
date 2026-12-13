@@ -6,7 +6,7 @@
   Rainbrook ADR 0023 and ADR 0047 give the boost rules. They do not change.
 - Lib: musicindex-lib `c0f36ff`. `scripts/build-musicindex-ffi.sh` has `lib_revision=c0f36ff`. Do not change the pin.
 - Requester: the orchestrator session, 2026-12-13.
-- Status: open. Part 1 is open. The history store waits for lib task L6 (D1).
+- Status: Part 1 is implemented. The iPhone checks are open. The history store waits for lib task L6 (D1).
 
 ## Goal
 
@@ -104,3 +104,208 @@ Visual or manual. A person must do each check. Report a check as open when it ca
 - Follow D1. Do not change the history file form.
 - Put build output in `.build/`, not in `/tmp`. After `scripts/check.sh`, restore the operator app:
   `rm -rf xtool/Rainbrook.app && cp -a .build/operator-3ff3291/xtool/Rainbrook.app xtool/`.
+
+## Implementation Report
+
+The app uses the lib boost types at `c0f36ff`. The lib pin and the history JSON format stay unchanged.
+
+### Deleted Tests
+
+Each case path below is relative to `~/build/musicindex-lib/api/cases/boost/`.
+
+| Deleted test | Lib case |
+| --- | --- |
+| `Bolt11Tests.testMicroMultiplier` | `lightning-address-cases.json`: `Bolt11Tests.testMicroMultiplier` |
+| `Bolt11Tests.testMilliMultiplier` | `lightning-address-cases.json`: `Bolt11Tests.testMilliMultiplier` |
+| `Bolt11Tests.testNanoMultiplierOnTestnet` | `lightning-address-cases.json`: `Bolt11Tests.testNanoMultiplierOnTestnet` |
+| `Bolt11Tests.testPicoMultiplierThatIsAMultipleOfTen` | `lightning-address-cases.json`: `Bolt11Tests.testPicoMultiplierThatIsAMultipleOfTen` |
+| `Bolt11Tests.testPicoMultiplierThatIsNotAMultipleOfTenGivesNil` | `lightning-address-cases.json`: `Bolt11Tests.testPicoMultiplierThatIsNotAMultipleOfTenGivesNil` |
+| `Bolt11Tests.testNoMultiplierIsBitcoin` | `lightning-address-cases.json`: `Bolt11Tests.testNoMultiplierIsBitcoin` |
+| `Bolt11Tests.testNoAmountGivesNil` | `lightning-address-cases.json`: `Bolt11Tests.testNoAmountGivesNil` |
+| `Bolt11Tests.testInvalidPrefixGivesNil` | `lightning-address-cases.json`: `Bolt11Tests.testInvalidPrefixGivesNil` |
+| `Bolt11Tests.testUppercaseInvoice` | `lightning-address-cases.json`: `Bolt11Tests.testUppercaseInvoice` |
+| `Bolt11Tests.testLongerNetworkNamesComeFirst` | `lightning-address-cases.json`: `Bolt11Tests.testLongerNetworkNamesComeFirst` |
+| `Bolt11Tests.testLeadingZeroGivesNil` | `lightning-address-cases.json`: `Bolt11Tests.testLeadingZeroGivesNil` |
+| `Bolt11Tests.testOtherCharacterInAmountGivesNil` | `lightning-address-cases.json`: `Bolt11Tests.testOtherCharacterInAmountGivesNil` |
+| `Bolt11Tests.testOverflowGivesNil` | `lightning-address-cases.json`: `Bolt11Tests.testOverflowGivesNil` |
+| `LightningAddressTests.testWellKnownURL` | `lightning-address-cases.json`: `LightningAddressTests.testWellKnownURL` |
+| `LightningAddressTests.testCommentIsTheMessage` | `lightning-address-cases.json`: `LightningAddressTests.testCommentIsTheMessage` |
+| `LightningAddressTests.testCommentWithoutMessageNamesTheApp` | `lightning-address-cases.json`: `LightningAddressTests.testCommentWithoutMessageNamesTheApp` |
+| `LightningAddressTests.testDecodesPayRequest` | `lightning-address-cases.json`: `LightningAddressTests.testDecodesPayRequest` |
+| `LightningAddressTests.testMissingCommentAllowedIsZero` | `lightning-address-cases.json`: `LightningAddressTests.testMissingCommentAllowedIsZero` |
+| `LightningAddressTests.testPayRequestErrorStatusThrowsServiceError` | `lightning-address-cases.json`: `LightningAddressTests.testPayRequestErrorStatusThrowsServiceError` |
+| `LightningAddressTests.testWrongTagThrowsNotPayRequest` | `lightning-address-cases.json`: `LightningAddressTests.testWrongTagThrowsNotPayRequest` |
+| `LightningAddressTests.testHTTPCallbackThrowsInsecureCallback` | `lightning-address-cases.json`: `LightningAddressTests.testHTTPCallbackThrowsInsecureCallback` |
+| `LightningAddressTests.testCallbackWithoutHostThrowsInsecureCallback` | `lightning-address-cases.json`: `LightningAddressTests.testCallbackWithoutHostThrowsInsecureCallback` |
+| `LightningAddressTests.testMinMoreThanMaxThrowsInvalidResponse` | `lightning-address-cases.json`: `LightningAddressTests.testMinMoreThanMaxThrowsInvalidResponse` |
+| `LightningAddressTests.testZeroMinSendableThrowsInvalidResponse` | `lightning-address-cases.json`: `LightningAddressTests.testZeroMinSendableThrowsInvalidResponse` |
+| `LightningAddressTests.testBooleanSendableThrowsInvalidResponse` | `lightning-address-cases.json`: `LightningAddressTests.testBooleanSendableThrowsInvalidResponse` |
+| `LightningAddressTests.testFractionalSendableThrowsInvalidResponse` | `lightning-address-cases.json`: `LightningAddressTests.testFractionalSendableThrowsInvalidResponse` |
+| `LightningAddressTests.testStringSendableThrowsInvalidResponse` | `lightning-address-cases.json`: `LightningAddressTests.testStringSendableThrowsInvalidResponse` |
+| `LightningAddressTests.testBooleanCommentAllowedThrowsInvalidResponse` | `lightning-address-cases.json`: `LightningAddressTests.testBooleanCommentAllowedThrowsInvalidResponse` |
+| `LightningAddressTests.testMissingCallbackThrowsInvalidResponse` | `lightning-address-cases.json`: `LightningAddressTests.testMissingCallbackThrowsInvalidResponse` |
+| `LightningAddressTests.testNonObjectThrowsInvalidResponse` | `lightning-address-cases.json`: `LightningAddressTests.testNonObjectThrowsInvalidResponse` |
+| `LightningAddressTests.testCallbackURLKeepsQueryAndAddsAmount` | `lightning-address-cases.json`: `LightningAddressTests.testCallbackURLKeepsQueryAndAddsAmount` |
+| `LightningAddressTests.testCallbackURLAddsCommentCutToCommentAllowed` | `lightning-address-cases.json`: `LightningAddressTests.testCallbackURLAddsCommentCutToCommentAllowed` |
+| `LightningAddressTests.testCallbackURLAddsFullCommentWhenItFits` | `lightning-address-cases.json`: `LightningAddressTests.testCallbackURLAddsFullCommentWhenItFits` |
+| `LightningAddressTests.testCallbackURLCutsA300CharacterCommentTo100` | `lightning-address-cases.json`: `LightningAddressTests.testCallbackURLCutsA300CharacterCommentTo100` |
+| `LightningAddressTests.testCallbackURLWithCommentAllowedZeroHasNoComment` | `lightning-address-cases.json`: `LightningAddressTests.testCallbackURLWithCommentAllowedZeroHasNoComment` |
+| `LightningAddressTests.testCallbackURLAmountOutOfRangeThrows` | `lightning-address-cases.json`: `LightningAddressTests.testCallbackURLAmountOutOfRangeThrows` |
+| `LightningAddressTests.testDecodeInvoiceGivesInvoiceWithEqualAmount` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeInvoiceGivesInvoiceWithEqualAmount` |
+| `LightningAddressTests.testDecodeInvoiceAmountMismatchThrows` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeInvoiceAmountMismatchThrows` |
+| `LightningAddressTests.testDecodeInvoiceWithoutAmountThrowsMismatch` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeInvoiceWithoutAmountThrowsMismatch` |
+| `LightningAddressTests.testDecodeInvoiceErrorStatusThrowsServiceError` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeInvoiceErrorStatusThrowsServiceError` |
+| `LightningAddressTests.testDecodeInvoiceWithoutStringPrThrowsInvalidResponse` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeInvoiceWithoutStringPrThrowsInvalidResponse` |
+| `LightningAddressTests.testKeysendURL` | `lightning-address-cases.json`: `LightningAddressTests.testKeysendURL` |
+| `LightningAddressTests.testDecodeKeysendOfTheAlbyAnswer` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeKeysendOfTheAlbyAnswer` |
+| `LightningAddressTests.testDecodeKeysendGivesALowercasePubkey` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeKeysendGivesALowercasePubkey` |
+| `LightningAddressTests.testDecodeKeysendWithAWrongTagThrows` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeKeysendWithAWrongTagThrows` |
+| `LightningAddressTests.testDecodeKeysendWithAShortPubkeyThrows` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeKeysendWithAShortPubkeyThrows` |
+| `LightningAddressTests.testDecodeKeysendWithANonHexPubkeyThrows` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeKeysendWithANonHexPubkeyThrows` |
+| `LightningAddressTests.testDecodeKeysendWithStatusErrorThrows` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeKeysendWithStatusErrorThrows` |
+| `LightningAddressTests.testDecodeKeysendOfAnHTMLBodyThrows` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeKeysendOfAnHTMLBodyThrows` |
+| `LightningAddressTests.testDecodeKeysendSkipsACustomKeyThatIsNotADecimalNumber` | `lightning-address-cases.json`: `LightningAddressTests.testDecodeKeysendSkipsACustomKeyThatIsNotADecimalNumber` |
+| `LightningAddressTests.testDecodePayRequestReadsPayerDataName` | `lightning-address-cases.json`: `LightningAddressTests.testDecodePayRequestReadsPayerDataName` |
+| `LightningAddressTests.testCallbackURLWithPayerNameAndAcceptsPayerNameHasPayerData` | `lightning-address-cases.json`: `LightningAddressTests.testCallbackURLWithPayerNameAndAcceptsPayerNameHasPayerData` |
+| `LightningAddressTests.testCallbackURLWithoutAcceptsPayerNameOrWithoutANameHasNoPayerData` | `lightning-address-cases.json`: `LightningAddressTests.testCallbackURLWithoutAcceptsPayerNameOrWithoutANameHasNoPayerData` |
+| `BoostPayerTests.testRoutingFeeCasePaysEachFullSplitPart` | `payer-cases.json`: `testRoutingFeeCasePaysEachFullSplitPart` |
+| `BoostPayerTests.testTwoNodePartsGiveOneCallWithTwoKeysendPayments` | `payer-cases.json`: `testTwoNodePartsGiveOneCallWithTwoKeysendPayments` |
+| `BoostPayerTests.testLightningAddressPartFetchesTheInvoiceAndPaysIt` | `payer-cases.json`: `testLightningAddressPartFetchesTheInvoiceAndPaysIt` |
+| `BoostPayerTests.testInvoiceForADifferentAmountIsNotPaid` | `payer-cases.json`: `testInvoiceForADifferentAmountIsNotPaid` |
+| `BoostPayerTests.testWellKnownStatus404FailsOnlyThatPart` | `payer-cases.json`: `testWellKnownStatus404FailsOnlyThatPart` |
+| `BoostPayerTests.testPaidWalletErrorPaidGivesTwoPaidParts` | `payer-cases.json`: `testPaidWalletErrorPaidGivesTwoPaidParts` |
+| `BoostPayerTests.testPaidTimeoutNotSentGivesOnePaidAndOneUnknownPart` | `payer-cases.json`: `testPaidTimeoutNotSentGivesOnePaidAndOneUnknownPart` |
+| `BoostPayerTests.testWalletThrowGivesZeroPaid` | `payer-cases.json`: `testWalletThrowGivesZeroPaid` |
+| `BoostPayerTests.testNoPaymentLeftGivesNoWalletCall` | `payer-cases.json`: `testNoPaymentLeftGivesNoWalletCall` |
+| `BoostPayerTests.testMessageGoesIntoTheKeysendRecordAndTheLNURLComment` | `payer-cases.json`: `testMessageGoesIntoTheKeysendRecordAndTheLNURLComment` |
+| `BoostPayerTests.testNoMessageGivesTheAppNameComment` | `payer-cases.json`: `testNoMessageGivesTheAppNameComment` |
+| `BoostPayerTests.testKeysendPartWithAWalletErrorKeepsTheReasonTheRecordsAndOneAttempt` | `payer-cases.json`: `testKeysendPartWithAWalletErrorKeepsTheReasonTheRecordsAndOneAttempt` |
+| `BoostPayerTests.testUnsupportedPartHasNoRetryData` | `payer-cases.json`: `testUnsupportedPartHasNoRetryData` |
+| `BoostPayerTests.testTimeoutPartHasNoFailureAndNoRetryData` | `payer-cases.json`: `testTimeoutPartHasNoFailureAndNoRetryData` |
+| `BoostPayerTests.testLNURLFailureKeepsTheReasonAndTheRetryDataWithTheComment` | `payer-cases.json`: `testLNURLFailureKeepsTheReasonAndTheRetryDataWithTheComment` |
+| `BoostPayerTests.testRetrySendsOnlyTheRetryablePartAndKeepsTheConfirmedPart` | `payer-cases.json`: `testRetrySendsOnlyTheRetryablePartAndKeepsTheConfirmedPart` |
+| `BoostPayerTests.testRetriedPartThatIsPaidBecomesConfirmedWithTwoAttempts` | `payer-cases.json`: `testRetriedPartThatIsPaidBecomesConfirmedWithTwoAttempts` |
+| `BoostPayerTests.testRetryNeverSendsAnUnknownPartOrAFailedPartWithNoRetryData` | `payer-cases.json`: `testRetryNeverSendsAnUnknownPartOrAFailedPartWithNoRetryData` |
+| `BoostPayerTests.testRetryOfALightningAddressPartWithNoRecordFetchesOnlyANewInvoice` | `payer-cases.json`: `testRetryOfALightningAddressPartWithNoRecordFetchesOnlyANewInvoice` |
+| `BoostPayerTests.testRetryWithAWalletThrowGivesNotSentAndKeepsTheRetryData` | `payer-cases.json`: `testRetryWithAWalletThrowGivesNotSentAndKeepsTheRetryData` |
+| `BoostPayerTests.testAnAddressWithAKeysendAnswerIsPaidByKeysendWithTheRecordAndThe696969Record` | `payer-cases.json`: `testAnAddressWithAKeysendAnswerIsPaidByKeysendWithTheRecordAndThe696969Record` |
+| `BoostPayerTests.testAnAddressWithNoKeysendAnswerIsPaidByInvoice` | `payer-cases.json`: `testAnAddressWithNoKeysendAnswerIsPaidByInvoice` |
+| `BoostPayerTests.testAnHTMLKeysendAnswerWithStatus200GivesAnInvoice` | `payer-cases.json`: `testAnHTMLKeysendAnswerWithStatus200GivesAnInvoice` |
+| `BoostPayerTests.testAKeysendWithAWalletErrorIsPaidByInvoiceInASecondCall` | `payer-cases.json`: `testAKeysendWithAWalletErrorIsPaidByInvoiceInASecondCall` |
+| `BoostPayerTests.testAKeysendThatIsNotSupportedIsPaidByInvoice` | `payer-cases.json`: `testAKeysendThatIsNotSupportedIsPaidByInvoice` |
+| `BoostPayerTests.testAKeysendWithATimeoutGetsNoInvoice` | `payer-cases.json`: `testAKeysendWithATimeoutGetsNoInvoice` |
+| `BoostPayerTests.testAKeysendThatIsPaidOrInvalidGetsNoInvoice` | `payer-cases.json`: `testAKeysendThatIsPaidOrInvalidGetsNoInvoice` |
+| `BoostPayerTests.testAKeysendWithAWalletErrorAndAFailedInvoiceRequestKeepsTheRetryData` | `payer-cases.json`: `testAKeysendWithAWalletErrorAndAFailedInvoiceRequestKeepsTheRetryData` |
+| `BoostPayerTests.testTheInvoiceSendsThePayerNameWhenThePayRequestListsIt` | `payer-cases.json`: `testTheInvoiceSendsThePayerNameWhenThePayRequestListsIt` |
+| `BoostPayerTests.testRetryOfALightningAddressPartWithARecordTriesTheKeysendAgainWithTheSameRecord` | `payer-cases.json`: `testRetryOfALightningAddressPartWithARecordTriesTheKeysendAgainWithTheSameRecord` |
+| `BoostSettingsTests.testParseAmountGivesTheWholeNumber` | `settings-cases.json`: `testParseAmountGivesTheWholeNumber` |
+| `BoostSettingsTests.testParseAmountGivesNilForAnInvalidText` | `settings-cases.json`: `testParseAmountGivesNilForAnInvalidText` |
+| `BoostSettingsTests.testParseMinimumPlaySecondsGivesTheWholeNumber` | `settings-cases.json`: `testParseMinimumPlaySecondsGivesTheWholeNumber` |
+| `BoostSettingsTests.testParseMinimumPlaySecondsGivesNilForAnInvalidText` | `settings-cases.json`: `testParseMinimumPlaySecondsGivesNilForAnInvalidText` |
+| `BoostRecordTests.testConstants` | `record-cases.json`: `manual_with_all_keys` |
+| `BoostRecordTests.testSenderKeepsItsTexts` | `record-cases.json`: `sender_text_keeps_spaces` |
+| `BoostRecordTests.testSenderEmptyTextsGiveNilAndTheDefaultAppName` | `record-cases.json`: `empty_sender_texts` |
+| `BoostRecordTests.testSenderWhiteSpaceTextsGiveNilAndTheDefaultAppName` | `record-cases.json`: `blank_sender_texts` |
+| `BoostRecordTests.testJSONWithAllOptionalKeys` | `record-cases.json`: `manual_with_all_keys` |
+| `BoostRecordTests.testJSONWithoutOptionalKeys` | `record-cases.json`: `auto_without_optional_keys` |
+| `BoostRecordTests.testJSONWithMessageAndSenderName` | `record-cases.json`: `manual_with_all_keys` |
+| `BoostRecordTests.testBoostRecordHexOfShortJSON` | `record-cases.json`: `auto_without_optional_keys` |
+| `BoostRecordTests.testCustomRecordFollowsTheBoostRecord` | `record-cases.json`: `custom_record` |
+| `BoostRecordTests.testNonNumericCustomKeyGivesNoCustomRecord` | `record-cases.json`: `invalid_custom_key_'podcast'` |
+| `BoostRecordTests.testCustomKeyWithoutValueGivesNoCustomRecord` | `record-cases.json`: `custom_key_without_value` |
+| `BoostRecordTests.testPodcastIsTheStationNameWhenThePayloadHasNoPodcastName` | `record-cases.json`: `station_name_fallback` |
+| `BoostRecordTests.testNoPodcastNameAndNoStationNameGiveNoPodcastKey` | `record-cases.json`: `empty_podcast_blocks_fallback` |
+| `BoostRecordTests.testOneUUIDGivesTheSameLowercaseUUIDInTwoSplits` | `record-cases.json`: `two_parts_share_context` |
+| `BoostRecordTests.testActionIsAutoForAnAutoBoostAndBoostForAManualBoost` | `record-cases.json`: `manual_with_all_keys`, `auto_without_optional_keys` |
+
+### Kept Tests
+
+| Kept test | Why kept |
+| --- | --- |
+| `BoostRecordTests.testSenderReadsTheSettings` | The test checks UserDefaults I/O. |
+| `BoostRecordTests.testValueMsatIsTheMillisatsOfThePart` | No record test case checks fractional sats. The test uses the lib function. |
+| `BoostRecordTests.testPodcastIsThePodcastNameOfThePayloadWhenAStationNameIsAlsoSet` | No record case sets a podcast name and a station name together. The test uses the lib function. |
+| `BoostRecordTests.testRecordWithoutMessageAndSenderNameUsesTheSenderAppName` | No record case sets an app name that is not the default, with no message and no sender name. The test uses the lib function. |
+| `BoostSettingsTests.testDefaultsAreOffAndOneHundredSats` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testStoredValuesAreSaved` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testLiveBlockDefaultsAndStoredValues` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testAutoBoostScopeDefaultsAndStoredValues` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testStoredAmountOfZeroGivesOneHundredSats` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testStoredAmountOverTheMaximumGivesOneHundredSats` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testStoredAmountOfOneStays` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testStoredAmountOfOneHundredThousandStays` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testMessageDefaultIsEmpty` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testMessageSetterCutsTwoHundredFiftyCharactersToTwoHundred` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testSenderNameDefaultIsEmpty` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testSenderNameSetterCutsSeventyCharactersToSixtyFour` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testAppNameDefaultIsRainbrook` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testAppNameSetterCutsSeventyCharactersToSixtyFour` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testEmptyAppNameGivesRainbrook` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testWhiteSpaceAppNameGivesRainbrook` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testAppNameIsStoredWithoutOuterWhiteSpace` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testMinimumPlaySecondsDefaultIsSixty` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testMinimumPlaySecondsStoredValueIsSaved` | The test checks UserDefaults I/O. |
+| `BoostSettingsTests.testStoredMinimumPlaySecondsOverTheMaximumGivesSixty` | The test checks UserDefaults I/O. |
+| `BoostHistoryTests.testPartWithoutMsatUsesSatsAsTheLegacyAmount` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testPaidGivesConfirmed` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testUnsupportedGivesFailed` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testWalletErrorGivesFailed` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testTimeoutGivesUnknown` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testInvalidResponseGivesFailed` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testNotSentGivesFailed` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testFailureForEachOutcome` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testIsRetryableForEachFailure` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testAWalletErrorMessageOf250CharactersKeeps200` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testAPartThatDidNotFailHasNoFailureAndNoRetryData` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testAPartWithAFailureThatIsNotRetryableHasNoRetryData` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testRetryablePartsAndRetryableSats` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testAnEntryWithNoRetryablePart` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testReplacingPartsKeepsTheOtherFields` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testUpdateReplacesTheEntryAtItsPositionAndKeepsTheOtherEntries` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testUpdateWithAnUnknownIdChangesNothing` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testFileStoreUpdateWritesTheUpdatedEntry` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testAddPutsTheNewestEntryFirst` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testAfter201EntriesTheHistoryHas200AndTheFirstEntryIsGone` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testEncodedThenDecodeGivesAnEqualHistory` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testEncodedThenDecodeKeepsTheFailureTheRetryDataAndTheAttempts` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testTheHistoryFileOfADR0013DecodesWithOneAttempt` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testTheHistoryFileOfADR0016WithALightningAddressPartAndItsRetryDataDecodesWithNoPath` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testEncodedThenDecodeKeepsThePathAndTheNewRetryData` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testAKeysendPartAlwaysHasThePathKeysend` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testLoadOfAMissingFileIsEmpty` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testANewStoreOnTheSameFileLoadsTheEntryAfterAdd` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testAFileWithBadJSONLoadsAsEmpty` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testLabelForEachResult` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testResultLineGivesFailedPartsPrecedence` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testResultLineGivesUnknownPartsPrecedenceOverConfirmedParts` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testEntryGivesEachOfTheFourResults` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testResultLineForConfirmedPayments` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testPathTextForALightningAddressPart` | The test checks history storage, legacy JSON or the history model. |
+| `BoostHistoryTests.testReasonForEachFailure` | The test checks history storage, legacy JSON or the history model. |
+
+### New Tests
+
+| Test | Function |
+| --- | --- |
+| `BoostPayerTests.testRunnerPaysANewBoostThroughHTTPSAndWallet` | Checks HTTPS addresses, the wallet batch and TLV records. |
+| `BoostPayerTests.testRunnerRetriesHistoryThroughWallet` | Checks the history conversion and the wallet payment. |
+| `BoostPayerTests.testRunnerReportsFetchFailureWithoutWalletCall` | Checks the HTTPS error. The wallet gets no call. |
+| `BoostPayerTests.testRunnerReportsWalletFailure` | Checks the wallet error and the retained retry data. |
+| `BoostHistoryTests.testHistoryPartsConvertToLibAndBack` | Checks the two conversions and legacy optional fields. |
+
+Runner tests check a new boost and a retry with fake I/O.
+They also check HTTPS and wallet errors.
+History conversion tests check confirmed parts and parts with errors.
+They include keysend retry data and Lightning address retry data.
+
+The private-feed test `testValueAndBoostRecordUseOnlyPublishedIdentifiers` stays.
+It checks that a private feed supplies only published identifiers to the boost record.
+
+### Verification
+
+- `scripts/check.sh` passed: 567 host tests, the iOS build and the App Intents checks.
+- The host tests include the legacy history JSON tests, with unchanged expected values.
+- The source searches found only the permitted history type aliases.
+- The shared prose checker examined the changed documentation. The checker also reported findings in unchanged prose.
+- The operator app is restored from `.build/operator-3ff3291/xtool/Rainbrook.app` after the gate.
+- The iPhone keysend boost, Lightning address boost and existing history file checks remain open.

@@ -26,6 +26,17 @@ struct BoostOverrideSheet: View {
         targets.first { $0.target == selected } ?? targets.first
     }
 
+    /// The lib edit result of the amount text. The stored amount is the saved override amount, else the default.
+    private var amountEdit: BoostNumberEdit {
+        var stored = Int64(BoostSettings().amountSats)
+        if let current, case .amount(let sats) = BoostOverrides().choice(for: current.target) { stored = sats }
+        return boostEditAmount(text: amountText, stored: stored)
+    }
+
+    private var amount: Int64? {
+        if case .valid(let value) = amountEdit { value } else { nil }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -49,8 +60,8 @@ struct BoostOverrideSheet: View {
                             Text("sats").foregroundStyle(.secondary)
                         }
                         .frame(minHeight: 44)
-                        if boostParseAmount(text: amountText).map(Int.init) == nil {
-                            Text("Enter 1 to 100,000 sats.")
+                        if case .invalid(let error) = amountEdit {
+                            Text(error)
                         }
                     }
                     choiceRow("Never auto-boost", value: .never)
@@ -62,7 +73,7 @@ struct BoostOverrideSheet: View {
                         .contentShape(Rectangle())
                 }
                     .buttonStyle(.borderedProminent)
-                    .disabled(current == nil || (choice == .amount && boostParseAmount(text: amountText).map(Int.init) == nil))
+                    .disabled(current == nil || (choice == .amount && amount == nil))
             }
             .keyboardDismissal(.screen)
             .navigationTitle("Auto-boost")
@@ -113,8 +124,8 @@ struct BoostOverrideSheet: View {
         case .useDefault: value = nil
         case .never: value = .never
         case .amount:
-            guard let amount = boostParseAmount(text: amountText).map(Int.init) else { return }
-            value = .amount(sats: Int64(amount))
+            guard let amount else { return }
+            value = .amount(sats: amount)
         }
         guard BoostOverrides().set(value, for: current.target, name: current.name) else {
             saveFailed = true

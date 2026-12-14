@@ -114,7 +114,7 @@ private struct BoostHistoryPayments: View {
             ForEach(Array(entry.parts.enumerated()), id: \.offset) { _, part in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(part.name ?? "Recipient").font(.headline)
-                    Text("\((Double(part.msat) / 1000).formatted(.number.precision(.fractionLength(0...3)))) \(part.msat == 1000 ? "sat" : "sats")")
+                    Text(boostSatsLabel(msat: part.msat))
                     HStack(spacing: 4) {
                         Text(boostHistoryPartMark(result: part.result)).foregroundStyle(Color.boostResult(part.result))
                         Text(boostHistoryPartLabel(result: part.result))

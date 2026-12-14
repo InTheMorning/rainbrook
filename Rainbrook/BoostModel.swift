@@ -588,10 +588,8 @@ final class BoostModel: ObservableObject {
             parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context
         )
 
-        // ADR 0047 §The limits: a part with an unknown result can be paid, so it counts.
-        // The millisats total rounds up, so the rounding never lets the daily limit pass.
-        let spentMsat = result.paidMsat + result.unknownMsat
-        let spent = Int((spentMsat + 999) / 1000)
+        // ADR 0047 §The limits: the lib counts the paid and the unknown parts, rounded up to full sats.
+        let spent = Int(boostSpentSats(result: result.counts))
         if spent > 0 {
             SpendingLimitStore().record(spent, on: SpendingLimit.dayKey(for: Date()))
         }

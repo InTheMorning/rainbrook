@@ -155,7 +155,7 @@ private struct BoostPaymentRow: View {
                     Text(row.shortAddress).font(.callout.monospaced()).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.tail).help(row.fullAddress)
                     Spacer(minLength: 8)
-                    Text("\(row.satsText) \(row.share.msat == 1000 ? "sat" : "sats")").font(.callout)
+                    Text(boostSatsLabel(msat: row.share.msat)).font(.callout)
                 }
             }
             .frame(minHeight: 44)

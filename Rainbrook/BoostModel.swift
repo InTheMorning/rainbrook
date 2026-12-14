@@ -711,13 +711,8 @@ final class BoostModel: ObservableObject {
         let payer = BoostPayerRunner(wallet: client, fetcher: fetcher)
         let newParts = await payer.retry(parts: entry.parts)
 
-        // ADR 0047 §The limits of a retry: record only the parts that changed in this retry.
-        // A part that changed from failed to confirmed or unknown counts. An unknown part can be paid.
-        var spent = 0
-        for (old, new) in zip(entry.parts, newParts)
-        where old.result == .failed && (new.result == .confirmed || new.result == .unknown) {
-            spent += Int((new.msat + 999) / 1000)
-        }
+        // ADR 0047 §The limits of a retry: the lib counts only the parts that changed in this retry.
+        let spent = Int(boostRetrySpentSats(old: entry.parts, new: newParts))
         if spent > 0 {
             SpendingLimitStore().record(spent, on: SpendingLimit.dayKey(for: Date()))
         }

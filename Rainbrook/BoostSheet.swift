@@ -131,9 +131,8 @@ private struct BoostSendSection: View {
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("manualBoostMessageField")
                     .onChange(of: message) { _, value in
-                        if value.count > BoostSettings.maxMessageLength {
-                            message = String(value.prefix(BoostSettings.maxMessageLength))
-                        }
+                        let cut = boostCutMessage(text: value)
+                        if cut != value { message = cut }
                     }
                 Text(boostRoutingFeeEstimate(preview: preview))
                     .font(.footnote).foregroundStyle(.secondary)

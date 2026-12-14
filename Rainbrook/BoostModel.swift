@@ -93,11 +93,8 @@ final class BoostModel: ObservableObject {
         Task { [weak self] in
             let loaded = await history.load()
             guard let self else { return }
-            // A boost can end before the file loads. Keep its entries first, then the older entries
-            // of the file, with no duplicate.
-            let known = Set(self.history.map(\.id))
-            let merged = self.history + loaded.filter { !known.contains($0.id) }
-            self.history = Array(merged.prefix(Int(boostHistoryCapacity())))
+            // A boost can end before the file loads. The lib keeps the entries of the session first.
+            self.history = boostHistoryMerge(session: self.history, loaded: loaded)
         }
         Task { [weak self] in
             let loaded = await dailySongRecordStore.load()
@@ -708,7 +705,7 @@ final class BoostModel: ObservableObject {
             status = boostNoWalletText()
             return false
         }
-        let retryCount = entry.parts.filter { $0.result == .failed && $0.retry != nil }.count
+        let retryCount = boostEntryRetryableCount(entry: entry)
         Self.log.notice(
             "Boost retry started: \(attemptText, privacy: .public), \(retryCount, privacy: .public) parts, \(amountSats, privacy: .public) sats"
         )

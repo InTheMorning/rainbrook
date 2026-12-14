@@ -84,17 +84,21 @@ private struct BoostShareFill: View {
     let fee: Bool
 
     var body: some View {
-        Color(token: ColorTokens.share)
+        // musicindex ADR 0082 R-ROUTES-1 item 5: a fee segment has 45 degree bands of the share color and the share
+        // track color, each one stripe wide, as on musicindex.org. The share track color is translucent, so it fills
+        // the segment, and the share stripes go on it.
+        Color(token: fee ? ColorTokens.shareTrack : ColorTokens.share)
             .overlay {
                 if fee {
                     Canvas { context, size in
                         var stripes = Path()
-                        for x in stride(from: -size.height, through: size.width, by: BoostRouteSize.stripe * 2) {
+                        // The horizontal step 2 × stripe × √2 gives bands of one stripe at a right angle to the stripe.
+                        let step = BoostRouteSize.stripe * 2 * 2.squareRoot()
+                        for x in stride(from: -size.height, through: size.width, by: step) {
                             stripes.move(to: CGPoint(x: x, y: size.height))
                             stripes.addLine(to: CGPoint(x: x + size.height, y: 0))
                         }
-                        // musicindex ADR 0082 R-ROUTES-1 item 5: the stripes have the share track color.
-                        context.stroke(stripes, with: .color(Color(token: ColorTokens.shareTrack)), lineWidth: BoostRouteSize.stripe)
+                        context.stroke(stripes, with: .color(Color(token: ColorTokens.share)), lineWidth: BoostRouteSize.stripe)
                     }
                 }
             }

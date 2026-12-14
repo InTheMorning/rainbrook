@@ -21,6 +21,8 @@ final class BoostModel: ObservableObject {
     /// A station track is the target when the pairing gives a payable payload for it.
     /// A queue track is the target when the value of its play is payable.
     var manualTarget: ManualBoostTarget? { actions.boostTarget }
+    /// The target of a boost sheet that opens now, with the payload of a station target.
+    var keptManualTarget: KeptManualTarget { KeptManualTarget(target: manualTarget, pairing: pairing) }
     /// The boost history, newest first (ADR 0047 §The history).
     @Published private(set) var history: [BoostHistoryEntry] = []
     /// The ids of the history entries with a retry that runs (ADR 0047 §The retry).
@@ -503,8 +505,10 @@ final class BoostModel: ObservableObject {
     // MARK: - Manual boost
 
     /// Gives the split and routing fee estimate for a manual boost before Send (ADR 0047 §Manual boost).
-    func manualPreview(target: ManualBoostTarget?, amountSats: Int) -> ManualBoostPreview {
-        guard case .pay(let payload, _) = boostDecideManual(amountSats: Int64(amountSats), target: target, pairing: pairing) else {
+    func manualPreview(target: KeptManualTarget, amountSats: Int) -> ManualBoostPreview {
+        guard case .pay(let payload, _) = boostDecideManual(
+            amountSats: Int64(amountSats), target: target.decisionTarget, pairing: pairing
+        ) else {
             return boostManualPreview(amountSats: 0, destinations: [])
         }
         return boostManualPreview(amountSats: Int64(amountSats), destinations: payload.destinations)
@@ -519,11 +523,12 @@ final class BoostModel: ObservableObject {
 
     /// Sends one manual boost for the given target, and gives the result text for the boost sheet.
     ///
-    /// The boost sheet gives the target of the moment that it opened. Usually this target is `manualTarget`.
+    /// The boost sheet gives the target of the moment that it opened, with its payload of that moment.
     /// ADR 0047 §The limits: the daily limit does not stop a manual boost, but its sats count.
     /// A skipped boost gives no history entry.
-    func sendManualBoost(target: ManualBoostTarget?, amountSats: Int, message: String) async -> ManualBoostOutcome {
-        let decision = boostDecideManual(amountSats: Int64(amountSats), target: target, pairing: pairing)
+    func sendManualBoost(target kept: KeptManualTarget, amountSats: Int, message: String) async -> ManualBoostOutcome {
+        let target = kept.target
+        let decision = boostDecideManual(amountSats: Int64(amountSats), target: kept.decisionTarget, pairing: pairing)
         switch decision {
         case .skip(let reason):
             Self.log.notice("Manual boost skipped: \(Self.reasonName(reason), privacy: .public)")

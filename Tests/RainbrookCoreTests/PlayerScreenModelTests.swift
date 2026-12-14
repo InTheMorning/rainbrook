@@ -30,6 +30,40 @@ final class PlayerScreenModelTests: XCTestCase {
     private let link = RelaySupportLink(url: "https://host.example/support", label: "Support", shownText: "Support")
 
 
+    /// ADR 0047 §Manual boost: Send pays the track for which the sheet opened, after nine more payloads.
+    func testKeptManualTargetPaysItsPayloadAfterNineMorePayloads() {
+        let pairing = BoostPairing()
+        let payload = payablePayload(blockGuid: "block-a")
+        pairing.receive(payload: payload, audioAt: nil, liveAt: nil)
+        let target = ManualBoostTarget.station(track: track(blockGuid: "block-a"))
+        let kept = KeptManualTarget(target: target, pairing: pairing)
+        XCTAssertEqual(kept.stationPayload, payload)
+
+        for index in 1...9 {
+            pairing.receive(payload: payablePayload(blockGuid: "block-\(index)"), audioAt: nil, liveAt: nil)
+        }
+
+        // The pairing no longer has the payload of the target.
+        XCTAssertNil(pairing.payload(track: track(blockGuid: "block-a")))
+        XCTAssertEqual(boostDecideManual(amountSats: 100, target: target, pairing: pairing), .skip(reason: .noPayload))
+        guard case .pay(let paid, let parts) = boostDecideManual(
+            amountSats: 100, target: kept.decisionTarget, pairing: pairing
+        ) else { return XCTFail("The kept target must pay") }
+        XCTAssertEqual(paid.blockGuid, "block-a")
+        XCTAssertEqual(parts.count, 1)
+        XCTAssertEqual(kept.decisionTarget?.title, target.title)
+        XCTAssertEqual(kept.decisionTarget?.artist, target.artist)
+    }
+
+    func testKeptManualTargetWithoutPayloadReadsThePairing() {
+        let pairing = BoostPairing()
+        let target = ManualBoostTarget.station(track: track(blockGuid: "block-a"))
+        let kept = KeptManualTarget(target: target, pairing: pairing)
+        XCTAssertNil(kept.stationPayload)
+        XCTAssertEqual(kept.decisionTarget, target)
+        XCTAssertNil(KeptManualTarget(target: nil, pairing: pairing).decisionTarget)
+    }
+
     func testQueueSongUsesQueueIdentityWithoutValue() {
         let item = QueueItem(feedGuid: "queue-feed", trackGuid: "queue-track", title: "Queue song",
                              audioURL: URL(string: "https://example.com/song.mp3")!)

@@ -19,6 +19,32 @@ public extension ManualBoostTarget {
     }
 }
 
+/// ADR 0047 §Manual boost: the boost sheet keeps its target from the time that it opens. For a station track, it also
+/// keeps the payload of that time. The pairing keeps only its last 8 payloads, so later payloads can remove the payload
+/// of the target while the sheet stays open.
+public struct KeptManualTarget: Equatable, Sendable {
+    public let target: ManualBoostTarget?
+    /// The payload of a station target when the sheet opened, or nil.
+    public let stationPayload: RelayValuePayload?
+
+    public init(target: ManualBoostTarget?, pairing: BoostPairing) {
+        self.target = target
+        if case .station(let track) = target {
+            stationPayload = pairing.payload(track: track)
+        } else {
+            stationPayload = nil
+        }
+    }
+
+    /// The target for `boostDecideManual`. A station target with a kept payload gives that payload, with the same
+    /// title and artist. The lib pays the payload of an on-demand target directly, so the decision does not read the
+    /// pairing again. Without a kept payload, the decision reads the pairing.
+    public var decisionTarget: ManualBoostTarget? {
+        guard case .station(let track) = target, let stationPayload else { return target }
+        return .onDemand(title: track.title, artist: track.artist, payload: stationPayload)
+    }
+}
+
 public struct TrackActions: Equatable, Sendable {
     public struct Song: Equatable, Sendable {
         public let feedGuid: String

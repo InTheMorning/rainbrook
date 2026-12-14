@@ -7,7 +7,8 @@ import RainbrookCore
 @MainActor
 struct BoostSheet: View {
     @ObservedObject private var boost: BoostModel
-    @State private var target: ManualBoostTarget?
+    @State private var kept: KeptManualTarget
+    private var target: ManualBoostTarget? { kept.target }
     @State private var overrideTargets: [BoostOverrideSheet.Target]
     let autoBoostLine: String?
     @State private var amountText = String(BoostSettings().amountSats)
@@ -26,13 +27,13 @@ struct BoostSheet: View {
         self.boost = boost
         _overrideTargets = State(initialValue: overrideTargets)
         self.autoBoostLine = autoBoostLine
-        _target = State(initialValue: boost.manualTarget)
+        _kept = State(initialValue: boost.keptManualTarget)
     }
 
     private var amount: Int? { boostParseAmount(text: amountText).map(Int.init) }
 
     var body: some View {
-        let preview = boost.manualPreview(target: target, amountSats: amount ?? 0)
+        let preview = boost.manualPreview(target: kept, amountSats: amount ?? 0)
         NavigationStack {
             Form {
                 if let target {
@@ -94,10 +95,10 @@ struct BoostSheet: View {
         guard let amount, !isSending, resultText == nil else { return }
         isSending = true
         let boost = self.boost
-        let target = self.target
+        let kept = self.kept
         let message = self.message
         Task {
-            let outcome = await boost.sendManualBoost(target: target, amountSats: amount, message: message)
+            let outcome = await boost.sendManualBoost(target: kept, amountSats: amount, message: message)
             resultText = outcome.text
             entryID = outcome.entryID
             isSending = false

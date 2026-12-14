@@ -38,7 +38,7 @@ BrowserPages -> BrowserContext -> RadioPlayer.playContext -> PlaybackQueue
 LibraryView and LibraryActions -> LibraryModel -> LibraryStore -> LibraryTrackSource -> PlaybackQueue
 LibraryActions -> DownloadModel -> DownloadQueue and DownloadStore -> local audio files -> RadioPlayer
 PlaylistsView and PlaylistSheets -> PersonalPlaylistsModel -> PersonalPlaylists -> BrowserContext -> PlaybackQueue
-BoostSheet -> BoostRoutes and BoostSheetText -> payment shares and route display
+BoostSheet -> MusicIndexFFI -> musicindex-api boost routes, preview, fee and texts
 RadioPlayer (track source) -> OnDemandPlays -> boostMoments -> TrackInfoModel -> BoostModel -> BoostPlan.decideOnDemand -> BoostPayerRunner
 ```
 
@@ -51,11 +51,11 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 
 | Component | Responsibility |
 | --- | --- |
-| `ActionMessage.swift` | ActionMessage holds the text and undo state of an action. |
-| `BoostRoutes.swift` | BoostRoutes selects the value routes and their display groups. |
-| `BoostSheetText.swift` | BoostSheetText gives the boost sheet text. |
+| `ActionMessage.swift` | ActionMessage holds the undo state. ActionMessageText gets count text from `boostCountText` through MusicIndexFFI. |
+| `MusicIndexFFI` boost functions | musicindex-api gives the count text, routes, manual preview, routing fee estimate and sheet texts (ADR 0047 and ADR 0048). |
+| `BoostSheet.swift` | BoostSheet shows the lib values and sends manual boosts through BoostModel. |
+| `BoostSheetSections.swift` | The sections show the lib routes and texts. SwiftUI keeps the bar dimensions and the disclosure state. |
 | `ColorTokens.swift` | ColorTokens holds the shared color tokens. |
-| `CountText.swift` | CountText gives a count with its singular or plural word. |
 | `DownloadQueue.swift` | DownloadQueue orders the download work. |
 | `DownloadStore.swift` | DownloadStore stores downloaded audio. |
 | `DownloadWhatYouAddSetting.swift` | DownloadWhatYouAddSetting stores the automatic download setting. |
@@ -99,7 +99,6 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `TokenColor.swift` | TokenColor converts shared color tokens for SwiftUI. |
 | `AutoBoostLine` | AutoBoostLine selects the on-demand auto-boost line (ADR 0036 §The signals). |
 | `BoostOverride` | BoostOverrides stores the choices for each target (ADR 0036 §Overrides). |
-| `BoostRoutingFee` | BoostRoutingFee estimates the routing fee (ADR 0036 §The routing fee). |
 | `BrowserContext` | BrowserContext holds the tracks of a release or playlist (ADR 0037 §The sources of a context). |
 | `BrowserRoute` | BrowserRoute names a browser destination (ADR 0037 §The pages). |
 | `BrowserTabs` | BrowserTabs holds the tab selection (ADR 0037 §The tabs). |
@@ -113,10 +112,10 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `PlayedAudio` | PlayedAudio counts the audio heard in a play (ADR 0036 §Auto-boost of an on-demand item). |
 | `QueueSettings` | QueueSettings stores **At end of queue** (ADR 0034 §The end of the queue). |
 | `TransportModel` | TransportModel selects the transport for the audio source (ADR 0035 §The sources). |
-| `AutoBoostSettingsView` | AutoBoostSettingsView shows the auto-boost settings and overrides (ADR 0036 §Settings). |
+| `AutoBoostSettingsView` | AutoBoostSettingsView shows the auto-boost settings and overrides with the lib count text (ADR 0047 §Settings). |
 | `BoostOverrideSheet` | BoostOverrideSheet changes an override (ADR 0036 §Overrides). |
-| `BrowserPages` | BrowserDestinations and BrowserPage show browser pages (ADR 0037 §The pages). |
-| `DailyLimitPicker` | DailyLimitPicker selects a daily limit (ADR 0036 §The limits). |
+| `BrowserPages` | BrowserDestinations and BrowserPage show browser pages. The lib gives the count text (ADR 0037 §The pages). |
+| `DailyLimitPicker` | DailyLimitPicker selects a daily limit and shows the lib count text (ADR 0047 §The limits). |
 | `FollowsModel` | FollowsModel loads follows and their live items (ADR 0037 §Follows). |
 | `LibraryView` | LibraryView shows artists, releases and tracks in the Library (ADR 0044). |
 | `LiveDot` | LiveDot shows the live marker (ADR 0037 §The shared interface rules). |
@@ -188,8 +187,8 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostPayerRunner` | BoostPayer.swift runs the HTTPS and wallet effects of the lib BoostPayer. The lib selects payments and retries, and gives the stored part results (ADR 0047). |
 | `BoostStatusText` | Selects the boost result text for the Wallet section of Settings. |
 | `BoostHistoryFileStore` | BoostHistory.swift keeps file I/O and atomic writes. The lib owns history entries, list rules, JSON and result text (ADR 0047). |
-| `BoostModel` | Runs boosts and retries, supplies entry ids and dates, and publishes the lib history entries (ADR 0047). |
-| `BoostHistoryList` | BoostHistoryView.swift shows the lib entries and result texts. Swift formats each date from Unix seconds (ADR 0048). |
+| `BoostModel` | Runs boosts and retries, supplies entry ids and dates, and publishes the lib history entries and manual preview (ADR 0047). |
+| `BoostHistoryList` | BoostHistoryView.swift shows the lib entries, result texts, footer and count text. Swift formats each date from Unix seconds and each fractional sat amount (ADR 0048). |
 | `BoostSheet` | Sends a manual boost, and shows **Auto-boost**, **Payments** and **Boost history** (ADR 0048 items 52 to 58). |
 
 The Xcode target compiles the Swift source files into the app.

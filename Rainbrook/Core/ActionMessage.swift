@@ -12,7 +12,7 @@ public enum ActionMessageText {
         case .release: word = "release"
         case .artist: word = "artist"
         }
-        return CountText.count(count, word, word + "s")
+        return boostCountText(count: Int64(count), singular: word, plural: word + "s")
     }
 }
 

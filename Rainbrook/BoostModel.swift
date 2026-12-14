@@ -508,9 +508,9 @@ final class BoostModel: ObservableObject {
     /// Gives the split and routing fee estimate for a manual boost before Send (ADR 0047 §Manual boost).
     func manualPreview(target: ManualBoostTarget?, amountSats: Int) -> ManualBoostPreview {
         guard case .pay(let payload, _) = boostDecideManual(amountSats: Int64(amountSats), target: target, pairing: pairing) else {
-            return .empty
+            return boostManualPreview(amountSats: 0, destinations: [])
         }
-        return ManualBoostPreview(amountSats: amountSats, destinations: payload.destinations)
+        return boostManualPreview(amountSats: Int64(amountSats), destinations: payload.destinations)
     }
 
     /// The result of one manual boost for the boost sheet.

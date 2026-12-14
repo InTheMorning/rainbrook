@@ -51,8 +51,8 @@ struct BoostSheet: View {
                 )
                 if !preview.shares.isEmpty {
                     BoostPaymentsSection(
-                        routes: BoostRoutes(shares: preview.shares),
-                        footer: target.map { BoostSheetText.paymentsFooter(target: $0, amountSats: amount ?? 0) } ?? ""
+                        routes: boostRoutes(shares: preview.shares),
+                        footer: target.map { boostPaymentsFooter(target: $0, amountSats: Int64(amount ?? 0)) } ?? ""
                     )
                 }
                 BoostHistoryList(openedEntryID: entryID, closedRow: true)
@@ -87,7 +87,7 @@ struct BoostSheet: View {
 
     private static func storedAutoBoostValue() -> String {
         let settings = BoostSettings()
-        return BoostSheetText.autoBoostSettingsValue(enabled: settings.isEnabled, amountSats: settings.amountSats)
+        return boostAutoBoostSettingsValue(enabled: settings.isEnabled, amountSats: Int64(settings.amountSats))
     }
 
     private func send() {
@@ -125,7 +125,7 @@ private struct BoostSendSection: View {
                 }
                 .frame(minHeight: 44)
                 if boostParseAmount(text: amountText).map(Int.init) == nil {
-                    Text("Enter 1 to 100,000 sats.").foregroundStyle(Color.danger)
+                    Text(boostAmountRangeText()).foregroundStyle(Color.danger)
                 }
                 TextField("Message", text: $message, axis: .vertical)
                     .frame(minHeight: 44)
@@ -135,13 +135,13 @@ private struct BoostSendSection: View {
                             message = String(value.prefix(BoostSettings.maxMessageLength))
                         }
                     }
-                Text(BoostSheetText.routingFeeEstimate(preview: preview))
+                Text(boostRoutingFeeEstimate(preview: preview))
                     .font(.footnote).foregroundStyle(.secondary)
                     .accessibilityIdentifier("manualBoostRoutingFee")
                 Button(action: send) {
                     HStack {
                         if isSending { ProgressView() }
-                        Text(BoostSheetText.sendButton(amountSats: boostParseAmount(text: amountText).map(Int.init) ?? 0))
+                        Text(boostSendButton(amountSats: boostParseAmount(text: amountText) ?? 0))
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }

@@ -44,12 +44,12 @@ struct AutoBoostSettingsView: View {
             } header: {
                 Text("Auto-boost")
             } footer: {
-                Text("Auto-boost pays your boost amount of \(CountText.sats(BoostSettings().amountSats)), unless an override applies.")
+                Text("Auto-boost pays your boost amount of \(boostCountText(count: Int64(BoostSettings().amountSats), singular: "sat", plural: "sats")), unless an override applies.")
             }
 
             Section {
                 DailyLimitPicker(dailyLimit: $dailyLimit, pickerIdentifier: "autoBoostDailyLimitPicker")
-                LabeledContent("Sats sent today", value: CountText.sats(satsSentToday))
+                LabeledContent("Sats sent today", value: boostCountText(count: Int64(satsSentToday), singular: "sat", plural: "sats"))
             } header: {
                 Text("Limit")
             } footer: {
@@ -92,7 +92,7 @@ struct AutoBoostSettingsView: View {
                                 Spacer()
                                 switch override.choice {
                                 case .never: Text("Off").foregroundStyle(.secondary)
-                                case .amount(let sats): Text(CountText.sats(sats)).foregroundStyle(.secondary)
+                                case .amount(let sats): Text(boostCountText(count: Int64(sats), singular: "sat", plural: "sats")).foregroundStyle(.secondary)
                                 }
                             }
                             .frame(minHeight: 44)

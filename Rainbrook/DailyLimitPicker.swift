@@ -64,7 +64,7 @@ struct DailyLimitPicker: View {
     var body: some View {
         Picker("Daily limit", selection: selection) {
             ForEach(dailyLimitConstants().choices, id: \.self) { sats in
-                Text(CountText.sats(sats)).tag(Choice.sats(sats))
+                Text(boostCountText(count: Int64(sats), singular: "sat", plural: "sats")).tag(Choice.sats(sats))
             }
             Text("Custom").tag(Choice.custom)
             Text("No limit").tag(Choice.noLimit)

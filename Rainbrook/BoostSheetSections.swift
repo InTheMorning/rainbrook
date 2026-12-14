@@ -1,4 +1,5 @@
 #if os(iOS)
+import MusicIndexFFI
 import SwiftUI
 import UIKit
 import RainbrookCore
@@ -19,7 +20,7 @@ struct BoostPaymentsSection: View {
                 Text(group.title.uppercased()).font(.footnote.bold()).tracking(0.6).foregroundStyle(.secondary)
                 if group.rows.isEmpty { Text(group.emptyText).foregroundStyle(.secondary) }
                 ForEach(Array(group.rows.enumerated()), id: \.offset) { _, row in
-                    BoostRouteRow(row: row)
+                    BoostPaymentRow(row: row)
                 }
             }
         } header: {
@@ -41,7 +42,7 @@ private enum BoostRouteSize {
 }
 
 private struct BoostRoutesBar: View {
-    let segments: [BoostRoutes.Segment]
+    let segments: [BoostRouteSegment]
 
     var body: some View {
         GeometryReader { geometry in
@@ -101,8 +102,8 @@ private struct BoostShareFill: View {
     }
 }
 
-private struct BoostRouteRow: View {
-    let row: BoostRoutes.Row
+private struct BoostPaymentRow: View {
+    let row: MusicIndexFFI.BoostRouteRow
     @State private var copied = false
     @State private var copyID: UUID?
 
@@ -154,7 +155,7 @@ private struct BoostRouteRow: View {
                     Text(row.shortAddress).font(.callout.monospaced()).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.tail).help(row.fullAddress)
                     Spacer(minLength: 8)
-                    Text(row.satsLabel).font(.callout)
+                    Text("\(row.satsText) \(row.share.msat == 1000 ? "sat" : "sats")").font(.callout)
                 }
             }
             .frame(minHeight: 44)
@@ -236,8 +237,8 @@ struct BoostAutoBoostSection: View {
             ForEach(targets) { target in
                 Button { sheet = .override(target) } label: {
                     LabeledContent(
-                        BoostSheetText.overrideTitle(for: target.target),
-                        value: BoostSheetText.overrideValue(for: overrides.first { $0.target == target.target }?.choice)
+                        boostOverrideTitle(target: target.target),
+                        value: boostOverrideValue(choice: overrides.first { $0.target == target.target }?.choice)
                     )
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -253,7 +254,7 @@ struct BoostAutoBoostSection: View {
         } header: {
             Text("Auto-boost")
         } footer: {
-            Text(BoostSheetText.autoBoostFooter())
+            Text(boostAutoBoostFooter())
         }
     }
 }

@@ -22,17 +22,12 @@ public func musicIndexPOSTRequest(_ url: URL, json: String) -> URLRequest {
 /// ADR 0037 §The data source: the routes of the browser.
 public enum MusicIndexRoute: Equatable, Sendable {
     case feed(guid: String)
-    case track(feedGuid: String, trackGuid: String)
-    case trackValue(feedGuid: String, trackGuid: String)
 
     /// ADR 0045 item 7 and musicindex ADR 0124 R-PRIVATE-3 item 4: do not send local keys in an HTTP request.
     public var holdsPrivateKey: Bool {
-        let keys: [String?]
         switch self {
-        case .feed(let guid): keys = [guid]
-        case .track(let feedGuid, let trackGuid), .trackValue(let feedGuid, let trackGuid): keys = [feedGuid, trackGuid]
+        case .feed(let guid): isPrivateKey(key: guid)
         }
-        return keys.contains { $0.map { isPrivateKey(key: $0) } == true }
     }
 
     public func url(base: URL, cursor: String?) -> URL {
@@ -43,11 +38,6 @@ public enum MusicIndexRoute: Equatable, Sendable {
         case .feed(let guid):
             path = "/v1/feeds/\(Self.pathComponent(guid))"
             items.append(URLQueryItem(name: "include", value: "tracks,remote_items,publisher,source_links,source_ids"))
-        case .trackValue(let feedGuid, let trackGuid):
-            path = "/v1/feeds/\(Self.pathComponent(feedGuid))/tracks/\(Self.pathComponent(trackGuid))"
-            items.append(URLQueryItem(name: "include", value: "payment_routes"))
-        case .track(let feedGuid, let trackGuid):
-            path = "/v1/feeds/\(Self.pathComponent(feedGuid))/tracks/\(Self.pathComponent(trackGuid))"
         }
         if let cursor { items.append(URLQueryItem(name: "cursor", value: cursor)) }
         components.percentEncodedPath = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
@@ -180,52 +170,6 @@ public struct PublisherRow: Codable, Hashable, Sendable {
     }
 }
 
-public struct TrackResponse: Decodable, Sendable {
-    public let trackGuid: String
-    public let feedGuid: String
-    public let title: String
-    public let pubDate: Int?
-    public let durationSecs: Int?
-    public let imageURL: String?
-    public let trackImageURL: String?
-    public let feedImageURL: String?
-    public let language: String?
-    public let enclosureURL: String?
-    public let enclosureType: String?
-    public let enclosureBytes: Int?
-    public let trackNumber: Int?
-    public let explicit: Bool?
-    public let description: String?
-    public let feedTitle: String?
-    public let releaseArtist: String?
-    public let paymentRoutes: [PaymentRouteRow]?
-    enum CodingKeys: String, CodingKey {
-        case trackGuid = "track_guid", feedGuid = "feed_guid", title, pubDate = "pub_date"
-        case durationSecs = "duration_secs", imageURL = "image_url", trackImageURL = "track_image_url"
-        case feedImageURL = "feed_image_url", language, enclosureURL = "enclosure_url"
-        case enclosureType = "enclosure_type", enclosureBytes = "enclosure_bytes", trackNumber = "track_number"
-        case explicit, description, feedTitle = "feed_title", releaseArtist = "release_artist"
-        case paymentRoutes = "payment_routes"
-    }
-}
-
-extension TrackResponse {
-    /// ADR 0047 §The value of an on-demand item: the play of this track for the crate. The crate keeps each
-    /// payable route and makes the payload (musicindex-relay-client `on_demand_payload`).
-    public func valuePlay(playID: UUID) -> RelayTrackPlay {
-        RelayTrackPlay(
-            title: title, feedGuid: feedGuid, itemGuid: trackGuid, feedTitle: feedTitle, playId: playID.uuidString,
-            destinations: (paymentRoutes ?? []).compactMap { route in
-                payableDestination(route: RelayRoute(
-                    kind: route.routeType, address: route.address, name: route.recipientName,
-                    split: route.split, fee: route.fee == true,
-                    customKey: route.customKey, customValue: route.customValue
-                ))
-            }
-        )
-    }
-}
-
 public enum MusicIndexError: Error, Equatable, Sendable {
     case stopped(untilSeconds: Double)
     case status(Int)
@@ -279,7 +223,17 @@ public actor MusicIndexClient {
         return await SavedCatalogFilter.shared
     }
 
-    /// Reads one object, for example a feed or a track.
+    /// ADR 0047 §The value of an on-demand item: reads the value recipients of one track through the shared HTTP
+    /// pause. The lib makes the URL and decodes the answer. The lib gives no URL for a local key (ADR 0045 item 7),
+    /// so a local key does not reach HTTP. A failed read gives nil.
+    public func trackValue(feedGuid: String, trackGuid: String, playID: String, now: Double) async -> BoostTrackValue? {
+        guard let address = boostTrackValueUrl(base: base.absoluteString, feedGuid: feedGuid, trackGuid: trackGuid),
+              let url = URL(string: address),
+              let answer = try? await response(url: url, now: now), answer.status == 200 else { return nil }
+        return boostReadTrackValue(bytes: answer.body, playId: playID)
+    }
+
+    /// Reads one object, for example a feed.
     public func object<Value: Decodable & Sendable>(_ route: MusicIndexRoute, now: Double) async throws -> Value {
         let data = try await response(route, cursor: nil, now: now)
         do { return try JSONDecoder().decode(MusicIndexObject<Value>.self, from: data).data }
@@ -341,33 +295,6 @@ public actor MusicIndexClient {
             throw MusicIndexError.stopped(untilSeconds: until)
         }
         return answer
-    }
-}
-
-/// Stophammer docs/API.md at e829451, lines 2423 to 2430.
-public struct PaymentRouteRow: Decodable, Equatable, Sendable {
-    public let recipientName: String?
-    public let routeType: String
-    public let address: String
-    public let customKey: String?
-    public let customValue: String?
-    public let split: Double?
-    public let fee: Bool?
-
-    enum CodingKeys: String, CodingKey {
-        case recipientName = "recipient_name", routeType = "route_type", address
-        case customKey = "custom_key", customValue = "custom_value", split, fee
-    }
-
-    public init(from decoder: Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        recipientName = try values.decodeIfPresent(String.self, forKey: .recipientName)
-        routeType = try values.decode(String.self, forKey: .routeType)
-        address = try values.decode(String.self, forKey: .address)
-        customKey = try values.decodeIfPresent(String.self, forKey: .customKey)
-        customValue = try values.decodeIfPresent(String.self, forKey: .customValue)
-        split = try? values.decode(Double.self, forKey: .split)
-        fee = try values.decodeIfPresent(Bool.self, forKey: .fee)
     }
 }
 

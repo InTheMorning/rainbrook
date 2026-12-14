@@ -1,6 +1,4 @@
 // Fixtures copied from stophammer docs/API.md at commit cf56387.
-// track.json is the GET /v1/tracks/{guid} example (line 2239). The API.md text has "payment_routes": [...], which is
-// not valid JSON. The fixture has an empty list there.
 // The live_values fields follow the current node schema.
 import Foundation
 import MusicIndexFFI
@@ -16,17 +14,15 @@ final class MusicIndexAPITests: XCTestCase {
     func testPrivateKeysNeverReachHTTP() async throws {
         let http = FakeMusicIndexHTTP(Array(repeating: response(status: 200, body: "{}"), count: 4))
         let client = MusicIndexClient(http: http)
-        let routes: [MusicIndexRoute] = [
-            .feed(guid: "private:feed"),
-            .track(feedGuid: "private:feed", trackGuid: "track"),
-            .trackValue(feedGuid: "feed", trackGuid: "private:track")
-        ]
-        for route in routes {
-            do {
-                let _: FeedResponse = try await client.object(route, now: 0)
-                XCTFail("A private key must not reach HTTP")
-            } catch { XCTAssertEqual(error as? MusicIndexError, .privateItem) }
-        }
+        do {
+            let _: FeedResponse = try await client.object(.feed(guid: "private:feed"), now: 0)
+            XCTFail("A private key must not reach HTTP")
+        } catch { XCTAssertEqual(error as? MusicIndexError, .privateItem) }
+        // The lib gives no track value URL for a local key (ADR 0045 item 7).
+        let privateFeed = await client.trackValue(feedGuid: "private:feed", trackGuid: "track", playID: "p", now: 0)
+        let privateTrack = await client.trackValue(feedGuid: "feed", trackGuid: "private:track", playID: "p", now: 0)
+        XCTAssertNil(privateFeed)
+        XCTAssertNil(privateTrack)
         let calls = await http.callCount()
         XCTAssertEqual(calls, 0)
     }
@@ -39,10 +35,6 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(feed.fundingLinks, [.init(url: "https://artist.example.com/donate", label: "Support the artist", shownText: "Support the artist")])
         XCTAssertEqual(feed.websiteURL?.absoluteString, "https://artist.example.com")
         XCTAssertEqual(feed.npub, "npub1...")
-
-        let track = try JSONDecoder().decode(MusicIndexObject<TrackResponse>.self, from: fixture("track")).data
-        XCTAssertEqual(track.title, "Track Title")
-        XCTAssertEqual(track.enclosureURL, "https://example.com/track.mp3")
     }
 
     func testRouteURLs() throws {
@@ -53,7 +45,6 @@ final class MusicIndexAPITests: XCTestCase {
             return (url.path, Dictionary(uniqueKeysWithValues: values.map { ($0.name, $0.value!) }))
         }
         XCTAssertEqual(query(.feed(guid: "feed-id")).1["include"], "tracks,remote_items,publisher,source_links,source_ids")
-        XCTAssertEqual(query(.track(feedGuid: "f", trackGuid: "t")).0, "/v1/feeds/f/tracks/t")
         XCTAssertEqual(query(.feed(guid: "f"), cursor: "next").1["cursor"], "next")
     }
 
@@ -131,18 +122,38 @@ actor FakeMusicIndexHTTP: MusicIndexHTTP {
 }
 
 extension MusicIndexAPITests {
-    // ADR 0047 §The value of an on-demand item item 5.
-    func testTrackValueRouteAndLiveFixture() throws {
-        let url = MusicIndexRoute.trackValue(feedGuid: "feed", trackGuid: "track")
-            .url(base: URL(string: "https://api.musicindex.org")!, cursor: nil)
-        XCTAssertEqual(url.path, "/v1/feeds/feed/tracks/track")
-        XCTAssertEqual(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-                       [URLQueryItem(name: "include", value: "payment_routes")])
-        let track = try JSONDecoder().decode(MusicIndexObject<TrackResponse>.self, from: fixture("track-payment-routes")).data
-        XCTAssertEqual(track.paymentRoutes?.count, 1)
-        XCTAssertEqual(track.paymentRoutes?.first?.routeType, "node")
-        XCTAssertEqual(track.paymentRoutes?.first?.split, 100)
-        XCTAssertEqual(track.paymentRoutes?.first?.fee, false)
+    // ADR 0047 §The value of an on-demand item item 5. The lib cases of track-value-cases.json check the URL and the
+    // decode. This test checks the HTTP call of the app with the live fixture.
+    func testTrackValueReadsTheLibURLAndDecodesTheFixture() async throws {
+        let body = try fixture("track-payment-routes")
+        let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
+        let client = MusicIndexClient(http: http)
+
+        let value = await client.trackValue(feedGuid: "feed", trackGuid: "track", playID: "play-1", now: 0)
+
+        let requested = await http.requestedURLs()
+        XCTAssertEqual(requested.map(\.absoluteString),
+                       ["https://api.musicindex.org/v1/feeds/feed/tracks/track?include=payment_routes"])
+        let read = try XCTUnwrap(value)
+        XCTAssertEqual(read, boostReadTrackValue(bytes: body, playId: "play-1"))
+        XCTAssertTrue(read.hasValue)
+        XCTAssertEqual(read.play.playId, "play-1")
+        XCTAssertEqual(read.play.destinations.count, 1)
+    }
+
+    func testTrackValueGivesNilForAnErrorStatusAndStopsAfter429() async {
+        let client = MusicIndexClient(http: FakeMusicIndexHTTP([
+            .init(status: 500, retryAfter: nil, body: Data()),
+            .init(status: 429, retryAfter: "12", body: Data())
+        ]))
+        let failed = await client.trackValue(feedGuid: "feed", trackGuid: "track", playID: "p", now: 0)
+        XCTAssertNil(failed)
+        let stopped = await client.trackValue(feedGuid: "feed", trackGuid: "track", playID: "p", now: 0)
+        XCTAssertNil(stopped)
+        do {
+            let _: FeedResponse = try await client.object(.feed(guid: "f"), now: 1)
+            XCTFail("The 429 answer stops each read")
+        } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 12)) }
     }
 }
 

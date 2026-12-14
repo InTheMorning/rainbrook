@@ -317,15 +317,15 @@ final class BoostModel: ObservableObject {
             feedReads[item.feedGuid] = feedRead
         }
         let read = Task {
-            async let track: TrackResponse? = try? client.object(
-                .trackValue(feedGuid: item.feedGuid, trackGuid: item.trackGuid),
+            async let track = client.trackValue(
+                feedGuid: item.feedGuid, trackGuid: item.trackGuid, playID: playID.uuidString,
                 now: ProcessInfo.processInfo.systemUptime
             )
             let feed = await feedRead.value
             let release = BoostOverrides.onDemandTargets(feedGuid: item.feedGuid)
             let named = [BoostOverrideSheet.Target(target: release, name: feed?.title ?? item.title)]
             let value = await track
-            let payload = value.flatMap { onDemandPayload(play: $0.valuePlay(playID: playID)) }
+            let payload = value?.payload
             return PlayValue(
                 payload: feed == nil ? nil : payload,
                 release: release, targets: named

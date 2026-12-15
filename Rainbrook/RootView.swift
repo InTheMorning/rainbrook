@@ -43,10 +43,9 @@ struct RootView: View {
                 .tabItem { Label("Library", systemImage: "square.stack") }
                 .tag(BrowserTabs.Tab.library)
 
-            SettingsView(boostStatus: trackInfo.boost.status, isTabRoot: true)
+            SettingsView(boostStatus: trackInfo.boost.status, isTabRoot: true, miniPlayer: miniPlayer)
                 .id(settingsRootReset)
                 .environmentObject(trackInfo.boost)
-                .miniPlayerInset(miniPlayer)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(BrowserTabs.Tab.settings)
 

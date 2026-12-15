@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
 import RainbrookCore
 import MusicIndexFFI
 
@@ -38,64 +39,78 @@ struct StationEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Name", text: $name, prompt: Text("Station name"))
-                        .focused($focusedField, equals: .name)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .stream }
-                        .accessibilityIdentifier("stationName")
-                } header: {
-                    Text("Name")
-                }
-
-                Section {
-                    urlField("Stream", text: $streamText, prompt: "https://radio.example.org/live", focus: .stream)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .alternateStream }
-                        .accessibilityIdentifier("stationStream")
-                } header: {
-                    Text("Stream")
-                }
-
-                Section {
-                    urlField("Alternate stream", text: $alternateStreamText, prompt: "Optional", focus: .alternateStream)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .trackInfo }
-                        .accessibilityIdentifier("stationAlternateStream")
-                } header: {
-                    Text("Alternate stream")
-                } footer: {
-                    Text("The app plays this stream when the stream fails.")
-                }
-
-                Section {
-                    urlField("Live value address", text: $trackInfoText, prompt: "Optional", focus: .trackInfo)
-                        .submitLabel(.done)
-                        .onSubmit { focusedField = nil }
-                        .accessibilityIdentifier("stationTrackInfo")
-                } header: {
-                    Text("Live value address")
-                } footer: {
-                    Text("Paste the live value address from the stream producer. Leave it empty to use the stream title only.")
-                }
-
-                if let error {
+            ScrollViewReader { proxy in
+                Form {
                     Section {
-                        Text(error)
-                            .foregroundStyle(Color.danger)
-                            .accessibilityIdentifier("stationError")
+                        TextField("Name", text: $name, prompt: Text("Station name"))
+                            .focused($focusedField, equals: .name)
+                            .id(Field.name)
+                            .submitLabel(.next)
+                            .onSubmit { focusedField = .stream }
+                            .accessibilityIdentifier("stationName")
+                    } header: {
+                        Text("Name")
                     }
-                }
 
-                if station != nil {
                     Section {
-                        Button("Delete Station", role: .destructive) {
-                            onDelete()
-                            dismiss()
+                        urlField("Stream", text: $streamText, prompt: "https://radio.example.org/live", focus: .stream)
+                            .submitLabel(.next)
+                            .onSubmit { focusedField = .alternateStream }
+                            .accessibilityIdentifier("stationStream")
+                    } header: {
+                        Text("Stream")
+                    }
+
+                    Section {
+                        urlField("Alternate stream", text: $alternateStreamText, prompt: "Optional", focus: .alternateStream)
+                            .submitLabel(.next)
+                            .onSubmit { focusedField = .trackInfo }
+                            .accessibilityIdentifier("stationAlternateStream")
+                    } header: {
+                        Text("Alternate stream")
+                    } footer: {
+                        Text("The app plays this stream when the stream fails.")
+                    }
+
+                    Section {
+                        urlField("Live value address", text: $trackInfoText, prompt: "Optional", focus: .trackInfo)
+                            .submitLabel(.done)
+                            .onSubmit { focusedField = nil }
+                            .accessibilityIdentifier("stationTrackInfo")
+                    } header: {
+                        Text("Live value address")
+                    } footer: {
+                        Text("Paste the live value address from the stream producer. Leave it empty to use the stream title only.")
+                    }
+
+                    if let error {
+                        Section {
+                            Text(error)
+                                .foregroundStyle(Color.danger)
+                                .accessibilityIdentifier("stationError")
                         }
-                        .accessibilityIdentifier("deleteStation")
                     }
+
+                    if station != nil {
+                        Section {
+                            Button("Delete Station", role: .destructive) {
+                                onDelete()
+                                dismiss()
+                            }
+                            .accessibilityIdentifier("deleteStation")
+                        }
+                    }
+                }
+                // A tap on the last field did not keep the field in view. The keyboard moved the page, and the
+                // listener had to scroll down (operator report, 2026-12-15). Thus the focused field moves to the
+                // middle of the visible area after the keyboard shows, and at each change of the focus.
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    guard let focusedField else { return }
+                    withAnimation { proxy.scrollTo(focusedField, anchor: .center) }
+                }
+                .onChange(of: focusedField) { _, field in
+                    guard let field else { return }
+                    withAnimation { proxy.scrollTo(field, anchor: .center) }
                 }
             }
             .keyboardDismissal(.screen)
@@ -117,6 +132,7 @@ struct StationEditorView: View {
     private func urlField(_ label: String, text: Binding<String>, prompt: String, focus: Field) -> some View {
         TextField(label, text: text, prompt: Text(prompt))
             .focused($focusedField, equals: focus)
+            .id(focus)
             .keyboardType(.URL)
             .textContentType(.URL)
             .textInputAutocapitalization(.never)

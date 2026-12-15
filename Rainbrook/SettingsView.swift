@@ -2,20 +2,30 @@
 import SwiftUI
 import RainbrookCore
 
+/// The route type of `SettingsView`. It is outside the generic view, so that each page can name a route.
+enum SettingsRoute: Hashable {
+    case root(SettingsRootRow.Kind)
+    case autoBoost
+    case boostHistory
+    case playbackLog
+}
+
 @MainActor
-struct SettingsView: View {
-    enum Route: Hashable {
-        case root(SettingsRootRow.Kind)
-        case autoBoost
-    }
+struct SettingsView<MiniPlayerView: View>: View {
+    typealias Route = SettingsRoute
 
     let isTabRoot: Bool
     let boostStatus: String?
+    /// ADR 0048 §The tabs item 2: the inset of each page holds the mini player. An inset outside the
+    /// NavigationStack does not move the bottom edge of a pushed page (commit 8d2c686). Thus each page goes through
+    /// `navigationDestination` below, and no page pushes a view with a closure link.
+    private let miniPlayer: MiniPlayerView
     @State private var path: [Route]
 
-    init(boostStatus: String?, opensAutoBoost: Bool = false, isTabRoot: Bool = false) {
+    init(boostStatus: String?, opensAutoBoost: Bool = false, isTabRoot: Bool = false, miniPlayer: MiniPlayerView) {
         self.isTabRoot = isTabRoot
         self.boostStatus = boostStatus
+        self.miniPlayer = miniPlayer
         _path = State(initialValue: opensAutoBoost ? [.root(.boosts), .autoBoost] : [])
     }
 
@@ -49,6 +59,7 @@ struct SettingsView: View {
                 }
                 versionSection
             }
+            .miniPlayerInset(miniPlayer)
             .navigationDestination(for: Route.self) { route in
                 Group {
                     switch route {
@@ -58,8 +69,11 @@ struct SettingsView: View {
                     case .root(.savedFilter): SavedFilterSettingsView(store: savedFilter)
                     case .root(.diagnostics): DiagnosticsSettingsView()
                     case .autoBoost: AutoBoostSettingsView()
+                    case .boostHistory: BoostHistorySettingsView()
+                    case .playbackLog: PlaybackLogView()
                     }
                 }
+                .miniPlayerInset(miniPlayer)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         if !isTabRoot { Button("Done") { dismiss() }.frame(minWidth: 44, minHeight: 44) }
@@ -165,10 +179,17 @@ private struct SavedFilterSettingsView: View {
     }
 }
 
+extension SettingsView where MiniPlayerView == EmptyView {
+    /// A Settings sheet has no mini player.
+    init(boostStatus: String?, opensAutoBoost: Bool = false) {
+        self.init(boostStatus: boostStatus, opensAutoBoost: opensAutoBoost, miniPlayer: EmptyView())
+    }
+}
+
 private struct DiagnosticsSettingsView: View {
     var body: some View {
         List {
-            NavigationLink("Playback log") { PlaybackLogView() }
+            NavigationLink("Playback log", value: SettingsRoute.playbackLog)
                 .accessibilityIdentifier("playbackLogLink")
         }
         .navigationTitle("Diagnostics")

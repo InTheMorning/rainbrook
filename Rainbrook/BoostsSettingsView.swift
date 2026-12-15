@@ -7,7 +7,7 @@ import RainbrookCore
 struct BoostsSettingsView: View {
     @ObservedObject var wallet: WalletSettingsModel
     let boostStatus: String?
-    private let historyTitle: LocalizedStringKey = "Boost history"
+    static let historyTitle: LocalizedStringKey = "Boost history"
     @State private var autoBoostOn = BoostSettings().isEnabled
 
     private var walletConnected: Bool {
@@ -20,11 +20,11 @@ struct BoostsSettingsView: View {
             if !walletConnected {
                 Section {
                     Text("Boosts need a wallet.")
-                    NavigationLink("Connect a Wallet") { WalletSettingsView(model: wallet) }
+                    NavigationLink("Connect a Wallet", value: SettingsRoute.root(.wallet))
                 }
             }
             Section {
-                NavigationLink(value: SettingsView.Route.autoBoost) {
+                NavigationLink(value: SettingsRoute.autoBoost) {
                     LabeledContent("Auto-boost", value: autoBoostOn ? "On" : "Off")
                 }
             }
@@ -40,12 +40,8 @@ struct BoostsSettingsView: View {
                 .disabled(!walletConnected)
             }
             Section {
-                NavigationLink {
-                    List { BoostHistoryList() }
-                        .navigationTitle(historyTitle)
-                        .navigationBarTitleDisplayMode(.inline)
-                } label: {
-                    Text(historyTitle).frame(minHeight: 44)
+                NavigationLink(value: SettingsRoute.boostHistory) {
+                    Text(Self.historyTitle).frame(minHeight: 44)
                 }
                     .accessibilityIdentifier("boostHistoryLink")
             }
@@ -58,6 +54,15 @@ struct BoostsSettingsView: View {
         }
         .navigationTitle("Boosts")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The boost history page of the Boosts screen.
+struct BoostHistorySettingsView: View {
+    var body: some View {
+        List { BoostHistoryList() }
+            .navigationTitle(BoostsSettingsView.historyTitle)
+            .navigationBarTitleDisplayMode(.inline)
     }
 }
 

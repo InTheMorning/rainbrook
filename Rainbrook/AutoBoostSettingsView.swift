@@ -29,12 +29,16 @@ struct AutoBoostSettingsView: View {
             Section {
                 Toggle("Auto-boost", isOn: $boostEnabled)
                     .accessibilityIdentifier("autoBoostToggle")
-                HStack {
-                    TextField("Minimum play time", text: $boostMinimumPlaySecondsText)
-                        .keyboardType(.numberPad)
-                        .accessibilityIdentifier("boostMinimumPlaySecondsField")
-                    Text("seconds")
-                        .foregroundStyle(.secondary)
+                // ADR 0047 §Where auto-boost applies names the row. The prompt alone hid the name after an entry.
+                LabeledContent("Minimum play time") {
+                    HStack {
+                        TextField("Minimum play time", text: $boostMinimumPlaySecondsText)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("boostMinimumPlaySecondsField")
+                        Text("seconds")
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 if let minimumPlayError {
                     Text(minimumPlayError).foregroundStyle(Color.danger)

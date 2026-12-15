@@ -6,6 +6,8 @@
   of this app. The bundle ID is also difficult to change, because a new bundle ID makes a new app on the iPhone.
 - Changes: [ADR 0017](0017-stations-with-alternate-stream.md) §The first start after the update, and the items of
   §Consequences, §Invariants and §Acceptance criteria that name that rule.
+- Changed by: [ADR 0052](0052-the-bundle-id-is-org-musicindex-rainbrook.md) (proposed), Decision 2 and the control
+  kind of Decision 3.
 - Related: HitIt ADR 0096 (`~/build/HitIt/docs/adr/0096-the-app-name-is-hitit.md`) is the example for Decision 7.
 
 ## Context

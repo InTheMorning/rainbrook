@@ -14,9 +14,9 @@ final class KeychainSecretStore: SecretStore {
 
     private let service: String
     private let account: String
-    private let queue = DispatchQueue(label: "org.rainbrook.Rainbrook.keychain")
+    private let queue = DispatchQueue(label: "org.musicindex.rainbrook.keychain")
 
-    init(service: String = "org.rainbrook.Rainbrook.nwc", account: String = "default") {
+    init(service: String = "org.musicindex.rainbrook.nwc", account: String = "default") {
         self.service = service
         self.account = account
     }

@@ -14,7 +14,7 @@
             <key>CFBundleTypeRole</key>
             <string>Editor</string>
             <key>CFBundleURLName</key>
-            <string>org.rainbrook.control</string>
+            <string>org.musicindex.rainbrook.control</string>
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>rainbrook</string>

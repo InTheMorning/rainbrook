@@ -4,7 +4,7 @@ import XCTest
 
 final class LibraryPlaylistsUITests: XCTestCase {
     func testPlaylistsSegmentIsSelected() throws {
-        let app = XCUIApplication(bundleIdentifier: "org.rainbrook.Rainbrook")
+        let app = XCUIApplication(bundleIdentifier: "org.musicindex.rainbrook")
         app.launch()
         app.tabBars.buttons["Library"].firstMatch.tap()
         let playlists = app.buttons["Playlists"].firstMatch

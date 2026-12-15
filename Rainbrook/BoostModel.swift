@@ -44,7 +44,7 @@ final class BoostModel: ObservableObject {
     private var playValues: [UUID: PlayValue] = [:]
     private var feedReads: [String: Task<FeedResponse?, Never>] = [:]
 
-    private static let log = Logger(subsystem: "org.rainbrook.Rainbrook", category: "boost")
+    private static let log = Logger(subsystem: "org.musicindex.rainbrook", category: "boost")
 
     /// ADR 0047 §The retry: the first automatic retry occurs 60 seconds after the boost.
     /// The second automatic retry occurs 600 seconds after the first retry.

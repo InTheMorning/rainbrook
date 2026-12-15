@@ -7,7 +7,7 @@ import RainbrookCore
 
 @MainActor
 final class FollowsModel: ObservableObject {
-    private static let log = Logger(subsystem: "org.rainbrook.Rainbrook", category: "musicindex")
+    private static let log = Logger(subsystem: "org.musicindex.rainbrook", category: "musicindex")
     var list: [Follow] { library.contents.follows }
     @Published private(set) var isLoaded = false
     @Published private(set) var liveTab: LiveTabView

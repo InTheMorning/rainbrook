@@ -3,7 +3,7 @@
 This runbook is advisory. No ADR owns it.
 
 The folder `UITests/` has one XCUITest target in its own Xcode project. That project has no app target, and the
-test finds the app by the bundle identifier `org.rainbrook.Rainbrook`. Thus `Package.swift` and
+test finds the app by the bundle identifier `org.musicindex.rainbrook`. Thus `Package.swift` and
 `Rainbrook.xcodeproj` do not change.
 
 `xtool` cannot build a test bundle. `xtool dev` has only the commands `generate-xcode-project`, `build`, `run` and

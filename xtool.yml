@@ -1,5 +1,5 @@
 version: 1
-bundleID: org.rainbrook.Rainbrook
+bundleID: org.musicindex.rainbrook
 product: Rainbrook
 infoPath: Configuration/xtool-info.plist
 iconPath: Rainbrook/Assets.xcassets/AppIcon.appiconset/icon.png

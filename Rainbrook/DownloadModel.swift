@@ -8,7 +8,7 @@ import RainbrookCore
 @MainActor
 final class DownloadModel: ObservableObject {
     static let shared = DownloadModel()
-    static let sessionIdentifier = (Bundle.main.bundleIdentifier ?? "org.rainbrook.Rainbrook") + ".downloads"
+    static let sessionIdentifier = (Bundle.main.bundleIdentifier ?? "org.musicindex.rainbrook") + ".downloads"
 
     @Published private var revision: UInt64 = 0
 

@@ -49,4 +49,4 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0049](0049-the-shared-cover-loader.md) | The shared cover loader | accepted. It changes ADR 0008 and ADR 0015. The visual acceptance criteria are open. |
 | [ADR 0050](0050-the-browse-tabs-of-search.md) | Search has browse tabs before a person types | accepted. It changes ADR 0042 and applies also to Rainbrook for Android. The iPhone has the code of the three tabs. The visual criteria are open. |
 | [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md) | The Live tab has three segments and stations from a feed | accepted. It applies musicindex ADR 0140 and changes ADR 0017 and ADR 0048. The Live tab packets give the code. The visual criteria are open. |
-| [ADR 0052](0052-the-bundle-id-is-org-musicindex-rainbrook.md) | The bundle ID is org.musicindex.rainbrook | proposed. It changes ADR 0029 Decisions 2 and 3. The operator reads it before the code changes. |
+| [ADR 0052](0052-the-bundle-id-is-org-musicindex-rainbrook.md) | The bundle ID is org.musicindex.rainbrook | accepted. It changes ADR 0029 Decisions 2 and 3. The visual acceptance criteria are open. |

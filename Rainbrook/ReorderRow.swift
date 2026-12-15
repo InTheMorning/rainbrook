@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 private enum QueueDrag {
-    static let itemType = UTType(exportedAs: "org.rainbrook.queue-item")
+    static let itemType = UTType(exportedAs: "org.musicindex.rainbrook.queue-item")
 }
 
 @MainActor

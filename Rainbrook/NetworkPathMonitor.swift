@@ -27,7 +27,7 @@ final class NetworkPathMonitor: Sendable {
         continuation.onTermination = { _ in
             monitor.cancel()
         }
-        monitor.start(queue: DispatchQueue(label: "org.rainbrook.Rainbrook.network-path-monitor"))
+        monitor.start(queue: DispatchQueue(label: "org.musicindex.rainbrook.network-path-monitor"))
         return stream
     }
 }

@@ -25,7 +25,7 @@ final class IcyMetadataReader: NSObject, AVPlayerItemMetadataOutputPushDelegate,
     /// on a private serial queue.
     func attach(to item: AVPlayerItem) {
         let output = AVPlayerItemMetadataOutput(identifiers: nil)
-        let queue = DispatchQueue(label: "org.rainbrook.Rainbrook.icy-metadata")
+        let queue = DispatchQueue(label: "org.musicindex.rainbrook.icy-metadata")
         output.setDelegate(self, queue: queue)
         item.add(output)
     }

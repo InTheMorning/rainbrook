@@ -9,7 +9,7 @@ the app.
 The app is also the base and the example for a client app of the suite. Write code for reuse in
 `Rainbrook/Core/`. The `project-baseline` skill, section "Rainbrook Is The Example Client App", owns this rule.
 
-The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 0029). Records with a date before
+The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 0029, ADR 0052). Records with a date before
 2026-11-25 use the name CitizenRadio. ADR 0029 Decision 7 gives the meaning of that name in them.
 
 `README.md` gives the install steps. `docs/architecture/overview.md` gives the data flow and the components.
@@ -70,6 +70,8 @@ The app name is Rainbrook, with the bundle ID `org.rainbrook.Rainbrook` (ADR 002
 - The heart of ADR 0047 does not know if a wallet is connected. Its agent visual checks are done
   ([packet 4 review](docs/reviews/2026-12-09-design-b-packet-4.md)). The pulse and a real send are open, because the
   simulator cannot connect a wallet.
+- The visual checks of ADR 0052 are open. The bundle ID `org.musicindex.rainbrook` installs as a new app, and the
+  operator enters the wallet connection and the stations again.
 - The visual checks of ADR 0029 are open. The committed App Intents metadata comes from the x86sim xcodebuild and
   has no `AudioStarting` system protocol and no `root.ssu.yaml` (ADR 0003 §Consequences). On an iPhone, "Play
   Rainbrook" and "Stop Rainbrook" work, also from a locked phone and with the Siri phrases. On x86sim, a Shortcuts

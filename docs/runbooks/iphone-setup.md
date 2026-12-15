@@ -57,7 +57,7 @@ The current package declares an iOS 17 deployment target.
 2. Select the **Rainbrook** scheme.
 3. Open the target's **Signing & Capabilities** settings.
 4. Select your development team.
-5. Change `org.rainbrook.Rainbrook` to a unique bundle identifier for your account.
+5. Change `org.musicindex.rainbrook` to a unique bundle identifier for your account.
 6. Connect the iPhone to the Mac.
 7. Select the iPhone as the run destination.
 8. Enable Developer Mode if iOS requests it.

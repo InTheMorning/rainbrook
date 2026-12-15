@@ -1,7 +1,7 @@
 # ADR 0052: The bundle ID is org.musicindex.rainbrook
 
-- Status: proposed. The operator gave the bundle ID `org.musicindex.rainbrook` on 2026-12-15. The operator reads this
-  record before the code changes.
+- Status: accepted on 2026-12-15. The operator gave the bundle ID `org.musicindex.rainbrook` and approved this
+  record. The visual acceptance criteria are open.
 - Date: 2026-12-15
 - Bar: difficult to change. A new bundle ID makes a new app on the iPhone, and the new app does not get the data of
   the old app. The choice also crosses repositories: Rainbrook for Android has the same application ID.
@@ -56,7 +56,7 @@ Rainbrook has no release. It is installed only on the iPhone of the operator.
 
 ## The change
 
-One commit changes each place below. A grep for `org.rainbrook` finds these places at `6054c8c`:
+One commit changed each place below. A grep for `org.rainbrook` found these places at `6054c8c`:
 
 | File | Name now |
 | --- | --- |

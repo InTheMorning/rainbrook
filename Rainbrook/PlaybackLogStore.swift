@@ -120,7 +120,7 @@ actor PlaybackLogStore {
 /// A text must not contain wallet data, a key, a boost message or an invoice.
 @MainActor
 enum PlaybackDiagnostics {
-    private static let log = Logger(subsystem: "org.rainbrook.Rainbrook", category: "playback")
+    private static let log = Logger(subsystem: "org.musicindex.rainbrook", category: "playback")
 
     /// The texts for the store. One detached task reads them in sequence.
     private static let continuation: AsyncStream<String>.Continuation = {

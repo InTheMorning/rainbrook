@@ -169,7 +169,7 @@ final class RadioPlayer: ObservableObject {
     private var chime: AVAudioPlayer?
     private var icyReader: IcyMetadataReader?
     // Audio session activation can block, so it never runs on the main thread.
-    private let sessionQueue = DispatchQueue(label: "org.rainbrook.Rainbrook.audio-session")
+    private let sessionQueue = DispatchQueue(label: "org.musicindex.rainbrook.audio-session")
     private var sessionActive = false
     private var nowPlayingTitle = trackLinesDefaultTitle()
     private var nowPlayingArtist = trackLinesDefaultNowPlayingArtist()

@@ -35,7 +35,7 @@
 		};
 		A10000000000000000000051 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
 			GENERATE_INFOPLIST_FILE = YES;
-			PRODUCT_BUNDLE_IDENTIFIER = org.rainbrook.RainbrookUITests;
+			PRODUCT_BUNDLE_IDENTIFIER = org.musicindex.rainbrook.uitests;
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SWIFT_VERSION = 5.0;
 			TARGETED_DEVICE_FAMILY = 1;

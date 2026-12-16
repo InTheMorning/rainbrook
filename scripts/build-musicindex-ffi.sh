@@ -15,7 +15,7 @@
 set -euo pipefail
 
 # The musicindex-lib revision of the binding. Change it only in this line.
-lib_revision=1e8c505
+lib_revision=a992bb3
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 lib="${MUSICINDEX_LIB:-$root/../../musicindex-lib}"
@@ -51,6 +51,19 @@ done
 for tool in python3 llvm-nm llvm-ar; do
     command -v "$tool" >/dev/null || fail "$tool is not on PATH. Install it, then run this script again."
 done
+
+# musicindex ADR 0145 R-ABOUT-4: the Licenses screen shows the Rust standard library notice of the notices file. That
+# notice must be for the rustc that builds the binary.
+rustc_version="$(rustup run "$toolchain" rustc --version | cut -d ' ' -f 2)"
+notices_version="$(git -C "$lib" show "$commit:ffi/notices/THIRD-PARTY-NOTICES.txt" \
+    | sed -n 's/^The binary contains the Rust standard library of rustc \([0-9][0-9.]*\) .*/\1/p' | head -n 1)"
+[ -n "$notices_version" ] || fail "musicindex ADR 0145 R-ABOUT-4: THIRD-PARTY-NOTICES.txt of musicindex-lib $commit \
+has no line 'The binary contains the Rust standard library of rustc VERSION'. Pin a musicindex-lib revision whose \
+notices file has the Rust standard library section."
+[ "$notices_version" = "$rustc_version" ] || fail "musicindex ADR 0145 R-ABOUT-4: this script builds with rustc \
+$rustc_version, but THIRD-PARTY-NOTICES.txt of musicindex-lib $commit gives the Rust standard library of rustc \
+$notices_version. Ask the lib session to make the notices file with rustc $rustc_version and pin that revision, or \
+change toolchain= in this script to $notices_version."
 
 stamp="$out/revision"
 layout="$commit layout-3 $(cat "$0" "$root/LICENSE" "$root/LICENSE-EXCEPTION" | sha256sum | cut -d ' ' -f 1)"

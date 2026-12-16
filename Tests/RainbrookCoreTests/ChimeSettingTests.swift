@@ -25,36 +25,24 @@ final class ChimeSettingTests: XCTestCase {
     }
 
     func testChimePlaysOnlyWhileConnecting() {
-        let states: [PlaybackState] = [.stopped, .connecting, .playing, .interrupted, .failed(message: "Error")]
+        let states: [PlaybackState] = [.stopped, .connecting, .playing, .paused, .released, .interrupted,
+                                       .failed(message: "Error")]
         for state in states {
-            XCTAssertEqual(ChimeSetting.shouldPlay(state: state, enabled: true, dropSeconds: nil), state == .connecting)
-            XCTAssertFalse(ChimeSetting.shouldPlay(state: state, enabled: false, dropSeconds: nil))
+            XCTAssertEqual(ChimeSetting.shouldPlay(state: state, enabled: true, dropChime: nil), state == .connecting)
+            XCTAssertFalse(ChimeSetting.shouldPlay(state: state, enabled: false, dropChime: nil))
         }
     }
 
     /// ADR 0021 §The chime: the start phase has no delay.
     func testStartPhaseChimePlaysAtOnce() {
-        XCTAssertTrue(ChimeSetting.shouldPlay(state: .connecting, enabled: true, dropSeconds: nil))
+        XCTAssertTrue(ChimeSetting.shouldPlay(state: .connecting, enabled: true, dropChime: nil))
     }
 
-    /// ADR 0021 §The chime: in the played phase, the chime waits 3 seconds.
-    func testPlayedPhaseChimeWaitsThreeSeconds() {
-        XCTAssertEqual(ChimeSetting.playedPhaseDelaySeconds, 3)
-        XCTAssertFalse(ChimeSetting.shouldPlay(state: .connecting, enabled: true, dropSeconds: 0))
-        XCTAssertFalse(ChimeSetting.shouldPlay(state: .connecting, enabled: true, dropSeconds: 2))
-        XCTAssertTrue(ChimeSetting.shouldPlay(state: .connecting, enabled: true, dropSeconds: 3))
-        XCTAssertTrue(ChimeSetting.shouldPlay(state: .connecting, enabled: true, dropSeconds: 10))
-    }
-
-    func testPlayingStateNeverChimes() {
-        for dropSeconds in [nil, 0, 2, 3, 10] as [Int?] {
-            XCTAssertFalse(ChimeSetting.shouldPlay(state: .playing, enabled: true, dropSeconds: dropSeconds))
-        }
-    }
-
-    func testDisabledChimeNeverPlays() {
-        for dropSeconds in [nil, 0, 2, 3, 10] as [Int?] {
-            XCTAssertFalse(ChimeSetting.shouldPlay(state: .connecting, enabled: false, dropSeconds: dropSeconds))
-        }
+    /// ADR 0053: in the played phase, the lib view gives the chime of the drop.
+    func testPlayedPhaseChimeFollowsTheLibView() {
+        XCTAssertFalse(ChimeSetting.shouldPlay(state: .connecting, enabled: true, dropChime: false))
+        XCTAssertTrue(ChimeSetting.shouldPlay(state: .connecting, enabled: true, dropChime: true))
+        XCTAssertFalse(ChimeSetting.shouldPlay(state: .playing, enabled: true, dropChime: true))
+        XCTAssertFalse(ChimeSetting.shouldPlay(state: .connecting, enabled: false, dropChime: true))
     }
 }

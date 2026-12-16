@@ -373,7 +373,8 @@ final class TrackInfoModel: ObservableObject {
             return
         }
         // ADR 0035 §Pause and Stop: a pause keeps the item, so it also keeps the relay session and the boost session.
-        playbackActive = state == .connecting || state == .playing || state == .paused
+        // ADR 0053 §The pause limit item 2: `Released` closes them as Stop does.
+        playbackActive = RelaySessionRule.keepsRelaySession(state)
         if playbackActive {
             // Task stations-task-003: use the event of the station that starts, not the event of the station before.
             applyEvent(sourceEvent)

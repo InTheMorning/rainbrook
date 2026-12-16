@@ -1,7 +1,7 @@
 # ADR 0053: A pause limit and an offline drop limit
 
-- Status: accepted on 2026-12-16. The operator gave the limits on 2026-12-16 (D1 and D2 of the energy brief). The
-  code comes in parts B and C of the brief. The mechanical and visual acceptance criteria are open.
+- Status: accepted on 2026-12-16. The operator gave the limits on 2026-12-16 (D1 and D2 of the energy brief).
+  musicindex-lib `1e81297` has the logic, and the app uses it. The visual acceptance criteria are open.
 - Date: 2026-12-16
 - Bar: crosses modules and repositories. The countdown logic goes to musicindex-lib, and Rainbrook for Android follows
   the same rules.
@@ -41,8 +41,9 @@ On 2026-12-16 the operator chose a limit of 5 minutes for each state, and a chim
    notification show **Play**. The player shows no error.
 4. **Play** after the limit makes a new item:
    - For a track or an episode, playback starts at the kept position.
-   - For an HLS station or a live item, §The HLS window item 10 of ADR 0035 applies. The app seeks to the kept
-     position when the new window contains it. Otherwise the new item starts with the setting of ADR 0020.
+   - For an HLS station or a live item, the new item starts with the setting of ADR 0020. ADR 0035 §The HLS window
+     item 4 gives this start. The times of a new AVPlayer item do not continue the times of the released item.
+     Thus the kept position has no place in the new window.
 5. The limit sends no boost that Stop does not send. At the limit, the boost session ends as at Stop
    (ADR 0047 §The trigger): the trigger session of the station ends, and an on-demand play keeps its play record, as
    a pause before Stop does.
@@ -99,7 +100,9 @@ These rules apply while this decision is current.
 - The pause limit is 300 s. A seek during a pause starts it again.
 - The chime of a drop in the played phase stops 30 s after it starts.
 - The total drop limit is 300 s on the clock, also with no path.
-- The lib case files of part B of the brief will enforce these values. Until that commit, they are prose.
+- The musicindex-lib cases `api/cases/player/limits-cases.json` (lib `1e81297`) enforce these values.
+  `PlaybackLimitsDriverTests` enforces the chime of a drop that ends, and the release before Play after a
+  suspension.
 
 ## Acceptance criteria
 

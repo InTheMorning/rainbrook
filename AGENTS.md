@@ -72,9 +72,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   simulator cannot connect a wallet.
 - The visual checks of ADR 0052 are open. The bundle ID `org.musicindex.rainbrook` installs as a new app, and the
   operator enters the wallet connection and the stations again.
-- ADR 0053 (a pause limit of 300 s and an offline drop limit of 300 s, with a chime limit of 30 s) is accepted. It
-  has no code yet. musicindex-lib gives the countdown logic first, then the app uses it. Until then, the player
-  follows ADR 0021 and ADR 0035 with no limit.
+- ADR 0053 (a pause limit of 300 s and an offline drop limit of 300 s, with a chime limit of 30 s) is accepted.
+  The lib model `PlaybackLimits` gives the limits and the stall budget of ADR 0021. `PlaybackLimitsDriver` connects
+  it to `RadioPlayer`. The visual checks are open.
 - The visual checks of ADR 0029 are open. The committed App Intents metadata comes from the x86sim xcodebuild and
   has no `AudioStarting` system protocol and no `root.ssu.yaml` (ADR 0003 §Consequences). On an iPhone, "Play
   Rainbrook" and "Stop Rainbrook" work, also from a locked phone and with the Siri phrases. On x86sim, a Shortcuts

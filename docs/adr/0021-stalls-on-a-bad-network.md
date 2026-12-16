@@ -77,8 +77,10 @@ The app has a `NetworkPathMonitor`, but only the relay clients use it.
 
 These rules apply while this decision is current.
 
-- The stall budget counts only the seconds with a satisfied path, and ends at 60. `StallBudgetTests` enforces it.
-- The chime rule for each phase and the 3 seconds. `ChimeSettingTests` enforces it.
+- The stall budget counts only the seconds with a satisfied path, and ends at 60. The musicindex-lib cases
+  `api/cases/player/limits-cases.json` enforce it (ADR 0053 §The place of the logic).
+- The chime rule for each phase and the 3 seconds. `ChimeSettingTests` enforces the start phase, and the
+  musicindex-lib cases `api/cases/player/limits-cases.json` enforce the 3 seconds of a drop.
 - The status text with no network path. `PlayerScreenModelTests` enforces it.
 - The phases, and the call to `play()` at a path change. The new item for the same stream after a drop, also after a stall of 4 seconds with a network. Manual check: examine `RadioPlayer`.
 

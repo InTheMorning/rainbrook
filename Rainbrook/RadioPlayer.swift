@@ -113,6 +113,8 @@ final class RadioPlayer: ObservableObject {
         stationRequestTask?.cancel()
         stationRequestTask = nil
         StationsModel.shared.cancelPlay()
+        // ADR 0053 §The pause limit item 7: a deadline in the past applies before Play.
+        limits.beforePlay()
         if paused, liveItem?.id == row.id, activeURL == row.streamURL {
             resume()
             return
@@ -191,9 +193,17 @@ final class RadioPlayer: ObservableObject {
     private var hasPlayed = false
     /// ADR 0021 §The stall budget: the task of the drop that runs, or nil when no drop runs.
     private var dropTask: Task<Void, Never>?
-    private var budget = StallBudget()
-    /// ADR 0021 §The chime: the seconds since the drop started, or nil when no drop runs.
-    private var dropSeconds: Int? {
+    /// ADR 0021 §The stall budget: the seconds since the drop started, or nil when no drop runs. It times the new
+    /// items of a drop. The lib model of ADR 0053 counts the budget and gives the chime.
+    private var dropSeconds: Int?
+    /// ADR 0053: the clock and the lib limits. `limitsTimer` is the one timer at the next deadline.
+    private let limitsClock = LimitsClock()
+    private lazy var limits = PlaybackLimitsDriver(now: { [limitsClock] in limitsClock.seconds() })
+    private var limitsTimer: Task<Void, Never>?
+    /// True while `endDrop()` sends its event. See `limitAction`.
+    private var deferLimitActions = false
+    /// ADR 0053 §The offline drop limit item 1: `LimitsView.chimeAllowed` of the drop that runs.
+    private var dropChimeAllowed = false {
         didSet { updateChime() }
     }
     /// ADR 0021 §The stall budget: true when the new item for the same stream
@@ -230,6 +240,7 @@ final class RadioPlayer: ObservableObject {
         observeAudioSession()
         installRemoteCommands()
         observeNetworkPath()
+        observeLimits()
         let initialPlayback = playbackID
         Task { @MainActor [weak self, queueStore, launchSourceStore] in
             let stored = await queueStore.load()
@@ -536,11 +547,13 @@ final class RadioPlayer: ObservableObject {
 
     /// ADR 0035 §Pause and Stop: Play continues the last source, with its paused item when available.
     private func playOrResume() throws {
+        // ADR 0053 §The pause limit item 7: a deadline in the past applies before Play.
+        limits.beforePlay()
         if lastSource == .track {
             if paused, player?.currentItem != nil {
                 resume()
             } else if player?.currentItem == nil, queueView.current != nil,
-                      !request.wantsPlayback || state == .interrupted {
+                      !request.wantsPlayback || state == .interrupted || state == .released {
                 if queueEnded || trackDuration.map({ queueView.resumeSeconds >= $0 }) == true {
                     updateQueue(.setResumeSeconds(seconds: 0))
                 }
@@ -549,7 +562,9 @@ final class RadioPlayer: ObservableObject {
             return
         }
         if let liveItem {
-            if paused, player?.currentItem != nil { resume() }
+            // ADR 0053 §The pause limit item 4: a released live item has no item, and resume() makes a new one.
+            // play(liveRow:) does nothing for the same live item while the playback request stays.
+            if paused { resume() }
             else { try play(liveRow: liveItem) }
             return
         }
@@ -581,6 +596,7 @@ final class RadioPlayer: ObservableObject {
         connectionTimeout?.cancel()
         connectionTimeout = nil
         endDrop()
+        limits.send(LimitsEvent.pause)
         seekWait.audioPlayed()
         seekRecheck?.cancel()
         seekRecheck = nil
@@ -597,6 +613,9 @@ final class RadioPlayer: ObservableObject {
     /// is no longer in the window.
     /// The audio clock starts again when the audio plays (`refreshPlayback`), not at the press of Play.
     private func resume() {
+        // ADR 0053 §The pause limit item 1: Play ends the pause limit. Only a resume sends it, so a Play during a drop
+        // does not end the drop limits.
+        limits.send(LimitsEvent.play)
         paused = false
         guard let player, let item = player.currentItem else {
             newItemAfterPause()
@@ -687,6 +706,8 @@ final class RadioPlayer: ObservableObject {
 
     private func seekItem(to clamped: Double) {
         guard let player else { return }
+        // ADR 0053 §The pause limit item 1: a seek during a pause starts the limit again.
+        limits.send(LimitsEvent.seek)
         // ADR 0035 §A seek is not a stall. A seek during a pause waits for the next Play.
         if hasPlayed, !paused {
             seekWait.seekStarted(at: Self.uptime)
@@ -1330,6 +1351,7 @@ final class RadioPlayer: ObservableObject {
         transport = lastSource
         // ADR 0021 §Two phases: a fallback starts a new start phase.
         endDrop()
+        limits.send(LimitsEvent.sourceChange)
         hasPlayed = false
         // releaseItem() sets a new session identifier. Then the callbacks of the previous item do nothing.
         releaseItem()
@@ -1342,12 +1364,14 @@ final class RadioPlayer: ObservableObject {
 
     /// Ends the playback request and removes the item and the active station.
     private func releasePlayer() {
+        // ADR 0021 §Two phases: Stop, a new Play and an interruption end the played phase.
+        // endDrop() runs before the new playbackID, so that a delayed action of the drop does nothing after it.
+        endDrop()
+        limits.send(LimitsEvent.stop)
         playbackID = UUID()
         paused = false
         resumeID = UUID()
         audioClock.resume(at: Self.uptime)
-        // ADR 0021 §Two phases: Stop, a new Play and an interruption end the played phase.
-        endDrop()
         hasPlayed = false
         releaseItem()
         activeStationID = nil
@@ -1404,10 +1428,10 @@ final class RadioPlayer: ObservableObject {
 
     private func updateChime() {
         // AVAudioPlayer activates an inactive session on the calling thread, so wait for activation.
-        // ADR 0021 §The chime: nil in the start phase. In the played phase with no drop, use 0.
-        let seconds = hasPlayed ? (dropSeconds ?? 0) : nil
+        // ADR 0021 §The chime: nil in the start phase. In the played phase, the lib view gives it (ADR 0053).
         guard sessionActive,
-              ChimeSetting.shouldPlay(state: state, enabled: ChimeSetting().isEnabled, dropSeconds: seconds) else {
+              ChimeSetting.shouldPlay(state: state, enabled: ChimeSetting().isEnabled,
+                                      dropChime: hasPlayed ? dropChimeAllowed : nil) else {
             chime?.stop()
             chime = nil
             return
@@ -1418,6 +1442,78 @@ final class RadioPlayer: ObservableObject {
         player.numberOfLoops = -1
         player.play()
         chime = player
+    }
+
+    // MARK: - ADR 0053: the pause limit and the drop limits
+
+    /// Connects the lib limits to the player, and sends Time when the app runs again after a suspension.
+    private func observeLimits() {
+        limits.onAction = { [weak self] action in self?.limitAction(action) }
+        limits.onChimeAllowed = { [weak self] allowed in self?.dropChimeAllowed = allowed }
+        limits.onDeadline = { [weak self] deadline in self?.scheduleLimitsTimer(at: deadline) }
+        for name in [UIApplication.willEnterForegroundNotification, UIApplication.didBecomeActiveNotification] {
+            NotificationCenter.default.publisher(for: name)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in self?.limits.time() }
+                .store(in: &sessionSubscriptions)
+        }
+    }
+
+    /// Runs one timer at the deadline of the lib view. The ContinuousClock continues during a suspension.
+    private func scheduleLimitsTimer(at deadline: Double?) {
+        limitsTimer?.cancel()
+        limitsTimer = nil
+        guard let deadline else { return }
+        let instant = limitsClock.instant(at: deadline)
+        limitsTimer = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(until: instant, clock: .continuous)
+            } catch {
+                return
+            }
+            self?.limits.time()
+        }
+    }
+
+    private func limitAction(_ action: LimitsAction) {
+        if deferLimitActions {
+            let expectedID = playbackID
+            Task { @MainActor [weak self] in
+                guard let self, self.playbackID == expectedID else { return }
+                self.limitAction(action)
+            }
+            return
+        }
+        switch action {
+        case .releaseAtPauseLimit:
+            releaseAtPauseLimit()
+        case .stopAtDropLimit(let message):
+            // ADR 0053 §The offline drop limit item 3: Stop keeps the track position. A station starts again from
+            // its offset at the next Play.
+            PlaybackDiagnostics.record("Drop limit: stop")
+            endDrop()
+            fail(message)
+        case .failAtStallBudget(let message):
+            // ADR 0021 §The stall budget: the failure path of ADR 0017, with the alternate stream if there is one.
+            endDrop()
+            streamFailed(message)
+        case .startChime, .stopChime:
+            break
+        }
+    }
+
+    /// ADR 0053 §The pause limit items 2 and 3: does what Stop does to the item, the relay clients and the audio
+    /// session. The source, the queue and the track position stay. `Released` shows Play, and the relay rule closes
+    /// the relay clients.
+    private func releaseAtPauseLimit() {
+        guard paused, state == .paused else { return }
+        PlaybackDiagnostics.record("Pause limit: release")
+        keepTrackPosition()
+        releaseItem()
+        if lastSource == .track { position = queueView.resumeSeconds }
+        state = .released
+        deactivateSession()
+        updateNowPlaying()
     }
 
     // MARK: - ADR 0021: drops in the played phase
@@ -1456,8 +1552,9 @@ final class RadioPlayer: ObservableObject {
         }
         state = .connecting
         if dropTask == nil {
-            budget = StallBudget()
             dropSeconds = 0
+            // ADR 0053: startDrop runs only in the played phase of ADR 0021.
+            limits.send(LimitsEvent.dropStart)
             let expectedID = playbackID
             dropTask = Task { @MainActor [weak self] in
                 while true {
@@ -1468,13 +1565,11 @@ final class RadioPlayer: ObservableObject {
                     }
                     guard let self, self.playbackID == expectedID, self.request.wantsPlayback else { return }
                     self.dropSeconds = (self.dropSeconds ?? 0) + 1
-                    if self.budget.tick(pathSatisfied: self.pathSatisfied) {
-                        self.endDrop()
-                        self.streamFailed(
-                            "The stream did not respond within \(StallBudget.limitSeconds) seconds. Check your connection, then tap Play."
-                        )
-                        return
-                    }
+                    let satisfied = self.pathSatisfied
+                    // The stall budget of ADR 0021 is in the lib model. Its end calls `limitAction`.
+                    self.limits.send { .second(at: $0, pathSatisfied: satisfied) }
+                    // At the end of the budget, endDrop() cancels this task.
+                    guard !Task.isCancelled else { return }
                     // A stalled item gets a new item, and a new item that waited for its interval starts now.
                     self.replaceStalledItemIfDue()
                     self.startNewItemIfDue()
@@ -1529,9 +1624,16 @@ final class RadioPlayer: ObservableObject {
 
     /// Ends the drop that runs: cancels its task, and clears `dropSeconds` and the budget.
     private func endDrop() {
+        let dropRan = dropTask != nil
         dropTask?.cancel()
         dropTask = nil
-        budget = StallBudget()
+        if dropRan {
+            // A deadline in the past can give the drop limit here, inside a caller that continues to change the
+            // state. So an action of this event runs after the caller ends.
+            deferLimitActions = true
+            limits.send(LimitsEvent.dropEnd)
+            deferLimitActions = false
+        }
         newItemWaitsForPath = false
         lastNewItemSecond = nil
         if dropSeconds != nil {

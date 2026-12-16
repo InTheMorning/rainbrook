@@ -1,9 +1,6 @@
 import Foundation
 
 public struct ChimeSetting {
-    /// ADR 0021 §The chime: in the played phase, a drop must last this time before the chime plays.
-    public static let playedPhaseDelaySeconds = 3
-
     private let defaults: UserDefaults
     private let key = "rainbrook.chimeWhileConnecting"
 
@@ -17,10 +14,10 @@ public struct ChimeSetting {
     }
 
     /// ADR 0021 §The chime. The chime plays only in the connecting state.
-    /// dropSeconds: nil in the start phase, else the seconds since the drop started.
-    public static func shouldPlay(state: PlaybackState, enabled: Bool, dropSeconds: Int?) -> Bool {
+    /// dropChime: nil in the start phase, which has its chime at once. In the played phase, it is
+    /// `LimitsView.chimeAllowed` of the lib model, which owns the delay and the limit of a drop (ADR 0053).
+    public static func shouldPlay(state: PlaybackState, enabled: Bool, dropChime: Bool?) -> Bool {
         guard enabled, state == .connecting else { return false }
-        guard let dropSeconds else { return true }
-        return dropSeconds >= playedPhaseDelaySeconds
+        return dropChime ?? true
     }
 }

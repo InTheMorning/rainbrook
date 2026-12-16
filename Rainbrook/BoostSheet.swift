@@ -135,6 +135,10 @@ private struct BoostSendSection: View {
                         let cut = boostCutMessage(text: value)
                         if cut != value { message = cut }
                     }
+                // musicindex ADR 0145 R-ABOUT-5 item 3 (item P5).
+                Text(BoostTextNotice.sendMessageFooter)
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("manualBoostMessageNotice")
                 Text(boostRoutingFeeEstimate(preview: preview))
                     .font(.footnote).foregroundStyle(.secondary)
                     .accessibilityIdentifier("manualBoostRoutingFee")

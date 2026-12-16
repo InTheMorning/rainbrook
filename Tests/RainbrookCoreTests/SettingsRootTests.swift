@@ -10,11 +10,12 @@ final class SettingsRootTests: XCTestCase {
                         streamQuality: quality, walletConnected: connected, autoBoostOn: enabled,
                         savedFilterText: "-host:wavlake.com"
                     )
-                    XCTAssertEqual(rows.map(\.kind), [.playback, .wallet, .boosts, .savedFilter, .diagnostics])
-                    XCTAssertEqual(rows.map(\.title), ["Playback", "Wallet", "Boosts", "Saved filter", "Diagnostics"])
+                    XCTAssertEqual(rows.map(\.kind), [.playback, .wallet, .boosts, .savedFilter, .diagnostics, .about])
+                    XCTAssertEqual(rows.map(\.title), ["Playback", "Wallet", "Boosts", "Saved filter", "Diagnostics",
+                                                     "About"])
                     XCTAssertEqual(rows.map(\.value), [
                         quality.label, connected ? "Connected" : "Not connected",
-                        enabled ? "Auto-boost on" : "Auto-boost off", "-host:wavlake.com", nil
+                        enabled ? "Auto-boost on" : "Auto-boost off", "-host:wavlake.com", nil, nil
                     ])
                 }
             }

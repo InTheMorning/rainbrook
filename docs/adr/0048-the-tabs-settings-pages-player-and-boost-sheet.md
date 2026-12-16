@@ -5,6 +5,8 @@
 - Date: 2026-12-09
 - Changed by: [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md), §The Live tab items 5 to 8
   and 10.
+- Changed by: musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md`
+  in musicindex), items 12, 27 and 53: the row **About**, no **App name** field, and the two boost text footers.
 - Supersedes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md), The tabs,
   Settings, the pages, the player and the boost sheet. ADR 0040 had three "Changed by" lines (ADR 0044, ADR 0046
   and ADR 0047). The saved filter row is a fourth change of item 12. This record restates each live rule of ADR
@@ -153,14 +155,15 @@ check of the text, and the app stores the text. Before this record, the iPhone a
 
 ### The Settings root
 
-12. The Settings tab has a list with five rows, in this sequence: **Playback**, **Wallet**, **Boosts**,
-    **Saved filter** and **Diagnostics**. Each row opens its screen in the navigation stack. Each row shows a short
-    value at its end:
+12. The Settings tab has a list with six rows, in this sequence: **Playback**, **Wallet**, **Boosts**,
+    **Saved filter**, **Diagnostics** and **About**. Each row opens its screen in the navigation stack. Each row shows a
+    short value at its end:
     - **Playback**: the stream quality.
     - **Wallet**: "Connected" or "Not connected".
     - **Boosts**: "Auto-boost on" or "Auto-boost off".
     - **Saved filter**: the saved text, or "Off" (item 66).
     - **Diagnostics**: no value.
+    - **About**: no value. musicindex ADR 0145 R-ABOUT-1 to R-ABOUT-3 give its screen and the Licenses screen.
 13. The footer of the root is "Each change applies at once." Below it is the version line of musicindex ADR 0083
     R-VERSION-4, with **Copy**. The listener can select the text of the line.
 14. The Settings tab has no **Done**, **Cancel** or **Save**. The **Auto-boost settings** row of the boost sheet
@@ -205,9 +208,9 @@ check of the text, and the app stores the text. Before this record, the iPhone a
     **Wallet** screen (musicindex ADR 0026 R-EMPTY-1). The other rows are not active.
 27. The screen has these rows, in this sequence:
     1. **Auto-boost**: a row that opens the Auto-boost screen. It shows "On" or "Off".
-    2. The group **Each boost**: **Boost amount**, **Boost message**, **From** and **App name**, with the ranges, the
+    2. The group **Each boost**: **Boost amount**, **Boost message** and **From**, with the ranges, the
        limits and the defaults of ADR 0047 §Settings. An invalid **Boost amount** shows "Enter 1 to 100,000 sats.
-       The amount stays N sats."
+       The amount stays N sats." The footer of the group is item P4 of musicindex ADR 0145 (R-ABOUT-5 item 2).
     3. The group **Last boost**: the result of the last boost, if there is one.
 28. The screen has the row **Boost history** last. It opens the same history as the boost sheet (items 57 and 58),
     as a screen in the navigation stack. Operator choice, 2026-12-06: **Boost** is not active without a payable
@@ -344,7 +347,8 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 52. The boost sheet has **Cancel** and the title **Boost**. Below them are the title and the artist of the target.
     Then the sheet has four sections, in this sequence: the send group, **Auto-boost**, **Payments** and **Boost
     history**.
-53. The send group has **Amount** (from **Boost amount**), **Message** (empty), the routing fee estimate of
+53. The send group has **Amount** (from **Boost amount**), **Message** (empty) with the line P5 of musicindex
+    ADR 0145 below it (R-ABOUT-5 item 3), the routing fee estimate of
     ADR 0047 §The routing fee, and the main button "Send N sats". The estimate text is "Routing fees are extra:
     about N sats for N payments."
 54. After **Send**, the sheet stays open. The send group shows the result of ADR 0047 §Manual boost. **Boost

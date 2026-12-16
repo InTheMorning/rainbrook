@@ -8,6 +8,8 @@ enum SettingsRoute: Hashable {
     case autoBoost
     case boostHistory
     case playbackLog
+    case licenses
+    case license(String)
 }
 
 @MainActor
@@ -68,6 +70,9 @@ struct SettingsView<MiniPlayerView: View>: View {
                     case .root(.boosts): BoostsSettingsView(wallet: wallet, boostStatus: boostStatus)
                     case .root(.savedFilter): SavedFilterSettingsView(store: savedFilter)
                     case .root(.diagnostics): DiagnosticsSettingsView()
+                    case .root(.about): AboutView()
+                    case .licenses: LicensesView()
+                    case .license(let id): LicenseView(id: id)
                     case .autoBoost: AutoBoostSettingsView()
                     case .boostHistory: BoostHistorySettingsView()
                     case .playbackLog: PlaybackLogView()

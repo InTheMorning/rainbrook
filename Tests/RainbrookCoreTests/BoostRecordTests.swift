@@ -37,16 +37,15 @@ final class BoostRecordTests: XCTestCase {
 
         settings.message = "Great set"
         settings.senderName = "Maik"
-        settings.appName = "MyApp"
 
         let sender = settings.sender
         XCTAssertEqual(sender.message, "Great set")
         XCTAssertEqual(sender.senderName, "Maik")
-        XCTAssertEqual(sender.appName, "MyApp")
+        // musicindex ADR 0145 R-ABOUT-5 item 4: each boost sends the fixed app name.
+        XCTAssertEqual(sender.appName, "Rainbrook")
 
         settings.message = "  \n"
         settings.senderName = "\t"
-        settings.appName = " "
         XCTAssertEqual(settings.sender, BoostSender(message: nil, senderName: nil, appName: "Rainbrook"))
         let manual = settings.sender(message: "Manual message")
         XCTAssertEqual(manual.message, "Manual message")
@@ -70,4 +69,23 @@ final class BoostRecordTests: XCTestCase {
         XCTAssertEqual(object["value_msat"] as? Int, 42_750)
     }
 
+    /// musicindex ADR 0145 R-ABOUT-5 item 4: the record of a boost has `app_name` "Rainbrook", also when an earlier
+    /// version stored another app name.
+    func testRecordHasTheFixedAppName() throws {
+        let suite = "BoostRecordTests.appName"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("MyApp", forKey: BoostSettings.removedAppNameKey)
+        let destination = RelayValueDestination(
+            kind: .node(pubkey: String(repeating: "c", count: 66)), name: nil,
+            split: 1, fee: false, customKey: nil, customValue: nil
+        )
+        let json = boostRecordJson(
+            part: BoostPart(destination: destination, msat: 1_000), payload: payload(shortPayloadJSON),
+            totalSats: 1, sender: BoostSettings(defaults: defaults).sender, context: context
+        )
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+
+        XCTAssertEqual(object["app_name"] as? String, "Rainbrook")
+    }
 }

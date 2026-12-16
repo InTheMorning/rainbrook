@@ -19,6 +19,8 @@ struct RainbrookApp: App {
         // SwiftPM links the app code as a static archive. This reference keeps
         // RadioIntents.o, and so the App Intents, in the xtool binary. See ADR 0003.
         RadioShortcuts.updateAppShortcutParameters()
+        // musicindex ADR 0145 R-ABOUT-5 item 5: no stored app name stays from an earlier version.
+        BoostSettings().removeStoredAppName()
         // ADR 0022 §The playback log: the store reads the file off the main actor.
         Task { await PlaybackLogStore.shared.load() }
     }

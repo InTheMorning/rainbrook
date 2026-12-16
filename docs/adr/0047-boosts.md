@@ -7,6 +7,8 @@
 - Supersedes: [ADR 0036](../archive/adr/0036-boosts.md), Boosts. ADR 0036 had three "Changed by" lines (ADR 0038,
   ADR 0039 and ADR 0040). The auto-boost heart of design B is a fourth change. This record restates each live rule of
   ADR 0036, with the changes of those three records, and keeps its section names.
+- Changed by: musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md`
+  in musicindex), R-ABOUT-5 and R-ABOUT-6: §Settings has no **App name**, and §The payment sends the fixed app name.
 - Changes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 39. The player shows the
   auto-boost heart of §The signals, not the auto-boost line.
 - Changes: [ADR 0035](0035-transport-seek-and-the-hls-window.md) §The player screen item 8. Below the controls, the player
@@ -98,8 +100,6 @@ and §The Auto-boost screen). They are active only when a wallet is connected. E
   no override applies. A manual boost starts with this amount.
 - **Boost message**: the message of each auto-boost. A maximum of 200 characters. The default is empty.
 - **From**: the sender name in each boost. A maximum of 64 characters. The default is empty.
-- **App name**: the app name in each boost. A maximum of 64 characters. The default is "Rainbrook" (ADR 0029). An
-  empty value gives the default.
 - The daily limit of §The limits. It is only on the Auto-boost screen.
 
 The stored value of a number field stays the last valid value while the text is not valid (ADR 0048 item 17).
@@ -363,7 +363,7 @@ millisats round to full sats. The orchestrator session asked which path sends mi
 The app pays each part in sequence over one NWC connection:
 
 - **Keysend:** NWC `pay_keysend` with `amount` in millisats, `pubkey` equal to the address, and `tlv_records`:
-  - Type `7629169`: the boost record, a JSON object in UTF-8 with `action`, `app_name` (the **App name** setting),
+  - Type `7629169`: the boost record, a JSON object in UTF-8 with `action`, `app_name` (always "Rainbrook", ADR 0029 and musicindex ADR 0145 R-ABOUT-5 item 4),
     `value_msat_total`, `value_msat`, `name` (the destination name), `episode` (the payload title), `guid`
     (`feedGuid`), `episode_guid` (`itemGuid`), `event_guid`, `block_guid`, `message`, `sender_name`, `podcast` and
     `uuid`. ADR 0023 §The boost record gives `podcast`, `uuid` and `action`. A key with no value or an empty text is
@@ -612,8 +612,8 @@ These rules apply while this decision is current.
   enforce it. The wait for the display delay is in `TrackInfoModel`, which uses UIKit. Manual check: read the diff,
   and find "Dead block held:" in the playback log on the phone.
 - No auto-boost exceeds the daily limit, and the minimum play time check. `api/cases/boost/plan-cases.json` of musicindex-lib enforces them.
-- The settings limits: the amount, the minimum play time, the message, the sender name and the app name.
-  `BoostSettingsTests` enforces them.
+- The settings limits: the amount, the minimum play time, the message and the sender name. `BoostSettingsTests`
+  enforces them. `BoostRecordTests` enforces the fixed app name.
 - The history keeps 200 entries and maps each outcome to its result. The retryable rule, the stored payment data and
   the update of an entry. `BoostHistoryTests` and `BoostPayerTests` enforce them.
 - A retry never pays a part with the result unknown. `BoostPayerTests` enforces it.

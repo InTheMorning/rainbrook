@@ -1,0 +1,23 @@
+import Foundation
+
+/// musicindex ADR 0145 R-ABOUT-5 item 1: the fields of the group **Each boost** on the Boosts screen.
+public enum EachBoostField: CaseIterable, Sendable {
+    case amount, message, from
+
+    public var title: String {
+        switch self {
+        case .amount: "Boost amount"
+        case .message: "Boost message"
+        case .from: "From"
+        }
+    }
+}
+
+/// musicindex ADR 0145 R-ABOUT-5: the words that tell the listener who receives the boost texts.
+public enum BoostTextNotice {
+    /// Item P4: the footer of the group **Each boost**.
+    public static let eachBoostFooter =
+        "The artists and podcasters that receive a boost also receive the boost message and the From name."
+    /// Item P5: the line below **Message** in the send group of the boost sheet.
+    public static let sendMessageFooter = "The artists and podcasters that receive this boost also receive the message."
+}

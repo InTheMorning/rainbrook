@@ -1,8 +1,8 @@
 import Foundation
 
-/// ADR 0048 item 12: a row of the Settings root.
+/// ADR 0048 item 12: a row of the Settings root. musicindex ADR 0145 R-ABOUT-1 item 1 adds **About**.
 public struct SettingsRootRow: Equatable, Sendable {
-    public enum Kind: Equatable, Hashable, Sendable { case playback, wallet, boosts, savedFilter, diagnostics }
+    public enum Kind: Equatable, Hashable, Sendable { case playback, wallet, boosts, savedFilter, diagnostics, about }
     public let kind: Kind
     public let title: String
     public let value: String?
@@ -17,7 +17,8 @@ public enum SettingsRoot {
             .init(kind: .wallet, title: "Wallet", value: walletConnected ? "Connected" : "Not connected"),
             .init(kind: .boosts, title: "Boosts", value: autoBoostOn ? "Auto-boost on" : "Auto-boost off"),
             .init(kind: .savedFilter, title: "Saved filter", value: savedFilterValue(savedFilterText)),
-            .init(kind: .diagnostics, title: "Diagnostics", value: nil)
+            .init(kind: .diagnostics, title: "Diagnostics", value: nil),
+            .init(kind: .about, title: AboutScreen.title, value: nil)
         ]
     }
 

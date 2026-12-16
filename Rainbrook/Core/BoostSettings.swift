@@ -9,9 +9,9 @@ public struct BoostSettings {
     public static let defaultAmountSats = Int(boostSettingsConstants().defaultAmountSats)
     /// The maximum length of the boost message, in characters.
     public static let maxMessageLength = Int(boostSettingsConstants().maxMessageLength)
-    /// The maximum length of the sender name and the app name, in characters.
+    /// The maximum length of the sender name, in characters.
     public static let maxNameLength = Int(boostSettingsConstants().maxNameLength)
-    /// The default app name.
+    /// musicindex ADR 0145 R-ABOUT-5 item 4: each boost sends this app name. The listener cannot change it.
     public static let defaultAppName = boostDefaultAppName()
     /// The correct range of the minimum play time, in seconds. ADR 0047 §The minimum play time.
     public static let minimumPlaySecondsRange = Int(boostSettingsConstants().minimumPlaySecondsMinimum)...Int(boostSettingsConstants().minimumPlaySecondsMaximum)
@@ -23,7 +23,6 @@ public struct BoostSettings {
     private let amountSatsKey = "rainbrook.autoBoost.amountSats"
     private let messageKey = "rainbrook.autoBoost.message"
     private let senderNameKey = "rainbrook.autoBoost.senderName"
-    private let appNameKey = "rainbrook.autoBoost.appName"
     private let minimumPlaySecondsKey = "rainbrook.autoBoost.minimumPlaySeconds"
     private let liveMusicKey = "rainbrook.autoBoost.liveBlocks.music"
     private let liveChapterKey = "rainbrook.autoBoost.liveBlocks.chapter"
@@ -43,7 +42,7 @@ public struct BoostSettings {
     /// A manual boost uses its own message and the stored names.
     public func sender(message: String) -> BoostSender {
         BoostSender(message: Self.nonblank(boostCutMessage(text: message)),
-                    senderName: Self.nonblank(senderName), appName: appName)
+                    senderName: Self.nonblank(senderName), appName: Self.defaultAppName)
     }
 
     /// The binding normalizes blank record texts but exposes no separate normalization function.
@@ -84,18 +83,14 @@ public struct BoostSettings {
         }
     }
 
-    /// ADR 0048 item 17: the App name field keeps the stored text.
-    public var storedAppName: String {
-        defaults.string(forKey: appNameKey) ?? Self.defaultAppName
-    }
+    /// The key of the App name setting that musicindex ADR 0145 R-ABOUT-6 removed.
+    static let removedAppNameKey = "rainbrook.autoBoost.appName"
 
-    /// ADR 0047 §Settings: an empty app name gives the default when a boost is sent.
-    public var appName: String {
-        get {
-            boostAppName(stored: storedAppName)
-        }
-        nonmutating set {
-            defaults.set(boostCutName(text: newValue), forKey: appNameKey)
+    /// musicindex ADR 0145 R-ABOUT-5 item 5: delete the stored app name of an earlier version. The app calls this
+    /// once at the start.
+    public func removeStoredAppName() {
+        if defaults.object(forKey: Self.removedAppNameKey) != nil {
+            defaults.removeObject(forKey: Self.removedAppNameKey)
         }
     }
 

@@ -110,33 +110,28 @@ final class BoostSettingsTests: XCTestCase {
         XCTAssertEqual(settings.senderName.count, BoostSettings.maxNameLength)
     }
 
-    func testAppNameDefaultIsRainbrook() {
-        let settings = BoostSettings(defaults: defaults)
-        XCTAssertEqual(settings.appName, BoostSettings.defaultAppName)
+    /// musicindex ADR 0145 R-ABOUT-5 item 1: the group **Each boost** has no **App name** field.
+    func testEachBoostGroupHasNoAppNameField() {
+        XCTAssertEqual(EachBoostField.allCases.map(\.title), ["Boost amount", "Boost message", "From"])
     }
 
-    func testAppNameSetterCutsSeventyCharactersToSixtyFour() {
-        let settings = BoostSettings(defaults: defaults)
-        settings.appName = String(repeating: "a", count: 70)
-        XCTAssertEqual(settings.appName.count, BoostSettings.maxNameLength)
+    /// musicindex ADR 0145 R-ABOUT-5 items 2 and 3: the words P4 and P5.
+    func testBoostTextNoticeWords() {
+        XCTAssertEqual(BoostTextNotice.eachBoostFooter,
+                       "The artists and podcasters that receive a boost also receive the boost message and the From name.")
+        XCTAssertEqual(BoostTextNotice.sendMessageFooter,
+                       "The artists and podcasters that receive this boost also receive the message.")
     }
 
-    func testEmptyAppNameGivesRainbrook() {
+    /// musicindex ADR 0145 R-ABOUT-5 items 4 and 5: a stored app name of an earlier version does not go into a
+    /// boost, and the start call deletes it.
+    func testStoredAppNameIsIgnoredAndRemoved() {
+        defaults.set("MyApp", forKey: BoostSettings.removedAppNameKey)
         let settings = BoostSettings(defaults: defaults)
-        settings.appName = ""
-        XCTAssertEqual(settings.appName, BoostSettings.defaultAppName)
-    }
-
-    func testWhiteSpaceAppNameGivesRainbrook() {
-        let settings = BoostSettings(defaults: defaults)
-        settings.appName = "   "
-        XCTAssertEqual(settings.appName, BoostSettings.defaultAppName)
-    }
-
-    func testAppNameIsStoredWithoutOuterWhiteSpace() {
-        let settings = BoostSettings(defaults: defaults)
-        settings.appName = "  MyRadio  "
-        XCTAssertEqual(settings.appName, "MyRadio")
+        XCTAssertEqual(settings.sender.appName, "Rainbrook")
+        XCTAssertEqual(settings.sender(message: "Hi").appName, "Rainbrook")
+        settings.removeStoredAppName()
+        XCTAssertNil(defaults.object(forKey: BoostSettings.removedAppNameKey))
     }
 
     // MARK: - Minimum play time (ADR 0047 §The minimum play time)

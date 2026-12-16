@@ -71,17 +71,15 @@ private struct EachBoostSettingsSection: View {
     @State private var amount = String(BoostSettings().amountSats)
     @State private var message = BoostSettings().message
     @State private var senderName = BoostSettings().senderName
-    @State private var appName = BoostSettings().storedAppName
     @State private var amountError: String?
     @State private var messageError: String?
     @State private var senderError: String?
-    @State private var appError: String?
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        Section("Each boost") {
+        Section {
             HStack {
-                TextField("Boost amount", text: $amount)
+                TextField(EachBoostField.amount.title, text: $amount)
                     .keyboardType(.numberPad)
                     .accessibilityIdentifier("boostAmountField")
                 Text("sats").foregroundStyle(.secondary)
@@ -89,18 +87,20 @@ private struct EachBoostSettingsSection: View {
             if let amountError { Text(amountError).foregroundStyle(Color.danger) }
             // A vertical text field gave VoiceOver no label, and it stayed active in the disabled section (ADR 0048
             // item 26). Accessibility audit of 2026-12-16 on x86sim.
-            TextField("Boost message", text: $message, axis: .vertical)
-                .accessibilityLabel("Boost message")
+            TextField(EachBoostField.message.title, text: $message, axis: .vertical)
+                .accessibilityLabel(EachBoostField.message.title)
                 .disabled(!isEnabled)
                 .allowsHitTesting(isEnabled)
                 .accessibilityIdentifier("boostMessageField")
             if let messageError { Text(messageError).foregroundStyle(Color.danger) }
-            TextField("From", text: $senderName, prompt: Text("Your name"))
+            TextField(EachBoostField.from.title, text: $senderName, prompt: Text("Your name"))
                 .accessibilityIdentifier("boostSenderField")
             if let senderError { Text(senderError).foregroundStyle(Color.danger) }
-            TextField("App name", text: $appName, prompt: Text("Rainbrook"))
-                .accessibilityIdentifier("boostAppNameField")
-            if let appError { Text(appError).foregroundStyle(Color.danger) }
+        } header: {
+            Text("Each boost")
+        } footer: {
+            // musicindex ADR 0145 R-ABOUT-5 item 2 (item P4).
+            Text(BoostTextNotice.eachBoostFooter).accessibilityIdentifier("eachBoostFooter")
         }
         .keyboardDismissal(.part)
         .onChange(of: amount) { _, text in
@@ -125,14 +125,6 @@ private struct EachBoostSettingsSection: View {
                 BoostSettings().senderName = value
                 senderError = nil
             case .invalid(let error): senderError = error
-            }
-        }
-        .onChange(of: appName) { _, text in
-            switch boostEditAppName(text: text) {
-            case .valid(let value):
-                BoostSettings().appName = value
-                appError = nil
-            case .invalid(let error): appError = error
             }
         }
     }

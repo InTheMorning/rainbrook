@@ -163,6 +163,11 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - The Settings root has the row **Saved filter** before **Diagnostics**. The row opens the page with the field of
   the saved filter of musicindex ADR 0128 (ADR 0048 §The saved filter,
   [task](docs/tasks/saved-filter-task-002-settings-adr.md)). The human visual checks are open.
+- The Settings root ends with the row **About** after **Diagnostics** (musicindex ADR 0145 R-ABOUT-1). It opens
+  **Privacy Policy**, **Support**, **Source Code** and **Licenses**. `scripts/build-musicindex-ffi.sh` writes the
+  Licenses list from the notices file of the pinned musicindex-lib and from `cargo tree` of the iOS targets. No boost
+  has an **App name** field. Each boost sends "Rainbrook" (R-ABOUT-5). The two web pages are not published, and the
+  visual checks are open.
 
 ## The Design Rules
 

@@ -8,7 +8,8 @@ public enum EachBoostField: CaseIterable, Sendable {
         switch self {
         case .amount: "Boost amount"
         case .message: "Boost message"
-        case .from: "From"
+        // Orchestrator choice of 2026-12-16: the title and the prompt give the same word, as on Android.
+        case .from: "Your name"
         }
     }
 }

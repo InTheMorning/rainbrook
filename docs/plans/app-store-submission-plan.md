@@ -214,7 +214,7 @@ The data that leaves the phone:
 - Search words and the requests for releases and artists go to `api.musicindex.org`.
 - The relay requests go to the station relay.
 - The encrypted wallet messages go to the Nostr relay of the wallet.
-- The optional **From** name goes in each boost to the recipients (`BoostSettings.senderName`).
+- The optional **Your name** text goes in each boost to the recipients (`BoostSettings.senderName`).
 - The feed hosts and the stream servers see the IP address of the phone.
 
 The app has no analytics and no account. The answer "Data Not Collected" is correct only if the servers of the

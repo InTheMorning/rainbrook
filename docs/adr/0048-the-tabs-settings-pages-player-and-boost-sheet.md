@@ -208,7 +208,7 @@ check of the text, and the app stores the text. Before this record, the iPhone a
     **Wallet** screen (musicindex ADR 0026 R-EMPTY-1). The other rows are not active.
 27. The screen has these rows, in this sequence:
     1. **Auto-boost**: a row that opens the Auto-boost screen. It shows "On" or "Off".
-    2. The group **Each boost**: **Boost amount**, **Boost message** and **From**, with the ranges, the
+    2. The group **Each boost**: **Boost amount**, **Boost message** and **Your name**, with the ranges, the
        limits and the defaults of ADR 0047 §Settings. An invalid **Boost amount** shows "Enter 1 to 100,000 sats.
        The amount stays N sats." The footer of the group is item P4 of musicindex ADR 0145 (R-ABOUT-5 item 2).
     3. The group **Last boost**: the result of the last boost, if there is one.

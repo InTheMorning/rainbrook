@@ -93,7 +93,7 @@ private struct EachBoostSettingsSection: View {
                 .allowsHitTesting(isEnabled)
                 .accessibilityIdentifier("boostMessageField")
             if let messageError { Text(messageError).foregroundStyle(Color.danger) }
-            TextField(EachBoostField.from.title, text: $senderName, prompt: Text("Your name"))
+            TextField(EachBoostField.from.title, text: $senderName)
                 .accessibilityIdentifier("boostSenderField")
             if let senderError { Text(senderError).foregroundStyle(Color.danger) }
         } header: {

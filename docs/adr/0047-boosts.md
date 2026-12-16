@@ -8,7 +8,8 @@
   ADR 0039 and ADR 0040). The auto-boost heart of design B is a fourth change. This record restates each live rule of
   ADR 0036, with the changes of those three records, and keeps its section names.
 - Changed by: musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md`
-  in musicindex), R-ABOUT-5 and R-ABOUT-6: §Settings has no **App name**, and §The payment sends the fixed app name.
+  in musicindex), R-ABOUT-5 and R-ABOUT-6: §Settings has no **App name**, the sender name field is **Your name**, and §The payment sends the
+  fixed app name.
 - Changes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 39. The player shows the
   auto-boost heart of §The signals, not the auto-boost line.
 - Changes: [ADR 0035](0035-transport-seek-and-the-hls-window.md) §The player screen item 8. Below the controls, the player
@@ -99,7 +100,7 @@ and §The Auto-boost screen). They are active only when a wallet is connected. E
 - **Boost amount**: a whole number of sats from 1 to 100,000. The default is 100. Auto-boost pays this amount when
   no override applies. A manual boost starts with this amount.
 - **Boost message**: the message of each auto-boost. A maximum of 200 characters. The default is empty.
-- **From**: the sender name in each boost. A maximum of 64 characters. The default is empty.
+- **Your name**: the sender name in each boost. A maximum of 64 characters. The default is empty.
 - The daily limit of §The limits. It is only on the Auto-boost screen.
 
 The stored value of a number field stays the last valid value while the text is not valid (ADR 0048 item 17).

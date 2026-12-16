@@ -43,7 +43,7 @@ internet request.
 4. **Your wallet**: when you connect a wallet, Rainbrook sends encrypted Nostr Wallet Connect messages through the
    relay that your wallet names. Your wallet provider receives the payment requests.
 5. **Boost recipients**: a boost sends the amount to the artists and podcasters that receive the payment. It also
-   sends the boost message and the "From" name, if you entered them, and the app name Rainbrook. The recipients can keep and show
+   sends the boost message and your name, if you entered them, and the app name Rainbrook. The recipients can keep and show
    this text. Keep the fields empty to send no name and no message.
 
 ### Camera and local network

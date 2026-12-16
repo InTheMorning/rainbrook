@@ -159,7 +159,7 @@ Connect a wallet before you configure boosts.
 
 1. Open **Settings**, then **Boosts**.
 2. Put the number of sats in **Boost amount**.
-3. Put the **Boost message** and the **From** name. Each field can stay empty. Each boost sends the app name
+3. Put the **Boost message** and **Your name**. Each field can stay empty. Each boost sends the app name
    Rainbrook.
 4. Open **Auto-boost**.
 5. Set **Auto-boost** on.

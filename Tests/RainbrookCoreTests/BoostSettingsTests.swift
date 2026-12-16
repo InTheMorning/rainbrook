@@ -112,7 +112,7 @@ final class BoostSettingsTests: XCTestCase {
 
     /// musicindex ADR 0145 R-ABOUT-5 item 1: the group **Each boost** has no **App name** field.
     func testEachBoostGroupHasNoAppNameField() {
-        XCTAssertEqual(EachBoostField.allCases.map(\.title), ["Boost amount", "Boost message", "From"])
+        XCTAssertEqual(EachBoostField.allCases.map(\.title), ["Boost amount", "Boost message", "Your name"])
     }
 
     /// musicindex ADR 0145 R-ABOUT-5 items 2 and 3: the words P4 and P5.

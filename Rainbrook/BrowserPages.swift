@@ -124,7 +124,7 @@ struct BrowserArtwork: View {
         }
         .frame(width: size, height: size)
         .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .artCorners()
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredWidth = $0 }
         .task(id: request) {
             guard let request else { return }

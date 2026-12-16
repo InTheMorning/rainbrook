@@ -252,7 +252,7 @@ private struct MiniPlayer: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .artCorners()
         .accessibilityHidden(true)
     }
 

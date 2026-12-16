@@ -543,7 +543,7 @@ private struct Artwork: View {
 
     var body: some View {
         SquareLayout {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            Rectangle()
                 .fill(Color(uiColor: .secondarySystemFill))
                 .overlay {
                     if let image, (image.images?.count ?? 0) >= 2 {
@@ -558,7 +558,7 @@ private struct Artwork: View {
                             .foregroundStyle(.tertiary)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .artCorners()
         }
         .accessibilityHidden(true)
     }

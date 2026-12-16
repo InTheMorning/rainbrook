@@ -245,6 +245,17 @@ final class ColorTokensTests: XCTestCase {
         }
     }
 
+    /// musicindex ADR 0021 R-ART-4 item 5.
+    func testArtRadiusMatchesTokenCopyAndTheRule() throws {
+        let values = try group(tokens(), "shape", "art-radius")
+        XCTAssertEqual(ColorTokens.artRadiusFraction, try XCTUnwrap(values["fraction-of-edge"] as? Double), message)
+        XCTAssertEqual(ColorTokens.artRadiusMinimum, try XCTUnwrap(values["minimum-px"] as? Double), message)
+        XCTAssertEqual(ColorTokens.artRadius(edge: 44), 4)
+        XCTAssertEqual(ColorTokens.artRadius(edge: 56), 4)
+        XCTAssertEqual(ColorTokens.artRadius(edge: 160), 10)
+        XCTAssertEqual(ColorTokens.artRadius(edge: 320), 19)
+    }
+
     func testEntityColorsAndTypeDotMatchTokenCopy() throws {
         let tokens = try tokens()
         for (name, pair) in [

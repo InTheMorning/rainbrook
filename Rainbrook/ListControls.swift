@@ -247,7 +247,7 @@ struct LibraryItemLabel: View {
     /// musicindex ADR 0141 R-TRACKROW-3: on the row that plays now, the bars icon is on the artwork.
     private var artworkBars: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.45))
+            Rectangle().fill(Color.black.opacity(0.45)).artCorners()
             NowPlayingBars().foregroundStyle(.white)
         }
     }

@@ -60,6 +60,15 @@ public enum ColorTokens {
     public static let segmentedSegmentRadius: Double = 8
     public static let segmentedLabelSpace: Double = 12
     public static let segmentedMinimumLabelSpace: Double = 4
+    /// musicindex ADR 0021 R-ART-4 item 5: `shape.art-radius` of `tokens.json`. Rainbrook reads the pixels as points.
+    public static let artRadiusFraction = 0.06
+    public static let artRadiusMinimum: Double = 4
+
+    /// musicindex ADR 0021 R-ART-4 item 5: the corner radius of a cover with this edge, in points. It is 6 % of the
+    /// edge, rounded to a full point, and not less than the minimum.
+    public static func artRadius(edge: Double) -> Double {
+        max(artRadiusMinimum, (edge * artRadiusFraction).rounded())
+    }
 
     public struct OpacityPair: Equatable, Sendable {
         public let dark: Double

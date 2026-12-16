@@ -14,8 +14,8 @@ final class StationsModel {
     private var observation: Task<Void, Never>?
     private var commands: Task<StationIO.View, Never>?
     private var revision: UInt64 = 0
-    private var requestedPlay: String?
-    private var requestedPlayRevision: UInt64 = 0
+    /// ADR 0053, energy audit item D1: the end of this wait sends Close to the lib.
+    private var playRequest = StationPlayRequest()
     private let store = StationStore()
 
     private init() {
@@ -63,32 +63,41 @@ final class StationsModel {
             revision = update.revision
             view = update.stations
         }
-        guard update.revision > requestedPlayRevision else { return }
-        if let play = update.result?.play, requestedPlay == play.id {
-            requestedPlay = nil
+        guard update.revision > playRequest.revision else { return }
+        if let play = update.result?.play, playRequest.id == play.id {
+            playRequest.finish()
             RadioPlayer.shared.playStation(play)
-        } else if let id = requestedPlay, let row = view.rows.first(where: { $0.id == id }) {
+        } else if let id = playRequest.id, let row = view.rows.first(where: { $0.id == id }) {
             switch row.state {
             case .offAir:
-                requestedPlay = nil
+                playRequest.finish()
                 RadioPlayer.shared.stationUnavailable("Off air")
             case .failed(let text):
-                requestedPlay = nil
+                playRequest.finish()
                 RadioPlayer.shared.stationUnavailable(text)
             default: break
             }
         }
     }
 
-    func cancelPlay() { requestedPlay = nil }
+    /// Ends the wait for a station play. A wait that ran sends Close, so that the lib read and its retry end.
+    func cancelPlay() {
+        guard let event = playRequest.cancel() else { return }
+        Task { await send(event) }
+    }
+
+    /// The app leaves the station list. Close ends the feed reads of the list, unless a play waits.
+    func leaveList() {
+        guard let event = playRequest.leaveList() else { return }
+        Task { await send(event) }
+    }
 
     func playSelected() async {
         guard let id = view.selected else { return }
         guard !Task.isCancelled, runner != nil else { return }
-        requestedPlay = id
-        requestedPlayRevision = revision
+        playRequest.start(id: id, revision: revision)
         await send(.play(id: id, nowMs: SearchListRunner.nowMs()))
-        while requestedPlay == id, !Task.isCancelled {
+        while playRequest.id == id, !Task.isCancelled {
             do { try await Task.sleep(for: .milliseconds(25)) }
             catch { return }
         }

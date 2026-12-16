@@ -46,6 +46,8 @@ struct StationsSection: View {
             }
         }
         .task { await stations.open() }
+        // ADR 0053, energy audit item D1: the feed reads of the list end when the list goes.
+        .onDisappear { stations.leaveList() }
     }
 
     private func stationRow(_ station: StationRow) -> some View {

@@ -1508,6 +1508,8 @@ final class RadioPlayer: ObservableObject {
     private func releaseAtPauseLimit() {
         guard paused, state == .paused else { return }
         PlaybackDiagnostics.record("Pause limit: release")
+        // Energy audit item D1: a station read that waits ends with Close.
+        StationsModel.shared.cancelPlay()
         keepTrackPosition()
         releaseItem()
         if lastSource == .track { position = queueView.resumeSeconds }

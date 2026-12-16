@@ -175,7 +175,13 @@ final class RadioPlayer: ObservableObject {
     private var nowPlayingArtist = trackLinesDefaultNowPlayingArtist()
     /// ADR 0019: the album for Now Playing, or nil when the track has no album.
     private var nowPlayingAlbum: String?
-    private var nowPlayingImage: UIImage?
+    private var nowPlayingImage: UIImage? {
+        didSet { nowPlayingArtworkVersion &+= 1 }
+    }
+    /// Energy audit item E4: changes with the artwork, so that `nowPlayingGate` sees a new image.
+    private var nowPlayingArtworkVersion = 0
+    /// Energy audit item E4: sends the Now Playing values only on a change.
+    private var nowPlayingGate = NowPlayingGate()
     /// ADR 0021: the last `isSatisfied` value of the network path. The start value is true.
     private var pathSatisfied = true
     /// ADR 0021: the subscription to the network path. It stays for the life of the player.
@@ -213,7 +219,8 @@ final class RadioPlayer: ObservableObject {
     private var seekToken: UUID?
     /// The task that examines the wait again when the seek grace ends.
     private var seekRecheck: Task<Void, Never>?
-    /// The task that reads the window and the position each second while an item exists.
+    /// The task that reads the HLS window and the position each second while a station item plays.
+    /// `PlayerTicks.windowTaskRuns` gives the rule (energy audit item E4).
     private var windowTask: Task<Void, Never>?
     /// Changes at each Play after a pause, and at each pause. A session activation for an earlier Play does nothing.
     private var resumeID = UUID()
@@ -315,6 +322,7 @@ final class RadioPlayer: ObservableObject {
             updateNowPlaying()
         } else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            nowPlayingGate.reset()
         }
         deactivateSession()
     }
@@ -578,6 +586,7 @@ final class RadioPlayer: ObservableObject {
         seekRecheck = nil
         player.pause()
         state = .paused
+        updateWindowTask()
         keepTrackPosition()
         logPosition("Pause")
         updateWindow()
@@ -595,6 +604,7 @@ final class RadioPlayer: ObservableObject {
         }
         // The item keeps its window current during the pause (`canUseNetworkResourcesForLiveStreamingWhilePaused`).
         updateWindow()
+        updateWindowTask()
         let current = seekTarget ?? item.currentTime().seconds
         // With no target duration there is no window. Then the raw seek range tells if the position left it.
         let rawStart = item.seekableTimeRanges.last?.timeRangeValue.start.seconds
@@ -1031,19 +1041,9 @@ final class RadioPlayer: ObservableObject {
         updateNowPlaying()
         PlaybackDiagnostics.record("New item: stream \(streamIndex), played \(hasPlayed), drop \(dropSeconds ?? -1) s")
         windowTask?.cancel()
+        windowTask = nil
         loggedSeekBar = nil
-        windowTask = Task { @MainActor [weak self] in
-            while true {
-                guard let self, self.sessionID == expectedID else { return }
-                self.updateWindow()
-                if self.lastSource == .track { self.updateNowPlaying() }
-                do {
-                    try await Task.sleep(nanoseconds: 1_000_000_000)
-                } catch {
-                    return
-                }
-            }
-        }
+        updateWindowTask()
         if lastSource == .track {
             trackTimePlayer = newPlayer
             trackTimeObserver = newPlayer.addPeriodicTimeObserver(
@@ -1547,26 +1547,67 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
-    private func updateNowPlaying() {
-        var info: [String: Any] = [
-            MPMediaItemPropertyTitle: nowPlayingTitle,
-            MPMediaItemPropertyArtist: nowPlayingArtist,
-            MPNowPlayingInfoPropertyIsLiveStream: lastSource != .track,
-            MPNowPlayingInfoPropertyPlaybackRate: state == .playing ? 1.0 : 0.0
-        ]
-        if lastSource == .track, let current = queueView.current {
-            info[MPMediaItemPropertyTitle] = current.title
-            info[MPMediaItemPropertyArtist] = current.artist ?? ""
-            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = position ?? queueView.resumeSeconds
-            if let duration = trackDuration { info[MPMediaItemPropertyPlaybackDuration] = duration }
+    /// Energy audit item E4: starts or stops the task of each second by the rule of `PlayerTicks`.
+    /// The task needs an item. Each new item, a pause and a Play call this function.
+    private func updateWindowTask() {
+        let runs = PlayerTicks.windowTaskRuns(isTrack: lastSource == .track, paused: paused)
+            && player?.currentItem != nil
+        guard runs else {
+            windowTask?.cancel()
+            windowTask = nil
+            return
         }
+        guard windowTask == nil else { return }
+        let expectedID = sessionID
+        windowTask = Task { @MainActor [weak self] in
+            while true {
+                guard let self, self.sessionID == expectedID else { return }
+                self.updateWindow()
+                do {
+                    try await Task.sleep(nanoseconds: 1_000_000_000)
+                } catch {
+                    return
+                }
+            }
+        }
+    }
+
+    /// Energy audit item E4: the app sends the values only when `NowPlayingGate` finds a change. Between two sends,
+    /// the system moves the time from the elapsed time and the rate.
+    private func updateNowPlaying() {
+        var values = NowPlayingValues(
+            title: nowPlayingTitle,
+            artist: nowPlayingArtist,
+            // ADR 0019: the album title only for a station or a live item, when there is one.
+            album: lastSource != .track ? nowPlayingAlbum : nil,
+            isLiveStream: lastSource != .track,
+            rate: state == .playing ? 1.0 : 0.0,
+            duration: nil,
+            elapsed: nil,
+            artworkVersion: nowPlayingImage == nil ? 0 : nowPlayingArtworkVersion
+        )
+        if lastSource == .track, let current = queueView.current {
+            values.title = current.title
+            values.artist = current.artist ?? ""
+            values.elapsed = position ?? queueView.resumeSeconds
+            values.duration = trackDuration
+        }
+        guard nowPlayingGate.shouldSend(values, at: Self.uptime) else { return }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: values.title,
+            MPMediaItemPropertyArtist: values.artist,
+            MPNowPlayingInfoPropertyIsLiveStream: values.isLiveStream,
+            MPNowPlayingInfoPropertyPlaybackRate: values.rate
+        ]
+        if let elapsed = values.elapsed { info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = elapsed }
+        if let duration = values.duration { info[MPMediaItemPropertyPlaybackDuration] = duration }
         if let nowPlayingImage {
             info[MPMediaItemPropertyArtwork] = Self.makeArtwork(nowPlayingImage)
         }
-        // ADR 0019: set the album title when there is one. A new dictionary with no
-        // key removes it when there is none, because this call replaces the full dictionary.
-        if lastSource != .track, let nowPlayingAlbum {
-            info[MPMediaItemPropertyAlbumTitle] = nowPlayingAlbum
+        // ADR 0019: a new dictionary with no album key removes the album, because this call replaces the full
+        // dictionary.
+        if let album = values.album {
+            info[MPMediaItemPropertyAlbumTitle] = album
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }

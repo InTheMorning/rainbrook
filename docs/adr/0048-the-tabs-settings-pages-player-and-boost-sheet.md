@@ -5,8 +5,6 @@
 - Date: 2026-12-09
 - Changed by: [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md), §The Live tab items 5 to 8
   and 10.
-- Changed by: [ADR 0054](0054-the-about-screen-and-the-boost-text-notice.md), items 12 and 27. Proposed: the Settings
-  root gets an **About** row, and the group **Each boost** gets a footer.
 - Supersedes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md), The tabs,
   Settings, the pages, the player and the boost sheet. ADR 0040 had three "Changed by" lines (ADR 0044, ADR 0046
   and ADR 0047). The saved filter row is a fourth change of item 12. This record restates each live rule of ADR

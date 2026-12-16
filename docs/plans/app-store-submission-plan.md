@@ -4,6 +4,8 @@
 - Status: draft for the operator. This plan is advisory. It makes no binding rule. Each decision in §Operator
   decisions needs an ADR before the code changes.
 - Examined: Rainbrook `40d1fae`, musicindex-lib `7e6e943`, the binary `xtool/Rainbrook.app` of `b1dd9ea`.
+- Operator actions of both phone apps: `musicindex-research/research_notes/client-apps/store-compliance-operator-actions.md`
+  (the research repository has no remote).
 - Drafts: [review notes](../runbooks/app-store/review-notes.md), [privacy policy](../runbooks/app-store/privacy-policy.md),
   [support page](../runbooks/app-store/support-page.md).
 
@@ -75,8 +77,11 @@ rule. That statement comes from law-firm notes, not from BIS. Ask counsel.
 compliance with each open-source license.
 
 Fix: add the same `LICENSE-EXCEPTION` file to `stophammer-parser`, pin the new revision in musicindex-lib, and pin
-that lib revision in Rainbrook. The orchestrator session got this task on 2026-12-16, because the Rainbrook session
-cannot write a clone of `stophammer-parser`. musicindex ADR 0116 R-APPLICENSE-4 applies: code of a second author comes in only
+that lib revision in Rainbrook.
+
+This step waits for operator action P1 of the research file. Darcy Brás da Silva
+wrote 2014 of 8688 lines of `stophammer-parser` at `af314fb` (orchestrator, 2026-12-16). Their written agreement
+comes first (musicindex ADR 0115 R-LICENSE-4). No other path adds the file. musicindex ADR 0116 R-APPLICENSE-4 applies: code of a second author comes in only
 after that author agrees in writing. Examine the authors of `stophammer-parser` first.
 
 The other 412 Rust packages use permissive licenses or MPL-2.0. `r-efi` offers LGPL only as one of three
@@ -257,9 +262,9 @@ person or a decision. "Verified" means that this session examined the evidence o
 | C2 | Accept the current Apple Developer Program License Agreement in the developer account. A free app needs no Paid Apps agreement (memory). | Operator | open |
 | C3 | EU trader status (D3). | Operator | open |
 | C4 | Export compliance: `ITSAppUsesNonExemptEncryption` is `YES` in both plists. France (D5). Ask counsel about the annual BIS report. | Agent, operator | key done, rest open |
-| C5 | AGPL permission of `stophammer-parser` (B4). | Orchestrator | open |
+| C5 | AGPL permission of `stophammer-parser` (B4). It waits for operator action P1. | Operator, orchestrator | blocked |
 | C6 | Corresponding Source: `LICENSE-EXCEPTION` requires the source at no charge. Verified: `rainbrook`, `musicindex-lib` and `stophammer-parser` are public on GitHub. Push the exact commit of each build before its release, and give the source URL in the app (C11) and in the review notes. | Operator | open |
-| C7 | Third-party notices: MIT, Apache-2.0, BSD, ISC, Zlib and Unicode-3.0 require their license text with a binary copy. MPL-2.0 requires a statement of where its source is. The app has no notices screen. Make a generated notices file and show it in the app (C11). | Agent | open, needs ADR |
+| C7 | Third-party notices: MIT, Apache-2.0, BSD, ISC, Zlib and Unicode-3.0 require their license text with a binary copy. MPL-2.0 requires a statement of where its source is. The app has no notices screen. musicindex-lib makes the notices file. One musicindex ADR from the `website` session gives the screen for both apps. | Lib, website, agent | open, waits for the musicindex ADR |
 | C8 | The name "Rainbrook" is free in App Store Connect. The icon and the name use no brand of another company (Guideline 4.1(c)). | Operator | open |
 
 ### Privacy
@@ -268,8 +273,8 @@ person or a decision. "Verified" means that this session examined the evidence o
 | --- | --- | --- | --- |
 | C9 | Privacy manifest (B1). Verified: the built app has the three entries. Next: the privacy report of an Xcode archive. | Agent | partly done |
 | C10 | Privacy policy page (B2). Draft: `docs/runbooks/app-store/privacy-policy.md`. Publish it after D4. | Operator | draft |
-| C11 | Settings rows **Privacy Policy**, **Source Code** and **Licenses**. ADR 0048 items 12 and 13 own the Settings root, so a new ADR comes first. | Agent | open, needs ADR |
-| C12 | Disclosure near the **Boost message**, **From** and **App name** fields: the recipients receive this text (Guideline 5.1.2(i)). Shown words need an ADR. | Agent | open, needs ADR |
+| C11 | Settings rows **Privacy Policy**, **Support**, **Source Code** and **Licenses** on one **About** screen (operator choice of 2026-12-16). The musicindex ADR of C7 owns them, and then Rainbrook changes ADR 0048 items 12 and 13. | Website, agent | open, waits for the musicindex ADR |
+| C12 | Disclosure near the **Boost message** and **From** fields: the recipients receive this text (Guideline 5.1.2(i)). Operator choice of 2026-12-16: remove the **App name** field, so that a boost always gives the true app name. The musicindex ADR of C7 owns the words. Then ADR 0047 §Settings and ADR 0048 item 27 change. | Website, agent | open, waits for the musicindex ADR |
 | C13 | App privacy label (§The privacy label, D4). | Operator | open |
 | C14 | Permissions. Verified: the camera prompt comes only from the scan action (`WalletSettingsView.swift`). The local network prompt comes only for a local stream. Each Info.plist reason names its use. | Agent | done |
 
@@ -314,8 +319,8 @@ person or a decision. "Verified" means that this session examined the evidence o
 
 1. The operator answers D1 to D5 and starts C1 and C2.
 2. The orchestrator does B4 (C5).
-3. An ADR for the Settings rows and the boost disclosure (C11, C12, C7). The Rainbrook session writes it, and the
-   operator approves the shown words.
+3. The `website` session writes one musicindex ADR for the legal rows and the boost disclosure of both apps (C7,
+   C11, C12). The orchestrator gave it the operator choices of 2026-12-16.
 4. The operator publishes the privacy policy and the support page (C10, C30) after D4.
 5. The agent does C9, C23, C25 and C26 on x86sim.
 6. The operator gets the test wallet (C18) and the station permissions (C20), and records the video (C17).

@@ -3,6 +3,8 @@
 - Status: accepted
 - Date: 2026-10-07
 - Class: situational. Supersede this record when the boost record, the payment path of a lightning address, or the receivers that the app supports change.
+- Changed by: musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md`
+  in musicindex), R-ABOUT-5: the sender name setting is **Your name**.
 - Related:
   - [ADR 0047](0047-boosts.md) §The payment: it restates the boost record and the payment of a lightning address part of this record.
   - [ADR 0047](0047-boosts.md) §The retry and §The failure reason: the retry data and the failure reasons.
@@ -53,7 +55,7 @@ Facts on 2026-10-07:
 ### The LNURL invoice
 
 - The comment does not change.
-- If the `payRequest` lists `payerData.name`, and the **From** setting is not empty, the callback gets `payerdata` with the JSON `{"name": "<From>"}`.
+- If the `payRequest` lists `payerData.name`, and the **Your name** setting is not empty, the callback gets `payerdata` with the JSON `{"name": "<Your name>"}`.
 
 ## Alternatives considered
 
@@ -91,7 +93,7 @@ These rules apply while this decision is current.
 
 A person must examine these items. Report each item as open until a person completes that check.
 
-- A boost to a recipient with Helipad shows the podcast, the track, the **From** name, the message and "CitizenRadio".
+- A boost to a recipient with Helipad shows the podcast, the track, the **Your name** text, the message and "CitizenRadio".
 - An auto-boost shows the action `auto` in Helipad.
 - A boost to an Alby lightning address arrives as a keysend boost. The history shows the path "keysend".
 - A boost to `mattfinlay@phafe.com` arrives by invoice with the comment. The history shows the path "invoice".

@@ -4,6 +4,8 @@
   code. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Changed by: [ADR 0047](0047-boosts.md). The player shows the auto-boost heart, not the line (item 8).
+- Changed by: [ADR 0053](0053-a-pause-limit-and-an-offline-drop-limit.md). A pause has a limit of 300 s. At the limit,
+  the app releases the item, the relay clients and the audio session, and keeps the position (§Pause and Stop).
 - Revised: 2026-12-03. §Previous and Next of a track items 2 and 4: with **Previous**, the item that the listener leaves goes back to its place, not into the history. Before this change, two taps on **Previous** went back and forth between two items. The operator chose this in this session.
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
   the stall rules and the auto-boost moment.

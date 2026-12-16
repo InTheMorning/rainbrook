@@ -4,6 +4,8 @@
 - Date: 2026-10-07
 - Revised: 2026-12-01. The screen does not show the "Connecting" status text. The Stop button pulses. Operator choice.
 - Changed by: [ADR 0035](0035-transport-seek-and-the-hls-window.md)
+- Changed by: [ADR 0053](0053-a-pause-limit-and-an-offline-drop-limit.md). A drop in the played phase has a total
+  limit of 300 s on the clock, and its chime stops 30 s after it starts.
 - Class: situational. Supersede this record when the player changes its stall, restart or chime rules.
 - Related:
   - [ADR 0017](0017-stations-with-alternate-stream.md) §The fallback: this record replaces its failure rule for a stream that played.

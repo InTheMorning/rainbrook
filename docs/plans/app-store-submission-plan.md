@@ -271,7 +271,7 @@ person or a decision. "Verified" means that this session examined the evidence o
 
 | ID | Item | Owner | Status |
 | --- | --- | --- | --- |
-| C9 | Privacy manifest (B1). Verified: the built app has the three entries. Next: the privacy report of an Xcode archive. | Agent | partly done |
+| C9 | Privacy manifest (B1). Verified on 2026-12-16: an x86sim Release archive contains the manifest with its three entries. The Organizer privacy report has no command-line form, so the agent read the symbols of the binary. It found `fstat`, `systemUptime`, `NSURLContentModificationDateKey` and `NSUserDefaults`, and no disk space or keyboard API. The manifest covers each of them. The upload warnings of C31 are the last check. | Agent | done |
 | C10 | Privacy policy page (B2). Draft: `docs/runbooks/app-store/privacy-policy.md`. Publish it after D4. | Operator | draft |
 | C11 | Settings rows **Privacy Policy**, **Support**, **Source Code** and **Licenses** on one **About** screen (operator choice of 2026-12-16). The musicindex ADR of C7 owns them, and then Rainbrook changes ADR 0048 items 12 and 13. | Website, agent | open, waits for the musicindex ADR |
 | C12 | Disclosure near the **Boost message** and **From** fields: the recipients receive this text (Guideline 5.1.2(i)). Operator choice of 2026-12-16: remove the **App name** field, so that a boost always gives the true app name. The musicindex ADR of C7 owns the words. Then ADR 0047 §Settings and ADR 0048 item 27 change. | Website, agent | open, waits for the musicindex ADR |
@@ -300,12 +300,25 @@ person or a decision. "Verified" means that this session examined the evidence o
 
 | ID | Item | Owner | Status |
 | --- | --- | --- | --- |
-| C23 | Submit a Release build. The debug launch argument works only in Debug (R6). | Agent | open |
+| C23 | Submit a Release build. The debug launch argument works only in Debug (R6). Verified on 2026-12-16: a Release build ignores the argument (`#if DEBUG` in `FollowsModel`). | Agent | done |
 | C24 | The app works on an IPv6-only network. App Review tests on one (Guideline 2.5.5, memory). Test with a NAT64 network on a Mac, or ask the operator to test. | Operator | open |
-| C25 | An iPhone app also runs on iPad in compatibility mode, and the reviewer can use an iPad (memory). Run the app on an iPad simulator on x86sim. | Agent | open |
-| C26 | No crash on the current iOS. The deployment target is iOS 17.0. Run the UI tests on x86sim before the upload. | Agent | open |
+| C25 | An iPhone app also runs on iPad in compatibility mode, and the reviewer can use an iPad (memory). Run the app on an iPad simulator on x86sim. Done on 2026-12-16 on an iPad Air 11-inch (M4) with iOS 27.2: each tab opens and the app does not crash. Open defect K1: the Wallet screen says "Rainbrook cannot access the wallet connection in the Keychain." A possible cause is the unsigned simulator build (inference). Check K1 on the first TestFlight build (C31). | Agent | done, K1 open |
+| C26 | No crash on the current iOS. The deployment target is iOS 17.0. Run the UI tests on x86sim before the upload. Done on 2026-12-16: 1 of 1 UI test passed on iOS 27.2. The UI tests cover only the Library segments. Do this check again before the upload. | Agent | done |
 | C27 | `NSAllowsArbitraryLoadsForMedia` is for HTTP radio streams. Explain it in the review notes if App Review asks. | Operator | open |
-| C28 | Accessibility: VoiceOver labels on each control. Apple added Accessibility Nutrition Labels to App Store Connect in 2025 (memory). Fill them only with tested facts. | Agent, operator | open |
+| C28 | Accessibility: VoiceOver labels on each control. Apple added Accessibility Nutrition Labels to App Store Connect in 2025 (memory). Fill them only with tested facts. The x86sim audit of 2026-12-16 is below. | Agent, operator | partly done |
+
+#### The Accessibility Audit Of 2026-12-16 (C28)
+
+The agent ran the x86sim accessibility audit on each tab and on the Settings pages of an iPhone 17 Pro with
+iOS 27.2. The audit also did a check at the largest text size on the Boosts screen. It found no cut text.
+
+| ID | Finding | Status |
+| --- | --- | --- |
+| A1 | The Boost message field had no VoiceOver label. | Corrected: the field has the label "Boost message". |
+| A2 | The Boost message field accepted text with no wallet (ADR 0048 item 26). | Corrected: the field takes no input with no wallet. VoiceOver does not say "dimmed" for it. |
+| A3 | The audit found a hidden control near the Library "Sort and View" button. It is probably a copy of that button. | Open: a person must check it with VoiceOver. |
+| A4 | Footers and secondary text have a contrast of 2.93:1 to 3.97:1. These are system secondary colors. | Open: decide if the app keeps the system colors. |
+| A5 | Some touch targets are smaller than 44 points. The Copy button of the version line was 40 × 20 points. Select, Sort and View, Paste and the Search field are system controls. | Copy corrected. The system controls stay. |
 
 ### Store Metadata
 
@@ -322,6 +335,6 @@ person or a decision. "Verified" means that this session examined the evidence o
 3. The `website` session writes one musicindex ADR for the legal rows and the boost disclosure of both apps (C7,
    C11, C12). The orchestrator gave it the operator choices of 2026-12-16.
 4. The operator publishes the privacy policy and the support page (C10, C30) after D4.
-5. The agent does C9, C23, C25 and C26 on x86sim.
+5. A person checks A3 with VoiceOver, and the operator decides A4.
 6. The operator gets the test wallet (C18) and the station permissions (C20), and records the video (C17).
 7. Upload to TestFlight (C31). Then write the store text and the screenshots, and submit.

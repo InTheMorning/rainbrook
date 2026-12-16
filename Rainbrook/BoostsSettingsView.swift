@@ -76,6 +76,7 @@ private struct EachBoostSettingsSection: View {
     @State private var messageError: String?
     @State private var senderError: String?
     @State private var appError: String?
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Section("Each boost") {
@@ -86,7 +87,12 @@ private struct EachBoostSettingsSection: View {
                 Text("sats").foregroundStyle(.secondary)
             }
             if let amountError { Text(amountError).foregroundStyle(Color.danger) }
+            // A vertical text field gave VoiceOver no label, and it stayed active in the disabled section (ADR 0048
+            // item 26). Accessibility audit of 2026-12-16 on x86sim.
             TextField("Boost message", text: $message, axis: .vertical)
+                .accessibilityLabel("Boost message")
+                .disabled(!isEnabled)
+                .allowsHitTesting(isEnabled)
                 .accessibilityIdentifier("boostMessageField")
             if let messageError { Text(messageError).foregroundStyle(Color.danger) }
             TextField("From", text: $senderName, prompt: Text("Your name"))

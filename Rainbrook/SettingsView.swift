@@ -110,8 +110,13 @@ struct SettingsView<MiniPlayerView: View>: View {
                     .textSelection(.enabled)
                     .accessibilityIdentifier("versionLine")
                 Spacer()
-                Button("Copy") {
+                Button {
                     UIPasteboard.general.string = line
+                } label: {
+                    // The accessibility audit of 2026-12-16 found a target of 40 x 20 points.
+                    Text("Copy")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityIdentifier("copyVersionLine")

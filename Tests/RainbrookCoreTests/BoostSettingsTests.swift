@@ -118,7 +118,7 @@ final class BoostSettingsTests: XCTestCase {
     /// musicindex ADR 0145 R-ABOUT-5 items 2 and 3: the words P4 and P5.
     func testBoostTextNoticeWords() {
         XCTAssertEqual(BoostTextNotice.eachBoostFooter,
-                       "The artists and podcasters that receive a boost also receive the boost message and the From name.")
+                       "The artists and podcasters that receive a boost also receive the boost message and your name.")
         XCTAssertEqual(BoostTextNotice.sendMessageFooter,
                        "The artists and podcasters that receive this boost also receive the message.")
     }

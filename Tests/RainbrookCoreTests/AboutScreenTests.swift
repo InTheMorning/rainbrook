@@ -25,7 +25,8 @@ final class AboutScreenTests: XCTestCase {
     func testLicensesListMatchesTheDependencyTree() {
         let entries = Licenses.all
         XCTAssertFalse(ThirdPartyNotices.iosCrates.isEmpty)
-        XCTAssertEqual(entries.count, ThirdPartyNotices.iosCrates.count + 2)
+        // The two first rows, each crate, and the Rust standard library.
+        XCTAssertEqual(entries.count, ThirdPartyNotices.iosCrates.count + 3)
         XCTAssertEqual(entries[0].name, "Rainbrook")
         XCTAssertEqual(entries[1].name, "musicindex-lib")
         for entry in entries.prefix(2) {
@@ -35,7 +36,11 @@ final class AboutScreenTests: XCTestCase {
             XCTAssertFalse(entry.texts[1].body.isEmpty)
         }
         let packages = Array(entries.dropFirst(2))
-        XCTAssertEqual(Set(packages.map(\.id)), Set(ThirdPartyNotices.iosCrates))
+        let std = packages.filter { $0.name == Licenses.rustStandardLibrary }
+        XCTAssertEqual(std.count, 1)
+        XCTAssertNotNil(std.first?.version)
+        XCTAssertTrue(std.first?.texts.first?.body.contains("Rust Standard Library") ?? false)
+        XCTAssertEqual(Set(packages.map(\.id)).subtracting(std.map(\.id)), Set(ThirdPartyNotices.iosCrates))
         XCTAssertEqual(packages.map { $0.name.lowercased() }, packages.map { $0.name.lowercased() }.sorted())
         for package in packages {
             XCTAssertNotEqual(package.license, "Unknown", package.id)
@@ -88,12 +93,21 @@ final class AboutScreenTests: XCTestCase {
           zeta 1.0.0 (NOTICE)
 
         Notice text
+
         \(dashes)
+
+        Rust standard library
+        ---------------------
+
+        The binary contains the Rust standard library of rustc 1.93.1 (01f6ddf75 2026-02-11).
+
+        Std text
         """
         let entries = Licenses.entries(notices: notices, crates: ["zeta 1.0.0", "alpha 2.0.0"]).dropFirst(2)
-        XCTAssertEqual(entries.map(\.id), ["alpha 2.0.0", "zeta 1.0.0"])
-        XCTAssertEqual(entries.map(\.license), ["MPL-2.0", "MIT"])
-        XCTAssertEqual(entries.map(\.sourceAddress), ["https://crates.io/crates/alpha/2.0.0", nil])
+        XCTAssertEqual(entries.map(\.id), ["alpha 2.0.0", "Rust standard library 1.93.1", "zeta 1.0.0"])
+        XCTAssertEqual(entries.map(\.license), ["MPL-2.0", "MIT OR Apache-2.0", "MIT"])
+        XCTAssertEqual(entries.map(\.sourceAddress), ["https://crates.io/crates/alpha/2.0.0", nil, nil])
+        XCTAssertTrue(entries.dropFirst().first?.texts.first?.body.hasSuffix("Std text") ?? false)
         XCTAssertEqual(entries.last?.texts, [LicenseText(title: "LICENSE-MIT", body: "Text one"),
                                              LicenseText(title: "NOTICE", body: "Notice text")])
         XCTAssertEqual(entries.first?.texts.map(\.title), ["standard MPL-2.0 text"])

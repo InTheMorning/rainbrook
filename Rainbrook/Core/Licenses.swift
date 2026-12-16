@@ -35,10 +35,14 @@ public enum Licenses {
         notices: ThirdPartyNotices.rustNotices, crates: ThirdPartyNotices.iosCrates
     )
 
-    /// R-ABOUT-3 item 3: the app, then musicindex-lib. Item 5: then the crates, sorted by name.
+    /// The name of the row for the Rust standard library.
+    public static let rustStandardLibrary = "Rust standard library"
+
+    /// R-ABOUT-3 item 3: the app, then musicindex-lib. Item 5: then the crates and the Rust standard library,
+    /// sorted by name.
     public static func entries(notices: String, crates: [String]) -> [LicenseEntry] {
         let parsed = parse(notices)
-        let packages = crates.compactMap { crate -> LicenseEntry? in
+        let crateEntries = crates.compactMap { crate -> LicenseEntry? in
             let words = crate.split(separator: " ", maxSplits: 1).map(String.init)
             guard words.count == 2 else { return nil }
             let entry = parsed.crates[crate]
@@ -49,7 +53,8 @@ public enum Licenses {
                 texts: parsed.texts[crate] ?? []
             )
         }
-        .sorted { ($0.name.lowercased(), $0.version ?? "") < ($1.name.lowercased(), $1.version ?? "") }
+        let packages = (crateEntries + (parsed.standardLibrary.map { [$0] } ?? []))
+            .sorted { ($0.name.lowercased(), $0.version ?? "") < ($1.name.lowercased(), $1.version ?? "") }
         return [
             LicenseEntry(
                 name: "Rainbrook", version: nil, license: appLicense, sourceAddress: AboutLinks.sourceCode.absoluteString,
@@ -72,13 +77,26 @@ public enum Licenses {
     struct Parsed {
         var crates: [String: (license: String, source: String)] = [:]
         var texts: [String: [LicenseText]] = [:]
+        var standardLibrary: LicenseEntry?
     }
 
     /// Reads the format that `ffi/tests/third_party_notices.rs` of musicindex-lib writes.
     static func parse(_ notices: String) -> Parsed {
         var parsed = Parsed()
         let separator = "\n" + String(repeating: "-", count: 72) + "\n"
-        let parts = notices.components(separatedBy: "\nLicense texts\n-------------\n")
+        // The last section gives the COPYRIGHT file of the Rust standard library (musicindex-lib 1e8c505).
+        let stdParts = notices.components(separatedBy: "\n\(rustStandardLibrary)\n---------------------\n")
+        if stdParts.count > 1 {
+            let body = stdParts[1].trimmingCharacters(in: .newlines)
+            let version = body.range(of: #"rustc [0-9][0-9.]*"#, options: .regularExpression)
+                .map { String(body[$0].dropFirst("rustc ".count)) }
+            // The text says that the library is "dual-licensed under Apache 2.0 and MIT terms".
+            parsed.standardLibrary = LicenseEntry(
+                name: rustStandardLibrary, version: version, license: "MIT OR Apache-2.0", sourceAddress: nil,
+                texts: [LicenseText(title: "COPYRIGHT-library", body: body)]
+            )
+        }
+        let parts = stdParts[0].components(separatedBy: "\nLicense texts\n-------------\n")
         let lines = parts[0].components(separatedBy: "\n")
         for (index, line) in lines.enumerated() where index + 2 < lines.count {
             let license = lines[index + 1], source = lines[index + 2]

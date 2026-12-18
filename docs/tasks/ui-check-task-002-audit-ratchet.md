@@ -32,8 +32,8 @@ baseline line.
 
 ## Open
 
-- The launch screen shows the saved station of the x86sim device p3. Two baseline lines name that station. A device
-  with other stations gives other issues. A fixed test station for the UI tests is open.
+None. [UI check task 003](ui-check-task-003-fixed-test-data.md) corrected the dependency on the saved station of one
+device.
 
 ## Acceptance criteria
 

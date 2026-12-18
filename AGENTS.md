@@ -206,7 +206,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   not run it ([runbook](docs/runbooks/ui-tests.md)). The UI test runs `performAccessibilityAudit` on each screen
   that it opens (musicindex ADR 0148 R-UICHECK-5). The gate is a ratchet (R-UICHECK-4): an issue that is not in
   `UITests/RainbrookUITests/AccessibilityAuditBaseline.swift` fails the test, and a fix removes its line
-  ([task](docs/tasks/ui-check-task-002-audit-ratchet.md)).
+  ([task](docs/tasks/ui-check-task-002-audit-ratchet.md)). The UI test starts the app with fixed test data: one test
+  station on a `.invalid` host and an `.invalid` index address ([task](docs/tasks/ui-check-task-003-fixed-test-data.md)).
 - `scripts/build-musicindex-ffi.sh` builds the binding and writes `Vendor/musicindex-ffi/`, which git ignores. It
   sets the musicindex-lib revision in one line. SwiftPM links the static library through a binary target with an
   artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). The Xcode

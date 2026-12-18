@@ -36,6 +36,18 @@ finds a relative path from the folder of the project.
 
 The answer gives the result of each test and the path of each screenshot attachment.
 
+## The Test Data
+
+The UI test starts the app with the index address `https://index.invalid` and the argument `-RainbrookUITestData`.
+Then a debug build removes the stored data of the app. It keeps one test station
+([UI check task 003](../tasks/ui-check-task-003-fixed-test-data.md)). Thus each device gives the same screens. The
+run removes the stations and the wallet connection of the device, so do not run it on a device with data that you
+want to keep.
+
+The baseline needs a device with the x86sim fidelity "high". When the screen scale is not 3, the test stops.
+After a restart, apply `sim_fidelity` with the preset "high" again while the device operates. Without this step, Reduce
+Transparency can stay on, and the audit gives an `AUDIT-FIXED` line for the contrast of the mini player title.
+
 ## The Accessibility Audit
 
 Each UI test calls `auditAccessibility(of:screen:)` on each screen that it opens (musicindex ADR 0148

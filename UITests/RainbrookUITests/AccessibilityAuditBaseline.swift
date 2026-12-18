@@ -14,21 +14,24 @@ struct AuditBaselineEntry: Hashable {
 }
 
 enum AccessibilityAuditBaseline {
-    /// The 9 issues of the first run on 2026-12-18 (UI check task 001). Cause: open defects. No fix exists yet.
-    /// The station rows come from the saved station of the x86sim device p3.
+    /// The issues of the UI test with the fixed test data of UI check task 003: the screen "launch" (the Live tab on
+    /// **Music**), "live-my-stations" (the Live tab on **My Stations** with the one test station) and
+    /// "library-playlists". Cause: open defects. No fix exists yet.
     static let entries: Set<AuditBaselineEntry> = [
         // The page header title has a contrast below the limit, and its text is clipped.
         .init(screen: "launch", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "launch", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "live-my-stations", type: "textClipped", element: "48 '' 'Rainbrook'"),
         .init(screen: "library-playlists", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "library-playlists", type: "textClipped", element: "48 '' 'Rainbrook'"),
-        // The section header and the station host line nearly pass the contrast limit.
-        .init(screen: "launch", type: "contrast", element: "48 '' 'Stations'"),
-        .init(screen: "launch", type: "contrast", element: "48 '' 'radio.heycitizen.xyz'"),
+        // The section header and the host line of a station row nearly pass the contrast limit.
+        .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'Stations'"),
+        .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'test-station.invalid'"),
         .init(screen: "library-playlists", type: "contrast", element: "48 '' 'Your playlists'"),
         // The edit button of a station row is smaller than the minimum hit area.
-        .init(screen: "launch", type: "hitRegion", element: "9 'ellipsis.circle' 'Edit HeyCitizen Test Radio'"),
-        // The application element has no description.
-        .init(screen: "launch", type: "sufficientElementDescription", element: "1 '' ''"),
+        .init(screen: "live-my-stations", type: "hitRegion", element: "9 'ellipsis.circle' 'Edit Test Station'"),
+        // The application element has no description while the station list shows.
+        .init(screen: "live-my-stations", type: "sufficientElementDescription", element: "1 '' ''"),
     ]
 }

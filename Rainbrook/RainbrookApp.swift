@@ -13,6 +13,19 @@ struct RainbrookApp: App {
     private let follows: FollowsModel
 
     init() {
+        // UI check task 003: only a debug build reads the test data argument of the UI tests. It must run before
+        // each model reads its stored data.
+        #if DEBUG
+        if UITestLaunchData.isRequested(ProcessInfo.processInfo.arguments) {
+            let manager = FileManager.default
+            UITestLaunchData.reset(
+                defaults: .standard, domain: Bundle.main.bundleIdentifier ?? "org.musicindex.rainbrook",
+                folders: manager.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+                    + manager.urls(for: .cachesDirectory, in: .userDomainMask)
+            )
+            Task { try? await WalletStore(secrets: KeychainSecretStore()).remove() }
+        }
+        #endif
         let follows = FollowsModel()
         self.follows = follows
         StationsModel.shared.configure(client: follows.client)

@@ -203,7 +203,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   A release page header and a Library release get their type word from `releaseTypeWord` of R-CLIENT-2.
   Missing art shows the logo shape in the entity color (R-CLIENT-5).
 - `UITests/` has one XCUITest target in its own Xcode project. It runs on Linux through x86sim, and the gate does
-  not run it ([runbook](docs/runbooks/ui-tests.md)).
+  not run it ([runbook](docs/runbooks/ui-tests.md)). The UI test runs `performAccessibilityAudit` on each screen
+  that it opens and reports each issue without a failure (musicindex ADR 0148 R-UICHECK-5 and R-UICHECK-4). The
+  operator decides the gate from the counts of the first run
+  ([task](docs/tasks/ui-check-task-001-accessibility-audit.md)).
 - `scripts/build-musicindex-ffi.sh` builds the binding and writes `Vendor/musicindex-ffi/`, which git ignores. It
   sets the musicindex-lib revision in one line. SwiftPM links the static library through a binary target with an
   artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). The Xcode

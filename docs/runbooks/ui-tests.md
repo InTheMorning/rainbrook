@@ -35,3 +35,10 @@ finds a relative path from the folder of the project.
    `.build/x86sim-dd/Build/Products/Debug-iphonesimulator/Rainbrook.app`.
 
 The answer gives the result of each test and the path of each screenshot attachment.
+
+## The Accessibility Audit
+
+Each UI test calls `auditAccessibility(of:screen:)` on each screen that it opens (musicindex ADR 0148
+R-UICHECK-5). The audit does not fail a test until the operator selects a gate (R-UICHECK-4). Each issue gives one
+line that starts with `AUDIT`, the screen and the issue type. Each screen also gives one `AUDIT-COUNT` line. Find
+the lines in the test log in the `out` folder of the `xctest_run` answer, or in the text attachments.

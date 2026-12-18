@@ -49,6 +49,9 @@
   with its word cut the name of a label in Search to "Test Recor…".
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
+- Revised: 2026-12-18. Item 17 cites musicindex ADR 0142 R-PAGEHEADER-4 item 1 for a page: the page has no
+  heading row of **Tracks**, and **Select** is an item of ⋯. The orchestrator session relayed the correction. The
+  code follows ADR 0142.
 - Changed by: [ADR 0045](0045-a-private-feed-in-the-library.md). A Library item has a source, and a private feed
   is an item with its own key, page and actions.
 - Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). **Playlists** is the fourth Library segment, the
@@ -171,9 +174,9 @@
 
 ### Selection
 
-17. **Select** is in the title row of a Library list and in the heading row of **Tracks** on a page. It starts the
-    selection. A row then shows a check circle, and a tap on a row selects it or clears it. A gray track cannot be
-    selected.
+17. **Select** is in the title row of a Library list. On a page, **Select** is an item of ⋯ (musicindex ADR 0142
+    R-PAGEHEADER-4 item 1). It starts the selection. A row then shows a check circle, and a tap on a row selects it
+    or clears it. A gray track cannot be selected.
 18. In the selection, the place of **Select** shows **Select all**, or **Clear** when each row is selected.
 19. The selection bar shows **Done**, the count ("2 tracks", "1 release") and four icon buttons, in this sequence:
     **Add to Library**, **Download**, **Remove Download** and **Remove from Library**. The last icon is red.

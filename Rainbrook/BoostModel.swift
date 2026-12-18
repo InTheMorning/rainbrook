@@ -47,9 +47,10 @@ final class BoostModel: ObservableObject {
     private lazy var showState = BoostShowState { [weak self] feedGuid in
         await self?.indexFeedTitle(feedGuid: feedGuid)
     }
-    /// The sources of the show that play now: the `feedTitle` of the live item, and the name of the station only
-    /// when the station plays (musicindex ADR 0146 R-BOOSTSONG-2). `TrackInfoModel` sets it.
-    var playingShowSources: @MainActor () -> (liveItemTitle: String?, stationName: String?) = { (nil, nil) }
+    /// What plays now: the `feedTitle` of the live item, and whether the selected station plays
+    /// (`BoostShowState.stationPlays`). `TrackInfoModel` sets it. musicindex ADR 0146 R-BOOSTSONG-2 and the station
+    /// override target use it.
+    var playingSources: @MainActor () -> (liveItemTitle: String?, stationPlays: Bool) = { (nil, false) }
 
     private static let log = Logger(subsystem: "org.musicindex.rainbrook", category: "boost")
 
@@ -254,9 +255,9 @@ final class BoostModel: ObservableObject {
             .map { BoostOverrideTarget.release(feedGuid: $0) }
         return BoostOverrides().amount(
             permitted: inScope, release: release,
-            station: StationsModel.shared.selected.flatMap { row in
-                UUID(uuidString: row.id).map { .station(id: $0.uuidString) }
-            }, defaultAmount: settings.amountSats
+            station: BoostOverrides.stationTarget(
+                selectedStationID: StationsModel.shared.selected?.id, stationPlays: playingSources().stationPlays
+            ), defaultAmount: settings.amountSats
         )
     }
 
@@ -564,10 +565,10 @@ final class BoostModel: ObservableObject {
     /// The record data of one boost: the action, a new UUID, the show that plays and the song feed title.
     /// ADR 0023 §The boost record and musicindex ADR 0146 R-BOOSTSONG-2. Each split of the boost gets this value.
     private func boostContext(action: BoostAction, payload: RelayValuePayload) -> BoostContext {
-        let sources = playingShowSources()
+        let sources = playingSources()
         return showState.context(
-            action: action, uuid: UUID().uuidString, payload: payload,
-            liveItemTitle: sources.liveItemTitle, playingStationName: sources.stationName
+            action: action, uuid: UUID().uuidString, payload: payload, liveItemTitle: sources.liveItemTitle,
+            playingStationName: sources.stationPlays ? StationsModel.shared.selected?.name : nil
         )
     }
 

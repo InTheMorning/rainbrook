@@ -232,13 +232,13 @@ final class TrackInfoModel: ObservableObject {
             .store(in: &subscriptions)
         // ADR 0035 and ADR 0047: a pause stops the waiting times, and a seek moves them.
         boost.audioTime = { [weak player] in player?.audioTime ?? ProcessInfo.processInfo.systemUptime }
-        // musicindex ADR 0146 R-BOOSTSONG-2: the show comes from the source that plays, not from the selected station.
-        boost.playingShowSources = { [weak player] in
-            guard let player else { return (nil, nil) }
+        // musicindex ADR 0146 R-BOOSTSONG-2 and the station override: the source that plays, not the selected station.
+        boost.playingSources = { [weak player] in
+            guard let player else { return (nil, false) }
             let stationPlays = BoostShowState.stationPlays(
                 transportIsTrack: player.transport == .track, liveItemPlays: player.liveItem != nil, state: player.state
             )
-            return (player.liveItem?.feedTitle, stationPlays ? StationsModel.shared.selected?.name : nil)
+            return (player.liveItem?.feedTitle, stationPlays)
         }
         player.audioClockChanges
             .sink { [weak self] clock in

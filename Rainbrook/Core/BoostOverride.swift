@@ -55,6 +55,15 @@ extension BoostOverrides {
     public static func onDemandTargets(feedGuid: String) -> BoostOverrideTarget {
         boostOnDemandTarget(feedGuid: feedGuid)
     }
+
+    /// The station override target of a station candidate: the selected station only when it plays
+    /// (`BoostShowState.stationPlays`), else no station target. A station that is only selected in the list does not
+    /// change the amount of a live item boost. Operator choice of 2026-12-18 in
+    /// docs/tasks/boost-task-004-station-override-of-the-station-that-plays.md.
+    public static func stationTarget(selectedStationID: String?, stationPlays: Bool) -> BoostOverrideTarget? {
+        guard stationPlays, let id = selectedStationID.flatMap(UUID.init(uuidString:)) else { return nil }
+        return .station(id: id.uuidString)
+    }
 }
 
 // These records preserve the UserDefaults JSON form from before the binding change.

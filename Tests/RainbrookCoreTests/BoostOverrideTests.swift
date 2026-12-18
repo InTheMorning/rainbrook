@@ -70,3 +70,41 @@ extension BoostOverrideTests {
         XCTAssertEqual(BoostOverrides(defaults: defaults).all, values)
     }
 }
+
+extension BoostOverrideTests {
+    /// Operator choice of 2026-12-18 (boost task 004): a live item plays while "home HLS" is selected. The override of
+    /// "home HLS" does not apply, so the boost uses the release amount or the default amount.
+    func testOverrideOfASelectedStationDoesNotApplyToALiveItem() {
+        let homeHLS = "00000000-0000-0000-0000-000000000001"
+        let values = BoostOverrides(defaults: defaults)
+        XCTAssertTrue(values.set(.never, for: .station(id: homeHLS), name: "home HLS"))
+        let stationPlays = BoostShowState.stationPlays(transportIsTrack: false, liveItemPlays: true, state: .playing)
+        let target = BoostOverrides.stationTarget(selectedStationID: homeHLS, stationPlays: stationPlays)
+        XCTAssertNil(target)
+
+        XCTAssertEqual(
+            values.amount(permitted: true, release: release, station: target, defaultAmount: 100),
+            .amount(sats: 100)
+        )
+        XCTAssertTrue(values.set(.amount(sats: 250), for: release, name: "Release"))
+        XCTAssertEqual(
+            values.amount(permitted: true, release: release, station: target, defaultAmount: 100),
+            .amount(sats: 250)
+        )
+    }
+
+    /// The override of the station applies when that station plays.
+    func testOverrideOfTheStationThatPlaysApplies() {
+        let homeHLS = "00000000-0000-0000-0000-000000000001"
+        let values = BoostOverrides(defaults: defaults)
+        XCTAssertTrue(values.set(.never, for: .station(id: homeHLS), name: "home HLS"))
+        let stationPlays = BoostShowState.stationPlays(transportIsTrack: false, liveItemPlays: false, state: .playing)
+        let target = BoostOverrides.stationTarget(selectedStationID: homeHLS, stationPlays: stationPlays)
+        XCTAssertEqual(target, .station(id: homeHLS))
+
+        XCTAssertEqual(
+            values.amount(permitted: true, release: nil, station: target, defaultAmount: 100),
+            .never(target: .station(id: homeHLS))
+        )
+    }
+}

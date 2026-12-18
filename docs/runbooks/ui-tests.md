@@ -39,6 +39,14 @@ The answer gives the result of each test and the path of each screenshot attachm
 ## The Accessibility Audit
 
 Each UI test calls `auditAccessibility(of:screen:)` on each screen that it opens (musicindex ADR 0148
-R-UICHECK-5). The audit does not fail a test until the operator selects a gate (R-UICHECK-4). Each issue gives one
-line that starts with `AUDIT`, the screen and the issue type. Each screen also gives one `AUDIT-COUNT` line. Find
-the lines in the test log in the `out` folder of the `xctest_run` answer, or in the text attachments.
+R-UICHECK-5). The gate is a ratchet ([UI check task 002](../tasks/ui-check-task-002-audit-ratchet.md)).
+`AccessibilityAuditBaseline.swift` lists the known issues:
+
+- A line `AUDIT-NEW` is a new issue, and it fails the test. Correct the defect. If you cannot, add a baseline line
+  with a comment that gives the cause.
+- A line `AUDIT-FIXED` is a baseline issue that the audit did not find, and it fails the test. Remove its baseline
+  line in the same commit.
+- A line `AUDIT-SKIP` is a contrast issue of a disabled control, and it does not fail the test.
+
+Each screen also gives one `AUDIT-COUNT` line. Find the lines in the test log in the `out` folder of the
+`xctest_run` answer, or in the text attachments.

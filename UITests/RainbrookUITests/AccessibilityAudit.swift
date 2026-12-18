@@ -4,24 +4,44 @@ import XCTest
 extension XCTestCase {
     /// Runs `performAccessibilityAudit` on the screen that shows now, and reports each issue.
     ///
-    /// musicindex ADR 0148 R-UICHECK-4 item 2 and R-UICHECK-5 item 4: the first runs report and do not fail. The
-    /// handler suppresses each issue, so the test does not fail. The operator decides the gate from the counts. Each
-    /// line of the report starts with "AUDIT", the screen and the issue type, so a person or a script can count them.
+    /// musicindex ADR 0148 R-UICHECK-4, the ratchet of the operator choice of 2026-12-18: an issue in
+    /// `AccessibilityAuditBaseline` passes, and each other issue fails the test. A baseline line of this screen that
+    /// the audit does not find also fails the test, so a fix removes its line. Each line of the report starts with
+    /// "AUDIT", the screen and the issue type, so a person or a script can count them.
     func auditAccessibility(of app: XCUIApplication, screen: String) throws {
         var lines: [String] = []
+        var found = Set<AuditBaselineEntry>()
         try app.performAccessibilityAudit { issue in
+            let type = Self.auditTypeName(issue.auditType)
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.identifier)' '\($0.label)'" } ?? "none"
-            lines.append("AUDIT\t\(screen)\t\(Self.auditTypeName(issue.auditType))\t\(issue.compactDescription)\t\(element)")
-            // musicindex ADR 0148 R-UICHECK-4 item 2: report only until the operator decides the gate.
-            return true
+            // The operator choice of 2026-12-18: a disabled control is not a contrast issue.
+            if type == "contrast", let control = issue.element, !control.isEnabled {
+                lines.append("AUDIT-SKIP\t\(screen)\t\(type)\tdisabled\t\(element)")
+                return true
+            }
+            let entry = AuditBaselineEntry(screen: screen, type: type, element: element)
+            let known = AccessibilityAuditBaseline.entries.contains(entry)
+            if known { found.insert(entry) }
+            lines.append("\(known ? "AUDIT" : "AUDIT-NEW")\t\(screen)\t\(type)\t\(issue.compactDescription)\t\(element)")
+            // A baseline issue passes. A new issue fails the test (musicindex ADR 0148 R-UICHECK-4).
+            return known
         }
-        lines.append("AUDIT-COUNT\t\(screen)\t\(lines.count)")
+        let fixed = AccessibilityAuditBaseline.entries.filter { $0.screen == screen && !found.contains($0) }
+        for entry in fixed.sorted(by: { "\($0)" < "\($1)" }) {
+            lines.append("AUDIT-FIXED\t\(screen)\t\(entry.type)\t\(entry.element)")
+        }
+        lines.append("AUDIT-COUNT\t\(screen)\t\(lines.filter { $0.hasPrefix("AUDIT\t") || $0.hasPrefix("AUDIT-NEW\t") }.count)")
         let report = lines.joined(separator: "\n") + "\n"
         print(report)
         let attachment = XCTAttachment(string: report)
         attachment.name = "accessibility-audit-\(screen)"
         attachment.lifetime = .keepAlways
         add(attachment)
+        XCTAssertTrue(
+            fixed.isEmpty,
+            "musicindex ADR 0148 R-UICHECK-4: the audit did not find \(fixed.count) baseline issues of \(screen). "
+                + "Remove the AUDIT-FIXED lines of the report from AccessibilityAuditBaseline.swift in this commit."
+        )
     }
 
     private static func auditTypeName(_ type: XCUIAccessibilityAuditType) -> String {

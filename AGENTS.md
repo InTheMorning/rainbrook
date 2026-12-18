@@ -141,6 +141,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). `LiveDot` shows the
   live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file with musicindex-assets (app task
   006). The visual checks of the two tasks are open.
+- The AppIcon `icon.png` is a copy of `brand/rainbrook-icon-square-1024.png` of musicindex-assets. `scripts/check.sh`
+  runs `check.py compare` on `Rainbrook/` and on the tokens copy (musicindex ADR 0147 R-ASSETS-4). A new icon meaning
+  in the app goes into `icons/map.json` of musicindex-assets in the same change (R-ASSETS-3 item 6). Send the meaning
+  and its SF Symbol name to the orchestrator session, because the website session keeps the map.
 - The Auto-boost screen has the station switches of ADR 0047 §Where auto-boost applies, **Once per song each
   day** and the section **Overrides**. It does not show the episode switches, because the app plays no episode
   ([plan](docs/plans/auto-boost-scope-plan.md)). A queue track gets an auto-boost at its boost moment with the value

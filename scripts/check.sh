@@ -28,6 +28,17 @@ tokens_copy="$root/Tests/RainbrookCoreTests/Vectors/musicindex-assets/tokens.jso
 [ -f "$tokens_file" ] || fail "musicindex ADR 0032 R-DOT-2: $tokens_file is missing. Clone musicindex-assets next to the xcode folder, or set MUSICINDEX_ASSETS, then run this script again."
 cmp -s "$tokens_file" "$tokens_copy" || fail "musicindex ADR 0032 R-DOT-2: the tokens.json copy differs from musicindex-assets. Copy tokens/tokens.json of musicindex-assets to Tests/RainbrookCoreTests/Vectors/musicindex-assets/tokens.json again, then update Rainbrook/Core/LiveDotStyle.swift."
 
+echo "==> Asset copies (musicindex ADR 0147 R-ASSETS-4)"
+assets="${MUSICINDEX_ASSETS:-$root/../../musicindex-assets}"
+assets_check="$assets/scripts/check.py"
+[ -f "$assets_check" ] || fail "musicindex ADR 0147 R-ASSETS-4: $assets_check is missing. Clone musicindex-assets next to the xcode folder, or set MUSICINDEX_ASSETS, then run this script again."
+# compare matches a renamed copy by the end of its path after a "/", so give absolute folders.
+compare_out="$(python3 "$assets_check" compare "$root/Rainbrook" "$root/Tests/RainbrookCoreTests/Vectors/musicindex-assets")" \
+    || { echo "$compare_out" >&2; fail "musicindex ADR 0147 R-ASSETS-4: a copy differs from musicindex-assets. Copy each file that the lines above name again from musicindex-assets, then run this script again."; }
+echo "$compare_out"
+grep -q "^same: .*/AppIcon.appiconset/icon.png = brand/rainbrook-icon-square-1024.png$" <<<"$compare_out" \
+    || fail "musicindex ADR 0147 R-ASSETS-4: compare did not examine Rainbrook/Assets.xcassets/AppIcon.appiconset/icon.png. Copy brand/rainbrook-icon-square-1024.png of musicindex-assets to that path, or correct scripts/copies.json of musicindex-assets."
+
 echo "==> On-screen keyboard (ADR 0043)"
 python3 - <<'PY'
 from pathlib import Path

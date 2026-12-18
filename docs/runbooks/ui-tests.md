@@ -41,12 +41,14 @@ The answer gives the result of each test and the path of each screenshot attachm
 The UI test starts the app with the index address `https://index.invalid` and the argument `-RainbrookUITestData`.
 Then a debug build removes the stored data of the app. It keeps one test station
 ([UI check task 003](../tasks/ui-check-task-003-fixed-test-data.md)). Thus each device gives the same screens. The
-run removes the stations and the wallet connection of the device, so do not run it on a device with data that you
-want to keep.
+run removes the stations and the wallet connection of the device. Run it only on a device that you make for the
+test with `sim_add_device`, or on a pool device that you take with `phone_take`. Do not use a device of the
+operator.
 
 The baseline needs a device with the x86sim fidelity "high". When the screen scale is not 3, the test stops.
 After a restart, apply `sim_fidelity` with the preset "high" again while the device operates. Without this step, Reduce
-Transparency can stay on, and the audit gives an `AUDIT-FIXED` line for the contrast of the mini player title.
+Transparency can stay on. Then the test stops before the first audit with the message "the device state is …".
+The message gives the text size, the appearance and Reduce Transparency that the app reads.
 
 ## The Accessibility Audit
 

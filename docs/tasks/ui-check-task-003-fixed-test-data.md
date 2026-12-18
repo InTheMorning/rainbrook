@@ -37,7 +37,14 @@ test data uses no live station.
 5. The test sets Light Mode and the text size L, because the device settings change the contrast and the clipped
    text. When the screen scale is not 3, the test stops with a message. A device with the x86sim fidelity "fast"
    draws at 2x with Reduce Transparency.
-6. The baseline has 11 lines on the screens `launch`, `live-my-stations` and `library-playlists`. The cause comments
+6. With the test data, a debug build gives each window an identifier that starts with `rainbrook-ui-test-state`.
+   It contains the text size, the appearance and Reduce Transparency that the app reads. The test stops with a
+   message before the first audit when one value is not the baseline value. Thus a device in the incorrect state does not give a false new issue.
+   The identifier is on the window and not on an audited element, because each baseline line names the identifier
+   of its element.
+7. A run removes the stations and the wallet connection of the device. Run it only on a device that you make for
+   the test, or on a pool device that you take for the test. Do not use a device of the operator.
+8. The baseline has 11 lines on the screens `launch`, `live-my-stations` and `library-playlists`. The cause comments
    stay.
 
 ## Acceptance criteria
@@ -50,6 +57,8 @@ Mechanical:
    before the run.
 3. The same build passes on the device s1.
 4. `scripts/check.sh` passes. It does not run the UI tests.
+5. `UITestLaunchDataTests` (Linux): the state identifier changes when Reduce Transparency or the appearance changes.
+6. On a device with Reduce Transparency, the UI test stops before the first audit with the state message.
 
 Visual: none.
 
@@ -61,3 +70,10 @@ Visual: none.
 - s1 first had Reduce Transparency, because its fidelity changed from "fast" to "high" before a restart. The mini
   player bar then had a solid color, and the contrast issue of "Rainbrook" did not occur. After `sim_fidelity` with
   the preset "high" while the device operated, the bar was translucent and s1 gave the same issues as p3.
+- The guard of the device state: x86sim had no device pool on 2026-12-18. Thus the run used the new device `uitest`
+  (iPhone 17 Pro, iOS 27.2), which was made for the test. With the fidelity "high", the test passed with the same
+  11 lines.
+- With the preset "fast" and no restart, Reduce Transparency was on and the scale stayed 3. The test stopped before
+  the first audit with `reduceTransparency=on` in the message.
+- No device run examined a different appearance or text size. The Linux test examines the identifier for the
+  appearance.

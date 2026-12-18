@@ -9,6 +9,21 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertFalse(UITestLaunchData.isRequested(["app"]))
     }
 
+    func testStateIdentifierNamesEachValueThatChangesTheAudit() {
+        XCTAssertEqual(
+            UITestLaunchData.expectedStateIdentifier,
+            "rainbrook-ui-test-state size=UICTContentSizeCategoryL appearance=light reduceTransparency=off"
+        )
+        XCTAssertNotEqual(
+            UITestLaunchData.stateIdentifier(contentSize: "UICTContentSizeCategoryL", dark: false, reduceTransparency: true),
+            UITestLaunchData.expectedStateIdentifier
+        )
+        XCTAssertNotEqual(
+            UITestLaunchData.stateIdentifier(contentSize: "UICTContentSizeCategoryL", dark: true, reduceTransparency: false),
+            UITestLaunchData.expectedStateIdentifier
+        )
+    }
+
     func testResetRemovesStoredDataAndStoresOneTestStation() throws {
         let domain = "UITestLaunchDataTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))

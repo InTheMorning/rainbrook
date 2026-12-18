@@ -24,6 +24,22 @@ final class LibraryPlaylistsUITests: XCTestCase {
         }
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Library"].firstMatch.waitForExistence(timeout: 10))
+        // The audit results change with the text size, the appearance and Reduce Transparency. The app gives the
+        // values that it reads as its window identifier, and the test stops when one is not the baseline value. The
+        // strings are UITestLaunchData.stateIdentifierPrefix and UITestLaunchData.expectedStateIdentifier.
+        let stateWindow = app.windows
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "rainbrook-ui-test-state")).firstMatch
+        guard stateWindow.waitForExistence(timeout: 10) else {
+            XCTFail("UI check task 003: the app gave no device state. Use a debug build of the app.")
+            return
+        }
+        let expectedState = "rainbrook-ui-test-state size=UICTContentSizeCategoryL appearance=light reduceTransparency=off"
+        guard stateWindow.identifier == expectedState else {
+            XCTFail("UI check task 003: the device state is '\(stateWindow.identifier)', but the audit baseline needs "
+                + "'\(expectedState)'. For Reduce Transparency, apply the x86sim fidelity high with sim_fidelity "
+                + "while the device operates, and run again.")
+            return
+        }
         try auditAccessibility(of: app, screen: "launch")
         let myStations = app.buttons["My Stations"].firstMatch
         XCTAssertTrue(myStations.waitForExistence(timeout: 10))

@@ -16,6 +16,22 @@ public enum UITestLaunchData {
     /// (`MusicIndexClient.baseArgumentKey`).
     public static let indexBase = "https://index.invalid"
 
+    /// The start of the identifier that the app gives its window with the test data. The UI test reads the device
+    /// state from it.
+    public static let stateIdentifierPrefix = "rainbrook-ui-test-state"
+
+    /// The device state that the audit baseline needs: the text size L, Light Mode and no Reduce Transparency.
+    public static let expectedStateIdentifier = stateIdentifier(
+        contentSize: "UICTContentSizeCategoryL", dark: false, reduceTransparency: false
+    )
+
+    /// The window identifier that tells the UI test the device state that the app reads. The audit results change
+    /// with each of these values, so the UI test stops when one is not the expected value (UI check task 003).
+    public static func stateIdentifier(contentSize: String, dark: Bool, reduceTransparency: Bool) -> String {
+        "\(stateIdentifierPrefix) size=\(contentSize) appearance=\(dark ? "dark" : "light") "
+            + "reduceTransparency=\(reduceTransparency ? "on" : "off")"
+    }
+
     /// Tells if the launch arguments ask for the test data.
     public static func isRequested(_ arguments: [String]) -> Bool {
         arguments.contains(argument)

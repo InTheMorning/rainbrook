@@ -44,6 +44,7 @@ struct RainbrookApp: App {
                 .environmentObject(undoCenter)
                 // Operator choice, 2026-12-05: the accent of musicindex-assets tokens.json is the tint of the app.
                 .tint(Color(token: ColorTokens.accent))
+                .onAppear { Self.reportUITestState() }
                 .onOpenURL { url in
                     switch RadioURLAction(url) {
                     case .play?: RadioPlayer.shared.playStationFromControls()
@@ -57,10 +58,32 @@ struct RainbrookApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             // ADR 0022 §The playback log: write the log when the app goes to the background.
+            if phase == .active { Self.reportUITestState() }
             guard phase == .background else { return }
             undoCenter.background()
             Task { await PlaybackLogStore.shared.flush() }
         }
+    }
+
+    /// UI check task 003: with the test data, a debug build gives each window an identifier with the text size,
+    /// the appearance and Reduce Transparency that the app reads. The UI test stops when the device state is not the
+    /// state of the audit baseline. The identifier is on the window, because the baseline names the identifier of
+    /// each audited element.
+    private static func reportUITestState() {
+        #if DEBUG
+        guard UITestLaunchData.isRequested(ProcessInfo.processInfo.arguments) else { return }
+        Task { @MainActor in
+            await Task.yield()
+            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            for window in windows {
+                window.accessibilityIdentifier = UITestLaunchData.stateIdentifier(
+                    contentSize: window.traitCollection.preferredContentSizeCategory.rawValue,
+                    dark: window.traitCollection.userInterfaceStyle == .dark,
+                    reduceTransparency: UIAccessibility.isReduceTransparencyEnabled
+                )
+            }
+        }
+        #endif
     }
 }
 #endif

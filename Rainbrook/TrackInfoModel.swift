@@ -232,6 +232,14 @@ final class TrackInfoModel: ObservableObject {
             .store(in: &subscriptions)
         // ADR 0035 and ADR 0047: a pause stops the waiting times, and a seek moves them.
         boost.audioTime = { [weak player] in player?.audioTime ?? ProcessInfo.processInfo.systemUptime }
+        // musicindex ADR 0146 R-BOOSTSONG-2: the show comes from the source that plays, not from the selected station.
+        boost.playingShowSources = { [weak player] in
+            guard let player else { return (nil, nil) }
+            let stationPlays = BoostShowState.stationPlays(
+                transportIsTrack: player.transport == .track, liveItemPlays: player.liveItem != nil, state: player.state
+            )
+            return (player.liveItem?.feedTitle, stationPlays ? StationsModel.shared.selected?.name : nil)
+        }
         player.audioClockChanges
             .sink { [weak self] clock in
                 self?.audioClockChanged(clock)
@@ -351,6 +359,8 @@ final class TrackInfoModel: ObservableObject {
             stationChanged(nil)
             // ADR 0047 §The trigger: a change of the live value address ends the session.
             boost.sessionEnded()
+            // musicindex ADR 0146 R-BOOSTSONG-2 item 4: a different stream removes the kept show payload.
+            boost.streamStarted()
         }
         if change.startsClient {
             startRelay()

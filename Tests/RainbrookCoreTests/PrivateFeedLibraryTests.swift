@@ -77,7 +77,7 @@ final class PrivateFeedLibraryTests: XCTestCase {
             let part = try XCTUnwrap(boostParts(amountSats: 100, destinations: payload.destinations).first)
             let text = boostRecordJson(part: part, payload: payload, totalSats: 100,
                                         sender: BoostSender(message: nil, senderName: nil, appName: "Rainbrook"),
-                                        context: BoostContext(action: .boost, uuid: UUID().uuidString, stationName: nil))
+                                        context: BoostContext(action: .boost, uuid: UUID().uuidString, show: nil, songFeedTitle: nil))
             XCTAssertFalse(text.contains("private:"))
             XCTAssertFalse(text.contains("example.com"))
             XCTAssertFalse(text.contains("secret"))

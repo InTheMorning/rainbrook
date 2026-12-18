@@ -46,7 +46,9 @@ struct PlayerView: View {
     }
 
     private var playingStation: StationRow? {
-        guard player.transport != .track, player.liveItem == nil, player.state.canStop else { return nil }
+        guard BoostShowState.stationPlays(
+            transportIsTrack: player.transport == .track, liveItemPlays: player.liveItem != nil, state: player.state
+        ) else { return nil }
         return selectedStation
     }
 

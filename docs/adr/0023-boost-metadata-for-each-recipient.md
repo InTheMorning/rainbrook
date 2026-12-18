@@ -5,6 +5,9 @@
 - Class: situational. Supersede this record when the boost record, the payment path of a lightning address, or the receivers that the app supports change.
 - Changed by: musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md`
   in musicindex), R-ABOUT-5: the sender name setting is **Your name**.
+- Changed by: musicindex ADR 0146 (`docs/adr/0146-the-boost-record-of-a-song-names-the-song-and-the-show.md` in
+  musicindex), R-BOOSTSONG-2 and R-BOOSTSONG-3: §The boost record gives `podcast` and `episode` of a song payload, and
+  the show comes from the source that plays.
 - Related:
   - [ADR 0047](0047-boosts.md) §The payment: it restates the boost record and the payment of a lightning address part of this record.
   - [ADR 0047](0047-boosts.md) §The retry and §The failure reason: the retry data and the failure reasons.
@@ -36,7 +39,14 @@ Facts on 2026-10-07:
 
 ### The boost record
 
-- `podcast`: the `podcastName` of the payload. If the payload has none, the name of the station that plays.
+- `podcast` of a song payload: the `podcastName` of the payload, else the index `feed_title` of its `feedGuid`
+  (musicindex ADR 0146 R-BOOSTSONG-3). With no title, the record has no `podcast`.
+- `episode` of a song payload: the song title with the show, for example "Jeff Across The Street LIVE on Homegrown
+  Hits" (musicindex ADR 0146 R-BOOSTSONG-3 item 3). The show comes from the source that plays: the live item, the
+  last show payload, then the station that plays. A station that is only selected in the list does not play
+  (R-BOOSTSONG-2).
+- `podcast` of each other payload: the `podcastName` of the payload. If the payload has none, the name of the station
+  that plays (R-BOOSTSONG-4).
 - `uuid`: one random UUID for each boost, in lowercase text. Each split of the boost has the same value. A retry sends the same record, with the same value.
 - `action`: `"auto"` for an auto-boost, `"boost"` for a manual boost.
 - The other keys do not change.
@@ -77,6 +87,8 @@ Facts on 2026-10-07:
 These rules apply while this decision is current.
 
 - The record keys `podcast`, `uuid` and `action`, and one `uuid` for all splits. `BoostRecordTests` enforces them.
+- The `podcast` and `episode` of a song payload, and the show from the source that plays. `BoostShowStateTests` enforces
+  them with the record case file of musicindex-lib.
 - The keysend answer rules and the `customData` records. `LightningAddressTests` enforces them.
 - The path rules: keysend first, the invoice after a wallet error or "not supported", and no invoice after an unknown result. `BoostPayerTests` enforces them.
 - `payerdata` only when the service lists `payerData.name`. `LightningAddressTests` enforces it.

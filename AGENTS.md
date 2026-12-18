@@ -67,6 +67,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   design B (§The signals). The player screen shows the heart of an on-demand play
   ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). A station track has a heart with no fill and no amount
   (ADR 0047 §Open Points).
+- The boost record of a song names the song feed in `podcast` and the song and the show in `episode` (musicindex
+  ADR 0146, ADR 0023 §The boost record). The show comes from the live item, the last show payload, then the station
+  that plays, not from a station that is only selected. `BoostShowState` keeps the show payload title and the index
+  feed titles. The checks in Alby and Helipad of ADR 0146 §Visual are open.
 - The heart of ADR 0047 does not know if a wallet is connected. Its agent visual checks are done
   ([packet 4 review](docs/reviews/2026-12-09-design-b-packet-4.md)). The pulse and a real send are open, because the
   simulator cannot connect a wallet.

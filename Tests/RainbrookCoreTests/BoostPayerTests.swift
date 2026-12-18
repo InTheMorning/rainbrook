@@ -75,7 +75,7 @@ final class BoostPayerTests: XCTestCase {
 
     /// A manual boost with a fixed UUID and no station name.
     private let context = BoostContext(
-        action: .boost, uuid: "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", stationName: nil
+        action: .boost, uuid: "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", show: nil, songFeedTitle: nil
     )
 
     /// The keysend address of alice. The fake fetcher throws for it unless a test gives an answer.

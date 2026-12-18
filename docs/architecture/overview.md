@@ -181,6 +181,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostPlan` | Decides if the app pays a boost, and gives its parts or its skip reason (ADR 0036). |
 | `BoostSplit` | Divides a boost amount among the payable destinations of a live payload (ADR 0036 §The split). It gets each part in millisats from `musicindex-value` through `MusicIndexFFI` (musicindex ADR 0117 R-CORE-8). |
 | `boostRecordJson`, `boostTlvRecords` | The binding makes boost records and TLV records. Swift has no BoostRecord file (ADR 0023). |
+| `BoostShowState` | Keeps the title of the last show payload and the index feed title of each song feed (musicindex ADR 0146). It gives the boost context with the show that plays. The binding selects the show. |
 | `NWCPayment` | Holds the keysend and the lightning address data for one NWC payment. |
 | `bolt11AmountMsat` | The binding reads the millisats of an invoice. Swift has no Bolt11 file. |
 | `lightningAddress…` | The binding makes Lightning address requests and checks their answers. Swift has no LightningAddress file (ADR 0023). |

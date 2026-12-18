@@ -10,6 +10,8 @@
 - Changed by: musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md`
   in musicindex), R-ABOUT-5 and R-ABOUT-6: §Settings has no **App name**, the sender name field is **Your name**, and §The payment sends the
   fixed app name.
+- Changed by: musicindex ADR 0146 (`docs/adr/0146-the-boost-record-of-a-song-names-the-song-and-the-show.md` in
+  musicindex), R-BOOSTSONG-3: §The payment gives `episode` of a song payload as the song title with the show.
 - Changes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 39. The player shows the
   auto-boost heart of §The signals, not the auto-boost line.
 - Changes: [ADR 0035](0035-transport-seek-and-the-hls-window.md) §The player screen item 8. Below the controls, the player
@@ -365,9 +367,10 @@ The app pays each part in sequence over one NWC connection:
 
 - **Keysend:** NWC `pay_keysend` with `amount` in millisats, `pubkey` equal to the address, and `tlv_records`:
   - Type `7629169`: the boost record, a JSON object in UTF-8 with `action`, `app_name` (always "Rainbrook", ADR 0029 and musicindex ADR 0145 R-ABOUT-5 item 4),
-    `value_msat_total`, `value_msat`, `name` (the destination name), `episode` (the payload title), `guid`
+    `value_msat_total`, `value_msat`, `name` (the destination name), `episode` (the payload title, or the song title with the show for a song payload,
+    musicindex ADR 0146 R-BOOSTSONG-3), `guid`
     (`feedGuid`), `episode_guid` (`itemGuid`), `event_guid`, `block_guid`, `message`, `sender_name`, `podcast` and
-    `uuid`. ADR 0023 §The boost record gives `podcast`, `uuid` and `action`. A key with no value or an empty text is
+    `uuid`. ADR 0023 §The boost record gives `podcast`, `episode` of a song payload, `uuid` and `action`. A key with no value or an empty text is
     left out.
   - The destination `customKey` with its `customValue` in UTF-8, if both are present and the key is a decimal number.
 - **Lightning address:** the app first tries keysend to the key of the address, then an LNURL invoice (ADR 0023 §A

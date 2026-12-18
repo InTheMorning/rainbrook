@@ -20,7 +20,7 @@ final class BoostRecordTests: XCTestCase {
 
     /// A manual boost with the fixed UUID and no station name.
     private var context: BoostContext {
-        BoostContext(action: .boost, uuid: fixedUUID.uuidString, stationName: nil)
+        BoostContext(action: .boost, uuid: fixedUUID.uuidString, show: nil, songFeedTitle: nil)
     }
 
     func testSenderReadsTheSettings() throws {

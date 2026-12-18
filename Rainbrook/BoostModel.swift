@@ -43,6 +43,13 @@ final class BoostModel: ObservableObject {
     private var playReads: [UUID: Task<PlayValue, Never>] = [:]
     private var playValues: [UUID: PlayValue] = [:]
     private var feedReads: [String: Task<FeedResponse?, Never>] = [:]
+    /// The kept show and the song feed titles of the stream (musicindex ADR 0146).
+    private lazy var showState = BoostShowState { [weak self] feedGuid in
+        await self?.indexFeedTitle(feedGuid: feedGuid)
+    }
+    /// The sources of the show that play now: the `feedTitle` of the live item, and the name of the station only
+    /// when the station plays (musicindex ADR 0146 R-BOOSTSONG-2). `TrackInfoModel` sets it.
+    var playingShowSources: @MainActor () -> (liveItemTitle: String?, stationName: String?) = { (nil, nil) }
 
     private static let log = Logger(subsystem: "org.musicindex.rainbrook", category: "boost")
 
@@ -176,6 +183,8 @@ final class BoostModel: ObservableObject {
     /// `audioAt` is the audio time when its audio plays, or nil when it plays now (ADR 0047 §Manual boost).
     /// `liveAt` is the monotonic time of arrival plus the delay.
     func payload(_ payload: RelayValuePayload, audioAt: Double? = nil, liveAt: Double? = nil) {
+        // musicindex ADR 0146: keep the show title, and read the song feed title before a boost.
+        showState.receive(payload)
         pairing.receive(payload: payload, audioAt: audioAt, liveAt: liveAt)
         updateActions()
     }
@@ -209,6 +218,11 @@ final class BoostModel: ObservableObject {
     /// The trigger drops its candidate. The pairing, the paid blocks and the history stay.
     func streamChanged() {
         trigger.endSession()
+    }
+
+    /// musicindex ADR 0146 R-BOOSTSONG-2 item 4: a different stream starts, so the kept show payload is removed.
+    func streamStarted() {
+        showState.streamStarted()
     }
 
     /// Ends the session. The candidate, the payloads and the paid blocks are cleared.
@@ -304,20 +318,7 @@ final class BoostModel: ObservableObject {
             return
         }
         guard let client = musicIndex else { return }
-        let feedRead: Task<FeedResponse?, Never>
-        if let existing = feedReads[item.feedGuid] {
-            feedRead = existing
-        } else {
-            feedRead = Task { [weak self] in
-                let feed: FeedResponse? = try? await client.object(
-                    .feed(guid: item.feedGuid), now: ProcessInfo.processInfo.systemUptime
-                )
-                // A failed read is not kept, so the next play of the feed reads it again.
-                if feed == nil { self?.feedReads[item.feedGuid] = nil }
-                return feed
-            }
-            feedReads[item.feedGuid] = feedRead
-        }
+        let feedRead = feedRead(feedGuid: item.feedGuid, client: client)
         let read = Task {
             async let track = client.trackValue(
                 feedGuid: item.feedGuid, trackGuid: item.trackGuid, playID: playID.uuidString,
@@ -472,7 +473,7 @@ final class BoostModel: ObservableObject {
         title: String?, artist: String?, onDemand: Bool, boostedPlayID: String?
     ) async {
         let sender = BoostSettings().sender
-        let context = Self.context(action: .auto)
+        let context = boostContext(action: .auto, payload: payload)
         // ADR 0047 §The signals item 4: the heart pulses at the send, not when no wallet is connected.
         guard let result = await pay(
             parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context,
@@ -538,7 +539,7 @@ final class BoostModel: ObservableObject {
             // An auto-boost at the same time counts this amount in its limit check.
             reservedSats += amountSats
             Self.log.notice("Manual boost started: \(amountSats, privacy: .public) sats, \(parts.count, privacy: .public) parts")
-            let context = Self.context(action: .boost)
+            let context = boostContext(action: .boost, payload: payload)
             guard let result = await pay(
                 parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context
             ) else {
@@ -560,10 +561,34 @@ final class BoostModel: ObservableObject {
 
     // MARK: - Payment and history
 
-    /// The record data of one boost: the action, a new UUID and the name of the selected station.
-    /// ADR 0023 §The boost record. Each split of the boost gets this value.
-    private static func context(action: BoostAction) -> BoostContext {
-        BoostContext(action: action, uuid: UUID().uuidString, stationName: StationsModel.shared.selected?.name)
+    /// The record data of one boost: the action, a new UUID, the show that plays and the song feed title.
+    /// ADR 0023 §The boost record and musicindex ADR 0146 R-BOOSTSONG-2. Each split of the boost gets this value.
+    private func boostContext(action: BoostAction, payload: RelayValuePayload) -> BoostContext {
+        let sources = playingShowSources()
+        return showState.context(
+            action: action, uuid: UUID().uuidString, payload: payload,
+            liveItemTitle: sources.liveItemTitle, playingStationName: sources.stationName
+        )
+    }
+
+    /// One index read of a feed for each feed GUID. A failed read is not kept, so the next call reads it again.
+    private func feedRead(feedGuid: String, client: MusicIndexClient) -> Task<FeedResponse?, Never> {
+        if let existing = feedReads[feedGuid] { return existing }
+        let read = Task { [weak self] in
+            let feed: FeedResponse? = try? await client.object(
+                .feed(guid: feedGuid), now: ProcessInfo.processInfo.systemUptime
+            )
+            if feed == nil { self?.feedReads[feedGuid] = nil }
+            return feed
+        }
+        feedReads[feedGuid] = read
+        return read
+    }
+
+    /// The index `feed_title` of a song feed (musicindex ADR 0146 R-BOOSTSONG-3 item 2), or nil.
+    private func indexFeedTitle(feedGuid: String) async -> String? {
+        guard let client = musicIndex else { return nil }
+        return await feedRead(feedGuid: feedGuid, client: client).value?.title
     }
 
     /// Pays the parts of one boost. The auto-boost and the manual boost use this path.

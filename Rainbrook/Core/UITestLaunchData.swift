@@ -16,6 +16,21 @@ public enum UITestLaunchData {
     /// (`MusicIndexClient.baseArgumentKey`).
     public static let indexBase = "https://index.invalid"
 
+    /// Tile task 001: the covers of the test releases. The host is reserved, so only the cover cache gives them.
+    public static let wideCover = URL(string: "https://covers.invalid/wide.bmp")!
+    public static let tallCover = URL(string: "https://covers.invalid/tall.bmp")!
+
+    /// Tile task 001: one release with a wide cover and one with a tall cover. A tile must keep the column width
+    /// and a square cover for each.
+    public static var releases: [LibraryRelease] {
+        [
+            LibraryRelease(feedGuid: "a1a1a1a1-0000-4000-8000-000000000101", title: "Wide Cover", artist: "Test Artist",
+                           typeWord: "Album", artworkURL: wideCover, tracks: []),
+            LibraryRelease(feedGuid: "a1a1a1a1-0000-4000-8000-000000000102", title: "Tall Cover", artist: "Test Artist",
+                           typeWord: "Album", artworkURL: tallCover, tracks: []),
+        ]
+    }
+
     /// The start of the identifier that the app gives its window with the test data. The UI test reads the device
     /// state from it.
     public static let stateIdentifierPrefix = "rainbrook-ui-test-state"
@@ -39,7 +54,11 @@ public enum UITestLaunchData {
 
     /// Removes the stored settings of `domain` and the contents of `folders`, then stores the one test station as
     /// the selected station. The folders stay, so each store can write into them again.
-    public static func reset(defaults: UserDefaults, domain: String, folders: [URL], fileManager: FileManager = .default) {
+    ///
+    /// With `libraryFile` and `coverFolder`, it also stores the test releases, their covers in the cover cache, and
+    /// the tiles view of **Releases** (tile task 001).
+    public static func reset(defaults: UserDefaults, domain: String, folders: [URL], libraryFile: URL? = nil,
+                             coverFolder: URL? = nil, fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
             let contents = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
@@ -52,5 +71,50 @@ public enum UITestLaunchData {
         ))
         _ = list.update(event: .select(id: stationID))
         store.save(list)
+        if let libraryFile, let coverFolder {
+            storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, defaults: defaults, fileManager: fileManager)
+        }
+    }
+
+    private static func storeReleases(libraryFile: URL, coverFolder: URL, defaults: UserDefaults,
+                                      fileManager: FileManager) {
+        let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
+        _ = try? model.update(event: .load(library: nil, follows: nil))
+        var bytes: Data?
+        for release in releases {
+            for effect in (try? model.update(event: .addRelease(release: release))) ?? [] {
+                if case .saveLibrary(let saved) = effect { bytes = saved }
+            }
+        }
+        if let bytes {
+            try? fileManager.createDirectory(at: libraryFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? bytes.write(to: libraryFile)
+        }
+        try? fileManager.createDirectory(at: coverFolder, withIntermediateDirectories: true)
+        var cache = CoverDiskCache(folder: coverFolder)
+        cache.write(bitmap(width: 600, height: 200), for: wideCover, etag: nil, lastModified: nil, checkedAt: Date())
+        cache.write(bitmap(width: 200, height: 600), for: tallCover, etag: nil, lastModified: nil, checkedAt: Date())
+        ListPreferences(defaults: defaults).setView(.tiles, for: .releases)
+    }
+
+    /// A 24-bit BMP with a pattern of 4 by 4 cells in two colors. The cells show when a view cuts or stretches it.
+    static func bitmap(width: Int, height: Int) -> Data {
+        let rowBytes = (width * 3 + 3) / 4 * 4
+        let pixelBytes = rowBytes * height
+        var data = Data()
+        func append16(_ value: Int) { withUnsafeBytes(of: UInt16(value).littleEndian) { data.append(contentsOf: $0) } }
+        func append32(_ value: Int) { withUnsafeBytes(of: UInt32(value).littleEndian) { data.append(contentsOf: $0) } }
+        data.append(contentsOf: [0x42, 0x4D])
+        append32(54 + pixelBytes); append32(0); append32(54)
+        append32(40); append32(width); append32(height); append16(1); append16(24)
+        append32(0); append32(pixelBytes); append32(2835); append32(2835); append32(0); append32(0)
+        for y in 0..<height {
+            for x in 0..<width {
+                let dark = (x * 4 / width + y * 4 / height) % 2 == 0
+                data.append(contentsOf: dark ? [0x99, 0x33, 0x00] : [0x33, 0xAA, 0xFF])
+            }
+            data.append(contentsOf: [UInt8](repeating: 0, count: rowBytes - width * 3))
+        }
+        return data
     }
 }

@@ -56,5 +56,35 @@ final class LibraryPlaylistsUITests: XCTestCase {
         attachment.name = "library-playlists"
         attachment.lifetime = .keepAlways
         add(attachment)
+        try checkReleaseTiles(app)
+    }
+
+    /// Tile task 001: the test data has a release with a wide cover and one with a tall cover, and **Releases** shows
+    /// tiles. Each tile keeps the width of its column, and the cover stays square. The audit does not examine the
+    /// layout, so this check is the guard.
+    private func checkReleaseTiles(_ app: XCUIApplication) throws {
+        app.buttons["Releases"].firstMatch.tap()
+        let wide = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wide Cover,")).firstMatch
+        let tall = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Tall Cover,")).firstMatch
+        XCTAssertTrue(wide.waitForExistence(timeout: 10))
+        XCTAssertTrue(tall.waitForExistence(timeout: 10))
+        try auditAccessibility(of: app, screen: "library-releases")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "library-release-tiles"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let left = wide.frame
+        let right = tall.frame
+        let message = "Tile task 001: a tile of the grid is not in its column. Wide cover \(left), tall cover \(right). "
+            + "BrowserArtwork must put the cover over a square box (Rainbrook/BrowserPages.swift)."
+        // The two tiles are in one row with two equal columns.
+        XCTAssertEqual(left.minY, right.minY, accuracy: 1, message)
+        XCTAssertLessThanOrEqual(left.maxX, right.minX, message)
+        XCTAssertEqual(left.width, right.width, accuracy: 1, message)
+        XCTAssertLessThanOrEqual(left.width, app.windows.firstMatch.frame.width / 2, message)
+        // The texts of the two tiles have the same lines. Thus the same height tells that the two covers have the
+        // same height, and with the same width, that the wide cover and the tall cover have the same box.
+        XCTAssertEqual(left.height, right.height, accuracy: 1, message)
+        XCTAssertGreaterThan(left.height, left.width, message)
     }
 }

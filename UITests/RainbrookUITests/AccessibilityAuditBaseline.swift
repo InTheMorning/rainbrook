@@ -16,15 +16,18 @@ struct AuditBaselineEntry: Hashable {
 enum AccessibilityAuditBaseline {
     /// The issues of the UI test with the fixed test data of UI check task 003: the screen "launch" (the Live tab on
     /// **Music**), "live-my-stations" (the Live tab on **My Stations** with the one test station) and
-    /// "library-playlists". Cause: open defects. No fix exists yet.
+    /// "library-playlists", and "library-releases" (the tiles of **Releases** with the two test releases of tile task
+    /// 001). Cause: open defects. No fix exists yet.
     static let entries: Set<AuditBaselineEntry> = [
-        // The page header title has a contrast below the limit, and its text is clipped.
+        // The title of the mini player on the translucent bar has a contrast below the limit, and its text is clipped.
         .init(screen: "launch", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "launch", type: "textClipped", element: "48 '' 'Rainbrook'"),
         .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "live-my-stations", type: "textClipped", element: "48 '' 'Rainbrook'"),
         .init(screen: "library-playlists", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "library-playlists", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-releases", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-releases", type: "textClipped", element: "48 '' 'Rainbrook'"),
         // The section header and the host line of a station row nearly pass the contrast limit.
         .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'Stations'"),
         .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'test-station.invalid'"),
@@ -33,5 +36,20 @@ enum AccessibilityAuditBaseline {
         .init(screen: "live-my-stations", type: "hitRegion", element: "9 'ellipsis.circle' 'Edit Test Station'"),
         // The application element has no description while the station list shows.
         .init(screen: "live-my-stations", type: "sufficientElementDescription", element: "1 '' ''"),
+        // Tile task 001, Releases with tiles. The Select button of the toolbar has a contrast below the limit, and it
+        // does not change its text size with Dynamic Type.
+        .init(screen: "library-releases", type: "contrast", element: "9 '' 'Select'"),
+        .init(screen: "library-releases", type: "dynamicType", element: "9 '' 'Select'"),
+        // The footer text of the list nearly passes the contrast limit, and it does not use each Dynamic Type size.
+        .init(screen: "library-releases", type: "contrast",
+              element: "48 '' 'The releases that you added. A release streams. The icon shows a release that you downloaded for offline play.'"),
+        .init(screen: "library-releases", type: "dynamicType",
+              element: "48 '' 'The releases that you added. A release streams. The icon shows a release that you downloaded for offline play.'"),
+        // The secondary line of a tile nearly passes the contrast limit. The audit reports its text as clipped, but
+        // the screenshot of tile task 001 shows the complete text. The cause is not known.
+        .init(screen: "library-releases", type: "contrast", element: "48 '' 'Album · Test Artist'"),
+        .init(screen: "library-releases", type: "textClipped", element: "48 '' 'Album · Test Artist'"),
+        // The application element has no description while the tiles show.
+        .init(screen: "library-releases", type: "sufficientElementDescription", element: "1 '' ''"),
     ]
 }

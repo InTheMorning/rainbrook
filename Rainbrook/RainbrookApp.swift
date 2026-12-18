@@ -18,10 +18,14 @@ struct RainbrookApp: App {
         #if DEBUG
         if UITestLaunchData.isRequested(ProcessInfo.processInfo.arguments) {
             let manager = FileManager.default
+            let support = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+            let caches = manager.urls(for: .cachesDirectory, in: .userDomainMask)
+            // The paths of LibraryModel (JSONFileStore.standard) and of ArtworkLoader.
             UITestLaunchData.reset(
                 defaults: .standard, domain: Bundle.main.bundleIdentifier ?? "org.musicindex.rainbrook",
-                folders: manager.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-                    + manager.urls(for: .cachesDirectory, in: .userDomainMask)
+                folders: support + caches,
+                libraryFile: support.first?.appendingPathComponent("Rainbrook/library.json"),
+                coverFolder: caches.first?.appendingPathComponent("Covers", isDirectory: true)
             )
             Task { try? await WalletStore(secrets: KeychainSecretStore()).remove() }
         }

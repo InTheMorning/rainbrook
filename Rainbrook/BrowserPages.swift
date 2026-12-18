@@ -112,28 +112,37 @@ struct BrowserArtwork: View {
     }
 
     var body: some View {
-        ZStack {
-            if let image, loadedCover == cover {
-                Image(uiImage: image).resizable().scaledToFill()
-            } else {
-                MarkShape()
-                    .fill(Color(token: color).opacity(MarkShape.entityOpacity))
-                    .aspectRatio(MarkShape.aspectRatio, contentMode: .fit)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Tile task 001: the box is the base, and the image is an overlay on it. Thus a wide or tall cover fills
+        // the box and does not make it larger. Without a size, the box is a square at the proposed width.
+        box
+            .overlay {
+                if let image, loadedCover == cover {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    MarkShape()
+                        .fill(Color(token: color).opacity(MarkShape.entityOpacity))
+                        .aspectRatio(MarkShape.aspectRatio, contentMode: .fit)
+                }
             }
+            .clipped()
+            .artCorners()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredWidth = $0 }
+            .task(id: request) {
+                guard let request else { return }
+                let loaded = await ArtworkLoader.shared.cover(request)
+                guard !Task.isCancelled else { return }
+                image = loaded
+                loadedCover = request.cover
+            }
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var box: some View {
+        if let size {
+            Color.clear.frame(width: size, height: size)
+        } else {
+            Color.clear.aspectRatio(1, contentMode: .fit)
         }
-        .frame(width: size, height: size)
-        .clipped()
-        .artCorners()
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredWidth = $0 }
-        .task(id: request) {
-            guard let request else { return }
-            let loaded = await ArtworkLoader.shared.cover(request)
-            guard !Task.isCancelled else { return }
-            image = loaded
-            loadedCover = request.cover
-        }
-        .accessibilityHidden(true)
     }
 }
 

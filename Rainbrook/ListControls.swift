@@ -170,7 +170,7 @@ struct LibraryItemLabel: View {
     var body: some View {
         if view == .tiles {
             VStack(alignment: .leading, spacing: 6) {
-                BrowserArtwork(cover: cover, color: color, size: nil).aspectRatio(1, contentMode: .fit)
+                BrowserArtwork(cover: cover, color: color, size: nil)
                 titleText.font(.headline).lineLimit(2)
                 if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
                 HStack {

@@ -48,4 +48,37 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertEqual(view.selected, UITestLaunchData.stationID)
         XCTAssertTrue(UITestLaunchData.stationStream.contains(".invalid/"), "The test station must not be a live station.")
     }
+
+    /// Tile task 001: the test data has a release with a wide cover and one with a tall cover, with the covers in the
+    /// cover cache, and **Releases** shows tiles.
+    func testResetStoresReleasesWithWideAndTallCovers() throws {
+        let domain = "UITestLaunchDataTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(domain, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let libraryFile = folder.appendingPathComponent("Rainbrook/library.json")
+        let coverFolder = folder.appendingPathComponent("Covers", isDirectory: true)
+
+        UITestLaunchData.reset(defaults: defaults, domain: domain, folders: [], libraryFile: libraryFile,
+                               coverFolder: coverFolder)
+
+        let library = String(decoding: try Data(contentsOf: libraryFile), as: UTF8.self)
+        XCTAssertTrue(library.contains("Wide Cover") && library.contains("Tall Cover"))
+        XCTAssertTrue(library.contains(UITestLaunchData.wideCover.absoluteString))
+        var cache = CoverDiskCache(folder: coverFolder)
+        let wide = try XCTUnwrap(cache.read(UITestLaunchData.wideCover)).data
+        let tall = try XCTUnwrap(cache.read(UITestLaunchData.tallCover)).data
+        XCTAssertEqual(Self.bitmapSize(wide), [600, 200])
+        XCTAssertEqual(Self.bitmapSize(tall), [200, 600])
+        XCTAssertEqual(ListPreferences(defaults: defaults).view(for: .releases), .tiles)
+    }
+
+    private static func bitmapSize(_ data: Data) -> [Int] {
+        let bytes = [UInt8](data)
+        guard bytes.count > 26, bytes[0] == 0x42, bytes[1] == 0x4D else { return [] }
+        func read32(_ offset: Int) -> Int { (0..<4).reduce(0) { $0 | Int(bytes[offset + $1]) << (8 * $1) } }
+        guard read32(2) == bytes.count else { return [] }
+        return [read32(18), read32(22)]
+    }
 }

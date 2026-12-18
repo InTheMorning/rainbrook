@@ -40,8 +40,9 @@ The answer gives the result of each test and the path of each screenshot attachm
 
 The UI test starts the app with the index address `https://index.invalid` and the argument `-RainbrookUITestData`.
 Then a debug build removes the stored data of the app. It keeps one test station
-([UI check task 003](../tasks/ui-check-task-003-fixed-test-data.md)). Thus each device gives the same screens. The
-run removes the stations and the wallet connection of the device. Run it only on a device that you make for the
+([UI check task 003](../tasks/ui-check-task-003-fixed-test-data.md)). It also keeps two releases with a wide cover and
+a tall cover, and **Releases** shows tiles ([tile task 001](../tasks/tile-task-001-square-cover-box.md)). Thus each
+device gives the same screens. The run removes the stations and the wallet connection of the device. Run it only on a device that you make for the
 test with `sim_add_device`, or on a pool device that you take with `phone_take`. Do not use a device of the
 operator.
 

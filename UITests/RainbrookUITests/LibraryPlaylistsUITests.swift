@@ -57,6 +57,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         try checkReleaseTiles(app)
+        try checkPrivateReleaseReverse(app)
         try checkSearchSharesTheReleasesView(app)
         try checkPodcastSearch(app)
     }
@@ -126,6 +127,31 @@ final class LibraryPlaylistsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Podcasts"].exists, "R-PODSEARCH-2 item 1: the section Podcasts shows after a 404.")
     }
 
+    /// ADR 0048 item 35: from 8 tracks, a private release page has Reverse in **More**, and Reverse shows the last
+    /// track first. The test data has a private release with 8 tracks (UITestLaunchData.privateRelease).
+    private func checkPrivateReleaseReverse(_ app: XCUIApplication) throws {
+        let release = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Private Test Release")).firstMatch
+        XCTAssertTrue(release.waitForExistence(timeout: 10), "The test data has no private release.")
+        release.tap()
+        // The list makes no row below the screen, so the test reads the top track row.
+        let tracks = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Private Track "))
+        func topTrack() -> String {
+            tracks.allElementsBoundByIndex.min { $0.frame.minY < $1.frame.minY }?.label ?? ""
+        }
+        XCTAssertTrue(tracks.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(topTrack().contains("Private Track 1,"), "The private release page must start in track order.")
+        app.navigationBars.buttons["More"].firstMatch.tap()
+        let reverse = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reverse")).firstMatch
+        XCTAssertTrue(reverse.waitForExistence(timeout: 5), "ADR 0048 item 35: More has no Reverse from 8 tracks.")
+        XCTAssertEqual(reverse.label, "Reverse, now Track Order")
+        reverse.tap()
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: reverse)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(topTrack().contains("Private Track 8,"), "ADR 0048 item 35: Reverse must show the last track first.")
+        attach(app, "private-release-reversed")
+        app.navigationBars.buttons.firstMatch.tap()
+    }
+
     private func attach(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
@@ -181,9 +207,8 @@ final class LibraryPlaylistsUITests: XCTestCase {
         let right = tall.frame
         let message = "Tile task 001: a tile of the grid is not in its column. Wide cover \(left), tall cover \(right). "
             + "BrowserArtwork must put the cover over a square box (Rainbrook/BrowserPages.swift)."
-        // The two tiles are in one row with two equal columns.
-        XCTAssertEqual(left.minY, right.minY, accuracy: 1, message)
-        XCTAssertLessThanOrEqual(left.maxX, right.minX, message)
+        // The two tiles have the width of one of two equal columns. The private test release can come between them in
+        // the sort, so the test does not examine their row.
         XCTAssertEqual(left.width, right.width, accuracy: 1, message)
         XCTAssertLessThanOrEqual(left.width, app.windows.firstMatch.frame.width / 2, message)
         // The texts of the two tiles have the same lines. Thus the same height tells that the two covers have the

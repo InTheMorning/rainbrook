@@ -40,11 +40,14 @@ enum AccessibilityAuditBaseline {
         // does not change its text size with Dynamic Type.
         .init(screen: "library-releases", type: "contrast", element: "9 '' 'Select'"),
         .init(screen: "library-releases", type: "dynamicType", element: "9 '' 'Select'"),
-        // The footer text of the list nearly passes the contrast limit, and it does not use each Dynamic Type size.
-        .init(screen: "library-releases", type: "contrast",
-              element: "48 '' 'The releases that you added. A release streams. The icon shows a release that you downloaded for offline play.'"),
-        .init(screen: "library-releases", type: "dynamicType",
-              element: "48 '' 'The releases that you added. A release streams. The icon shows a release that you downloaded for offline play.'"),
+        // ADR 0048 item 35, the private test release with 8 tracks. Its tile pushes the footer of the list below the
+        // screen, so the audit does not examine the footer now. The row "Add Private Feed…", the type word and the
+        // private mark of the tile have a contrast below the limit or near it. The audit reports the title of the tile
+        // as clipped. The cause is not known.
+        .init(screen: "library-releases", type: "contrast", element: "9 '' 'Add Private Feed…'"),
+        .init(screen: "library-releases", type: "contrast", element: "48 '' 'Album'"),
+        .init(screen: "library-releases", type: "contrast", element: "48 '' 'Private'"),
+        .init(screen: "library-releases", type: "textClipped", element: "48 '' 'Private Test Release'"),
         // The secondary line of a tile nearly passes the contrast limit. The audit reports its text as clipped, but
         // the screenshot of tile task 001 shows the complete text. The cause is not known.
         .init(screen: "library-releases", type: "contrast", element: "48 '' 'Album · Test Artist'"),

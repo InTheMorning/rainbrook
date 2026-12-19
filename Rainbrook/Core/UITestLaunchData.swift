@@ -31,6 +31,22 @@ public enum UITestLaunchData {
         ]
     }
 
+    /// ADR 0048 item 35: a private release with 8 tracks, so its page has Reverse in **More**. The source marks it as a
+    /// private feed, and the `private:` key keeps it from each index read (ADR 0045 item 7).
+    public static let privateReleaseTitle = "Private Test Release"
+    public static var privateRelease: LibraryRelease {
+        let guid = "private:a1a1a1a1-0000-4000-8000-000000000301"
+        let source = #"{"privateFeed":{"url":"https://private.invalid/feed.xml"}}"#
+        let tracks = (1...8).map { number in
+            LibraryTrack(feedGuid: guid, trackGuid: "private:a1a1a1a1-0000-4000-8000-00000000031\(number)",
+                         title: "Private Track \(number)", artist: "Test Artist", releaseTitle: privateReleaseTitle,
+                         typeWord: "Album", durationSeconds: 60,
+                         audioURL: URL(string: "https://private.invalid/track-\(number).mp3")!, source: source)
+        }
+        return LibraryRelease(feedGuid: guid, title: privateReleaseTitle, artist: "Test Artist", typeWord: "Album",
+                              tracks: tracks, source: source)
+    }
+
     /// The start of the identifier that the app gives its window with the test data. The UI test reads the device
     /// state from it.
     public static let stateIdentifierPrefix = "rainbrook-ui-test-state"
@@ -81,7 +97,7 @@ public enum UITestLaunchData {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
         _ = try? model.update(event: .load(library: nil, follows: nil))
         var bytes: Data?
-        for release in releases {
+        for release in releases + [privateRelease] {
             for effect in (try? model.update(event: .addRelease(release: release))) ?? [] {
                 if case .saveLibrary(let saved) = effect { bytes = saved }
             }

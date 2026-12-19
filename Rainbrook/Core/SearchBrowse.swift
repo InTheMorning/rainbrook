@@ -2,13 +2,14 @@ import Foundation
 import MusicIndexFFI
 
 public enum BrowseTab: CaseIterable, Sendable {
-    case releases, artists, tracks
+    case releases, artists, tracks, podcasts
 
     public var title: String {
         switch self {
         case .releases: "Releases"
         case .artists: "Artists"
         case .tracks: "Tracks"
+        case .podcasts: "Podcasts"
         }
     }
 }
@@ -19,7 +20,10 @@ public struct SearchBrowse: Sendable {
     public var recentTracks = false {
         didSet { if !tabs.contains(tab) { tab = .releases } }
     }
-    public var tabs: [BrowseTab] { recentTracks ? [.releases, .artists, .tracks] : [.releases, .artists] }
+    /// ADR 0050 item 1: **Podcasts** is the last tab in each case (musicindex ADR 0149 R-PODSEARCH-4).
+    public var tabs: [BrowseTab] {
+        recentTracks ? [.releases, .artists, .tracks, .podcasts] : [.releases, .artists, .podcasts]
+    }
 
     public init() {}
 
@@ -28,10 +32,11 @@ public struct SearchBrowse: Sendable {
     }
 
     /// ADR 0050 item 9, the operator choice of 2026-12-18: the Library list whose saved view a browse tab shows and
-    /// changes, or nil when the tab has rows only. Only **Releases** has art on each row. **Artists** has names with no
+    /// changes, or nil when the tab has rows only. **Releases** and **Podcasts** have art on each row, and the Library
+    /// keeps a show as a release, so both share the view of the Library **Releases**. **Artists** has names with no
     /// feed and no art, and **Tracks** has tracks (musicindex ADR 0053 R-LIST-10). Search results stay rows.
     public static func viewList(tab: BrowseTab, hasQuery: Bool) -> ListID? {
-        !hasQuery && tab == .releases ? .releases : nil
+        !hasQuery && (tab == .releases || tab == .podcasts) ? .releases : nil
     }
 }
 

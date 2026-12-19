@@ -63,6 +63,10 @@ public enum UITestLaunchData {
             + "reduceTransparency=\(reduceTransparency ? "on" : "off")"
     }
 
+    /// The launch argument that makes the index a node with no group `podcast` (`UITestIndexHTTP.noPodcasts`). It
+    /// needs `argument` too.
+    public static let noPodcastsArgument = "-RainbrookUITestNoPodcasts"
+
     /// Tells if the launch arguments ask for the test data.
     public static func isRequested(_ arguments: [String]) -> Bool {
         arguments.contains(argument)

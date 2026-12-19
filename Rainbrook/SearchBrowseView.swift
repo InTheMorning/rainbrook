@@ -12,11 +12,14 @@ struct SearchBrowseView: View {
     let recent: RecentFeedsView?
     let artists: ArtistBrowseView?
     let tracks: RecentTracksView?
+    /// ADR 0050 item 31: the newest shows of the group podcast.
+    let podcasts: RecentFeedsView?
     let reachedEnd: (RecentFeedsView) -> Void
     let sendArtist: (ArtistBrowseEvent) -> Void
     let reachedArtistsEnd: (ArtistBrowseView) -> Void
     let reachedArtistsStart: (ArtistBrowseView) -> Void
     let reachedTracksEnd: (RecentTracksView) -> Void
+    let reachedPodcastsEnd: (RecentFeedsView) -> Void
 
     var body: some View {
         ZStack {
@@ -37,15 +40,23 @@ struct SearchBrowseView: View {
                 .durationColumn(for: (tracks?.rows ?? []).map { $0.durationSecs.map { Int(clamping: $0) } })
                 .opacity(tab == .tracks ? 1 : 0)
                 .allowsHitTesting(tab == .tracks)
+            NewestBrowseList(filter: podcasts?.filter, rows: podcasts?.rows ?? [], state: podcasts?.state,
+                             note: podcasts?.note, isShown: tab == .podcasts, view: releasesView,
+                             reachedEnd: { if let podcasts { reachedPodcastsEnd(podcasts) } },
+                             label: { RecentSearchReleaseRow(row: $0, view: releasesView, group: .podcast) })
+                .opacity(tab == .podcasts ? 1 : 0)
+                .allowsHitTesting(tab == .podcasts)
         }
     }
 }
 
-/// The list of **Releases** and of **Tracks**: the newest rows first, with no heading.
+/// The list of **Releases**, **Tracks** and **Podcasts**: the newest rows first, with no heading.
 private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
     let filter: FilterState?
     let rows: [Row]
     let state: ListState?
+    /// The crate text that replaces the rows, for example after a 404 of the group podcast.
+    var note: String?
     let isShown: Bool
     let view: ListView
     let reachedEnd: () -> Void
@@ -56,7 +67,9 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
             if let filter, let state {
                 Group {
                     if let line = FilterStateText.line(filter) { Text(line).foregroundStyle(.secondary) }
-                    if view == .tiles {
+                    if let note {
+                        Text(note).foregroundStyle(.secondary)
+                    } else if view == .tiles {
                         // The grid of the Library tiles (LibraryListSections).
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 16) {
                             items

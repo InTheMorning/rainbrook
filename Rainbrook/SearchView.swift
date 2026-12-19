@@ -38,6 +38,9 @@ struct SearchView: View {
     @State private var tracksOpened = false
     @State private var recent: RecentFeedsView?
     @State private var recentRunner: ListRunner<RecentFeedsList>?
+    @State private var podcasts: RecentFeedsView?
+    @State private var podcastsRunner: ListRunner<RecentFeedsList>?
+    @State private var podcastsOpened = false
     @State private var playlistItem: LibraryMoreItem?
     private var libraryRows: [LibrarySearchRow] { library.contents.lists.search }
 
@@ -105,12 +108,13 @@ struct SearchView: View {
             }
             ZStack {
                 SearchBrowseView(tab: query.isEmpty ? browse.tab : nil, releasesView: releasesView,
-                                 recent: recent, artists: artists, tracks: tracks,
+                                 recent: recent, artists: artists, tracks: tracks, podcasts: podcasts,
                                  reachedEnd: { view in Task { await recentRunner?.reachedEnd(of: view) } },
                                  sendArtist: sendArtist,
                                  reachedArtistsEnd: { view in Task { await artistRunner?.reachedEnd(of: view) } },
                                  reachedArtistsStart: { view in Task { await artistRunner?.reachedStart(of: view) } },
-                                 reachedTracksEnd: { view in Task { await tracksRunner?.reachedEnd(of: view) } })
+                                 reachedTracksEnd: { view in Task { await tracksRunner?.reachedEnd(of: view) } },
+                                 reachedPodcastsEnd: { view in Task { await podcastsRunner?.reachedEnd(of: view) } })
                 if !query.isEmpty {
                     List {
                         SearchResults(
@@ -167,6 +171,7 @@ struct SearchView: View {
         .onChange(of: browse.tab) { _, tab in
             if tab == .artists { artistsOpened = true }
             if tab == .tracks { tracksOpened = true }
+            if tab == .podcasts { podcastsOpened = true }
         }
         .task(id: artistsOpened) {
             guard artistsOpened else { return }
@@ -202,6 +207,23 @@ struct SearchView: View {
             for await view in await current.views {
                 guard !Task.isCancelled else { break }
                 tracks = view
+            }
+        }
+        .task(id: podcastsOpened) {
+            // ADR 0050 item 31: the newest shows of the group podcast. The crate sends no filter for this group.
+            guard podcastsOpened else { return }
+            let current = podcastsRunner ?? ListRunner(
+                list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http
+            )
+            if podcastsRunner == nil {
+                await current.bindFilter(SavedCatalogFilter.shared)
+                podcastsRunner = current
+                await current.send(.open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil, group: .podcast)))
+            }
+            if scenePhase != .active { await current.send(.appPaused) }
+            for await view in await current.views {
+                guard !Task.isCancelled else { break }
+                podcasts = view
             }
         }
         .task {
@@ -273,6 +295,8 @@ struct SearchView: View {
                 else if oldPhase == .active { await artistRunner?.send(.appPaused) }
                 if newPhase == .active { await tracksRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
                 else if oldPhase == .active { await tracksRunner?.send(.appPaused) }
+                if newPhase == .active { await podcastsRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
+                else if oldPhase == .active { await podcastsRunner?.send(.appPaused) }
                 // ADR 0050 item 17: the node can get or lose the list of the newest tracks while the app runs.
                 if newPhase == .active {
                     let now = ProcessInfo.processInfo.systemUptime
@@ -373,7 +397,8 @@ private struct SearchResults: View {
             if let note {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(note.title).font(.headline)
-                    Text(note.text).foregroundStyle(.secondary)
+                    // musicindex ADR 0149 R-PODSEARCH-2: the note of a 404 has a title and no text.
+                    if !note.text.isEmpty { Text(note.text).foregroundStyle(.secondary) }
                 }
             }
             if let failure { Text(failure).foregroundStyle(.secondary) }
@@ -464,13 +489,19 @@ private struct SearchResultSection: View {
 struct RecentSearchReleaseRow: View {
     let row: RecentFeedRow
     var view: ListView = .rows
+    /// ADR 0050 item 33: a row of the group podcast is a show. It opens the show page, and Add reads the page in that
+    /// group (musicindex ADR 0149 R-PODSEARCH-1 item 5).
+    var group: MediumGroup = .music
 
     var body: some View {
-        let route = BrowserRoute.release(feedGuid: row.feedGuid, title: row.title)
+        let route = group == .podcast
+            ? BrowserRoute.podcast(target: .show(feedGuid: row.feedGuid, title: row.title))
+            : BrowserRoute.release(feedGuid: row.feedGuid, title: row.title)
         NavigationLink(value: route) {
             ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "",
                             cover: Cover(row.imageURL, source: .index), subtitleIsMuted: row.subtitleIsFallback,
-                            addTarget: LibraryAdd(.releaseFeed(feedGuid: row.feedGuid)), view: view)
+                            addTarget: LibraryAdd(.releaseFeed(feedGuid: row.feedGuid), group: group == .podcast ? .podcast : nil),
+                            view: view)
         }
         .buttonStyle(.plain)
         .libraryRowFailure(anchorID: row.feedGuid)

@@ -12,6 +12,8 @@
 - Operator choice, 2026-12-18, relayed by the orchestrator session: "Search results stay rows. Search tabs are
   browsers." The second answer was "Share with the browse list": Tiles in the **Releases** browse tab also makes the
   Library **Releases** show tiles, and the reverse.
+- Changed by: musicindex ADR 0149 R-PODSEARCH-4, at musicindex `ac5c6f5`. It adds the browse tab **Podcasts**
+  (items 1, 8, 9, 17 and 31 to 33).
 - Changes: [ADR 0042](0042-search-reads-the-shared-query-text.md) items 7 and 10 and the visual check "Before a
   query". The start page of Search has tabs, and the **Artists** tab has a sort menu with no query.
 - Uses:
@@ -48,8 +50,8 @@ gives the start page of Search.
 
 ### The tabs
 
-1. While the search text is empty, Search has the browse tabs **Releases**, **Artists** and **Tracks**, in that
-   sequence. A text with only spaces is empty. There is no **Labels** tab.
+1. While the search text is empty, Search has the browse tabs **Releases**, **Artists**, **Tracks** and **Podcasts**,
+   in that sequence. A text with only spaces is empty. There is no **Labels** tab.
 2. The iPhone uses the segmented control of ADR 0041 items 7 to 9. Android uses the tab row that its Search has for
    the results.
 3. **Releases** is the default. The app opens on it after a cold start.
@@ -59,7 +61,8 @@ gives the start page of Search.
    and closes, and after a search.
 6. Search shows no live item, in a browse tab or in a result. ADR 0042 item 7 keeps this rule.
 7. The field list and the example queries of ADR 0042 items 11 to 15 do not change.
-8. The saved filter applies to each browse tab.
+8. The saved filter applies to **Releases**, **Artists** and **Tracks**. The crate sends no filter for the group
+   `podcast`, so it does not apply to **Podcasts** (musicindex ADR 0149 R-PODSEARCH-4 item 2).
 
 ### The sorts
 
@@ -70,16 +73,19 @@ gives the start page of Search.
    | **Releases** | Newest | No |
    | **Artists** | A to Z, Newest | Yes |
    | **Tracks** | Newest | No |
+   | **Podcasts** | Newest | No |
 
    The row "R-LIST-9" of musicindex ADR 0122 confirms these sorts.
 
-   **Releases** has a **View** menu with **Rows** and **Tiles**, at the place of the sort menu of item 10. It has the
+   **Releases** and **Podcasts** have a **View** menu with **Rows** and **Tiles**, at the place of the sort menu of item 10. It has the
    **View** group of the list menu of
    [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md) items 10 to 12. Thus Search uses the control
    of the Library. The menu shows and changes the stored view of the Library **Releases**. A change in one place shows
    in the other. **Artists** and **Tracks** have rows only, and a list of
    search results has rows only (musicindex ADR 0053 R-LIST-10). **Tracks** is a list of tracks. **Artists** is the
    list of artist names of the index, and a name can have no feed and no art (item 19), so it is a list of names.
+
+   **Podcasts** uses the same stored view, because the Library keeps a show as a release.
 
 10. The sort menu of **Artists** is the menu of ADR 0042 item 10 with the two entries **A to Z** and **Newest**. It
     has the same button and the same position. A check mark shows the current entry.
@@ -96,7 +102,7 @@ gives the start page of Search.
 16. **Tracks** shows the newest tracks first, with a maximum of two tracks for each release in the full list. The
     second line is "Track · " and the credit line. The duration is at the right.
 17. The **Tracks** tab shows only when the node states the capability for the list of the newest tracks. Without it,
-    Search has two browse tabs. When the last browse tab was **Tracks** and the capability goes away, **Releases**
+    Search has three browse tabs. When the last browse tab was **Tracks** and the capability goes away, **Releases**
     shows.
 18. Each list loads more rows near its end, until the node has no more rows. A page with no visible row does not stop
     the list, and the person does not tap to continue.
@@ -131,22 +137,37 @@ gives the start page of Search.
     The focus of the screen reader stays on the rail.
 30. Each letter heading is a heading for the screen reader.
 
+### The Podcasts tab
+
+31. **Podcasts** lists the newest shows of the node in the group `podcast`. The crate reads them with
+    `RecentFeedsQuery.group` (musicindex ADR 0149 R-PODSEARCH-4 items 1 and 2). The tab shows for each node when
+    the query is empty.
+32. A 404 answer gives no rows, no list error and the crate note "This index has no podcasts." (R-PODSEARCH-4
+    item 3).
+33. A tap on a show opens the show page in the group `podcast`. Its **Add** adds the show as a release, with the page
+    read in that group (musicindex ADR 0149 R-PODSEARCH-1 item 5).
+
 ## How This Decision Is Checked
 
 Mechanical, in the tests of each app:
 
-- With an empty text, the browse model gives **Releases**, **Artists** and **Tracks** in that sequence when the node
-  states the track capability. Without it, the model gives **Releases** and **Artists** (items 1 and 17).
+- With an empty text, the browse model gives **Releases**, **Artists**, **Tracks** and **Podcasts** in that sequence
+  when the node states the track capability. Without it, the model gives **Releases**, **Artists** and **Podcasts**
+  (items 1 and 17).
 - The first browse tab is **Releases**. After **Artists**, a search text and an empty text, the model gives
   **Artists** (items 3 and 4).
 - The last browse tab **Tracks** with no track capability gives **Releases** (item 17).
 - The model gives the entries **A to Z** and **Newest** for **Artists**, and no sort menu for **Releases** and
   **Tracks**. Without the capabilities for **Newest**, it gives no sort menu for **Artists** (items 9 to 12).
 - The target of an artist name with no feed gives the page of that name (item 19).
-- Only **Releases** with no query gives the view of the Library **Releases**. **Artists**, **Tracks** and each tab
-  with a query give no view (item 9, `SearchBrowseTests`).
+- Only **Releases** and **Podcasts** with no query give the view of the Library **Releases**. **Artists**,
+  **Tracks** and each tab with a query give no view (item 9, `SearchBrowseTests`).
+- The fixed answers of the UI test give the test show in **Podcasts**, and the note after a 404 (items 31 and 32,
+  `UITestIndexHTTPTests`).
 - The UI test: the **Releases** browse tab has the **View** menu with the view of the Library **Releases**. **Rows**
   in Search shows rows in the Library **Releases**. A search text shows no **View** menu (item 9).
+- The UI test: **Podcasts** shows the test show and the **View** menu, and a tap opens the show page. With a node
+  that gives 404 for the group `podcast`, **Podcasts** shows the note (items 31 to 33).
 
 Mechanical, in the case files of musicindex-lib and the tests of Stophammer:
 
@@ -214,3 +235,6 @@ A screen reader would read 27 items before or after the list. One adjustable con
   read before, the automatic load stops (item 18). The rail stays after a jump that fails and gives no row (item 21).
 - Open for the operator, selected by Rainbrook, 2026-12-11: during a jump, the rail marks the selected letter until the
   list arrives (item 26).
+- Open for the operator, selected by Rainbrook, 2026-12-19: **Podcasts** shares the stored view of the Library
+  **Releases**, so **Tiles** in one tab also shows tiles in the other (item 9). musicindex ADR 0149 open point 4 keeps
+  a show in the Library as a release.

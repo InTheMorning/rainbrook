@@ -24,8 +24,9 @@ final class FollowsModel: ObservableObject {
         let choice = MusicIndexClient.base(
             argument: UserDefaults.standard.string(forKey: MusicIndexClient.baseArgumentKey), debugBuild: true)
         // The UI tests get fixed search answers and podcast pages (musicindex ADR 0149).
-        let http: any MusicIndexHTTP = UITestLaunchData.isRequested(ProcessInfo.processInfo.arguments)
-            ? UITestIndexHTTP() : BrowserHTTP()
+        let arguments = ProcessInfo.processInfo.arguments
+        let http: any MusicIndexHTTP = UITestLaunchData.isRequested(arguments)
+            ? UITestIndexHTTP(noPodcasts: arguments.contains(UITestLaunchData.noPodcastsArgument)) : BrowserHTTP()
         #else
         let choice = MusicIndexClient.base(argument: nil, debugBuild: false)
         let http: any MusicIndexHTTP = BrowserHTTP()
@@ -65,10 +66,14 @@ final class FollowsModel: ObservableObject {
 
     private var artistKeys: [String] { list.filter { $0.kind == .artistName }.map(\.key) }
 
-    func openLive(isActive: Bool) async {
+    /// The scene phase of the Live tab. `openLive` reads it after the node options, because the scene can become
+    /// active during that read. A value that the view gave before the read can then pause the runner with no resume.
+    var liveSceneIsActive = false
+
+    func openLive() async {
         _ = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
         await liveRunner.bindFilter(SavedCatalogFilter.shared)
-        if !isActive { await liveRunner.send(.appPaused) }
+        if !liveSceneIsActive { await liveRunner.send(.appPaused) }
         else {
             await liveRunner.send(.appResumed(nowMs: SearchListRunner.nowMs(),
                                               unixSecs: Int64(Date().timeIntervalSince1970)))

@@ -4,42 +4,7 @@ import XCTest
 
 final class LibraryPlaylistsUITests: XCTestCase {
     func testPlaylistsSegmentIsSelected() throws {
-        let app = XCUIApplication(bundleIdentifier: "org.musicindex.rainbrook")
-        // UI check task 003: the app removes its stored data and keeps one test station, and each index read goes to a
-        // reserved .invalid host. Thus each device and each run gives the same screens. The values are
-        // UITestLaunchData.argument and UITestLaunchData.indexBase.
-        app.launchArguments = [
-            "-RainbrookUITestData", "-rainbrook.musicIndexAPIBase", "https://index.invalid",
-            // The audit results change with the text size and the appearance, so the test fixes both.
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
-        ]
-        XCUIDevice.shared.appearance = .light
-        // The audit measures contrast and hit areas from the pixels, so the baseline is valid only at the native 3x
-        // scale. An x86sim device with the fidelity "fast" draws at 2x and gives other results (UI check task 003).
-        let scale = XCUIScreen.main.screenshot().image.scale
-        guard scale == 3 else {
-            XCTFail("UI check task 003: the screen scale is \(scale), but the audit baseline needs 3. "
-                + "Set the x86sim fidelity of the device to high with sim_fidelity, restart it, and run again.")
-            return
-        }
-        app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Library"].firstMatch.waitForExistence(timeout: 10))
-        // The audit results change with the text size, the appearance and Reduce Transparency. The app gives the
-        // values that it reads as its window identifier, and the test stops when one is not the baseline value. The
-        // strings are UITestLaunchData.stateIdentifierPrefix and UITestLaunchData.expectedStateIdentifier.
-        let stateWindow = app.windows
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "rainbrook-ui-test-state")).firstMatch
-        guard stateWindow.waitForExistence(timeout: 10) else {
-            XCTFail("UI check task 003: the app gave no device state. Use a debug build of the app.")
-            return
-        }
-        let expectedState = "rainbrook-ui-test-state size=UICTContentSizeCategoryL appearance=light reduceTransparency=off"
-        guard stateWindow.identifier == expectedState else {
-            XCTFail("UI check task 003: the device state is '\(stateWindow.identifier)', but the audit baseline needs "
-                + "'\(expectedState)'. For Reduce Transparency, apply the x86sim fidelity high with sim_fidelity "
-                + "while the device operates, and run again.")
-            return
-        }
+        guard let app = try launchApp() else { return }
         try auditAccessibility(of: app, screen: "launch")
         let myStations = app.buttons["My Stations"].firstMatch
         XCTAssertTrue(myStations.waitForExistence(timeout: 10))
@@ -60,6 +25,111 @@ final class LibraryPlaylistsUITests: XCTestCase {
         try checkPrivateReleaseReverse(app)
         try checkSearchSharesTheReleasesView(app)
         try checkPodcastSearch(app)
+        try checkPodcastsBrowseTab(app)
+    }
+
+    /// musicindex ADR 0140 R-LIVETAB-1 items 3 and 4, ADR 0149 R-PODSEARCH-2 and R-PODSEARCH-4: a node with no group
+    /// podcast. The launch argument is UITestLaunchData.noPodcastsArgument. Each podcast path gives 404, and the music
+    /// live items come 4 s after the request (UITestIndexHTTP.liveDelay).
+    func testANodeWithNoPodcastsShowsTheNote() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestNoPodcasts"]) else { return }
+        // R-LIVETAB-1 item 3: the three segments show from the first view, before the live items come.
+        for title in ["My Stations", "Music", "Podcasts"] {
+            XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 2),
+                          "R-LIVETAB-1 item 3: the Live tab has no segment \(title) before an answer.")
+        }
+        attach(app, "live-first-view")
+        let note = app.staticTexts["This index has no podcasts."].firstMatch
+        XCTAssertFalse(note.exists)
+        // R-LIVETAB-1 item 4: after the 404, the segment stays and shows the note in place of the rows.
+        app.buttons["Podcasts"].firstMatch.tap()
+        XCTAssertTrue(note.waitForExistence(timeout: 30), "R-LIVETAB-1 item 4: the Live segment Podcasts has no note.")
+        XCTAssertTrue(app.buttons["Podcasts"].firstMatch.isSelected, "R-LIVETAB-1 item 4: the tab changed segment.")
+        XCTAssertFalse(app.staticTexts["Nothing is live or starting soon."].exists)
+        attach(app, "live-podcasts-note")
+        // R-PODSEARCH-4 item 3: the browse tab gives the note and no list error.
+        app.tabBars.buttons["Search"].firstMatch.tap()
+        let tab = app.buttons["Podcasts"].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "R-PODSEARCH-4 item 1: Search has no browse tab Podcasts.")
+        tab.tap()
+        XCTAssertTrue(note.waitForExistence(timeout: 10), "R-PODSEARCH-4 item 3: the browse tab Podcasts has no note.")
+        attach(app, "search-browse-podcasts-note")
+        // R-PODSEARCH-2: the scope stays after the 404, and it shows the note with no rows.
+        let field = app.textFields["Search"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("homegrown\n")
+        let scope = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Podcasts")).firstMatch
+        XCTAssertTrue(scope.waitForExistence(timeout: 10), "R-PODSEARCH-2 item 1: the scope Podcasts is gone after a 404.")
+        scope.tap()
+        XCTAssertTrue(note.waitForExistence(timeout: 10), "R-PODSEARCH-2 item 2: the scope Podcasts has no note.")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Homegrown Test Show")).firstMatch
+                           .exists)
+        attach(app, "search-podcasts-note")
+    }
+
+    /// musicindex ADR 0149 R-PODSEARCH-4, Rainbrook ADR 0050 items 31 and 33: with an empty query, the browse tab Podcasts lists the
+    /// newest shows (UITestIndexHTTP gives the test show), and a row opens the show page.
+    private func checkPodcastsBrowseTab(_ app: XCUIApplication) throws {
+        let field = app.textFields["Search"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        // An empty query shows the browse tabs again.
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20))
+        let tab = app.buttons["Podcasts"].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "R-PODSEARCH-4 item 1: Search has no browse tab Podcasts.")
+        tab.tap()
+        XCTAssertTrue(tab.isSelected)
+        let show = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Homegrown Test Show")).firstMatch
+        XCTAssertTrue(show.waitForExistence(timeout: 10), "R-PODSEARCH-4 item 2: the browse tab Podcasts has no show.")
+        XCTAssertTrue(app.buttons["View"].firstMatch.exists, "ADR 0050 item 9: the browse tab Podcasts has no View menu.")
+        attach(app, "search-browse-podcasts")
+        show.tap()
+        let footer = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "1 episode")).firstMatch
+        XCTAssertTrue(footer.waitForExistence(timeout: 10), "ADR 0050 item 33: the show row did not open the show page.")
+        app.navigationBars.buttons.firstMatch.tap()
+    }
+
+    /// Starts the app with the fixed test data and checks the device state of the audit baseline. The result is nil
+    /// when a check failed.
+    private func launchApp(extraArguments: [String] = []) throws -> XCUIApplication? {
+        let app = XCUIApplication(bundleIdentifier: "org.musicindex.rainbrook")
+        // UI check task 003: the app removes its stored data and keeps one test station, and each index read goes to a
+        // reserved .invalid host. Thus each device and each run gives the same screens. The values are
+        // UITestLaunchData.argument and UITestLaunchData.indexBase.
+        app.launchArguments = [
+            "-RainbrookUITestData", "-rainbrook.musicIndexAPIBase", "https://index.invalid",
+            // The audit results change with the text size and the appearance, so the test fixes both.
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
+        ] + extraArguments
+        XCUIDevice.shared.appearance = .light
+        // The audit measures contrast and hit areas from the pixels, so the baseline is valid only at the native 3x
+        // scale. An x86sim device with the fidelity "fast" draws at 2x and gives other results (UI check task 003).
+        let scale = XCUIScreen.main.screenshot().image.scale
+        guard scale == 3 else {
+            XCTFail("UI check task 003: the screen scale is \(scale), but the audit baseline needs 3. "
+                + "Set the x86sim fidelity of the device to high with sim_fidelity, restart it, and run again.")
+            return nil
+        }
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Library"].firstMatch.waitForExistence(timeout: 10))
+        // The audit results change with the text size, the appearance and Reduce Transparency. The app gives the
+        // values that it reads as its window identifier, and the test stops when one is not the baseline value. The
+        // strings are UITestLaunchData.stateIdentifierPrefix and UITestLaunchData.expectedStateIdentifier.
+        let stateWindow = app.windows
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "rainbrook-ui-test-state")).firstMatch
+        guard stateWindow.waitForExistence(timeout: 10) else {
+            XCTFail("UI check task 003: the app gave no device state. Use a debug build of the app.")
+            return nil
+        }
+        let expectedState = "rainbrook-ui-test-state size=UICTContentSizeCategoryL appearance=light reduceTransparency=off"
+        guard stateWindow.identifier == expectedState else {
+            XCTFail("UI check task 003: the device state is '\(stateWindow.identifier)', but the audit baseline needs "
+                + "'\(expectedState)'. For Reduce Transparency, apply the x86sim fidelity high with sim_fidelity "
+                + "while the device operates, and run again.")
+            return nil
+        }
+        return app
     }
 
     /// musicindex ADR 0149: the scope Podcasts, its section in All, the show and episode pages, the scope row that
@@ -114,17 +184,19 @@ final class LibraryPlaylistsUITests: XCTestCase {
         try auditAccessibility(of: app, screen: "podcast-episode")
         attach(app, "podcast-episode-footer")
         app.navigationBars.buttons.firstMatch.tap()
-        // R-PODSEARCH-2 item 1: a 404 answer removes the segment and the section.
+        // R-PODSEARCH-2: a 404 answer keeps the scope with the note, and All has no section Podcasts.
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(erase + "nopodcast\n")
         // The scope buttons have the names of R-QUERY-9, for example "Releases, 0 results".
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Releases,")).firstMatch
                           .waitForExistence(timeout: 10))
-        let gone = NSPredicate(format: "exists == false")
-        expectation(for: gone, evaluatedWith: app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Podcasts")).firstMatch)
-        waitForExpectations(timeout: 10)
+        let scope = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Podcasts")).firstMatch
+        XCTAssertTrue(scope.waitForExistence(timeout: 10), "R-PODSEARCH-2 item 1: the scope Podcasts is gone after a 404.")
         XCTAssertFalse(app.staticTexts["Podcasts"].exists, "R-PODSEARCH-2 item 1: the section Podcasts shows after a 404.")
+        scope.tap()
+        XCTAssertTrue(app.staticTexts["This index has no podcasts."].firstMatch.waitForExistence(timeout: 10),
+                      "R-PODSEARCH-2 item 2: the scope Podcasts has no note after a 404.")
     }
 
     /// ADR 0048 item 35: from 8 tracks, a private release page has Reverse in **More**, and Reverse shows the last

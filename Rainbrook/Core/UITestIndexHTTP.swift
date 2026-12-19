@@ -4,9 +4,13 @@ import FoundationNetworking
 #endif
 
 /// The fixed index answers of the UI tests (musicindex ADR 0149, Search finds podcasts). A debug build uses it with
-/// the test data of `UITestLaunchData`. It answers only the search requests and the pages of one show and one episode
-/// on `UITestLaunchData.indexBase`. Each other request fails as a read of the `.invalid` host fails, so the other
-/// screens stay as the audit baseline gives them.
+/// the test data of `UITestLaunchData`. It answers only the search requests, the newest shows and the pages of one show
+/// and one episode on `UITestLaunchData.indexBase`. Each other request fails as a read of the `.invalid` host fails, so
+/// the other screens stay as the audit baseline gives them.
+///
+/// With `noPodcasts`, it is a node with no group `podcast`: each `/podcast/v1/` path gives 404 (R-PODSEARCH-2 and
+/// R-PODSEARCH-4, ADR 0140 R-LIVETAB-1 item 4). The music live items then come after `liveDelay`, so a UI test sees
+/// the first view of the Live tab before an answer.
 public struct UITestIndexHTTP: MusicIndexHTTP {
     /// The text that finds the test show and its episode.
     public static let podcastQuery = "homegrown"
@@ -16,11 +20,17 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     public static let episodeGuid = "a1a1a1a1-0000-4000-8000-000000000202"
     public static let showTitle = "Homegrown Test Show"
     public static let episodeTitle = "Homegrown Test Episode"
+    public static let liveDelay: Duration = .seconds(4)
 
-    public init() {}
+    public let noPodcasts: Bool
+
+    public init(noPodcasts: Bool = false) {
+        self.noPodcasts = noPodcasts
+    }
 
     public func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
-        guard let answer = Self.answer(url) else { throw URLError(.cannotFindHost) }
+        if noPodcasts, url.path == "/v1/live-items" { try await Task.sleep(for: Self.liveDelay) }
+        guard let answer = Self.answer(url, noPodcasts: noPodcasts) else { throw URLError(.cannotFindHost) }
         return (answer.status, nil, Data(answer.body.utf8))
     }
 
@@ -29,16 +39,22 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     }
 
     /// The status and the body for `url`, or nil for a request that fails.
-    static func answer(_ url: URL) -> (status: Int, body: String)? {
+    static func answer(_ url: URL, noPodcasts: Bool = false) -> (status: Int, body: String)? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               "\(components.scheme ?? "")://\(components.host ?? "")" == UITestLaunchData.indexBase else { return nil }
         let query = components.queryItems?.first { $0.name == "q" }?.value
+        if noPodcasts {
+            if components.path.hasPrefix("/podcast/v1/") { return (404, "") }
+            if components.path == "/v1/live-items" { return (200, list("[]")) }
+        }
         switch components.path {
         case "/v1/search":
             return (200, list("[]"))
         case "/podcast/v1/search":
             if query == noPodcastQuery { return (404, "") }
             return (200, list(query == podcastQuery ? "[\(showRow),\(episodeRow)]" : "[]"))
+        case "/podcast/v1/feeds/recent":
+            return (200, list("[\(recentShow)]"))
         case "/podcast/v1/feeds/\(showGuid)":
             return (200, object(show))
         case "/podcast/v1/feeds/\(showGuid)/tracks/\(episodeGuid)":
@@ -60,6 +76,8 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     private static let episodeRow = #"{"entity_type":"track","entity_id":"\#(episodeGuid)","quality_score":70,"#
         + #""rank":-7.2,"feed_guid":"\#(showGuid)","href":"/podcast/v1/feeds/\#(showGuid)/tracks/\#(episodeGuid)","#
         + #""title":"\#(episodeTitle)","feed_title":"\#(showTitle)","pub_date":1694656819,"track_artist":"Test Host"}"#
+    private static let recentShow = #"{"feed_guid":"\#(showGuid)","title":"\#(showTitle)","#
+        + #""feed_url":"https://feed.invalid/rss","copy_count":0,"created_at":0,"updated_at":0,"explicit":false}"#
     private static let show = #"{"feed_guid":"\#(showGuid)","title":"\#(showTitle)","feed_url":"https://feed.invalid/rss","#
         + #""copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"podcast","#
         + #""release_artist":"Test Host","release_artist_source":"itunes_author","#

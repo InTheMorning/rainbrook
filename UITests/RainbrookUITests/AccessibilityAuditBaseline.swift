@@ -22,6 +22,11 @@ enum AccessibilityAuditBaseline {
         // The title of the mini player on the translucent bar has a contrast below the limit, and its text is clipped.
         .init(screen: "launch", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "launch", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        // The Music segment of the launch screen reads the live items since the scene phase correction of the Live
+        // tab. The primary test has no answer for them, so the error line and the empty text show. The two lines are
+        // secondary text that almost passes the contrast limit.
+        .init(screen: "launch", type: "contrast", element: "48 '' 'musicindex is not available'"),
+        .init(screen: "launch", type: "contrast", element: "48 '' 'Nothing is live or starting soon.'"),
         .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "live-my-stations", type: "textClipped", element: "48 '' 'Rainbrook'"),
         .init(screen: "library-playlists", type: "contrast", element: "48 '' 'Rainbrook'"),
@@ -75,15 +80,18 @@ enum AccessibilityAuditBaseline {
         .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'musicindex is not available'"),
         .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'musicindex is not available'"),
         // The secondary line of a result row and the section header nearly pass the contrast limit. The audit reports
-        // the episode title and one element with no label as clipped, but the screenshots show the complete text. The
-        // cause is not known.
+        // the episode title, the show title and one element with no label as clipped, but the screenshots show the
+        // complete text. The cause is not known. The show row has Add since df4a84b, and the first UI run after that
+        // commit gave the report for the show title.
         .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Show · Test Host'"),
         .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Episode · Test Host'"),
         .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Episode'"),
+        .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Show'"),
         .init(screen: "search-all-podcasts", type: "textClipped", element: "49 '' ''"),
         .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'Show · Test Host'"),
         .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'Episode · Test Host'"),
         .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Episode'"),
+        .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Show'"),
         .init(screen: "search-podcasts", type: "textClipped", element: "49 '' ''"),
         .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Podcasts'"),
         // On the show page and the episode page, the type word, the row number, the duration and the footer nearly

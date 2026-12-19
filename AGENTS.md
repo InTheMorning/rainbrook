@@ -54,8 +54,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   answers, because the simulator has no network route. The check with a live network and the human visual checks
   are open ([review 3](docs/reviews/2026-12-09-design-b-packet-3.md)).
 - ADR 0050 (the browse tabs of Search) is accepted. It also applies to Rainbrook for Android. The iPhone
-  has the browse tabs **Releases**, **Artists** and **Tracks**. **Tracks** shows only when the node states the
-  capability `recent_tracks`. The checks of the operator are open
+  has the browse tabs **Releases**, **Artists**, **Tracks** and **Podcasts**. **Tracks** shows only when the node
+  states the capability `recent_tracks`. **Podcasts** lists the newest shows, and a node with no group `podcast`
+  gives a note (musicindex ADR 0149 R-PODSEARCH-4). The checks of the operator are open
   ([review 1](docs/reviews/2026-12-10-browse-tabs.md), [review 2](docs/reviews/2026-12-11-tracks-tab.md),
   [review 3](docs/reviews/2026-12-11-shared-browse-logic.md)).
 - ADR 0051 (the Live tab has three segments and stations from a feed) is accepted. It applies musicindex ADR 0140.
@@ -219,9 +220,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   station on a `.invalid` host and an `.invalid` index address ([task](docs/tasks/ui-check-task-003-fixed-test-data.md)).
   It also has two releases with a wide cover and a tall cover. The test examines that each tile of **Releases** keeps
   its column and a square cover ([tile task 001](docs/tasks/tile-task-001-square-cover-box.md)). `UITestIndexHTTP`
-  gives fixed answers for the search and for the page of one test show and one test episode. Each other index read
-  fails. The test examines the scope **Podcasts**, its pages, the scope row and a node with no podcasts (musicindex
-  ADR 0149).
+  gives fixed answers for the search, the newest shows and the page of one test show and one test episode. Each other
+  index read fails. With `-RainbrookUITestNoPodcasts`, each podcast path gives 404 and the live items come late. The
+  test examines the scope **Podcasts**, its pages, the scope row, the browse tab **Podcasts**, the first view of the
+  Live tab and the note of a node with no podcasts (musicindex ADR 0149, musicindex ADR 0140 R-LIVETAB-1).
 - `scripts/build-musicindex-ffi.sh` builds the binding and writes `Vendor/musicindex-ffi/`, which git ignores. It
   sets the musicindex-lib revision in one line. SwiftPM links the static library through a binary target with an
   artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). The Xcode

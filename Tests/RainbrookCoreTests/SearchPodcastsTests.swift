@@ -80,13 +80,19 @@ final class SearchPodcastsTests: XCTestCase {
         XCTAssertTrue(view.allIsEmpty)
     }
 
-    func testANodeWithNoPodcastGroupHasNoPodcastsScope() {
+    /// musicindex ADR 0149 R-PODSEARCH-2: the scope shows from the first view. A 404 keeps it, with the note and no
+    /// rows, and All has no section Podcasts.
+    func testANodeWithNoPodcastGroupKeepsThePodcastsScopeWithTheNote() {
         let (list, requests) = openList()
+        XCTAssertEqual(list.view().scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Labels", "Podcasts"])
         answer(list, requests, podcastStatus: 404)
         let view = list.view()
-        XCTAssertEqual(view.scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Labels"])
+        XCTAssertEqual(view.scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Labels", "Podcasts"])
+        let shown = view.scopes.first { $0.scope == .podcasts }
+        XCTAssertEqual(shown?.state, .idle)
+        XCTAssertEqual(shown?.rows, [])
+        XCTAssertEqual(shown?.note?.title, "This index has no podcasts.")
         XCTAssertNil(view.all.podcasts)
-        XCTAssertEqual(view.allStates, Array(repeating: .idle, count: 4))
     }
 }
 
@@ -114,8 +120,96 @@ final class UITestIndexHTTPTests: XCTestCase {
         XCTAssertEqual(view.all.podcasts?.map(\.typeWord), ["Show", "Episode"])
         XCTAssertEqual(view.allStates, Array(repeating: .idle, count: 5))
         let removed = try await run(list, UITestIndexHTTP.noPodcastQuery)
-        XCTAssertFalse(removed.scopes.contains { $0.scope == .podcasts })
+        XCTAssertEqual(removed.scopes.first { $0.scope == .podcasts }?.note?.title, "This index has no podcasts.")
         XCTAssertNil(removed.all.podcasts)
+    }
+
+    private func recentShows(_ http: UITestIndexHTTP) async throws -> RecentFeedsView {
+        let list = RecentFeedsList(baseUrl: base.absoluteString)
+        let query = RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil, group: .podcast)
+        for effect in list.update(event: .open(query: query)) {
+            guard case .send(let request, let url, _) = effect else { continue }
+            XCTAssertEqual(URL(string: url)?.path, "/podcast/v1/feeds/recent")
+            let answer = try await http.get(URL(string: url)!)
+            _ = list.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
+                                             body: answer.body, nowMs: 0))
+        }
+        return list.view()
+    }
+
+    /// ADR 0050 items 31 and 32: the browse tab Podcasts lists the test show, and a node with no group podcast gives the note.
+    func testTheBrowseTabPodcastsListsTheTestShowOrTheNote() async throws {
+        let shows = try await recentShows(UITestIndexHTTP())
+        XCTAssertEqual(shows.state, .idle)
+        XCTAssertEqual(shows.rows.map(\.feedGuid), [UITestIndexHTTP.showGuid])
+        XCTAssertEqual(shows.rows.map(\.title), [UITestIndexHTTP.showTitle])
+        XCTAssertNil(shows.note)
+        let none = try await recentShows(UITestIndexHTTP(noPodcasts: true))
+        XCTAssertEqual(none.state, .idle, "R-PODSEARCH-4 item 3: a 404 is not a list error.")
+        XCTAssertEqual(none.rows.count, 0)
+        XCTAssertEqual(none.note, "This index has no podcasts.")
+    }
+
+    /// musicindex ADR 0140 R-LIVETAB-1 items 3 and 4: the Live tab has three segments before an answer, and the
+    /// fixed 404 gives the note of the segment Podcasts.
+    func testTheLiveSegmentPodcastsGivesTheNoteForANodeWithNoPodcasts() async throws {
+        let list = LiveTabList(baseUrl: base.absoluteString)
+        XCTAssertEqual(list.view().segments, [.myStations, .music, .podcasts])
+        let runner = ListRunner(list: list, http: UITestIndexHTTP(noPodcasts: true))
+        await runner.send(.segment(segment: .podcasts, nowMs: 100, unixSecs: 1_710_299_000))
+        await runner.send(.open(feeds: [], artistKeys: [], nowMs: 100, unixSecs: 1_710_299_000))
+        let shown = try await withThrowingTaskGroup(of: LiveTabView.self) { group in
+            group.addTask {
+                for await view in await runner.views where view.podcasts.note != nil { return view }
+                throw CancellationError()
+            }
+            group.addTask {
+                try await Task.sleep(for: .seconds(10))
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            return try await group.next()!
+        }
+        XCTAssertEqual(shown.podcasts.note, "This index has no podcasts.")
+        XCTAssertEqual(shown.segment, .podcasts)
+        XCTAssertEqual(shown.segments, [.myStations, .music, .podcasts])
+    }
+
+    func testTheAppOrderOfTheLiveEventsGivesTheNoteAfterTheSegmentTap() async throws {
+        let runner = ListRunner(list: LiveTabList(baseUrl: base.absoluteString), http: UITestIndexHTTP(noPodcasts: true))
+        await runner.bindFilter(SavedCatalogFilter())
+        await runner.send(.appResumed(nowMs: 100, unixSecs: 1_710_299_000))
+        await runner.send(.open(feeds: [], artistKeys: [], nowMs: 100, unixSecs: 1_710_299_000))
+        await runner.send(.stations(feedGuids: []))
+        await runner.send(.follows(feeds: [], artistKeys: [], nowMs: 200, unixSecs: 1_710_299_000))
+        await runner.send(.segment(segment: .podcasts, nowMs: 300, unixSecs: 1_710_299_000))
+        let shown = try await withThrowingTaskGroup(of: LiveTabView.self) { group in
+            group.addTask {
+                for await view in await runner.views where view.podcasts.note != nil { return view }
+                throw CancellationError()
+            }
+            group.addTask {
+                try await Task.sleep(for: .seconds(10))
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            return try await group.next()!
+        }
+        XCTAssertEqual(shown.podcasts.note, "This index has no podcasts.")
+    }
+
+    func testANodeWithNoPodcastsAnswersEachPodcastPathWith404() async throws {
+        let http = UITestIndexHTTP(noPodcasts: true)
+        for path in ["/podcast/v1/search?q=homegrown", "/podcast/v1/feeds/\(UITestIndexHTTP.showGuid)"] {
+            let answer = try await http.get(URL(string: UITestLaunchData.indexBase + path)!)
+            XCTAssertEqual(answer.status, 404, path)
+        }
+        XCTAssertEqual(UITestIndexHTTP.answer(URL(string: UITestLaunchData.indexBase + "/podcast/v1/live-items?view=now")!,
+                                              noPodcasts: true)?.status, 404)
+        XCTAssertEqual(UITestIndexHTTP.answer(URL(string: UITestLaunchData.indexBase + "/v1/live-items?view=now")!,
+                                              noPodcasts: true)?.status, 200)
+        XCTAssertNil(UITestIndexHTTP.answer(URL(string: UITestLaunchData.indexBase + "/v1/live-items?view=now")!),
+                     "Without the mode, the live items fail as the audit baseline needs.")
     }
 
     func testTheShowAndTheEpisodePagesOpen() async throws {

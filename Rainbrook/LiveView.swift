@@ -38,7 +38,7 @@ struct LiveView: View {
             target: $stationEditorTarget, player: player, trackInfo: trackInfo, undoCenter: undoCenter
         )
         .task {
-            await follows.openLive(isActive: scenePhase == .active)
+            await follows.openLive()
             for await view in await follows.liveRunner.views {
                 guard !Task.isCancelled else { break }
                 follows.receiveLive(view)
@@ -49,7 +49,8 @@ struct LiveView: View {
         .task(id: follows.list) { await follows.refreshLiveFollows() }
         .task(id: SavedCatalogFilter.shared.filter) { await follows.refreshLiveFollows() }
         .onDisappear { Task { await follows.liveRunner.send(.closed) } }
-        .onChange(of: scenePhase) { oldPhase, newPhase in
+        .onChange(of: scenePhase, initial: true) { oldPhase, newPhase in
+            follows.liveSceneIsActive = newPhase == .active
             Task {
                 if newPhase == .active {
                     await follows.liveRunner.send(.appResumed(nowMs: SearchListRunner.nowMs(),
@@ -98,10 +99,15 @@ private struct LiveCatalogSections: View {
         if case .failed(let text) = view.state {
             Text(text).foregroundStyle(.secondary)
         }
-        LiveItemsSection(title: "Live now", rows: view.liveNow, player: player, showsAdd: true)
-        LiveItemsSection(title: "Starting soon", rows: view.startingSoon, player: player, showsAdd: true)
-        if view.liveNow.isEmpty && view.startingSoon.isEmpty && showsEmpty {
-            Text("Nothing is live or starting soon.").foregroundStyle(.secondary)
+        // musicindex ADR 0140 R-LIVETAB-1 item 4: after a 404 of the group podcast, the note replaces the rows.
+        if let note = view.note {
+            Text(note).foregroundStyle(.secondary)
+        } else {
+            LiveItemsSection(title: "Live now", rows: view.liveNow, player: player, showsAdd: true)
+            LiveItemsSection(title: "Starting soon", rows: view.startingSoon, player: player, showsAdd: true)
+            if view.liveNow.isEmpty && view.startingSoon.isEmpty && showsEmpty {
+                Text("Nothing is live or starting soon.").foregroundStyle(.secondary)
+            }
         }
     }
 

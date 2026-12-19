@@ -6,17 +6,17 @@ import XCTest
 final class SearchBrowseTests: XCTestCase {
     func testTabsAndSelection() {
         var model = SearchBrowse()
-        XCTAssertEqual(model.tabs.map(\.title), ["Releases", "Artists"])
+        XCTAssertEqual(model.tabs.map(\.title), ["Releases", "Artists", "Podcasts"])
         XCTAssertEqual(model.tab, .releases)
         model.tab = .artists
         XCTAssertEqual(model.tab, .artists)
     }
 
-    /// ADR 0050 items 1 and 17.
+    /// ADR 0050 items 1 and 17. **Podcasts** stays the last tab (musicindex ADR 0149 R-PODSEARCH-4).
     func testTracksTabFollowsTheCapability() {
         var model = SearchBrowse()
         model.recentTracks = true
-        XCTAssertEqual(model.tabs.map(\.title), ["Releases", "Artists", "Tracks"])
+        XCTAssertEqual(model.tabs.map(\.title), ["Releases", "Artists", "Tracks", "Podcasts"])
         XCTAssertEqual(model.tab, .releases)
         model.tab = .artists
         model.recentTracks = false
@@ -27,7 +27,11 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertEqual(model.tab, .tracks)
         model.recentTracks = false
         XCTAssertEqual(model.tab, .releases)
-        XCTAssertEqual(model.tabs, [.releases, .artists])
+        XCTAssertEqual(model.tabs, [.releases, .artists, .podcasts])
+        model.tab = .podcasts
+        model.recentTracks = true
+        model.recentTracks = false
+        XCTAssertEqual(model.tab, .podcasts, "The Podcasts tab does not need the capability of Tracks.")
     }
 
     func testSortMenu() {
@@ -126,10 +130,11 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertTrue(edge.settled())
     }
 
-    /// ADR 0050 item 9, the operator choice of 2026-12-18: only the **Releases** browse tab has a view, and it is the
-    /// view of the Library **Releases**. **Artists**, **Tracks** and the search results stay rows.
-    func testOnlyTheReleasesBrowseTabHasTheViewOfLibraryReleases() {
+    /// ADR 0050 item 9, the operator choice of 2026-12-18: the **Releases** and **Podcasts** browse tabs have a view,
+    /// and it is the view of the Library **Releases**. **Artists**, **Tracks** and the search results stay rows.
+    func testReleasesAndPodcastsBrowseTabsHaveTheViewOfLibraryReleases() {
         XCTAssertEqual(SearchBrowse.viewList(tab: .releases, hasQuery: false), .releases)
+        XCTAssertEqual(SearchBrowse.viewList(tab: .podcasts, hasQuery: false), .releases)
         XCTAssertNil(SearchBrowse.viewList(tab: .artists, hasQuery: false))
         XCTAssertNil(SearchBrowse.viewList(tab: .tracks, hasQuery: false))
         for tab in BrowseTab.allCases {

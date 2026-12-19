@@ -165,6 +165,10 @@ final class RadioPlayer: ObservableObject {
     private var connectionTimeout: Task<Void, Never>?
     /// The time that a connection or a stall can take before playback stops with an error.
     private static let connectionTimeoutSeconds = 20
+    /// musicindex ADR 0150 R-SOURCEORDER-2: the trial of the sources of the track, and the time limit for the first
+    /// audio of the current source. Both are nil for a file and for a station.
+    private var sourceTrial: SourceTrial?
+    private var noAudioSeconds: Int?
     private var currentOutputIDs = Set<String>()
     private var interruptedOutputIDs = Set<String>()
     private var remoteTargets: [(MPRemoteCommand, Any)] = []
@@ -484,13 +488,23 @@ final class RadioPlayer: ObservableObject {
         let source = playbackSource(item: current, downloaded:
             DownloadModel.shared.playsFromFile(current.trackGuid) ? [current.trackGuid] : [])
         let audioURL: URL?
+        var trial: SourceTrial?
+        var noAudioSeconds: Int?
         switch source {
         case .file(let guid): audioURL = DownloadStore.standard.file(trackGuid: guid)
-        case .stream(let url): audioURL = URL(string: url)
+        case .stream(let url):
+            // musicindex ADR 0150 R-SOURCEORDER-2: the crate gives the first source and each next source.
+            let sources = SourceTrial(candidates: TrackSources.candidates(audioURL: url))
+            let first = TrackSources.start(sources)
+            trial = sources
+            audioURL = first?.url
+            noAudioSeconds = first?.noAudioSeconds
         }
         guard let audioURL else { return }
         request.stop()
         releasePlayer()
+        sourceTrial = trial
+        self.noAudioSeconds = noAudioSeconds
         queueEnded = false
         stationRequestTask?.cancel()
         stationRequestTask = nil
@@ -1131,7 +1145,10 @@ final class RadioPlayer: ObservableObject {
             if hasPlayed {
                 startDrop(newItem: true)
             } else {
-                streamFailed("The stream could not play. Check the URL, network connection, and stream format.")
+                streamFailed(
+                    "The stream could not play. Check the URL, network connection, and stream format.",
+                    failure: Self.sourceFailure(error)
+                )
             }
             return
         }
@@ -1149,6 +1166,7 @@ final class RadioPlayer: ObservableObject {
             }
             // ADR 0035 §Pause and Stop: the clock stays stopped from the pause until the audio plays again.
             audioClock.resume(at: Self.uptime)
+            if !hasPlayed { _ = sourceTrial?.step(input: .audioStarted) }
             hasPlayed = true
             seekWait.audioPlayed()
             seekRecheck?.cancel()
@@ -1173,7 +1191,7 @@ final class RadioPlayer: ObservableObject {
     private func startConnectionTimeout() {
         guard connectionTimeout == nil, !hasPlayed else { return }
         let expectedID = sessionID
-        let seconds = Self.connectionTimeoutSeconds
+        let seconds = noAudioSeconds ?? Self.connectionTimeoutSeconds
         connectionTimeout = Task { @MainActor [weak self] in
             do {
                 try await Task.sleep(nanoseconds: UInt64(seconds) * 1_000_000_000)
@@ -1182,7 +1200,10 @@ final class RadioPlayer: ObservableObject {
             }
             guard let self, self.sessionID == expectedID,
                   self.request.wantsPlayback, !self.hasPlayed, self.state != .playing else { return }
-            self.streamFailed("The stream did not respond within \(seconds) seconds. Check your connection, then tap Play.")
+            self.streamFailed(
+                "The stream did not respond within \(seconds) seconds. Check your connection, then tap Play.",
+                failure: .noAudio
+            )
         }
     }
 
@@ -1205,7 +1226,7 @@ final class RadioPlayer: ObservableObject {
                         self.startDrop(newItem: true)
                         return
                     }
-                    self.streamFailed("The live stream ended. Tap Play to connect again.")
+                    self.streamFailed("The live stream ended. Tap Play to connect again.", failure: Self.sourceFailure(error))
                 }
                 .store(in: &itemSubscriptions)
         }
@@ -1339,7 +1360,29 @@ final class RadioPlayer: ObservableObject {
     /// The player item failed, the connection time limit ended, or the stream ended.
     /// If the station has a next stream, this function starts it. Else it calls `fail`.
     /// The fallback keeps the active audio session and the playback request.
-    private func streamFailed(_ message: String) {
+    private func streamFailed(_ message: String, failure: SourceFailure) {
+        // musicindex ADR 0150 R-SOURCEORDER-2: a track source that fails before the first audio gives the next source.
+        // After the first audio the trial keeps the source, and the usual recovery applies.
+        if lastSource == .track, let trial = sourceTrial {
+            PlaybackDiagnostics.record("Source failed: \(failure)")
+            guard sessionActive, request.wantsPlayback, let next = TrackSources.failed(failure, in: trial) else {
+                fail(message)
+                return
+            }
+            PlaybackDiagnostics.record("Next source of the track")
+            streams = [PlaybackStream(url: next.url, bandwidth: nil, peakBitRate: 0, isHLS: false, targetDuration: nil)]
+            streamIndex = 0
+            noAudioSeconds = next.noAudioSeconds
+            endDrop()
+            hasPlayed = false
+            // releaseItem() sets a new session identifier. Then the callbacks of the previous item do nothing.
+            releaseItem()
+            state = .connecting
+            updateNowPlaying()
+            startConnectionTimeout()
+            startPlayer(stream: streams[0], expectedID: sessionID)
+            return
+        }
         let nextIndex = streamIndex + 1
         // Before the audio session is active, the stream is not the cause of the failure.
         guard sessionActive, request.wantsPlayback, nextIndex < streams.count else {
@@ -1378,6 +1421,18 @@ final class RadioPlayer: ObservableObject {
         activeURL = nil
         streams = []
         streamIndex = 0
+        sourceTrial = nil
+        noAudioSeconds = nil
+    }
+
+    /// musicindex ADR 0150 R-SOURCEORDER-2 item 2: the failure kind of a player error. The kind goes to the trial. A
+    /// media error of AVFoundation is a type that the player cannot decode. Each other error is a transport error.
+    private static func sourceFailure(_ error: NSError?) -> SourceFailure {
+        guard let error, error.domain == AVFoundationErrorDomain else { return .transport }
+        switch AVError.Code(rawValue: error.code) {
+        case .fileFormatNotRecognized, .fileFailedToParse, .decodeFailed, .decoderNotFound: return .undecodable
+        default: return .transport
+        }
     }
 
     /// Removes the item and its observers. It sets a new session identifier.
@@ -1496,7 +1551,7 @@ final class RadioPlayer: ObservableObject {
         case .failAtStallBudget(let message):
             // ADR 0021 §The stall budget: the failure path of ADR 0017, with the alternate stream if there is one.
             endDrop()
-            streamFailed(message)
+            streamFailed(message, failure: .transport)
         case .startChime, .stopChime:
             break
         }

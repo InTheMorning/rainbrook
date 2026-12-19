@@ -3,6 +3,9 @@
 - Status: accepted
 - Date: 2026-11-26
 - Changed by: [ADR 0038](0038-socket-io-timing-and-auto-boost.md)
+- Changed by: musicindex ADR 0150 (`docs/adr/0150-a-client-tries-each-media-source-and-each-live-value-in-order.md`
+  in musicindex), R-LIVEORDER-1 and R-LIVEORDER-2: three connection errors in a row change the live value (item 6),
+  and a document that the app cannot read is one connection error (items 13 and 14).
 - Revised: 2026-12-07. §The live value of a live item adds items 13 to 15. They read the `musicindex` value of
   Studio ADR 0323 item 4 and relay ADR 0015. The orchestrator session relayed the task.
 - Bar: opposite choice by mistake. The musicindex relay and curiohoster use the same address form

@@ -63,6 +63,13 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0032 §The live value of a live item: the event of the live item. Nil while the app reads the document.
     private var liveItemEvent: LiveItemEvent?
     private var liveValueTask: Task<Void, Never>?
+    /// musicindex ADR 0150 R-LIVEORDER-1: the usable live values in order, and the current value.
+    private var liveValuePlans: [LiveValuePlan] = []
+    private var liveValueRotation: LiveValueRotation?
+    /// The failed reads of a live value document in a row. It selects the backoff before the next read.
+    private var documentFailures = 0
+    /// The changes at once with no live connection between them (musicindex ADR 0150 R-LIVEORDER-1 item 5).
+    private var valueEndsInARow = 0
     private var queueItem: QueueItem?
     private var queueArtworkID: String?
     private var event: RelayEvent?
@@ -280,41 +287,118 @@ final class TrackInfoModel: ObservableObject {
         return StationsModel.shared.selected?.trackInfo.flatMap { try? parseRelayEvent(uri: $0) }
     }
 
-    /// ADR 0032 items 13 to 15: selects the live value of the live item. A `musicindex` value needs a read of its
-    /// document before the app has an event.
+    /// musicindex ADR 0150 R-LIVEORDER-1 and ADR 0032 items 13 to 15: the crate gives the usable live values of the live
+    /// item or the station in order. The app starts with the first value.
     private func resolveLiveValue() {
+        let values = liveItem?.liveValues ?? player.stationPlay?.liveValues
+        liveValuePlans = values.map { planLiveValues(values: $0) } ?? []
+        liveValueRotation = values == nil ? nil : LiveValueRotation(valueCount: UInt32(clamping: liveValuePlans.count))
+        documentFailures = 0
+        valueEndsInARow = 0
+        readCurrentLiveValue(after: .zero)
+    }
+
+    /// Gives the event of the current live value. A `musicindex` value needs a read of its document before the app
+    /// has an event.
+    private func readCurrentLiveValue(after delay: Duration) {
         liveValueTask?.cancel()
         liveValueTask = nil
         liveItemEvent = nil
-        let station = player.stationPlay
-        guard let values = liveItem?.liveValues ?? station?.liveValues else { return }
-        let row = liveItem
-        switch planLiveItem(values: values) {
-        case .none:
-            break
+        guard let index = liveValueRotation?.current().map(Int.init), liveValuePlans.indices.contains(index) else { return }
+        switch liveValuePlans[index] {
         case .event(let value):
             liveItemEvent = value
-        case .document(let text, let fallback):
-            guard let url = URL(string: text) else {
-                liveItemEvent = fallback
-                break
-            }
+        case .document(let text):
+            let url = URL(string: text)
+            let row = liveItem
+            let station = player.stationPlay
             let documents = self.documents
             liveValueTask = Task { [weak self] in
-                let value = await LiveItemEvent.resolve(document: url, fallback: fallback, fetcher: documents)
+                if delay > .zero {
+                    try? await Task.sleep(for: delay)
+                }
+                guard !Task.isCancelled else { return }
+                // A URL that Foundation cannot read is a failed read. The read is in this task, so the backoff applies.
+                var read = LiveDocumentRead.failed
+                if let url { read = await LiveItemEvent.read(document: url, fetcher: documents) }
                 guard !Task.isCancelled, let self, self.liveItem == row, self.player.stationPlay == station else { return }
                 self.liveValueTask = nil
-                self.liveItemEvent = value
-                PlaybackDiagnostics.record("Live value document: \(Self.diagnosticText(value, fallback: fallback))")
+                PlaybackDiagnostics.record("Live value document: \(Self.diagnosticText(read))")
+                switch read {
+                case .event(let value):
+                    self.liveItemEvent = value
+                case .noEvent:
+                    self.applyEvent(self.sourceEvent)
+                    self.liveValueEnded()
+                    return
+                case .failed:
+                    self.liveValueFailed()
+                    return
+                }
                 self.applyEvent(self.sourceEvent)
             }
         }
     }
 
-    private static func diagnosticText(_ value: LiveItemEvent?, fallback: LiveItemEvent?) -> String {
-        guard let value else { return "no live data" }
-        if value == fallback { return "not read, Socket.IO value" }
-        return value.source == .socketIo ? "Socket.IO" : "relay"
+    /// musicindex ADR 0150 R-LIVEORDER-1 item 3 and relay task 006: a failed read of a document is a failed
+    /// connection. The next read waits for the backoff of ADR 0032 item 6.
+    private func liveValueFailed() {
+        guard let rotation = liveValueRotation else { return }
+        documentFailures += 1
+        let change = rotation.step(input: .connectionFailed)
+        if change.changed { recordLiveValueChange(change) }
+        readCurrentLiveValue(after: LiveValueConnection.backoff(afterFailures: documentFailures))
+    }
+
+    /// musicindex ADR 0150 R-LIVEORDER-1 items 3 and 4: gives one connection result of the client of the current value
+    /// to the rotation. After three failed connections in a row, the app changes to the next value and starts its
+    /// client.
+    private func liveValueConnection(_ input: LiveValueInput) {
+        guard let rotation = liveValueRotation, liveItemEvent?.event == event else { return }
+        if input == .connected {
+            documentFailures = 0
+            valueEndsInARow = 0
+        }
+        let change = rotation.step(input: input)
+        guard change.changed else { return }
+        recordLiveValueChange(change)
+        readCurrentLiveValue(after: .zero)
+        applyEvent(sourceEvent)
+    }
+
+    /// musicindex ADR 0150 R-LIVEORDER-1 item 5: a document with no event or a stopped relay client changes to the next
+    /// value at once. With one value, the app reads that value again after the backoff.
+    private func liveValueEnded() {
+        guard let rotation = liveValueRotation, !liveValuePlans.isEmpty else { return }
+        guard liveValuePlans.count > 1 else {
+            valueEndsInARow += 1
+            readCurrentLiveValue(after: LiveValueConnection.endWait(ends: valueEndsInARow, valueCount: 1))
+            return
+        }
+        // The binding has no input for a change at once. Until it has one, failed connections give the change. The
+        // crate changes the value within its count of failures, and the loop limit only stops a defect.
+        var change = rotation.step(input: .connectionFailed)
+        for _ in 0..<8 where !change.changed {
+            change = rotation.step(input: .connectionFailed)
+        }
+        guard change.changed else { return }
+        valueEndsInARow += 1
+        recordLiveValueChange(change)
+        readCurrentLiveValue(after: LiveValueConnection.endWait(ends: valueEndsInARow, valueCount: liveValuePlans.count))
+        applyEvent(sourceEvent)
+    }
+
+    private func recordLiveValueChange(_ change: LiveValueChange) {
+        let number = change.current.map { "\($0 + 1)" } ?? "none"
+        PlaybackDiagnostics.record("Live value: changed to value \(number) of \(liveValuePlans.count)")
+    }
+
+    private static func diagnosticText(_ read: LiveDocumentRead) -> String {
+        switch read {
+        case .event(let value): value.source == .socketIo ? "Socket.IO" : "relay"
+        case .noEvent: "no live data"
+        case .failed: "not read"
+        }
     }
 
     private func loadLiveItemImage() {
@@ -514,7 +598,8 @@ final class TrackInfoModel: ObservableObject {
 
     /// ADR 0032: true when the Socket.IO client gives the display and the value.
     private var isSocketSource: Bool {
-        source == .socketIo
+        // musicindex ADR 0150 R-LIVEORDER-2 item 2: a Socket.IO server has no display route.
+        source == .socketIo || event?.form == .server
     }
 
     private func stopRelay() {
@@ -582,6 +667,21 @@ final class TrackInfoModel: ObservableObject {
         }
         updateSession(.relay(update: update, bufferedAheadSeconds: player.bufferedAheadSeconds()))
         if endsSession { boost.sessionEnded() }
+        // musicindex ADR 0150 R-LIVEORDER-1: the value can change only after the update applies to its own session.
+        if endsSession {
+            liveValueEnded()
+        } else if let input = Self.liveValueInput(update) {
+            liveValueConnection(input)
+        }
+    }
+
+    /// musicindex ADR 0150 R-LIVEORDER-1 item 4: a connection is live at the first event or at the live status.
+    private static func liveValueInput(_ update: RelayUpdate) -> LiveValueInput? {
+        switch update {
+        case .event: .connected
+        case .status(let status): LiveValueConnection.input(for: status)
+        case .snapshot, .replay: nil
+        }
     }
 
     // MARK: - Live value client
@@ -675,6 +775,10 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0032: one Socket.IO update gives the value payload to the boost model and a display state to the screen.
     private func handleSocket(_ update: RelayUpdate) {
         guard displaySource != .track else { return }
+        // musicindex ADR 0150 R-LIVEORDER-1: the value can change only after the update applies.
+        defer {
+            if let input = Self.liveValueInput(update) { liveValueConnection(input) }
+        }
         switch update {
         case .event(let streamed):
             // ADR 0032 rule 8: a payload with no state keeps the shown state.

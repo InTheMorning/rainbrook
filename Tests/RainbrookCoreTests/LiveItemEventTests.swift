@@ -3,10 +3,10 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
-/// The rules of the live item event are in relay-client/cases/live-item-cases.json. This test covers only the fetch.
+/// The rules of the live item event are in relay-client/cases/live-item-cases.json. This test covers the fetch and
+/// the three results of a read.
 final class LiveItemEventTests: XCTestCase {
     private let id = "AbCdEfGhIjKlMnOpQrStUv"
-    private var socketURI: String { "https://api.musicindex.org/event?event_id=\(id)" }
     private var documentURI: String { "https://api.musicindex.org/v1/liveitems/\(id)" }
 
     private var document: Data {
@@ -19,22 +19,41 @@ final class LiveItemEventTests: XCTestCase {
         return try! JSONSerialization.data(withJSONObject: fields)
     }
 
-    private var fallback: LiveItemEvent {
-        LiveItemEvent(event: try! parseRelayEvent(uri: socketURI), source: nil)
+    private var documentURL: URL { URL(string: documentURI)! }
+
+    func testReadUsesTheURLAfterRedirects() async {
+        let redirected = URL(string: "https://relay.example.org/v1/liveitems/\(id)")!
+        let read = await LiveItemEvent.read(
+            document: documentURL, fetcher: FakeDocuments(result: .success((200, document, redirected)))
+        )
+        guard case .event(let value) = read else { return XCTFail("expected an event, got \(read)") }
+        XCTAssertEqual(value.event.origin, "https://relay.example.org")
+        XCTAssertEqual(value.source, .relay)
     }
 
-    func testFetchUsesTheURLAfterRedirectsAndATransportErrorGivesTheFallback() async {
-        let redirected = URL(string: "https://relay.example.org/v1/liveitems/\(id)")!
-        let read = await LiveItemEvent.resolve(
-            document: URL(string: documentURI)!, fallback: fallback,
-            fetcher: FakeDocuments(result: .success((200, document, redirected)))
+    /// ADR 0032 item 14: the relay has no such event. musicindex ADR 0150 R-LIVEORDER-1 item 5 changes the value.
+    func testEventNotFoundGivesNoEvent() async {
+        let body = Data(#"{"error":"event_not_found"}"#.utf8)
+        let read = await LiveItemEvent.read(
+            document: documentURL, fetcher: FakeDocuments(result: .success((404, body, documentURL)))
         )
-        XCTAssertEqual(read?.event.origin, "https://relay.example.org")
-        XCTAssertEqual(read?.source, .relay)
-        let failed = await LiveItemEvent.resolve(
-            document: URL(string: documentURI)!, fallback: fallback, fetcher: FakeDocuments(result: .failure(URLError(.timedOut)))
+        XCTAssertEqual(read, .noEvent)
+    }
+
+    /// musicindex ADR 0150 R-LIVEORDER-1 item 4: a document that fails to load is one failed connection.
+    func testTransportErrorAndOtherAnswersAreFailedReads() async {
+        let transport = await LiveItemEvent.read(
+            document: documentURL, fetcher: FakeDocuments(result: .failure(URLError(.timedOut)))
         )
-        XCTAssertEqual(failed, fallback)
+        XCTAssertEqual(transport, .failed)
+        let server = await LiveItemEvent.read(
+            document: documentURL, fetcher: FakeDocuments(result: .success((500, Data(), documentURL)))
+        )
+        XCTAssertEqual(server, .failed)
+        let html = await LiveItemEvent.read(
+            document: documentURL, fetcher: FakeDocuments(result: .success((200, Data("<html>".utf8), documentURL)))
+        )
+        XCTAssertEqual(html, .failed)
     }
 }
 

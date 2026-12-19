@@ -109,6 +109,14 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - An address of the form `/event?event_id=ID` can name a musicindex relay or curiohoster. The app reads the relay
   display route first, and an answer that is not JSON selects Socket.IO (ADR 0032). The visual checks of ADR 0032
   are open.
+- The crate gives the live values of an item in order, and `LiveValueRotation` changes to the next value after three
+  failed connections in a row. A document with no event and a stopped relay client change it at once. An address
+  of the form `Server` uses the Socket.IO client (musicindex ADR 0150 R-LIVEORDER-1 and R-LIVEORDER-2).
+  `LiveValueConnection` holds a copy of the crate backoff, and `LiveItemEvent.read` uses a marker fallback, until the
+  binding exports `backoff_seconds` and the document result.
+- A track tries each source in the order of the crate with `SourceTrial` (musicindex ADR 0150 R-SOURCEORDER-2). Each
+  source has 15 seconds for the first audio. A queue item has one audio URL until the crate records carry the
+  candidates (R-SOURCEORDER-3 item 4). A live item, a station and a download do not use the trial yet.
 - A Socket.IO state shows when it arrives, with no ICY hold, because curiohoster sends each payload after a delay
   (ADR 0038). Each state gives a song key to the auto-boost trigger. The listener selects the block types that get
   an auto-boost. musicindex commit `2a69043` gives the glossary rows of these switches. The visual checks of ADR 0038 are open.

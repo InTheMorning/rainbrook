@@ -16,6 +16,10 @@ struct MoreSheet: ViewModifier {
     var canDeletePlaylist = false
     var canRemoveFromPlaylist = false
     var copyURL: String?
+    /// ADR 0048 item 35: from 8 tracks, a page with no page menu shows Reverse here. The dialog shows no check mark, so
+    /// the accessible name states the current sequence (musicindex ADR 0054 R-LIST-14 item 3).
+    var reverse: PageReverseItem?
+    var toggleReverse: (() -> Void)?
     let perform: (MoreAction) -> Void
 
     private func performAction(_ action: MoreAction) {
@@ -35,6 +39,10 @@ struct MoreSheet: ViewModifier {
             if canAdd { Button("Add to Library") { performAction(.addToLibrary) } }
             if canDownload { Button("Download") { performAction(.download) } }
             if canRemoveDownload { Button("Remove Download") { performAction(.removeDownload) } }
+            if let reverse, let toggleReverse {
+                Button(reverse.title) { undoCenter.action(); toggleReverse() }
+                    .accessibilityLabel(reverse.accessibleName)
+            }
             if canRemove {
                 Button("Remove from Library", role: .destructive) { performAction(.removeFromLibrary) }
             }

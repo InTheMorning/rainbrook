@@ -24,8 +24,8 @@ struct PersonalPlaylistPage: View {
 
     private var playlist: PersonalPlaylist? { playlists.contents.playlist(id: id) }
     private var rows: [PersonalEntryRow] { playlist?.entries.map { PersonalEntryRow(entry: $0) } ?? [] }
-    /// The listener edits the order of a personal playlist, so it has no reverse (task 015 §Operator choices).
-    private var trackSection: TrackSection { TrackSection(count: rows.count, reversible: false) }
+    /// The listener edits the order of a personal playlist, so the crate gives no Reverse (task 015 §Operator choices).
+    private var trackSection: TrackSection { TrackSection(kind: .personalPlaylist, count: rows.count) }
     private var shownRows: [PersonalEntryRow] {
         trackSection.indexes(showsAll: showsAll, reversed: false).map { rows[$0] }
     }
@@ -33,7 +33,8 @@ struct PersonalPlaylistPage: View {
     private var selected: [PersonalEntryRow] { rows.filter { selection.selected.contains($0.id) } }
     private var moreRows: [PersonalEntryRow] { rows.filter { moreAnchor == nil || $0.id == moreAnchor } }
 
-    private var actions: PageActions { pageActions(kind: .personalPlaylist, canPlay: !rows.isEmpty, hasFunding: false) }
+    private var actions: PageActions { pageActions(kind: .personalPlaylist, canPlay: !rows.isEmpty, hasFunding: false,
+                                                        trackCount: UInt32(clamping: rows.count)) }
 
     var body: some View {
         List {
@@ -67,7 +68,7 @@ struct PersonalPlaylistPage: View {
                 if selection.isActive {
                     Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
                 } else {
-                    PageHeaderMenu(items: actions.menu, canReverse: trackSection.hasReverse, perform: menuAction)
+                    PageHeaderMenu(items: actions.menu, perform: menuAction)
                 }
             }
         }

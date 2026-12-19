@@ -323,8 +323,7 @@ private struct BrowserPage: View {
                     Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
                 } else {
                     PageHeaderMenu(items: actions.menu, overrideTitle: overrideTitle,
-                                   reverse: TrackSection.reverseItem(kind: feedPageKind, reversed: reversed),
-                                   canReverse: trackSection.hasReverse, perform: menuAction)
+                                   reverse: trackSection.reverseItem(reversed: reversed), perform: menuAction)
                 }
             }
         }
@@ -416,7 +415,7 @@ private struct BrowserPage: View {
 
     private var actions: PageActions {
         page?.header?.actions ?? pageActions(kind: headerKind, canPlay: headerKind == .artist && !links.isEmpty,
-                                             hasFunding: !supportLinks.isEmpty)
+                                             hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: pageRows.count))
     }
 
     private var headerMetadata: String? {
@@ -432,7 +431,7 @@ private struct BrowserPage: View {
             + ((page.works?.listed ?? []) + (page.works?.claims ?? [])).compactMap { $0.imageUrl.flatMap(URL.init(string:)) } }
         return links.compactMap(\.imageURL)
     }
-    private var trackSection: TrackSection { TrackSection(count: pageRows.count, reversible: true) }
+    private var trackSection: TrackSection { TrackSection(kind: headerKind, count: pageRows.count) }
     private var shownRows: [PageTrack] {
         trackSection.indexes(showsAll: showsAll, reversed: reversed).map { pageRows[$0] }
     }

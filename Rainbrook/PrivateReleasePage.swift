@@ -15,9 +15,16 @@ struct PrivateReleasePage: View {
     @State private var headerTitleVisible = true
     @State private var playlistTracks: [LibraryTrack]?
     @State private var selection = ListSelection()
+    @State private var reversed = false
 
     private var release: LibraryRelease? { library.contents.releases.first { $0.feedGuid == feedGuid } }
     private var tracks: [LibraryTrack] { release?.tracks ?? [] }
+    /// ADR 0048 item 35: from 8 tracks, the page has Reverse, as a public release page has. The page shows each track.
+    private var trackSection: TrackSection { TrackSection(kind: .release, count: tracks.count) }
+    private var shownTracks: [LibraryTrack] {
+        let tracks = tracks
+        return trackSection.indexes(showsAll: true, reversed: reversed).map { tracks[$0] }
+    }
     private var selected: [LibraryTrack] { tracks.filter { selection.selected.contains($0.id) } }
     private var selectable: Set<String> { Set(tracks.map(\.id)) }
     private var copyURL: String? {
@@ -46,8 +53,8 @@ struct PrivateReleasePage: View {
                 }
             }
 
-            LibraryListSections(rows: tracks, sort: .aToZ, view: .rows, keepsOrder: true) { track in
-                LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
+            LibraryListSections(rows: shownTracks, sort: .aToZ, view: .rows, keepsOrder: true) { track in
+                LibraryTrackRow(track: track, tracks: shownTracks, player: player, view: .rows,
                                 selecting: selection.isActive, selected: selection.selected.contains(track.id),
                                 toggle: { selection.toggle(track.id, selectable: selectable) },
                                 perform: { act($0, tracks: [track], wholeRelease: false) },
@@ -91,6 +98,8 @@ struct PrivateReleasePage: View {
                             canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
                             canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
                             canAddToPlaylist: !tracks.isEmpty, copyURL: copyURL,
+                            reverse: trackSection.reverseItem(reversed: reversed),
+                            toggleReverse: { reversed.toggle() },
                             perform: { act($0, tracks: tracks, wholeRelease: true) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {

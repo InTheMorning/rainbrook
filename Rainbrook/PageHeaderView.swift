@@ -123,18 +123,17 @@ struct PageActionRow<Right: View>: View {
 struct PageHeaderMenu: View {
     let items: [PageMenuItem]
     var overrideTitle = "Auto-boost"
-    var reverse = TrackSection.reverseItem(kind: .release, reversed: false)
-    /// `TrackSection.hasReverse`: a short list and a personal playlist have no reverse (task 015 §Operator choices).
-    var canReverse = true
+    /// nil for a page with no Reverse: a short list and a personal playlist (musicindex ADR 0054 R-LIST-14).
+    var reverse: PageReverseItem?
     let perform: (PageMenuItem) -> Void
 
     var body: some View {
         Menu {
-            ForEach(items.filter { $0 != .share && ($0 != .reverseOrder || canReverse) }, id: \.self) { item in
-                if item == .reverseOrder {
+            ForEach(items.filter { $0 != .share && ($0 != .reverseOrder || reverse != nil) }, id: \.self) { item in
+                if item == .reverseOrder, let reverse {
                     // A toggle shows the check mark and states the pressed state (ADR 0054 R-LIST-14 item 2).
                     Toggle(reverse.title, isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) }))
-                        .accessibilityLabel(reverse.accessibilityLabel)
+                        .accessibilityLabel(reverse.accessibleName)
                 } else {
                     Button(title(item)) { perform(item) }
                 }
@@ -152,7 +151,7 @@ struct PageHeaderMenu: View {
         case .autoBoost: overrideTitle
         case .supportLinks: "Support links"
         case .select: "Select"
-        case .reverseOrder: reverse.title
+        case .reverseOrder: reverse?.title ?? "Reverse"
         case .share: "Share"
         }
     }

@@ -1,42 +1,29 @@
 import Foundation
 import MusicIndexFFI
 
-/// ADR 0048 item 35: the sequence and the limit of the Tracks section.
+/// ADR 0048 item 35: the sequence and the limit of the Tracks section. The crate gives Reverse, the order and the
+/// toggle (musicindex ADR 0054 R-LIST-13 item 7 and R-LIST-14). The app adds the limit of 25 rows.
 public struct TrackSection: Equatable, Sendable {
+    public let kind: PageKind
     public let count: Int
-    public let reversible: Bool
 
-    public init(count: Int, reversible: Bool) {
+    public init(kind: PageKind, count: Int) {
+        self.kind = kind
         self.count = max(0, count)
-        self.reversible = reversible
     }
 
-    public var hasReverse: Bool { reversible && count >= 8 }
+    private var trackCount: UInt32 { UInt32(clamping: count) }
     public var showAllTitle: String? { count > 25 ? "Show all \(count)" : nil }
 
     /// musicindex ADR 0110 R-ROWS-2: the reversed sequence precedes the limit.
     public func indexes(showsAll: Bool, reversed: Bool) -> [Int] {
-        let indexes = Array(0..<count)
-        let ordered = reversed && hasReverse ? Array(indexes.reversed()) : indexes
+        let ordered = pageTrackOrder(kind: kind, trackCount: trackCount, reversed: reversed).map { Int($0) }
         return showsAll ? ordered : Array(ordered.prefix(25))
     }
 
-    /// musicindex ADR 0054 R-LIST-14 item 3: the name states the current sequence.
-    public static func reverseName(kind: FeedPageKind, reversed: Bool) -> String {
-        let order = kind == .publicPlaylist ? "Playlist Order" : "Track Order"
-        return "Reverse, now \(order)" + (reversed ? ", Reversed" : "")
-    }
-
-    /// The Reverse item of the page menu (musicindex ADR 0054 R-LIST-14). The visible title is "Reverse" (item 1).
-    /// The check mark is the pressed state (item 2). The accessible name states the current sequence (item 3).
-    public struct ReverseItem: Equatable, Sendable {
-        public let title: String
-        public let accessibilityLabel: String
-        public let isOn: Bool
-    }
-
-    public static func reverseItem(kind: FeedPageKind, reversed: Bool) -> ReverseItem {
-        ReverseItem(title: "Reverse", accessibilityLabel: reverseName(kind: kind, reversed: reversed), isOn: reversed)
+    /// The Reverse toggle, or nil for a page with no Reverse (musicindex ADR 0054 R-LIST-14).
+    public func reverseItem(reversed: Bool) -> PageReverseItem? {
+        pageReverseItem(kind: kind, trackCount: trackCount, reversed: reversed)
     }
 
     public static func footer(hasGrayTrack: Bool) -> String? {

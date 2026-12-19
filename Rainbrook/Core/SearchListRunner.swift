@@ -166,6 +166,14 @@ extension ListRunner where List == SearchList {
         self.init(list: SearchList(baseUrl: base.absoluteString, options: options), http: http, clock: clock, sleep: sleep)
     }
 
+    /// The list options of the app for the options of the node. musicindex ADR 0149: the scope Podcasts stays off
+    /// until the crate can open a podcast page, so a person sees no row that opens nothing.
+    public nonisolated static func listOptions(node: SearchListOptions) -> SearchListOptions {
+        var options = node
+        options.podcasts = false
+        return options
+    }
+
     /// The screen shows `scope`, or **All** for `nil`.
     public func show(_ scope: SearchListScope?) {
         position.scope = scope
@@ -319,6 +327,9 @@ extension SearchListRowTarget {
         case .artistPublisher(let guid, let name): .artistPublisher(feedGuid: guid, name: name)
         case .artistName(let key, let name): .artistName(key: key, name: name)
         case .search(let query): .search(query: query)
+        // musicindex ADR 0149: the crate cannot open a podcast page yet, so `listOptions` turns the scope Podcasts
+        // off and no row has these targets. Change these lines when the crate reads the page on /podcast/v1.
+        case .show(_, let title), .episode(_, _, let title): .search(query: title)
         }
     }
 }
@@ -335,7 +346,23 @@ extension SearchListScope {
         case .tracks: "Tracks"
         case .artists: "Artists"
         case .labels: "Labels"
+        case .podcasts: "Podcasts"
         }
+    }
+}
+
+extension SearchListView {
+    /// The states that **All** shows. musicindex ADR 0149: a failure of the scope Podcasts shows in that scope only.
+    public var allStates: [ListState] {
+        scopes.compactMap { shown in
+            if shown.scope == .podcasts, case .failed = shown.state { return nil }
+            return shown.state
+        }
+    }
+
+    /// True when **All** has no row in a section.
+    public var allIsEmpty: Bool {
+        all.releases.isEmpty && all.tracks.isEmpty && all.publishers.isEmpty && (all.podcasts ?? []).isEmpty
     }
 }
 

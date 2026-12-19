@@ -6,7 +6,7 @@ import XCTest
 final class SearchListRunnerTests: XCTestCase {
     private let options = SearchListOptions(plan: SearchPlanOptions(
         sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: true
-    ), playlistLinks: true)
+    ), playlistLinks: true, podcasts: false)
     private let base = URL(string: "https://search.example")!
 
     private func fixture() throws -> Data {

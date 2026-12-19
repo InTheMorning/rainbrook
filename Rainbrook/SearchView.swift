@@ -222,7 +222,8 @@ struct SearchView: View {
                 guard !Task.isCancelled else { return }
                 options = capabilities.list
                 browse.recentTracks = capabilities.recentTracks
-                let current = SearchListRunner(http: follows.client.http, base: follows.client.base, options: capabilities.list)
+                let current = SearchListRunner(http: follows.client.http, base: follows.client.base,
+                                               options: SearchListRunner.listOptions(node: capabilities.list))
                 await current.bindFilter(SavedCatalogFilter.shared)
                 runner = current
             }
@@ -346,7 +347,7 @@ private struct SearchResults: View {
     private var note: SearchNote? { scope == nil ? search?.all.note : selected?.note }
     private var states: [ListState] {
         if let selected { return [selected.state] }
-        return search?.scopes.map(\.state) ?? []
+        return search?.allStates ?? []
     }
     private var failure: String? {
         for state in states { if case .failed(let text) = state { return text } }
@@ -355,7 +356,7 @@ private struct SearchResults: View {
     private var isEmpty: Bool {
         if let selected { return selected.rows.isEmpty }
         guard let search else { return true }
-        return search.all.releases.isEmpty && search.all.tracks.isEmpty && search.all.publishers.isEmpty
+        return search.allIsEmpty
     }
 
     var body: some View {
@@ -385,6 +386,7 @@ private struct SearchResults: View {
                 SearchResultSection(title: "Releases", rows: search?.all.releases ?? [])
                 SearchResultSection(title: "Tracks", rows: search?.all.tracks ?? [])
                 SearchResultSection(title: "Artists and labels", rows: search?.all.publishers ?? [])
+                SearchResultSection(title: "Podcasts", rows: search?.all.podcasts ?? [])
             }
             if !typingDelay && isCompleted && states.allSatisfy({ $0 == .idle }) && isEmpty && libraryRows.isEmpty && note == nil {
                 Text("No results for \(query).").foregroundStyle(.secondary)

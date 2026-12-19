@@ -470,7 +470,7 @@ struct RecentSearchReleaseRow: View {
         NavigationLink(value: route) {
             ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "",
                             cover: Cover(row.imageURL, source: .index), subtitleIsMuted: row.subtitleIsFallback,
-                            addTarget: .releaseFeed(feedGuid: row.feedGuid), view: view)
+                            addTarget: LibraryAdd(.releaseFeed(feedGuid: row.feedGuid)), view: view)
         }
         .buttonStyle(.plain)
         .libraryRowFailure(anchorID: row.feedGuid)
@@ -536,11 +536,7 @@ private struct BrowserResultRow: View {
                             addTarget: addTarget, anchorID: row.id)
         }
     }
-    private var addTarget: LibraryAddTarget? {
-        guard case .release(let guid, _) = row.target.route else { return nil }
-        if let trackGuid = row.trackGuid { return .track(feedGuid: guid, trackGuid: trackGuid) }
-        return .releaseFeed(feedGuid: guid)
-    }
+    private var addTarget: LibraryAdd? { row.libraryAdd }
 
 }
 #endif

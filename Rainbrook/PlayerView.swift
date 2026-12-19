@@ -261,7 +261,7 @@ struct PlayerView: View {
                 .equatable()
                 TrackStateControl(
                     trackGuid: trackInfo.song?.itemGuid, title: trackInfo.song?.title ?? "",
-                    addTarget: trackInfo.song.map { .track(feedGuid: $0.feedGuid, trackGuid: $0.itemGuid) }
+                    addTarget: trackInfo.song.map { LibraryAdd(.track(feedGuid: $0.feedGuid, trackGuid: $0.itemGuid)) }
                 ) { state, tap in
                     LibraryStateIcon(state: state ?? .notInLibrary, tap: tap, hasColumn: true)
                         .frame(width: 44, height: 44)

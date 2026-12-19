@@ -236,7 +236,7 @@ private struct NewArtistReleases: View {
                     NavigationLink(value: route) {
                         ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "", cover: Cover(row.imageURL, source: .index),
                                         subtitleIsMuted: row.subtitleIsFallback,
-                                        addTarget: .releaseFeed(feedGuid: row.id))
+                                        addTarget: LibraryAdd(.releaseFeed(feedGuid: row.id)))
                     }
                     .libraryRowFailure(anchorID: row.id)
                 }

@@ -259,7 +259,7 @@ private struct BrowserPage: View {
                            titleVisible: $headerTitleVisible) {
                 PageActionRow(playState: actions.play, loading: artistLoading,
                               play: { playPage(shuffled: false) }, shuffle: { playPage(shuffled: true) }) {
-                    if actions.right == .library, case .release(let guid, _) = route {
+                    if actions.right == .library, let guid = route.libraryFeedGuid {
                         ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
                                              ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: []),
                                              release: release, canAdd: page?.canAddRelease == true,
@@ -291,6 +291,7 @@ private struct BrowserPage: View {
                 PageTracksSection(
                     rows: shownRows,
                     releaseContext: page.release, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
+                    pageGroup: pageOpen?.group,
                     hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending }, footer: page.footer,
                     selection: $selection, selectable: selectable,
                     play: { track in
@@ -312,7 +313,7 @@ private struct BrowserPage: View {
                                                 cover: Cover(link.imageURL, source: .index),
                                                 color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed,
                                                 addTarget: {
-                                                    if case .release(let guid, _) = link.route { return .releaseFeed(feedGuid: guid) }
+                                                    if case .release(let guid, _) = link.route { return LibraryAdd(.releaseFeed(feedGuid: guid)) }
                                                     return nil
                                                 }(), anchorID: link.id)
                             }
@@ -568,7 +569,7 @@ private struct BrowserPage: View {
     private var moreRows: [PageTrack] { pageRows.filter { moreAnchor == nil || $0.id == moreAnchor } }
     private var moreTitle: String { moreAnchor == nil ? title : moreRows.first?.row.title ?? title }
     private var release: LibraryRelease? {
-        guard case .release(let guid, _) = route else { return nil }
+        guard let guid = route.libraryFeedGuid else { return nil }
         return .forActions(feedGuid: guid, page: page, library: library.contents.releases)
     }
     /// The tracks that the actions of **More** use. A release in the Library has them before its page is complete.
@@ -754,8 +755,8 @@ private struct PageWorkRow: View {
         .libraryRowFailure(anchorID: work.feedGuid)
     }
 
-    private var addTarget: LibraryAddTarget? {
-        if case .release(let guid, _) = work.target.route { return .releaseFeed(feedGuid: guid) }
+    private var addTarget: LibraryAdd? {
+        if case .release(let guid, _) = work.target.route { return LibraryAdd(.releaseFeed(feedGuid: guid)) }
         return nil
     }
 }
@@ -773,6 +774,8 @@ private struct PageTracksSection: View {
     @Binding var showsAll: Bool
     @Binding var reversed: Bool
     let kind: FeedPageKind
+    /// The route group of the page read. Nil is the group music.
+    let pageGroup: MediumGroup?
     let hasGrayTrack: Bool
     let footer: PageFooter?
     @Binding var selection: ListSelection
@@ -786,8 +789,10 @@ private struct PageTracksSection: View {
             ForEach(rows) { track in
                 BrowserTrackRow(row: track.row, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
                                 addTarget: track.row.item.map { item in
-                                    if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) { return .tracks(tracks: [track]) }
-                                    return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid)
+                                    if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) {
+                                        return LibraryAdd(.tracks(tracks: [track]))
+                                    }
+                                    return LibraryAdd(.track(feedGuid: item.feedGuid, trackGuid: item.trackGuid), group: pageGroup)
                                 },
                                 selecting: selection.isActive, selected: selection.selected.contains(track.id),
                                 play: { play(track) }, more: { more(track) },
@@ -842,7 +847,7 @@ private struct BrowserTrackRow: View {
     let row: FeedPageRow
     let showsLoading: Bool
     let text: FeedPageRowText
-    let addTarget: LibraryAddTarget?
+    let addTarget: LibraryAdd?
     let selecting: Bool
     let selected: Bool
     let play: () -> Void

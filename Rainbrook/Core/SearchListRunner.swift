@@ -419,10 +419,10 @@ extension ListRunner where List == FeedPage {
 
     /// Reads the page until each track request ends. With a track GUID, the model reads only that track, and the
     /// view holds only its row. The view has no rows when no entry has the GUID.
-    public func resolved(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil,
+    public func resolved(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup? = nil,
                          client: MusicIndexClient? = nil) async throws -> FeedPageView {
         let updates = views
-        await openPage(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, client: client)
+        await openPage(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group, client: client)
         defer { send(.closed) }
         for await view in updates {
             try Task.checkCancellation()

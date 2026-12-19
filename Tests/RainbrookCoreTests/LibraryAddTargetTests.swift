@@ -135,4 +135,37 @@ final class LibraryAddTargetTests: XCTestCase {
             }
         }
     }
+
+    private func searchRow(_ entity: SearchRowEntity, id: String, target: SearchListRowTarget) -> SearchListRow {
+        SearchListRow(id: id, entity: entity, entityId: id, feedGuid: "r", feedTitle: nil, title: "Title", typeWord: nil,
+                      dot: .track, hollow: false, linkState: nil, subtitle: nil, subtitleIsFallback: false, imageUrl: nil,
+                      pubDate: nil, durationSecs: nil, target: target)
+    }
+
+    /// Defect of 2026-12-19: "Add to Library" on a row of the scope "Podcasts" failed. A show and an episode read their
+    /// page in the group podcast (musicindex ADR 0149 R-PODSEARCH-1 item 5), and the Library keeps a show as a release
+    /// (open point 4).
+    func testPodcastSearchRowsAddInTheGroupPodcast() {
+        let show = searchRow(.feed, id: "r", target: .show(feedGuid: "r", title: "Show"))
+        let episode = searchRow(.track, id: "t", target: .episode(feedGuid: "r", trackGuid: "t", title: "Episode"))
+        XCTAssertEqual(show.libraryAdd, LibraryAdd(.releaseFeed(feedGuid: "r"), group: .podcast))
+        XCTAssertEqual(episode.libraryAdd, LibraryAdd(.track(feedGuid: "r", trackGuid: "t"), group: .podcast))
+        let release = searchRow(.feed, id: "r", target: .release(feedGuid: "r", title: "Release"))
+        let track = searchRow(.track, id: "t", target: .release(feedGuid: "r", title: "Release"))
+        XCTAssertEqual(release.libraryAdd, LibraryAdd(.releaseFeed(feedGuid: "r")))
+        XCTAssertEqual(track.libraryAdd, LibraryAdd(.track(feedGuid: "r", trackGuid: "t")))
+        XCTAssertNil(searchRow(.feed, id: "p", target: .playlist(feedGuid: "p", title: "Playlist")).libraryAdd)
+        XCTAssertEqual(SearchListRowTarget.show(feedGuid: "r", title: "Show").route.libraryFeedGuid, "r")
+        XCTAssertNil(SearchListRowTarget.episode(feedGuid: "r", trackGuid: "t", title: "Episode").route.libraryFeedGuid)
+    }
+
+    func testPodcastAddReadsThePageInTheGroupPodcast() async throws {
+        let http = FakeMusicIndexHTTP([answer(feed), answer(track)])
+        let items = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t"), group: .podcast)
+        guard case .tracks(let tracks) = items else { return XCTFail("Expected tracks") }
+        XCTAssertEqual(tracks.map(\.trackGuid), ["t"])
+        let options = URL(string: nodeOptionsUrl(baseUrl: MusicIndexClient.defaultBase.absoluteString))
+        let urls = await http.requestedURLs()
+        XCTAssertEqual(urls.filter { $0 != options }.map(\.path), ["/podcast/v1/feeds/r", "/podcast/v1/feeds/r/tracks/t"])
+    }
 }

@@ -7,6 +7,11 @@
   and Stophammer.
 - Operator choice, 2026-12-10: the operator approved the design, the mockups and this record. The orchestrator session
   relayed the approval.
+- Revised: 2026-12-18. Item 9: the **Releases** browse tab has the view of the Library **Releases**. **Artists**,
+  **Tracks** and the search results keep rows only.
+- Operator choice, 2026-12-18, relayed by the orchestrator session: "Search results stay rows. Search tabs are
+  browsers." The second answer was "Share with the browse list": Tiles in the **Releases** browse tab also makes the
+  Library **Releases** show tiles, and the reverse.
 - Changes: [ADR 0042](0042-search-reads-the-shared-query-text.md) items 7 and 10 and the visual check "Before a
   query". The start page of Search has tabs, and the **Artists** tab has a sort menu with no query.
 - Uses:
@@ -66,7 +71,15 @@ gives the start page of Search.
    | **Artists** | A to Z, Newest | Yes |
    | **Tracks** | Newest | No |
 
-   The row "R-LIST-9" of musicindex ADR 0122 confirms these sorts. The browse tabs have rows only and no view control.
+   The row "R-LIST-9" of musicindex ADR 0122 confirms these sorts.
+
+   **Releases** has a **View** menu with **Rows** and **Tiles**, at the place of the sort menu of item 10. It has the
+   **View** group of the list menu of
+   [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md) items 10 to 12. Thus Search uses the control
+   of the Library. The menu shows and changes the stored view of the Library **Releases**. A change in one place shows
+   in the other. **Artists** and **Tracks** have rows only, and a list of
+   search results has rows only (musicindex ADR 0053 R-LIST-10). **Tracks** is a list of tracks. **Artists** is the
+   list of artist names of the index, and a name can have no feed and no art (item 19), so it is a list of names.
 
 10. The sort menu of **Artists** is the menu of ADR 0042 item 10 with the two entries **A to Z** and **Newest**. It
     has the same button and the same position. A check mark shows the current entry.
@@ -130,6 +143,10 @@ Mechanical, in the tests of each app:
 - The model gives the entries **A to Z** and **Newest** for **Artists**, and no sort menu for **Releases** and
   **Tracks**. Without the capabilities for **Newest**, it gives no sort menu for **Artists** (items 9 to 12).
 - The target of an artist name with no feed gives the page of that name (item 19).
+- Only **Releases** with no query gives the view of the Library **Releases**. **Artists**, **Tracks** and each tab
+  with a query give no view (item 9, `SearchBrowseTests`).
+- The UI test: the **Releases** browse tab has the **View** menu with the view of the Library **Releases**. **Rows**
+  in Search shows rows in the Library **Releases**. A search text shows no **View** menu (item 9).
 
 Mechanical, in the case files of musicindex-lib and the tests of Stophammer:
 

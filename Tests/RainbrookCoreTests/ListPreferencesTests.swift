@@ -81,4 +81,12 @@ final class ListPreferencesTests: XCTestCase {
             XCTAssertEqual(ListPreferences(defaults: defaults).show(for: list), .all)
         }
     }
+
+    /// ADR 0050 item 9: Search and Library share the stored view through this key.
+    func testViewKeyIsTheKeyOfTheStoredView() {
+        ListPreferences(defaults: defaults).setView(.tiles, for: .releases)
+        XCTAssertEqual(defaults.string(forKey: ListPreferences.viewKey(for: .releases)), ListView.tiles.rawValue)
+        defaults.set(ListView.rows.rawValue, forKey: ListPreferences.viewKey(for: .releases))
+        XCTAssertEqual(ListPreferences(defaults: defaults).view(for: .releases), .rows)
+    }
 }

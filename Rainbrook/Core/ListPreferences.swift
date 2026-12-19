@@ -66,6 +66,11 @@ public struct ListPreferences {
         liveSegment.map { .segment(segment: $0, nowMs: nowMs, unixSecs: unixSecs) }
     }
 
+    /// The stored key of the view of `list`. Library and the browse tabs of Search read the same key (ADR 0050 item 9).
+    public static func viewKey(for list: ListID) -> String {
+        "rainbrook.list.\(list.rawValue).view"
+    }
+
     private func key(_ list: ListID, _ setting: String) -> String {
         "rainbrook.list.\(list.rawValue).\(setting)"
     }

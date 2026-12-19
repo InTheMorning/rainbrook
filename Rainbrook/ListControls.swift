@@ -50,6 +50,28 @@ struct ListControls: View {
     }
 }
 
+/// ADR 0050 item 9: the view menu of a list with one sort, such as the **Releases** browse tab of Search.
+struct ViewMenu: View {
+    @Binding var view: ListView
+
+    var body: some View {
+        Menu {
+            Section(ListMenu.Group.view.rawValue) {
+                ForEach(ListView.allCases, id: \.self) { value in
+                    let entry = ListMenu.Entry.view(value)
+                    Toggle(isOn: Binding { view == value } set: { if $0 { view = value } }) {
+                        Label(entry.title, systemImage: entry.symbol ?? "")
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: ListMenu.Entry.view(view).symbol ?? "list.bullet").frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(ListMenu.Group.view.rawValue)
+        .accessibilityValue(ListMenu.Entry.view(view).title)
+    }
+}
+
 struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content: View>: View where Row.ID == String {
     let rows: [Row]
     let sort: ListSort
@@ -452,6 +474,7 @@ struct ReleaseRowLabel: View {
     var addTarget: LibraryAddTarget?
     var anchorID: String?
     var more: (() -> Void)?
+    var view: ListView = .rows
 
     private var feedGuid: String? {
         guard case .release(let guid, _) = route else { return nil }
@@ -464,7 +487,7 @@ struct ReleaseRowLabel: View {
         let state = feedGuid.map { _ in release.map { downloads.state(release: $0, library: library) } ?? .notInLibrary }
         LibraryItemLabel(
             title: title, subtitle: subtitle, cover: cover, typeWord: typeWord, color: color, date: nil,
-            view: .rows, showsTypeDotInRows: showsTypeDotInRows, marker: marker,
+            view: view, showsTypeDotInRows: showsTypeDotInRows, marker: marker,
             state: state, stateTap: handler(state),
             showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted
         )

@@ -7,6 +7,8 @@ import RainbrookCore
 struct SearchBrowseView: View {
     /// Nil while a search text shows the results. The lists stay, so each one keeps its scroll position.
     let tab: BrowseTab?
+    /// ADR 0050 item 9: the stored view of the Library **Releases**.
+    let releasesView: ListView
     let recent: RecentFeedsView?
     let artists: ArtistBrowseView?
     let tracks: RecentTracksView?
@@ -19,8 +21,9 @@ struct SearchBrowseView: View {
     var body: some View {
         ZStack {
             NewestBrowseList(filter: recent?.filter, rows: recent?.rows ?? [], state: recent?.state,
-                             isShown: tab == .releases, reachedEnd: { if let recent { reachedEnd(recent) } },
-                             label: RecentSearchReleaseRow.init)
+                             isShown: tab == .releases, view: releasesView,
+                             reachedEnd: { if let recent { reachedEnd(recent) } },
+                             label: { RecentSearchReleaseRow(row: $0, view: releasesView) })
                 .opacity(tab == .releases ? 1 : 0)
                 .allowsHitTesting(tab == .releases)
             ArtistBrowseListView(view: artists, isShown: tab == .artists, send: sendArtist,
@@ -28,7 +31,8 @@ struct SearchBrowseView: View {
                 .opacity(tab == .artists ? 1 : 0)
                 .allowsHitTesting(tab == .artists)
             NewestBrowseList(filter: tracks?.filter, rows: tracks?.rows ?? [], state: tracks?.state,
-                             isShown: tab == .tracks, reachedEnd: { if let tracks { reachedTracksEnd(tracks) } },
+                             isShown: tab == .tracks, view: .rows,
+                             reachedEnd: { if let tracks { reachedTracksEnd(tracks) } },
                              label: RecentTrackRowView.init)
                 .durationColumn(for: (tracks?.rows ?? []).map { $0.durationSecs.map { Int(clamping: $0) } })
                 .opacity(tab == .tracks ? 1 : 0)
@@ -43,6 +47,7 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
     let rows: [Row]
     let state: ListState?
     let isShown: Bool
+    let view: ListView
     let reachedEnd: () -> Void
     let label: (Row) -> Label
 
@@ -51,11 +56,13 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
             if let filter, let state {
                 Group {
                     if let line = FilterStateText.line(filter) { Text(line).foregroundStyle(.secondary) }
-                    ForEach(rows) { row in
-                        label(row)
-                            .onAppear {
-                                if rows.suffix(20).contains(where: { $0.id == row.id }) { reachedEnd() }
-                            }
+                    if view == .tiles {
+                        // The grid of the Library tiles (LibraryListSections).
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 16) {
+                            items
+                        }
+                    } else {
+                        items
                     }
                     BrowseLoadState(state: state)
                 }
@@ -64,6 +71,15 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
             }
         }
         .contentMargins(.top, 12, for: .scrollContent)
+    }
+
+    private var items: some View {
+        ForEach(rows) { row in
+            label(row)
+                .onAppear {
+                    if rows.suffix(20).contains(where: { $0.id == row.id }) { reachedEnd() }
+                }
+        }
     }
 }
 

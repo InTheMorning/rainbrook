@@ -51,5 +51,11 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-releases", type: "textClipped", element: "48 '' 'Album · Test Artist'"),
         // The application element has no description while the tiles show.
         .init(screen: "library-releases", type: "sufficientElementDescription", element: "1 '' ''"),
+        // ADR 0050 item 9, the Releases browse tab of Search with the View menu. The mini player title has the issues
+        // of the other screens. The index read of the browse tab fails on the .invalid host, and its error text nearly
+        // passes the contrast limit.
+        .init(screen: "search-releases", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-releases", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-releases", type: "contrast", element: "48 '' 'musicindex is not available'"),
     ]
 }

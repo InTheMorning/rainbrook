@@ -57,6 +57,37 @@ final class LibraryPlaylistsUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         try checkReleaseTiles(app)
+        try checkSearchSharesTheReleasesView(app)
+    }
+
+    /// ADR 0050 item 9, the operator choice of 2026-12-18: the **Releases** browse tab of Search has the view menu, and
+    /// it shares the stored view with the Library **Releases**. A result list has no view menu.
+    private func checkSearchSharesTheReleasesView(_ app: XCUIApplication) throws {
+        // The Library Releases shows tiles (the test data), so the Search Releases shows tiles too.
+        app.tabBars.buttons["Search"].firstMatch.tap()
+        let viewMenu = app.buttons["View"].firstMatch
+        XCTAssertTrue(viewMenu.waitForExistence(timeout: 10), "ADR 0050 item 9: the Releases browse tab has no View menu.")
+        XCTAssertEqual(viewMenu.value as? String, "Tiles", "ADR 0050 item 9: Search does not show the view of Library.")
+        try auditAccessibility(of: app, screen: "search-releases")
+        // A change in Search shows in Library.
+        viewMenu.tap()
+        let rows = app.buttons["Rows"].firstMatch
+        XCTAssertTrue(rows.waitForExistence(timeout: 5))
+        rows.tap()
+        XCTAssertEqual(viewMenu.value as? String, "Rows")
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        let wide = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wide Cover,")).firstMatch
+        XCTAssertTrue(wide.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(wide.frame.width, app.windows.firstMatch.frame.width / 2,
+                             "ADR 0050 item 9: the Rows of Search did not change the Library Releases to rows.")
+        // A result list stays rows and has no View menu.
+        app.tabBars.buttons["Search"].firstMatch.tap()
+        let field = app.textFields["Search"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("test")
+        XCTAssertTrue(app.buttons["Sort"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["View"].exists, "ADR 0050 item 9: a result list has rows only.")
     }
 
     /// Tile task 001: the test data has a release with a wide cover and one with a tall cover, and **Releases** shows

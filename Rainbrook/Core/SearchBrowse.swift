@@ -26,6 +26,13 @@ public struct SearchBrowse: Sendable {
     public static func sortMenu(tab: BrowseTab, sorts: [ArtistBrowseSort]) -> [ArtistBrowseSort] {
         tab == .artists && sorts.count > 1 ? sorts : []
     }
+
+    /// ADR 0050 item 9, the operator choice of 2026-12-18: the Library list whose saved view a browse tab shows and
+    /// changes, or nil when the tab has rows only. Only **Releases** has art on each row. **Artists** has names with no
+    /// feed and no art, and **Tracks** has tracks (musicindex ADR 0053 R-LIST-10). Search results stay rows.
+    public static func viewList(tab: BrowseTab, hasQuery: Bool) -> ListID? {
+        !hasQuery && tab == .releases ? .releases : nil
+    }
 }
 
 extension ArtistBrowseSort {

@@ -28,6 +28,8 @@ struct SearchView: View {
     @State private var immediateRequest: Request?
     @State private var cursorRevision = 0
     @State private var browse = SearchBrowse()
+    /// ADR 0050 item 9: the **Releases** browse tab shares the stored view of the Library **Releases**.
+    @AppStorage(ListPreferences.viewKey(for: .releases)) private var releasesView = ListID.releases.defaultView
     @State private var artists: ArtistBrowseView?
     @State private var artistRunner: ListRunner<ArtistBrowseList>?
     @State private var artistsOpened = false
@@ -101,7 +103,8 @@ struct SearchView: View {
                     .padding(.horizontal)
             }
             ZStack {
-                SearchBrowseView(tab: query.isEmpty ? browse.tab : nil, recent: recent, artists: artists, tracks: tracks,
+                SearchBrowseView(tab: query.isEmpty ? browse.tab : nil, releasesView: releasesView,
+                                 recent: recent, artists: artists, tracks: tracks,
                                  reachedEnd: { view in Task { await recentRunner?.reachedEnd(of: view) } },
                                  sendArtist: sendArtist,
                                  reachedArtistsEnd: { view in Task { await artistRunner?.reachedEnd(of: view) } },
@@ -150,6 +153,8 @@ struct SearchView: View {
                                    sorts: [.relevance, .aToZ, .zToA, .newest, .oldest],
                                    title: searchSortTitle) { send(.sort(sort: $0)) }
                 }
+            } else if SearchBrowse.viewList(tab: browse.tab, hasQuery: false) == .releases {
+                ToolbarItem(placement: .topBarTrailing) { ViewMenu(view: $releasesView) }
             } else if let artists, !SearchBrowse.sortMenu(tab: browse.tab, sorts: artists.sorts).isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
                     SearchSortMenu(sort: artists.sort,
@@ -458,13 +463,14 @@ private struct SearchResultSection: View {
 
 struct RecentSearchReleaseRow: View {
     let row: RecentFeedRow
+    var view: ListView = .rows
 
     var body: some View {
         let route = BrowserRoute.release(feedGuid: row.feedGuid, title: row.title)
         NavigationLink(value: route) {
             ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "",
                             cover: Cover(row.imageURL, source: .index), subtitleIsMuted: row.subtitleIsFallback,
-                            addTarget: .releaseFeed(feedGuid: row.feedGuid))
+                            addTarget: .releaseFeed(feedGuid: row.feedGuid), view: view)
         }
         .buttonStyle(.plain)
         .libraryRowFailure(anchorID: row.feedGuid)

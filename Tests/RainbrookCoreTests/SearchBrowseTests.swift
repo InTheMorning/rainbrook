@@ -125,4 +125,15 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertFalse(edge.appeared("k0"))
         XCTAssertTrue(edge.settled())
     }
+
+    /// ADR 0050 item 9, the operator choice of 2026-12-18: only the **Releases** browse tab has a view, and it is the
+    /// view of the Library **Releases**. **Artists**, **Tracks** and the search results stay rows.
+    func testOnlyTheReleasesBrowseTabHasTheViewOfLibraryReleases() {
+        XCTAssertEqual(SearchBrowse.viewList(tab: .releases, hasQuery: false), .releases)
+        XCTAssertNil(SearchBrowse.viewList(tab: .artists, hasQuery: false))
+        XCTAssertNil(SearchBrowse.viewList(tab: .tracks, hasQuery: false))
+        for tab in BrowseTab.allCases {
+            XCTAssertNil(SearchBrowse.viewList(tab: tab, hasQuery: true), "\(tab) with a query")
+        }
+    }
 }

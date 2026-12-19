@@ -41,7 +41,8 @@ private struct LibraryItemsView: View {
     let addFeed: () -> Void
     @State private var playlistItem: LibraryMoreItem?
     @State private var sort: ListSort
-    @State private var view: ListView
+    /// ADR 0050 item 9: the browse tabs of Search show and change the same stored view.
+    @AppStorage private var view: ListView
     @State private var show: ReleaseShow
     @State private var selection = ListSelection()
     private let preferences = ListPreferences()
@@ -52,7 +53,7 @@ private struct LibraryItemsView: View {
         self.list = list
         self.player = player
         _sort = State(initialValue: ListPreferences().sort(for: list))
-        _view = State(initialValue: ListPreferences().view(for: list))
+        _view = AppStorage(wrappedValue: list.defaultView, ListPreferences.viewKey(for: list))
         _show = State(initialValue: ListPreferences().show(for: list))
     }
 
@@ -173,7 +174,6 @@ private struct LibraryItemsView: View {
             await library.loadArtists(client: follows.client, refresh: true)
         }
         .onChange(of: sort) { _, value in preferences.setSort(value, for: list); library.send(.sort(list: list.libraryList, sort: value)) }
-        .onChange(of: view) { _, value in preferences.setView(value, for: list) }
         .onChange(of: show) { _, value in preferences.setShow(value, for: list) }
     }
 

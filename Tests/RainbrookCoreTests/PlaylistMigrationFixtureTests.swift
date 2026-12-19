@@ -26,7 +26,7 @@ final class PlaylistMigrationFixtureTests: XCTestCase {
         _ = try model.update(event: .delete(playlistId: lists[0].id))
         let effects = model.restore(snapshot: snapshot)
         guard case .savePlaylists(let saved) = effects.first else { return XCTFail("Missing saved playlists") }
-        XCTAssertEqual(try json(saved), try json(bytes))
+        XCTAssertEqual(try json(saved), addingStoredCandidates(try json(bytes)) as? NSDictionary)
         let stored = try XCTUnwrap(try json(saved)["playlists"] as? [[String: Any]])
         XCTAssertEqual(stored[0]["created"] as? Double, -978_307_100)
         XCTAssertEqual(stored[1]["created"] as? Double, -978_307_039.875)
@@ -60,6 +60,6 @@ final class PlaylistMigrationFixtureTests: XCTestCase {
         _ = try model.update(event: .removeRelease(feedGuid: release.feedGuid))
         let effects = try model.update(event: .addRelease(release: release))
         guard case .saveLibrary(let saved) = effects.first else { return XCTFail("Missing saved Library") }
-        XCTAssertEqual(try json(saved), try json(bytes))
+        XCTAssertEqual(try json(saved), addingStoredCandidates(try json(bytes)) as? NSDictionary)
     }
 }

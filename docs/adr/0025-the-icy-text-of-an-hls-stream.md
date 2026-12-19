@@ -12,7 +12,7 @@
 - Class: situational. Supersede this record when the app selects a display state from a different signal of an HLS
   stream, such as the `musicindex` TXXX frame.
 - Related:
-  - [ADR 0017](0017-stations-with-alternate-stream.md): the HLS stream is the primary stream of a station.
+  - [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md): the HLS stream is the primary stream of a station.
   - [ADR 0024](0024-song-line-is-the-icy-key.md): the key of a state with a song line is that song line.
   - Research capture `~/build/musicindex-research/sources/captures/2026-11-21-azuracast-hls-id3/`: the ID3 frames of
     the HLS stream of `heycitizens_test_radio`.

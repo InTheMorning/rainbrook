@@ -1,18 +1,18 @@
 # ADR 0017: Stations with an alternate stream
 
-- Status: accepted
+- Status: superseded by [ADR 0054](../../adr/0054-stations-and-the-sequence-of-their-sources.md) on 2026-12-19. Before that: accepted.
 - Date: 2026-10-06
 - Revised: 2026-11-22. The field **Track info** has the shown word **Live value address** (musicindex `docs/glossary.md` at `b6cdb6a`). The orchestrator session relayed the operator choice.
-- Changed by: [ADR 0029](0029-the-app-name-is-rainbrook.md)
-- Changed by: [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md).
-- Changed by: [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md), §The station list.
+- Changed by: [ADR 0029](../../adr/0029-the-app-name-is-rainbrook.md)
+- Changed by: [ADR 0048](../../adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](0040-the-tabs-settings-pages-player-and-boost-sheet.md).
+- Changed by: [ADR 0051](../../adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md), §The station list.
 - Class: situational. Supersede this record when the station data, the fallback rule or the place of the station list changes.
 - Related:
-  - [ADR 0011](0011-icy-sync-of-the-relay-display.md): a fallback starts a new ICY session.
-  - [ADR 0047](0047-boosts.md): a fallback ends the trigger session.
-  - [ADR 0006](0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
-  - [Upstream live metadata plan](../plans/upstream-live-metadata-plan.md): the HLS stream and its checks.
-- Tasks: [stations task 001](../tasks/stations-task-001-station-store.md), [stations task 002](../tasks/stations-task-002-fallback-and-list.md).
+  - [ADR 0011](../../adr/0011-icy-sync-of-the-relay-display.md): a fallback starts a new ICY session.
+  - [ADR 0047](../../adr/0047-boosts.md): a fallback ends the trigger session.
+  - [ADR 0006](../../adr/0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
+  - [Upstream live metadata plan](../../plans/upstream-live-metadata-plan.md): the HLS stream and its checks.
+- Tasks: [stations task 001](../../tasks/stations-task-001-station-store.md), [stations task 002](../../tasks/stations-task-002-fallback-and-list.md).
 
 ## Context
 
@@ -59,7 +59,7 @@ If no station list exists, the app examines the old stream URL. If that URL is s
   - The stream does not play in the connection time limit of 20 seconds, also after a stall.
   - The stream ends.
 - If the alternate stream fails, playback stops with the error, as now.
-- [ADR 0021](0021-stalls-on-a-bad-network.md) replaces the failure rule for a stream that played: a drop then starts a stall budget, and the fallback occurs only when the budget ends.
+- [ADR 0021](../../adr/0021-stalls-on-a-bad-network.md) replaces the failure rule for a stream that played: a drop then starts a stall budget, and the fallback occurs only when the budget ends.
 - The app does not go back to the primary stream in the same playback session. The next **Play** starts with the primary stream again.
 - The player screen shows "Alternate stream" while the alternate stream plays.
 - For the ICY sync and the boost trigger, a fallback is a new session:

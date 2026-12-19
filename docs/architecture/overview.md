@@ -126,17 +126,17 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `RainbrookApp` | Creates the SwiftUI scene. |
 | `PlayerView` | Shows the artwork, the status, the transport controls, the info menu and the Boost button (ADR 0048 items 39 to 51). |
 | `SettingsView` | Shows the Settings root and its screens (ADR 0048). |
-| `StationEditorView` | Adds a station or changes a station (ADR 0017). |
+| `StationEditorView` | Adds a station or changes a station (ADR 0054). |
 | `PlaybackState` | Names the playback states and their status titles. |
 | `ChimeSetting` | Stores the chime setting and selects the states that play the chime. |
 | `LoadedAudio` | Measures the loaded audio ahead of the play position, for the display delay. |
 | `PlayerScreenModel` | Selects the status text and the Play or Stop control for the player screen. |
 | `StreamAddress` | Validates the URL before storage or playback. |
-| `Station` | Holds and validates the name, the streams and the live value address of a station (ADR 0017). |
-| `StationStore` | Reads and writes the station list and the selected station in UserDefaults (ADR 0017). |
+| `Station` | Holds and validates the name, the streams and the live value address of a station (ADR 0054). |
+| `StationStore` | Reads and writes the station list and the selected station in UserDefaults (ADR 0054). |
 | `PlaybackRequest` | Controls if playback can continue after an interruption. |
 | `RadioURLAction` | Accepts the Play and Stop control URLs. |
-| `RadioPlayer` | Owns AVPlayer, the audio session, observers, and remote controls. It plays the alternate stream when the primary stream fails (ADR 0017). |
+| `RadioPlayer` | Owns AVPlayer, the audio session, observers, and remote controls. It plays the alternate stream when the primary stream fails (ADR 0054). |
 | `PlayRadioIntent` | Starts the selected station and waits for playback. |
 | `StopRadioIntent` | Stops playback and cancels pending connection work. |
 | `RadioShortcuts` | Makes the Play and Stop actions discoverable. |

@@ -64,6 +64,8 @@ final class LibraryMigrationFixtureTests: XCTestCase {
             var expected = expected
             actual.source = nil
             expected.source = nil
+            // The stored file has no candidates, so the crate gives one candidate with no type from the audio URL.
+            expected.candidates = TrackSources.candidates(audioURL: expected.audioUrl)
             XCTAssertEqual(actual, expected)
         }
         XCTAssertEqual(saved.follows, follows)

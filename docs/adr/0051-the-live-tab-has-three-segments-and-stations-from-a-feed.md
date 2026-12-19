@@ -11,8 +11,10 @@
   Rainbrook in their text.
 - Changes: [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md) §The Live tab items 5 to 8 and 10.
   The Live tab has three segments, and **Stations** is the station list of **My Stations**.
-- Changes: [ADR 0017](0017-stations-with-alternate-stream.md) §The station list. The station list holds the stations
+- Changes: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md) §The station list. The station list holds the stations
   from a feed and the typed stations. The crate keeps the station rules and gives the stored text.
+- Changed by: [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md), item 17. The candidates of the play
+  result go to `SourceTrial` in their sequence.
 - Uses:
   - musicindex ADR 0117 R-CORE-1 (the crates own the client logic).
   - musicindex ADR 0121 R-IO-1 and R-IO-2, and musicindex ADR 0125 R-VIEW-1 (the step function and the time event).

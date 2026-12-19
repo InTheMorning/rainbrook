@@ -16,7 +16,6 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0008](0008-relay-display-metadata.md) | Track metadata and artwork from the relay | accepted |
 | [ADR 0011](0011-icy-sync-of-the-relay-display.md) | ICY sync of the relay display | accepted |
 | [ADR 0015](0015-artwork-from-url-and-animated-gif.md) | Artwork from a URL and animated GIF images | accepted |
-| [ADR 0017](0017-stations-with-alternate-stream.md) | Stations with an alternate stream | accepted |
 | [ADR 0018](0018-instant-snapshots-and-replay-on-connect.md) | Instant snapshots and replay on connect | accepted |
 | [ADR 0019](0019-album-in-the-display.md) | The album in the display | accepted |
 | [ADR 0020](0020-stream-quality-and-hls-live-offset.md) | Stream quality and the HLS live offset | accepted |
@@ -48,6 +47,7 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md) | The tabs, Settings, the pages, the player and the boost sheet | accepted. It supersedes ADR 0040. The saved filter visual criteria are open. |
 | [ADR 0049](0049-the-shared-cover-loader.md) | The shared cover loader | accepted. It changes ADR 0008 and ADR 0015. The visual acceptance criteria are open. |
 | [ADR 0050](0050-the-browse-tabs-of-search.md) | Search has browse tabs before a person types | accepted. It changes ADR 0042 and applies also to Rainbrook for Android. The iPhone has the code of the three tabs. The visual criteria are open. |
-| [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md) | The Live tab has three segments and stations from a feed | accepted. It applies musicindex ADR 0140 and changes ADR 0017 and ADR 0048. The Live tab packets give the code. The visual criteria are open. |
+| [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md) | The Live tab has three segments and stations from a feed | accepted. It applies musicindex ADR 0140 and changes ADR 0048. The Live tab packets give the code. The visual criteria are open. |
 | [ADR 0052](0052-the-bundle-id-is-org-musicindex-rainbrook.md) | The bundle ID is org.musicindex.rainbrook | accepted. It changes ADR 0029 Decisions 2 and 3. The visual acceptance criteria are open. |
 | [ADR 0053](0053-a-pause-limit-and-an-offline-drop-limit.md) | A pause limit and an offline drop limit | accepted. It changes ADR 0021 and ADR 0035. The countdown logic comes from musicindex-lib. The code comes in parts B and C of the energy brief. |
+| [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md) | Stations and the sequence of their sources | accepted. It supersedes ADR 0017, changes ADR 0051 item 17 and applies musicindex ADR 0150. The visual criteria are open. |

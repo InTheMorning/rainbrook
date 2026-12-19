@@ -29,7 +29,7 @@
     `/v1/liveitems/ID/display`, `/metadata` and `/events`.
 - Related: [ADR 0008](0008-relay-display-metadata.md) (relay display), [ADR 0011](0011-icy-sync-of-the-relay-display.md)
   (ICY sync), [ADR 0047](0047-boosts.md) (boosts), [ADR 0015](0015-artwork-from-url-and-animated-gif.md) (URL
-  artwork), [ADR 0017](0017-stations-with-alternate-stream.md) (stations), [ADR 0018](0018-instant-snapshots-and-replay-on-connect.md)
+  artwork), [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md) (stations), [ADR 0018](0018-instant-snapshots-and-replay-on-connect.md)
   (value snapshot).
 
 ## Context

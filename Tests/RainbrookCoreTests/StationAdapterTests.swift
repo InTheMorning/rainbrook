@@ -70,11 +70,11 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
             defer { group.cancelAll() }
             return try await group.next()!
         }
-        XCTAssertEqual(finished.result?.play?.streams, ["https://stream.example/live"])
+        XCTAssertEqual(finished.result?.play?.candidates.firstSource, "https://stream.example/live")
         XCTAssertEqual(finished.stations.rows.first?.showsLiveDot, true)
         let requests = await http.urls
         XCTAssertEqual(requests, Array(repeating: "https://node.example/podcast/v1/feeds/feed%2Fa", count: 2))
-        XCTAssertEqual(store.read(baseURL: base).view().rows.first?.streams, [])
+        XCTAssertEqual(store.read(baseURL: base).view().rows.first?.candidates, [])
     }
 
     func testStationRunnerDeliversNetworkFailure() async throws {

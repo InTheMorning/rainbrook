@@ -23,8 +23,22 @@ final class TrackSourcesTests: XCTestCase {
             MediaCandidate(kind: .enclosure, mimeType: "audio/mpeg", sources: [first]),
             MediaCandidate(kind: .alternate, mimeType: "audio/mpeg", sources: [second]),
         ])
-        XCTAssertEqual(TrackSources.start(trial)?.url.absoluteString, first)
-        XCTAssertEqual(TrackSources.failed(.http(status: 404), in: trial)?.url.absoluteString, second)
+        XCTAssertEqual(TrackSources.start(trial)?.isFirst, true)
+        let next = TrackSources.failed(.http(status: 404), in: trial)
+        XCTAssertEqual(next?.url.absoluteString, second)
+        XCTAssertEqual(next?.isFirst, false)
+    }
+
+    /// R-SOURCEORDER-3 item 4: the queue item of a Library track keeps each candidate of the track.
+    func testTheQueueItemOfALibraryTrackKeepsItsCandidates() {
+        let candidates = [
+            MediaCandidate(kind: .enclosure, mimeType: "audio/mpeg", sources: [first]),
+            MediaCandidate(kind: .alternate, mimeType: "audio/mpeg", sources: [second]),
+        ]
+        var track = LibraryTrack(feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
+                                 releaseTitle: "Release", typeWord: "Track", audioURL: URL(string: first)!)
+        track.candidates = candidates
+        XCTAssertEqual(track.queueItem.candidates, candidates)
     }
 
     /// R-SOURCEORDER-2 item 3: the load error comes only after the last source fails.
@@ -42,5 +56,37 @@ final class TrackSourcesTests: XCTestCase {
         XCTAssertNotNil(TrackSources.start(trial))
         XCTAssertEqual(trial.step(input: .audioStarted), .keep)
         XCTAssertNil(TrackSources.failed(.transport, in: trial))
+    }
+
+    /// R-SOURCEORDER-2 item 4: when the recovery after the first audio ends, the trial gives the next source. After
+    /// the last source it gives no source.
+    func testTheEndOfTheRecoveryGivesTheNextSource() {
+        let trial = SourceTrial(candidates: [
+            MediaCandidate(kind: .enclosure, mimeType: nil, sources: [first, second]),
+        ])
+        XCTAssertNotNil(TrackSources.start(trial))
+        XCTAssertEqual(trial.step(input: .audioStarted), .keep)
+        XCTAssertEqual(TrackSources.recoveryEnded(in: trial)?.url.absoluteString, second)
+        XCTAssertEqual(trial.step(input: .audioStarted), .keep)
+        XCTAssertNil(TrackSources.recoveryEnded(in: trial))
+    }
+
+    /// R-SOURCEORDER-2 item 4: before the first audio, the end of a recovery keeps the source.
+    func testTheEndOfTheRecoveryBeforeTheFirstAudioGivesNoSource() {
+        let trial = SourceTrial(candidates: [
+            MediaCandidate(kind: .enclosure, mimeType: nil, sources: [first, second]),
+        ])
+        XCTAssertNotNil(TrackSources.start(trial))
+        XCTAssertNil(TrackSources.recoveryEnded(in: trial))
+    }
+
+    /// R-SOURCEORDER-3 item 5: the app removes a type that AVPlayer does not play. A candidate with no type stays in
+    /// its position.
+    func testTheAppKeepsTheCandidatesThatItCanPlay() {
+        let ogg = MediaCandidate(kind: .defaultAlternate, mimeType: "audio/ogg", sources: ["https://cdn.example.org/a.ogg"])
+        let untyped = MediaCandidate(kind: .enclosure, mimeType: nil, sources: [first])
+        let mp3 = MediaCandidate(kind: .alternate, mimeType: "audio/MPEG; charset=binary", sources: [second])
+        let hls = MediaCandidate(kind: .alternate, mimeType: "application/vnd.apple.mpegurl", sources: [second])
+        XCTAssertEqual(TrackSources.playable([ogg, untyped, mp3, hls]), [untyped, mp3, hls])
     }
 }

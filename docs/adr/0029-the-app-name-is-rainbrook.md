@@ -4,7 +4,7 @@
 - Date: 2026-11-25
 - Bar: crosses repositories. The `project-baseline` skill and the `AGENTS.md` of musicindex-research cite the paths
   of this app. The bundle ID is also difficult to change, because a new bundle ID makes a new app on the iPhone.
-- Changes: [ADR 0017](0017-stations-with-alternate-stream.md) §The first start after the update, and the items of
+- Changes: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md) §The first start after the update, and the items of
   §Consequences, §Invariants and §Acceptance criteria that name that rule.
 - Changed by: [ADR 0052](0052-the-bundle-id-is-org-musicindex-rainbrook.md), Decision 2 and the control
   kind of Decision 3.

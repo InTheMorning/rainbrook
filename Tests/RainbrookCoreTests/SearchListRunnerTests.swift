@@ -128,7 +128,7 @@ final class SearchListRunnerTests: XCTestCase {
             XCTAssertEqual(station.kind, .feed(group: row.group, feedGuid: row.feedGuid))
             XCTAssertEqual(station.name, row.title)
             XCTAssertEqual(station.imageUrl, row.imageUrl)
-            XCTAssertTrue(station.streams.isEmpty)
+            XCTAssertTrue(station.candidates.isEmpty)
             XCTAssertTrue(stations.toJson().contains(row.id))
             await runner.send(.stations(feedGuids: stations.view().feedGuids))
             let added = try await Self.listView(runner) {

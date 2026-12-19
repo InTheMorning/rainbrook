@@ -9,7 +9,7 @@ struct PlayerView: View {
     @EnvironmentObject private var undoCenter: UndoCenter
     @ObservedObject var player: RadioPlayer
     @ObservedObject var trackInfo: TrackInfoModel
-    /// ADR 0017 §The station list: Play is active only with a selected station.
+    /// ADR 0054 §The station list: Play is active only with a selected station.
     private var selectedStation: StationRow? { StationsModel.shared.selected }
     @State private var showingQueue = false
     @State private var editedStation: StationEditorTarget?
@@ -167,7 +167,7 @@ struct PlayerView: View {
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("playbackStatus")
                 }
-                // ADR 0017 §The fallback: show when the alternate stream plays.
+                // ADR 0054 §The source sequence item 17: show when a source after the first plays.
                 if player.usingAlternateStream {
                     Text("Alternate stream")
                         .font(.body)
@@ -253,7 +253,7 @@ struct PlayerView: View {
                     nowPlaying: trackInfo.nowPlayingInfo,
                     song: trackInfo.song, supportLinks: trackInfo.boost.actions.supportLinks,
                     station: playingStation.flatMap { row in
-                        guard row.kind == .typed, let stream = row.streams.first.flatMap(URL.init(string:)) else { return nil }
+                        guard row.kind == .typed, let stream = row.candidates.firstSource.flatMap(URL.init(string:)) else { return nil }
                         return InfoMenu.StationInfo(name: row.name, streamURL: stream)
                     },
                     editStation: { editedStation = StationEditorTarget(station: playingStation) }

@@ -443,7 +443,7 @@ extension QueueItem {
 
     public var feedPageItem: FeedPageItem {
         FeedPageItem(feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
-                     imageUrl: imageUrl, audioUrl: audioUrl,
+                     imageUrl: imageUrl, audioUrl: audioUrl, candidates: candidates,
                      durationSecs: durationSeconds.map(Int64.init))
     }
 }

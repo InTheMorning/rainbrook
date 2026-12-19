@@ -85,7 +85,12 @@ final class DownloadModel: ObservableObject {
     func playsFromFile(_ guid: String) -> Bool { model.playsFromFile(trackGuid: guid) }
 
     func enqueue(_ tracks: [LibraryTrack]) -> Set<String> {
-        let jobs = tracks.filter { model.canDownload(trackGuid: $0.trackGuid) }.compactMap { try? downloadJob(track: $0) }
+        let jobs = tracks.filter { model.canDownload(trackGuid: $0.trackGuid) }.compactMap { track -> DownloadJob? in
+            guard var job = try? downloadJob(track: track) else { return nil }
+            // musicindex ADR 0150 R-SOURCEORDER-3 item 5: the queue tries only the sources that the app can play.
+            job.candidates = TrackSources.playable(job.candidates)
+            return job
+        }
         send(.enqueue(jobs: jobs, nowMs: Self.now))
         return Set(jobs.map(\.trackGuid))
     }
@@ -170,7 +175,10 @@ private final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegat
         let response = downloadTask.response as? HTTPURLResponse
         var succeeded = false
         if let status = response?.statusCode, (200...299).contains(status), let url = downloadTask.originalRequest?.url {
-            let job = DownloadJob(feedGuid: "", trackGuid: guid, audioUrl: url.absoluteString)
+            let job = DownloadJob(
+                feedGuid: "", trackGuid: guid, audioUrl: url.absoluteString,
+                candidates: TrackSources.candidates(audioURL: url.absoluteString), source: 0
+            )
             succeeded = access.withLock { model in
                 guard model.mayStore(trackGuid: guid, taskId: String(downloadTask.taskIdentifier)) else { return false }
                 return (try? DownloadStore.standard.store(location, job: job)) != nil

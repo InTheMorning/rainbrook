@@ -6,9 +6,11 @@
 - Changed by: [ADR 0035](0035-transport-seek-and-the-hls-window.md)
 - Changed by: [ADR 0053](0053-a-pause-limit-and-an-offline-drop-limit.md). A drop in the played phase has a total
   limit of 300 s on the clock, and its chime stops 30 s after it starts.
+- Changed by: musicindex ADR 0150 (`docs/adr/0150-a-client-tries-each-media-source-and-each-live-value-in-order.md`
+  in musicindex), R-SOURCEORDER-2: each source has 15 seconds for the first audio, and the crate gives the next source.
 - Class: situational. Supersede this record when the player changes its stall, restart or chime rules.
 - Related:
-  - [ADR 0017](0017-stations-with-alternate-stream.md) §The fallback: this record replaces its failure rule for a stream that played.
+  - [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md) §The source sequence: a drop of a source that played uses the stall budget of this record.
   - [ADR 0020](0020-stream-quality-and-hls-live-offset.md): the HLS live offset gives a buffer of about 30 seconds.
   - [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md): the player screen.
   - [ADR 0006](0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
@@ -42,7 +44,7 @@ The app has a `NetworkPathMonitor`, but only the relay clients use it.
 - **A stall with a network:** a stall that lasts 4 seconds while the path is satisfied also gets a new item for the same stream. While the stall continues, the app makes a new item each 5 seconds. Added 2026-10-07: on HLS, after a network gap of 15 seconds, AVPlayer played the buffer to its end and did not load again, with no item failure.
 - In one drop, a new item starts a minimum of 5 seconds after the new item before it. So a stream that fails at once does not get many requests each second. The first new item of a drop starts at once.
 - When the stream plays again, the budget ends. The next drop starts a new budget.
-- When the budget ends with no playback, the failure path of ADR 0017 applies: the alternate stream, if there is one, else the error.
+- When the budget ends with no playback, the player tries the next source of ADR 0054 §The source sequence, else it shows the error.
 - When the network path becomes satisfied during a stall, the app calls `play()` on the player at once.
 
 ### The chime
@@ -71,7 +73,7 @@ The app has a `NetworkPathMonitor`, but only the relay clients use it.
 - A short loss of the network gives a silence with no chime, and playback continues.
 - A long loss of the network does not stop the app. It plays again when the network returns.
 - A stream that is dead on the server fails after 60 seconds of network, not after 20.
-- The fallback of ADR 0017 occurs only when the primary stream does not play with a network.
+- A change of source by ADR 0054 occurs only when the primary stream does not play with a network.
 
 ## Invariants
 

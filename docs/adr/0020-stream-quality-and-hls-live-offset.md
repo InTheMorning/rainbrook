@@ -5,7 +5,7 @@
 - Changed by: [ADR 0035](0035-transport-seek-and-the-hls-window.md)
 - Class: situational. Supersede this record when the stream variants, the quality choices or the buffer rule change.
 - Related:
-  - [ADR 0017](0017-stations-with-alternate-stream.md): the fallback after a stall of 20 seconds does not change.
+  - [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md): the source sequence does not change.
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md): the HLS title releases each display state, so a longer delay keeps the display correct.
   - [ADR 0006](0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
 - Task: [stream quality task 001](../tasks/stream-quality-task-001-quality-and-live-offset.md)
@@ -64,7 +64,7 @@ During the gap each reload of the playlist of the variant failed, and AVPlayer t
 ## Consequences
 
 - On HLS, the listener hears the audio about 25 seconds later than before. The display and the boosts follow the HLS title, so they stay correct.
-- A network problem of less than about 30 seconds gives no stall on HLS. The fallback of ADR 0017 then occurs less often.
+- A network problem of less than about 30 seconds gives no stall on HLS. A change of source by ADR 0054 then occurs less often.
 - **Low** uses about 22 MB of data for each hour, and the 128k variant uses about 63 MB.
 - The setting has no effect until the server gives more than one variant.
 

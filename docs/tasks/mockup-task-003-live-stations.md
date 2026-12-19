@@ -1,7 +1,7 @@
 # Mockup task 003: Stations move to the Live tab, with Delete Station and Undo
 
 - Decision: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 1 to 11 and 59 to 65.
-  [ADR 0017](../adr/0017-stations-with-alternate-stream.md) §The station list, as ADR 0040 changes it.
+  [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md) §The station list, as ADR 0040 changes it.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 3.
 - Depends on: [mockup task 002](mockup-task-002-settings.md), committed as `dcdfa0b`.
 - Operator choice, selected by Rainbrook, 2026-12-05 (plan §Phase order): the **Playlists** tab comes in phase 7,

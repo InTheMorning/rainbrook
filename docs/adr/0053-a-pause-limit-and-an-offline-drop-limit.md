@@ -8,6 +8,9 @@
 - Changes: [ADR 0021](0021-stalls-on-a-bad-network.md) §The stall budget and §The chime: a drop in the played phase
   gets a total limit and a chime limit. [ADR 0035](0035-transport-seek-and-the-hls-window.md) §Pause and Stop: a
   pause gets a limit.
+- Changed by: musicindex ADR 0150 (`docs/adr/0150-a-client-tries-each-media-source-and-each-live-value-in-order.md`
+  in musicindex), R-SOURCEORDER-2 item 4: at the total drop limit, the player tries the next source. The load
+  error shows only after the last source. The 300 s value does not change.
 - Related:
   - [ADR 0020](0020-stream-quality-and-hls-live-offset.md): the **HLS buffer** setting.
   - musicindex ADR 0117 (client logic lives in Rust crates in musicindex-lib) and musicindex ADR 0121 (a client crate

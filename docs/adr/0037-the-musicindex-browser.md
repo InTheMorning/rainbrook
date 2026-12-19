@@ -34,7 +34,7 @@
   - [ADR 0035](0035-transport-seek-and-the-hls-window.md): the transport of each source. Item 9 of §The HLS window
     gives the live dot.
   - [ADR 0047](0047-boosts.md): the auto-boost of a track from the browser.
-  - [ADR 0017](0017-stations-with-alternate-stream.md): the stations that the Library keeps.
+  - [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md): the stations that the Library keeps.
 
 ## Context
 
@@ -100,7 +100,7 @@ stream to each live item row.
 5. The app reads the followed feeds again when the Live tab or the Library tab opens, a maximum of once each hour.
 6. The Library has the sections **Artists**, **Playlists**, **Curators** and **Stations**. A row shows the stored
    name. A row of an artist with no release shows the name alone. **Stations** shows the stations of
-   [ADR 0017](0017-stations-with-alternate-stream.md).
+   [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md).
 
 ### The Live tab
 

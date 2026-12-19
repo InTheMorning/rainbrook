@@ -45,7 +45,8 @@ final class FeedPageTests: XCTestCase {
         let urls = ["", "https://example.org/b.mp3", "https://example.org/c.mp3"]
         let rows = urls.enumerated().map { index, url in
             let item = FeedPageItem(feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", artist: nil,
-                                    imageUrl: nil, audioUrl: url, durationSecs: nil)
+                                    imageUrl: nil, audioUrl: url, candidates: TrackSources.candidates(audioURL: url),
+                                    durationSecs: nil)
             return FeedPageRow(id: UInt64(index), title: item.title, titleIsFallback: false, artist: nil, artistIsFallback: false,
                                durationSecs: nil, imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))
         }

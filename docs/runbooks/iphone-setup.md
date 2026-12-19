@@ -80,7 +80,7 @@ The Stations section shows a status message in these cases:
 - The event is not reserved.
 - The relay client waits to connect again.
 
-With an alternate stream, the app plays it if the stream fails (ADR 0017). The player screen shows "Alternate stream" while it plays.
+With a second stream, the app plays it if the first stream fails (ADR 0054). The player screen shows "Alternate stream" while it plays.
 
 ## Configure playback
 

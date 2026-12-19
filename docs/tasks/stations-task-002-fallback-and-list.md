@@ -1,6 +1,6 @@
 # Stations task 002: Fallback, station list and integration
 
-- Decision: [ADR 0017](../adr/0017-stations-with-alternate-stream.md). [ADR 0006](../adr/0006-audio-session-off-main-thread.md) for threading. Model: Opus.
+- Decision: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md). [ADR 0006](../adr/0006-audio-session-off-main-thread.md) for threading. Model: Opus.
 - Depends on: stations task 001.
 
 ## Goal

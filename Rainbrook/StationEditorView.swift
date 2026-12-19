@@ -4,7 +4,7 @@ import UIKit
 import RainbrookCore
 import MusicIndexFFI
 
-/// Adds a station or changes a station. ADR 0017 §The station and §The station list.
+/// Adds a station or changes a station. ADR 0054 §The station and §The station list.
 @MainActor
 struct StationEditorView: View {
     /// The station to change, or nil for a new station.
@@ -27,8 +27,9 @@ struct StationEditorView: View {
         self.station = station
         self.onDelete = onDelete
         _name = State(initialValue: station?.name ?? "")
-        _streamText = State(initialValue: station?.streams.first ?? "")
-        _alternateStreamText = State(initialValue: station?.streams.dropFirst().first ?? "")
+        // A typed station has one candidate for each stream.
+        _streamText = State(initialValue: station?.candidates.first?.sources.first ?? "")
+        _alternateStreamText = State(initialValue: station?.candidates.dropFirst().first?.sources.first ?? "")
         _trackInfoText = State(initialValue: station?.trackInfo ?? "")
     }
 

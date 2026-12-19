@@ -26,7 +26,7 @@ final class LibraryAddTargetTests: XCTestCase {
                                       releaseKind: nil, trackCount: 1, typeWord: nil, releaseArtist: nil,
                                       releaseArtistSource: nil, publishers: [])
         let item = FeedPageItem(feedGuid: "r", trackGuid: "t", title: "Track", artist: nil,
-                                imageUrl: nil, audioUrl: "relative.mp3", durationSecs: nil)
+                                imageUrl: nil, audioUrl: "relative.mp3", candidates: [], durationSecs: nil)
         let row = FeedPageRow(id: 0, title: "Track", titleIsFallback: false, artist: nil,
                              artistIsFallback: false, durationSecs: nil, imageUrl: nil,
                              pending: false, item: item, queueIndex: 0)

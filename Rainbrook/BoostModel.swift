@@ -215,7 +215,7 @@ final class BoostModel: ObservableObject {
         updateActions()
     }
 
-    /// ADR 0017 §The fallback: a change to the alternate stream ends the trigger session only.
+    /// ADR 0054 §The source sequence item 18: a change of source ends the trigger session only.
     /// The trigger drops its candidate. The pairing, the paid blocks and the history stay.
     func streamChanged() {
         trigger.endSession()

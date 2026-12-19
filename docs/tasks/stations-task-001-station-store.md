@@ -1,6 +1,6 @@
 # Stations task 001: Station and station store
 
-- Decision: [ADR 0017](../adr/0017-stations-with-alternate-stream.md) §The station, §The first start after the update and §The fallback. Model: Sonnet.
+- Decision: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md) §The station, §The first start after the update and §The fallback. Model: Sonnet.
 - Depends on: none.
 
 ## Goal

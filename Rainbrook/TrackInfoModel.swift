@@ -69,7 +69,6 @@ final class TrackInfoModel: ObservableObject {
     /// The failed reads of a live value document in a row. It selects the backoff before the next read.
     private var documentFailures = 0
     /// The changes at once with no live connection between them (musicindex ADR 0150 R-LIVEORDER-1 item 5).
-    private var valueEndsInARow = 0
     private var queueItem: QueueItem?
     private var queueArtworkID: String?
     private var event: RelayEvent?
@@ -141,7 +140,7 @@ final class TrackInfoModel: ObservableObject {
         self.polling = polling
         self.documents = documents
         self.musicIndex = musicIndex
-        // ADR 0017 §The station: the live value address of the selected station gives the event.
+        // ADR 0054 §The station: the live value address of the selected station gives the event.
         self.event = StationsModel.shared.selected?.trackInfo.flatMap { try? parseRelayEvent(uri: $0) }
         self.session = DisplaySession(event: event)
         // The clock sends only changes, so the counts start from the current clock.
@@ -294,7 +293,6 @@ final class TrackInfoModel: ObservableObject {
         liveValuePlans = values.map { planLiveValues(values: $0) } ?? []
         liveValueRotation = values == nil ? nil : LiveValueRotation(valueCount: UInt32(clamping: liveValuePlans.count))
         documentFailures = 0
-        valueEndsInARow = 0
         readCurrentLiveValue(after: .zero)
     }
 
@@ -319,7 +317,7 @@ final class TrackInfoModel: ObservableObject {
                 }
                 guard !Task.isCancelled else { return }
                 // A URL that Foundation cannot read is a failed read. The read is in this task, so the backoff applies.
-                var read = LiveDocumentRead.failed
+                var read = LiveDocumentResult.failed
                 if let url { read = await LiveItemEvent.read(document: url, fetcher: documents) }
                 guard !Task.isCancelled, let self, self.liveItem == row, self.player.stationPlay == station else { return }
                 self.liveValueTask = nil
@@ -350,41 +348,35 @@ final class TrackInfoModel: ObservableObject {
         readCurrentLiveValue(after: LiveValueConnection.backoff(afterFailures: documentFailures))
     }
 
-    /// musicindex ADR 0150 R-LIVEORDER-1 items 3 and 4: gives one connection result of the client of the current value
+    /// musicindex ADR 0150 R-LIVEORDER-1 items 3 to 5: gives one connection result of the client of the current value
     /// to the rotation. After three failed connections in a row, the app changes to the next value and starts its
-    /// client.
+    /// client. A stop on a relay error ends the value.
     private func liveValueConnection(_ input: LiveValueInput) {
         guard let rotation = liveValueRotation, liveItemEvent?.event == event else { return }
-        if input == .connected {
-            documentFailures = 0
-            valueEndsInARow = 0
-        }
+        if input == .connected { documentFailures = 0 }
         let change = rotation.step(input: input)
+        if input == .ended {
+            valueEnded(change)
+            return
+        }
         guard change.changed else { return }
         recordLiveValueChange(change)
-        readCurrentLiveValue(after: .zero)
+        readCurrentLiveValue(after: .seconds(Int(change.waitSeconds)))
         applyEvent(sourceEvent)
     }
 
-    /// musicindex ADR 0150 R-LIVEORDER-1 item 5: a document with no event or a stopped relay client changes to the next
-    /// value at once. With one value, the app reads that value again after the backoff.
+    /// musicindex ADR 0150 R-LIVEORDER-1 item 5: a document with no event ends the value.
     private func liveValueEnded() {
-        guard let rotation = liveValueRotation, !liveValuePlans.isEmpty else { return }
-        guard liveValuePlans.count > 1 else {
-            valueEndsInARow += 1
-            readCurrentLiveValue(after: LiveValueConnection.endWait(ends: valueEndsInARow, valueCount: 1))
-            return
-        }
-        // The binding has no input for a change at once. Until it has one, failed connections give the change. The
-        // crate changes the value within its count of failures, and the loop limit only stops a defect.
-        var change = rotation.step(input: .connectionFailed)
-        for _ in 0..<8 where !change.changed {
-            change = rotation.step(input: .connectionFailed)
-        }
-        guard change.changed else { return }
-        valueEndsInARow += 1
-        recordLiveValueChange(change)
-        readCurrentLiveValue(after: LiveValueConnection.endWait(ends: valueEndsInARow, valueCount: liveValuePlans.count))
+        guard let rotation = liveValueRotation else { return }
+        valueEnded(rotation.step(input: .ended))
+    }
+
+    /// The crate changes to the next value at once and gives the wait before its read. With one value, the app reads
+    /// that value again after the wait.
+    private func valueEnded(_ change: LiveValueChange) {
+        if change.changed { recordLiveValueChange(change) }
+        guard change.current != nil else { return }
+        readCurrentLiveValue(after: .seconds(Int(change.waitSeconds)))
         applyEvent(sourceEvent)
     }
 
@@ -393,7 +385,7 @@ final class TrackInfoModel: ObservableObject {
         PlaybackDiagnostics.record("Live value: changed to value \(number) of \(liveValuePlans.count)")
     }
 
-    private static func diagnosticText(_ read: LiveDocumentRead) -> String {
+    private static func diagnosticText(_ read: LiveDocumentResult) -> String {
         switch read {
         case .event(let value): value.source == .socketIo ? "Socket.IO" : "relay"
         case .noEvent: "no live data"
@@ -487,7 +479,7 @@ final class TrackInfoModel: ObservableObject {
         }
     }
 
-    /// ADR 0017 §The fallback: the alternate stream starts a new ICY session and a new trigger session.
+    /// ADR 0054 §The source sequence item 18: a change of source starts a new ICY session and a new trigger session.
     /// The list of display states, the relay client, the pairing and the paid blocks stay.
     private func alternateStreamStarted() {
         lastIcyText = nil
@@ -668,11 +660,7 @@ final class TrackInfoModel: ObservableObject {
         updateSession(.relay(update: update, bufferedAheadSeconds: player.bufferedAheadSeconds()))
         if endsSession { boost.sessionEnded() }
         // musicindex ADR 0150 R-LIVEORDER-1: the value can change only after the update applies to its own session.
-        if endsSession {
-            liveValueEnded()
-        } else if let input = Self.liveValueInput(update) {
-            liveValueConnection(input)
-        }
+        if let input = Self.liveValueInput(update) { liveValueConnection(input) }
     }
 
     /// musicindex ADR 0150 R-LIVEORDER-1 item 4: a connection is live at the first event or at the live status.

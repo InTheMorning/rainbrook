@@ -11,7 +11,7 @@
 - Related:
   - [ADR 0047](0047-boosts.md) §The payment: it restates the boost record and the payment of a lightning address part of this record.
   - [ADR 0047](0047-boosts.md) §The retry and §The failure reason: the retry data and the failure reasons.
-  - [ADR 0017](0017-stations-with-alternate-stream.md): the station name.
+  - [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md): the station name.
 - Task: [boost metadata task 001](../tasks/boost-metadata-task-001-record-and-keysend-first.md)
 
 ## Context

@@ -28,7 +28,7 @@
   sheet, and the save method of each setting.
 - Changes: [ADR 0007](../../adr/0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
   The daily limit is only on the Auto-boost screen.
-- Changes: [ADR 0017](../../adr/0017-stations-with-alternate-stream.md) §The station list, the items "Settings has a
+- Changes: [ADR 0017](0017-stations-with-alternate-stream.md) §The station list, the items "Settings has a
   **Stations** section" and "**Add** opens an empty station editor". The list is in the Live tab, and the button is
   **Add Station**. The editor has **Delete Station**. The more button of a row opens its editor.
 - Changes: [ADR 0022](../../adr/0022-playback-log-and-artwork-retry.md) §The playback log, the path "Settings › Playback log".

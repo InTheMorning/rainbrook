@@ -46,7 +46,7 @@
   **Payments**. Item 52 gives the sequence.
 - Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
   The daily limit is only on the Auto-boost screen.
-- Changes: [ADR 0017](0017-stations-with-alternate-stream.md) §The station list, the items "Settings has a
+- Changes: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md) §The station list, the items "Settings has a
   **Stations** section" and "**Add** opens an empty station editor". The list is in the Live tab, and the button is
   **Add Station**. The editor has **Delete Station**. The more button of a row opens its editor.
 - Changes: [ADR 0022](0022-playback-log-and-artwork-retry.md) §The playback log, the path "Settings › Playback log".
@@ -138,7 +138,7 @@ check of the text, and the app stores the text. Before this record, the iPhone a
 5. The Live tab has these sections, in this sequence: **Live now**, **Starting soon**, **Stations**, **Recently
    live** and **New from your artists**. ADR 0037 §The Live tab gives the rows of each section except
    **Stations**. A section with no row does not show, except **Stations**.
-6. **Stations** has the rows of ADR 0017 §The station list. A row shows the name and the host of the stream. A mark
+6. **Stations** has the rows of ADR 0054 §The station list. A row shows the name and the host of the stream. A mark
    shows the selected station. A tap on a row selects the station and plays it. The more button of a row opens
    its editor. A swipe to the left on a row deletes the station.
 7. After the rows, **Add Station** opens an empty editor. The footer is "A tap on a station plays it. The more
@@ -146,10 +146,10 @@ check of the text, and the app stores the text. Before this record, the iPhone a
 8. With no station, the section shows "Add a station to play." and **Add Station** (musicindex ADR 0026 R-EMPTY-1).
 9. The station editor has **Cancel**, the title and **Save**. Its fields are **Name**, **Stream**, **Alternate
    stream** and **Live value address**, in that sequence. **Save** is not active while the stream field is empty
-   (ADR 0017). A station is an item that the listener makes, not a setting, so the editor keeps **Save**.
+   (ADR 0054). A station is an item that the listener makes, not a setting, so the editor keeps **Save**.
 10. The editor of a station that exists has **Delete Station** at the end. A delete from the editor, from the swipe
     or from the player shows the undo pill of item 59. The row leaves the list immediately. A delete of the selected station stops the
-    playback (ADR 0017). **Undo** gives back the station and its selection. It does not start the playback.
+    playback (ADR 0054). **Undo** gives back the station and its selection. It does not start the playback.
 11. When the editor saves, and when the selected station changes, the app reads the relay event address of the
     selected station again. If the address changed, `TrackInfoModel` starts the relay client again.
 
@@ -498,7 +498,7 @@ Settings. The two apps keep one place.
 - Operator choice, selected by Rainbrook, 2026-12-05: the version line stays at the end of the Settings root
   (item 13), because Rainbrook follows musicindex ADR 0083 R-VERSION-4.
 - Operator choice, selected by Rainbrook, 2026-12-05: the station editor marks no field as required. musicindex
-  ADR 0111 and ADR 0120 do not name Rainbrook in their scope. **Save** is not active without a stream (ADR 0017).
+  ADR 0111 and ADR 0120 do not name Rainbrook in their scope. **Save** is not active without a stream (ADR 0054).
 
 - The glossary row for **Saved filter** and "Off" (musicindex ADR 0087 R-WORD-13). The glossary is in the
   musicindex repository.

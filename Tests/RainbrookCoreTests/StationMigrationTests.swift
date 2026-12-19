@@ -23,10 +23,10 @@ final class StationMigrationTests: XCTestCase {
         XCTAssertEqual(view.rows.map(\.name), [
             "First Station", "second.example.org", String(repeating: "a", count: 39) + "🎵"
         ])
-        XCTAssertEqual(view.rows.map(\.streams), [
-            ["https://radio.example.org/live/stream", "https://radio.example.org/alternate"],
-            ["http://second.example.org/stream"],
-            ["https://third.example.org:8443/live"]
+        XCTAssertEqual(view.rows.map { $0.candidates.map { $0.sources } }, [
+            [["https://radio.example.org/live/stream"], ["https://radio.example.org/alternate"]],
+            [["http://second.example.org/stream"]],
+            [["https://third.example.org:8443/live"]]
         ])
         XCTAssertEqual(view.rows.map(\.trackInfo), ["https://relay.example.org/event?event_id=first", nil, nil])
         XCTAssertEqual(view.rows.map(\.kind), [.typed, .typed, .typed])

@@ -18,6 +18,11 @@ private struct PlaybackStream: Sendable {
     let isHLS: Bool
     /// ADR 0035 §The HLS window item 2: the target duration of the media playlist, or nil when the read failed.
     let targetDuration: Double?
+
+    /// A URL that the app plays as it is, with no read of a playlist.
+    static func plain(_ url: URL) -> PlaybackStream {
+        PlaybackStream(url: url, bandwidth: nil, peakBitRate: 0, isHLS: false, targetDuration: nil)
+    }
 }
 
 @MainActor
@@ -34,7 +39,7 @@ final class RadioPlayer: ObservableObject {
     }
     /// The raw ICY text from the stream, with the ID3 title alone (ADR 0027). Nil means no ICY text in this session.
     @Published private(set) var icyText: IcyText?
-    /// ADR 0017 §The fallback: true while the alternate stream plays. Stop and each new Play set it to false.
+    /// ADR 0054 §The source sequence item 17: true while a source after the first plays. Stop and each new Play set it to false.
     @Published private(set) var usingAlternateStream = false
     /// ADR 0021 §The status: true during a drop while the network path is not satisfied.
     @Published private(set) var waitingForNetwork = false
@@ -148,11 +153,11 @@ final class RadioPlayer: ObservableObject {
     private var stationRequestTask: Task<Void, Never>?
     @Published private(set) var stationPlay: StationPlay?
     private var activeURL: URL?
-    /// ADR 0017 §The fallback: the streams of the station, and the index of the stream that plays.
-    /// ADR 0020 §Stream quality: each stream is the result of the read at Play, for this playback session.
-    /// The fallback and each new item of ADR 0021 use this list.
-    private var streams: [PlaybackStream] = []
-    private var streamIndex = 0
+    /// The stream that plays. Each new item of ADR 0021 and ADR 0035 uses it.
+    private var currentStream: PlaybackStream?
+    /// ADR 0020 §Stream quality: the result of the read of each source of the station at Play, for this playback
+    /// session. The next source of the trial uses it.
+    private var resolvedStreams: [URL: PlaybackStream] = [:]
     private var request = PlaybackRequest()
     /// Changes at each Play, Stop and interruption. `playAndWait()` waits on this value.
     private var playbackID = UUID()
@@ -165,8 +170,8 @@ final class RadioPlayer: ObservableObject {
     private var connectionTimeout: Task<Void, Never>?
     /// The time that a connection or a stall can take before playback stops with an error.
     private static let connectionTimeoutSeconds = 20
-    /// musicindex ADR 0150 R-SOURCEORDER-2: the trial of the sources of the track, and the time limit for the first
-    /// audio of the current source. Both are nil for a file and for a station.
+    /// musicindex ADR 0150 R-SOURCEORDER-2: the trial of the sources of the track, the station or the live item, and the
+    /// time limit for the first audio of the current source. Both are nil for a file.
     private var sourceTrial: SourceTrial?
     private var noAudioSeconds: Int?
     private var currentOutputIDs = Set<String>()
@@ -304,7 +309,7 @@ final class RadioPlayer: ObservableObject {
         await stationRequestTask?.value
         try Task.checkCancellation()
         if state == .stopped { throw PlaybackError(message: "Playback stopped before the stream started.") }
-        // ADR 0017 §The fallback: a fallback changes sessionID, so wait on playbackID.
+        // ADR 0054 §The source sequence: a change of source changes sessionID, so wait on playbackID.
         let expectedID = playbackID
         while playbackID == expectedID {
             if state == .playing { return }
@@ -492,9 +497,9 @@ final class RadioPlayer: ObservableObject {
         var noAudioSeconds: Int?
         switch source {
         case .file(let guid): audioURL = DownloadStore.standard.file(trackGuid: guid)
-        case .stream(let url):
+        case .stream(let candidates):
             // musicindex ADR 0150 R-SOURCEORDER-2: the crate gives the first source and each next source.
-            let sources = SourceTrial(candidates: TrackSources.candidates(audioURL: url))
+            let sources = SourceTrial(candidates: TrackSources.playable(candidates))
             let first = TrackSources.start(sources)
             trial = sources
             audioURL = first?.url
@@ -519,9 +524,7 @@ final class RadioPlayer: ObservableObject {
         trackDuration = validDuration(current.durationSeconds)
         nowPlayingImage = nil
         transport = TransportSource.track
-        streams = [PlaybackStream(
-            url: audioURL, bandwidth: nil, peakBitRate: 0, isHLS: false, targetDuration: nil
-        )]
+        currentStream = PlaybackStream.plain(audioURL)
         request.play()
         usingAlternateStream = false
         state = .connecting
@@ -529,7 +532,7 @@ final class RadioPlayer: ObservableObject {
         startConnectionTimeout()
         let expectedID = sessionID
         activateSessionThen { [weak self] in
-            guard let self, self.sessionID == expectedID, let stream = self.streams.first else { return }
+            guard let self, self.sessionID == expectedID, let stream = self.currentStream else { return }
             self.startPlayer(stream: stream, expectedID: expectedID)
         }
     }
@@ -583,7 +586,7 @@ final class RadioPlayer: ObservableObject {
             return
         }
         if paused, let station = StationsModel.shared.selected, station.id == activeStationID,
-           station.streams.first.flatMap(URL.init(string:)) == activeURL {
+           station.candidates.firstSource.flatMap(URL.init(string:)) == activeURL {
             resume()
             return
         }
@@ -668,7 +671,7 @@ final class RadioPlayer: ObservableObject {
             startTrack()
             return
         }
-        guard streams.indices.contains(streamIndex) else {
+        guard currentStream != nil else {
             stop()
             playFromControls()
             return
@@ -683,8 +686,8 @@ final class RadioPlayer: ObservableObject {
         startConnectionTimeout()
         let expectedID = sessionID
         activateSessionThen { [weak self] in
-            guard let self, self.sessionID == expectedID, self.streams.indices.contains(self.streamIndex) else { return }
-            self.startPlayer(stream: self.streams[self.streamIndex], expectedID: expectedID)
+            guard let self, self.sessionID == expectedID, let stream = self.currentStream else { return }
+            self.startPlayer(stream: stream, expectedID: expectedID)
         }
     }
 
@@ -783,8 +786,7 @@ final class RadioPlayer: ObservableObject {
             }
             return
         }
-        guard transportHasWindow(source: transport), streams.indices.contains(streamIndex),
-              let target = streams[streamIndex].targetDuration,
+        guard transportHasWindow(source: transport), let target = currentStream?.targetDuration,
               let item = player?.currentItem, item.duration.isIndefinite,
               let range = item.seekableTimeRanges.last?.timeRangeValue else {
             if window != nil { window = nil }
@@ -860,7 +862,10 @@ final class RadioPlayer: ObservableObject {
             stationRequestTask = Task { await StationsModel.shared.playSelected() }
             return
         }
-        guard let primaryURL = liveRow?.streamURL ?? station?.streams.first.flatMap(URL.init(string:)) else {
+        // musicindex ADR 0150 R-SOURCEORDER-3 item 4: the record gives the candidates in trial order.
+        // R-SOURCEORDER-3 item 5: the app keeps only the candidates that it can play.
+        let candidates = TrackSources.playable(liveRow?.candidates ?? station?.candidates ?? [])
+        guard let primaryURL = candidates.firstSource.flatMap(URL.init(string:)) else {
             throw PlaybackError(message: "Open Rainbrook and add a station first.")
         }
         if lastSource == .track {
@@ -874,7 +879,7 @@ final class RadioPlayer: ObservableObject {
         let stationID = liveRow == nil ? station?.id : nil
         if let liveRow { saveLaunchSource(.liveItem(id: liveRow.id)) }
         else if let stationID { saveLaunchSource(.station(id: stationID)) }
-        // ADR 0017 §The station list: a tap on a different station starts it.
+        // ADR 0054 §The station list: a tap on a different station starts it.
         if request.wantsPlayback, activeStationID == stationID, activeURL == primaryURL,
            liveItem?.id == liveRow?.id {
             stationPlay = station
@@ -897,11 +902,22 @@ final class RadioPlayer: ObservableObject {
         trackDuration = nil
         activeStationID = stationID
         activeURL = primaryURL
-        // ADR 0020 §Stream quality: the list stays empty until the read of the master playlists is complete.
-        streams = []
-        streamIndex = 0
+        // ADR 0020 §Stream quality: no stream plays until the read of the master playlists is complete.
+        currentStream = nil
+        resolvedStreams = [:]
         usingAlternateStream = false
-        let stationStreams = liveRow == nil ? (station?.streams.compactMap(URL.init(string:)) ?? []) : [primaryURL]
+        // musicindex ADR 0150 R-SOURCEORDER-2: the crate gives the first source and each next source.
+        let trial = SourceTrial(candidates: candidates)
+        guard let firstSource = TrackSources.start(trial) else {
+            throw PlaybackError(message: "Open Rainbrook and add a station first.")
+        }
+        sourceTrial = trial
+        noAudioSeconds = firstSource.noAudioSeconds
+        // The app reads each source at Play, so a next source starts with no read. The trial gives the order.
+        var sourceURLs: [URL] = []
+        for url in candidates.flatMap(\.sources).compactMap(URL.init(string:)) where !sourceURLs.contains(url) {
+            sourceURLs.append(url)
+        }
         let quality = StreamQualitySetting().quality
         sessionActive = false
         state = .connecting
@@ -918,15 +934,16 @@ final class RadioPlayer: ObservableObject {
                 return
             }
             // ADR 0020 §Stream quality: read the master playlists off the main actor, before the first item.
-            let resolved = await Self.resolveStreams(stationStreams, quality: quality)
-            guard let self, self.sessionID == expectedID, self.request.wantsPlayback,
-                  let first = resolved.first else { return }
+            let resolved = await Self.resolveStreams(sourceURLs, quality: quality)
+            guard let self, self.sessionID == expectedID, self.request.wantsPlayback else { return }
             // Do not record a URL.
             for (index, stream) in resolved.enumerated() {
                 let result = stream.bandwidth.map(String.init) ?? "as it is"
-                PlaybackDiagnostics.record("Variant: stream \(index), \(result)")
+                PlaybackDiagnostics.record("Variant: source \(index), \(result)")
             }
-            self.streams = resolved
+            self.resolvedStreams = Dictionary(zip(sourceURLs, resolved), uniquingKeysWith: { first, _ in first })
+            let first = self.resolvedStreams[firstSource.url] ?? PlaybackStream.plain(firstSource.url)
+            self.currentStream = first
             self.lastSource = first.isHLS ? .hlsStation : .icecastStation
             self.transport = self.lastSource
             self.sessionActive = true
@@ -946,7 +963,7 @@ final class RadioPlayer: ObservableObject {
         let session = URLSession(configuration: configuration)
         defer { session.invalidateAndCancel() }
         // The reads run at the same time, so they use a maximum of `masterReadSeconds` together.
-        // The 20-second connection limit of ADR 0021 runs during the reads.
+        // The connection limit of ADR 0021 runs during the reads.
         return await withTaskGroup(of: (Int, PlaybackStream).self) { group in
             for (index, url) in urls.enumerated() {
                 group.addTask {
@@ -1074,7 +1091,7 @@ final class RadioPlayer: ObservableObject {
         observeItemLogs(item, expectedID: expectedID)
         updateOutput()
         updateNowPlaying()
-        PlaybackDiagnostics.record("New item: stream \(streamIndex), played \(hasPlayed), drop \(dropSeconds ?? -1) s")
+        PlaybackDiagnostics.record("New item: alternate \(usingAlternateStream), played \(hasPlayed), drop \(dropSeconds ?? -1) s")
         windowTask?.cancel()
         windowTask = nil
         loggedSeekBar = nil
@@ -1355,54 +1372,61 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
-    /// ADR 0017 §The fallback: the one path for a failure of the stream that plays.
+    /// ADR 0054 §The source sequence: the one path for a failure of the source that plays.
     ///
     /// The player item failed, the connection time limit ended, or the stream ended.
-    /// If the station has a next stream, this function starts it. Else it calls `fail`.
-    /// The fallback keeps the active audio session and the playback request.
+    /// If the trial gives a next source, this function starts it. Else it calls `fail`.
+    /// The next source keeps the active audio session and the playback request.
     private func streamFailed(_ message: String, failure: SourceFailure) {
-        // musicindex ADR 0150 R-SOURCEORDER-2: a track source that fails before the first audio gives the next source.
-        // After the first audio the trial keeps the source, and the usual recovery applies.
-        if lastSource == .track, let trial = sourceTrial {
-            PlaybackDiagnostics.record("Source failed: \(failure)")
-            guard sessionActive, request.wantsPlayback, let next = TrackSources.failed(failure, in: trial) else {
-                fail(message)
-                return
-            }
-            PlaybackDiagnostics.record("Next source of the track")
-            streams = [PlaybackStream(url: next.url, bandwidth: nil, peakBitRate: 0, isHLS: false, targetDuration: nil)]
-            streamIndex = 0
-            noAudioSeconds = next.noAudioSeconds
-            endDrop()
-            hasPlayed = false
-            // releaseItem() sets a new session identifier. Then the callbacks of the previous item do nothing.
-            releaseItem()
-            state = .connecting
-            updateNowPlaying()
-            startConnectionTimeout()
-            startPlayer(stream: streams[0], expectedID: sessionID)
-            return
-        }
-        let nextIndex = streamIndex + 1
-        // Before the audio session is active, the stream is not the cause of the failure.
-        guard sessionActive, request.wantsPlayback, nextIndex < streams.count else {
+        // musicindex ADR 0150 R-SOURCEORDER-2: a source that fails before the first audio gives the next source. After
+        // the first audio the trial keeps the source until the recovery ends (item 4). Before the audio session is
+        // active, the source is not the cause of the failure.
+        PlaybackDiagnostics.record("Source failed: \(failure)")
+        guard let trial = sourceTrial, sessionActive, request.wantsPlayback,
+              let next = TrackSources.failed(failure, in: trial) else {
             fail(message)
             return
         }
-        streamIndex = nextIndex
-        lastSource = streams[nextIndex].isHLS ? .hlsStation : .icecastStation
-        transport = lastSource
-        // ADR 0021 §Two phases: a fallback starts a new start phase.
+        startNextSource(next)
+    }
+
+    /// ADR 0054 §The source sequence item 14: the stall budget or the drop limit ended with no playback.
+    ///
+    /// musicindex ADR 0150 R-SOURCEORDER-2 item 4: the trial gives the next source. After the last source, the player
+    /// shows the load error with `message`.
+    private func recoveryEnded(_ message: String) {
+        PlaybackDiagnostics.record("Recovery ended")
+        guard let trial = sourceTrial, sessionActive, request.wantsPlayback,
+              let next = TrackSources.recoveryEnded(in: trial) else {
+            fail(message)
+            return
+        }
+        // The track played, so the next source starts at the same position (startPlayer seeks to it).
+        keepTrackPosition()
+        startNextSource(next)
+    }
+
+    /// Starts the next source of the trial. It keeps the active audio session and the playback request.
+    private func startNextSource(_ next: TrialSource) {
+        PlaybackDiagnostics.record("Next source")
+        let stream = resolvedStreams[next.url] ?? PlaybackStream.plain(next.url)
+        currentStream = stream
+        noAudioSeconds = next.noAudioSeconds
+        // ADR 0021 §Two phases: a next source starts a new start phase.
         endDrop()
-        limits.send(LimitsEvent.sourceChange)
+        if lastSource != .track {
+            lastSource = stream.isHLS ? .hlsStation : .icecastStation
+            transport = lastSource
+            limits.send(LimitsEvent.sourceChange)
+            usingAlternateStream = !next.isFirst
+        }
         hasPlayed = false
         // releaseItem() sets a new session identifier. Then the callbacks of the previous item do nothing.
         releaseItem()
-        usingAlternateStream = true
         state = .connecting
         updateNowPlaying()
         startConnectionTimeout()
-        startPlayer(stream: streams[nextIndex], expectedID: sessionID)
+        startPlayer(stream: stream, expectedID: sessionID)
     }
 
     /// Ends the playback request and removes the item and the active station.
@@ -1419,8 +1443,8 @@ final class RadioPlayer: ObservableObject {
         releaseItem()
         activeStationID = nil
         activeURL = nil
-        streams = []
-        streamIndex = 0
+        currentStream = nil
+        resolvedStreams = [:]
         sourceTrial = nil
         noAudioSeconds = nil
     }
@@ -1543,15 +1567,16 @@ final class RadioPlayer: ObservableObject {
         case .releaseAtPauseLimit:
             releaseAtPauseLimit()
         case .stopAtDropLimit(let message):
-            // ADR 0053 §The offline drop limit item 3: Stop keeps the track position. A station starts again from
-            // its offset at the next Play.
-            PlaybackDiagnostics.record("Drop limit: stop")
+            // ADR 0053 §The offline drop limit and ADR 0054 §The source sequence item 14: the next source plays. After
+            // the last source, Stop keeps the track position, and a station starts again from its offset at the next
+            // Play.
+            PlaybackDiagnostics.record("Drop limit")
             endDrop()
-            fail(message)
+            recoveryEnded(message)
         case .failAtStallBudget(let message):
-            // ADR 0021 §The stall budget: the failure path of ADR 0017, with the alternate stream if there is one.
+            // ADR 0021 §The stall budget and ADR 0054 §The source sequence item 14: the next source plays.
             endDrop()
-            streamFailed(message, failure: .transport)
+            recoveryEnded(message)
         case .startChime, .stopChime:
             break
         }
@@ -1668,15 +1693,14 @@ final class RadioPlayer: ObservableObject {
     /// and the interval since the last new item of the drop has ended.
     /// So a stream that fails at once does not get a new request each second.
     private func startNewItemIfDue() {
-        guard newItemWaitsForPath, pathSatisfied, request.wantsPlayback,
-              streams.indices.contains(streamIndex) else { return }
+        guard newItemWaitsForPath, pathSatisfied, request.wantsPlayback, let stream = currentStream else { return }
         let now = dropSeconds ?? 0
         if let lastNewItemSecond, now - lastNewItemSecond < Self.newItemIntervalSeconds {
             return
         }
         lastNewItemSecond = now
         newItemWaitsForPath = false
-        startPlayer(stream: streams[streamIndex], expectedID: sessionID)
+        startPlayer(stream: stream, expectedID: sessionID)
     }
 
     /// Ends the drop that runs: cancels its task, and clears `dropSeconds` and the budget.

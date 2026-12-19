@@ -57,5 +57,46 @@ enum AccessibilityAuditBaseline {
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "search-releases", type: "textClipped", element: "48 '' 'Rainbrook'"),
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'musicindex is not available'"),
+        // musicindex ADR 0149, the Podcasts results of Search ("search-all-podcasts" and "search-podcasts") and the
+        // pages of the test show and the test episode. The mini player title has the issues of the other screens.
+        .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "podcast-show", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "podcast-show", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "podcast-episode", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "podcast-episode", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        // The browse list below the results keeps its failed index read on the .invalid host in the hierarchy. Its
+        // error text has a contrast below the limit.
+        .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'musicindex is not available'"),
+        .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'musicindex is not available'"),
+        // The secondary line of a result row and the section header nearly pass the contrast limit. The audit reports
+        // the episode title and one element with no label as clipped, but the screenshots show the complete text. The
+        // cause is not known.
+        .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Show · Test Host'"),
+        .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Episode · Test Host'"),
+        .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Episode'"),
+        .init(screen: "search-all-podcasts", type: "textClipped", element: "49 '' ''"),
+        .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'Show · Test Host'"),
+        .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'Episode · Test Host'"),
+        .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Episode'"),
+        .init(screen: "search-podcasts", type: "textClipped", element: "49 '' ''"),
+        .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Podcasts'"),
+        // On the show page and the episode page, the type word, the row number, the duration and the footer nearly
+        // pass the contrast limit. The footer does not use each Dynamic Type size. The audit reports the duration as
+        // clipped, but the screenshot shows "10:00" complete. The cause is not known.
+        .init(screen: "podcast-show", type: "contrast", element: "48 '' 'Show'"),
+        .init(screen: "podcast-show", type: "contrast", element: "48 '' '1'"),
+        .init(screen: "podcast-show", type: "contrast", element: "48 '' '10 minutes'"),
+        .init(screen: "podcast-show", type: "contrast", element: "48 '' '1 episode, 10 min'"),
+        .init(screen: "podcast-show", type: "dynamicType", element: "48 '' '1 episode, 10 min'"),
+        .init(screen: "podcast-show", type: "textClipped", element: "48 '' '10 minutes'"),
+        .init(screen: "podcast-episode", type: "contrast", element: "48 '' 'Show'"),
+        .init(screen: "podcast-episode", type: "contrast", element: "48 '' '1'"),
+        .init(screen: "podcast-episode", type: "contrast", element: "48 '' '10 minutes'"),
+        .init(screen: "podcast-episode", type: "contrast", element: "48 '' '1 episode, 10 min'"),
+        .init(screen: "podcast-episode", type: "dynamicType", element: "48 '' '1 episode, 10 min'"),
+        .init(screen: "podcast-episode", type: "textClipped", element: "48 '' '10 minutes'"),
     ]
 }

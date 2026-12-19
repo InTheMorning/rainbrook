@@ -220,6 +220,25 @@ private struct BrowserPage: View {
         case .search(let query): query
         case .artistName(_, let title), .artistPublisher(_, let title), .release(_, let title),
              .privateRelease(_, let title), .playlist(_, let title), .personalPlaylist(_, let title), .curator(_, let title): title
+        case .podcast(let target):
+            switch target {
+            case .show(_, let title), .episode(_, _, let title): title
+            default: ""
+            }
+        }
+    }
+
+    /// The open event of a feed page, or nil for a route with no feed page. A show and an episode take the event of
+    /// the crate (musicindex ADR 0149 R-PODSEARCH-1 item 5).
+    private var pageOpen: (kind: FeedPageKind, feedGuid: String, trackGuid: String?, group: MediumGroup?)? {
+        switch route {
+        case .release(let guid, _), .playlist(let guid, _), .artistPublisher(let guid, _), .curator(let guid, _):
+            return (feedPageKind, guid, nil, nil)
+        case .podcast(let target):
+            guard case .open(let kind, let guid, let trackGuid, let group)? = rowTargetPageOpen(target: target) else { return nil }
+            return (kind, guid, trackGuid, group)
+        case .artistName, .privateRelease, .personalPlaylist, .search:
+            return nil
         }
     }
 
@@ -374,16 +393,21 @@ private struct BrowserPage: View {
         }
         .task(id: LoadID(filter: SavedCatalogFilter.shared.filter, revision: loadRevision)) { refreshOverride(); await load() }
         .refreshable {
-            switch route {
-            case .release(let guid, _), .playlist(let guid, _), .artistPublisher(let guid, _), .curator(let guid, _):
+            if let open = pageOpen {
                 // A failed page sends its failed request again. Each other state starts a full read.
                 // With no runner, the load task has not started the page yet.
                 guard let pageRunner else { return }
-                for event in ListRunner<FeedPage>.refreshEvents(state: page?.state ?? .idle, kind: feedPageKind, feedGuid: guid) {
+                for event in ListRunner<FeedPage>.refreshEvents(state: page?.state ?? .idle, kind: open.kind,
+                                                                feedGuid: open.feedGuid, trackGuid: open.trackGuid,
+                                                                group: open.group) {
                     if case .open = event {
-                        await pageRunner.openPage(kind: feedPageKind, feedGuid: guid, client: follows.client)
+                        await pageRunner.openPage(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid,
+                                                  group: open.group, client: follows.client)
                     } else { await pageRunner.send(event) }
                 }
+                return
+            }
+            switch route {
             case .artistName(let key, _):
                 guard let artistRunner else { loadRevision += 1; return }
                 await artistRunner.send(.closed)
@@ -396,7 +420,7 @@ private struct BrowserPage: View {
     private var headerKind: PageKind {
         switch route {
         case .artistName, .artistPublisher: .artist
-        case .release, .privateRelease: .release
+        case .release, .privateRelease, .podcast: .release
         case .playlist: .publicPlaylist
         case .curator: .curator
         case .personalPlaylist: .personalPlaylist
@@ -636,14 +660,13 @@ private struct BrowserPage: View {
         defer { isLoading = false }
         let now = ProcessInfo.processInfo.systemUptime
         do {
-            switch route {
-            case .personalPlaylist, .privateRelease, .search: break
-            case .release(let guid, _), .playlist(let guid, _), .artistPublisher(let guid, _), .curator(let guid, _):
+            if let open = pageOpen {
                 if let pageRunner { await pageRunner.send(.closed) }
                 let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
                 pageRunner = runner
                 let updates = await runner.views
-                await runner.openPage(kind: feedPageKind, feedGuid: guid, client: follows.client)
+                await runner.openPage(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid,
+                                      group: open.group, client: follows.client)
                 await withTaskCancellationHandler {
                     for await view in updates {
                         guard !Task.isCancelled else { break }
@@ -656,6 +679,10 @@ private struct BrowserPage: View {
                 }
                 await runner.send(.closed)
                 return
+            }
+            switch route {
+            case .personalPlaylist, .privateRelease, .search, .release, .playlist, .artistPublisher, .curator, .podcast:
+                break
             case .artistName(let key, _):
                 let runner: ListRunner<RecentFeedsList>
                 if let artistRunner {

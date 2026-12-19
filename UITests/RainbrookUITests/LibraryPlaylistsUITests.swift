@@ -58,6 +58,79 @@ final class LibraryPlaylistsUITests: XCTestCase {
         add(attachment)
         try checkReleaseTiles(app)
         try checkSearchSharesTheReleasesView(app)
+        try checkPodcastSearch(app)
+    }
+
+    /// musicindex ADR 0149: the scope Podcasts, its section in All, the show and episode pages, the scope row that
+    /// scrolls sideways (R-PODSEARCH-1 item 7) and a node with no group podcast (R-PODSEARCH-2). With the test data,
+    /// the app answers the search from fixed data (UITestIndexHTTP): "homegrown" finds one show and one episode, and
+    /// "nopodcast" gives 404 on the podcast path.
+    private func checkPodcastSearch(_ app: XCUIApplication) throws {
+        let field = app.textFields["Search"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        let erase = String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20)
+        field.typeText(erase + "homegrown\n")
+        let segment = app.buttons["Podcasts, 2 results"].firstMatch
+        XCTAssertTrue(segment.waitForExistence(timeout: 10), "R-PODSEARCH-1 item 1: Search has no segment Podcasts.")
+        XCTAssertTrue(app.staticTexts["Podcasts"].firstMatch.exists, "R-PODSEARCH-1 item 3: All has no section Podcasts.")
+        let show = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Homegrown Test Show")).firstMatch
+        let episode = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Homegrown Test Episode")).firstMatch
+        XCTAssertTrue(show.waitForExistence(timeout: 10))
+        XCTAssertTrue(episode.exists)
+        // The audit gave other issues while the keyboard went away, so it waits until no keyboard shows.
+        expectation(for: NSPredicate(format: "count == 0"), evaluatedWith: app.keyboards)
+        waitForExpectations(timeout: 10)
+        try auditAccessibility(of: app, screen: "search-all-podcasts")
+        // R-PODSEARCH-1 item 8: at the row start, segments are out of view at the end edge, so that edge fades.
+        let row = app.scrollViews.matching(NSPredicate(format: "identifier BEGINSWITH %@", "segment-row")).firstMatch
+        XCTAssertTrue(row.exists, "R-PODSEARCH-1 item 8: the scope row gave no fade state.")
+        XCTAssertEqual(row.identifier, "segment-row fade-start=false fade-end=true",
+                       "R-PODSEARCH-1 item 8: at the row start, the end edge must fade.")
+        attach(app, "search-scope-row-start")
+        // R-PODSEARCH-1 item 5: a show opens its page in the group podcast.
+        show.tap()
+        let showFooter = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "1 episode")).firstMatch
+        XCTAssertTrue(showFooter.waitForExistence(timeout: 10), "R-PODSEARCH-1 item 5: the show page did not open.")
+        try auditAccessibility(of: app, screen: "podcast-show")
+        app.navigationBars.buttons.firstMatch.tap()
+        // R-PODSEARCH-1 item 7: the row moves the selected segment into view, and the label is not cut.
+        segment.tap()
+        XCTAssertTrue(segment.isSelected)
+        let endFade = NSPredicate(format: "identifier ENDSWITH %@", "fade-end=false")
+        expectation(for: endFade, evaluatedWith: row)
+        waitForExpectations(timeout: 5)
+        // The row clips a segment at its own edge, so the test compares the segment with the row, not the window.
+        XCTAssertGreaterThanOrEqual(segment.frame.minX, row.frame.minX - 0.5, "R-PODSEARCH-1 item 7: Podcasts is cut.")
+        XCTAssertLessThanOrEqual(segment.frame.maxX, row.frame.maxX + 0.5, "R-PODSEARCH-1 item 7: Podcasts is cut.")
+        try auditAccessibility(of: app, screen: "search-podcasts")
+        attach(app, "search-scope-row-end")
+        episode.tap()
+        let episodeRow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Homegrown Test Episode")).firstMatch
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "1 episode")).firstMatch
+                          .waitForExistence(timeout: 10), "R-PODSEARCH-1 item 5: the episode page did not open.")
+        XCTAssertTrue(episodeRow.exists)
+        try auditAccessibility(of: app, screen: "podcast-episode")
+        attach(app, "podcast-episode-footer")
+        app.navigationBars.buttons.firstMatch.tap()
+        // R-PODSEARCH-2 item 1: a 404 answer removes the segment and the section.
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(erase + "nopodcast\n")
+        // The scope buttons have the names of R-QUERY-9, for example "Releases, 0 results".
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Releases,")).firstMatch
+                          .waitForExistence(timeout: 10))
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Podcasts")).firstMatch)
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(app.staticTexts["Podcasts"].exists, "R-PODSEARCH-2 item 1: the section Podcasts shows after a 404.")
+    }
+
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// ADR 0050 item 9, the operator choice of 2026-12-18: the **Releases** browse tab of Search has the view menu, and

@@ -11,6 +11,8 @@
   R-A11Y-1 item 3, musicindex ADR 0032 R-DOT-2.
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups show the segmented control, the selected look and the grain of this record.
+- Revised: 2026-12-18. Item 7 has the scope row of Search, which scrolls sideways (musicindex ADR 0149 R-PODSEARCH-1
+  item 7).
 - Related: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) adds the page header,
   [ADR 0042](0042-search-reads-the-shared-query-text.md) the search scopes and
   [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) the Library and Playlists segments
@@ -55,10 +57,14 @@
    - The tray has the fill `color.*.fill-soft`.
    - The tray radius is `shape.segmented.track-radius`, and the space around the segments is
      `shape.segmented.track-space`.
-   - A segment has the radius `shape.segmented.segment-radius`. Each segment has the same width.
+   - A segment has the radius `shape.segmented.segment-radius`. Each segment has the same width. The scope row of
+     Search is different: see the last part of this item.
    - A segment is 44 points high.
    - A segment that is not selected has no fill, the secondary label color and the medium weight.
    - A control has a maximum of 5 segments.
+   - The scope row of Search follows musicindex ADR 0149 R-PODSEARCH-1 item 7. On a phone, that item replaces
+     R-SEG-1 items 4, 5 and 8 for the search scopes. The row scrolls sideways, and each segment has the width of its label with
+     `shape.segmented.label-space` at each side. The other parts of this item and items 8 and 9 apply.
 8. The app uses one segmented control view for each segmented control. It does not use
    `Picker` with `.segmented`, because that style cannot show the selected look of item 9.
 

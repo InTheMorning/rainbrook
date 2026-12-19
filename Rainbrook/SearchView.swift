@@ -94,7 +94,8 @@ struct SearchView: View {
                     },
                     accessibilityName: { value in
                         search?.scopes.first { $0.scope == value }?.countLabel ?? value?.title ?? "All"
-                    }
+                    },
+                    scrolls: true
                 )
                 .padding(.horizontal)
             } else {
@@ -227,8 +228,7 @@ struct SearchView: View {
                 guard !Task.isCancelled else { return }
                 options = capabilities.list
                 browse.recentTracks = capabilities.recentTracks
-                let current = SearchListRunner(http: follows.client.http, base: follows.client.base,
-                                               options: SearchListRunner.listOptions(node: capabilities.list))
+                let current = SearchListRunner(http: follows.client.http, base: follows.client.base, options: capabilities.list)
                 await current.bindFilter(SavedCatalogFilter.shared)
                 runner = current
             }

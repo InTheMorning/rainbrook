@@ -20,6 +20,9 @@
   search moved to the same crate (musicindex ADR 0125 R-VIEW-2 and R-VIEW-4). The edit of the text for a field
   panel row, with the quote and escape rule of a name, moved to the binding function `apply_field_row` (musicindex
   ADR 0117 R-CORE-1).
+- Revised: 2026-12-18. Items 5 and 8 add the scope **Podcasts**, the scope row that scrolls sideways and its edge fade
+  of musicindex ADR 0149 R-PODSEARCH-1. The operator chose the row that scrolls on 2026-12-18, and the orchestrator session relayed
+  this choice.
 - Uses:
   - musicindex ADR 0049 R-QUERY-1 to R-QUERY-6.
   - musicindex ADR 0118 R-QUERY-7 to R-QUERY-9 and R-QUERY-21.
@@ -61,12 +64,17 @@
 ### The scopes
 
 5. Search has the scopes of musicindex ADR 0085 R-SCOPE-1: **All**, **Releases**, **Tracks**, **Artists** and
-   **Labels**. **Releases** holds albums, EPs, singles and playlists.
+   **Labels**. **Releases** holds albums, EPs, singles and playlists. **Podcasts** follows **Labels**, and **All**
+   has the section **Podcasts** after the music sections (musicindex ADR 0149 R-PODSEARCH-1 items 1 to 6). A node
+   with no group `podcast` has no **Podcasts** (R-PODSEARCH-2).
 6. Each scope except **All** shows a count (musicindex ADR 0118 R-QUERY-9).
 7. Search shows no live item, before a query or after a query. The Live tab is the page of the live items.
    This differs from musicindex ADR 0107 R-SITE-3, which shows **Live now** first on musicindex.org. ADR 0050
    gives the tabs of the start page. The app deletes the Live part of `BrowserSearch` in the same change.
-8. The scope bar is the segmented control of ADR 0041 items 7 to 9. It has 5 segments, which is the maximum.
+8. The scope bar is the segmented control of ADR 0041 items 7 to 9. It has 6 segments in one row that scrolls
+   sideways (musicindex ADR 0149 R-PODSEARCH-1 item 7). Each segment has the width of its label and count, and the
+   row moves the selected segment into view. An edge with a segment out of view shows the fade of R-PODSEARCH-1
+   item 8.
 9. A curator row shows only under **All** (musicindex ADR 0118 R-QUERY-23 and ADR 0085 R-SCOPE-1 item 4).
 10. With a query, the title row has a sort menu with **Relevance**, **A to Z**, **Z to A**, **Newest** and
     **Oldest** (musicindex ADR 0054 R-LIST-13 item 2). **Relevance** is the default. A result has rows only, with no

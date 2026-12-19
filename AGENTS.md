@@ -209,7 +209,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   ([task](docs/tasks/ui-check-task-002-audit-ratchet.md)). The UI test starts the app with fixed test data: one test
   station on a `.invalid` host and an `.invalid` index address ([task](docs/tasks/ui-check-task-003-fixed-test-data.md)).
   It also has two releases with a wide cover and a tall cover. The test examines that each tile of **Releases** keeps
-  its column and a square cover ([tile task 001](docs/tasks/tile-task-001-square-cover-box.md)).
+  its column and a square cover ([tile task 001](docs/tasks/tile-task-001-square-cover-box.md)). `UITestIndexHTTP`
+  gives fixed answers for the search and for the page of one test show and one test episode. Each other index read
+  fails. The test examines the scope **Podcasts**, its pages, the scope row and a node with no podcasts (musicindex
+  ADR 0149).
 - `scripts/build-musicindex-ffi.sh` builds the binding and writes `Vendor/musicindex-ffi/`, which git ignores. It
   sets the musicindex-lib revision in one line. SwiftPM links the static library through a binary target with an
   artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). The Xcode

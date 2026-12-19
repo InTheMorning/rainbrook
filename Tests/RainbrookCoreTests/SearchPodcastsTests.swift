@@ -3,8 +3,8 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
-/// musicindex ADR 0149: the scope Podcasts of Search. The crate case file owns the requests, the rows and the 404
-/// rule. These tests check the parts that the app adds.
+/// musicindex ADR 0149: the scope Podcasts of Search. The crate case files own the requests, the rows, the 404 rule
+/// and the page reads. These tests check the parts that the app adds.
 final class SearchPodcastsTests: XCTestCase {
     private let empty = Data(#"{"data":[],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"n"}}"#.utf8)
     private let podcasts = Data(#"""
@@ -36,21 +36,25 @@ final class SearchPodcastsTests: XCTestCase {
         }
     }
 
-    func testTheAppTurnsTheScopeOffUntilThePodcastPageOpens() {
-        let node = SearchListOptions(
-            plan: SearchPlanOptions(sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: true),
-            playlistLinks: true, podcasts: true)
-        let options = SearchListRunner.listOptions(node: node)
-        XCTAssertFalse(options.podcasts, "musicindex ADR 0149: keep Podcasts off until the crate opens a podcast page.")
-        XCTAssertEqual(options.plan, node.plan)
-        XCTAssertTrue(options.playlistLinks)
-        let list = SearchList(baseUrl: "https://node.example", options: options)
-        let urls = list.update(event: .open(text: "homegrown")).compactMap { effect -> String? in
-            if case .send(_, let url, _) = effect { url } else { nil }
-        }
-        XCTAssertFalse(urls.contains { $0.contains("/podcast/v1/") })
-        XCTAssertFalse(list.view().scopes.contains { $0.scope == .podcasts })
-        XCTAssertNil(list.view().all.podcasts)
+    func testTheNodeOptionsTurnTheScopeOn() {
+        XCTAssertTrue(nodeOptions(status: 0, body: Data()).list.podcasts,
+                      "musicindex ADR 0149: the scope shows, and a 404 removes it.")
+    }
+
+    /// musicindex ADR 0149 R-PODSEARCH-1 item 5: a show and an episode open their page in the group podcast.
+    func testAShowAndAnEpisodeOpenTheirPageInTheGroupPodcast() {
+        let show = SearchListRowTarget.show(feedGuid: "s1", title: "Homegrown Hits")
+        let episode = SearchListRowTarget.episode(feedGuid: "s1", trackGuid: "e1", title: "Ho-Ho-Homegrown Hits")
+        XCTAssertEqual(show.route, .podcast(target: show))
+        XCTAssertEqual(episode.route, .podcast(target: episode))
+        XCTAssertNil(BrowserRoute.podcast(target: show).follow)
+        XCTAssertEqual(rowTargetPageOpen(target: show),
+                       .open(kind: .release, feedGuid: "s1", trackGuid: nil, group: .podcast))
+        XCTAssertEqual(rowTargetPageOpen(target: episode),
+                       .open(kind: .release, feedGuid: "s1", trackGuid: "e1", group: .podcast))
+        XCTAssertEqual(ListRunner<FeedPage>.refreshEvents(state: .failed(text: "x"), kind: .release, feedGuid: "s1",
+                                                          trackGuid: "e1", group: .podcast),
+                       [.open(kind: .release, feedGuid: "s1", trackGuid: "e1", group: .podcast)])
     }
 
     func testThePodcastsScopeFollowsTheMusicScopesAndFillsItsSection() {
@@ -83,5 +87,68 @@ final class SearchPodcastsTests: XCTestCase {
         XCTAssertEqual(view.scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Labels"])
         XCTAssertNil(view.all.podcasts)
         XCTAssertEqual(view.allStates, Array(repeating: .idle, count: 4))
+    }
+}
+
+/// The fixed answers of the UI test give the same views as the crate gives for a live node.
+final class UITestIndexHTTPTests: XCTestCase {
+    private let base = URL(string: UITestLaunchData.indexBase)!
+
+    private func run(_ list: SearchList, _ text: String) async throws -> SearchListView {
+        let http = UITestIndexHTTP()
+        for effect in list.update(event: .open(text: text)) {
+            guard case .send(let request, let url, _) = effect else { continue }
+            let answer = try? await http.get(URL(string: url)!)
+            let event: SearchListEvent = answer.map {
+                .response(request: request, status: UInt16($0.status), retryAfter: nil, body: $0.body, nowMs: 0)
+            } ?? .networkFailed(request: request)
+            _ = list.update(event: event)
+        }
+        return list.view()
+    }
+
+    func testTheTestQueryFindsOneShowAndOneEpisode() async throws {
+        let list = SearchList(baseUrl: base.absoluteString, options: nodeOptions(status: 0, body: Data()).list)
+        let view = try await run(list, UITestIndexHTTP.podcastQuery)
+        XCTAssertEqual(view.all.podcasts?.map(\.title), [UITestIndexHTTP.showTitle, UITestIndexHTTP.episodeTitle])
+        XCTAssertEqual(view.all.podcasts?.map(\.typeWord), ["Show", "Episode"])
+        XCTAssertEqual(view.allStates, Array(repeating: .idle, count: 5))
+        let removed = try await run(list, UITestIndexHTTP.noPodcastQuery)
+        XCTAssertFalse(removed.scopes.contains { $0.scope == .podcasts })
+        XCTAssertNil(removed.all.podcasts)
+    }
+
+    func testTheShowAndTheEpisodePagesOpen() async throws {
+        let http = UITestIndexHTTP()
+        for target in [SearchListRowTarget.show(feedGuid: UITestIndexHTTP.showGuid, title: UITestIndexHTTP.showTitle),
+                       .episode(feedGuid: UITestIndexHTTP.showGuid, trackGuid: UITestIndexHTTP.episodeGuid,
+                                title: UITestIndexHTTP.episodeTitle)] {
+            let page = FeedPage(baseUrl: base.absoluteString)
+            var pending = page.update(event: try XCTUnwrap(rowTargetPageOpen(target: target)))
+            while let effect = pending.first {
+                pending.removeFirst()
+                guard case .send(let request, let url, _) = effect else { continue }
+                let answer = try await http.get(URL(string: url)!)
+                pending += page.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
+                                                        body: answer.body, nowMs: 0))
+            }
+            let view = page.view()
+            XCTAssertEqual(view.state, .idle)
+            XCTAssertEqual(view.header?.title, UITestIndexHTTP.showTitle)
+            XCTAssertEqual(view.header?.typeWord, "Show")
+            XCTAssertEqual(view.rows.map(\.title), [UITestIndexHTTP.episodeTitle])
+            XCTAssertEqual(view.footer?.total.hasPrefix("1 episode"), true,
+                           "R-PODSEARCH-1 item 6: a podcast page counts episodes, not tracks.")
+        }
+    }
+
+    func testAnotherRequestFailsAsTheInvalidHostFails() async {
+        let http = UITestIndexHTTP()
+        for address in ["https://index.invalid/v1/feeds/recent", "https://api.musicindex.org/v1/search?q=homegrown"] {
+            do {
+                _ = try await http.get(URL(string: address)!)
+                XCTFail("\(address) must fail")
+            } catch {}
+        }
     }
 }

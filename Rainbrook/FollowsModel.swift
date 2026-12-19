@@ -23,13 +23,17 @@ final class FollowsModel: ObservableObject {
         #if DEBUG
         let choice = MusicIndexClient.base(
             argument: UserDefaults.standard.string(forKey: MusicIndexClient.baseArgumentKey), debugBuild: true)
+        // The UI tests get fixed search answers and podcast pages (musicindex ADR 0149).
+        let http: any MusicIndexHTTP = UITestLaunchData.isRequested(ProcessInfo.processInfo.arguments)
+            ? UITestIndexHTTP() : BrowserHTTP()
         #else
         let choice = MusicIndexClient.base(argument: nil, debugBuild: false)
+        let http: any MusicIndexHTTP = BrowserHTTP()
         #endif
         if let rejected = choice.rejected {
             Self.log.error("Rejected musicindex API base \(rejected, privacy: .public). The app uses the default.")
         }
-        let client = MusicIndexClient(http: BrowserHTTP(), base: choice.base)
+        let client = MusicIndexClient(http: http, base: choice.base)
         self.client = client
         let live = LiveTabList(baseUrl: client.base.absoluteString)
         liveTab = live.view()

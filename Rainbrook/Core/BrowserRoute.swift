@@ -10,6 +10,9 @@ public enum BrowserRoute: Hashable, Sendable {
     case playlist(feedGuid: String, title: String)
     case personalPlaylist(id: String, name: String)
     case curator(feedGuid: String, name: String)
+    /// A show or an episode in the group podcast. `rowTargetPageOpen` gives its page (musicindex ADR 0149
+    /// R-PODSEARCH-1 item 5).
+    case podcast(target: SearchListRowTarget)
 
     /// ADR 0037 §Follows item 3: the type and key of the follow.
     public var follow: Follow? {
@@ -18,7 +21,7 @@ public enum BrowserRoute: Hashable, Sendable {
         case .artistPublisher(let key, let name): Follow(kind: .artistPublisher, key: key, name: name)
         case .playlist(let key, let name): Follow(kind: .playlist, key: key, name: name)
         case .curator(let key, let name): Follow(kind: .curator, key: key, name: name)
-        case .release, .privateRelease, .personalPlaylist, .search: nil
+        case .release, .privateRelease, .personalPlaylist, .search, .podcast: nil
         }
     }
 }

@@ -166,14 +166,6 @@ extension ListRunner where List == SearchList {
         self.init(list: SearchList(baseUrl: base.absoluteString, options: options), http: http, clock: clock, sleep: sleep)
     }
 
-    /// The list options of the app for the options of the node. musicindex ADR 0149: the scope Podcasts stays off
-    /// until the crate can open a podcast page, so a person sees no row that opens nothing.
-    public nonisolated static func listOptions(node: SearchListOptions) -> SearchListOptions {
-        var options = node
-        options.podcasts = false
-        return options
-    }
-
     /// The screen shows `scope`, or **All** for `nil`.
     public func show(_ scope: SearchListScope?) {
         position.scope = scope
@@ -327,9 +319,7 @@ extension SearchListRowTarget {
         case .artistPublisher(let guid, let name): .artistPublisher(feedGuid: guid, name: name)
         case .artistName(let key, let name): .artistName(key: key, name: name)
         case .search(let query): .search(query: query)
-        // musicindex ADR 0149: the crate cannot open a podcast page yet, so `listOptions` turns the scope Podcasts
-        // off and no row has these targets. Change these lines when the crate reads the page on /podcast/v1.
-        case .show(_, let title), .episode(_, _, let title): .search(query: title)
+        case .show, .episode: .podcast(target: self)
         }
     }
 }
@@ -401,7 +391,7 @@ extension FeedPage: CrateList {
 extension ListRunner where List == FeedPage {
     /// Opens the page before an options read ends. Known options go first, so the first track request is a group.
     /// The event `closed` stops the delivery of the options.
-    public func openPage(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil,
+    public func openPage(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup? = nil,
                          client: MusicIndexClient?) async {
         pageOptionsTask?.cancel()
         let client = trackGuid == nil ? client : nil
@@ -410,7 +400,7 @@ extension ListRunner where List == FeedPage {
         let known = await client?.cachedNodeOptions
         guard opening == pageOpening else { return }
         if let known { send(.nodeOptions(options: known)) }
-        send(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid))
+        send(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group))
         guard known == nil, let client else { return }
         pageOptionsTask = Task {
             let options = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
@@ -420,9 +410,9 @@ extension ListRunner where List == FeedPage {
     }
 
     /// A failed page sends its failed request again. Each other state starts a full read.
-    public nonisolated static func refreshEvents(state: ListState, kind: FeedPageKind,
-                                                feedGuid: String) -> [FeedPageEvent] {
-        let open = FeedPageEvent.open(kind: kind, feedGuid: feedGuid, trackGuid: nil)
+    public nonisolated static func refreshEvents(state: ListState, kind: FeedPageKind, feedGuid: String,
+                                                trackGuid: String? = nil, group: MediumGroup? = nil) -> [FeedPageEvent] {
+        let open = FeedPageEvent.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group)
         if case .failed = state { return [open] }
         return [.closed, open]
     }

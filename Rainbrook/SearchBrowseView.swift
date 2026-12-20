@@ -105,7 +105,7 @@ private struct RecentTrackRowView: View {
             TrackRowLabel(trackGuid: row.trackGuid, title: row.title, subtitle: row.subtitle,
                           cover: Cover(row.imageURL, source: .index), duration: row.durationSecs.map { Int(clamping: $0) },
                           showsTypeDotInRows: true, subtitleIsMuted: row.subtitleIsFallback,
-                          addTarget: LibraryAdd(.track(feedGuid: row.feedGuid, trackGuid: row.trackGuid)), anchorID: row.id)
+                          addTarget: .track(feedGuid: row.feedGuid, trackGuid: row.trackGuid, group: .music), anchorID: row.id)
         }
         .buttonStyle(.plain)
         .libraryRowFailure(anchorID: row.id)

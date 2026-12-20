@@ -502,7 +502,7 @@ struct RecentSearchReleaseRow: View {
         LibraryRouteLink(route: route, view: view) {
             ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "",
                             cover: Cover(row.imageURL, source: .index), subtitleIsMuted: row.subtitleIsFallback,
-                            addTarget: LibraryAdd(.releaseFeed(feedGuid: row.feedGuid), group: group == .podcast ? .podcast : nil),
+                            addTarget: .releaseFeed(feedGuid: row.feedGuid, group: group == .podcast ? .podcast : .music),
                             view: view)
         }
         .buttonStyle(.plain)
@@ -569,7 +569,7 @@ private struct BrowserResultRow: View {
                             addTarget: addTarget, anchorID: row.id)
         }
     }
-    private var addTarget: LibraryAdd? { row.libraryAdd }
+    private var addTarget: LibraryAddTarget? { row.libraryAdd }
 
 }
 #endif

@@ -16,12 +16,20 @@ final class LibraryRequestsTests: XCTestCase {
         return .init(status: 200, retryAfter: nil, body: body)
     }
 
+    private let options = FakeMusicIndexHTTP.Answer(status: 200, retryAfter: nil, body: Data())
+
+    /// The page reads of the add. The binding opens a full release page for each feed and group, so the client also
+    /// reads the node options (musicindex ADR 0149 R-PODSEARCH-5).
+    private func pagePaths(_ http: FakeMusicIndexHTTP) async -> [String] {
+        await http.requestedURLs().map(\.path).filter { $0.contains("/feeds/") }
+    }
+
     func testDistinctFeedsLoadOnceAndTracksKeepPlaylistOrder() async throws {
-        let http = FakeMusicIndexHTTP([answer("first"), answer("second")])
+        let http = FakeMusicIndexHTTP([answer("first"), answer("second")], optionsAnswer: options)
         let items = [item("A", feed: "first"), item("B", feed: "second"), item("C", feed: "first")]
         let tracks = try await MusicIndexClient(http: http).libraryTracks(for: items)
-        let calls = await http.callCount()
-        XCTAssertEqual(calls, 2)
+        let paths = await pagePaths(http)
+        XCTAssertEqual(paths, ["/v1/feeds/first", "/v1/feeds/second"])
         XCTAssertEqual(tracks.map(\.trackGuid), ["A", "B", "C"])
         XCTAssertEqual(tracks.map(\.releaseTitle), ["Release first", "Release second", "Release first"])
         XCTAssertEqual(tracks.map(\.artist), ["Artist first", "Artist second", "Artist first"])
@@ -29,15 +37,16 @@ final class LibraryRequestsTests: XCTestCase {
     }
 
     func testFailedSecondFeedThrowsWithoutAResult() async throws {
-        let http = FakeMusicIndexHTTP([answer("first"), .init(status: 500, retryAfter: nil, body: Data())])
+        let http = FakeMusicIndexHTTP([answer("first"), .init(status: 500, retryAfter: nil, body: Data())],
+                                      optionsAnswer: options)
         do {
             _ = try await MusicIndexClient(http: http).libraryTracks(for: [item("A", feed: "first"), item("B", feed: "second")])
             XCTFail("Expected a feed error")
         } catch {
             XCTAssertEqual(error as? LibraryAddError, .UnplayableRelease)
         }
-        let calls = await http.callCount()
-        XCTAssertEqual(calls, 2)
+        let paths = await pagePaths(http)
+        XCTAssertEqual(paths, ["/v1/feeds/first", "/v1/feeds/second"])
     }
 
     func testEmptyListDoesNotReadAFeed() async throws {

@@ -26,7 +26,7 @@ final class MediumGroupTests: XCTestCase {
     }
 
     func testAQueuedPodcastEpisodeOpensItsPageInTheGroupPodcast() async {
-        XCTAssertEqual(episode.libraryAdd, LibraryAdd(.track(feedGuid: "s1", trackGuid: "e1"), group: .podcast))
+        XCTAssertEqual(episode.libraryAdd, .track(feedGuid: "s1", trackGuid: "e1", group: .podcast))
         XCTAssertEqual(episode.feedPageItem.group, .podcast)
         let song = TrackActions.Song.select(queue: episode, title: "Episode", payload: nil)
         XCTAssertEqual(song?.group, .podcast, "The player song takes the group of its queue item.")
@@ -38,6 +38,23 @@ final class MediumGroupTests: XCTestCase {
         XCTAssertFalse(paths.isEmpty)
         XCTAssertTrue(paths.allSatisfy { $0.hasPrefix("/podcast/v1/") },
                       "musicindex ADR 0149 R-PODSEARCH-5: a queued episode reads its page in the group podcast: \(paths)")
+    }
+
+    /// The binding gives the open event of a Library add. The app makes no open event of its own (musicindex ADR 0117
+    /// R-CORE-1).
+    func testAPodcastAddTargetOpensItsPageInTheGroupPodcast() async throws {
+        let target = LibraryAddTarget.releaseFeed(feedGuid: "s1", group: .podcast)
+        XCTAssertEqual(try libraryAddPageOpen(target: target),
+                       .open(kind: .release, feedGuid: "s1", trackGuid: nil, group: .podcast))
+        XCTAssertEqual(try libraryAddPageOpen(target: .track(feedGuid: "s1", trackGuid: "e1", group: .podcast)),
+                       .open(kind: .release, feedGuid: "s1", trackGuid: "e1", group: .podcast))
+
+        let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
+        _ = try? await MusicIndexClient(http: http).libraryItems(for: target)
+        let paths = await pagePaths(http)
+        XCTAssertFalse(paths.isEmpty)
+        XCTAssertTrue(paths.allSatisfy { $0.hasPrefix("/podcast/v1/") },
+                      "musicindex ADR 0149 R-PODSEARCH-5: a podcast add reads its page in the group podcast: \(paths)")
     }
 
     func testAPodcastLibraryReleaseOpensItsPageInTheGroupPodcast() async {
@@ -64,7 +81,7 @@ final class MediumGroupTests: XCTestCase {
         XCTAssertEqual(release.route, .release(feedGuid: "r1", title: "Album"))
         let item = QueueItem(group: .music, feedGuid: "r1", trackGuid: "t1", title: "Track",
                              audioURL: URL(string: "https://example.org/t1.mp3")!)
-        XCTAssertEqual(item.libraryAdd, LibraryAdd(.track(feedGuid: "r1", trackGuid: "t1"), group: .music))
+        XCTAssertEqual(item.libraryAdd, .track(feedGuid: "r1", trackGuid: "t1", group: .music))
         XCTAssertEqual(MusicIndexFFI.LibraryModel().view().group(feedGuid: "r1"), nil)
     }
 }

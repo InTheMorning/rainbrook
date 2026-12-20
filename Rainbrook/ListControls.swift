@@ -382,7 +382,7 @@ struct TrackRowLabel: View {
     var titleIsMuted = false
     var subtitleIsMuted = false
     var isPrivate = false
-    var addTarget: LibraryAdd?
+    var addTarget: LibraryAddTarget?
     var anchorID: String?
     var more: (() -> Void)?
     var selecting = false
@@ -419,7 +419,7 @@ struct TrackStateControl<Content: View>: View {
     @State private var showingMore = false
     let trackGuid: String?
     let title: String
-    var addTarget: LibraryAdd?
+    var addTarget: LibraryAddTarget?
     var anchorID: String?
     var more: (() -> Void)?
     var selecting = false
@@ -451,7 +451,7 @@ struct TrackStateControl<Content: View>: View {
             case .stopDownload: if let trackGuid { downloads.stop([trackGuid]) }
             case .retryDownload:
                 let tracks: [LibraryTrack]
-                if case .tracks(let values)? = addTarget?.target { tracks = values }
+                if case .tracks(let values)? = addTarget { tracks = values }
                 else { tracks = library.contents.allTracks.filter { $0.trackGuid == trackGuid } }
                 _ = downloads.enqueue(tracks)
             }
@@ -478,7 +478,7 @@ struct ReleaseRowLabel: View {
     var marker: LinkMarker = .filled
     var showsTypeWordInRows = false
     var subtitleIsMuted = false
-    var addTarget: LibraryAdd?
+    var addTarget: LibraryAddTarget?
     var anchorID: String?
     var more: (() -> Void)?
     var view: ListView = .rows

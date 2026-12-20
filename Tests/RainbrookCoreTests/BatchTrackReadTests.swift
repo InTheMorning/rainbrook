@@ -304,7 +304,7 @@ final class BatchTrackReadTests: XCTestCase {
         let read = Task { await client.readNodeOptions(now: 0) }
         await http.answer(await calls.next()!, body: Data(#"{"capabilities":["track_batch"]}"#.utf8))
         _ = await read.value
-        let add = Task { try await client.libraryItems(for: .releaseFeed(feedGuid: "f")) }
+        let add = Task { try await client.libraryItems(for: .releaseFeed(feedGuid: "f", group: .music)) }
         await http.answer(await calls.next()!, body: try feed(102))
         await http.answer(await calls.next()!, body: try group(0..<100))
         await http.answer(await calls.next()!, status: 500)

@@ -393,14 +393,20 @@ extension ListRunner where List == FeedPage {
     /// The event `closed` stops the delivery of the options.
     public func openPage(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup? = nil,
                          client: MusicIndexClient?) async {
+        await openPage(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group), client: client)
+    }
+
+    /// Opens the page of an open event. A track open reads no options.
+    public func openPage(_ open: FeedPageEvent, client: MusicIndexClient?) async {
         pageOptionsTask?.cancel()
-        let client = trackGuid == nil ? client : nil
+        var client = client
+        if case .open(_, _, let trackGuid, _) = open, trackGuid != nil { client = nil }
         pageOpening &+= 1
         let opening = pageOpening
         let known = await client?.cachedNodeOptions
         guard opening == pageOpening else { return }
         if let known { send(.nodeOptions(options: known)) }
-        send(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group))
+        send(open)
         guard known == nil, let client else { return }
         pageOptionsTask = Task {
             let options = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
@@ -421,8 +427,13 @@ extension ListRunner where List == FeedPage {
     /// view holds only its row. The view has no rows when no entry has the GUID.
     public func resolved(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup? = nil,
                          client: MusicIndexClient? = nil) async throws -> FeedPageView {
+        try await resolved(open: .open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group), client: client)
+    }
+
+    /// Reads the page of an open event until each track request ends. A failed page gives `UnplayableRelease`.
+    public func resolved(open: FeedPageEvent, client: MusicIndexClient? = nil) async throws -> FeedPageView {
         let updates = views
-        await openPage(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group, client: client)
+        await openPage(open, client: client)
         defer { send(.closed) }
         for await view in updates {
             try Task.checkCancellation()
@@ -448,8 +459,8 @@ extension QueueItem {
     }
 
     /// Add to Library of a queued item reads its page in the group of the item (musicindex ADR 0149 R-PODSEARCH-5).
-    public var libraryAdd: LibraryAdd {
-        LibraryAdd(.track(feedGuid: feedGuid, trackGuid: trackGuid), group: group)
+    public var libraryAdd: LibraryAddTarget {
+        .track(feedGuid: feedGuid, trackGuid: trackGuid, group: group)
     }
 }
 

@@ -228,7 +228,7 @@ private struct PersonalTrackRow: View {
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
                                   subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track).secondLine) ?? "" : row.entry.track.artist, cover: row.entry.track.cover,
                                   duration: row.entry.track.durationSeconds.map(Int.init), layout: .manyReleases, isPrivate: row.entry.track.isPrivate,
-                                  addTarget: LibraryAdd(.tracks(tracks: [row.entry.track])), anchorID: row.id,
+                                  addTarget: .tracks(tracks: [row.entry.track]), anchorID: row.id,
                                   more: more, selecting: selecting)
                 }
             }

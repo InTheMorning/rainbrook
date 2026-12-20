@@ -291,7 +291,6 @@ private struct BrowserPage: View {
                 PageTracksSection(
                     rows: shownRows,
                     releaseContext: page.release, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
-                    pageGroup: pageOpen?.group,
                     hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending }, footer: page.footer,
                     selection: $selection, selectable: selectable,
                     play: { track in
@@ -313,7 +312,7 @@ private struct BrowserPage: View {
                                                 cover: Cover(link.imageURL, source: .index),
                                                 color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed,
                                                 addTarget: {
-                                                    if case .release(let guid, _) = link.route { return LibraryAdd(.releaseFeed(feedGuid: guid)) }
+                                                    if case .release(let guid, _) = link.route { return .releaseFeed(feedGuid: guid, group: .music) }
                                                     return nil
                                                 }(), anchorID: link.id)
                             }
@@ -755,8 +754,8 @@ private struct PageWorkRow: View {
         .libraryRowFailure(anchorID: work.feedGuid)
     }
 
-    private var addTarget: LibraryAdd? {
-        if case .release(let guid, _) = work.target.route { return LibraryAdd(.releaseFeed(feedGuid: guid)) }
+    private var addTarget: LibraryAddTarget? {
+        if case .release(let guid, _) = work.target.route { return .releaseFeed(feedGuid: guid, group: .music) }
         return nil
     }
 }
@@ -774,8 +773,6 @@ private struct PageTracksSection: View {
     @Binding var showsAll: Bool
     @Binding var reversed: Bool
     let kind: FeedPageKind
-    /// The route group of the page read. Nil is the group music.
-    let pageGroup: MediumGroup?
     let hasGrayTrack: Bool
     let footer: PageFooter?
     @Binding var selection: ListSelection
@@ -790,9 +787,9 @@ private struct PageTracksSection: View {
                 BrowserTrackRow(row: track.row, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
                                 addTarget: track.row.item.map { item in
                                     if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) {
-                                        return LibraryAdd(.tracks(tracks: [track]))
+                                        return .tracks(tracks: [track])
                                     }
-                                    return LibraryAdd(.track(feedGuid: item.feedGuid, trackGuid: item.trackGuid), group: pageGroup)
+                                    return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group)
                                 },
                                 selecting: selection.isActive, selected: selection.selected.contains(track.id),
                                 play: { play(track) }, more: { more(track) },
@@ -847,7 +844,7 @@ private struct BrowserTrackRow: View {
     let row: FeedPageRow
     let showsLoading: Bool
     let text: FeedPageRowText
-    let addTarget: LibraryAdd?
+    let addTarget: LibraryAddTarget?
     let selecting: Bool
     let selected: Bool
     let play: () -> Void

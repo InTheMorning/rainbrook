@@ -152,7 +152,7 @@ extension LibraryTrack {
 extension LibraryRelease {
     /// Gives no release when the page is not complete. The crate examines the state and the rows of the page.
     public init?(feedGuid: String, page: FeedPageView) {
-        guard let items = try? libraryAddItems(target: .releaseFeed(feedGuid: feedGuid), page: page),
+        guard let items = try? libraryAddItems(target: .releaseFeed(feedGuid: feedGuid, group: page.group), page: page),
               case .release(let value) = items else { return nil }
         self = value
     }

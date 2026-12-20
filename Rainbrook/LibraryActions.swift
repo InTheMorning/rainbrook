@@ -90,9 +90,9 @@ func performMoreAction(_ action: MoreAction, item: LibraryMoreItem, player: Radi
 }
 
 @MainActor
-func addToLibrary(target: LibraryAdd, client: MusicIndexClient,
+func addToLibrary(target: LibraryAddTarget, client: MusicIndexClient,
                   library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter) async throws {
-    let items = try await client.libraryItems(for: target.target, group: target.group)
+    let items = try await client.libraryItems(for: target)
     try Task.checkCancellation()
     let release: LibraryRelease?
     let tracks: [LibraryTrack]
@@ -128,7 +128,7 @@ final class LibraryRowActions: ObservableObject {
         if let error = library.error { failure = Failure(anchorID: item.anchorID, text: error) }
     }
 
-    func add(_ target: LibraryAdd, anchorID: String, client: MusicIndexClient,
+    func add(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
              library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter) {
         guard operations[anchorID] == nil else { return }
         failure = nil

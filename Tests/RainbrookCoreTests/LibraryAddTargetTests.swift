@@ -31,7 +31,7 @@ final class LibraryAddTargetTests: XCTestCase {
                              artistIsFallback: false, durationSecs: nil, imageUrl: nil,
                              pending: false, item: item, queueIndex: 0)
         let page = FeedPageView(group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: release, rows: [row], canPlay: true)
-        XCTAssertThrowsError(try libraryAddItems(target: .releaseFeed(feedGuid: "r"), page: page)) {
+        XCTAssertThrowsError(try libraryAddItems(target: .releaseFeed(feedGuid: "r", group: .music), page: page)) {
             XCTAssertEqual($0 as? LibraryAddError, .UnplayableRelease)
         }
     }
@@ -52,7 +52,7 @@ final class LibraryAddTargetTests: XCTestCase {
 
     func testTrackTargetReadsFeedAndTrackWithReleaseData() async throws {
         let http = FakeMusicIndexHTTP([answer(feed), answer(track)])
-        let result = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t"))
+        let result = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t", group: .music))
         guard case .tracks(let tracks) = result else { return XCTFail("Expected tracks") }
         let value = try XCTUnwrap(tracks.first)
         XCTAssertEqual(tracks.count, 1)
@@ -73,7 +73,7 @@ final class LibraryAddTargetTests: XCTestCase {
     func testTrackTargetSendsItsGuidAndReadsOnlyThatTrack() async throws {
         let album = #"{"data":{"feed_guid":"r","title":"Release","release_artist":"Artist","release_kind":"ep","tracks":[{"track_guid":"first","title":"First"},{"track_guid":"t","title":"Track"},{"track_guid":"last","title":"Last"}]}}"#
         let http = FakeMusicIndexHTTP([answer(album), answer(track)])
-        let result = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t"))
+        let result = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t", group: .music))
         guard case .tracks(let tracks) = result else { return XCTFail("Expected tracks") }
         XCTAssertEqual(tracks.map(\.trackGuid), ["t"])
         let urls = await http.requestedURLs()
@@ -83,7 +83,7 @@ final class LibraryAddTargetTests: XCTestCase {
     func testTrackTargetWithNoEntryForItsGuidThrowsUnresolvedTrack() async throws {
         let http = FakeMusicIndexHTTP([answer(feed)])
         do {
-            _ = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "missing"))
+            _ = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "missing", group: .music))
             XCTFail("Expected an unresolved track error")
         } catch { XCTAssertEqual(error as? LibraryAddError, .UnresolvedTrack) }
         let urls = await http.requestedURLs()
@@ -92,7 +92,7 @@ final class LibraryAddTargetTests: XCTestCase {
 
     func testReleaseFeedTargetReadsPlayableTracks() async throws {
         let http = FakeMusicIndexHTTP([answer(feed), answer(track)], optionsAnswer: .init(status: 200, retryAfter: nil, body: Data()))
-        let result = try await MusicIndexClient(http: http).libraryItems(for: .releaseFeed(feedGuid: "r"))
+        let result = try await MusicIndexClient(http: http).libraryItems(for: .releaseFeed(feedGuid: "r", group: .music))
         guard case .release(let release) = result else { return XCTFail("Expected a release") }
         XCTAssertEqual(release.feedGuid, "r")
         XCTAssertEqual(release.title, "Release")
@@ -107,7 +107,7 @@ final class LibraryAddTargetTests: XCTestCase {
     }
 
     func testFailedReadsThrow() async throws {
-        for target in [LibraryAddTarget.track(feedGuid: "r", trackGuid: "t"), .releaseFeed(feedGuid: "r")] {
+        for target in [LibraryAddTarget.track(feedGuid: "r", trackGuid: "t", group: .music), .releaseFeed(feedGuid: "r", group: .music)] {
             let http = FakeMusicIndexHTTP([answer("", status: 500)], optionsAnswer: .init(status: 200, retryAfter: nil, body: Data()))
             do {
                 _ = try await MusicIndexClient(http: http).libraryItems(for: target)
@@ -116,14 +116,14 @@ final class LibraryAddTargetTests: XCTestCase {
         }
         let http = FakeMusicIndexHTTP([answer(feed), answer("", status: 500)])
         do {
-            _ = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t"))
+            _ = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t", group: .music))
             XCTFail("Expected a track read error")
         } catch { XCTAssertEqual(error as? LibraryAddError, .UnplayableRelease) }
     }
 
     func testUnplayableReleaseAndUnresolvedTrackThrow() async throws {
         let unplayable = #"{"data":{"feed_guid":"r","track_guid":"t","title":"Track"}}"#
-        for target in [LibraryAddTarget.track(feedGuid: "r", trackGuid: "t"), .releaseFeed(feedGuid: "r")] {
+        for target in [LibraryAddTarget.track(feedGuid: "r", trackGuid: "t", group: .music), .releaseFeed(feedGuid: "r", group: .music)] {
             let http = FakeMusicIndexHTTP([answer(feed), answer(unplayable)], optionsAnswer: .init(status: 200, retryAfter: nil, body: Data()))
             do {
                 _ = try await MusicIndexClient(http: http).libraryItems(for: target)
@@ -148,12 +148,12 @@ final class LibraryAddTargetTests: XCTestCase {
     func testPodcastSearchRowsAddInTheGroupPodcast() {
         let show = searchRow(.feed, id: "r", target: .show(feedGuid: "r", title: "Show"))
         let episode = searchRow(.track, id: "t", target: .episode(feedGuid: "r", trackGuid: "t", title: "Episode"))
-        XCTAssertEqual(show.libraryAdd, LibraryAdd(.releaseFeed(feedGuid: "r"), group: .podcast))
-        XCTAssertEqual(episode.libraryAdd, LibraryAdd(.track(feedGuid: "r", trackGuid: "t"), group: .podcast))
+        XCTAssertEqual(show.libraryAdd, .releaseFeed(feedGuid: "r", group: .podcast))
+        XCTAssertEqual(episode.libraryAdd, .track(feedGuid: "r", trackGuid: "t", group: .podcast))
         let release = searchRow(.feed, id: "r", target: .release(feedGuid: "r", title: "Release"))
         let track = searchRow(.track, id: "t", target: .release(feedGuid: "r", title: "Release"))
-        XCTAssertEqual(release.libraryAdd, LibraryAdd(.releaseFeed(feedGuid: "r")))
-        XCTAssertEqual(track.libraryAdd, LibraryAdd(.track(feedGuid: "r", trackGuid: "t")))
+        XCTAssertEqual(release.libraryAdd, .releaseFeed(feedGuid: "r", group: .music))
+        XCTAssertEqual(track.libraryAdd, .track(feedGuid: "r", trackGuid: "t", group: .music))
         XCTAssertNil(searchRow(.feed, id: "p", target: .playlist(feedGuid: "p", title: "Playlist")).libraryAdd)
         XCTAssertEqual(SearchListRowTarget.show(feedGuid: "r", title: "Show").route.libraryFeedGuid, "r")
         XCTAssertNil(SearchListRowTarget.episode(feedGuid: "r", trackGuid: "t", title: "Episode").route.libraryFeedGuid)
@@ -161,7 +161,7 @@ final class LibraryAddTargetTests: XCTestCase {
 
     func testPodcastAddReadsThePageInTheGroupPodcast() async throws {
         let http = FakeMusicIndexHTTP([answer(feed), answer(track)])
-        let items = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t"), group: .podcast)
+        let items = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t", group: .podcast))
         guard case .tracks(let tracks) = items else { return XCTFail("Expected tracks") }
         XCTAssertEqual(tracks.map(\.trackGuid), ["t"])
         let options = URL(string: nodeOptionsUrl(baseUrl: MusicIndexClient.defaultBase.absoluteString))

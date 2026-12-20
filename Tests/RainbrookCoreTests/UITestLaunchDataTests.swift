@@ -82,6 +82,23 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertNotNil(TrackSection(kind: .release, count: stored.tracks.count).reverseItem(reversed: false))
     }
 
+    func testResetStoresTheTestPlaylistInTrackOrder() throws {
+        let domain = "UITestLaunchDataTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(domain, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = PersonalPlaylistStore(fileURL: folder.appendingPathComponent("Rainbrook/playlists.json"), empty: Data())
+
+        UITestLaunchData.reset(defaults: defaults, domain: domain, folders: [folder], playlistStore: store)
+
+        let model = MusicIndexFFI.PlaylistsModel()
+        _ = try model.update(event: .load(json: try XCTUnwrap(store.readBytes())))
+        let playlists = model.view().playlists
+        XCTAssertEqual(playlists.map(\.name), ["Test Playlist"])
+        XCTAssertEqual(playlists.first?.entries.map(\.track.title), ["Private Track 1", "Private Track 2", "Private Track 3"])
+    }
+
     private static func bitmapSize(_ data: Data) -> [Int] {
         let bytes = [UInt8](data)
         guard bytes.count > 26, bytes[0] == 0x42, bytes[1] == 0x4D else { return [] }

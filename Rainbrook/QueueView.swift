@@ -116,8 +116,6 @@ private struct QueueItemRow: View {
 private struct UpNextSection: View {
     @EnvironmentObject private var undoCenter: UndoCenter
     @ObservedObject var player: RadioPlayer
-    @State private var draggedID: String?
-    @State private var insertionIndex: Int?
 
     private func remove(_ offsets: IndexSet) {
         let items = offsets.filter(player.queueView.upNext.indices.contains).map {
@@ -137,13 +135,8 @@ private struct UpNextSection: View {
                     .frame(minHeight: 44)
             } else {
                 ForEach(player.queueView.upNext) { item in
-                    ReorderRow(
-                        item: item,
-                        items: player.queueView.upNext,
-                        draggedID: $draggedID,
-                        insertionIndex: $insertionIndex,
-                        move: player.moveUpNext
-                    ) { QueueItemRow(item: item) }
+                    ReorderRow { QueueItemRow(item: item) }
+                    .accessibilityElement(children: .combine)
                     .accessibilityAdjustableAction { direction in
                         guard let index = player.queueView.upNext.firstIndex(where: { $0.id == item.id }) else { return }
                         switch direction {
@@ -157,6 +150,7 @@ private struct UpNextSection: View {
                         }
                     }
                 }
+                .onMove(perform: player.moveUpNext)
                 .onDelete(perform: remove)
             }
         } header: {
@@ -169,10 +163,6 @@ private struct UpNextSection: View {
                 }
             }
             .textCase(nil)
-        }
-        .onChange(of: player.queueView.upNext) { _, _ in
-            draggedID = nil
-            insertionIndex = nil
         }
     }
 }

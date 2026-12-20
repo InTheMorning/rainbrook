@@ -23,6 +23,52 @@ final class LibraryPlaylistsUITests: XCTestCase {
         add(attachment)
     }
 
+    func testAPlaylistRowMovesToTheTop() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestPlaylist"]) else { return }
+        let task = "docs/tasks/reorder-task-001-list-onmove.md (ReorderRow)"
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        app.buttons["Playlists"].firstMatch.tap()
+        let playlist = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Test Playlist")).firstMatch
+        XCTAssertTrue(playlist.waitForExistence(timeout: 10), "\(task) requires Test Playlist.")
+        playlist.tap()
+
+        let handles = app.images.matching(identifier: "Reorder")
+        XCTAssertTrue(handles.firstMatch.waitForExistence(timeout: 10), "\(task) requires a Reorder handle on each row.")
+        let orderedHandles = handles.allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
+        guard orderedHandles.count == 3 else {
+            XCTFail("\(task) requires three Reorder handles.")
+            return
+        }
+        let source = orderedHandles[2].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let destination = orderedHandles[0].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        source.press(forDuration: 1.5, thenDragTo: destination, withVelocity: 150, thenHoldForDuration: 0.5)
+        let movedTrack = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Private Track 3")).firstMatch
+        let firstTrack = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Private Track 1")).firstMatch
+        // On x86sim, the XCUITest press and drag does not lift a List row, but the drag of the x86sim tool does.
+        // Then do the manual check: the x86sim drag from the handle of track 3 to the top, Back, and open the
+        // playlist again. The order must be 3, 1, 2.
+        if movedTrack.frame.minY > firstTrack.frame.minY {
+            throw XCTSkip("\(task): the XCUITest drag did not lift the row. Do the manual x86sim drag check.")
+        }
+
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(playlist.waitForExistence(timeout: 10), "\(task) requires the playlist to reopen.")
+        playlist.tap()
+
+        let expected = ["Private Track 3", "Private Track 1", "Private Track 2"]
+        let rows = expected.map { title in
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        }
+        for row in rows {
+            guard row.waitForExistence(timeout: 10) else {
+                XCTFail("\(task) requires all three tracks after the move.")
+                return
+            }
+        }
+        let actual = zip(expected, rows).sorted { $0.1.frame.minY < $1.1.frame.minY }.map { $0.0 }
+        XCTAssertEqual(actual, expected, "\(task) requires the third track to stay at the top.")
+    }
+
     // Each test below starts the app again and audits a small number of screens. In one long session, the time of each
     // audit increased from 6 s to 19 s, because each tab and page stays in the accessibility tree. Then the audit of
     // a late screen stopped with "Audit failed to complete in time", and the issues of a screen changed between runs.

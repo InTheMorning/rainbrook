@@ -17,8 +17,6 @@ struct PersonalPlaylistPage: View {
     @State private var showingMore = false
     @State private var moreAnchor: String?
     @State private var addingTracks: [LibraryTrack]?
-    @State private var draggedID: String?
-    @State private var insertionIndex: Int?
     @State private var showsAll = false
     @State private var headerTitleVisible = true
 
@@ -92,10 +90,6 @@ struct PersonalPlaylistPage: View {
                 AddToPlaylistSheet(tracks: addingTracks) {}
             }
         }
-        .onChange(of: playlist?.entries) { _, _ in
-            draggedID = nil
-            insertionIndex = nil
-        }
     }
 
     private func tracksSection(_ playlist: PersonalPlaylist) -> some View {
@@ -103,12 +97,13 @@ struct PersonalPlaylistPage: View {
             ForEach(shownRows) { row in
                 PersonalTrackRow(row: row, entries: playlist.entries, selecting: selection.isActive,
                                  selected: selection.selected.contains(row.id),
-                                 draggedID: $draggedID, insertionIndex: $insertionIndex,
                                  play: {
                                      if selection.isActive { selection.toggle(row.id, selectable: selectable) }
                                      else if let index = rows.firstIndex(where: { $0.id == row.id }) { play(at: index) }
                                  }, more: { openMore(row.id) }, move: move)
+                    .moveDisabled(playlist.entries.count < 2)
             }
+            .onMove(perform: move)
             if !showsAll, let title = trackSection.showAllTitle {
                 Button(title) { showsAll = true }.frame(minHeight: 44)
             }
@@ -197,8 +192,6 @@ private struct PersonalTrackRow: View {
     let entries: [PersonalPlaylistEntry]
     let selecting: Bool
     let selected: Bool
-    @Binding var draggedID: String?
-    @Binding var insertionIndex: Int?
     let play: () -> Void
     let more: () -> Void
     let move: (IndexSet, Int) -> Void
@@ -206,14 +199,7 @@ private struct PersonalTrackRow: View {
     var body: some View {
         Group {
             if entries.count >= 2 {
-                ReorderRow(item: row.entry, items: entries, draggedID: $draggedID,
-                           insertionIndex: $insertionIndex, move: move) { label }
-                    .accessibilityAction(named: "Move Up") {
-                        if let index, index > 0 { move(IndexSet(integer: index), index - 1) }
-                    }
-                    .accessibilityAction(named: "Move Down") {
-                        if let index, index + 1 < entries.count { move(IndexSet(integer: index), index + 2) }
-                    }
+                ReorderRow { label }
             } else { label }
         }
     }
@@ -234,6 +220,16 @@ private struct PersonalTrackRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityActions {
+                if entries.count >= 2 {
+                    Button("Move Up") {
+                        if let index, index > 0 { move(IndexSet(integer: index), index - 1) }
+                    }
+                    Button("Move Down") {
+                        if let index, index + 1 < entries.count { move(IndexSet(integer: index), index + 2) }
+                    }
+                }
+            }
             if !selecting { MoreButton(action: more) }
         }
         .libraryRowFailure(anchorID: row.id)

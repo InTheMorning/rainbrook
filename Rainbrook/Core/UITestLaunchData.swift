@@ -37,6 +37,9 @@ public enum UITestLaunchData {
         ]
     }
 
+    /// With `argument`, this launch argument adds the test playlist.
+    public static let playlistArgument = "-RainbrookUITestPlaylist"
+
     /// The launch argument that adds `manyReleases` to the Library, so **Releases** has more than one screen of tiles.
     /// It needs `argument` too.
     public static let manyReleasesArgument = "-RainbrookUITestManyReleases"
@@ -101,7 +104,8 @@ public enum UITestLaunchData {
     /// With `libraryFile` and `coverFolder`, it also stores the test releases, their covers in the cover cache, and
     /// the tiles view of **Releases** (tile task 001). With `manyReleases`, it also stores `Self.manyReleases`.
     public static func reset(defaults: UserDefaults, domain: String, folders: [URL], libraryFile: URL? = nil,
-                             coverFolder: URL? = nil, manyReleases: Bool = false, fileManager: FileManager = .default) {
+                             coverFolder: URL? = nil, manyReleases: Bool = false, playlistStore: PersonalPlaylistStore? = nil,
+                             fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
             let contents = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
@@ -117,6 +121,21 @@ public enum UITestLaunchData {
         if let libraryFile, let coverFolder {
             storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases,
                           defaults: defaults, fileManager: fileManager)
+        }
+        if let playlistStore {
+            storePlaylist(in: playlistStore)
+        }
+    }
+
+    private static func storePlaylist(in store: PersonalPlaylistStore) {
+        let model = MusicIndexFFI.PlaylistsModel()
+        let entries = privateRelease.tracks.prefix(3).map {
+            PersonalPlaylistEntry(id: $0.trackGuid, track: $0)
+        }
+        let event = PlaylistsEvent.create(id: "a1a1a1a1-0000-4000-8000-000000000501", name: "Test Playlist",
+                                          entries: entries, nowMs: 1_800_000_000_000)
+        for case .savePlaylists(let bytes) in (try? model.update(event: event)) ?? [] {
+            try? store.writeBytes(bytes)
         }
     }
 

@@ -16,7 +16,8 @@ struct RainbrookApp: App {
         // UI check task 003: only a debug build reads the test data argument of the UI tests. It must run before
         // each model reads its stored data.
         #if DEBUG
-        if UITestLaunchData.isRequested(ProcessInfo.processInfo.arguments) {
+        let arguments = ProcessInfo.processInfo.arguments
+        if UITestLaunchData.isRequested(arguments) {
             let manager = FileManager.default
             let support = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask)
             let caches = manager.urls(for: .cachesDirectory, in: .userDomainMask)
@@ -26,7 +27,8 @@ struct RainbrookApp: App {
                 folders: support + caches,
                 libraryFile: support.first?.appendingPathComponent("Rainbrook/library.json"),
                 coverFolder: caches.first?.appendingPathComponent("Covers", isDirectory: true),
-                manyReleases: ProcessInfo.processInfo.arguments.contains(UITestLaunchData.manyReleasesArgument)
+                manyReleases: arguments.contains(UITestLaunchData.manyReleasesArgument),
+                playlistStore: arguments.contains(UITestLaunchData.playlistArgument) ? .standardPlaylists : nil
             )
             Task { try? await WalletStore(secrets: KeychainSecretStore()).remove() }
         }

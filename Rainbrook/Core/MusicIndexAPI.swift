@@ -19,130 +19,9 @@ public func musicIndexPOSTRequest(_ url: URL, json: String) -> URLRequest {
     return request
 }
 
-public struct MusicIndexObject<Value: Decodable & Sendable>: Decodable, Sendable {
-    public let data: Value
-}
-
-public struct FeedTrackRow: Decodable, Sendable {
-    public let trackGuid: String
-    public let title: String
-    public let pubDate: Int?
-    public let durationSecs: Int?
-    public let imageURL: String?
-    public let trackImageURL: String?
-    public let feedImageURL: String?
-    enum CodingKeys: String, CodingKey {
-        case trackGuid = "track_guid", title, pubDate = "pub_date", durationSecs = "duration_secs"
-        case imageURL = "image_url", trackImageURL = "track_image_url", feedImageURL = "feed_image_url"
-    }
-}
-
-public struct FeedResponse: Decodable, Sendable {
-    public let feedGuid: String
-    public let feedURL: String?
-    public let title: String
-    public let rawMedium: String?
-    public let releaseArtist: String?
-    public let releaseArtistSource: String?
-    public let releaseDate: Int?
-    public let lastBuildDate: Int?
-    public let releaseKind: String?
-    public let description: String?
-    public let imageURL: String?
-    public let publisherText: String?
-    public let publisherFeedTitle: String?
-    public let publisherFeedGuid: String?
-    public let language: String?
-    public let explicit: Bool?
-    public let copyCount: Int?
-    public let createdAt: Int?
-    public let updatedAt: Int?
-    public let tracks: [FeedTrackRow]?
-    public let remoteItems: [RemoteItemRow]?
-    public let publisher: [PublisherRow]?
-    public let sourceLinks: [SourceLinkRow]?
-    public let sourceIDs: [SourceIDRow]?
-    enum CodingKeys: String, CodingKey {
-        case feedGuid = "feed_guid", feedURL = "feed_url", title, rawMedium = "raw_medium"
-        case releaseArtist = "release_artist", releaseArtistSource = "release_artist_source"
-        case releaseDate = "release_date", lastBuildDate = "last_build_date", releaseKind = "release_kind"
-        case description, imageURL = "image_url", publisherText = "publisher_text"
-        case publisherFeedTitle = "publisher_feed_title", publisherFeedGuid = "publisher_feed_guid"
-        case language, explicit, copyCount = "copy_count", createdAt = "created_at", updatedAt = "updated_at"
-        case tracks, remoteItems = "remote_items", publisher
-        case sourceLinks = "source_links", sourceIDs = "source_ids"
-    }
-}
-
-public struct SourceLinkRow: Decodable, Sendable {
-    public let position: Int
-    public let linkType: String
-    public let url: String?
-    public let label: String?
-
-    enum CodingKeys: String, CodingKey {
-        case position, linkType = "link_type", url, label
-    }
-}
-
-public struct SourceIDRow: Decodable, Sendable {
-    public let position: Int
-    public let scheme: String
-    public let value: String
-}
-
-extension FeedResponse {
-    /// ADR 0048 item 36: at most three funding links, in position sequence.
-    /// The crate musicindex-relay-client checks each link (`relaySupportLink(url:label:)`). An invalid link is
-    /// skipped, and the next valid link takes its place.
-    public var fundingLinks: [RelaySupportLink] {
-        let rows = (sourceLinks ?? []).sorted { $0.position < $1.position }.filter { $0.linkType == "funding" }
-        let links = rows.lazy.compactMap { row in row.url.flatMap { relaySupportLink(url: $0, label: row.label) } }
-        return Array(links.prefix(3))
-    }
-
-    public var websiteURL: URL? {
-        (sourceLinks ?? []).sorted { $0.position < $1.position }
-            .first { $0.linkType == "website" }?.url.flatMap(URL.init(string:))
-    }
-
-    public var npub: String? {
-        (sourceIDs ?? []).sorted { $0.position < $1.position }
-            .first { $0.scheme == "nostr_npub" }?.value
-    }
-}
-
-public struct RemoteItemRow: Decodable, Sendable {
-    public let remoteFeedGuid: String?
-    public let remoteTrackGuid: String?
-    public let title: String?
-    enum CodingKeys: String, CodingKey { case remoteFeedGuid = "remote_feed_guid", remoteTrackGuid = "remote_track_guid", title }
-}
-
-public struct PublisherRow: Codable, Hashable, Sendable {
-    public let publisherFeedGuid: String?
-    public let remoteFeedTitle: String?
-    public let direction: String?
-    public let musicFeedGuid: String?
-    public var remoteReleaseArtist: String? = nil
-    public var remoteReleaseArtistSource: String? = nil
-    public var twoWayValidated: Bool? = nil
-    public var roleAgreement: String? = nil
-    public var publisherRel: String? = nil
-    public var musicRel: String? = nil
-    enum CodingKeys: String, CodingKey {
-        case publisherFeedGuid = "publisher_feed_guid", remoteFeedTitle = "remote_feed_title"
-        case direction, musicFeedGuid = "music_feed_guid"
-        case remoteReleaseArtist = "remote_release_artist", remoteReleaseArtistSource = "remote_release_artist_source"
-        case twoWayValidated = "two_way_validated", roleAgreement = "role_agreement"
-        case publisherRel = "publisher_rel", musicRel = "music_rel"
-    }
-}
-
 public enum MusicIndexError: Error, Equatable, Sendable {
     case stopped(untilSeconds: Double)
     case status(Int)
-    case decode
     case privateItem
 }
 
@@ -205,30 +84,16 @@ public actor MusicIndexClient {
         return boostReadTrackValue(bytes: answer.body, playId: playID)
     }
 
-    /// Reads the feed of a play for its value, in the medium group of the queue item or the record (musicindex ADR
-    /// 0149 R-PODSEARCH-5 item 4). The crate reads the body. Nil when the status is not 200 or the body has no data
-    /// object. Then the play gives no value payload (musicindex ADR 0117 R-CORE-1).
-    public func trackValueFeed(guid: String, group: MediumGroup, now: Double) async -> BoostTrackValueFeed? {
-        guard let body = try? await feedBody(guid: guid, group: group, now: now) else { return nil }
-        return boostReadTrackValueFeed(bytes: body)
-    }
-
-    /// Reads the feed of the track information screen, in the medium group of the queue item or the live item. The
-    /// screen also shows the website, the npub and the RSS URL, which the value read of the crate does not give.
-    public func feed(guid: String, group: MediumGroup, now: Double) async throws -> FeedResponse {
-        let body = try await feedBody(guid: guid, group: group, now: now)
-        do { return try JSONDecoder().decode(MusicIndexObject<FeedResponse>.self, from: body).data }
-        catch { throw MusicIndexError.decode }
-    }
-
-    /// The body of a feed read with status 200. The crate makes the URL. It gives no URL for a local key (ADR 0045
-    /// item 7), so a local key does not reach HTTP.
-    private func feedBody(guid: String, group: MediumGroup, now: Double) async throws -> Data {
-        guard let address = boostTrackValueFeedUrl(base: base.absoluteString, feedGuid: guid, group: group),
+    /// Reads the feed of a play, in the medium group of the queue item or the record (musicindex ADR 0149
+    /// R-PODSEARCH-5 item 4). The crate makes the URL and reads the body (musicindex ADR 0117 R-CORE-1). It gives no
+    /// URL for a local key (ADR 0045 item 7), so a local key does not reach HTTP. A status that is not 200 throws.
+    /// Nil when the body has no data object.
+    public func playFeed(guid: String, group: MediumGroup, now: Double) async throws -> PlayFeed? {
+        guard let address = playFeedUrl(baseUrl: base.absoluteString, feedGuid: guid, group: group),
               let url = URL(string: address) else { throw MusicIndexError.privateItem }
         let answer = try await response(url: url, now: now)
         guard answer.status == 200 else { throw MusicIndexError.status(answer.status) }
-        return answer.body
+        return readPlayFeed(body: answer.body)
     }
 
     /// Reads the node options one time through the shared HTTP pause. After a failed read, the next call reads again.
@@ -291,10 +156,10 @@ public enum RetryAfter {
     }
 }
 
-extension BoostTrackValueFeed {
+extension PlayFeed {
     /// The value payload of an on-demand play. The play gives it only when the feed read gave a result: status 200
     /// and a data object (musicindex ADR 0117 R-CORE-1).
-    public static func playPayload(feed: BoostTrackValueFeed?, value: BoostTrackValue?) -> RelayValuePayload? {
+    public static func playPayload(feed: PlayFeed?, value: BoostTrackValue?) -> RelayValuePayload? {
         feed == nil ? nil : value?.payload
     }
 }

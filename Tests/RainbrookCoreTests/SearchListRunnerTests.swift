@@ -428,11 +428,11 @@ extension SearchListRunnerTests {
         let client = MusicIndexClient(http: http)
         _ = await client.readNodeOptions(now: 10)
         do {
-            _ = try await client.feed(guid: "f", group: .music, now: 11)
+            _ = try await client.playFeed(guid: "f", group: .music, now: 11)
             XCTFail("Expected the HTTP pause")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 12)) }
-        let feed = try await client.feed(guid: "f", group: .music, now: 12)
-        XCTAssertEqual(feed.feedGuid, "f")
+        let feed = try await client.playFeed(guid: "f", group: .music, now: 12)
+        XCTAssertEqual(feed?.title, "Feed")
         let calls = await http.callCount()
         XCTAssertEqual(calls, 2)
     }

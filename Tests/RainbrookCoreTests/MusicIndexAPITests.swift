@@ -15,7 +15,7 @@ final class MusicIndexAPITests: XCTestCase {
         let http = FakeMusicIndexHTTP(Array(repeating: response(status: 200, body: "{}"), count: 4))
         let client = MusicIndexClient(http: http)
         do {
-            _ = try await client.feed(guid: "private:feed", group: .music, now: 0)
+            _ = try await client.playFeed(guid: "private:feed", group: .music, now: 0)
             XCTFail("A private key must not reach HTTP")
         } catch { XCTAssertEqual(error as? MusicIndexError, .privateItem) }
         // The lib gives no track value URL for a local key (ADR 0045 item 7).
@@ -28,12 +28,9 @@ final class MusicIndexAPITests: XCTestCase {
     }
 
     func testDocumentedResponsesDecode() throws {
-        let feed = try JSONDecoder().decode(MusicIndexObject<FeedResponse>.self, from: fixture("feed")).data
+        let feed = try XCTUnwrap(readPlayFeed(body: fixture("feed")))
         XCTAssertEqual(feed.title, "Feed Title")
-        XCTAssertEqual(feed.tracks?.first?.title, "Track")
-        XCTAssertEqual(feed.sourceLinks?.count, 2)
-        XCTAssertEqual(feed.fundingLinks, [.init(url: "https://artist.example.com/donate", label: "Support the artist", shownText: "Support the artist")])
-        XCTAssertEqual(feed.websiteURL?.absoluteString, "https://artist.example.com")
+        XCTAssertEqual(feed.websiteUrl, "https://artist.example.com")
         XCTAssertEqual(feed.npub, "npub1...")
     }
 
@@ -44,41 +41,40 @@ final class MusicIndexAPITests: XCTestCase {
         ])
         let client = MusicIndexClient(http: http)
         do {
-            _ = try await client.feed(guid: "f", group: .music, now: 100)
+            _ = try await client.playFeed(guid: "f", group: .music, now: 100)
             XCTFail("Expected 429 stop")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 112)) }
         do {
-            _ = try await client.feed(guid: "f", group: .music, now: 111)
+            _ = try await client.playFeed(guid: "f", group: .music, now: 111)
             XCTFail("Expected active stop")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 112)) }
         let callsDuringStop = await http.callCount()
         XCTAssertEqual(callsDuringStop, 1)
 
-        let feed = try await client.feed(guid: "f", group: .music, now: 112)
-        XCTAssertEqual(feed.feedGuid, "f")
+        let feed = try await client.playFeed(guid: "f", group: .music, now: 112)
+        XCTAssertEqual(feed?.title, "Feed")
         let callsAtLimit = await http.callCount()
         XCTAssertEqual(callsAtLimit, 2)
 
         let fallback = FakeMusicIndexHTTP([response(status: 429, retryAfter: nil)])
         let fallbackClient = MusicIndexClient(http: fallback)
         do {
-            _ = try await fallbackClient.feed(guid: "f", group: .music, now: 50)
+            _ = try await fallbackClient.playFeed(guid: "f", group: .music, now: 50)
             XCTFail("Expected fallback stop")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 80)) }
     }
 
-    func testStatusAndDecodeErrors() async throws {
+    func testStatusErrorThrowsAndABodyWithNoDataGivesNil() async throws {
         let statusClient = MusicIndexClient(http: FakeMusicIndexHTTP([response(status: 500)]))
         do {
-            _ = try await statusClient.feed(guid: "f", group: .music, now: 0)
+            _ = try await statusClient.playFeed(guid: "f", group: .music, now: 0)
             XCTFail("Expected status error")
         } catch { XCTAssertEqual(error as? MusicIndexError, .status(500)) }
 
+        // The crate reads the body (musicindex ADR 0117 R-CORE-1). A body that is not JSON gives no feed.
         let decodeClient = MusicIndexClient(http: FakeMusicIndexHTTP([response(status: 200, body: "not json")]))
-        do {
-            _ = try await decodeClient.feed(guid: "f", group: .music, now: 0)
-            XCTFail("Expected decode error")
-        } catch { XCTAssertEqual(error as? MusicIndexError, .decode) }
+        let feed = try await decodeClient.playFeed(guid: "f", group: .music, now: 0)
+        XCTAssertNil(feed)
     }
 
     private func response(status: Int, retryAfter: String? = nil, body: String = "") -> FakeMusicIndexHTTP.Answer {
@@ -140,51 +136,9 @@ extension MusicIndexAPITests {
         let stopped = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
         XCTAssertNil(stopped)
         do {
-            _ = try await client.feed(guid: "f", group: .music, now: 1)
+            _ = try await client.playFeed(guid: "f", group: .music, now: 1)
             XCTFail("The 429 answer stops each read")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 12)) }
-    }
-}
-
-extension MusicIndexAPITests {
-    func testFundingLinksSortFilterAndLimit() throws {
-        let data = Data(#"""
-        {"feed_guid":"f","title":"Feed","source_links":[
-          {"position":5,"link_type":"funding","url":"https://five.example","label":"Five","source":"podcast_funding"},
-          {"position":3,"link_type":"funding","url":"https://three.example","label":null},
-          {"position":0,"link_type":"website","url":"https://site.example","label":null},
-          {"position":1,"link_type":"funding","url":"ftp://invalid.example","label":null},
-          {"position":2,"link_type":"funding","url":"http://two.example","label":"Two"}
-        ],"source_ids":[
-          {"position":2,"scheme":"nostr_npub","value":"npubSecond","observed_at":10},
-          {"position":0,"scheme":"other","value":"other"},
-          {"position":1,"scheme":"nostr_npub","value":"npubFirst"}
-        ]}
-        """#.utf8)
-        let feed = try JSONDecoder().decode(FeedResponse.self, from: data)
-        XCTAssertEqual(feed.fundingLinks.map(\.url),
-                       ["http://two.example", "https://three.example", "https://five.example"])
-        XCTAssertEqual(feed.fundingLinks.map(\.label), ["Two", nil, "Five"])
-        XCTAssertEqual(feed.websiteURL?.absoluteString, "https://site.example")
-        XCTAssertEqual(feed.npub, "npubFirst")
-    }
-
-    func testFundingRejectsHostlessURLsAndLimitsAfterValidation() throws {
-        let rows: [[String: Any]] = [
-            ["position": 0, "link_type": "funding", "url": "https:/no-host"],
-            ["position": 1, "link_type": "funding", "url": NSNull()],
-            ["position": 2, "link_type": "funding", "url": "javascript:alert(1)"]
-        ] + (3...6).map { ["position": $0, "link_type": "funding", "url": "https://example.com/\($0)", "label": ""] }
-        let data = try JSONSerialization.data(withJSONObject: ["feed_guid": "f", "title": "Feed", "source_links": rows])
-        let feed = try JSONDecoder().decode(FeedResponse.self, from: data)
-        XCTAssertEqual(feed.fundingLinks.compactMap { URL(string: $0.url)?.path }, ["/3", "/4", "/5"])
-        XCTAssertNil(feed.fundingLinks.first?.label)
-        XCTAssertNil(feed.websiteURL)
-        XCTAssertNil(feed.npub)
-        let missing = try JSONDecoder().decode(FeedResponse.self, from: Data(#"{"feed_guid":"f","title":"Feed"}"#.utf8))
-        XCTAssertTrue(missing.fundingLinks.isEmpty)
-        XCTAssertNil(missing.sourceLinks)
-        XCTAssertNil(missing.sourceIDs)
     }
 }
 
@@ -219,28 +173,51 @@ extension MusicIndexAPITests {
 }
 
 extension MusicIndexAPITests {
-    /// The crate reads the feed body of a play value (musicindex ADR 0117 R-CORE-1). The app keeps the status 200
-    /// check, and gives the payload only when the crate gives a result.
-    func testThePlayValueFeedReadGivesThePayloadOnlyFor200WithData() async throws {
+    /// The crate reads the feed body of a play (musicindex ADR 0117 R-CORE-1). The app keeps the status 200 check,
+    /// and gives the payload only when the crate gives a result.
+    func testThePlayFeedReadGivesThePayloadOnlyFor200WithData() async throws {
         let feedBody = try fixture("feed")
         let valueBody = try fixture("track-payment-routes")
         let value = boostReadTrackValue(bytes: valueBody, playId: "p")
         XCTAssertNotNil(value?.payload)
 
         let client = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: feedBody)]))
-        let feed = await client.trackValueFeed(guid: "f", group: .music, now: 0)
+        let feed = try await client.playFeed(guid: "f", group: .music, now: 0)
         XCTAssertEqual(feed?.title, "Feed Title")
-        XCTAssertEqual(BoostTrackValueFeed.playPayload(feed: feed, value: value), value?.payload)
+        XCTAssertEqual(PlayFeed.playPayload(feed: feed, value: value), value?.payload)
 
         let noData = Data(#"{"meta":{"api_version":"v1"}}"#.utf8)
         let empty = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: noData)]))
-        let emptyFeed = await empty.trackValueFeed(guid: "f", group: .music, now: 0)
+        let emptyFeed = try await empty.playFeed(guid: "f", group: .music, now: 0)
         XCTAssertNil(emptyFeed)
-        XCTAssertNil(BoostTrackValueFeed.playPayload(feed: emptyFeed, value: value))
+        XCTAssertNil(PlayFeed.playPayload(feed: emptyFeed, value: value))
 
         let missing = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: feedBody)]))
-        let missingFeed = await missing.trackValueFeed(guid: "f", group: .music, now: 0)
-        XCTAssertNil(missingFeed)
-        XCTAssertNil(BoostTrackValueFeed.playPayload(feed: missingFeed, value: value))
+        let missingFeed = try? await missing.playFeed(guid: "f", group: .music, now: 0)
+        XCTAssertNil(missingFeed ?? nil)
+        XCTAssertNil(PlayFeed.playPayload(feed: missingFeed ?? nil, value: value))
+    }
+
+    /// The info screen of a play takes the website, the npub and the feed URL from the feed read, and keeps the
+    /// track title. A 404 gives no feed fields.
+    func testTheInfoScreenFieldsComeFromA200FeedRead() async throws {
+        let feedBody = try fixture("feed")
+        let expected = try XCTUnwrap(readPlayFeed(body: feedBody))
+        let client = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: feedBody)]))
+        let feed = try await client.playFeed(guid: "f", group: .music, now: 0)
+        let info = InfoMenu.NowPlaying(title: "Track", feedGuid: "f", feed: feed)
+        XCTAssertEqual(info.title, "Track")
+        XCTAssertEqual(info.websiteURL?.absoluteString, "https://artist.example.com")
+        XCTAssertEqual(info.npub, "npub1...")
+        XCTAssertNotNil(expected.feedUrl)
+        XCTAssertEqual(info.rssURL?.absoluteString, expected.feedUrl)
+
+        let missing = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: feedBody)]))
+        let missingFeed = try? await missing.playFeed(guid: "f", group: .music, now: 0)
+        let none = InfoMenu.NowPlaying(title: "Track", feedGuid: "f", feed: missingFeed ?? nil)
+        XCTAssertEqual(none.title, "Track")
+        XCTAssertNil(none.websiteURL)
+        XCTAssertNil(none.npub)
+        XCTAssertNil(none.rssURL)
     }
 }

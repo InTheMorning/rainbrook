@@ -83,7 +83,7 @@ final class MediumGroupTests: XCTestCase {
         for (item, prefix) in [(episode, "/podcast/v1/feeds/"), (music, "/v1/feeds/")] {
             let http = FakeMusicIndexHTTP(Array(repeating: .init(status: 404, retryAfter: nil, body: Data()), count: 2))
             let client = MusicIndexClient(http: http)
-            _ = await client.trackValueFeed(guid: item.feedGuid, group: item.group, now: 0)
+            _ = try? await client.playFeed(guid: item.feedGuid, group: item.group, now: 0)
             _ = await client.trackValue(feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group,
                                         playID: "p", now: 0)
             let paths = await http.requestedURLs().map(\.path)
@@ -91,7 +91,7 @@ final class MediumGroupTests: XCTestCase {
                            "musicindex ADR 0149 R-PODSEARCH-5: the play value reads use the group of the item.")
         }
         let http = FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: Data())])
-        _ = try? await MusicIndexClient(http: http).feed(guid: "s1", group: .podcast, now: 0)
+        _ = try? await MusicIndexClient(http: http).playFeed(guid: "s1", group: .podcast, now: 0)
         let urls = await http.requestedURLs()
         XCTAssertEqual(urls.map(\.absoluteString),
                        ["https://api.musicindex.org/podcast/v1/feeds/s1?include=tracks%2Cremote_items%2Cpublisher%2Csource_links%2Csource_ids"])

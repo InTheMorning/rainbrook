@@ -20,6 +20,13 @@ public enum InfoMenu {
             self.rssURL = rssURL
             self.livePageURL = livePageURL
         }
+
+        /// The info of a play with the fields of its feed read. The title stays the track title. No feed gives no
+        /// feed fields.
+        public init(title: String, feedGuid: String?, feed: PlayFeed?) {
+            self.init(title: title, feedGuid: feedGuid, websiteURL: feed?.websiteUrl.flatMap(URL.init(string:)),
+                      npub: feed?.npub, rssURL: feed?.feedUrl.flatMap(URL.init(string:)))
+        }
     }
 
     public struct StationInfo: Equatable, Sendable {

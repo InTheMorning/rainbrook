@@ -17,7 +17,7 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0028: the shown image. It is the track image, or else the station image.
     @Published private(set) var image: UIImage?
     @Published private(set) var relayStatus: RelayStatus?
-    @Published private var infoFeed: FeedResponse?
+    @Published private var infoFeed: PlayFeed?
     private var infoFeedGuid: String?
     private var infoFeedTask: Task<Void, Never>?
     private let musicIndex: MusicIndexClient
@@ -32,8 +32,7 @@ final class TrackInfoModel: ObservableObject {
     var nowPlayingInfo: InfoMenu.NowPlaying {
         InfoMenu.NowPlaying(
             title: lines.title, feedGuid: infoFeedGuid.map { isPrivateKey(key: $0) } == true ? nil : infoFeedGuid,
-            websiteURL: infoFeed?.websiteURL, npub: infoFeed?.npub,
-            rssURL: infoFeed?.feedURL.flatMap(URL.init(string:))
+            feed: infoFeed
         )
     }
     /// Decides and pays the boosts of the session.
@@ -998,7 +997,7 @@ final class TrackInfoModel: ObservableObject {
         infoFeed = nil
         guard let guid, let group = source?.1, !guid.isEmpty, !isPrivateKey(key: guid) else { return }
         infoFeedTask = Task { [weak self, musicIndex] in
-            let feed = try? await musicIndex.feed(guid: guid, group: group, now: ProcessInfo.processInfo.systemUptime)
+            let feed = try? await musicIndex.playFeed(guid: guid, group: group, now: ProcessInfo.processInfo.systemUptime)
             guard !Task.isCancelled, let self, self.infoFeedGuid == guid else { return }
             self.infoFeed = feed
         }

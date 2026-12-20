@@ -64,14 +64,14 @@ struct LibraryReleasePage: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                if !selection.isActive { MoreButton { showingMore = true } }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
-                    if selection.isActive { selection.toggleAll(selectable: selectable) }
-                    else { selection.start() }
+                if selection.isActive {
+                    Button(selection.toggleAllTitle(selectable: selectable)) {
+                        selection.toggleAll(selectable: selectable)
+                    }
+                    .frame(minWidth: 44, minHeight: 44)
+                } else {
+                    MoreButton { showingMore = true }
                 }
-                .frame(minWidth: 44, minHeight: 44)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -91,6 +91,7 @@ struct LibraryReleasePage: View {
                             canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
                             canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
                             canAddToPlaylist: !tracks.isEmpty, copyURL: copyURL,
+                            select: tracks.isEmpty ? nil : { selection.start() },
                             reverse: show == nil ? trackSection.reverseItem(reversed: reversed) : nil,
                             toggleReverse: { reversed.toggle() },
                             perform: { act($0, tracks: tracks, wholeRelease: true) }))

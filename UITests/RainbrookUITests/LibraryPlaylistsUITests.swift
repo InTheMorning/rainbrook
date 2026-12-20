@@ -526,7 +526,9 @@ final class LibraryPlaylistsUITests: XCTestCase {
         }
         XCTAssertTrue(tracks.firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(topTrack().contains("Private Track 1,"), "The private release page must start in track order.")
+        XCTAssertFalse(app.navigationBars.buttons["Select"].firstMatch.exists)
         app.navigationBars.buttons["More"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Select"].firstMatch.waitForExistence(timeout: 5))
         let reverse = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reverse")).firstMatch
         XCTAssertTrue(reverse.waitForExistence(timeout: 5), "ADR 0048 item 35: More has no Reverse from 8 tracks.")
         XCTAssertEqual(reverse.label, "Reverse, now Track Order")

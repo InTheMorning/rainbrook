@@ -37,6 +37,19 @@ public enum UITestLaunchData {
         ]
     }
 
+    /// The launch argument that adds `manyReleases` to the Library, so **Releases** has more than one screen of tiles.
+    /// It needs `argument` too.
+    public static let manyReleasesArgument = "-RainbrookUITestManyReleases"
+    /// 21 releases with no cover. With the four other releases, the Library has 25, so the last row of tiles has one
+    /// tile.
+    public static var manyReleases: [LibraryRelease] {
+        (1...21).map { number in
+            let digits = number < 10 ? "0\(number)" : "\(number)"
+            return LibraryRelease(group: .music, feedGuid: "a1a1a1a1-0000-4000-8000-0000000004\(digits)",
+                                  title: "Library Release \(digits)", artist: "Test Artist", typeWord: "Album", tracks: [])
+        }
+    }
+
     /// ADR 0048 item 35: a private release with 8 tracks, so its page has Reverse in **More**. The source marks it as a
     /// private feed, and the `private:` key keeps it from each index read (ADR 0045 item 7).
     public static let privateReleaseTitle = "Private Test Release"
@@ -86,9 +99,9 @@ public enum UITestLaunchData {
     /// the selected station. The folders stay, so each store can write into them again.
     ///
     /// With `libraryFile` and `coverFolder`, it also stores the test releases, their covers in the cover cache, and
-    /// the tiles view of **Releases** (tile task 001).
+    /// the tiles view of **Releases** (tile task 001). With `manyReleases`, it also stores `Self.manyReleases`.
     public static func reset(defaults: UserDefaults, domain: String, folders: [URL], libraryFile: URL? = nil,
-                             coverFolder: URL? = nil, fileManager: FileManager = .default) {
+                             coverFolder: URL? = nil, manyReleases: Bool = false, fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
             let contents = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
@@ -102,16 +115,17 @@ public enum UITestLaunchData {
         _ = list.update(event: .select(id: stationID))
         store.save(list)
         if let libraryFile, let coverFolder {
-            storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, defaults: defaults, fileManager: fileManager)
+            storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases,
+                          defaults: defaults, fileManager: fileManager)
         }
     }
 
-    private static func storeReleases(libraryFile: URL, coverFolder: URL, defaults: UserDefaults,
+    private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, defaults: UserDefaults,
                                       fileManager: FileManager) {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
         _ = try? model.update(event: .load(library: nil, follows: nil))
         var bytes: Data?
-        for release in releases + [privateRelease] {
+        for release in releases + [privateRelease] + (manyReleases ? Self.manyReleases : []) {
             for effect in (try? model.update(event: .addRelease(release: release))) ?? [] {
                 if case .saveLibrary(let saved) = effect { bytes = saved }
             }

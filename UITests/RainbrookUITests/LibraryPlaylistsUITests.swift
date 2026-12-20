@@ -114,6 +114,55 @@ final class LibraryPlaylistsUITests: XCTestCase {
         attach(app, "search-browse-releases-no-scroll")
     }
 
+    /// Commit 03cb4c4 put each pair of tiles in its own List row (TileRows). The test data gives 25 releases, so the
+    /// Library Releases has more than one screen of tiles and the last row has one tile. The tiles of a row start at
+    /// the same top before and after a scroll, and the last tile is in the left column with no tile at its right.
+    /// This test has no audit, so an audit failure cannot hide a tile failure.
+    func testTheLibraryTilesKeepTheirRowsAfterAScroll() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestManyReleases"]) else { return }
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        let releasesSegment = app.buttons["Releases"].firstMatch
+        XCTAssertTrue(releasesSegment.waitForExistence(timeout: 10))
+        releasesSegment.tap()
+        checkTilesAlignAtTheTop(app, titles: ["Wide Cover,", "Tall Cover,", "No Cover,", "Private Test Release,"],
+                                screen: "Library Releases")
+        attach(app, "library-tiles-top")
+        let titles = ["Wide Cover", "Tall Cover", "No Cover", "Private Test Release"]
+            + (1...21).map { $0 < 10 ? "Library Release 0\($0)" : "Library Release \($0)" }
+        let tiles = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^(\(titles.joined(separator: "|"))),.*"))
+        func lowestLabel() -> String {
+            tiles.allElementsBoundByIndex.filter(\.isHittable).max { $0.frame.minY < $1.frame.minY }?.label ?? ""
+        }
+        // The list scrolls until the lowest tile stays the same.
+        var lowest = lowestLabel()
+        for _ in 0..<15 {
+            app.swipeUp()
+            let next = lowestLabel()
+            if next == lowest { break }
+            lowest = next
+        }
+        attach(app, "library-tiles-end")
+        let shown = tiles.allElementsBoundByIndex.filter(\.isHittable).map(\.frame)
+        guard let last = shown.max(by: { $0.minY < $1.minY }) else {
+            return XCTFail("Library Releases shows no tile after the scroll.")
+        }
+        XCTAssertFalse(shown.contains { $0 != last && abs($0.minY - last.minY) < 1 },
+                       "The last row of 25 tiles must have one tile, with an empty right half.")
+        // The rows above the last row keep two tiles of one column width that start at the same top.
+        let rows = Dictionary(grouping: shown.filter { $0.minY < last.minY }, by: { Int($0.minY.rounded()) })
+        let pair = rows.values.first { $0.count == 2 }
+        XCTAssertNotNil(pair, "After the scroll, no row shows two tiles at the same top.")
+        if let left = pair?.min(by: { $0.minX < $1.minX }) {
+            XCTAssertLessThanOrEqual(left.width, app.windows.firstMatch.frame.width / 2, "A tile is wider than a column.")
+        }
+        // A List row with one button gives the button the frame of the row, so the test measures the title text of the
+        // last tile. The screenshot library-tiles-end shows the empty right half.
+        let lastTitle = app.staticTexts["Library Release 21"].firstMatch
+        XCTAssertTrue(lastTitle.exists, "The last tile has no title text.")
+        XCTAssertLessThanOrEqual(lastTitle.frame.maxX, app.windows.firstMatch.frame.midX,
+                                 "The last of 25 tiles must be in the left column, with an empty right half.")
+    }
+
     /// Taps the first release of the browse tab Releases, then Back. The list must show again with the release at
     /// the same position, and the stack must have no page.
     private func checkBackFromRelease(_ app: XCUIApplication, view: String) throws {
@@ -392,7 +441,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
                 if abs(first.height - second.height) > 1 { rowsWithTwoHeights += 1 }
                 XCTAssertEqual(first.minY, second.minY, accuracy: 1,
                                "\(screen): the tiles of one row do not start at the same top (\(first), \(second)). "
-                               + "Use TileGrid.columns, with alignment .top, for each tile grid "
+                               + "Use TileRows, with alignment .top, for each list of tiles "
                                + "(Rainbrook/ListControls.swift).")
             }
         }

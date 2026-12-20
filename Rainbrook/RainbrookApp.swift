@@ -25,7 +25,8 @@ struct RainbrookApp: App {
                 defaults: .standard, domain: Bundle.main.bundleIdentifier ?? "org.musicindex.rainbrook",
                 folders: support + caches,
                 libraryFile: support.first?.appendingPathComponent("Rainbrook/library.json"),
-                coverFolder: caches.first?.appendingPathComponent("Covers", isDirectory: true)
+                coverFolder: caches.first?.appendingPathComponent("Covers", isDirectory: true),
+                manyReleases: ProcessInfo.processInfo.arguments.contains(UITestLaunchData.manyReleasesArgument)
             )
             Task { try? await WalletStore(secrets: KeychainSecretStore()).remove() }
         }

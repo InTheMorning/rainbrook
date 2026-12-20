@@ -149,7 +149,8 @@ struct LibraryReleasePage: View {
             performLibraryAction(action, release: wholeRelease ? release : nil, tracks: affected,
                                            titles: wholeRelease ? [release?.title ?? title] : affected.map(\.title),
                                            unit: wholeRelease ? .release : .track,
-                                           library: library, downloads: downloads, undoCenter: undoCenter)
+                                 library: library, downloads: downloads, undoCenter: undoCenter,
+                                 removedItem: wholeRelease && affected.count > 1 ? .allDownloads : .download)
         }
     }
 }

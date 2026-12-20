@@ -112,7 +112,8 @@ struct PersonalPlaylistPage: View {
         case .playNext: act(.playNext, on: rows)
         case .addToQueue: act(.addToQueue, on: rows)
         case .download: act(.download, on: rows)
-        case .removeDownloads: act(.removeDownload, on: rows)
+        case .removeDownloads:
+            act(.removeDownload, on: rows, removedItem: rows.count > 1 ? .allDownloads : .download)
         case .addToPlaylist: act(.addToPlaylist, on: rows)
         case .select: selection.start()
         default: break
@@ -142,7 +143,7 @@ struct PersonalPlaylistPage: View {
         playlists.change(.move(playlistId: id, from: source.map { UInt32(clamping: $0) }, to: UInt32(clamping: destination)))
     }
 
-    private func act(_ action: MoreAction, on affected: [PersonalEntryRow]) {
+    private func act(_ action: MoreAction, on affected: [PersonalEntryRow], removedItem: RemovedItem = .download) {
         guard playlist != nil else { return }
         selection.end()
         let tracks = affected.map(\.entry.track)
@@ -159,7 +160,7 @@ struct PersonalPlaylistPage: View {
             addToUpNext(action, items: tracks.map(\.queueItem), player: player, undoCenter: undoCenter)
         default:
             performLibraryAction(action, release: nil, tracks: tracks, titles: titles, unit: .track,
-                                           library: library, downloads: downloads, undoCenter: undoCenter)
+                                 library: library, downloads: downloads, undoCenter: undoCenter, removedItem: removedItem)
         }
     }
 }

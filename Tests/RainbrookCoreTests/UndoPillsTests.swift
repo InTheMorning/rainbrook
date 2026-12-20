@@ -59,6 +59,17 @@ final class UndoPillsTests: XCTestCase {
         XCTAssertFalse(restored.contains { if case .discard = $0 { true } else { false } })
     }
 
+    func testRemoveAllDownloadsAnnouncesTheUndoButton() {
+        var pills = UndoPills()
+        let removal = Removal(item: .allDownloads, title: "Track", count: 1)
+        let undo = ActionMessage.Undo.download(trackGuids: ["track"])
+        XCTAssertEqual(pills.removed(removal, undo: undo, time: .usual, nowMs: 0),
+                       [.announce("Undo remove all"), .schedule(atMs: 10_000)])
+        XCTAssertEqual(pills.view.pill?.text, "")
+        XCTAssertEqual(pills.view.pill?.undoWord, "Undo remove all")
+        XCTAssertEqual(pills.undo(number: 1), [.putBack(undo)])
+    }
+
     func testShortPillHasNoUndoAndEndsAfterThreeSeconds() {
         var pills = UndoPills()
         XCTAssertEqual(pills.addedToUpNext(place: .end, tracks: 3, nowMs: 7),

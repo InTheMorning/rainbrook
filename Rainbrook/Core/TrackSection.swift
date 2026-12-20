@@ -9,6 +9,17 @@ public func pageDownloads(
     PageDownloads(complete: trackGuids.count == trackCount, states: trackGuids.map { $0.flatMap(state) })
 }
 
+public func artistPageDownloads(
+    releaseGuids: [String], releases: [LibraryRelease], state: (String) -> LibraryItemState?
+) -> (trackCount: Int, downloads: PageDownloads) {
+    let listed = releaseGuids.compactMap { guid in releases.first { $0.feedGuid == guid } }
+    let trackGuids = listed.flatMap { $0.tracks.map(\.trackGuid) }
+    let complete = listed.count == releaseGuids.count && listed.allSatisfy {
+        $0.trackCount == Int64($0.tracks.count)
+    }
+    return (trackGuids.count, PageDownloads(complete: complete, states: trackGuids.map(state)))
+}
+
 /// ADR 0048 item 35: the sequence and the limit of the Tracks section. The crate gives Reverse, the order and the
 /// toggle (musicindex ADR 0054 R-LIST-13 item 7 and R-LIST-14). The app adds the limit of 25 rows.
 public struct TrackSection: Equatable, Sendable {

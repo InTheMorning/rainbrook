@@ -225,6 +225,27 @@ final class LibraryPlaylistsUITests: XCTestCase {
         try auditAccessibility(of: app, screen: "library-podcast-show-page")
     }
 
+    func testArtistPageRemovesAllDownloadsWithOneUndoButton() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestArtistDownloads"]) else { return }
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        let artist = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Test Artist")).firstMatch
+        XCTAssertTrue(artist.waitForExistence(timeout: 10))
+        try auditAccessibility(of: app, screen: "library-artists-downloads")
+        artist.tap()
+
+        for release in ["Wide Cover", "Tall Cover"] {
+            XCTAssertTrue(app.staticTexts[release].firstMatch.waitForExistence(timeout: 10))
+        }
+        try auditAccessibility(of: app, screen: "artist-downloads")
+        app.navigationBars.buttons["More"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Download All"].firstMatch.waitForExistence(timeout: 5))
+        let remove = app.buttons["Remove All Downloads"].firstMatch
+        XCTAssertTrue(remove.exists)
+        remove.tap()
+        XCTAssertTrue(app.buttons["Undo remove all"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Undo"].exists)
+    }
+
     func testThePodcastSearchAndTheBrowseTabPodcasts() throws {
         guard let app = try launchApp() else { return }
         app.tabBars.buttons["Search"].firstMatch.tap()

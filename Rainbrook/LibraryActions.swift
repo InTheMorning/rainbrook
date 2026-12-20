@@ -8,7 +8,7 @@ import RainbrookCore
 func performLibraryAction(
     _ action: MoreAction, release: LibraryRelease?, tracks: [LibraryTrack], titles: [String],
     unit: ActionUnit, library: LibraryModel, downloads: DownloadModel,
-    undoCenter: UndoCenter, artistFeedGuids: Set<String> = []
+    undoCenter: UndoCenter, artistFeedGuids: Set<String> = [], removedItem: RemovedItem = .download
 ) {
     let before = library.contents
     switch action {
@@ -57,7 +57,7 @@ func performLibraryAction(
         downloads.markForDeletion(guids)
         if !stoppedGuids.isEmpty { downloads.stop(stoppedGuids) }
         let title = tracks.first { guids.contains($0.trackGuid) || stoppedGuids.contains($0.trackGuid) }?.title ?? ""
-        undoCenter.removed(Removal(item: .download, title: title, count: UInt32(clamping: count)),
+        undoCenter.removed(Removal(item: removedItem, title: title, count: UInt32(clamping: count)),
                            undo: .download(trackGuids: guids, stoppedTracks: stoppedTracks))
     default: break
     }

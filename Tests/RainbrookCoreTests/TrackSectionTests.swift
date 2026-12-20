@@ -67,6 +67,42 @@ final class TrackSectionTests: XCTestCase {
         XCTAssertEqual(actions.removeDownloadsWord, "Remove All Downloads")
     }
 
+    func testArtistPageDownloadEntriesUseTheTracksOfListedReleases() {
+        func release(_ guid: String, trackCount: Int = 1) -> LibraryRelease {
+            let track = LibraryTrack(group: .music, feedGuid: guid, trackGuid: "\(guid)-track", title: "Track",
+                                     artist: "Artist", releaseTitle: guid, typeWord: "Track",
+                                     audioURL: URL(string: "https://audio.invalid/track.mp3")!)
+            return LibraryRelease(group: .music, feedGuid: guid, title: guid, artist: "Artist",
+                                  typeWord: "Album", tracks: [track], trackCount: trackCount)
+        }
+
+        let first = release("first")
+        let second = release("second")
+        let unrelated = release("unrelated")
+        let cases: [(releases: [LibraryRelease], states: [LibraryItemState], complete: Bool, menu: [PageMenuItem])] = [
+            ([first, second, unrelated], [.downloaded, .inLibrary], true, [.download, .removeDownloads]),
+            ([first, second], [.downloaded, .downloaded], true, [.removeDownloads]),
+            ([first], [.downloaded], false, [.download, .removeDownloads]),
+            ([first, release("second", trackCount: 2)], [.downloaded, .downloaded], false, [.download, .removeDownloads]),
+            ([unrelated], [], false, [.download, .removeDownloads]),
+        ]
+        for (releases, states, complete, menu) in cases {
+            let result = artistPageDownloads(releaseGuids: ["first", "second"], releases: releases) { guid in
+                switch guid {
+                case "first-track": .downloaded
+                case "second-track": states.last
+                default: nil
+                }
+            }
+            XCTAssertEqual(result.trackCount, states.count)
+            XCTAssertEqual(result.downloads.complete, complete)
+            XCTAssertEqual(result.downloads.states, states.map(Optional.some))
+            let actions = pageActions(kind: .artist, canPlay: true, hasFunding: false,
+                                      trackCount: UInt32(result.trackCount), downloads: result.downloads)
+            XCTAssertEqual(actions.menu.filter { $0 == .download || $0 == .removeDownloads }, menu)
+        }
+    }
+
     /// musicindex ADR 0054 R-LIST-14 items 1 to 3: the visible word is "Reverse". The name of the sequence is only the
     /// accessible name, and the check mark is the reversed state.
     func testReverseItemShowsTheWordAndNamesTheSequenceForAssistiveTechnology() {

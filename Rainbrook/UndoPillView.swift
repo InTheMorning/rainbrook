@@ -9,10 +9,12 @@ struct UndoPillView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(pill.text)
-                .fixedSize(horizontal: false, vertical: true)
+            if !pill.text.isEmpty {
+                Text(pill.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let number = pill.undo {
-                Button("Undo") { undo(number) }
+                Button(pill.undoWord ?? "Undo") { undo(number) }
                     .buttonStyle(.borderless)
                     .fixedSize(horizontal: true, vertical: true)
                     .frame(minWidth: 44, minHeight: 44)

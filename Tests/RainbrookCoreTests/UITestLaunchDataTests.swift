@@ -129,6 +129,47 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertEqual(model.showEpisodes(feedGuid: alpha.feedGuid).map(\.title), ["Alpha Episode New", "Alpha Episode Old"])
     }
 
+    func testArtistDownloadsOpenFromTheLibraryWithTwoReleases() async throws {
+        let domain = "UITestLaunchDataTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(domain, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let libraryFile = folder.appendingPathComponent("library.json")
+        let store = DownloadStore(folder: folder.appendingPathComponent("Downloads"))
+        let base = UITestLaunchData.indexBase
+        UITestLaunchData.reset(defaults: defaults, domain: domain, folders: [folder], libraryFile: libraryFile,
+                               coverFolder: folder.appendingPathComponent("Covers"), artistDownloadStore: store)
+
+        let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: base)
+        _ = try model.update(event: .load(library: Data(contentsOf: libraryFile), follows: nil))
+        let library = model.view()
+        let artist = try XCTUnwrap(library.lists.artists.first { $0.title == "Test Artist" })
+        guard case .artistName(let key, _)? = artist.browserRoute else {
+            return XCTFail("The Library has no route to the test artist.")
+        }
+
+        let http = UITestIndexHTTP(artistDownloads: true)
+        let client = MusicIndexClient(http: http, base: URL(string: base)!)
+        let options = await client.readNodeOptions(now: 0)
+        XCTAssertTrue(options.artistNewest)
+        let list = RecentFeedsList(baseUrl: base)
+        let query = RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)
+        for case .send(let request, let url, _) in list.update(event: .open(query: query)) {
+            let answer = try await http.get(URL(string: url)!)
+            _ = list.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
+                                             body: answer.body, nowMs: 0))
+        }
+        XCTAssertEqual(list.view().rows.map(\.title), ["Wide Cover", "Tall Cover"])
+        let stored = store.downloadedTrackGuids()
+        let page = artistPageDownloads(releaseGuids: list.view().rows.map(\.feedGuid), releases: library.releases) {
+            stored.contains($0) ? .downloaded : .inLibrary
+        }
+        XCTAssertEqual(page.trackCount, 2)
+        XCTAssertTrue(page.downloads.complete)
+        XCTAssertEqual(page.downloads.states, [.downloaded, .inLibrary])
+    }
+
     private static func bitmapSize(_ data: Data) -> [Int] {
         let bytes = [UInt8](data)
         guard bytes.count > 26, bytes[0] == 0x42, bytes[1] == 0x4D else { return [] }

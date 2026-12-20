@@ -27,7 +27,8 @@ final class FollowsModel: ObservableObject {
         let arguments = ProcessInfo.processInfo.arguments
         let http: any MusicIndexHTTP = UITestLaunchData.isRequested(arguments)
             ? UITestIndexHTTP(noPodcasts: arguments.contains(UITestLaunchData.noPodcastsArgument),
-                              browseReleases: arguments.contains(UITestLaunchData.browseReleasesArgument))
+                              browseReleases: arguments.contains(UITestLaunchData.browseReleasesArgument),
+                              artistDownloads: arguments.contains(UITestLaunchData.artistDownloadsArgument))
             : BrowserHTTP()
         #else
         let choice = MusicIndexClient.base(argument: nil, debugBuild: false)

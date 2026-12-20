@@ -154,5 +154,20 @@ enum AccessibilityAuditBaseline {
         .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' '3 tracks, 3 min'"),
         .init(screen: "playlist-row-slide-undo", type: "contrast", element: "none"),
         .init(screen: "playlist-row-slide-undo", type: "textClipped", element: "none"),
+        // musicindex ADR 0153 R-GROUPDL-1 item 7: the Artists segment of the Library and the page of the test artist.
+        // The mini player title and Select have the issues of the other screens. The secondary line of a row, the
+        // help text, the header line and the section header "Releases" are secondary text below or near the contrast
+        // limit. Cause: open defects.
+        .init(screen: "library-artists-downloads", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-artists-downloads", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-artists-downloads", type: "contrast", element: "9 '' 'Select'"),
+        .init(screen: "library-artists-downloads", type: "dynamicType", element: "9 '' 'Select'"),
+        .init(screen: "library-artists-downloads", type: "contrast", element: "48 '' 'Artist name · 2 releases'"),
+        .init(screen: "library-artists-downloads", type: "contrast",
+              element: "48 '' 'The artists of the items in your Library and the artists that you follow.'"),
+        .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "artist-downloads", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Releases'"),
+        .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Artist · 2 releases'"),
     ]
 }

@@ -364,6 +364,12 @@ private struct BrowserPage: View {
     }
 
     private var actions: PageActions {
+        if headerKind == .artist {
+            let summary = artistDownloads
+            return pageActions(kind: .artist, canPlay: page?.canPlay ?? !links.isEmpty,
+                               hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: summary.trackCount),
+                               downloads: summary.downloads)
+        }
         if let page, let header = page.header {
             guard header.kind == .release || header.kind == .publicPlaylist else { return header.actions }
             let trackCount = page.rows.count
@@ -374,8 +380,14 @@ private struct BrowserPage: View {
             return pageActions(kind: header.kind, canPlay: page.canPlay, hasFunding: !header.fundingLinks.isEmpty,
                                trackCount: UInt32(clamping: trackCount), downloads: states)
         }
-        return pageActions(kind: headerKind, canPlay: headerKind == .artist && !links.isEmpty,
+        return pageActions(kind: headerKind, canPlay: false,
                            hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: pageRows.count))
+    }
+
+    private var artistDownloads: (trackCount: Int, downloads: PageDownloads) {
+        artistPageDownloads(releaseGuids: listedArtistReleaseGuids, releases: library.contents.releases) {
+            downloads.state(trackGuid: $0, library: library)
+        }
     }
 
     private var headerMetadata: String? {
@@ -434,11 +446,28 @@ private struct BrowserPage: View {
                 }
             } else { act(action, rows: pageRows, anchorID: nil) }
         case .autoBoost: clear(); showingOverride = true
-        case .removeDownloads: act(.removeDownload, rows: pageRows, anchorID: nil)
+        case .removeDownloads:
+            if headerKind == .artist {
+                removeArtistDownloads(item: artistDownloads.trackCount == 1 ? .download : .allDownloads)
+            } else {
+                act(.removeDownload, rows: pageRows, anchorID: nil,
+                    removedItem: pageRows.count > 1 ? .allDownloads : .download)
+            }
         case .supportLinks: clear(); showingSupportLinks = true
         case .select: clear(); selection.start()
         case .reverseOrder: reversed.toggle()
         case .share: break
+        }
+    }
+
+    private func removeArtistDownloads(item: RemovedItem) {
+        clear()
+        operation = Task { @MainActor in
+            let guids = Set(await artistReleaseGuids())
+            guard !Task.isCancelled else { return }
+            let tracks = library.contents.allTracks.filter { guids.contains($0.feedGuid) }
+            performLibraryAction(.removeDownload, release: nil, tracks: tracks, titles: [], unit: .artist,
+                                 library: library, downloads: downloads, undoCenter: undoCenter, removedItem: item)
         }
     }
 
@@ -476,14 +505,18 @@ private struct BrowserPage: View {
         }
     }
 
-    /// ADR 0142 R-PAGEHEADER-5: Play of an artist uses all releases. The page shows only the loaded part of the
-    /// artist list, so a separate runner loads each page of the list before Play starts.
-    private func artistReleaseGuids() async -> [String] {
+    private var listedArtistReleaseGuids: [String] {
         if let works = page?.works { return works.listed.map(\.feedGuid) }
-        let shown = links.compactMap { link -> String? in
+        return links.compactMap { link -> String? in
             if case .release(let guid, _) = link.route { return guid }
             return nil
         }
+    }
+
+    /// Play of an artist uses all releases (ADR 0142 R-PAGEHEADER-5).
+    /// The runner loads the remaining releases.
+    private func artistReleaseGuids() async -> [String] {
+        let shown = listedArtistReleaseGuids
         guard case .artistName(let key, _) = route, artistView?.hasMore == true else { return shown }
         let runner = ListRunner(list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
         await runner.bindFilter(SavedCatalogFilter.shared)
@@ -550,7 +583,7 @@ private struct BrowserPage: View {
         showingMore = true
     }
 
-    private func act(_ action: MoreAction, rows: [PageTrack], anchorID: String?) {
+    private func act(_ action: MoreAction, rows: [PageTrack], anchorID: String?, removedItem: RemovedItem = .download) {
         clear()
         selection.end()
         let items = rows.compactMap(\.row.item).compactMap(QueueItem.init)
@@ -589,7 +622,8 @@ private struct BrowserPage: View {
                 performLibraryAction(action, release: pageRelease, tracks: tracks,
                                                titles: pageRelease.map { [$0.title] } ?? affected.map(\.title),
                                                unit: pageRelease == nil ? .track : .release,
-                                               library: library, downloads: downloads, undoCenter: undoCenter)
+                                               library: library, downloads: downloads, undoCenter: undoCenter,
+                                               removedItem: removedItem)
             } catch {
                 if !Task.isCancelled { failure = "musicindex is not available" }
             }

@@ -11,6 +11,8 @@ import FoundationNetworking
 /// With `browseReleases`, it also answers the newest releases and the page of each of them. Only the UI test of Back in
 /// the browse tab Releases uses them, so the audit of the other screens does not change.
 ///
+/// With `artistDownloads`, it gives the node capabilities and the two releases of the test artist.
+///
 /// With `noPodcasts`, it is a node with no group `podcast`: each `/podcast/v1/` path gives 404 (R-PODSEARCH-2 and
 /// R-PODSEARCH-4, ADR 0140 R-LIVETAB-1 item 4). The music live items then come after `liveDelay`, so a UI test sees
 /// the first view of the Live tab before an answer.
@@ -47,15 +49,18 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
 
     public let noPodcasts: Bool
     public let browseReleases: Bool
+    public let artistDownloads: Bool
 
-    public init(noPodcasts: Bool = false, browseReleases: Bool = false) {
+    public init(noPodcasts: Bool = false, browseReleases: Bool = false, artistDownloads: Bool = false) {
         self.noPodcasts = noPodcasts
         self.browseReleases = browseReleases
+        self.artistDownloads = artistDownloads
     }
 
     public func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         if noPodcasts, url.path == "/v1/live-items" { try await Task.sleep(for: Self.liveDelay) }
-        guard let answer = Self.answer(url, noPodcasts: noPodcasts, browseReleases: browseReleases) else {
+        guard let answer = Self.answer(url, noPodcasts: noPodcasts, browseReleases: browseReleases,
+                                       artistDownloads: artistDownloads) else {
             throw URLError(.cannotFindHost)
         }
         return (answer.status, nil, Data(answer.body.utf8))
@@ -67,7 +72,7 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
 
     /// The status and the body for `url`, or nil for a request that fails.
     static func answer(_ url: URL, noPodcasts: Bool = false,
-                       browseReleases: Bool = false) -> (status: Int, body: String)? {
+                       browseReleases: Bool = false, artistDownloads: Bool = false) -> (status: Int, body: String)? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               "\(components.scheme ?? "")://\(components.host ?? "")" == UITestLaunchData.indexBase else { return nil }
         let query = components.queryItems?.first { $0.name == "q" }?.value
@@ -76,6 +81,17 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
             if components.path == "/v1/live-items" { return (200, list("[]")) }
         }
         switch components.path {
+        case "/v1/node/capabilities" where artistDownloads:
+            return (200, #"{"capabilities":["artist_newest","artist_role_filter","artist_row_release_artist"]}"#)
+        case "/v1/feeds/recent" where artistDownloads && components.queryItems?.contains(
+            URLQueryItem(name: "artist_key", value: "test artist")
+        ) == true:
+            let rows = UITestLaunchData.artistReleases.map { release in
+                #"{"feed_guid":"\#(release.feedGuid)","title":"\#(release.title)","#
+                    + #""feed_url":"https://feed.invalid/\#(release.feedGuid).rss","copy_count":0,"created_at":0,"updated_at":0,"#
+                    + #""explicit":false,"raw_medium":"music","episode_count":1}"#
+            }
+            return (200, list("[\(rows.joined(separator: ","))]"))
         case "/v1/search":
             return (200, list("[]"))
         case "/podcast/v1/search":

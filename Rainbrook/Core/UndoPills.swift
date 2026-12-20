@@ -52,7 +52,9 @@ public struct UndoPills {
         if let pill = view.pill {
             if pill.number > announced {
                 announced = pill.number
-                effects.append(.announce(pill.text))
+                if let announcement = pill.text.isEmpty ? pill.undoWord : pill.text {
+                    effects.append(.announce(announcement))
+                }
             }
             if let end = pill.endsAtMs, end != previousEnd { effects.append(.schedule(atMs: end)) }
         }

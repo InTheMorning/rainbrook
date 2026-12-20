@@ -52,6 +52,23 @@ public enum UITestLaunchData {
 
     public static let podcastsArgument = "-RainbrookUITestPodcasts"
 
+    public static let artistDownloadsArgument = "-RainbrookUITestArtistDownloads"
+
+    static var artistReleases: [LibraryRelease] {
+        releases.prefix(2).enumerated().map { index, release in
+            var release = release
+            var item = track
+            item.feedGuid = release.feedGuid
+            item.trackGuid = "a1a1a1a1-0000-4000-8000-00000000070\(index + 2)"
+            item.releaseTitle = release.title
+            item.artworkUrl = release.artworkUrl
+            release.tracks = [item]
+            release.trackCount = 1
+            release.artistInputs = .init(releaseArtist: release.artist, releaseArtistSource: "itunes_author", publishers: [])
+            return release
+        }
+    }
+
     private static var podcastEvents: [LibraryEvent] {
         let alpha = "a1a1a1a1-0000-4000-8000-000000000601"
         let beta = "a1a1a1a1-0000-4000-8000-000000000602"
@@ -147,7 +164,8 @@ public enum UITestLaunchData {
     /// the tiles view of **Releases** (tile task 001). With `manyReleases`, it also stores `Self.manyReleases`.
     public static func reset(defaults: UserDefaults, domain: String, folders: [URL], libraryFile: URL? = nil,
                              coverFolder: URL? = nil, manyReleases: Bool = false, playlistStore: PersonalPlaylistStore? = nil,
-                             podcasts: Bool = false, fileManager: FileManager = .default) {
+                             podcasts: Bool = false, artistDownloadStore: DownloadStore? = nil,
+                             fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
             let contents = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
@@ -162,10 +180,19 @@ public enum UITestLaunchData {
         store.save(list)
         if let libraryFile, let coverFolder {
             storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases, podcasts: podcasts,
+                          artistDownloads: artistDownloadStore != nil,
                           defaults: defaults, fileManager: fileManager)
         }
         if let playlistStore {
             storePlaylist(in: playlistStore)
+        }
+        if let artistDownloadStore, let track = artistReleases.first?.tracks.first {
+            let file = fileManager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? fileManager.removeItem(at: file) }
+            if let job = try? downloadJob(track: track) {
+                try? Data().write(to: file)
+                _ = try? artistDownloadStore.store(file, job: job)
+            }
         }
     }
 
@@ -181,12 +208,13 @@ public enum UITestLaunchData {
         }
     }
 
-    private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, podcasts: Bool, defaults: UserDefaults,
-                                      fileManager: FileManager) {
+    private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, podcasts: Bool,
+                                      artistDownloads: Bool, defaults: UserDefaults, fileManager: FileManager) {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
         _ = try? model.update(event: .load(library: nil, follows: nil))
         var bytes: Data?
-        let releases = releases + [privateRelease] + (manyReleases ? Self.manyReleases : [])
+        let musicReleases = artistDownloads ? artistReleases + releases.dropFirst(2) : releases
+        let releases = musicReleases + [privateRelease] + (manyReleases ? Self.manyReleases : [])
         let events = releases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
             + (podcasts ? podcastEvents : [])
         for event in events {

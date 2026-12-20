@@ -142,9 +142,9 @@ extension LibraryRelease {
 }
 
 extension LibraryTrack {
-    public init?(item: FeedPageItem, release: FeedPageRelease) {
-        let page = FeedPageView(group: item.group, kind: .release, state: .idle, header: nil, footer: nil, release: release,
-                                rows: [], canPlay: true)
+    /// The Library track of a selected item on a loaded release page. The crate uses the page row of the same track,
+    /// and the item only when the page has no such row (Rainbrook ADR 0044). Give the page with its rows.
+    public init?(item: FeedPageItem, page: FeedPageView) {
         guard let track = try? libraryAddTracks(items: [item], pages: [page]).first else { return nil }
         self = track
     }

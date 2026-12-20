@@ -363,8 +363,7 @@ final class BatchTrackReadTests: XCTestCase {
         XCTAssertNil(LibraryRelease(feedGuid: "f", page: idle))
         // A loaded row of the same page gives its track.
         let item = try XCTUnwrap(loading.rows[0].item)
-        let release = try XCTUnwrap(loading.release)
-        XCTAssertEqual(LibraryTrack(item: item, release: release)?.trackGuid, "t0")
+        XCTAssertEqual(LibraryTrack(item: item, page: idle)?.trackGuid, "t0")
 
         await http.answer(await calls.next()!, status: 429, retryAfter: "7")
         let paused = try await next { if case .paused = $0.state { true } else { false } }

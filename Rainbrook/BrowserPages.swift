@@ -290,7 +290,7 @@ private struct BrowserPage: View {
             } else if let page {
                 PageTracksSection(
                     rows: shownRows,
-                    releaseContext: page.release, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
+                    releasePage: page.release == nil ? nil : page, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
                     hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending }, footer: page.footer,
                     selection: $selection, selectable: selectable,
                     play: { track in
@@ -629,8 +629,8 @@ private struct BrowserPage: View {
             do {
                 let tracks: [LibraryTrack]
                 if let pageRelease { tracks = pageRelease.tracks }
-                else if let release = page?.release {
-                    tracks = affected.compactMap { LibraryTrack(item: $0.feedPageItem, release: release) }
+                else if let page, page.release != nil {
+                    tracks = affected.compactMap { LibraryTrack(item: $0.feedPageItem, page: page) }
                 } else if removing || action == .removeDownload {
                     let guids = Set(affected.map(\.trackGuid))
                     tracks = library.contents.allTracks.filter { guids.contains($0.trackGuid) }
@@ -767,7 +767,8 @@ private struct PageTrack: Identifiable, Sendable {
 
 private struct PageTracksSection: View {
     let rows: [PageTrack]
-    let releaseContext: FeedPageRelease?
+    /// The loaded page when it is a release page, or nil.
+    let releasePage: FeedPageView?
     let state: ListState
     let section: TrackSection
     @Binding var showsAll: Bool
@@ -786,7 +787,7 @@ private struct PageTracksSection: View {
             ForEach(rows) { track in
                 BrowserTrackRow(row: track.row, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
                                 addTarget: track.row.item.map { item in
-                                    if let releaseContext, let track = LibraryTrack(item: item, release: releaseContext) {
+                                    if let releasePage, let track = LibraryTrack(item: item, page: releasePage) {
                                         return .tracks(tracks: [track])
                                     }
                                     return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group)

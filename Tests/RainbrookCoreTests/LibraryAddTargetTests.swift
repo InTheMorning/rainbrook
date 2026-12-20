@@ -36,6 +36,30 @@ final class LibraryAddTargetTests: XCTestCase {
         }
     }
 
+    /// A selection on a release page gives the loaded page with its rows. The crate uses the page row of the track,
+    /// and the selected item only when the page has no such row (Rainbrook ADR 0044). Here only the row has an audio
+    /// candidate.
+    func testASelectedTrackUsesTheRowOfTheLoadedPage() throws {
+        let release = FeedPageRelease(feedGuid: "r", title: "Release", releaseDate: nil, imageUrl: nil,
+                                      releaseKind: nil, trackCount: 1, typeWord: nil, releaseArtist: nil,
+                                      releaseArtistSource: nil, publishers: [])
+        let selected = FeedPageItem(group: .music, feedGuid: "r", trackGuid: "t", title: "Track", artist: nil,
+                                    imageUrl: nil, audioUrl: "relative.mp3", candidates: [], durationSecs: nil)
+        var current = selected
+        current.audioUrl = "https://example.org/t.mp3"
+        current.candidates = [MediaCandidate(kind: .enclosure, mimeType: nil, sources: ["https://example.org/t.mp3"])]
+        let row = FeedPageRow(id: 0, title: "Track", titleIsFallback: false, artist: nil,
+                              artistIsFallback: false, durationSecs: nil, imageUrl: nil,
+                              pending: false, item: current, queueIndex: 0)
+        let page = FeedPageView(group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: release,
+                                rows: [row], canPlay: true)
+        let track = try XCTUnwrap(LibraryTrack(item: selected, page: page))
+        XCTAssertEqual(track.audioURL.absoluteString, "https://example.org/t.mp3")
+        var empty = page
+        empty.rows = []
+        XCTAssertNil(LibraryTrack(item: selected, page: empty), "With no page row, the crate uses the selected item.")
+    }
+
     func testTracksAndReleaseTargetsMakeNoRequest() async throws {
         let http = FakeMusicIndexHTTP([])
         let client = MusicIndexClient(http: http)

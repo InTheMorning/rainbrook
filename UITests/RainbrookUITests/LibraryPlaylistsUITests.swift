@@ -21,9 +21,27 @@ final class LibraryPlaylistsUITests: XCTestCase {
         attachment.name = "library-playlists"
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    // Each test below starts the app again and audits a small number of screens. In one long session, the time of each
+    // audit increased from 6 s to 19 s, because each tab and page stays in the accessibility tree. Then the audit of
+    // a late screen stopped with "Audit failed to complete in time", and the issues of a screen changed between runs.
+
+    func testTheLibraryReleasesShowTiles() throws {
+        guard let app = try launchApp() else { return }
+        app.tabBars.buttons["Library"].firstMatch.tap()
         try checkReleaseTiles(app)
         try checkPrivateReleaseReverse(app)
+    }
+
+    func testSearchSharesTheReleasesView() throws {
+        guard let app = try launchApp() else { return }
         try checkSearchSharesTheReleasesView(app)
+    }
+
+    func testThePodcastSearchAndTheBrowseTabPodcasts() throws {
+        guard let app = try launchApp() else { return }
+        app.tabBars.buttons["Search"].firstMatch.tap()
         try checkPodcastSearch(app)
         try checkPodcastsBrowseTab(app)
     }
@@ -72,21 +90,14 @@ final class LibraryPlaylistsUITests: XCTestCase {
     /// another screen. A tile grid is one List row, and a List row opens each NavigationLink in it, so one tap opened
     /// the page of each tile of the row. Back must show the list at the same position, in tiles and in rows. The test
     /// data gives four releases, thus two rows of tiles (UITestIndexHTTP.browseReleaseTitles).
-    func testBackFromABrowseReleaseShowsTheReleasesList() throws {
-        guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
-        app.tabBars.buttons["Search"].firstMatch.tap()
-        let viewMenu = app.buttons["View"].firstMatch
-        XCTAssertTrue(viewMenu.waitForExistence(timeout: 10), "ADR 0050 item 9: the Releases browse tab has no View menu.")
-        for view in ["Tiles", "Rows"] {
-            if viewMenu.value as? String != view {
-                viewMenu.tap()
-                let item = app.buttons[view].firstMatch
-                XCTAssertTrue(item.waitForExistence(timeout: 5))
-                item.tap()
-            }
-            XCTAssertEqual(viewMenu.value as? String, view)
-            try checkBackFromRelease(app, view: view)
-        }
+    func testBackFromABrowseReleaseShowsTheTiles() throws {
+        try checkBackFromRelease(view: "Tiles")
+    }
+
+    /// The rows variant has its own launch. As the second audit of one test, the audit of the release page gave 3 or
+    /// 7 issues in runs of the same build.
+    func testBackFromABrowseReleaseShowsTheRows() throws {
+        try checkBackFromRelease(view: "Rows")
     }
 
     /// Operator report of 2026-12-20: the phone got hot in the tiles of the browse tab Releases. The tile grid was one
@@ -165,7 +176,18 @@ final class LibraryPlaylistsUITests: XCTestCase {
 
     /// Taps the first release of the browse tab Releases, then Back. The list must show again with the release at
     /// the same position, and the stack must have no page.
-    private func checkBackFromRelease(_ app: XCUIApplication, view: String) throws {
+    private func checkBackFromRelease(view: String) throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
+        app.tabBars.buttons["Search"].firstMatch.tap()
+        let viewMenu = app.buttons["View"].firstMatch
+        XCTAssertTrue(viewMenu.waitForExistence(timeout: 10), "ADR 0050 item 9: the Releases browse tab has no View menu.")
+        if viewMenu.value as? String != view {
+            viewMenu.tap()
+            let item = app.buttons[view].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5))
+            item.tap()
+        }
+        XCTAssertEqual(viewMenu.value as? String, view)
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Browse Release A,")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10), "The browse tab Releases has no test release in \(view).")
         let frame = first.frame
@@ -179,7 +201,6 @@ final class LibraryPlaylistsUITests: XCTestCase {
         guard opened else { return }
         try auditAccessibility(of: app, screen: "search-browse-release-\(view.lowercased())")
         back.tap()
-        let viewMenu = app.buttons["View"].firstMatch
         let returned = viewMenu.waitForExistence(timeout: 10) && first.waitForExistence(timeout: 10)
         attach(app, "search-browse-releases-back-\(view.lowercased())")
         XCTAssertTrue(returned && viewMenu.isHittable && first.isHittable,
@@ -211,7 +232,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         XCTAssertTrue(show.waitForExistence(timeout: 10), "R-PODSEARCH-4 item 2: the browse tab Podcasts has no show.")
         let viewMenu = app.buttons["View"].firstMatch
         XCTAssertTrue(viewMenu.exists, "ADR 0050 item 9: the browse tab Podcasts has no View menu.")
-        // The Search Releases check set Rows, so this check sets Tiles for the grid of the browse tab.
+        // The check sets Tiles for the grid of the browse tab.
         viewMenu.tap()
         let tiles = app.buttons["Tiles"].firstMatch
         XCTAssertTrue(tiles.waitForExistence(timeout: 5))

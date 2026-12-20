@@ -501,7 +501,8 @@ struct RecentSearchReleaseRow: View {
         // right tile. The UI test of the browse tab Podcasts found this on 2026-12-19.
         LibraryRouteLink(route: route, view: view) {
             ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "",
-                            cover: Cover(row.imageURL, source: .index), subtitleIsMuted: row.subtitleIsFallback,
+                            cover: Cover(row.imageURL, source: .index), typeWord: row.typeWord ?? "",
+                            subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: .releaseFeed(feedGuid: row.feedGuid, group: group == .podcast ? .podcast : .music),
                             view: view)
         }

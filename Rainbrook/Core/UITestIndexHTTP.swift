@@ -125,7 +125,7 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     private static func recentRelease(_ index: Int) -> String {
         #"{"feed_guid":"\#(browseReleaseGuid(index))","title":"\#(browseReleaseTitle(index))","#
             + #""feed_url":"https://feed.invalid/release\#(index).rss","copy_count":0,"created_at":0,"updated_at":0,"#
-            + #""explicit":false}"#
+            + #""explicit":false,"raw_medium":"music","episode_count":10}"#
     }
     private static func release(_ index: Int) -> String {
         #"{"feed_guid":"\#(browseReleaseGuid(index))","title":"\#(browseReleaseTitle(index))","#

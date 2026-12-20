@@ -165,6 +165,19 @@ final class UITestIndexHTTPTests: XCTestCase {
         }
     }
 
+    /// musicindex ADR 0122 R-CLIENT-2, ADR 0124 R-PRIVATE-4 item 3: the crate gives the type word of each recent
+    /// row, and a tile and a row show it after the dot (RecentSearchReleaseRow). With no word, the dot shows alone.
+    func testTheBrowseRowsHaveTheTypeWordOfTheCrate() async throws {
+        let releases = try await recentShows(UITestIndexHTTP(browseReleases: true), group: .music)
+        XCTAssertFalse(releases.rows.isEmpty)
+        for row in releases.rows {
+            XCTAssertFalse((row.typeWord ?? "").isEmpty, "The release \(row.title) has no type word.")
+        }
+        let shows = try await recentShows(UITestIndexHTTP())
+        XCTAssertFalse(shows.rows.isEmpty)
+        XCTAssertEqual(Set(shows.rows.map(\.typeWord)), ["Show"])
+    }
+
     /// musicindex ADR 0140 R-LIVETAB-1 items 3 and 4: the Live tab has three segments before an answer, and the
     /// fixed 404 gives the note of the segment Podcasts.
     func testTheLiveSegmentPodcastsGivesTheNoteForANodeWithNoPodcasts() async throws {

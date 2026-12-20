@@ -33,7 +33,6 @@ struct MoreSheet: ViewModifier {
         content.confirmationDialog(title, isPresented: $isPresented, titleVisibility: .visible) {
             Button("Play Next") { performAction(.playNext) }.disabled(!canPlay)
             Button("Add to Queue") { performAction(.addToQueue) }.disabled(!canPlay)
-            if canAddToPlaylist { Button("Add to Playlist…") { performAction(.addToPlaylist) } }
             if let copyURL {
                 Button(PrivateFeedText.copyURL) { undoCenter.action(); UIPasteboard.general.string = copyURL }
             }
@@ -48,6 +47,7 @@ struct MoreSheet: ViewModifier {
                     removeDownloadsWord.map(Text.init(verbatim:)) ?? Text("Remove Download")
                 }
             }
+            if canAddToPlaylist { Button("Add to Playlist…") { performAction(.addToPlaylist) } }
             if let select {
                 Button("Select") {
                     undoCenter.action()

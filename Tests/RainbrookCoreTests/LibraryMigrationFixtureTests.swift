@@ -29,7 +29,10 @@ final class LibraryMigrationFixtureTests: XCTestCase {
         show.items = Array(show.items.prefix(1))
         let source = PrivateFeedSource(url: music.url, etag: "tag", lastModified: "date",
                                        lastFetch: Date(timeIntervalSince1970: 5000), lastResult: .added)
-        let privateRelease = LibraryRelease(privateFeed: music, source: source, makeKey: key)
+        var privateRelease = LibraryRelease(privateFeed: music, source: source, makeKey: key)
+        // The stored file comes from an app that gave no channel author to a track with no item author.
+        // A load keeps the stored artist, so the expected track keeps the empty artist of that file.
+        privateRelease.tracks[0].artist = ""
         let privateShow = LibraryRelease(privateFeed: show, source: PrivateFeedSource(url: show.url), makeKey: key)
         let releases = [release, privateRelease, privateShow]
         let singleTracks = [track("single-track", feed: "other-release")]

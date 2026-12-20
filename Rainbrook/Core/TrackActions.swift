@@ -75,15 +75,12 @@ public struct TrackActions: Equatable, Sendable {
         song = trackSongSelect(queue: nil, title: track.title, payload: payload)
     }
 
-    /// A queue track plays. `payload` is the value of the play, or nil while the app reads it.
+    /// A queue track plays. `target` is the manual target of the play: `BoostPlayValues.manualTarget` gives it
+    /// (ADR 0047 §Manual boost, musicindex ADR 0117 R-CORE-1). It is nil while the app reads the value.
     /// The queue gives its song identity separately.
-    public init(onDemandTitle title: String, artist: String?, payload: RelayValuePayload?) {
+    public init(onDemandTarget target: ManualBoostTarget?) {
         song = nil
-        if let payload, payload.isPayable {
-            boostTarget = .onDemand(title: title, artist: artist ?? "", payload: payload)
-        } else {
-            boostTarget = nil
-        }
+        boostTarget = target
         supportLinks = infoMenuSupportLinks(queuePlay: true, track: nil, valueEnded: false)
     }
 }

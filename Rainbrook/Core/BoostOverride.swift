@@ -52,10 +52,6 @@ extension BoostOverrides {
                             defaultAmount: Int64(defaultAmount))
     }
 
-    public static func onDemandTargets(feedGuid: String) -> BoostOverrideTarget {
-        boostOnDemandTarget(feedGuid: feedGuid)
-    }
-
     /// The station override target of a station candidate: the selected station only when it plays
     /// (`BoostShowState.stationPlays`), else no station target. A station that is only selected in the list does not
     /// change the amount of a live item boost. Operator choice of 2026-12-18 in

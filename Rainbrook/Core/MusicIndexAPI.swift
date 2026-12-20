@@ -155,11 +155,3 @@ public enum RetryAfter {
         return Double(seconds)
     }
 }
-
-extension PlayFeed {
-    /// The value payload of an on-demand play. The play gives it only when the feed read gave a result: status 200
-    /// and a data object (musicindex ADR 0117 R-CORE-1).
-    public static func playPayload(feed: PlayFeed?, value: BoostTrackValue?) -> RelayValuePayload? {
-        feed == nil ? nil : value?.payload
-    }
-}

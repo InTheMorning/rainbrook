@@ -173,29 +173,37 @@ extension MusicIndexAPITests {
 }
 
 extension MusicIndexAPITests {
-    /// The crate reads the feed body of a play (musicindex ADR 0117 R-CORE-1). The app keeps the status 200 check,
-    /// and gives the payload only when the crate gives a result.
-    func testThePlayFeedReadGivesThePayloadOnlyFor200WithData() async throws {
+    /// The crate reads the feed body of a play (musicindex ADR 0117 R-CORE-1). The app keeps the status 200 check.
+    /// BoostPlayValues keeps the payload of the play only when the feed read gave a result (api task 061 rule B).
+    func testThePlayKeepsThePayloadOnlyFor200WithData() async throws {
         let feedBody = try fixture("feed")
         let valueBody = try fixture("track-payment-routes")
         let value = boostReadTrackValue(bytes: valueBody, playId: "p")
         XCTAssertNotNil(value?.payload)
 
-        let client = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: feedBody)]))
-        let feed = try await client.playFeed(guid: "f", group: .music, now: 0)
-        XCTAssertEqual(feed?.title, "Feed Title")
-        XCTAssertEqual(PlayFeed.playPayload(feed: feed, value: value), value?.payload)
+        func kept(_ answer: FakeMusicIndexHTTP.Answer) async -> (feed: PlayFeed?, value: BoostPlayValue?) {
+            let client = MusicIndexClient(http: FakeMusicIndexHTTP([answer]))
+            let feed = (try? await client.playFeed(guid: "f", group: .music, now: 0)) ?? nil
+            let values = BoostPlayValues()
+            XCTAssertTrue(values.start(playId: "p"))
+            XCTAssertTrue(values.readFeed(playId: "p", feedGuid: "f", itemTitle: "Item", feed: feed, payload: value?.payload))
+            return (feed, values.value(playId: "p"))
+        }
+
+        let found = await kept(.init(status: 200, retryAfter: nil, body: feedBody))
+        XCTAssertEqual(found.feed?.title, "Feed Title")
+        XCTAssertEqual(found.value?.payload, value?.payload)
+        XCTAssertEqual(found.value?.releaseName, "Feed Title")
 
         let noData = Data(#"{"meta":{"api_version":"v1"}}"#.utf8)
-        let empty = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: noData)]))
-        let emptyFeed = try await empty.playFeed(guid: "f", group: .music, now: 0)
-        XCTAssertNil(emptyFeed)
-        XCTAssertNil(PlayFeed.playPayload(feed: emptyFeed, value: value))
+        let empty = await kept(.init(status: 200, retryAfter: nil, body: noData))
+        XCTAssertNil(empty.feed)
+        XCTAssertNil(empty.value?.payload)
+        XCTAssertEqual(empty.value?.releaseName, "Item")
 
-        let missing = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: feedBody)]))
-        let missingFeed = try? await missing.playFeed(guid: "f", group: .music, now: 0)
-        XCTAssertNil(missingFeed ?? nil)
-        XCTAssertNil(PlayFeed.playPayload(feed: missingFeed ?? nil, value: value))
+        let missing = await kept(.init(status: 404, retryAfter: nil, body: feedBody))
+        XCTAssertNil(missing.feed)
+        XCTAssertNil(missing.value?.payload)
     }
 
     /// The info menu of a play takes the website, the npub and the feed URL from the feed read, and keeps the

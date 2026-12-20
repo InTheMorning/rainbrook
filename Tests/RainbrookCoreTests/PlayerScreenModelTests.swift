@@ -168,10 +168,32 @@ final class PlayerScreenModelTests: XCTestCase {
         XCTAssertEqual(TrackActions(track: linked, valueEnded: false, pairing: pairing).supportLinks, [link])
         XCTAssertEqual(TrackActions(track: nil, valueEnded: false, pairing: pairing).supportLinks,
                        infoMenuSupportLinks(queuePlay: false, track: nil, valueEnded: false))
-        let queue = TrackActions(onDemandTitle: "Song", artist: nil, payload: nil)
+        let queue = TrackActions(onDemandTarget: nil)
         XCTAssertEqual(queue.supportLinks, infoMenuSupportLinks(queuePlay: true, track: nil, valueEnded: false))
         XCTAssertEqual(infoMenuSupportLinks(queuePlay: true, track: linked, valueEnded: false), [],
                        "A queue play gives no support links.")
+    }
+
+    /// ADR 0047 §Manual boost: a play with a payload that has no payable destination has no manual target.
+    /// BoostPlayValues gives the target (musicindex ADR 0117 R-CORE-1), and TrackActions takes it.
+    func testAPlayWithNoPayableDestinationHasNoManualTarget() {
+        let feed = PlayFeed(title: "Feed", websiteUrl: nil, npub: nil, feedUrl: nil)
+        let values = BoostPlayValues()
+        XCTAssertTrue(values.start(playId: "unpayable"))
+        XCTAssertTrue(values.readFeed(playId: "unpayable", feedGuid: "f", itemTitle: "Song", feed: feed,
+                                      payload: payablePayload(blockGuid: "block-a", payable: false)))
+        XCTAssertEqual(values.hasValue(playId: "unpayable"), true)
+        let none = values.manualTarget(playId: "unpayable", title: "Song", artist: "Artist")
+        XCTAssertNil(none)
+        XCTAssertNil(TrackActions(onDemandTarget: none).boostTarget)
+        XCTAssertFalse(TrackActions(onDemandTarget: none).isBoostActive)
+
+        let payable = payablePayload(blockGuid: "block-b")
+        XCTAssertTrue(values.start(playId: "payable"))
+        XCTAssertTrue(values.readFeed(playId: "payable", feedGuid: "f", itemTitle: "Song", feed: feed, payload: payable))
+        let target = values.manualTarget(playId: "payable", title: "Song", artist: nil)
+        XCTAssertEqual(target, .onDemand(title: "Song", artist: "", payload: payable))
+        XCTAssertTrue(TrackActions(onDemandTarget: target).isBoostActive)
     }
 
     func testNoTrackGivesBothButtonsOff() {

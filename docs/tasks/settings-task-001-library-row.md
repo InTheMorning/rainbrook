@@ -72,5 +72,4 @@ Visual:
 
 - ChatGPT Terra made the changes. The main session read the diff, revised ADR 0048 items 12 and 22 and ran the gate.
 - The x86sim screenshots show **Library** with "Off" above **Playback**, and the toggle on the Library screen.
-- The glossary word of the row comes from the website session. Until then, the row uses "Library", the word of the
-  tab.
+- musicindex ADR 0153 (commit `a1ee175`) gives "Library" as the word of the Settings row. The row keeps this word.

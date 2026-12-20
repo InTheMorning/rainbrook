@@ -3,6 +3,36 @@
 import XCTest
 
 final class LibraryPlaylistsUITests: XCTestCase {
+    func testBoostWithNoWalletOpensWalletSettings() throws {
+        guard let app = try launchApp() else { return }
+        let miniBoost = app.buttons["bolt.heart"].firstMatch
+        XCTAssertTrue(miniBoost.waitForExistence(timeout: 10))
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: miniBoost)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
+        XCTAssertEqual(miniBoost.label, "Boost")
+        miniBoost.tap()
+
+        let wallet = app.navigationBars["Wallet"]
+        XCTAssertTrue(wallet.waitForExistence(timeout: 10))
+        try auditAccessibility(of: app, screen: "boost-no-wallet-mini-player-wallet")
+        wallet.buttons["Done"].tap()
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: wallet)
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
+
+        app.buttons["Open the player"].firstMatch.tap()
+        let heart = app.buttons["boostButton"].firstMatch
+        XCTAssertTrue(heart.waitForExistence(timeout: 10))
+        XCTAssertTrue(heart.isEnabled)
+        XCTAssertEqual(heart.label, "Boost")
+        attach(app, "boost-no-wallet-player")
+        try auditAccessibility(of: app, screen: "boost-no-wallet-player")
+
+        heart.tap()
+        XCTAssertTrue(wallet.waitForExistence(timeout: 10))
+        attach(app, "boost-no-wallet-wallet")
+        try auditAccessibility(of: app, screen: "boost-no-wallet-player-wallet")
+    }
+
     func testPlaylistsSegmentIsSelected() throws {
         guard let app = try launchApp() else { return }
         try auditAccessibility(of: app, screen: "launch")

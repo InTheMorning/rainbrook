@@ -20,6 +20,9 @@
   the same day, the timing of the heart: it fills during the minimum play time, stays full until the boost moment,
   and pulses at the send. The source is `research_notes/ui-design/design-b/README.md` of musicindex-research, item
   P-8 and §Auto-boost, commit `a185f5b`.
+- Operator choice, 2026-12-20, relayed by the orchestrator session: with no wallet, a tap on the heart opens the
+  wallet page (§The signals item 6). The source is the task
+  [boost no wallet task 001](../tasks/boost-no-wallet-task-001-open-wallet.md).
 - Operator choice, 2026-12-02: the operator stated that a **Boost** button that turns gray before the song ends for
   the listener is wrong.
 - Operator choice, 2026-12-06, relayed by the orchestrator session: a manual boost of a queue track pays the value
@@ -261,7 +264,9 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
    result. The **Auto-boost** section of the boost sheet tells what failed and what the listener can do (musicindex
    ADR 0085 R-MSG-1).
 6. When **Auto-boost** is off, or when no auto-boost can occur for the item, the heart has no fill and no amount.
-   With no wallet, the heart is gray and not active (ADR 0048 item 2).
+   With no wallet, the heart is gray but active. A tap opens the wallet page of Settings in a sheet. The VoiceOver
+   hint is "Set up a wallet to boost." With a wallet and no payable target, the heart is not active (ADR 0048
+   item 2).
 7. The VoiceOver label of the button is "Boost". Its value gives the auto-boost:
    - Before the threshold: "Auto-boost sends 100 sats when this song ends, after 36 more seconds."
    - After the threshold: "Auto-boost sends 100 sats when this song ends."

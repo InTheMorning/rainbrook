@@ -170,6 +170,7 @@ private struct MiniPlayer: View {
     let hasSelectedStation: Bool
     let openPlayer: () -> Void
     @State private var showingBoost = false
+    @State private var showingWallet = false
 
     private var model: PlayerScreenView {
         playerScreen(input: PlayerScreenInput(
@@ -184,6 +185,7 @@ private struct MiniPlayer: View {
     }
 
     var body: some View {
+        let boostState = trackInfo.boost.boostButtonState
         HStack(spacing: 8) {
             Button(action: openPlayer) {
                 HStack(spacing: 8) {
@@ -206,15 +208,32 @@ private struct MiniPlayer: View {
             .frame(minHeight: 44)
             .accessibilityLabel("Open the player")
 
-            Button { showingBoost = true } label: {
+            Button {
+                switch boostState {
+                case .openSheet: showingBoost = true
+                case .openWallet: showingWallet = true
+                case .inactive: break
+                }
+            } label: {
                 Image(systemName: "bolt.heart")
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .disabled(!trackInfo.boost.actions.isBoostActive)
+            // ADR 0048 item 2: with no wallet, **Boost** is gray but active.
+            .tint(boostState == .openWallet ? Color.secondary : nil)
+            .disabled(boostState == .inactive)
             .accessibilityLabel("Boost")
+            .accessibilityHint(boostState == .openWallet ? Text("Set up a wallet to boost.") : Text(""))
+            .accessibilityIdentifier("bolt.heart")
+            .task { await trackInfo.boost.refreshWalletConnection() }
             .sheet(isPresented: $showingBoost) {
                 BoostSheet(boost: trackInfo.boost)
+            }
+            .sheet(isPresented: $showingWallet, onDismiss: {
+                Task { await trackInfo.boost.refreshWalletConnection() }
+            }) {
+                SettingsView(boostStatus: trackInfo.boost.status, opensWallet: true)
+                    .environmentObject(trackInfo.boost)
             }
 
             Button {

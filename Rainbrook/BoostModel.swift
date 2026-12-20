@@ -17,6 +17,21 @@ final class BoostModel: ObservableObject {
     /// ADR 0031 §The button states: the states of **Boost** and **Support links** for the current track.
     /// One published value holds the two states, so the two buttons change in the same update.
     @Published private(set) var actions = TrackActions.none
+    @Published private(set) var walletConnected: Bool?
+    private var walletReadID = 0
+
+    var boostButtonState: BoostButtonState {
+        BoostButtonState(walletConnected: walletConnected ?? true, isBoostActive: actions.isBoostActive)
+    }
+
+    func refreshWalletConnection() async {
+        walletReadID += 1
+        let readID = walletReadID
+        let connected = (try? await walletStore.connection()) != nil
+        guard readID == walletReadID, walletConnected != connected else { return }
+        walletConnected = connected
+    }
+
     /// What a manual boost can pay now, or nil (ADR 0047 §Manual boost).
     /// A station track is the target when the pairing gives a payable payload for it.
     /// A queue track is the target when the value of its play is payable.

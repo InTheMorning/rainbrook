@@ -75,7 +75,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   ADR 0146, ADR 0023 §The boost record). The show comes from the live item, the last show payload, then the station
   that plays, not from a station that is only selected. `BoostShowState` keeps the show payload title and the index
   feed titles. The checks in Alby and Helipad of ADR 0146 §Visual are open.
-- The heart of ADR 0047 does not know if a wallet is connected. Its agent visual checks are done
+- With no wallet, the heart of ADR 0047 and the mini player **Boost** button are gray, and a tap opens the wallet
+  page ([task](docs/tasks/boost-no-wallet-task-001-open-wallet.md)). The agent visual checks of the heart are done
   ([packet 4 review](docs/reviews/2026-12-09-design-b-packet-4.md)). The pulse and a real send are open, because the
   simulator cannot connect a wallet.
 - The visual checks of ADR 0052 are open. The bundle ID `org.musicindex.rainbrook` installs as a new app, and the

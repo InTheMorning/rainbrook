@@ -114,5 +114,19 @@ enum AccessibilityAuditBaseline {
         .init(screen: "podcast-episode", type: "contrast", element: "48 '' '1 episode, 10 min'"),
         .init(screen: "podcast-episode", type: "dynamicType", element: "48 '' '1 episode, 10 min'"),
         .init(screen: "podcast-episode", type: "textClipped", element: "48 '' '10 minutes'"),
+        // boost no wallet task 001: the wallet page of the Settings sheet, opened from the mini player and from the
+        // player. Its Done button is on the translucent bar, and the help text is secondary text. Cause: open defects.
+        .init(screen: "boost-no-wallet-mini-player-wallet", type: "contrast", element: "9 '' 'Done'"),
+        .init(screen: "boost-no-wallet-mini-player-wallet", type: "dynamicType", element: "9 '' 'Done'"),
+        .init(screen: "boost-no-wallet-mini-player-wallet", type: "contrast",
+              element: "48 '' 'Copy the connection text from your wallet, then tap Paste. Or scan its connection QR code.'"),
+        .init(screen: "boost-no-wallet-player-wallet", type: "contrast", element: "9 '' 'Done'"),
+        .init(screen: "boost-no-wallet-player-wallet", type: "dynamicType", element: "9 '' 'Done'"),
+        .init(screen: "boost-no-wallet-player-wallet", type: "contrast",
+              element: "48 '' 'Copy the connection text from your wallet, then tap Paste. Or scan its connection QR code.'"),
+        // The player of the test station. The Library state icon is smaller than 44 points, and the station line does
+        // not grow with the text size. Cause: open defects.
+        .init(screen: "boost-no-wallet-player", type: "hitRegion", element: "1 'songStateButton' 'Not in Library'"),
+        .init(screen: "boost-no-wallet-player", type: "dynamicType", element: "48 '' 'Test Station'"),
     ]
 }

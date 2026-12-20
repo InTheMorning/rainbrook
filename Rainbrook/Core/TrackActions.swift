@@ -1,5 +1,19 @@
 import MusicIndexFFI
 
+public enum BoostButtonState: Equatable, Sendable {
+    case openSheet
+    case inactive
+    case openWallet
+
+    public init(walletConnected: Bool, isBoostActive: Bool) {
+        if walletConnected {
+            self = isBoostActive ? .openSheet : .inactive
+        } else {
+            self = .openWallet
+        }
+    }
+}
+
 /// ADR 0031 §The button states: the states of **Boost** and **Support links** for one display state.
 /// The two states come from the same track, so they agree for each track and change in the same update.
 /// What a manual boost pays (ADR 0047 §Manual boost).

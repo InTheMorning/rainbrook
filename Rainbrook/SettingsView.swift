@@ -24,11 +24,21 @@ struct SettingsView<MiniPlayerView: View>: View {
     private let miniPlayer: MiniPlayerView
     @State private var path: [Route]
 
-    init(boostStatus: String?, opensAutoBoost: Bool = false, isTabRoot: Bool = false, miniPlayer: MiniPlayerView) {
+    init(
+        boostStatus: String?, opensAutoBoost: Bool = false, opensWallet: Bool = false,
+        isTabRoot: Bool = false, miniPlayer: MiniPlayerView
+    ) {
+        let startPath: [Route] = if opensWallet {
+            [.root(.wallet)]
+        } else if opensAutoBoost {
+            [.root(.boosts), .autoBoost]
+        } else {
+            []
+        }
         self.isTabRoot = isTabRoot
         self.boostStatus = boostStatus
         self.miniPlayer = miniPlayer
-        _path = State(initialValue: opensAutoBoost ? [.root(.boosts), .autoBoost] : [])
+        _path = State(initialValue: startPath)
     }
 
     @State private var streamQuality = StreamQualitySetting().quality
@@ -36,6 +46,7 @@ struct SettingsView<MiniPlayerView: View>: View {
     @StateObject private var wallet = WalletSettingsModel()
     private let savedFilter = SavedCatalogFilter.shared
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var boost: BoostModel
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -93,6 +104,9 @@ struct SettingsView<MiniPlayerView: View>: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 await wallet.load()
+            }
+            .onChange(of: walletConnected) {
+                if isTabRoot { Task { await boost.refreshWalletConnection() } }
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -191,8 +205,10 @@ private struct SavedFilterSettingsView: View {
 
 extension SettingsView where MiniPlayerView == EmptyView {
     /// A Settings sheet has no mini player.
-    init(boostStatus: String?, opensAutoBoost: Bool = false) {
-        self.init(boostStatus: boostStatus, opensAutoBoost: opensAutoBoost, miniPlayer: EmptyView())
+    init(boostStatus: String?, opensAutoBoost: Bool = false, opensWallet: Bool = false) {
+        self.init(
+            boostStatus: boostStatus, opensAutoBoost: opensAutoBoost, opensWallet: opensWallet, miniPlayer: EmptyView()
+        )
     }
 }
 

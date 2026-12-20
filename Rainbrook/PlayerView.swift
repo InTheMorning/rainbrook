@@ -14,6 +14,7 @@ struct PlayerView: View {
     @State private var showingQueue = false
     @State private var editedStation: StationEditorTarget?
     @State private var showingBoost = false
+    @State private var showingWallet = false
     /// ADR 0035 §The HLS window item 6: the bar position during a drag. The seek occurs when the listener releases the bar.
     @State private var seekDraft: Double?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -266,25 +267,40 @@ struct PlayerView: View {
                 // so the heart reads it again each second.
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     let heart = autoBoostHeart
+                    let boostState = trackInfo.boost.boostButtonState
                     Button {
-                        showingBoost = true
+                        switch boostState {
+                        case .openSheet: showingBoost = true
+                        case .openWallet: showingWallet = true
+                        case .inactive: break
+                        }
                     } label: {
                         PlayerBoostHeart(
                             heart: heart, showsMark: trackInfo.boost.heartMarkShown,
                             sends: trackInfo.boost.autoBoostSends, reduceMotion: reduceMotion
                         )
                     }
-                    .disabled(!trackInfo.boost.actions.isBoostActive)
+                    // ADR 0047 §The signals item 6: with no wallet, the heart is gray but active.
+                    .tint(boostState == .openWallet ? Color.secondary : nil)
+                    .disabled(boostState == .inactive)
                     .accessibilityLabel("Boost")
+                    .accessibilityHint(boostState == .openWallet ? Text("Set up a wallet to boost.") : Text(""))
                     .accessibilityValue(heart.accessibilityValue ?? "")
                     .accessibilityIdentifier("boostButton")
                 }
+                .task { await trackInfo.boost.refreshWalletConnection() }
                 // ADR 0047 §Manual boost: the sheet keeps the track of the moment that it opened.
                 .sheet(isPresented: $showingBoost) {
                     BoostSheet(
                         boost: trackInfo.boost, overrideTargets: currentOverrideTargets(),
                         autoBoostLine: trackInfo.boost.autoBoostLine(for: player.plays.current)
                     )
+                }
+                .sheet(isPresented: $showingWallet, onDismiss: {
+                    Task { await trackInfo.boost.refreshWalletConnection() }
+                }) {
+                    SettingsView(boostStatus: trackInfo.boost.status, opensWallet: true)
+                        .environmentObject(trackInfo.boost)
                 }
             }
         }

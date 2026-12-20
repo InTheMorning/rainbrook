@@ -125,7 +125,9 @@ check of the text, and the app stores the text. Before this record, the iPhone a
    start tab. ADR 0044 gives **Library**. ADR 0042 gives **Search**.
 2. The mini player is above the tabs while a source is loaded. It shows the artwork, the title and the artist of
    §The player screen item 39, a **Boost** button and the main control. A tap on the text opens the player screen.
-   **Boost** opens the boost sheet. **Boost** is not active without a wallet or without a payable target.
+   **Boost** opens the boost sheet. With no wallet, **Boost** is gray but active, and a tap opens the wallet page
+   of Settings in a sheet. With a wallet and no payable target, **Boost** is not active (operator choice,
+   2026-12-20, ADR 0047 §The signals item 6).
    The mini player does not move up with the keyboard. The keyboard covers its position, as in the system music
    apps. While the keyboard shows, the list of the tab ends directly above the keyboard. The modifier
    `miniPlayerInset` in `Rainbrook/RootView.swift` applies this rule.

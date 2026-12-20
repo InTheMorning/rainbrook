@@ -239,4 +239,25 @@ final class BoostShowStateTests: XCTestCase {
             XCTAssertEqual(state.feedTitle(feedGuid: "song-feed"), "Kurtisdrums")
         }
     }
+
+    /// musicindex ADR 0149 R-PODSEARCH-5 item 5: a dead block payload with "group": "podcast" also reads /podcast/v1.
+    /// `trackSongSelect` gives no song for a dead block, so the group comes from `relayPayloadGroup`.
+    func testADeadBlockPayloadWithTheGroupPodcastReadsThePodcastPath() async throws {
+        let body = Data(#"{"data":{"feed_guid":"song-feed","title":"Kurtisdrums"}}"#.utf8)
+        var dead = payload(songPayloadJSON.replacingOccurrences(of: #""type": "music","#,
+                                                                with: #""type": "music", "group": "podcast","#))
+        dead.isDeadBlock = true
+        XCTAssertNil(trackSongSelect(queue: nil, title: "", payload: dead))
+        XCTAssertEqual(relayPayloadGroup(payload: dead), .podcast)
+        let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
+        let client = MusicIndexClient(http: http)
+        let state = BoostShowState { guid, group in
+            (try? await client.playFeed(guid: guid, group: group, now: 0))??.title
+        }
+        state.receive(dead)
+        await state.readsEnded()
+        let paths = await http.requestedURLs().map(\.path)
+        XCTAssertEqual(paths, ["/podcast/v1/feeds/song-feed"])
+        XCTAssertEqual(state.feedTitle(feedGuid: "song-feed"), "Kurtisdrums")
+    }
 }

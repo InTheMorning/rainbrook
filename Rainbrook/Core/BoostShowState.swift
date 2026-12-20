@@ -34,15 +34,14 @@ public final class BoostShowState {
 
     /// Keeps the show title of a payload. A song payload with no `podcastName` starts one read of its index feed
     /// title (R-BOOSTSONG-3 item 2). The app reads the title when the payload arrives, so a boost does not wait.
-    /// The read uses the group of the payload (musicindex ADR 0149 R-PODSEARCH-5 item 5). `trackSongSelect` gives
-    /// that group. When it gives no song, the read uses the group music.
+    /// The read uses the group of the payload (`relayPayloadGroup`, musicindex ADR 0149 R-PODSEARCH-5 item 5).
     public func receive(_ payload: RelayValuePayload) {
         keptShowTitle = boostKeptShowTitle(kept: keptShowTitle, payload: payload)
         guard relayPayloadKind(payload: payload) == .song, payload.podcastName?.isEmpty ?? true,
               let feedGuid = payload.feedGuid, !feedGuid.isEmpty,
               feedTitles[feedGuid] == nil, feedTitleReads[feedGuid] == nil else { return }
         let read = readFeedTitle
-        let group = trackSongSelect(queue: nil, title: "", payload: payload)?.group ?? .music
+        let group = relayPayloadGroup(payload: payload)
         feedTitleReads[feedGuid] = Task { [weak self] in
             let title = await read(feedGuid, group)
             guard let self else { return }

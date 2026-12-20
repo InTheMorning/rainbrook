@@ -28,9 +28,11 @@ final class MediumGroupTests: XCTestCase {
     func testAQueuedPodcastEpisodeOpensItsPageInTheGroupPodcast() async {
         XCTAssertEqual(episode.libraryAdd, .track(feedGuid: "s1", trackGuid: "e1", group: .podcast))
         XCTAssertEqual(episode.feedPageItem.group, .podcast)
-        let song = TrackActions.Song.select(queue: episode, title: "Episode", payload: nil)
+        let song = trackSongSelect(queue: episode, title: "Episode", payload: nil)
         XCTAssertEqual(song?.group, .podcast, "The player song takes the group of its queue item.")
-        XCTAssertEqual(song?.route, .podcast(target: .show(feedGuid: "s1", title: "Episode")))
+        let open = infoMenuState(input: .player(song: song, trackTitle: "Episode", feedGuid: nil, feed: nil,
+                                                supportLinks: [], station: nil)).groups.first?.entries.first?.action
+        XCTAssertEqual(open?.browserRoute, .podcast(target: .show(feedGuid: "s1", title: "Episode")))
 
         let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
         _ = try? await MusicIndexClient(http: http).libraryTracks(for: [episode])

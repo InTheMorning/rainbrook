@@ -198,26 +198,26 @@ extension MusicIndexAPITests {
         XCTAssertNil(PlayFeed.playPayload(feed: missingFeed ?? nil, value: value))
     }
 
-    /// The info screen of a play takes the website, the npub and the feed URL from the feed read, and keeps the
-    /// track title. A 404 gives no feed fields.
-    func testTheInfoScreenFieldsComeFromA200FeedRead() async throws {
+    /// The info menu of a play takes the website, the npub and the feed URL from the feed read, and keeps the
+    /// track title (musicindex ADR 0117 R-CORE-1). A 404 gives no feed rows.
+    func testTheInfoMenuFeedRowsComeFromA200FeedRead() async throws {
         let feedBody = try fixture("feed")
-        let expected = try XCTUnwrap(readPlayFeed(body: feedBody))
         let client = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: feedBody)]))
         let feed = try await client.playFeed(guid: "f", group: .music, now: 0)
-        let info = InfoMenu.NowPlaying(title: "Track", feedGuid: "f", feed: feed)
-        XCTAssertEqual(info.title, "Track")
-        XCTAssertEqual(info.websiteURL?.absoluteString, "https://artist.example.com")
-        XCTAssertEqual(info.npub, "npub1...")
-        XCTAssertNotNil(expected.feedUrl)
-        XCTAssertEqual(info.rssURL?.absoluteString, expected.feedUrl)
+        let state = infoMenuState(input: .player(song: nil, trackTitle: "Track", feedGuid: "f", feed: feed,
+                                                 supportLinks: [], station: nil))
+        let group = try XCTUnwrap(state.groups.first)
+        XCTAssertEqual(group.title, "Now playing: Track")
+        let actions = group.entries.map(\.action)
+        XCTAssertTrue(actions.contains(.openUrl(url: "https://artist.example.com")))
+        XCTAssertTrue(actions.contains(.openUrl(url: "https://njump.me/npub1...")))
+        XCTAssertTrue(group.entries.map(\.label).contains("Website: artist.example.com"))
 
         let missing = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: feedBody)]))
         let missingFeed = try? await missing.playFeed(guid: "f", group: .music, now: 0)
-        let none = InfoMenu.NowPlaying(title: "Track", feedGuid: "f", feed: missingFeed ?? nil)
-        XCTAssertEqual(none.title, "Track")
-        XCTAssertNil(none.websiteURL)
-        XCTAssertNil(none.npub)
-        XCTAssertNil(none.rssURL)
+        let none = infoMenuState(input: .player(song: nil, trackTitle: "Track", feedGuid: "f", feed: missingFeed ?? nil,
+                                                supportLinks: [], station: nil))
+        XCTAssertEqual(none.groups.map(\.title), ["Now playing: Track"])
+        XCTAssertEqual(none.groups.first?.entries.map(\.label), ["Listing on musicindex.org"])
     }
 }

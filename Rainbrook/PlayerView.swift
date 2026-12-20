@@ -250,12 +250,7 @@ struct PlayerView: View {
                     .frame(width: 44, height: 44)
                     .accessibilityLabel("Audio output")
                 PlayerInfoMenu(
-                    nowPlaying: trackInfo.nowPlayingInfo,
-                    song: trackInfo.song, supportLinks: trackInfo.boost.actions.supportLinks,
-                    station: playingStation.flatMap { row in
-                        guard row.kind == .typed, let stream = row.candidates.firstSource.flatMap(URL.init(string:)) else { return nil }
-                        return InfoMenu.StationInfo(name: row.name, streamURL: stream)
-                    },
+                    input: trackInfo.infoMenuInput(station: playingStation),
                     editStation: { editedStation = StationEditorTarget(station: playingStation) }
                 )
                 .equatable()
@@ -480,10 +475,7 @@ private struct PlayerBoostHeartSymbol: View {
 /// pulses, so the menu draws again only when its items change (`Equatable`).
 @MainActor
 private struct PlayerInfoMenu: View, Equatable {
-    let nowPlaying: InfoMenu.NowPlaying?
-    let song: TrackActions.Song?
-    let supportLinks: [RelaySupportLink]
-    let station: InfoMenu.StationInfo?
+    let input: InfoMenuInput
     let editStation: () -> Void
     @Environment(\.openURL) private var openURL
     @Environment(\.openBrowserRoute) private var openBrowserRoute
@@ -491,23 +483,23 @@ private struct PlayerInfoMenu: View, Equatable {
 
     /// The closure is not compared. It reads the station when the listener taps the entry.
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.nowPlaying == rhs.nowPlaying && lhs.station == rhs.station
-            && lhs.song == rhs.song && lhs.supportLinks == rhs.supportLinks
+        lhs.input == rhs.input
     }
 
     var body: some View {
+        let state = infoMenuState(input: input)
         Menu {
-            ForEach(InfoMenu.groups(nowPlaying: nowPlaying, station: station, song: song, supportLinks: supportLinks), id: \.title) { group in
+            ForEach(state.groups, id: \.title) { group in
                 Section(group.title) {
                     ForEach(Array(group.entries.enumerated()), id: \.offset) { _, entry in
-                        Button(entry.title) {
+                        Button(entry.label) {
                             switch entry.action {
-                            case .open(let url): openURL(url)
-                            case .copy(let text):
+                            case .openUrl(let text): if let url = URL(string: text) { openURL(url) }
+                            case .copyText(let text):
                                 UIPasteboard.general.string = text
                                 copyID = UUID()
                             case .editStation: editStation()
-                            case .openRelease(let route): openBrowserRoute(route)
+                            case .openRelease: if let route = entry.action.browserRoute { openBrowserRoute(route) }
                             }
                         }
                     }
@@ -519,7 +511,7 @@ private struct PlayerInfoMenu: View, Equatable {
                 .font(.title2)
                 .frame(width: 44, height: 44)
         }
-        .disabled(!InfoMenu.isActive(nowPlaying: nowPlaying, station: station, song: song, supportLinks: supportLinks))
+        .disabled(!state.active)
         .accessibilityIdentifier("infoButton")
         .accessibilityValue(copyID == nil ? "" : "Copied")
         .overlay(alignment: .bottom) {

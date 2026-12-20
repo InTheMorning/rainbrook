@@ -3,85 +3,68 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
+/// ADR 0048 items 49 to 51. The crate cases check the groups (musicindex-lib api task 059). These tests check the
+/// input that the player gives to `infoMenuState`.
 final class InfoMenuTests: XCTestCase {
-    private let website = URL(string: "https://artist.example/about")!
-    private let rss = URL(string: "https://artist.example/feed.xml")!
-    private let live = URL(string: "https://artist.example/live")!
-    private let stream = URL(string: "https://station.example/stream")!
-
-    func testReleaseTrackAndLiveItemEntries() {
-        for isLive in [false, true] {
-            let item = InfoMenu.NowPlaying(title: "Track", feedGuid: "private-guid", websiteURL: website,
-                                           npub: "npub123", rssURL: rss, livePageURL: isLive ? live : nil)
-            let groups = InfoMenu.groups(nowPlaying: item, station: nil)
-            XCTAssertEqual(groups.count, 1)
-            XCTAssertEqual(groups.first?.title, "Now playing: Track")
-            let entries = groups[0].entries
-            XCTAssertEqual(entries.map(\.title), (isLive ? ["Open Live Page"] : []) +
-                           ["Listing on musicindex.org", "Website: artist.example", "Nostr", "RSS feed", "Copy RSS URL"])
-            XCTAssertEqual(entries.map(\.action), (isLive ? [.open(live)] : []) + [
-                .open(URL(string: "https://musicindex.org/#feed=private-guid")!), .open(website),
-                .open(URL(string: "https://njump.me/npub123")!), .open(rss), .copy(rss.absoluteString)
-            ])
-            XCTAssertFalse(entries.contains { $0.title.contains("private-guid") })
-            XCTAssertTrue(InfoMenu.isActive(nowPlaying: item, station: nil))
-        }
+    private func station(kind: StationKind, sources: [String]) -> StationRow {
+        StationRow(id: "s", kind: kind, name: "Radio", imageUrl: nil, state: .unread,
+                   candidates: sources.isEmpty ? [] : [MediaCandidate(kind: .enclosure, mimeType: nil, sources: sources)],
+                   liveValues: [], trackInfo: nil, canPlay: true, showsLiveDot: false)
     }
 
-    func testStationAndGroupSequence() {
-        for hasWebsite in [false, true] {
-            let station = InfoMenu.StationInfo(name: "Radio", websiteURL: hasWebsite ? website : nil, streamURL: stream)
-            let groups = InfoMenu.groups(nowPlaying: .init(title: "Track", rssURL: rss), station: station)
-            XCTAssertEqual(groups.map(\.title), ["Now playing: Track", "Station: Radio"])
-            XCTAssertEqual(groups[1].entries.map(\.title), (hasWebsite ? ["Website: artist.example"] : []) +
-                           ["Copy Stream URL", "Edit Station"])
-            XCTAssertEqual(groups[1].entries.map(\.action), (hasWebsite ? [.open(website)] : []) +
-                           [.copy(stream.absoluteString), .editStation])
-            XCTAssertTrue(InfoMenu.isActive(nowPlaying: nil, station: station))
-        }
+    func testThePlayerGivesTheStationNameKindAndFirstStreamSource() {
+        let row = station(kind: .typed, sources: ["https://station.example/stream", "https://station.example/other"])
+        let input = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: nil, feed: nil, supportLinks: [],
+                                         station: row)
+        XCTAssertEqual(input.station, InfoMenuStation(name: "Radio", kind: .typed,
+                                                      streamUrl: "https://station.example/stream"))
+        let state = infoMenuState(input: input)
+        XCTAssertEqual(state.groups.map(\.title), ["Station: Radio"])
+        XCTAssertEqual(state.groups.first?.entries.map(\.action),
+                       [.copyText(text: "https://station.example/stream"), .editStation])
+        XCTAssertTrue(state.active)
+
+        let noSource = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: nil, feed: nil, supportLinks: [],
+                                            station: station(kind: .typed, sources: []))
+        XCTAssertNil(noSource.station?.streamUrl)
+        XCTAssertFalse(infoMenuState(input: noSource).active)
+        let feedStation = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: nil, feed: nil, supportLinks: [],
+                                               station: station(kind: .feed(group: .music, feedGuid: "f"),
+                                                                sources: ["https://station.example/stream"]))
+        XCTAssertEqual(infoMenuState(input: feedStation).groups, [])
     }
 
-    func testMissingValuesGiveNoEntryOrEmptyGroup() {
-        XCTAssertEqual(InfoMenu.groups(nowPlaying: nil, station: nil), [])
-        XCTAssertFalse(InfoMenu.isActive(nowPlaying: nil, station: nil))
-        let titleOnly = InfoMenu.NowPlaying(title: "Track")
-        XCTAssertEqual(InfoMenu.groups(nowPlaying: titleOnly, station: nil), [])
-        XCTAssertFalse(InfoMenu.isActive(nowPlaying: titleOnly, station: nil))
-        let inputs: [(InfoMenu.NowPlaying, [String])] = [
-            (.init(title: "Track", feedGuid: "f"), ["Listing on musicindex.org"]),
-            (.init(title: "Track", websiteURL: website), ["Website: artist.example"]),
-            (.init(title: "Track", npub: "npub123"), ["Nostr"]),
-            (.init(title: "Track", rssURL: rss), ["RSS feed", "Copy RSS URL"]),
-            (.init(title: "Track", livePageURL: live), ["Open Live Page"])
-        ]
-        for (item, titles) in inputs {
-            XCTAssertEqual(InfoMenu.groups(nowPlaying: item, station: nil).first?.entries.map(\.title), titles)
-        }
-    }
-    func testSongAndSupportLinksGiveAllFourGroupsInOrder() throws {
-        let song = try XCTUnwrap(TrackActions.Song(feedGuid: "song-feed", itemGuid: "song-item", title: "Song", group: .music))
-        let links = [
-            RelaySupportLink(url: website.absoluteString, label: "Support artist", shownText: "Support artist"),
-            RelaySupportLink(url: rss.absoluteString, label: nil, shownText: "artist.example")
-        ]
-        let groups = InfoMenu.groups(
-            nowPlaying: .init(title: "Show", rssURL: rss),
-            station: .init(name: "Radio", streamURL: stream), song: song, supportLinks: links
-        )
-        XCTAssertEqual(groups.map(\.title), ["Song: Song", "Now playing: Show", "Support links", "Station: Radio"])
-        XCTAssertEqual(groups[0].entries.map(\.title), ["Open Release"])
-        XCTAssertEqual(groups[0].entries.map(\.action), [.openRelease(.release(feedGuid: "song-feed", title: "Song"))])
-        XCTAssertEqual(groups[2].entries.map(\.title), ["Support artist", "artist.example"])
-        XCTAssertEqual(groups[2].entries.map(\.action), [.open(website), .open(rss)])
+    func testThePlayerGivesTheFeedGuidOfALocalKeyAndTheCrateGivesNoListingRow() {
+        let feed = PlayFeed(title: "Feed", websiteUrl: "https://artist.example/about", npub: nil, feedUrl: nil)
+        let input = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: "private:feed", feed: feed,
+                                         supportLinks: [], station: nil)
+        XCTAssertEqual(input.feedGuid, "private:feed")
+        XCTAssertEqual(infoMenuState(input: input).groups.first?.entries.map(\.label), ["Website: artist.example"])
+
+        let listed = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: "feed", feed: nil, supportLinks: [],
+                                          station: nil)
+        XCTAssertEqual(infoMenuState(input: listed).groups.first?.entries.map(\.action),
+                       [.openUrl(url: "https://musicindex.org/#feed=feed")])
     }
 
-    func testSongOrSupportLinksAloneMakeMenuActive() throws {
-        let song = try XCTUnwrap(TrackActions.Song(feedGuid: "f", itemGuid: "i", title: "Song", group: .music))
-        XCTAssertTrue(InfoMenu.isActive(nowPlaying: nil, station: nil, song: song))
-        let links = [RelaySupportLink(url: website.absoluteString, label: nil, shownText: "artist.example")]
-        XCTAssertTrue(InfoMenu.isActive(nowPlaying: nil, station: nil, supportLinks: links))
-        XCTAssertEqual(InfoMenu.groups(nowPlaying: nil, station: nil, song: song).map(\.title), ["Song: Song"])
-        XCTAssertEqual(InfoMenu.groups(nowPlaying: nil, station: nil, supportLinks: []).map(\.title), [])
+    func testTheSongOfAQueueItemOpensItsPageAndTheSupportLinksFollow() throws {
+        let item = QueueItem(group: .podcast, feedGuid: "s1", trackGuid: "e1", title: "Episode",
+                             audioURL: URL(string: "https://example.org/e1.mp3")!)
+        let song = trackSongSelect(queue: item, title: "Old title", payload: nil)
+        let links = [RelaySupportLink(url: "https://artist.example/tip", label: "Tip", shownText: "Tip")]
+        let state = infoMenuState(input: .player(song: song, trackTitle: "Episode", feedGuid: nil, feed: nil,
+                                                 supportLinks: links, station: nil))
+        XCTAssertEqual(state.groups.map(\.title), ["Song: Episode", "Support links"])
+        let open = try XCTUnwrap(state.groups.first?.entries.first?.action)
+        XCTAssertEqual(open.browserRoute, .podcast(target: .show(feedGuid: "s1", title: "Episode")))
+        XCTAssertNil(InfoMenuAction.editStation.browserRoute)
+        XCTAssertEqual(state.groups.last?.entries.map(\.action), [.openUrl(url: "https://artist.example/tip")])
     }
 
+    func testNoInputGivesNoGroupAndAnInactiveButton() {
+        let state = infoMenuState(input: .player(song: nil, trackTitle: "Track", feedGuid: nil, feed: nil,
+                                                 supportLinks: [], station: nil))
+        XCTAssertEqual(state.groups, [])
+        XCTAssertFalse(state.active)
+    }
 }

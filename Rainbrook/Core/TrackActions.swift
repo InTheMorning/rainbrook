@@ -46,38 +46,8 @@ public struct KeptManualTarget: Equatable, Sendable {
 }
 
 public struct TrackActions: Equatable, Sendable {
-    public struct Song: Equatable, Sendable {
-        public let feedGuid: String
-        public let itemGuid: String
-        public let title: String
-        /// The medium group of the feed. The song opens its page and reads its Library add in this group (musicindex
-        /// ADR 0149 R-PODSEARCH-5).
-        public let group: MediumGroup
-
-        public init?(feedGuid: String?, itemGuid: String?, title: String, group: MediumGroup) {
-            guard let feedGuid, !feedGuid.isEmpty, let itemGuid, !itemGuid.isEmpty else { return nil }
-            self.feedGuid = feedGuid
-            self.itemGuid = itemGuid
-            self.title = title
-            self.group = group
-        }
-
-        /// The page of the song: a release in the group music, or a show in the group podcast.
-        public var route: BrowserRoute {
-            BrowserRoute.feed(feedGuid: feedGuid, title: title, group: group)
-        }
-
-        public static func select(queue: QueueItem?, title: String, payload: RelayValuePayload?) -> Song? {
-            if let queue {
-                return Song(feedGuid: queue.feedGuid, itemGuid: queue.trackGuid, title: queue.title, group: queue.group)
-            }
-            guard let payload, !payload.isDeadBlock else { return nil }
-            // A relay value payload names no medium group. A station plays the items of music feeds.
-            return Song(feedGuid: payload.feedGuid, itemGuid: payload.itemGuid, title: title, group: .music)
-        }
-    }
-
-    public let song: Song?
+    /// The song that plays (ADR 0048 item 51). The crate selects it (`trackSongSelect`, musicindex ADR 0117 R-CORE-1).
+    public let song: TrackSong?
 
     /// What a manual boost can pay now, or nil. ADR 0047 §Manual boost owns the rule.
     public let boostTarget: ManualBoostTarget?
@@ -101,7 +71,7 @@ public struct TrackActions: Equatable, Sendable {
         }
         let payload = pairing.manualPayload(track: track, valueEnded: valueEnded)
         boostTarget = payload == nil ? nil : .station(track: track)
-        song = Song.select(queue: nil, title: track.title, payload: payload)
+        song = trackSongSelect(queue: nil, title: track.title, payload: payload)
         supportLinks = valueEnded ? [] : track.funding
     }
 

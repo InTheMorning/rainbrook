@@ -67,8 +67,8 @@ final class PlayerScreenModelTests: XCTestCase {
     func testQueueSongUsesQueueIdentityWithoutValue() {
         let item = QueueItem(group: .music, feedGuid: "queue-feed", trackGuid: "queue-track", title: "Queue song",
                              audioURL: URL(string: "https://example.com/song.mp3")!)
-        XCTAssertEqual(TrackActions.Song.select(queue: item, title: "Old title", payload: nil),
-                       TrackActions.Song(feedGuid: "queue-feed", itemGuid: "queue-track", title: "Queue song", group: .music))
+        XCTAssertEqual(trackSongSelect(queue: item, title: "Old title", payload: nil),
+                       TrackSong(feedGuid: "queue-feed", itemGuid: "queue-track", title: "Queue song", group: .music))
     }
 
     func testLiveSongUsesManualPayloadAndShownTitle() {
@@ -79,7 +79,7 @@ final class PlayerScreenModelTests: XCTestCase {
         let pairing = BoostPairing()
         pairing.receive(payload: payload, audioAt: nil, liveAt: nil)
         let actions = TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing)
-        XCTAssertEqual(actions.song, TrackActions.Song(feedGuid: "song-feed", itemGuid: "song-item", title: "Song", group: .music))
+        XCTAssertEqual(actions.song, TrackSong(feedGuid: "song-feed", itemGuid: "song-item", title: "Song", group: .music))
         XCTAssertNil(TrackActions(track: track(blockGuid: "block-a"), valueEnded: true, pairing: pairing).song)
         var deadBlock = payload
         deadBlock.blockGuid = "dead"
@@ -97,7 +97,7 @@ final class PlayerScreenModelTests: XCTestCase {
             pairing.receive(payload: payload, audioAt: nil, liveAt: nil)
             XCTAssertNil(TrackActions(track: track(blockGuid: "block-a"), valueEnded: false, pairing: pairing).song)
         }
-        XCTAssertNil(TrackActions.Song.select(queue: nil, title: "ICY song", payload: nil))
+        XCTAssertNil(trackSongSelect(queue: nil, title: "ICY song", payload: nil))
         XCTAssertNil(TrackActions(track: track(blockGuid: "missing"), valueEnded: false, pairing: BoostPairing()).song)
         XCTAssertNil(TrackActions.none.song)
     }

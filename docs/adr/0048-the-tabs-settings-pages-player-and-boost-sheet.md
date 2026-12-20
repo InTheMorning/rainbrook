@@ -326,13 +326,11 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
       release page (`BrowserRoute.release`) of the feed GUID of the song.
     - **Now playing: TITLE**: **Listing on musicindex.org** (`https://musicindex.org/#feed=GUID`, musicindex
       ADR 0085 R-LINK-1 item 2), **Website: HOST**, **Nostr** (`https://njump.me/NPUB`, musicindex ADR 0067
-      item 115), **RSS feed** and **Copy RSS URL**. A live item adds **Open Live Page** first. An item shows only
-      the links that its feed has.
+      item 115), **RSS feed** and **Copy RSS URL**. An item shows only the links that its feed has.
     - **Support links**, when ADR 0031 items 17 and 18 make the links active: one entry for each link, in the
       sequence of `funding`. An entry shows the label of the link, else its host name. A tap opens the URL in the
       default browser.
-    - **Station: NAME**, while a station plays: **Website: HOST** if the station has one, **Copy Stream URL** and
-      **Edit Station**.
+    - **Station: NAME**, while a station plays: **Copy Stream URL** and **Edit Station**.
 50. The menu has no API JSON and no GUID. A link opens in the browser. A copy shows its result at the menu
     (musicindex ADR 0026 R-NOTICE-1 item 1). The info button is not active when no group has an entry.
 51. The Library state icon of the button row shows the song that plays. The song identity is the feed GUID and

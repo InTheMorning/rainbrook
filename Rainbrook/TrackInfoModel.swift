@@ -22,18 +22,17 @@ final class TrackInfoModel: ObservableObject {
     private var infoFeedTask: Task<Void, Never>?
     private let musicIndex: MusicIndexClient
 
-    var song: TrackActions.Song? {
+    var song: TrackSong? {
         if displaySource == .track {
-            return TrackActions.Song.select(queue: queueItem, title: lines.title, payload: nil)
+            return trackSongSelect(queue: queueItem, title: lines.title, payload: nil)
         }
         return boost.actions.song
     }
 
-    var nowPlayingInfo: InfoMenu.NowPlaying {
-        InfoMenu.NowPlaying(
-            title: lines.title, feedGuid: infoFeedGuid.map { isPrivateKey(key: $0) } == true ? nil : infoFeedGuid,
-            feed: infoFeed
-        )
+    /// The input of the info menu (ADR 0048 item 49). The crate gives the groups.
+    func infoMenuInput(station: StationRow?) -> InfoMenuInput {
+        .player(song: song, trackTitle: lines.title, feedGuid: infoFeedGuid, feed: infoFeed,
+                supportLinks: boost.actions.supportLinks, station: station)
     }
     /// Decides and pays the boosts of the session.
     let boost: BoostModel
@@ -995,7 +994,7 @@ final class TrackInfoModel: ObservableObject {
         infoFeedTask?.cancel()
         infoFeedGuid = guid
         infoFeed = nil
-        guard let guid, let group = source?.1, !guid.isEmpty, !isPrivateKey(key: guid) else { return }
+        guard let guid, let group = source?.1, !guid.isEmpty else { return }
         infoFeedTask = Task { [weak self, musicIndex] in
             let feed = try? await musicIndex.playFeed(guid: guid, group: group, now: ProcessInfo.processInfo.systemUptime)
             guard !Task.isCancelled, let self, self.infoFeedGuid == guid else { return }

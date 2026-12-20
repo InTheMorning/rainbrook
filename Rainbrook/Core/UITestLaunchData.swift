@@ -20,6 +20,8 @@ public enum UITestLaunchData {
     public static let wideCover = URL(string: "https://covers.invalid/wide.bmp")!
     public static let tallCover = URL(string: "https://covers.invalid/tall.bmp")!
 
+    /// The title of the test release with no cover.
+    public static let rowPartnerTitle = "No Cover"
     /// Tile task 001: one release with a wide cover and one with a tall cover. A tile must keep the column width
     /// and a square cover for each.
     public static var releases: [LibraryRelease] {
@@ -28,6 +30,10 @@ public enum UITestLaunchData {
                            typeWord: "Album", artworkURL: wideCover, tracks: []),
             LibraryRelease(feedGuid: "a1a1a1a1-0000-4000-8000-000000000102", title: "Tall Cover", artist: "Test Artist",
                            typeWord: "Album", artworkURL: tallCover, tracks: []),
+            // A third music release with no cover. The private release has a taller tile, and this release puts a
+            // tile of a different height in its row. Thus the UI test can examine the top position of the tiles.
+            LibraryRelease(feedGuid: "a1a1a1a1-0000-4000-8000-000000000103", title: rowPartnerTitle,
+                           artist: "Test Artist", typeWord: "Album", tracks: []),
         ]
     }
 

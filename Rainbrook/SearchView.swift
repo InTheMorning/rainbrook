@@ -497,7 +497,9 @@ struct RecentSearchReleaseRow: View {
         let route = group == .podcast
             ? BrowserRoute.podcast(target: .show(feedGuid: row.feedGuid, title: row.title))
             : BrowserRoute.release(feedGuid: row.feedGuid, title: row.title)
-        NavigationLink(value: route) {
+        // A tile is a Button (LibraryRouteLink). With a NavigationLink, a tap on the left tile of a grid row opened the
+        // right tile. The UI test of the browse tab Podcasts found this on 2026-12-19.
+        LibraryRouteLink(route: route, view: view) {
             ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "",
                             cover: Cover(row.imageURL, source: .index), subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: LibraryAdd(.releaseFeed(feedGuid: row.feedGuid), group: group == .podcast ? .podcast : nil),

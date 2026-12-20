@@ -141,8 +141,8 @@ final class UITestIndexHTTPTests: XCTestCase {
     func testTheBrowseTabPodcastsListsTheTestShowOrTheNote() async throws {
         let shows = try await recentShows(UITestIndexHTTP())
         XCTAssertEqual(shows.state, .idle)
-        XCTAssertEqual(shows.rows.map(\.feedGuid), [UITestIndexHTTP.showGuid])
-        XCTAssertEqual(shows.rows.map(\.title), [UITestIndexHTTP.showTitle])
+        XCTAssertEqual(shows.rows.map(\.feedGuid), [UITestIndexHTTP.showGuid, UITestIndexHTTP.shortShowGuid])
+        XCTAssertEqual(shows.rows.map(\.title), [UITestIndexHTTP.showTitle, UITestIndexHTTP.shortShowTitle])
         XCTAssertNil(shows.note)
         let none = try await recentShows(UITestIndexHTTP(noPodcasts: true))
         XCTAssertEqual(none.state, .idle, "R-PODSEARCH-4 item 3: a 404 is not a list error.")

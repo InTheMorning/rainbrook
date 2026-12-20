@@ -20,6 +20,10 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     public static let episodeGuid = "a1a1a1a1-0000-4000-8000-000000000202"
     public static let showTitle = "Homegrown Test Show"
     public static let episodeTitle = "Homegrown Test Episode"
+    /// A second newest show with a short title. Its tile has one title line, and the tile of `showTitle` has two lines
+    /// in the same row. Thus the UI test can examine the top position of the tiles of a row.
+    public static let shortShowGuid = "a1a1a1a1-0000-4000-8000-000000000203"
+    public static let shortShowTitle = "Short Show"
     public static let liveDelay: Duration = .seconds(4)
 
     public let noPodcasts: Bool
@@ -54,7 +58,7 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
             if query == noPodcastQuery { return (404, "") }
             return (200, list(query == podcastQuery ? "[\(showRow),\(episodeRow)]" : "[]"))
         case "/podcast/v1/feeds/recent":
-            return (200, list("[\(recentShow)]"))
+            return (200, list("[\(recentShow),\(shortRecentShow)]"))
         case "/podcast/v1/feeds/\(showGuid)":
             return (200, object(show))
         case "/podcast/v1/feeds/\(showGuid)/tracks/\(episodeGuid)":
@@ -78,6 +82,8 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
         + #""title":"\#(episodeTitle)","feed_title":"\#(showTitle)","pub_date":1694656819,"track_artist":"Test Host"}"#
     private static let recentShow = #"{"feed_guid":"\#(showGuid)","title":"\#(showTitle)","#
         + #""feed_url":"https://feed.invalid/rss","copy_count":0,"created_at":0,"updated_at":0,"explicit":false}"#
+    private static let shortRecentShow = #"{"feed_guid":"\#(shortShowGuid)","title":"\#(shortShowTitle)","#
+        + #""feed_url":"https://feed.invalid/short.rss","copy_count":0,"created_at":0,"updated_at":0,"explicit":false}"#
     private static let show = #"{"feed_guid":"\#(showGuid)","title":"\#(showTitle)","feed_url":"https://feed.invalid/rss","#
         + #""copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"podcast","#
         + #""release_artist":"Test Host","release_artist_source":"itunes_author","#

@@ -71,7 +71,7 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
                         Text(note).foregroundStyle(.secondary)
                     } else if view == .tiles {
                         // The grid of the Library tiles (LibraryListSections).
-                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 16) {
+                        LazyVGrid(columns: TileGrid.columns, alignment: .leading, spacing: 16) {
                             items
                         }
                     } else {

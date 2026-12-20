@@ -76,13 +76,26 @@ final class LibraryPlaylistsUITests: XCTestCase {
         field.tap()
         // An empty query shows the browse tabs again.
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20))
+        // The examples and the keyboard cover the list while the field has focus. Done closes them (ADR 0043).
+        let done = app.buttons["Done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
+        expectation(for: NSPredicate(format: "count == 0"), evaluatedWith: app.keyboards)
+        waitForExpectations(timeout: 10)
         let tab = app.buttons["Podcasts"].firstMatch
         XCTAssertTrue(tab.waitForExistence(timeout: 10), "R-PODSEARCH-4 item 1: Search has no browse tab Podcasts.")
         tab.tap()
         XCTAssertTrue(tab.isSelected)
         let show = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Homegrown Test Show")).firstMatch
         XCTAssertTrue(show.waitForExistence(timeout: 10), "R-PODSEARCH-4 item 2: the browse tab Podcasts has no show.")
-        XCTAssertTrue(app.buttons["View"].firstMatch.exists, "ADR 0050 item 9: the browse tab Podcasts has no View menu.")
+        let viewMenu = app.buttons["View"].firstMatch
+        XCTAssertTrue(viewMenu.exists, "ADR 0050 item 9: the browse tab Podcasts has no View menu.")
+        // The Search Releases check set Rows, so this check sets Tiles for the grid of the browse tab.
+        viewMenu.tap()
+        let tiles = app.buttons["Tiles"].firstMatch
+        XCTAssertTrue(tiles.waitForExistence(timeout: 5))
+        tiles.tap()
+        checkTilesAlignAtTheTop(app, titles: ["Homegrown Test Show,", "Short Show,"], screen: "Search browse tab Podcasts")
         attach(app, "search-browse-podcasts")
         show.tap()
         let footer = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "1 episode")).firstMatch
@@ -271,6 +284,8 @@ final class LibraryPlaylistsUITests: XCTestCase {
         XCTAssertTrue(wide.waitForExistence(timeout: 10))
         XCTAssertTrue(tall.waitForExistence(timeout: 10))
         try auditAccessibility(of: app, screen: "library-releases")
+        checkTilesAlignAtTheTop(app, titles: ["Wide Cover,", "Tall Cover,", "No Cover,", "Private Test Release,"],
+                                screen: "Library Releases")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "library-release-tiles"
         attachment.lifetime = .keepAlways
@@ -287,5 +302,30 @@ final class LibraryPlaylistsUITests: XCTestCase {
         // same height, and with the same width, that the wide cover and the tall cover have the same box.
         XCTAssertEqual(left.height, right.height, accuracy: 1, message)
         XCTAssertGreaterThan(left.height, left.width, message)
+    }
+
+    /// Operator finding of 2026-12-19: a tile with a one-line title was lower than the tile with a two-line title in
+    /// the same row, because a grid item puts its cell at the vertical center of the row. Each pair of tiles in one row must
+    /// start at the same top. The titles must give one row with two tile heights, or the check proves nothing.
+    private func checkTilesAlignAtTheTop(_ app: XCUIApplication, titles: [String], screen: String) {
+        let frames = titles.map { title -> CGRect in
+            let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+            XCTAssertTrue(tile.waitForExistence(timeout: 10), "\(screen): the tile \(title) is not there.")
+            return tile.frame
+        }
+        var rowsWithTwoHeights = 0
+        for (index, first) in frames.enumerated() {
+            for second in frames[(index + 1)...]
+            where abs(first.minX - second.minX) > 1 && first.maxY > second.minY && second.maxY > first.minY {
+                if abs(first.height - second.height) > 1 { rowsWithTwoHeights += 1 }
+                XCTAssertEqual(first.minY, second.minY, accuracy: 1,
+                               "\(screen): the tiles of one row do not start at the same top (\(first), \(second)). "
+                               + "Use TileGrid.columns, with alignment .top, for each tile grid "
+                               + "(Rainbrook/ListControls.swift).")
+            }
+        }
+        XCTAssertGreaterThan(rowsWithTwoHeights, 0,
+                             "\(screen): no row has two tile heights, so the top alignment "
+                             + "check proves nothing. Change the test data (UITestLaunchData or UITestIndexHTTP).")
     }
 }

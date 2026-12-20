@@ -72,6 +72,13 @@ struct ViewMenu: View {
     }
 }
 
+/// The two columns of each tile grid. A grid item puts its cell at the vertical center of the row by default, so a
+/// tile with a one-line title went lower than a tile with a two-line title. `.top` puts each tile at the top of its row
+/// (operator finding of 2026-12-19). The UI test `checkTilesAlignAtTheTop` is the guard.
+enum TileGrid {
+    static let columns = [GridItem(.flexible(), alignment: .top), GridItem(.flexible(), alignment: .top)]
+}
+
 struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content: View>: View where Row.ID == String {
     let rows: [Row]
     let sort: ListSort
@@ -94,7 +101,7 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
             Section {
                 if section.rows.isEmpty, let emptyText { Text(emptyText) }
                 if view == .tiles {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 16) {
+                    LazyVGrid(columns: TileGrid.columns, alignment: .leading, spacing: 16) {
                         ForEach(section.rows) { row in content(row) }
                     }
                 } else {

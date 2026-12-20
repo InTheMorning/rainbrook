@@ -218,9 +218,11 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   `UITests/RainbrookUITests/AccessibilityAuditBaseline.swift` fails the test, and a fix removes its line
   ([task](docs/tasks/ui-check-task-002-audit-ratchet.md)). The UI test starts the app with fixed test data: one test
   station on a `.invalid` host and an `.invalid` index address ([task](docs/tasks/ui-check-task-003-fixed-test-data.md)).
-  It also has two releases with a wide cover and a tall cover. The test examines that each tile of **Releases** keeps
-  its column and a square cover ([tile task 001](docs/tasks/tile-task-001-square-cover-box.md)). `UITestIndexHTTP`
-  gives fixed answers for the search, the newest shows and the page of one test show and one test episode. Each other
+  It also has releases with a wide cover, a tall cover and no cover. The test examines that each tile of **Releases** keeps
+  its column and a square cover ([tile task 001](docs/tasks/tile-task-001-square-cover-box.md)). It also examines
+  that the tiles of one row start at the same top in **Releases** and in the browse tab **Podcasts**. Each of the two
+  grids has a row with two tile heights for that check. `UITestIndexHTTP`
+  gives fixed answers for the search, the two newest shows and the page of one test show and one test episode. Each other
   index read fails. With `-RainbrookUITestNoPodcasts`, each podcast path gives 404 and the live items come late. The
   test examines the scope **Podcasts**, its pages, the scope row, the browse tab **Podcasts**, the first view of the
   Live tab and the note of a node with no podcasts (musicindex ADR 0149, musicindex ADR 0140 R-LIVETAB-1).

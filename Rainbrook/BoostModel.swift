@@ -579,7 +579,7 @@ final class BoostModel: ObservableObject {
     /// The index `feed_title` of a song feed (musicindex ADR 0146 R-BOOSTSONG-3 item 2), or nil.
     private func indexFeedTitle(feedGuid: String) async -> String? {
         guard let client = musicIndex else { return nil }
-        // A relay value payload names no medium group. A song of a stream is an item of a music feed.
+        // BoostShowState gives only the feed GUID, not the group of the payload. Thus this read uses the group music.
         return await feedRead(feedGuid: feedGuid, group: .music, client: client).value?.title
     }
 

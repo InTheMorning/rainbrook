@@ -135,9 +135,11 @@ private struct UpNextSection: View {
                     .frame(minHeight: 44)
             } else {
                 ForEach(player.queueView.upNext) { item in
-                    ReorderRow { QueueItemRow(item: item) }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAdjustableAction { direction in
+                    UpNextTrackRow(item: item) {
+                        if let index = player.queueView.upNext.firstIndex(where: { $0.id == item.id }) {
+                            remove(IndexSet(integer: index))
+                        }
+                    } adjust: { direction in
                         guard let index = player.queueView.upNext.firstIndex(where: { $0.id == item.id }) else { return }
                         switch direction {
                         case .increment:
@@ -151,7 +153,6 @@ private struct UpNextSection: View {
                     }
                 }
                 .onMove(perform: player.moveUpNext)
-                .onDelete(perform: remove)
             }
         } header: {
             HStack {
@@ -163,6 +164,55 @@ private struct UpNextSection: View {
                 }
             }
             .textCase(nil)
+        }
+    }
+}
+
+private struct UpNextTrackRow: View {
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var follows: FollowsModel
+    @EnvironmentObject private var playlists: PersonalPlaylistsModel
+    @EnvironmentObject private var undoCenter: UndoCenter
+    @Environment(\.libraryRowActions) private var libraryActions
+    @State private var showingMore = false
+    let item: QueueItem
+    let remove: () -> Void
+    let adjust: (AccessibilityAdjustmentDirection) -> Void
+
+    var body: some View {
+        let state = downloads.state(trackGuid: item.trackGuid, library: library)
+        let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
+            place: .upNext, state: state, selecting: false, playable: true,
+            // The crate gives no Copy RSS URL in Up Next, so this value has no effect.
+            privateFeed: false
+        ))
+        ReorderRow {
+            TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.artist ?? "",
+                          cover: item.cover, duration: item.durationSeconds.map(Int.init),
+                          addTarget: item.libraryAdd, anchorID: item.id, more: { showingMore = true })
+                .accessibilityElement(children: .combine)
+                .accessibilityAdjustableAction(adjust)
+            if !actions.menu.isEmpty { MoreButton { showingMore = true } }
+        }
+        .libraryRowFailure(anchorID: item.id)
+        .trackRowActions(actions, title: item.title, isPresented: $showingMore, perform: perform)
+    }
+
+    private func perform(_ action: TrackRowAction) {
+        if action == .removeFromUpNext {
+            remove()
+            return
+        }
+        guard let mapped = MoreAction(action) else { return }
+        let track = library.contents.allTracks.first { $0.trackGuid == item.trackGuid }
+            ?? playlists.contents.playlists.lazy.flatMap(\.entries).map(\.track).first { $0.trackGuid == item.trackGuid }
+        if let track {
+            libraryActions?.perform(mapped, item: LibraryMoreItem(track: track, anchorID: item.id),
+                                    library: library, downloads: downloads, undoCenter: undoCenter)
+        } else if action == .download {
+            libraryActions?.add(item.libraryAdd, anchorID: item.id, client: follows.client,
+                                library: library, downloads: downloads, undoCenter: undoCenter, download: true)
         }
     }
 }

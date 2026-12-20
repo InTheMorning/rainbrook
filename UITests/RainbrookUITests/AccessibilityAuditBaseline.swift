@@ -145,5 +145,14 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-podcast-show-page", type: "dynamicType", element: "48 '' '2 episodes'"),
         .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' 'Show'"),
         .init(screen: "library-podcast-show-page", type: "contrast", element: "none"),
+        // musicindex ADR 0152: the page of the test playlist after Undo of a remove. The mini player title has the
+        // issues of the other screens. The type word, the footer and the secondary text of the rows are near the
+        // contrast limit. Cause: open defects.
+        .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "playlist-row-slide-undo", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' 'Playlist'"),
+        .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' '3 tracks, 3 min'"),
+        .init(screen: "playlist-row-slide-undo", type: "contrast", element: "none"),
+        .init(screen: "playlist-row-slide-undo", type: "textClipped", element: "none"),
     ]
 }

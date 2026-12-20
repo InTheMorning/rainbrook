@@ -186,7 +186,6 @@ private struct BrowserPage: View {
     @State private var selection = ListSelection()
     @State private var failure: String?
     @State private var showingMore = false
-    @State private var moreAnchor: String?
     @State private var operation: Task<Void, Never>?
     @State private var showingOverride = false
     @State private var overrideChoice: BoostOverrideChoice?
@@ -267,7 +266,7 @@ private struct BrowserPage: View {
                                              ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: []),
                                              release: release, canAdd: page?.canAddRelease == true,
                                              add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
-                                             more: { openMore(anchorID: nil) })
+                                             more: { openMore() })
                     } else if actions.right == .follow, let follow = route.follow {
                         BrowserFollowButton(follow: follow, circular: true)
                     } else { Color.clear }
@@ -303,7 +302,6 @@ private struct BrowserPage: View {
                             player.playContext(page.queue.items, at: index, title: title)
                         }
                     },
-                    more: { openMore(anchorID: $0.id) },
                     perform: { action, track in act(action, rows: [track], anchorID: track.id) }
                 )
             } else {
@@ -371,14 +369,14 @@ private struct BrowserPage: View {
                              remove: { act(.removeFromLibrary, rows: selectedRows, anchorID: selectedRows.first?.id) })
             }
         }
-        .modifier(MoreSheet(title: moreTitle, isPresented: $showingMore,
-                            canPlay: !moreRows.compactMap(\.row.item).isEmpty,
+        .modifier(MoreSheet(title: title, isPresented: $showingMore,
+                            canPlay: !pageRows.compactMap(\.row.item).isEmpty,
                             canAdd: canAddMore, canRemove: canRemoveMore,
-                            canDownload: moreAllows(.download, anchorID: moreAnchor)
+                            canDownload: moreAllows(.download, anchorID: nil)
                                 && moreTrackGuids.contains { downloads.canDownload($0) },
                             canRemoveDownload: moreTrackGuids.contains { downloads.hasDownload($0) },
-                            canAddToPlaylist: moreAllows(.addToPlaylist, anchorID: moreAnchor) && !moreTrackGuids.isEmpty,
-                            perform: { act($0, rows: moreRows, anchorID: moreAnchor) }))
+                            canAddToPlaylist: moreAllows(.addToPlaylist, anchorID: nil) && !moreTrackGuids.isEmpty,
+                            perform: { act($0, rows: pageRows, anchorID: nil) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
                 AddToPlaylistSheet(tracks: playlistTracks) {}
@@ -568,31 +566,29 @@ private struct BrowserPage: View {
     private var pageRows: [PageTrack] { page?.rows.map { PageTrack(row: $0) } ?? [] }
     private var selectable: Set<String> { Set(pageRows.filter { $0.row.item != nil }.map(\.id)) }
     private var selectedRows: [PageTrack] { pageRows.filter { selection.selected.contains($0.id) } }
-    private var moreRows: [PageTrack] { pageRows.filter { moreAnchor == nil || $0.id == moreAnchor } }
-    private var moreTitle: String { moreAnchor == nil ? title : moreRows.first?.row.title ?? title }
     private var release: LibraryRelease? {
         guard let guid = route.libraryFeedGuid else { return nil }
         return .forActions(feedGuid: guid, page: page, library: library.contents.releases)
     }
     /// The tracks that the actions of **More** use. A release in the Library has them before its page is complete.
     private var moreTrackGuids: [String] {
-        if moreAnchor == nil, let release { return release.tracks.map(\.trackGuid) }
-        return moreRows.compactMap(\.row.item?.trackGuid)
+        if let release { return release.tracks.map(\.trackGuid) }
+        return pageRows.compactMap(\.row.item?.trackGuid)
     }
     /// **More** of one track has no limit. **More** of the header can need the full track list.
     private func moreAllows(_ action: MoreAction, anchorID: String?) -> Bool {
         anchorID != nil || FeedPageView.headerAllows(action, page: page, release: release)
     }
     private var canAddMore: Bool {
-        if !moreAllows(.addToLibrary, anchorID: moreAnchor) { return false }
-        if moreAnchor == nil, let release { return !library.contains(feedGuid: release.feedGuid) }
-        return moreRows.contains { row in
+        if !moreAllows(.addToLibrary, anchorID: nil) { return false }
+        if let release { return !library.contains(feedGuid: release.feedGuid) }
+        return pageRows.contains { row in
             row.row.item.map { !library.contains(trackGuid: $0.trackGuid) } ?? false
         }
     }
     private var canRemoveMore: Bool {
-        if moreAnchor == nil, let release { return library.contains(feedGuid: release.feedGuid) }
-        return moreRows.contains { row in
+        if let release { return library.contains(feedGuid: release.feedGuid) }
+        return pageRows.contains { row in
             row.row.item.map { library.contains(trackGuid: $0.trackGuid) } ?? false
         }
     }
@@ -602,16 +598,14 @@ private struct BrowserPage: View {
         failure = nil
     }
 
-    private func openMore(anchorID: String?) {
+    private func openMore() {
         clear()
-        moreAnchor = anchorID
         showingMore = true
     }
 
     private func act(_ action: MoreAction, rows: [PageTrack], anchorID: String?) {
         clear()
         selection.end()
-        moreAnchor = anchorID
         let items = rows.compactMap(\.row.item).compactMap(QueueItem.init)
         let pageRelease = anchorID == nil ? release : nil
         // The page can change while **More** is open. Do not save a part of a release or of a playlist.
@@ -782,7 +776,6 @@ private struct PageTracksSection: View {
     @Binding var selection: ListSelection
     let selectable: Set<String>
     let play: (PageTrack) -> Void
-    let more: (PageTrack) -> Void
     let perform: (MoreAction, PageTrack) -> Void
 
     var body: some View {
@@ -796,7 +789,7 @@ private struct PageTracksSection: View {
                                     return .track(feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group)
                                 },
                                 selecting: selection.isActive, selected: selection.selected.contains(track.id),
-                                play: { play(track) }, more: { more(track) },
+                                play: { play(track) },
                                 perform: { perform($0, track) })
             }
             .numberColumn(for: kind == .release ? rows.map { Int($0.row.id) + 1 } : [])
@@ -845,6 +838,12 @@ struct ReleaseLibraryAction: View {
 }
 
 private struct BrowserTrackRow: View {
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var follows: FollowsModel
+    @EnvironmentObject private var undoCenter: UndoCenter
+    @Environment(\.libraryRowActions) private var libraryActions
+    @State private var showingMore = false
     let row: FeedPageRow
     let showsLoading: Bool
     let text: FeedPageRowText
@@ -852,10 +851,15 @@ private struct BrowserTrackRow: View {
     let selecting: Bool
     let selected: Bool
     let play: () -> Void
-    let more: () -> Void
     let perform: (MoreAction) -> Void
 
     var body: some View {
+        let state = row.item.map { downloads.state(trackGuid: $0.trackGuid, library: library) } ?? .notInLibrary
+        let track = library.contents.allTracks.first { $0.trackGuid == row.item?.trackGuid }
+        let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
+            place: .list, state: state, selecting: selecting,
+            playable: row.item.flatMap(QueueItem.init) != nil, privateFeed: track?.isPrivate == true
+        ))
         HStack {
             Button(action: play) {
                 HStack {
@@ -863,28 +867,30 @@ private struct BrowserTrackRow: View {
                     TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, subtitle: text.subtitle,
                                   cover: Cover(row.imageURL, source: .index), duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
                                   layout: text.layout, pending: showsLoading, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
-                                  addTarget: addTarget, anchorID: String(row.id), more: more, selecting: selecting)
+                                  addTarget: addTarget, anchorID: String(row.id), more: { showingMore = true }, selecting: selecting)
                 }
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .disabled(row.item == nil)
-            if !selecting { MoreButton(action: more) }
+            if !actions.menu.isEmpty { MoreButton { showingMore = true } }
         }
         .libraryRowFailure(anchorID: String(row.id))
         .foregroundStyle(row.item == nil ? .secondary : .primary)
-        .contextMenu { if !selecting { queueActions } }
-        .swipeActions(edge: .leading) { if !selecting { queueActions } }
-    }
-
-    @ViewBuilder
-    private var queueActions: some View {
-        if row.item != nil {
-            Button { perform(.playNext) } label: {
-                Label("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward")
-            }
-            Button { perform(.addToQueue) } label: {
-                Label("Add to Queue", systemImage: "text.line.last.and.arrowtriangle.forward")
+        .trackRowActions(actions, title: text.title, isPresented: $showingMore, isEnabled: { action in
+            addTarget != nil || !(action == .addToLibrary || (action == .download && state == .notInLibrary))
+        }) { action in
+            let anchorID = String(row.id)
+            if action == .addToLibrary || (action == .download && state == .notInLibrary) {
+                if let addTarget {
+                    libraryActions?.add(addTarget, anchorID: anchorID, client: follows.client,
+                                        library: library, downloads: downloads, undoCenter: undoCenter,
+                                        download: action == .download)
+                }
+            } else if action == .copyRssUrl, let track {
+                UIPasteboard.general.string = LibraryMoreItem(track: track, anchorID: anchorID).copyURL
+            } else if let mapped = MoreAction(action) {
+                perform(mapped)
             }
         }
     }

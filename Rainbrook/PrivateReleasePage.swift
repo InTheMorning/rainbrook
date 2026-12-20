@@ -57,6 +57,7 @@ struct LibraryReleasePage: View {
             }
         }
         .listStyle(.plain)
+        .libraryRowActions(player: player)
         .durationColumn(for: tracks.map { $0.durationSeconds.map(Int.init) })
         .navigationTitle(PageHeaderText.barTitle(pageTitle: pageTitle, headerTitleVisible: headerTitleVisible) ?? "")
         .toolbarRole(.editor)

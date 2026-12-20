@@ -13,8 +13,6 @@ struct MoreSheet: ViewModifier {
     var canDownload = false
     var canRemoveDownload = false
     var canAddToPlaylist = false
-    var canDeletePlaylist = false
-    var canRemoveFromPlaylist = false
     var copyURL: String?
     /// ADR 0048 item 35: from 8 tracks, a page with no page menu shows Reverse here. The dialog shows no check mark, so
     /// the accessible name states the current sequence (musicindex ADR 0054 R-LIST-14 item 3).
@@ -45,12 +43,6 @@ struct MoreSheet: ViewModifier {
             }
             if canRemove {
                 Button("Remove from Library", role: .destructive) { performAction(.removeFromLibrary) }
-            }
-            if canDeletePlaylist {
-                Button("Delete Playlist", role: .destructive) { performAction(.deletePlaylist) }
-            }
-            if canRemoveFromPlaylist {
-                Button("Remove from Playlist", role: .destructive) { performAction(.removeFromPlaylist) }
             }
             Button("Cancel", role: .cancel) { undoCenter.action() }
         }

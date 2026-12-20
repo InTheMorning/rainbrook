@@ -53,6 +53,39 @@ final class LibraryPlaylistsUITests: XCTestCase {
         add(attachment)
     }
 
+    func testPlaylistTrackRowSlideActions() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestPlaylist"]) else { return }
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        app.buttons["Playlists"].firstMatch.tap()
+        let playlist = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Test Playlist")).firstMatch
+        XCTAssertTrue(playlist.waitForExistence(timeout: 10))
+        playlist.tap()
+
+        let track = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Private Track 1")).firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 10))
+        let leading = track.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+        let trailing = track.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        trailing.press(forDuration: 0.05, thenDragTo: leading, withVelocity: 250, thenHoldForDuration: 0.1)
+
+        let remove = app.buttons["Remove from Playlist"].firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Download"].firstMatch.isHittable)
+        attach(app, "playlist-row-slide-left")
+        // The audit did not end in time while the slide was open on x86sim (2026-12-20). The audit runs after Undo.
+        remove.tap()
+
+        let undo = app.buttons["Undo"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        XCTAssertFalse(track.exists)
+        undo.tap()
+        XCTAssertTrue(track.waitForExistence(timeout: 5))
+        try auditAccessibility(of: app, screen: "playlist-row-slide-undo")
+
+        leading.press(forDuration: 0.05, thenDragTo: trailing, withVelocity: 250, thenHoldForDuration: 0.1)
+        XCTAssertTrue(app.buttons["Play Next"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add to Queue"].firstMatch.isHittable)
+    }
+
     func testAPlaylistRowMovesToTheTop() throws {
         guard let app = try launchApp(extraArguments: ["-RainbrookUITestPlaylist"]) else { return }
         let task = "docs/tasks/reorder-task-001-list-onmove.md (ReorderRow)"

@@ -448,10 +448,14 @@ struct TrackStateControl<Content: View>: View {
     var selecting = false
     @ViewBuilder let content: (LibraryItemState?, ((DownloadTap) -> Void)?) -> Content
 
-    var body: some View {
+    @ViewBuilder var body: some View {
         let state = trackGuid.map { downloads.state(trackGuid: $0, library: library) }
-        content(state, handler(state))
-            .rowMoreSheet(for: moreItem, isPresented: $showingMore)
+        if more != nil {
+            content(state, handler(state))
+        } else {
+            content(state, handler(state))
+                .rowMoreSheet(for: moreItem, isPresented: $showingMore)
+        }
     }
 
     private var moreItem: LibraryMoreItem? {

@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 @MainActor
@@ -27,6 +28,7 @@ struct LibraryView: View {
                 }
             }
         }
+        .libraryRowActions(player: player)
         .sheet(isPresented: $showingPrivateFeed) {
             PrivateFeedSheet { result in
                 selection = .releases
@@ -431,6 +433,9 @@ struct LibraryReleaseRow: View {
 struct LibraryTrackRow: View {
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var follows: FollowsModel
+    @EnvironmentObject private var undoCenter: UndoCenter
+    @Environment(\.libraryRowActions) private var libraryActions
     let track: LibraryTrack
     let tracks: [LibraryTrack]
     let player: RadioPlayer
@@ -443,6 +448,10 @@ struct LibraryTrackRow: View {
     @State private var showingMore = false
 
     var body: some View {
+        let state = downloads.state(trackGuid: track.trackGuid, library: library)
+        let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
+            place: .list, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate
+        ))
         HStack {
             Button {
                 if selecting { toggle() }
@@ -455,7 +464,7 @@ struct LibraryTrackRow: View {
                     LibraryItemLabel(title: track.title, subtitle: (try? privateTrackRow(track: track).secondLine) ?? "",
                                      cover: track.cover, typeWord: track.isPrivate ? track.typeWord : "Track", color: ColorTokens.track,
                                      date: track.date, view: view, duration: track.durationSeconds.map(Int.init),
-                                     state: downloads.state(trackGuid: track.trackGuid, library: library),
+                                     state: state,
                                      stateTap: selecting ? nil : { tap in
                                          switch tap {
                                          case .more: showingMore = true
@@ -468,15 +477,19 @@ struct LibraryTrackRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
-            if !selecting { MoreButton { showingMore = true } }
+            if !actions.menu.isEmpty { MoreButton { showingMore = true } }
         }
-        .contextMenu {
-            if !selecting {
-                Button("Play Next") { perform(.playNext) }
-                Button("Add to Queue") { perform(.addToQueue) }
+        .libraryRowFailure(anchorID: track.id)
+        .trackRowActions(actions, title: track.title, isPresented: $showingMore) { action in
+            if action == .addToLibrary {
+                libraryActions?.add(.tracks(tracks: [track]), anchorID: track.id, client: follows.client,
+                                    library: library, downloads: downloads, undoCenter: undoCenter)
+            } else if action == .copyRssUrl {
+                UIPasteboard.general.string = LibraryMoreItem(track: track, anchorID: track.id).copyURL
+            } else if let mapped = MoreAction(action) {
+                perform(mapped)
             }
         }
-        .moreSheet(for: LibraryMoreItem(track: track, anchorID: track.id), isPresented: $showingMore, perform: perform)
     }
 }
 #endif

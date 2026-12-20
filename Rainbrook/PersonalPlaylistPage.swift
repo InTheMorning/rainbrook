@@ -12,10 +12,7 @@ struct PersonalPlaylistPage: View {
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
-    @Environment(\.dismiss) private var dismiss
     @State private var selection = ListSelection()
-    @State private var showingMore = false
-    @State private var moreAnchor: String?
     @State private var addingTracks: [LibraryTrack]?
     @State private var showsAll = false
     @State private var headerTitleVisible = true
@@ -29,7 +26,6 @@ struct PersonalPlaylistPage: View {
     }
     private var selectable: Set<String> { Set(rows.map(\.id)) }
     private var selected: [PersonalEntryRow] { rows.filter { selection.selected.contains($0.id) } }
-    private var moreRows: [PersonalEntryRow] { rows.filter { moreAnchor == nil || $0.id == moreAnchor } }
 
     private var actions: PageActions { pageActions(kind: .personalPlaylist, canPlay: !rows.isEmpty, hasFunding: false,
                                                         trackCount: UInt32(clamping: rows.count)) }
@@ -75,16 +71,6 @@ struct PersonalPlaylistPage: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if playlist != nil, selection.isActive { selectionBar }
         }
-        .modifier(MoreSheet(title: moreAnchor == nil ? (playlist?.name ?? name) : (moreRows.first?.entry.track.title ?? name),
-                            isPresented: $showingMore, canPlay: !moreRows.isEmpty, canAdd: false, canRemove: false,
-                            canAddToPlaylist: !moreRows.isEmpty, canDeletePlaylist: moreAnchor == nil,
-                            canRemoveFromPlaylist: moreAnchor != nil,
-                            copyURL: {
-                                guard moreAnchor != nil,
-                                      case .privateFeed(let source) = moreRows.first?.entry.track.librarySource else { return nil }
-                                return source.url
-                            }(),
-                            perform: { act($0, on: moreRows, anchorID: moreAnchor) }))
         .sheet(isPresented: Binding(get: { addingTracks != nil }, set: { if !$0 { addingTracks = nil } })) {
             if let addingTracks {
                 AddToPlaylistSheet(tracks: addingTracks) {}
@@ -100,7 +86,7 @@ struct PersonalPlaylistPage: View {
                                  play: {
                                      if selection.isActive { selection.toggle(row.id, selectable: selectable) }
                                      else if let index = rows.firstIndex(where: { $0.id == row.id }) { play(at: index) }
-                                 }, more: { openMore(row.id) }, move: move)
+                                 }, perform: { act($0, on: [row]) }, move: move)
                     .moveDisabled(playlist.entries.count < 2)
             }
             .onMove(perform: move)
@@ -116,10 +102,10 @@ struct PersonalPlaylistPage: View {
 
     private func menuAction(_ item: PageMenuItem) {
         switch item {
-        case .playNext: act(.playNext, on: rows, anchorID: nil)
-        case .addToQueue: act(.addToQueue, on: rows, anchorID: nil)
-        case .download: act(.download, on: rows, anchorID: nil)
-        case .addToPlaylist: act(.addToPlaylist, on: rows, anchorID: nil)
+        case .playNext: act(.playNext, on: rows)
+        case .addToQueue: act(.addToQueue, on: rows)
+        case .download: act(.download, on: rows)
+        case .addToPlaylist: act(.addToPlaylist, on: rows)
         case .select: selection.start()
         default: break
         }
@@ -132,16 +118,11 @@ struct PersonalPlaylistPage: View {
                             canRemove: !selected.isEmpty,
                             canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
                             canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
-                            download: { act(.download, on: selected, anchorID: selected.first?.id) },
-                            removeDownload: { act(.removeDownload, on: selected, anchorID: selected.first?.id) },
+                            download: { act(.download, on: selected) },
+                            removeDownload: { act(.removeDownload, on: selected) },
                             done: { selection.end() },
-                            add: { act(.addToLibrary, on: selected, anchorID: selected.first?.id) },
-                            remove: { act(.removeFromPlaylist, on: selected, anchorID: selected.first?.id) })
-    }
-
-    private func openMore(_ anchor: String?) {
-        moreAnchor = anchor
-        showingMore = true
+                            add: { act(.addToLibrary, on: selected) },
+                            remove: { act(.removeFromPlaylist, on: selected) })
     }
 
     private func play(at index: Int) {
@@ -153,21 +134,14 @@ struct PersonalPlaylistPage: View {
         playlists.change(.move(playlistId: id, from: source.map { UInt32(clamping: $0) }, to: UInt32(clamping: destination)))
     }
 
-    private func act(_ action: MoreAction, on affected: [PersonalEntryRow], anchorID: String?) {
-        guard let playlist else { return }
+    private func act(_ action: MoreAction, on affected: [PersonalEntryRow]) {
+        guard playlist != nil else { return }
         selection.end()
-        moreAnchor = anchorID
         let tracks = affected.map(\.entry.track)
         let titles = tracks.map(\.title)
         switch action {
         case .addToPlaylist:
             addingTracks = tracks
-        case .deletePlaylist:
-            if let before = playlists.change(.delete(playlistId: id)) {
-                undoCenter.removed(Removal(item: .playlist, title: playlist.name, count: 1),
-                                   undo: .playlists(before: before, reopen: id))
-                dismiss()
-            }
         case .removeFromPlaylist:
             if let before = playlists.change(.remove(playlistId: id, entryIds: affected.map(\.entry.id))) {
                 undoCenter.removed(Removal(item: .track, title: titles.first ?? "", count: UInt32(clamping: titles.count)),
@@ -188,25 +162,41 @@ private struct PersonalEntryRow: Identifiable, Sendable {
 }
 
 private struct PersonalTrackRow: View {
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    @State private var showingMore = false
     let row: PersonalEntryRow
     let entries: [PersonalPlaylistEntry]
     let selecting: Bool
     let selected: Bool
     let play: () -> Void
-    let more: () -> Void
+    let perform: (MoreAction) -> Void
     let move: (IndexSet, Int) -> Void
 
     var body: some View {
+        let track = row.entry.track
+        let state = downloads.state(trackGuid: track.trackGuid, library: library)
+        let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
+            place: .playlist, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate
+        ))
         Group {
             if entries.count >= 2 {
-                ReorderRow { label }
-            } else { label }
+                ReorderRow { label(showsMore: !actions.menu.isEmpty) }
+            } else { label(showsMore: !actions.menu.isEmpty) }
+        }
+        .libraryRowFailure(anchorID: row.id)
+        .trackRowActions(actions, title: track.title, isPresented: $showingMore) { action in
+            if action == .copyRssUrl {
+                UIPasteboard.general.string = LibraryMoreItem(track: track, anchorID: row.id).copyURL
+            } else if let mapped = MoreAction(action) {
+                perform(mapped)
+            }
         }
     }
 
     private var index: Int? { entries.firstIndex { $0.id == row.entry.id } }
 
-    private var label: some View {
+    private func label(showsMore: Bool) -> some View {
         HStack {
             Button(action: play) {
                 HStack {
@@ -215,7 +205,7 @@ private struct PersonalTrackRow: View {
                                   subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track).secondLine) ?? "" : row.entry.track.artist, cover: row.entry.track.cover,
                                   duration: row.entry.track.durationSeconds.map(Int.init), layout: .manyReleases, isPrivate: row.entry.track.isPrivate,
                                   addTarget: .tracks(tracks: [row.entry.track]), anchorID: row.id,
-                                  more: more, selecting: selecting)
+                                  more: { showingMore = true }, selecting: selecting)
                 }
             }
             .buttonStyle(.plain)
@@ -230,9 +220,8 @@ private struct PersonalTrackRow: View {
                     }
                 }
             }
-            if !selecting { MoreButton(action: more) }
+            if showsMore { MoreButton { showingMore = true } }
         }
-        .libraryRowFailure(anchorID: row.id)
     }
 }
 #endif

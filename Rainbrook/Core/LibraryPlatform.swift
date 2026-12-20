@@ -178,6 +178,20 @@ extension MusicIndexFFI.LibraryView {
 public enum MoreAction: CaseIterable, Sendable {
     case playNext, addToQueue, addToPlaylist, addToLibrary, download, removeDownload, removeFromLibrary
     case deletePlaylist, removeFromPlaylist
+
+    public init?(_ action: TrackRowAction) {
+        switch action {
+        case .playNext: self = .playNext
+        case .addToQueue: self = .addToQueue
+        case .addToPlaylist: self = .addToPlaylist
+        case .addToLibrary: self = .addToLibrary
+        case .download: self = .download
+        case .removeDownload: self = .removeDownload
+        case .removeFromLibrary: self = .removeFromLibrary
+        case .removeFromPlaylist: self = .removeFromPlaylist
+        case .copyRssUrl, .removeFromUpNext: return nil
+        }
+    }
 }
 
 extension FeedPageView {

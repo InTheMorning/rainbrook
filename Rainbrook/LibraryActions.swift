@@ -91,7 +91,8 @@ func performMoreAction(_ action: MoreAction, item: LibraryMoreItem, player: Radi
 
 @MainActor
 func addToLibrary(target: LibraryAddTarget, client: MusicIndexClient,
-                  library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter) async throws {
+                  library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter,
+                  download: Bool = false) async throws {
     let items = try await client.libraryItems(for: target)
     try Task.checkCancellation()
     let release: LibraryRelease?
@@ -100,7 +101,7 @@ func addToLibrary(target: LibraryAddTarget, client: MusicIndexClient,
     case .release(let value): release = value; tracks = value.tracks
     case .tracks(let values): release = nil; tracks = values
     }
-    performLibraryAction(.addToLibrary, release: release, tracks: tracks,
+    performLibraryAction(download ? .download : .addToLibrary, release: release, tracks: tracks,
                          titles: release.map { [$0.title] } ?? tracks.map(\.title),
                          unit: release == nil ? .track : .release,
                          library: library, downloads: downloads, undoCenter: undoCenter)
@@ -129,7 +130,7 @@ final class LibraryRowActions: ObservableObject {
     }
 
     func add(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
-             library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter) {
+             library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter, download: Bool = false) {
         guard operations[anchorID] == nil else { return }
         failure = nil
         undoCenter.action()
@@ -137,7 +138,7 @@ final class LibraryRowActions: ObservableObject {
             defer { operations.removeValue(forKey: anchorID) }
             do {
                 try await addToLibrary(target: target, client: client, library: library,
-                                       downloads: downloads, undoCenter: undoCenter)
+                                       downloads: downloads, undoCenter: undoCenter, download: download)
             } catch {
                 if !Task.isCancelled {
                     failure = Failure(anchorID: anchorID, text: library.error ?? "musicindex is not available")

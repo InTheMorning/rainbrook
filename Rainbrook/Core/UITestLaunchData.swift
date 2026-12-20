@@ -73,6 +73,10 @@ public enum UITestLaunchData {
     /// needs `argument` too.
     public static let noPodcastsArgument = "-RainbrookUITestNoPodcasts"
 
+    /// The launch argument that makes the index give the newest releases (`UITestIndexHTTP.browseReleases`). It needs
+    /// `argument` too.
+    public static let browseReleasesArgument = "-RainbrookUITestBrowseReleases"
+
     /// Tells if the launch arguments ask for the test data.
     public static func isRequested(_ arguments: [String]) -> Bool {
         arguments.contains(argument)

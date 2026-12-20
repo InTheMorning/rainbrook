@@ -26,7 +26,9 @@ final class FollowsModel: ObservableObject {
         // The UI tests get fixed search answers and podcast pages (musicindex ADR 0149).
         let arguments = ProcessInfo.processInfo.arguments
         let http: any MusicIndexHTTP = UITestLaunchData.isRequested(arguments)
-            ? UITestIndexHTTP(noPodcasts: arguments.contains(UITestLaunchData.noPodcastsArgument)) : BrowserHTTP()
+            ? UITestIndexHTTP(noPodcasts: arguments.contains(UITestLaunchData.noPodcastsArgument),
+                              browseReleases: arguments.contains(UITestLaunchData.browseReleasesArgument))
+            : BrowserHTTP()
         #else
         let choice = MusicIndexClient.base(argument: nil, debugBuild: false)
         let http: any MusicIndexHTTP = BrowserHTTP()

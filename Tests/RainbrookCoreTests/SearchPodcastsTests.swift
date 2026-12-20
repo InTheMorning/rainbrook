@@ -124,12 +124,12 @@ final class UITestIndexHTTPTests: XCTestCase {
         XCTAssertNil(removed.all.podcasts)
     }
 
-    private func recentShows(_ http: UITestIndexHTTP) async throws -> RecentFeedsView {
+    private func recentShows(_ http: UITestIndexHTTP, group: MediumGroup = .podcast) async throws -> RecentFeedsView {
         let list = RecentFeedsList(baseUrl: base.absoluteString)
-        let query = RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil, group: .podcast)
+        let query = RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil, group: group)
         for effect in list.update(event: .open(query: query)) {
             guard case .send(let request, let url, _) = effect else { continue }
-            XCTAssertEqual(URL(string: url)?.path, "/podcast/v1/feeds/recent")
+            XCTAssertEqual(URL(string: url)?.path, group == .podcast ? "/podcast/v1/feeds/recent" : "/v1/feeds/recent")
             let answer = try await http.get(URL(string: url)!)
             _ = list.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
                                              body: answer.body, nowMs: 0))
@@ -148,6 +148,21 @@ final class UITestIndexHTTPTests: XCTestCase {
         XCTAssertEqual(none.state, .idle, "R-PODSEARCH-4 item 3: a 404 is not a list error.")
         XCTAssertEqual(none.rows.count, 0)
         XCTAssertEqual(none.note, "This index has no podcasts.")
+    }
+
+    /// The UI test of Back in the browse tab Releases needs two rows of tiles, and each tile opens a release page.
+    func testTheBrowseTabReleasesListsTheTestReleases() async throws {
+        let http = UITestIndexHTTP(browseReleases: true)
+        let releases = try await recentShows(http, group: .music)
+        XCTAssertEqual(releases.state, .idle)
+        XCTAssertEqual(Array(releases.rows.prefix(4).map(\.title)), UITestIndexHTTP.browseReleaseTitles)
+        XCTAssertEqual(releases.rows.count, UITestIndexHTTP.browseReleasePageSize)
+        XCTAssertTrue(releases.hasMore, "The UI test of the page loads needs more than one page.")
+        for row in releases.rows {
+            let page = base.appendingPathComponent("v1/feeds/\(row.feedGuid)")
+            let answer = UITestIndexHTTP.answer(page, browseReleases: true)
+            XCTAssertEqual(answer?.status, 200, "The release \(row.title) has no page.")
+        }
     }
 
     /// musicindex ADR 0140 R-LIVETAB-1 items 3 and 4: the Live tab has three segments before an answer, and the

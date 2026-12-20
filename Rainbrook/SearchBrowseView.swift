@@ -70,10 +70,8 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
                     if let note {
                         Text(note).foregroundStyle(.secondary)
                     } else if view == .tiles {
-                        // The grid of the Library tiles (LibraryListSections).
-                        LazyVGrid(columns: TileGrid.columns, alignment: .leading, spacing: 16) {
-                            items
-                        }
+                        // TilePair: a grid in one List row loads page after page with no scroll.
+                        TileRows(rows: rows, tile: item)
                     } else {
                         items
                     }
@@ -87,12 +85,15 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
     }
 
     private var items: some View {
-        ForEach(rows) { row in
-            label(row)
-                .onAppear {
-                    if rows.suffix(20).contains(where: { $0.id == row.id }) { reachedEnd() }
-                }
-        }
+        ForEach(rows) { row in item(row) }
+    }
+
+    /// A list that does not show loads no page: the ZStack of SearchBrowseView keeps each list.
+    private func item(_ row: Row) -> some View {
+        label(row)
+            .onAppear {
+                if isShown, rows.suffix(20).contains(where: { $0.id == row.id }) { reachedEnd() }
+            }
     }
 }
 

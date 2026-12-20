@@ -64,6 +64,15 @@ enum AccessibilityAuditBaseline {
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "search-releases", type: "textClipped", element: "48 '' 'Rainbrook'"),
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'musicindex is not available'"),
+        // The page of a release of the browse tab Releases, opened from tiles and from rows (operator report of
+        // 2026-12-20, Back). The mini player title has the issues of the other screens. The application element has
+        // no description while the page shows.
+        .init(screen: "search-browse-release-tiles", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-browse-release-tiles", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-browse-release-tiles", type: "sufficientElementDescription", element: "1 '' ''"),
+        .init(screen: "search-browse-release-rows", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-browse-release-rows", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-browse-release-rows", type: "sufficientElementDescription", element: "1 '' ''"),
         // musicindex ADR 0149, the Podcasts results of Search ("search-all-podcasts" and "search-podcasts") and the
         // pages of the test show and the test episode. The mini player title has the issues of the other screens.
         .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Rainbrook'"),

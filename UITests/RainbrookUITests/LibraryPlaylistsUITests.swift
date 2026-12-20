@@ -68,6 +68,78 @@ final class LibraryPlaylistsUITests: XCTestCase {
         attach(app, "search-podcasts-note")
     }
 
+    /// Operator report of 2026-12-20: in the browse tab Releases, a tap on the first release and then Back showed
+    /// another screen. A tile grid is one List row, and a List row opens each NavigationLink in it, so one tap opened
+    /// the page of each tile of the row. Back must show the list at the same position, in tiles and in rows. The test
+    /// data gives four releases, thus two rows of tiles (UITestIndexHTTP.browseReleaseTitles).
+    func testBackFromABrowseReleaseShowsTheReleasesList() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
+        app.tabBars.buttons["Search"].firstMatch.tap()
+        let viewMenu = app.buttons["View"].firstMatch
+        XCTAssertTrue(viewMenu.waitForExistence(timeout: 10), "ADR 0050 item 9: the Releases browse tab has no View menu.")
+        for view in ["Tiles", "Rows"] {
+            if viewMenu.value as? String != view {
+                viewMenu.tap()
+                let item = app.buttons[view].firstMatch
+                XCTAssertTrue(item.waitForExistence(timeout: 5))
+                item.tap()
+            }
+            XCTAssertEqual(viewMenu.value as? String, view)
+            try checkBackFromRelease(app, view: view)
+        }
+    }
+
+    /// Operator report of 2026-12-20: the phone got hot in the tiles of the browse tab Releases. The tile grid was one
+    /// List row, so the List made each tile at once, and the onAppear of the last tiles loaded the next page with no
+    /// scroll, page after page. The test data gives 200 releases in pages of 20. With no scroll, the first page shows
+    /// and can load the second page, but a release of the third page must not load.
+    func testTheBrowseTilesLoadNoPageWithNoScroll() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
+        app.tabBars.buttons["Search"].firstMatch.tap()
+        let viewMenu = app.buttons["View"].firstMatch
+        XCTAssertTrue(viewMenu.waitForExistence(timeout: 10), "ADR 0050 item 9: the Releases browse tab has no View menu.")
+        if viewMenu.value as? String != "Tiles" {
+            viewMenu.tap()
+            let item = app.buttons["Tiles"].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5))
+            item.tap()
+        }
+        XCTAssertEqual(viewMenu.value as? String, "Tiles")
+        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Browse Release A,")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10), "The browse tab Releases has no test release.")
+        let thirdPage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Browse Release 41,")).firstMatch
+        XCTAssertFalse(thirdPage.waitForExistence(timeout: 8),
+                       "The tiles loaded the third page with no scroll. Put each pair of tiles in its own List row "
+                       + "(TilePair in Rainbrook/ListControls.swift), not a grid in one List row.")
+        attach(app, "search-browse-releases-no-scroll")
+    }
+
+    /// Taps the first release of the browse tab Releases, then Back. The list must show again with the release at
+    /// the same position, and the stack must have no page.
+    private func checkBackFromRelease(_ app: XCUIApplication, view: String) throws {
+        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Browse Release A,")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10), "The browse tab Releases has no test release in \(view).")
+        let frame = first.frame
+        attach(app, "search-browse-releases-\(view.lowercased())")
+        first.tap()
+        // The back button of a page that Search opened has the title of Search.
+        let back = app.navigationBars.buttons["Search"].firstMatch
+        let opened = back.waitForExistence(timeout: 10)
+        attach(app, "search-browse-release-page-\(view.lowercased())")
+        XCTAssertTrue(opened, "\(view): the tap on the first release did not open one page above Search.")
+        guard opened else { return }
+        try auditAccessibility(of: app, screen: "search-browse-release-\(view.lowercased())")
+        back.tap()
+        let viewMenu = app.buttons["View"].firstMatch
+        let returned = viewMenu.waitForExistence(timeout: 10) && first.waitForExistence(timeout: 10)
+        attach(app, "search-browse-releases-back-\(view.lowercased())")
+        XCTAssertTrue(returned && viewMenu.isHittable && first.isHittable,
+                      "\(view): Back from the first release did not show the browse tab Releases. A NavigationLink "
+                      + "in a tile grid opens each tile of the List row. Use LibraryRouteLink (Rainbrook/ListControls.swift).")
+        XCTAssertFalse(app.navigationBars.buttons["Search"].exists, "\(view): after Back, the stack still has a page.")
+        XCTAssertEqual(first.frame.minY, frame.minY, accuracy: 1, "\(view): after Back, the list has another position.")
+    }
+
     /// musicindex ADR 0149 R-PODSEARCH-4, Rainbrook ADR 0050 items 31 and 33: with an empty query, the browse tab Podcasts lists the
     /// newest shows (UITestIndexHTTP gives the test show), and a row opens the show page.
     private func checkPodcastsBrowseTab(_ app: XCUIApplication) throws {

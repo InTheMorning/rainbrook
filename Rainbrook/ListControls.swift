@@ -75,8 +75,33 @@ struct ViewMenu: View {
 /// The two columns of each tile grid. A grid item puts its cell at the vertical center of the row by default, so a
 /// tile with a one-line title went lower than a tile with a two-line title. `.top` puts each tile at the top of its row
 /// (operator finding of 2026-12-19). The UI test `checkTilesAlignAtTheTop` is the guard.
-enum TileGrid {
-    static let columns = [GridItem(.flexible(), alignment: .top), GridItem(.flexible(), alignment: .top)]
+/// Two tiles in one List row. The List makes only the rows that show, so a tile, its cover and its onAppear start
+/// only when the tile comes near the screen. A grid in one List row makes each tile at once: a browse list then loads
+/// page after page with no scroll, and a large Library loads each cover (operator report of 2026-12-20).
+struct TilePair<Row: Identifiable>: Identifiable {
+    let rows: [Row]
+    var id: Row.ID { rows[0].id }
+
+    static func pairs(_ rows: [Row]) -> [TilePair] {
+        stride(from: 0, to: rows.count, by: 2).map { TilePair(rows: Array(rows[$0..<min($0 + 2, rows.count)])) }
+    }
+}
+
+/// The tiles of a list in two columns of the same width, one `TilePair` for each List row. The tiles of a row align
+/// at the top.
+struct TileRows<Row: Identifiable, Tile: View>: View {
+    let rows: [Row]
+    @ViewBuilder let tile: (Row) -> Tile
+
+    var body: some View {
+        ForEach(TilePair.pairs(rows)) { pair in
+            HStack(alignment: .top, spacing: 16) {
+                ForEach(pair.rows) { row in tile(row).frame(maxWidth: .infinity, alignment: .leading) }
+                if pair.rows.count == 1 { Color.clear.frame(maxWidth: .infinity) }
+            }
+            .listRowSeparator(.hidden)
+        }
+    }
 }
 
 struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content: View>: View where Row.ID == String {
@@ -101,9 +126,7 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
             Section {
                 if section.rows.isEmpty, let emptyText { Text(emptyText) }
                 if view == .tiles {
-                    LazyVGrid(columns: TileGrid.columns, alignment: .leading, spacing: 16) {
-                        ForEach(section.rows) { row in content(row) }
-                    }
+                    TileRows(rows: section.rows, tile: content)
                 } else {
                     ForEach(section.rows) { row in content(row) }
                 }

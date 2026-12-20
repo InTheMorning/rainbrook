@@ -8,6 +8,9 @@ import FoundationNetworking
 /// and one episode on `UITestLaunchData.indexBase`. Each other request fails as a read of the `.invalid` host fails, so
 /// the other screens stay as the audit baseline gives them.
 ///
+/// With `browseReleases`, it also answers the newest releases and the page of each of them. Only the UI test of Back in
+/// the browse tab Releases uses them, so the audit of the other screens does not change.
+///
 /// With `noPodcasts`, it is a node with no group `podcast`: each `/podcast/v1/` path gives 404 (R-PODSEARCH-2 and
 /// R-PODSEARCH-4, ADR 0140 R-LIVETAB-1 item 4). The music live items then come after `liveDelay`, so a UI test sees
 /// the first view of the Live tab before an answer.
@@ -25,16 +28,36 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     public static let shortShowGuid = "a1a1a1a1-0000-4000-8000-000000000203"
     public static let shortShowTitle = "Short Show"
     public static let liveDelay: Duration = .seconds(4)
+    /// The first newest releases of the browse tab Releases. They give two rows of tiles, so the UI test can tap the
+    /// left tile of a row and examine the screen after Back.
+    public static let browseReleaseTitles = ["Browse Release A", "Browse Release B", "Browse Release C",
+                                             "Browse Release D"]
+    /// The browse tab Releases has this number of releases in pages of `browseReleasePageSize`. The UI test of the
+    /// page loads finds that no page loads with no scroll.
+    public static let browseReleaseCount = 200
+    public static let browseReleasePageSize = 20
+    /// The title of the release at `index`: the names of `browseReleaseTitles`, then "Browse Release 5" and up.
+    public static func browseReleaseTitle(_ index: Int) -> String {
+        index < browseReleaseTitles.count ? browseReleaseTitles[index] : "Browse Release \(index + 1)"
+    }
+    static func browseReleaseGuid(_ index: Int) -> String {
+        let digits = String(300 + index)
+        return "a1a1a1a1-0000-4000-8000-" + String(repeating: "0", count: 12 - digits.count) + digits
+    }
 
     public let noPodcasts: Bool
+    public let browseReleases: Bool
 
-    public init(noPodcasts: Bool = false) {
+    public init(noPodcasts: Bool = false, browseReleases: Bool = false) {
         self.noPodcasts = noPodcasts
+        self.browseReleases = browseReleases
     }
 
     public func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         if noPodcasts, url.path == "/v1/live-items" { try await Task.sleep(for: Self.liveDelay) }
-        guard let answer = Self.answer(url, noPodcasts: noPodcasts) else { throw URLError(.cannotFindHost) }
+        guard let answer = Self.answer(url, noPodcasts: noPodcasts, browseReleases: browseReleases) else {
+            throw URLError(.cannotFindHost)
+        }
         return (answer.status, nil, Data(answer.body.utf8))
     }
 
@@ -43,7 +66,8 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     }
 
     /// The status and the body for `url`, or nil for a request that fails.
-    static func answer(_ url: URL, noPodcasts: Bool = false) -> (status: Int, body: String)? {
+    static func answer(_ url: URL, noPodcasts: Bool = false,
+                       browseReleases: Bool = false) -> (status: Int, body: String)? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               "\(components.scheme ?? "")://\(components.host ?? "")" == UITestLaunchData.indexBase else { return nil }
         let query = components.queryItems?.first { $0.name == "q" }?.value
@@ -59,6 +83,13 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
             return (200, list(query == podcastQuery ? "[\(showRow),\(episodeRow)]" : "[]"))
         case "/podcast/v1/feeds/recent":
             return (200, list("[\(recentShow),\(shortRecentShow)]"))
+        case "/v1/feeds/recent" where browseReleases:
+            let cursor = components.queryItems?.first { $0.name == "cursor" }?.value
+            return (200, releasePage(from: cursor.flatMap(Int.init) ?? 0))
+        case let path where browseReleases && path.hasPrefix("/v1/feeds/"):
+            let guid = String(path.dropFirst("/v1/feeds/".count))
+            guard let index = (0..<browseReleaseCount).first(where: { browseReleaseGuid($0) == guid }) else { return nil }
+            return (200, object(release(index)))
         case "/podcast/v1/feeds/\(showGuid)":
             return (200, object(show))
         case "/podcast/v1/feeds/\(showGuid)/tracks/\(episodeGuid)":
@@ -70,6 +101,13 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
 
     private static let meta = #""meta":{"api_version":"1","node_pubkey":"ui-test"}"#
     private static func list(_ rows: String) -> String { #"{"data":\#(rows),"pagination":{"has_more":false},\#(meta)}"# }
+    /// One page of the newest releases. The cursor is the index of the first release of the next page.
+    private static func releasePage(from start: Int) -> String {
+        let end = min(start + browseReleasePageSize, browseReleaseCount)
+        let rows = (start..<end).map(recentRelease).joined(separator: ",")
+        let pagination = end < browseReleaseCount ? #"{"has_more":true,"cursor":"\#(end)"}"# : #"{"has_more":false}"#
+        return #"{"data":[\#(rows)],"pagination":\#(pagination),\#(meta)}"#
+    }
     private static func object(_ data: String) -> String {
         #"{"data":\#(data),"pagination":{"has_more":false,"cursor":null},\#(meta)}"#
     }
@@ -84,6 +122,17 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
         + #""feed_url":"https://feed.invalid/rss","copy_count":0,"created_at":0,"updated_at":0,"explicit":false}"#
     private static let shortRecentShow = #"{"feed_guid":"\#(shortShowGuid)","title":"\#(shortShowTitle)","#
         + #""feed_url":"https://feed.invalid/short.rss","copy_count":0,"created_at":0,"updated_at":0,"explicit":false}"#
+    private static func recentRelease(_ index: Int) -> String {
+        #"{"feed_guid":"\#(browseReleaseGuid(index))","title":"\#(browseReleaseTitle(index))","#
+            + #""feed_url":"https://feed.invalid/release\#(index).rss","copy_count":0,"created_at":0,"updated_at":0,"#
+            + #""explicit":false}"#
+    }
+    private static func release(_ index: Int) -> String {
+        #"{"feed_guid":"\#(browseReleaseGuid(index))","title":"\#(browseReleaseTitle(index))","#
+            + #""feed_url":"https://feed.invalid/release\#(index).rss","copy_count":0,"created_at":0,"updated_at":0,"#
+            + #""explicit":false,"raw_medium":"music","release_artist":"Test Artist","#
+            + #""release_artist_source":"itunes_author","tracks":[]}"#
+    }
     private static let show = #"{"feed_guid":"\#(showGuid)","title":"\#(showTitle)","feed_url":"https://feed.invalid/rss","#
         + #""copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"podcast","#
         + #""release_artist":"Test Host","release_artist_source":"itunes_author","#

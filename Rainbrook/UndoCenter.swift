@@ -78,7 +78,9 @@ final class UndoCenter: ObservableObject {
                 case .library(let before, let guids):
                     library?.restore(before)
                     DownloadModel.shared.keep(guids)
-                case .download(let guids): DownloadModel.shared.keep(guids)
+                case .download(let guids, let stoppedTracks):
+                    DownloadModel.shared.keep(guids)
+                    if !stoppedTracks.isEmpty { _ = DownloadModel.shared.enqueue(stoppedTracks) }
                 case .playlists(let before, let reopen):
                     if playlists?.restore(before) == true {
                         reopenPlaylist = reopen

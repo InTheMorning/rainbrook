@@ -1,6 +1,14 @@
 import Foundation
 import MusicIndexFFI
 
+/// The download states of the tracks of a page for `pageActions` (musicindex ADR 0153 R-GROUPDL-4). A nil GUID or a
+/// nil state is a state that the app does not know. `complete` is false when the page has more tracks than GUIDs.
+public func pageDownloads(
+    trackGuids: [String?], trackCount: Int, state: (String) -> LibraryItemState?
+) -> PageDownloads {
+    PageDownloads(complete: trackGuids.count == trackCount, states: trackGuids.map { $0.flatMap(state) })
+}
+
 /// ADR 0048 item 35: the sequence and the limit of the Tracks section. The crate gives Reverse, the order and the
 /// toggle (musicindex ADR 0054 R-LIST-13 item 7 and R-LIST-14). The app adds the limit of 25 rows.
 public struct TrackSection: Equatable, Sendable {

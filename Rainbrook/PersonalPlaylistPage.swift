@@ -27,10 +27,17 @@ struct PersonalPlaylistPage: View {
     private var selectable: Set<String> { Set(rows.map(\.id)) }
     private var selected: [PersonalEntryRow] { rows.filter { selection.selected.contains($0.id) } }
 
-    private var actions: PageActions { pageActions(kind: .personalPlaylist, canPlay: !rows.isEmpty, hasFunding: false,
-                                                        trackCount: UInt32(clamping: rows.count)) }
+    private var actions: PageActions {
+        let tracks: [String?] = rows.map { $0.entry.track.trackGuid }
+        let states = pageDownloads(trackGuids: tracks, trackCount: tracks.count) {
+            downloads.state(trackGuid: $0, library: library)
+        }
+        return pageActions(kind: .personalPlaylist, canPlay: !tracks.isEmpty, hasFunding: false,
+                           trackCount: UInt32(clamping: tracks.count), downloads: states)
+    }
 
     var body: some View {
+        let actions = actions
         List {
             if let playlist {
                 PageHeaderView(kind: .personalPlaylist, title: playlist.name, subtitle: nil,
@@ -62,7 +69,7 @@ struct PersonalPlaylistPage: View {
                 if selection.isActive {
                     Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
                 } else {
-                    PageHeaderMenu(items: actions.menu, perform: menuAction)
+                    PageHeaderMenu(actions: actions, perform: menuAction)
                 }
             }
         }
@@ -105,6 +112,7 @@ struct PersonalPlaylistPage: View {
         case .playNext: act(.playNext, on: rows)
         case .addToQueue: act(.addToQueue, on: rows)
         case .download: act(.download, on: rows)
+        case .removeDownloads: act(.removeDownload, on: rows)
         case .addToPlaylist: act(.addToPlaylist, on: rows)
         case .select: selection.start()
         default: break

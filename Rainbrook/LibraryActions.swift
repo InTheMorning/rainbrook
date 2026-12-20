@@ -40,11 +40,25 @@ func performLibraryAction(
             if action == .download || (automatic && changed) { _ = downloads.enqueue(tracks) }
         }
     case .removeDownload:
-        let guids = Set(tracks.map(\.trackGuid).filter { downloads.hasDownload($0) })
-        guard !guids.isEmpty else { return }
+        var stoppedTracks: [LibraryTrack] = []
+        var stoppedGuids: Set<String> = []
+        var guids: Set<String> = []
+        for track in tracks {
+            let guid = track.trackGuid
+            switch downloads.state(trackGuid: guid, library: library) {
+            case .queued, .downloading:
+                if stoppedGuids.insert(guid).inserted { stoppedTracks.append(track) }
+            default:
+                if downloads.hasDownload(guid) { guids.insert(guid) }
+            }
+        }
+        let count = guids.count + stoppedGuids.count
+        guard count > 0 else { return }
         downloads.markForDeletion(guids)
-        undoCenter.removed(Removal(item: .download, title: titles.first ?? "", count: UInt32(clamping: titles.count)),
-                           undo: .download(trackGuids: guids))
+        if !stoppedGuids.isEmpty { downloads.stop(stoppedGuids) }
+        let title = tracks.first { guids.contains($0.trackGuid) || stoppedGuids.contains($0.trackGuid) }?.title ?? ""
+        undoCenter.removed(Removal(item: .download, title: title, count: UInt32(clamping: count)),
+                           undo: .download(trackGuids: guids, stoppedTracks: stoppedTracks))
     default: break
     }
 }

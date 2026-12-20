@@ -121,7 +121,7 @@ struct PageActionRow<Right: View>: View {
 }
 
 struct PageHeaderMenu: View {
-    let items: [PageMenuItem]
+    let actions: PageActions
     var overrideTitle = "Auto-boost"
     /// nil for a page with no Reverse: a short list and a personal playlist (musicindex ADR 0054 R-LIST-14).
     var reverse: PageReverseItem?
@@ -129,24 +129,25 @@ struct PageHeaderMenu: View {
 
     var body: some View {
         Menu {
-            ForEach(items.filter { $0 != .share && ($0 != .reverseOrder || reverse != nil) }, id: \.self) { item in
+            ForEach(actions.menu.filter { $0 != .share && ($0 != .reverseOrder || reverse != nil) }, id: \.self) { item in
                 if item == .reverseOrder, let reverse {
                     // A toggle shows the check mark and states the pressed state (ADR 0054 R-LIST-14 item 2).
                     Toggle(reverse.title, isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) }))
                         .accessibilityLabel(reverse.accessibleName)
-                } else {
-                    Button(title(item)) { perform(item) }
+                } else if let title = title(item) {
+                    Button(title) { perform(item) }
                 }
             }
         } label: { Image(systemName: "ellipsis") }
         .accessibilityLabel("More")
     }
 
-    private func title(_ item: PageMenuItem) -> String {
+    private func title(_ item: PageMenuItem) -> String? {
         switch item {
         case .playNext: "Play Next"
         case .addToQueue: "Add to Queue"
-        case .download: "Download"
+        case .download: actions.downloadWord
+        case .removeDownloads: actions.removeDownloadsWord
         case .addToPlaylist: "Add to Playlist…"
         case .autoBoost: overrideTitle
         case .supportLinks: "Support links"

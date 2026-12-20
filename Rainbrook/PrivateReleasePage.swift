@@ -39,6 +39,11 @@ struct LibraryReleasePage: View {
 
     var body: some View {
         let tracks = tracks
+        let states = pageDownloads(trackGuids: tracks.map(\.trackGuid), trackCount: tracks.count) {
+            downloads.state(trackGuid: $0, library: library)
+        }
+        let actions = pageActions(kind: .release, canPlay: !tracks.isEmpty, hasFunding: false,
+                                  trackCount: UInt32(clamping: tracks.count), downloads: states)
         List {
             if release != nil || show != nil { header(tracks: tracks) }
             if show != nil {
@@ -88,8 +93,9 @@ struct LibraryReleasePage: View {
         }
         .modifier(MoreSheet(title: pageTitle, isPresented: $showingMore,
                             canPlay: !tracks.isEmpty, canAdd: false, canRemove: release != nil,
-                            canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
-                            canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
+                            canDownload: actions.menu.contains(.download),
+                            canRemoveDownload: actions.menu.contains(.removeDownloads),
+                            downloadWord: actions.downloadWord, removeDownloadsWord: actions.removeDownloadsWord,
                             canAddToPlaylist: !tracks.isEmpty, copyURL: copyURL,
                             select: tracks.isEmpty ? nil : { selection.start() },
                             reverse: show == nil ? trackSection.reverseItem(reversed: reversed) : nil,

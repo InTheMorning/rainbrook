@@ -12,6 +12,8 @@ struct MoreSheet: ViewModifier {
     let canRemove: Bool
     var canDownload = false
     var canRemoveDownload = false
+    var downloadWord: String? = nil
+    var removeDownloadsWord: String? = nil
     var canAddToPlaylist = false
     var copyURL: String?
     var select: (() -> Void)? = nil
@@ -36,8 +38,16 @@ struct MoreSheet: ViewModifier {
                 Button(PrivateFeedText.copyURL) { undoCenter.action(); UIPasteboard.general.string = copyURL }
             }
             if canAdd { Button("Add to Library") { performAction(.addToLibrary) } }
-            if canDownload { Button("Download") { performAction(.download) } }
-            if canRemoveDownload { Button("Remove Download") { performAction(.removeDownload) } }
+            if canDownload {
+                Button { performAction(.download) } label: {
+                    downloadWord.map(Text.init(verbatim:)) ?? Text("Download")
+                }
+            }
+            if canRemoveDownload {
+                Button { performAction(.removeDownload) } label: {
+                    removeDownloadsWord.map(Text.init(verbatim:)) ?? Text("Remove Download")
+                }
+            }
             if let select {
                 Button("Select") {
                     undoCenter.action()

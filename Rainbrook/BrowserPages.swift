@@ -252,6 +252,7 @@ private struct BrowserPage: View {
     }
 
     var body: some View {
+        let actions = actions
         List {
             PageHeaderView(kind: headerKind, title: page?.header?.title ?? title,
                            subtitle: page?.header?.subtitle,
@@ -342,7 +343,7 @@ private struct BrowserPage: View {
                 if selection.isActive {
                     Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
                 } else {
-                    PageHeaderMenu(items: actions.menu, overrideTitle: overrideTitle,
+                    PageHeaderMenu(actions: actions, overrideTitle: overrideTitle,
                                    reverse: trackSection.reverseItem(reversed: reversed), perform: menuAction)
                 }
             }
@@ -439,8 +440,18 @@ private struct BrowserPage: View {
     }
 
     private var actions: PageActions {
-        page?.header?.actions ?? pageActions(kind: headerKind, canPlay: headerKind == .artist && !links.isEmpty,
-                                             hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: pageRows.count))
+        if let page, let header = page.header {
+            guard header.kind == .release || header.kind == .publicPlaylist else { return header.actions }
+            let trackCount = page.rows.count
+            let trackGuids = page.rows.filter { !$0.pending }.map(\.item?.trackGuid)
+            let states = pageDownloads(trackGuids: trackGuids, trackCount: trackCount) {
+                downloads.state(trackGuid: $0, library: library)
+            }
+            return pageActions(kind: header.kind, canPlay: page.canPlay, hasFunding: !header.fundingLinks.isEmpty,
+                               trackCount: UInt32(clamping: trackCount), downloads: states)
+        }
+        return pageActions(kind: headerKind, canPlay: headerKind == .artist && !links.isEmpty,
+                           hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: pageRows.count))
     }
 
     private var headerMetadata: String? {
@@ -488,6 +499,7 @@ private struct BrowserPage: View {
                 }
             } else { act(action, rows: pageRows, anchorID: nil) }
         case .autoBoost: clear(); showingOverride = true
+        case .removeDownloads: act(.removeDownload, rows: pageRows, anchorID: nil)
         case .supportLinks: clear(); showingSupportLinks = true
         case .select: clear(); selection.start()
         case .reverseOrder: reversed.toggle()

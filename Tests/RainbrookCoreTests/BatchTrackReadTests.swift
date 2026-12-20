@@ -323,9 +323,9 @@ final class BatchTrackReadTests: XCTestCase {
     }
 
     func testReleaseActionsNeedACompletePage() async throws {
-        let track = LibraryTrack(feedGuid: "f", trackGuid: "stored", title: "Stored", artist: "Artist", releaseTitle: "Release",
+        let track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "stored", title: "Stored", artist: "Artist", releaseTitle: "Release",
                                  typeWord: "Album", audioURL: URL(string: "https://example.org/stored.mp3")!)
-        let stored = LibraryRelease(feedGuid: "f", title: "Stored", artist: "Artist", typeWord: "Album", tracks: [track])
+        let stored = LibraryRelease(group: .music, feedGuid: "f", title: "Stored", artist: "Artist", typeWord: "Album", tracks: [track])
         XCTAssertNil(LibraryRelease.forActions(feedGuid: "f", page: nil, library: []))
         XCTAssertEqual(LibraryRelease.forActions(feedGuid: "f", page: nil, library: [stored]), stored)
 
@@ -397,9 +397,9 @@ final class BatchTrackReadTests: XCTestCase {
     }
 
     func testHeaderSaveActionsNeedACompletePage() async throws {
-        let track = LibraryTrack(feedGuid: "f", trackGuid: "stored", title: "Stored", artist: "Artist", releaseTitle: "Release",
+        let track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "stored", title: "Stored", artist: "Artist", releaseTitle: "Release",
                                  typeWord: "Album", audioURL: URL(string: "https://example.org/stored.mp3")!)
-        let stored = LibraryRelease(feedGuid: "f", title: "Stored", artist: "Artist", typeWord: "Album", tracks: [track])
+        let stored = LibraryRelease(group: .music, feedGuid: "f", title: "Stored", artist: "Artist", typeWord: "Album", tracks: [track])
         XCTAssertFalse(saveActionsAllowed(page: nil, release: nil))
         for kind in [FeedPageKind.release, .publicPlaylist] {
             func canSave(_ view: FeedPageView, library: [LibraryRelease] = []) -> Bool {

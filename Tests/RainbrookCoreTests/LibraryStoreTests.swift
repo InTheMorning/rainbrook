@@ -5,7 +5,7 @@ import XCTest
 final class LibraryStoreTests: XCTestCase {
     private func track(_ guid: String, feed: String = "release") -> LibraryTrack {
         LibraryTrack(
-            feedGuid: feed, trackGuid: guid, title: "Track \(guid)", artist: "Artist",
+            group: .music, feedGuid: feed, trackGuid: guid, title: "Track \(guid)", artist: "Artist",
             releaseTitle: "Release", typeWord: "Track", releaseDate: Date(timeIntervalSince1970: 100),
             durationSeconds: 123, artworkURL: URL(string: "https://example.org/art.jpg"),
             audioURL: URL(string: "https://example.org/\(guid).mp3")!
@@ -25,7 +25,7 @@ final class LibraryStoreTests: XCTestCase {
         XCTAssertEqual(item.durationSeconds, 123)
         XCTAssertNotEqual(item.id, source.queueItem.id)
         let minimal = LibraryTrack(
-            feedGuid: "f", trackGuid: "t", title: "Title", artist: "Artist", releaseTitle: "Release",
+            group: .music, feedGuid: "f", trackGuid: "t", title: "Title", artist: "Artist", releaseTitle: "Release",
             typeWord: "Track", audioURL: source.audioURL
         )
         XCTAssertNil(minimal.queueItem.durationSeconds)

@@ -14,6 +14,15 @@ public enum BrowserRoute: Hashable, Sendable {
     /// R-PODSEARCH-1 item 5).
     case podcast(target: SearchListRowTarget)
 
+    /// The page of a feed that the app knows with its medium group: a release in the group music, or a show in the
+    /// group podcast (musicindex ADR 0149 R-PODSEARCH-5). A private release has its own route.
+    public static func feed(feedGuid: String, title: String, group: MediumGroup) -> BrowserRoute {
+        switch group {
+        case .music: .release(feedGuid: feedGuid, title: title)
+        case .podcast: .podcast(target: .show(feedGuid: feedGuid, title: title))
+        }
+    }
+
     /// ADR 0037 §Follows item 3: the type and key of the follow.
     public var follow: Follow? {
         switch self {

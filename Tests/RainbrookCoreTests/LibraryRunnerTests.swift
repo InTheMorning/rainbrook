@@ -45,7 +45,7 @@ final class LibraryRunnerTests: XCTestCase {
             }
         })
         let runner = ListRunner(list: io, http: LibraryHTTP(body: Data(), fails: true))
-        let track = LibraryTrack(feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
+        let track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
                                  releaseTitle: "Release", typeWord: "Album", audioURL: URL(string: "https://example.org/t")!)
         await runner.send(.addTrack(track: track))
         await runner.send(.follow(follow: Follow(kind: .playlist, key: "p", name: "Playlist")))

@@ -83,15 +83,15 @@ final class UndoPillsTests: XCTestCase {
 
     func testLibraryRestorationKeepsLaterAdditionsAndCurrentItems() throws {
         func track(_ guid: String, title: String = "Track") -> LibraryTrack {
-            LibraryTrack(feedGuid: guid, trackGuid: guid, title: title, artist: "Artist",
+            LibraryTrack(group: .music, feedGuid: guid, trackGuid: guid, title: title, artist: "Artist",
                          releaseTitle: "Release", typeWord: "Album", audioURL: URL(string: "https://example.org/track")!)
         }
         let removed = track("removed")
         let added = track("added")
-        let original = LibraryRelease(feedGuid: "existing", title: "Original", artist: "Artist", typeWord: "Album", tracks: [])
-        let updated = LibraryRelease(feedGuid: "existing", title: "Updated", artist: "Artist", typeWord: "Album", tracks: [])
-        let release = LibraryRelease(feedGuid: "removed-release", title: "Removed", artist: "Artist", typeWord: "Album", tracks: [])
-        let later = LibraryRelease(feedGuid: "later", title: "Later", artist: "Artist", typeWord: "Album", tracks: [])
+        let original = LibraryRelease(group: .music, feedGuid: "existing", title: "Original", artist: "Artist", typeWord: "Album", tracks: [])
+        let updated = LibraryRelease(group: .music, feedGuid: "existing", title: "Updated", artist: "Artist", typeWord: "Album", tracks: [])
+        let release = LibraryRelease(group: .music, feedGuid: "removed-release", title: "Removed", artist: "Artist", typeWord: "Album", tracks: [])
+        let later = LibraryRelease(group: .music, feedGuid: "later", title: "Later", artist: "Artist", typeWord: "Album", tracks: [])
         let before = libraryFixture(releases: [original, release], singleTracks: [removed, track("shared")])
         let model = MusicIndexFFI.LibraryModel()
         for event in [LibraryEvent.addRelease(release: updated), .addRelease(release: later),
@@ -154,9 +154,9 @@ final class UndoPillsTests: XCTestCase {
     }
 
     func testLibraryUndoKeepsReleaseAndSingleTracks() throws {
-        let track = LibraryTrack(feedGuid: "f", trackGuid: "t", title: "T", artist: "A",
+        let track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "T", artist: "A",
                                  releaseTitle: "R", typeWord: "Album", audioURL: URL(string: "https://example.org/t")!)
-        let release = LibraryRelease(feedGuid: "f", title: "R", artist: "A", typeWord: "Album", tracks: [track])
+        let release = LibraryRelease(group: .music, feedGuid: "f", title: "R", artist: "A", typeWord: "Album", tracks: [track])
         let before = libraryFixture(releases: [release], singleTracks: [track])
         let changed = libraryFixture()
         let data = ActionMessage.Undo.library(before: before, downloads: [])

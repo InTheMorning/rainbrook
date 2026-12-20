@@ -53,10 +53,9 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-releases", type: "contrast", element: "48 '' 'Album'"),
         .init(screen: "library-releases", type: "contrast", element: "48 '' 'Private'"),
         .init(screen: "library-releases", type: "textClipped", element: "48 '' 'Private Test Release'"),
-        // The secondary line of a tile nearly passes the contrast limit. The audit reports its text as clipped, but
-        // the screenshot of tile task 001 shows the complete text. The cause is not known.
-        .init(screen: "library-releases", type: "contrast", element: "48 '' 'Album · Test Artist'"),
-        .init(screen: "library-releases", type: "textClipped", element: "48 '' 'Album · Test Artist'"),
+        // The secondary line of a tile nearly passes the contrast limit. Since musicindex-lib 4c7f1af, the line has
+        // no type word.
+        .init(screen: "library-releases", type: "contrast", element: "48 '' 'Test Artist'"),
         // The application element has no description while the tiles show.
         .init(screen: "library-releases", type: "sufficientElementDescription", element: "1 '' ''"),
         // ADR 0050 item 9, the Releases browse tab of Search with the View menu. The mini player title has the issues

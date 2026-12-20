@@ -62,7 +62,7 @@ final class ListMenuTests: XCTestCase {
     }
 
     private func release(_ id: String, date: TimeInterval, isPrivate: Bool = false) -> LibraryRelease {
-        LibraryRelease(feedGuid: id, title: id, artist: "Artist", typeWord: "Album",
+        LibraryRelease(group: .music, feedGuid: id, title: id, artist: "Artist", typeWord: "Album",
                        releaseDate: Date(timeIntervalSince1970: date), tracks: [],
                        source: isPrivate ? #"{"privateFeed":{"_0":{"url":"https://example.com/private"}}}"# : nil)
     }

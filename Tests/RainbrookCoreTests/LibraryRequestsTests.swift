@@ -3,8 +3,8 @@ import XCTest
 @testable import RainbrookCore
 
 final class LibraryRequestsTests: XCTestCase {
-    private func item(_ track: String, feed: String) -> QueueItem {
-        QueueItem(feedGuid: feed, trackGuid: track, title: track, audioURL: URL(string: "https://example.org/\(track)")!)
+    private func item(_ track: String, feed: String, group: MediumGroup = .music) -> QueueItem {
+        QueueItem(group: group, feedGuid: feed, trackGuid: track, title: track, audioURL: URL(string: "https://example.org/\(track)")!)
     }
 
     private func answer(_ guid: String) -> FakeMusicIndexHTTP.Answer {

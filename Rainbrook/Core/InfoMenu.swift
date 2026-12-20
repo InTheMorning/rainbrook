@@ -53,7 +53,7 @@ public enum InfoMenu {
         var groups: [Group] = []
         if let song {
             groups.append(Group(title: "Song: \(song.title)", entries: [
-                Entry(title: "Open Release", action: .openRelease(.release(feedGuid: song.feedGuid, title: song.title)))
+                Entry(title: "Open Release", action: .openRelease(song.route))
             ]))
         }
         if let item = nowPlaying {

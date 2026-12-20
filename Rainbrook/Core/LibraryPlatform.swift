@@ -8,7 +8,7 @@ extension LibraryTrack: Identifiable {
     public var artworkURL: URL? { artworkUrl.flatMap(URL.init(string:)) }
     public var date: Date? { releaseDate.map { Date(timeIntervalSince1970: Double($0)) } }
     public var queueItem: QueueItem {
-        QueueItem(feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
+        QueueItem(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
                   imageURL: artworkURL, audioURL: audioURL, candidates: candidates,
                   durationSeconds: durationSeconds.map(Double.init))
     }
@@ -88,14 +88,14 @@ extension LibrarySearchRow: Identifiable {
 
 extension LibraryTrack {
     public init(
-        feedGuid: String, trackGuid: String, title: String, artist: String,
+        group: MediumGroup, feedGuid: String, trackGuid: String, title: String, artist: String,
         releaseTitle: String, typeWord: String, releaseDate: Date? = nil,
         durationSeconds: Int? = nil, artworkURL: URL? = nil, audioURL: URL,
         releaseKind: String? = nil, trackCount: Int? = nil,
         source: String? = nil, medium: String? = nil, podcastGuid: String? = nil,
         valueBlocks: String? = nil
     ) {
-        self.init(feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
+        self.init(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
                   artistInputs: nil, releaseTitle: releaseTitle, typeWord: typeWord,
                   releaseKind: releaseKind, trackCount: trackCount.map(Int64.init),
                   source: source, medium: medium, podcastGuid: podcastGuid,
@@ -112,14 +112,14 @@ extension LibraryTrack {
 
 extension LibraryRelease {
     public init(
-        feedGuid: String, title: String, artist: String,
+        group: MediumGroup, feedGuid: String, title: String, artist: String,
         typeWord: String, releaseDate: Date? = nil,
         artworkURL: URL? = nil, tracks: [LibraryTrack],
         releaseKind: String? = nil, trackCount: Int? = nil,
         source: String? = nil, medium: String? = nil, podcastGuid: String? = nil,
         valueBlocks: String? = nil
     ) {
-        self.init(feedGuid: feedGuid, title: title, artist: artist,
+        self.init(group: group, feedGuid: feedGuid, title: title, artist: artist,
                   artistInputs: nil, typeWord: typeWord,
                   releaseKind: releaseKind, trackCount: trackCount.map(Int64.init),
                   source: source, medium: medium, podcastGuid: podcastGuid,
@@ -131,11 +131,19 @@ extension LibraryRelease {
     public var librarySource: LibrarySource? {
         LibraryJSON.read(source)
     }
+
+    /// The page of a Library release. A release that is not private opens in its group (musicindex ADR 0149
+    /// R-PODSEARCH-5).
+    public var route: BrowserRoute {
+        isPrivate
+            ? BrowserRoute.privateRelease(feedGuid: feedGuid, title: title)
+            : BrowserRoute.feed(feedGuid: feedGuid, title: title, group: group)
+    }
 }
 
 extension LibraryTrack {
     public init?(item: FeedPageItem, release: FeedPageRelease) {
-        let page = FeedPageView(kind: .release, state: .idle, header: nil, footer: nil, release: release,
+        let page = FeedPageView(group: item.group, kind: .release, state: .idle, header: nil, footer: nil, release: release,
                                 rows: [], canPlay: true)
         guard let track = try? libraryAddTracks(items: [item], pages: [page]).first else { return nil }
         self = track
@@ -155,6 +163,14 @@ extension LibraryRelease {
         page.flatMap { LibraryRelease(feedGuid: feedGuid, page: $0) } ?? library.first { $0.feedGuid == feedGuid }
     }
 }
+extension MusicIndexFFI.LibraryView {
+    /// The medium group of a feed in the Library, from its release or from one of its single tracks. Nil when the
+    /// Library has no record of the feed (musicindex ADR 0149 R-PODSEARCH-5).
+    public func group(feedGuid: String) -> MediumGroup? {
+        releases.first { $0.feedGuid == feedGuid }?.group ?? allTracks.first { $0.feedGuid == feedGuid }?.group
+    }
+}
+
 /// An action of **More**.
 public enum MoreAction: CaseIterable, Sendable {
     case playNext, addToQueue, addToPlaylist, addToLibrary, download, removeDownload, removeFromLibrary

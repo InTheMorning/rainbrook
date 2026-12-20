@@ -1,0 +1,70 @@
+import Foundation
+import MusicIndexFFI
+import XCTest
+@testable import RainbrookCore
+
+/// musicindex ADR 0149 R-PODSEARCH-5: a queue item and a Library record keep the medium group of their feed. A
+/// podcast record opens its page and reads its Library add in the group podcast. The crate case file
+/// `api/cases/stored-group-cases.json` owns the stored form. These tests check the parts that the app adds.
+final class MediumGroupTests: XCTestCase {
+    private let episode = QueueItem(group: .podcast, feedGuid: "s1", trackGuid: "e1", title: "Episode",
+                                    audioURL: URL(string: "https://example.org/e1.mp3")!)
+    private let show = LibraryRelease(group: .podcast, feedGuid: "s1", title: "Show", artist: "Host",
+                                      typeWord: "Show", tracks: [])
+
+    private func answer() -> FakeMusicIndexHTTP.Answer {
+        let body = Data("""
+        {"data":{"feed_guid":"s1","title":"Show","release_artist":"Host","feed_url":"https://example.org/rss",
+        "copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"podcast"},
+        "pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}
+        """.utf8)
+        return .init(status: 200, retryAfter: nil, body: body)
+    }
+
+    private func pagePaths(_ http: FakeMusicIndexHTTP) async -> [String] {
+        await http.requestedURLs().map(\.path).filter { $0.contains("/feeds/") }
+    }
+
+    func testAQueuedPodcastEpisodeOpensItsPageInTheGroupPodcast() async {
+        XCTAssertEqual(episode.libraryAdd, LibraryAdd(.track(feedGuid: "s1", trackGuid: "e1"), group: .podcast))
+        XCTAssertEqual(episode.feedPageItem.group, .podcast)
+        let song = TrackActions.Song.select(queue: episode, title: "Episode", payload: nil)
+        XCTAssertEqual(song?.group, .podcast, "The player song takes the group of its queue item.")
+        XCTAssertEqual(song?.route, .podcast(target: .show(feedGuid: "s1", title: "Episode")))
+
+        let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
+        _ = try? await MusicIndexClient(http: http).libraryTracks(for: [episode])
+        let paths = await pagePaths(http)
+        XCTAssertFalse(paths.isEmpty)
+        XCTAssertTrue(paths.allSatisfy { $0.hasPrefix("/podcast/v1/") },
+                      "musicindex ADR 0149 R-PODSEARCH-5: a queued episode reads its page in the group podcast: \(paths)")
+    }
+
+    func testAPodcastLibraryReleaseOpensItsPageInTheGroupPodcast() async {
+        let route = show.route
+        XCTAssertEqual(route, .podcast(target: .show(feedGuid: "s1", title: "Show")))
+        guard case .podcast(let target) = route else { return XCTFail("A Library show has no podcast route.") }
+        XCTAssertEqual(rowTargetPageOpen(target: target),
+                       .open(kind: .release, feedGuid: "s1", trackGuid: nil, group: .podcast))
+
+        let model = MusicIndexFFI.LibraryModel()
+        _ = try? model.update(event: .load(library: nil, follows: nil))
+        _ = try? model.update(event: .addRelease(release: show))
+        let group = model.view().group(feedGuid: "s1")
+        XCTAssertEqual(group, .podcast, "The artist read of a Library show uses the group of the release.")
+        let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
+        _ = try? await MusicIndexClient(http: http).libraryPage(feedGuid: "s1", group: group)
+        let paths = await pagePaths(http)
+        XCTAssertEqual(paths.first.map { $0.hasPrefix("/podcast/v1/") }, true, "\(paths)")
+    }
+
+    func testAMusicRecordKeepsTheMusicRoutes() {
+        let release = LibraryRelease(group: .music, feedGuid: "r1", title: "Album", artist: "Artist",
+                                     typeWord: "Album", tracks: [])
+        XCTAssertEqual(release.route, .release(feedGuid: "r1", title: "Album"))
+        let item = QueueItem(group: .music, feedGuid: "r1", trackGuid: "t1", title: "Track",
+                             audioURL: URL(string: "https://example.org/t1.mp3")!)
+        XCTAssertEqual(item.libraryAdd, LibraryAdd(.track(feedGuid: "r1", trackGuid: "t1"), group: .music))
+        XCTAssertEqual(MusicIndexFFI.LibraryModel().view().group(feedGuid: "r1"), nil)
+    }
+}

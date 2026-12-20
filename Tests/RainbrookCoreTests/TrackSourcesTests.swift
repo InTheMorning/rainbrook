@@ -35,7 +35,7 @@ final class TrackSourcesTests: XCTestCase {
             MediaCandidate(kind: .enclosure, mimeType: "audio/mpeg", sources: [first]),
             MediaCandidate(kind: .alternate, mimeType: "audio/mpeg", sources: [second]),
         ]
-        var track = LibraryTrack(feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
+        var track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
                                  releaseTitle: "Release", typeWord: "Track", audioURL: URL(string: first)!)
         track.candidates = candidates
         XCTAssertEqual(track.queueItem.candidates, candidates)

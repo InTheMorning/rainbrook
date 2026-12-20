@@ -59,7 +59,7 @@ final class InfoMenuTests: XCTestCase {
         }
     }
     func testSongAndSupportLinksGiveAllFourGroupsInOrder() throws {
-        let song = try XCTUnwrap(TrackActions.Song(feedGuid: "song-feed", itemGuid: "song-item", title: "Song"))
+        let song = try XCTUnwrap(TrackActions.Song(feedGuid: "song-feed", itemGuid: "song-item", title: "Song", group: .music))
         let links = [
             RelaySupportLink(url: website.absoluteString, label: "Support artist", shownText: "Support artist"),
             RelaySupportLink(url: rss.absoluteString, label: nil, shownText: "artist.example")
@@ -76,7 +76,7 @@ final class InfoMenuTests: XCTestCase {
     }
 
     func testSongOrSupportLinksAloneMakeMenuActive() throws {
-        let song = try XCTUnwrap(TrackActions.Song(feedGuid: "f", itemGuid: "i", title: "Song"))
+        let song = try XCTUnwrap(TrackActions.Song(feedGuid: "f", itemGuid: "i", title: "Song", group: .music))
         XCTAssertTrue(InfoMenu.isActive(nowPlaying: nil, station: nil, song: song))
         let links = [RelaySupportLink(url: website.absoluteString, label: nil, shownText: "artist.example")]
         XCTAssertTrue(InfoMenu.isActive(nowPlaying: nil, station: nil, supportLinks: links))

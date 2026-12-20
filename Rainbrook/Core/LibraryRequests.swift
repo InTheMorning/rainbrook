@@ -17,7 +17,8 @@ extension MusicIndexClient {
     public func libraryTracks(for items: [QueueItem]) async throws -> [LibraryTrack] {
         var pages: [FeedPageView] = []
         for item in items where !pages.contains(where: { $0.release?.feedGuid == item.feedGuid }) {
-            pages.append(try await libraryPage(feedGuid: item.feedGuid, trackGuid: item.trackGuid))
+            // musicindex ADR 0149 R-PODSEARCH-5: a queued episode reads its page in the group of the queue item.
+            pages.append(try await libraryPage(feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group))
         }
         return try libraryAddTracks(items: items.map(\.feedPageItem), pages: pages)
     }

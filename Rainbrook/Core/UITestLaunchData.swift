@@ -26,13 +26,13 @@ public enum UITestLaunchData {
     /// and a square cover for each.
     public static var releases: [LibraryRelease] {
         [
-            LibraryRelease(feedGuid: "a1a1a1a1-0000-4000-8000-000000000101", title: "Wide Cover", artist: "Test Artist",
+            LibraryRelease(group: .music, feedGuid: "a1a1a1a1-0000-4000-8000-000000000101", title: "Wide Cover", artist: "Test Artist",
                            typeWord: "Album", artworkURL: wideCover, tracks: []),
-            LibraryRelease(feedGuid: "a1a1a1a1-0000-4000-8000-000000000102", title: "Tall Cover", artist: "Test Artist",
+            LibraryRelease(group: .music, feedGuid: "a1a1a1a1-0000-4000-8000-000000000102", title: "Tall Cover", artist: "Test Artist",
                            typeWord: "Album", artworkURL: tallCover, tracks: []),
             // A third music release with no cover. The private release has a taller tile, and this release puts a
             // tile of a different height in its row. Thus the UI test can examine the top position of the tiles.
-            LibraryRelease(feedGuid: "a1a1a1a1-0000-4000-8000-000000000103", title: rowPartnerTitle,
+            LibraryRelease(group: .music, feedGuid: "a1a1a1a1-0000-4000-8000-000000000103", title: rowPartnerTitle,
                            artist: "Test Artist", typeWord: "Album", tracks: []),
         ]
     }
@@ -44,12 +44,12 @@ public enum UITestLaunchData {
         let guid = "private:a1a1a1a1-0000-4000-8000-000000000301"
         let source = #"{"privateFeed":{"url":"https://private.invalid/feed.xml"}}"#
         let tracks = (1...8).map { number in
-            LibraryTrack(feedGuid: guid, trackGuid: "private:a1a1a1a1-0000-4000-8000-00000000031\(number)",
+            LibraryTrack(group: .music, feedGuid: guid, trackGuid: "private:a1a1a1a1-0000-4000-8000-00000000031\(number)",
                          title: "Private Track \(number)", artist: "Test Artist", releaseTitle: privateReleaseTitle,
                          typeWord: "Album", durationSeconds: 60,
                          audioURL: URL(string: "https://private.invalid/track-\(number).mp3")!, source: source)
         }
-        return LibraryRelease(feedGuid: guid, title: privateReleaseTitle, artist: "Test Artist", typeWord: "Album",
+        return LibraryRelease(group: .music, feedGuid: guid, title: privateReleaseTitle, artist: "Test Artist", typeWord: "Album",
                               tracks: tracks, source: source)
     }
 

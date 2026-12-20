@@ -56,7 +56,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - ADR 0050 (the browse tabs of Search) is accepted. It also applies to Rainbrook for Android. The iPhone
   has the browse tabs **Releases**, **Artists**, **Tracks** and **Podcasts**. **Tracks** shows only when the node
   states the capability `recent_tracks`. **Podcasts** lists the newest shows, and a node with no group `podcast`
-  gives a note (musicindex ADR 0149 R-PODSEARCH-4). The checks of the operator are open
+  gives a note (musicindex ADR 0149 R-PODSEARCH-4). A queue item and a Library record keep the medium group of
+  their feed, and a podcast record opens its page in the group podcast (musicindex ADR 0149 R-PODSEARCH-5). The
+  checks of the operator are open
   ([review 1](docs/reviews/2026-12-10-browse-tabs.md), [review 2](docs/reviews/2026-12-11-tracks-tab.md),
   [review 3](docs/reviews/2026-12-11-shared-browse-logic.md)).
 - ADR 0051 (the Live tab has three segments and stations from a feed) is accepted. It applies musicindex ADR 0140.

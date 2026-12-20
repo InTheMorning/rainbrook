@@ -300,10 +300,7 @@ struct LibraryReleaseRow: View {
                 .disabled(release.tracks.isEmpty)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             } else {
-                LibraryRouteLink(route: release.isPrivate
-                                 ? BrowserRoute.privateRelease(feedGuid: release.feedGuid, title: release.title)
-                                 : BrowserRoute.release(feedGuid: release.feedGuid, title: release.title),
-                                 view: view) { label }
+                LibraryRouteLink(route: release.route, view: view) { label }
             }
         }
         .buttonStyle(.plain)

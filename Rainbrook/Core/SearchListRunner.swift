@@ -442,9 +442,14 @@ extension QueueItem {
     }
 
     public var feedPageItem: FeedPageItem {
-        FeedPageItem(feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
+        FeedPageItem(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
                      imageUrl: imageUrl, audioUrl: audioUrl, candidates: candidates,
                      durationSecs: durationSeconds.map(Int64.init))
+    }
+
+    /// Add to Library of a queued item reads its page in the group of the item (musicindex ADR 0149 R-PODSEARCH-5).
+    public var libraryAdd: LibraryAdd {
+        LibraryAdd(.track(feedGuid: feedGuid, trackGuid: trackGuid), group: group)
     }
 }
 

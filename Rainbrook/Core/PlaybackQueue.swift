@@ -9,13 +9,13 @@ extension QueueItem: Identifiable {
     }
 
     public init(
-        id: String = UUID().uuidString, feedGuid: String, trackGuid: String, title: String,
+        id: String = UUID().uuidString, group: MediumGroup, feedGuid: String, trackGuid: String, title: String,
         artist: String? = nil, imageURL: URL? = nil, audioURL: URL, candidates: [MediaCandidate] = [],
         durationSeconds: Double? = nil
     ) {
         // musicindex ADR 0150 R-SOURCEORDER-3 item 4: the record keeps the candidates of its source. A caller with only
         // a URL gets one candidate from that URL.
-        self.init(id: id, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
+        self.init(group: group, id: id, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
                   imageUrl: imageURL?.absoluteString, audioUrl: audioURL.absoluteString,
                   candidates: candidates.isEmpty ? TrackSources.candidates(audioURL: audioURL.absoluteString) : candidates,
                   durationSeconds: durationSeconds)

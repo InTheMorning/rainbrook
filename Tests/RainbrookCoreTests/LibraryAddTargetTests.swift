@@ -25,12 +25,12 @@ final class LibraryAddTargetTests: XCTestCase {
         let release = FeedPageRelease(feedGuid: "r", title: "Release", releaseDate: nil, imageUrl: nil,
                                       releaseKind: nil, trackCount: 1, typeWord: nil, releaseArtist: nil,
                                       releaseArtistSource: nil, publishers: [])
-        let item = FeedPageItem(feedGuid: "r", trackGuid: "t", title: "Track", artist: nil,
+        let item = FeedPageItem(group: .music, feedGuid: "r", trackGuid: "t", title: "Track", artist: nil,
                                 imageUrl: nil, audioUrl: "relative.mp3", candidates: [], durationSecs: nil)
         let row = FeedPageRow(id: 0, title: "Track", titleIsFallback: false, artist: nil,
                              artistIsFallback: false, durationSecs: nil, imageUrl: nil,
                              pending: false, item: item, queueIndex: 0)
-        let page = FeedPageView(kind: .release, state: .idle, header: nil, footer: nil, release: release, rows: [row], canPlay: true)
+        let page = FeedPageView(group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: release, rows: [row], canPlay: true)
         XCTAssertThrowsError(try libraryAddItems(target: .releaseFeed(feedGuid: "r"), page: page)) {
             XCTAssertEqual($0 as? LibraryAddError, .UnplayableRelease)
         }
@@ -39,9 +39,9 @@ final class LibraryAddTargetTests: XCTestCase {
     func testTracksAndReleaseTargetsMakeNoRequest() async throws {
         let http = FakeMusicIndexHTTP([])
         let client = MusicIndexClient(http: http)
-        let track = LibraryTrack(feedGuid: "r", trackGuid: "t", title: "Track", artist: "Artist", releaseTitle: "Release",
+        let track = LibraryTrack(group: .music, feedGuid: "r", trackGuid: "t", title: "Track", artist: "Artist", releaseTitle: "Release",
                                  typeWord: "EP", audioURL: URL(string: "https://example.org/t.mp3")!)
-        let release = LibraryRelease(feedGuid: "r", title: "Release", artist: "Artist", typeWord: "EP", tracks: [track])
+        let release = LibraryRelease(group: .music, feedGuid: "r", title: "Release", artist: "Artist", typeWord: "EP", tracks: [track])
         let tracks = try await client.libraryItems(for: .tracks(tracks: [track]))
         let album = try await client.libraryItems(for: .release(release: release))
         XCTAssertEqual(tracks, .tracks(tracks: [track]))

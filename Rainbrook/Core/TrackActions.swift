@@ -50,20 +50,30 @@ public struct TrackActions: Equatable, Sendable {
         public let feedGuid: String
         public let itemGuid: String
         public let title: String
+        /// The medium group of the feed. The song opens its page and reads its Library add in this group (musicindex
+        /// ADR 0149 R-PODSEARCH-5).
+        public let group: MediumGroup
 
-        public init?(feedGuid: String?, itemGuid: String?, title: String) {
+        public init?(feedGuid: String?, itemGuid: String?, title: String, group: MediumGroup) {
             guard let feedGuid, !feedGuid.isEmpty, let itemGuid, !itemGuid.isEmpty else { return nil }
             self.feedGuid = feedGuid
             self.itemGuid = itemGuid
             self.title = title
+            self.group = group
+        }
+
+        /// The page of the song: a release in the group music, or a show in the group podcast.
+        public var route: BrowserRoute {
+            BrowserRoute.feed(feedGuid: feedGuid, title: title, group: group)
         }
 
         public static func select(queue: QueueItem?, title: String, payload: RelayValuePayload?) -> Song? {
             if let queue {
-                return Song(feedGuid: queue.feedGuid, itemGuid: queue.trackGuid, title: queue.title)
+                return Song(feedGuid: queue.feedGuid, itemGuid: queue.trackGuid, title: queue.title, group: queue.group)
             }
             guard let payload, !payload.isDeadBlock else { return nil }
-            return Song(feedGuid: payload.feedGuid, itemGuid: payload.itemGuid, title: title)
+            // A relay value payload names no medium group. A station plays the items of music feeds.
+            return Song(feedGuid: payload.feedGuid, itemGuid: payload.itemGuid, title: title, group: .music)
         }
     }
 

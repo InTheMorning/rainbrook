@@ -61,9 +61,9 @@ final class CoverTests: XCTestCase {
     }
 
     func testIndexAndQueueSources() {
-        let track = LibraryTrack(feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
+        let track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
                                  releaseTitle: "Release", typeWord: "Album", artworkURL: url, audioURL: url)
-        let release = LibraryRelease(feedGuid: "f", title: "Release", artist: "Artist", typeWord: "Album",
+        let release = LibraryRelease(group: .music, feedGuid: "f", title: "Release", artist: "Artist", typeWord: "Album",
                                      artworkURL: url, tracks: [track])
         let artist = LibraryArtistRow(id: "a", title: "Artist", artworkUrl: url.absoluteString, kind: .inferred,
                                      route: nil, sortDate: nil, feedGuids: [], releaseIds: [], singleTrackIds: [])
@@ -72,7 +72,7 @@ final class CoverTests: XCTestCase {
         XCTAssertEqual(artist.cover?.source, .index)
         XCTAssertEqual(track.queueItem.cover?.source, .index)
         for (feed, track) in [("private:f", "t"), ("f", "private:t")] {
-            let item = QueueItem(feedGuid: feed, trackGuid: track, title: "Track", imageURL: url, audioURL: url)
+            let item = QueueItem(group: .music, feedGuid: feed, trackGuid: track, title: "Track", imageURL: url, audioURL: url)
             XCTAssertEqual(item.cover?.source, .privateFeed)
         }
     }

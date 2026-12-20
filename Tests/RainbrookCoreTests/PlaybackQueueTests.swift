@@ -14,19 +14,19 @@ final class PlaybackQueueTests: XCTestCase {
     }
 
     private func item(_ name: String) -> QueueItem {
-        QueueItem(feedGuid: "feed", trackGuid: name, title: name, audioURL: URL(string: "https://example.com/\(name).mp3")!)
+        QueueItem(group: .music, feedGuid: "feed", trackGuid: name, title: name, audioURL: URL(string: "https://example.com/\(name).mp3")!)
     }
 
     func testWithNewIDKeepsAllOtherFields() {
         let original = QueueItem(
-            feedGuid: "feed", trackGuid: "track", title: "Title", artist: "Artist",
+            group: .music, feedGuid: "feed", trackGuid: "track", title: "Title", artist: "Artist",
             imageURL: URL(string: "https://example.com/art.jpg"),
             audioURL: URL(string: "https://example.com/audio.mp3")!, durationSeconds: 123
         )
         let copy = original.withNewID()
         XCTAssertNotEqual(copy.id, original.id)
         XCTAssertEqual(copy, QueueItem(
-            id: copy.id, feedGuid: original.feedGuid, trackGuid: original.trackGuid,
+            id: copy.id, group: .music, feedGuid: original.feedGuid, trackGuid: original.trackGuid,
             title: original.title, artist: original.artist, imageURL: original.imageURL,
             audioURL: original.audioURL!, durationSeconds: original.durationSeconds
         ))

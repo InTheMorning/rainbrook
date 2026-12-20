@@ -8,13 +8,13 @@ final class LibraryMigrationFixtureTests: XCTestCase {
         let folder = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures", withExtension: nil))
         let audio = URL(string: "https://example.org/audio.mp3")!
         func track(_ key: String, feed: String) -> LibraryTrack {
-            var track = LibraryTrack(feedGuid: feed, trackGuid: key, title: key, artist: "Public artist",
+            var track = LibraryTrack(group: .music, feedGuid: feed, trackGuid: key, title: key, artist: "Public artist",
                          releaseTitle: feed, typeWord: "Album", releaseDate: Date(timeIntervalSince1970: 100),
                          durationSeconds: 120, audioURL: audio, trackCount: 2)
             track.artistInputs = .init(releaseArtist: "Public artist", releaseArtistSource: "itunes_author", publishers: [])
             return track
         }
-        var release = LibraryRelease(feedGuid: "public-release", title: "Public release", artist: "Public artist",
+        var release = LibraryRelease(group: .music, feedGuid: "public-release", title: "Public release", artist: "Public artist",
                                      typeWord: "Album", tracks: [track("public-1", feed: "public-release"),
                                                                 track("public-2", feed: "public-release")],
                                      trackCount: 2)

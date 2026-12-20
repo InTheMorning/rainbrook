@@ -106,7 +106,8 @@ private struct QueueItemRow: View {
     var body: some View {
         TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.artist ?? "",
                       cover: item.cover, duration: item.durationSeconds.map { Int($0) },
-                      addTarget: LibraryAdd(.track(feedGuid: item.feedGuid, trackGuid: item.trackGuid)), anchorID: anchorID)
+                      addTarget: item.libraryAdd,
+                      anchorID: anchorID)
             .libraryRowFailure(anchorID: anchorID)
     }
 }

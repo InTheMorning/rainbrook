@@ -83,7 +83,7 @@ final class MediumGroupTests: XCTestCase {
         for (item, prefix) in [(episode, "/podcast/v1/feeds/"), (music, "/v1/feeds/")] {
             let http = FakeMusicIndexHTTP(Array(repeating: .init(status: 404, retryAfter: nil, body: Data()), count: 2))
             let client = MusicIndexClient(http: http)
-            _ = try? await client.feed(guid: item.feedGuid, group: item.group, now: 0)
+            _ = await client.trackValueFeed(guid: item.feedGuid, group: item.group, now: 0)
             _ = await client.trackValue(feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group,
                                         playID: "p", now: 0)
             let paths = await http.requestedURLs().map(\.path)

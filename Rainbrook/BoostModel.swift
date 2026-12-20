@@ -42,7 +42,7 @@ final class BoostModel: ObservableObject {
     }
     private var playReads: [UUID: Task<PlayValue, Never>] = [:]
     private var playValues: [UUID: PlayValue] = [:]
-    private var feedReads: [String: Task<FeedResponse?, Never>] = [:]
+    private var feedReads: [String: Task<BoostTrackValueFeed?, Never>] = [:]
     /// The kept show and the song feed titles of the stream (musicindex ADR 0146).
     private lazy var showState = BoostShowState { [weak self] feedGuid in
         await self?.indexFeedTitle(feedGuid: feedGuid)
@@ -329,9 +329,8 @@ final class BoostModel: ObservableObject {
             let release = BoostOverrides.onDemandTargets(feedGuid: item.feedGuid)
             let named = [BoostOverrideSheet.Target(target: release, name: feed?.title ?? item.title)]
             let value = await track
-            let payload = value?.payload
             return PlayValue(
-                payload: feed == nil ? nil : payload,
+                payload: BoostTrackValueFeed.playPayload(feed: feed, value: value),
                 release: release, targets: named
             )
         }
@@ -573,10 +572,10 @@ final class BoostModel: ObservableObject {
     }
 
     /// One index read of a feed for each feed GUID. A failed read is not kept, so the next call reads it again.
-    private func feedRead(feedGuid: String, group: MediumGroup, client: MusicIndexClient) -> Task<FeedResponse?, Never> {
+    private func feedRead(feedGuid: String, group: MediumGroup, client: MusicIndexClient) -> Task<BoostTrackValueFeed?, Never> {
         if let existing = feedReads[feedGuid] { return existing }
         let read = Task { [weak self] in
-            let feed = try? await client.feed(guid: feedGuid, group: group, now: ProcessInfo.processInfo.systemUptime)
+            let feed = await client.trackValueFeed(guid: feedGuid, group: group, now: ProcessInfo.processInfo.systemUptime)
             if feed == nil { self?.feedReads[feedGuid] = nil }
             return feed
         }

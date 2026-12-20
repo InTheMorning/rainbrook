@@ -217,3 +217,30 @@ extension MusicIndexAPITests {
                        "Operator choice 2026-12-09, test-tools task 001: a release build uses defaultBase.")
     }
 }
+
+extension MusicIndexAPITests {
+    /// The crate reads the feed body of a play value (musicindex ADR 0117 R-CORE-1). The app keeps the status 200
+    /// check, and gives the payload only when the crate gives a result.
+    func testThePlayValueFeedReadGivesThePayloadOnlyFor200WithData() async throws {
+        let feedBody = try fixture("feed")
+        let valueBody = try fixture("track-payment-routes")
+        let value = boostReadTrackValue(bytes: valueBody, playId: "p")
+        XCTAssertNotNil(value?.payload)
+
+        let client = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: feedBody)]))
+        let feed = await client.trackValueFeed(guid: "f", group: .music, now: 0)
+        XCTAssertEqual(feed?.title, "Feed Title")
+        XCTAssertEqual(BoostTrackValueFeed.playPayload(feed: feed, value: value), value?.payload)
+
+        let noData = Data(#"{"meta":{"api_version":"v1"}}"#.utf8)
+        let empty = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: noData)]))
+        let emptyFeed = await empty.trackValueFeed(guid: "f", group: .music, now: 0)
+        XCTAssertNil(emptyFeed)
+        XCTAssertNil(BoostTrackValueFeed.playPayload(feed: emptyFeed, value: value))
+
+        let missing = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: feedBody)]))
+        let missingFeed = await missing.trackValueFeed(guid: "f", group: .music, now: 0)
+        XCTAssertNil(missingFeed)
+        XCTAssertNil(BoostTrackValueFeed.playPayload(feed: missingFeed, value: value))
+    }
+}

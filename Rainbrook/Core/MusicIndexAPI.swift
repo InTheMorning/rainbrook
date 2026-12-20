@@ -205,16 +205,30 @@ public actor MusicIndexClient {
         return boostReadTrackValue(bytes: answer.body, playId: playID)
     }
 
-    /// Reads the feed of a play in the medium group of the queue item or the record (musicindex ADR 0149
-    /// R-PODSEARCH-5 item 4). The crate makes the URL. It gives no URL for a local key (ADR 0045 item 7), so a local
-    /// key does not reach HTTP.
+    /// Reads the feed of a play for its value, in the medium group of the queue item or the record (musicindex ADR
+    /// 0149 R-PODSEARCH-5 item 4). The crate reads the body. Nil when the status is not 200 or the body has no data
+    /// object. Then the play gives no value payload (musicindex ADR 0117 R-CORE-1).
+    public func trackValueFeed(guid: String, group: MediumGroup, now: Double) async -> BoostTrackValueFeed? {
+        guard let body = try? await feedBody(guid: guid, group: group, now: now) else { return nil }
+        return boostReadTrackValueFeed(bytes: body)
+    }
+
+    /// Reads the feed of the track information screen, in the medium group of the queue item or the live item. The
+    /// screen also shows the website, the npub and the RSS URL, which the value read of the crate does not give.
     public func feed(guid: String, group: MediumGroup, now: Double) async throws -> FeedResponse {
+        let body = try await feedBody(guid: guid, group: group, now: now)
+        do { return try JSONDecoder().decode(MusicIndexObject<FeedResponse>.self, from: body).data }
+        catch { throw MusicIndexError.decode }
+    }
+
+    /// The body of a feed read with status 200. The crate makes the URL. It gives no URL for a local key (ADR 0045
+    /// item 7), so a local key does not reach HTTP.
+    private func feedBody(guid: String, group: MediumGroup, now: Double) async throws -> Data {
         guard let address = boostTrackValueFeedUrl(base: base.absoluteString, feedGuid: guid, group: group),
               let url = URL(string: address) else { throw MusicIndexError.privateItem }
         let answer = try await response(url: url, now: now)
         guard answer.status == 200 else { throw MusicIndexError.status(answer.status) }
-        do { return try JSONDecoder().decode(MusicIndexObject<FeedResponse>.self, from: answer.body).data }
-        catch { throw MusicIndexError.decode }
+        return answer.body
     }
 
     /// Reads the node options one time through the shared HTTP pause. After a failed read, the next call reads again.
@@ -274,5 +288,13 @@ public enum RetryAfter {
         let trimmed = header?.trimmingCharacters(in: .whitespaces)
         let seconds = trimmed.flatMap { Int($0) }.map { max(0, $0) } ?? 30
         return Double(seconds)
+    }
+}
+
+extension BoostTrackValueFeed {
+    /// The value payload of an on-demand play. The play gives it only when the feed read gave a result: status 200
+    /// and a data object (musicindex ADR 0117 R-CORE-1).
+    public static func playPayload(feed: BoostTrackValueFeed?, value: BoostTrackValue?) -> RelayValuePayload? {
+        feed == nil ? nil : value?.payload
     }
 }

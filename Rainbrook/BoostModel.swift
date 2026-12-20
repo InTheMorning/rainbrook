@@ -319,7 +319,7 @@ final class BoostModel: ObservableObject {
             return
         }
         guard let client = musicIndex else { return }
-        let feedRead = feedRead(feedGuid: item.feedGuid, client: client)
+        let feedRead = feedRead(feedGuid: item.feedGuid, group: item.group, client: client)
         let read = Task {
             async let track = client.trackValue(
                 feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group, playID: playID.uuidString,
@@ -573,12 +573,10 @@ final class BoostModel: ObservableObject {
     }
 
     /// One index read of a feed for each feed GUID. A failed read is not kept, so the next call reads it again.
-    private func feedRead(feedGuid: String, client: MusicIndexClient) -> Task<FeedResponse?, Never> {
+    private func feedRead(feedGuid: String, group: MediumGroup, client: MusicIndexClient) -> Task<FeedResponse?, Never> {
         if let existing = feedReads[feedGuid] { return existing }
         let read = Task { [weak self] in
-            let feed: FeedResponse? = try? await client.object(
-                .feed(guid: feedGuid), now: ProcessInfo.processInfo.systemUptime
-            )
+            let feed = try? await client.feed(guid: feedGuid, group: group, now: ProcessInfo.processInfo.systemUptime)
             if feed == nil { self?.feedReads[feedGuid] = nil }
             return feed
         }
@@ -589,7 +587,8 @@ final class BoostModel: ObservableObject {
     /// The index `feed_title` of a song feed (musicindex ADR 0146 R-BOOSTSONG-3 item 2), or nil.
     private func indexFeedTitle(feedGuid: String) async -> String? {
         guard let client = musicIndex else { return nil }
-        return await feedRead(feedGuid: feedGuid, client: client).value?.title
+        // A relay value payload names no medium group. A song of a stream is an item of a music feed.
+        return await feedRead(feedGuid: feedGuid, group: .music, client: client).value?.title
     }
 
     /// Pays the parts of one boost. The auto-boost and the manual boost use this path.

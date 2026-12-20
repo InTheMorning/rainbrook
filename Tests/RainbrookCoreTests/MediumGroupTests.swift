@@ -75,15 +75,26 @@ final class MediumGroupTests: XCTestCase {
         XCTAssertEqual(paths.first.map { $0.hasPrefix("/podcast/v1/") }, true, "\(paths)")
     }
 
-    /// A podcast queue item reads its value in the group podcast. The node gives 404 on /v1 for a podcast track.
-    func testAPodcastQueueItemReadsItsValueInTheGroupPodcast() async {
+    /// The two reads of the value of an on-demand play: the feed and the track. A podcast queue item reads both in the
+    /// group podcast, and a music item reads both in the group music. The node gives 404 on /v1 for a podcast feed.
+    func testThePlayValueReadsUseTheGroupOfTheQueueItem() async {
+        let music = QueueItem(group: .music, feedGuid: "r1", trackGuid: "t1", title: "Track",
+                              audioURL: URL(string: "https://example.org/t1.mp3")!)
+        for (item, prefix) in [(episode, "/podcast/v1/feeds/"), (music, "/v1/feeds/")] {
+            let http = FakeMusicIndexHTTP(Array(repeating: .init(status: 404, retryAfter: nil, body: Data()), count: 2))
+            let client = MusicIndexClient(http: http)
+            _ = try? await client.feed(guid: item.feedGuid, group: item.group, now: 0)
+            _ = await client.trackValue(feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group,
+                                        playID: "p", now: 0)
+            let paths = await http.requestedURLs().map(\.path)
+            XCTAssertEqual(paths, [prefix + item.feedGuid, prefix + item.feedGuid + "/tracks/" + item.trackGuid],
+                           "musicindex ADR 0149 R-PODSEARCH-5: the play value reads use the group of the item.")
+        }
         let http = FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: Data())])
-        _ = await MusicIndexClient(http: http).trackValue(feedGuid: episode.feedGuid, trackGuid: episode.trackGuid,
-                                                          group: episode.group, playID: "p", now: 0)
+        _ = try? await MusicIndexClient(http: http).feed(guid: "s1", group: .podcast, now: 0)
         let urls = await http.requestedURLs()
         XCTAssertEqual(urls.map(\.absoluteString),
-                       ["https://api.musicindex.org/podcast/v1/feeds/s1/tracks/e1?include=payment_routes"],
-                       "musicindex ADR 0149 R-PODSEARCH-5: a podcast item reads its value in the group podcast.")
+                       ["https://api.musicindex.org/podcast/v1/feeds/s1?include=tracks%2Cremote_items%2Cpublisher%2Csource_links%2Csource_ids"])
     }
 
     func testAMusicRecordKeepsTheMusicRoutes() {

@@ -15,7 +15,7 @@ final class MusicIndexAPITests: XCTestCase {
         let http = FakeMusicIndexHTTP(Array(repeating: response(status: 200, body: "{}"), count: 4))
         let client = MusicIndexClient(http: http)
         do {
-            let _: FeedResponse = try await client.object(.feed(guid: "private:feed"), now: 0)
+            _ = try await client.feed(guid: "private:feed", group: .music, now: 0)
             XCTFail("A private key must not reach HTTP")
         } catch { XCTAssertEqual(error as? MusicIndexError, .privateItem) }
         // The lib gives no track value URL for a local key (ADR 0045 item 7).
@@ -37,17 +37,6 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(feed.npub, "npub1...")
     }
 
-    func testRouteURLs() throws {
-        let base = URL(string: "https://api.musicindex.org")!
-        func query(_ route: MusicIndexRoute, cursor: String? = nil) -> (String, [String: String]) {
-            let url = route.url(base: base, cursor: cursor)
-            let values = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
-            return (url.path, Dictionary(uniqueKeysWithValues: values.map { ($0.name, $0.value!) }))
-        }
-        XCTAssertEqual(query(.feed(guid: "feed-id")).1["include"], "tracks,remote_items,publisher,source_links,source_ids")
-        XCTAssertEqual(query(.feed(guid: "f"), cursor: "next").1["cursor"], "next")
-    }
-
     func test429StopsEveryReadUntilRetryTime() async throws {
         let http = FakeMusicIndexHTTP([
             response(status: 429, retryAfter: "12"),
@@ -55,17 +44,17 @@ final class MusicIndexAPITests: XCTestCase {
         ])
         let client = MusicIndexClient(http: http)
         do {
-            let _: FeedResponse = try await client.object(.feed(guid: "f"), now: 100)
+            _ = try await client.feed(guid: "f", group: .music, now: 100)
             XCTFail("Expected 429 stop")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 112)) }
         do {
-            let _: FeedResponse = try await client.object(.feed(guid: "f"), now: 111)
+            _ = try await client.feed(guid: "f", group: .music, now: 111)
             XCTFail("Expected active stop")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 112)) }
         let callsDuringStop = await http.callCount()
         XCTAssertEqual(callsDuringStop, 1)
 
-        let feed: FeedResponse = try await client.object(.feed(guid: "f"), now: 112)
+        let feed = try await client.feed(guid: "f", group: .music, now: 112)
         XCTAssertEqual(feed.feedGuid, "f")
         let callsAtLimit = await http.callCount()
         XCTAssertEqual(callsAtLimit, 2)
@@ -73,7 +62,7 @@ final class MusicIndexAPITests: XCTestCase {
         let fallback = FakeMusicIndexHTTP([response(status: 429, retryAfter: nil)])
         let fallbackClient = MusicIndexClient(http: fallback)
         do {
-            let _: FeedResponse = try await fallbackClient.object(.feed(guid: "f"), now: 50)
+            _ = try await fallbackClient.feed(guid: "f", group: .music, now: 50)
             XCTFail("Expected fallback stop")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 80)) }
     }
@@ -81,13 +70,13 @@ final class MusicIndexAPITests: XCTestCase {
     func testStatusAndDecodeErrors() async throws {
         let statusClient = MusicIndexClient(http: FakeMusicIndexHTTP([response(status: 500)]))
         do {
-            let _: FeedResponse = try await statusClient.object(.feed(guid: "f"), now: 0)
+            _ = try await statusClient.feed(guid: "f", group: .music, now: 0)
             XCTFail("Expected status error")
         } catch { XCTAssertEqual(error as? MusicIndexError, .status(500)) }
 
         let decodeClient = MusicIndexClient(http: FakeMusicIndexHTTP([response(status: 200, body: "not json")]))
         do {
-            let _: FeedResponse = try await decodeClient.object(.feed(guid: "f"), now: 0)
+            _ = try await decodeClient.feed(guid: "f", group: .music, now: 0)
             XCTFail("Expected decode error")
         } catch { XCTAssertEqual(error as? MusicIndexError, .decode) }
     }
@@ -151,7 +140,7 @@ extension MusicIndexAPITests {
         let stopped = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
         XCTAssertNil(stopped)
         do {
-            let _: FeedResponse = try await client.object(.feed(guid: "f"), now: 1)
+            _ = try await client.feed(guid: "f", group: .music, now: 1)
             XCTFail("The 429 answer stops each read")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 12)) }
     }

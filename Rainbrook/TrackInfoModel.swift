@@ -989,16 +989,16 @@ final class TrackInfoModel: ObservableObject {
     }
 
     private func updateInfoFeed() {
-        let guid = displaySource == .track ? queueItem?.feedGuid : liveItem?.feedGuid
+        let source = displaySource == .track ? queueItem.map { ($0.feedGuid, $0.group) }
+            : liveItem.map { ($0.feedGuid, $0.group) }
+        let guid = source?.0
         guard guid != infoFeedGuid else { return }
         infoFeedTask?.cancel()
         infoFeedGuid = guid
         infoFeed = nil
-        guard let guid, !guid.isEmpty, !isPrivateKey(key: guid) else { return }
+        guard let guid, let group = source?.1, !guid.isEmpty, !isPrivateKey(key: guid) else { return }
         infoFeedTask = Task { [weak self, musicIndex] in
-            let feed: FeedResponse? = try? await musicIndex.object(
-                .feed(guid: guid), now: ProcessInfo.processInfo.systemUptime
-            )
+            let feed = try? await musicIndex.feed(guid: guid, group: group, now: ProcessInfo.processInfo.systemUptime)
             guard !Task.isCancelled, let self, self.infoFeedGuid == guid else { return }
             self.infoFeed = feed
         }

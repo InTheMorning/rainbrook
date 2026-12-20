@@ -19,37 +19,6 @@ public func musicIndexPOSTRequest(_ url: URL, json: String) -> URLRequest {
     return request
 }
 
-/// ADR 0037 §The data source: the routes of the browser.
-public enum MusicIndexRoute: Equatable, Sendable {
-    case feed(guid: String)
-
-    /// ADR 0045 item 7 and musicindex ADR 0124 R-PRIVATE-3 item 4: do not send local keys in an HTTP request.
-    public var holdsPrivateKey: Bool {
-        switch self {
-        case .feed(let guid): isPrivateKey(key: guid)
-        }
-    }
-
-    public func url(base: URL, cursor: String?) -> URL {
-        var components = URLComponents(url: base, resolvingAgainstBaseURL: false)!
-        var path: String
-        var items: [URLQueryItem] = []
-        switch self {
-        case .feed(let guid):
-            path = "/v1/feeds/\(Self.pathComponent(guid))"
-            items.append(URLQueryItem(name: "include", value: "tracks,remote_items,publisher,source_links,source_ids"))
-        }
-        if let cursor { items.append(URLQueryItem(name: "cursor", value: cursor)) }
-        components.percentEncodedPath = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
-        components.queryItems = items
-        return components.url!
-    }
-
-    private static func pathComponent(_ value: String) -> String {
-        value.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? value
-    }
-}
-
 public struct MusicIndexObject<Value: Decodable & Sendable>: Decodable, Sendable {
     public let data: Value
 }
@@ -236,10 +205,15 @@ public actor MusicIndexClient {
         return boostReadTrackValue(bytes: answer.body, playId: playID)
     }
 
-    /// Reads one object, for example a feed.
-    public func object<Value: Decodable & Sendable>(_ route: MusicIndexRoute, now: Double) async throws -> Value {
-        let data = try await response(route, cursor: nil, now: now)
-        do { return try JSONDecoder().decode(MusicIndexObject<Value>.self, from: data).data }
+    /// Reads the feed of a play in the medium group of the queue item or the record (musicindex ADR 0149
+    /// R-PODSEARCH-5 item 4). The crate makes the URL. It gives no URL for a local key (ADR 0045 item 7), so a local
+    /// key does not reach HTTP.
+    public func feed(guid: String, group: MediumGroup, now: Double) async throws -> FeedResponse {
+        guard let address = boostTrackValueFeedUrl(base: base.absoluteString, feedGuid: guid, group: group),
+              let url = URL(string: address) else { throw MusicIndexError.privateItem }
+        let answer = try await response(url: url, now: now)
+        guard answer.status == 200 else { throw MusicIndexError.status(answer.status) }
+        do { return try JSONDecoder().decode(MusicIndexObject<FeedResponse>.self, from: answer.body).data }
         catch { throw MusicIndexError.decode }
     }
 
@@ -279,14 +253,6 @@ public actor MusicIndexClient {
         if successful { cachedNodeOptions = options }
         nodeOptionsTask = nil
         return options
-    }
-
-    private func response(_ route: MusicIndexRoute, cursor: String?, now: Double) async throws -> Data {
-        guard !route.holdsPrivateKey else { throw MusicIndexError.privateItem }
-        let url = route.url(base: base, cursor: cursor)
-        let answer = try await response(url: url, now: now)
-        guard answer.status == 200 else { throw MusicIndexError.status(answer.status) }
-        return answer.body
     }
 
     private func response(url: URL, now: Double) async throws -> (status: Int, retryAfter: String?, body: Data) {

@@ -8,6 +8,7 @@ private struct TrackRowActionsModifier: ViewModifier {
     let actions: TrackRowActions
     let title: String
     @Binding var isPresented: Bool
+    let accessibleMenu: Bool
     let isEnabled: (TrackRowAction) -> Bool
     let perform: (TrackRowAction) -> Void
 
@@ -24,6 +25,9 @@ private struct TrackRowActionsModifier: ViewModifier {
                 Button("Cancel", role: .cancel) { undoCenter.action() }
             }
             .contextMenu { buttons(actions.menu) }
+            .accessibilityActions {
+                if accessibleMenu { buttons(actions.menu) }
+            }
     }
 
     @ViewBuilder
@@ -46,10 +50,11 @@ private struct TrackRowActionsModifier: ViewModifier {
 
 extension View {
     func trackRowActions(_ actions: TrackRowActions, title: String, isPresented: Binding<Bool>,
+                         accessibleMenu: Bool = false,
                          isEnabled: @escaping (TrackRowAction) -> Bool = { _ in true },
                          perform: @escaping (TrackRowAction) -> Void) -> some View {
         modifier(TrackRowActionsModifier(actions: actions, title: title, isPresented: isPresented,
-                                         isEnabled: isEnabled, perform: perform))
+                                         accessibleMenu: accessibleMenu, isEnabled: isEnabled, perform: perform))
     }
 }
 #endif

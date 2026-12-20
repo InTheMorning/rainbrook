@@ -453,6 +453,7 @@ struct LibraryTrackRow: View {
     @State private var showingMore = false
 
     var body: some View {
+        let trackTile = view == .tiles
         let state = downloads.state(trackGuid: track.trackGuid, library: library)
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
             place: .list, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate
@@ -467,7 +468,8 @@ struct LibraryTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     LibraryItemLabel(title: track.title, subtitle: (try? privateTrackRow(track: track).secondLine) ?? "",
-                                     cover: track.cover, typeWord: track.isPrivate ? track.typeWord : "Track", color: ColorTokens.track,
+                                     cover: track.cover, typeWord: track.isPrivate && !trackTile ? track.typeWord : "Track",
+                                     color: ColorTokens.track,
                                      date: track.date, view: view, duration: track.durationSeconds.map(Int.init),
                                      state: state,
                                      stateTap: selecting ? nil : { tap in
@@ -477,15 +479,15 @@ struct LibraryTrackRow: View {
                                          case .retryDownload: _ = downloads.enqueue([track])
                                          case .addToLibrary: break
                                          }
-                                     }, isPrivate: track.isPrivate)
+                                     }, isPrivate: track.isPrivate, trackTile: trackTile)
                 }
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
-            if !actions.menu.isEmpty { MoreButton { showingMore = true } }
+            if !trackTile && !actions.menu.isEmpty { MoreButton { showingMore = true } }
         }
         .libraryRowFailure(anchorID: track.id)
-        .trackRowActions(actions, title: track.title, isPresented: $showingMore) { action in
+        .trackRowActions(actions, title: track.title, isPresented: $showingMore, accessibleMenu: trackTile) { action in
             if action == .addToLibrary {
                 libraryActions?.add(.tracks(tracks: [track]), anchorID: track.id, client: follows.client,
                                     library: library, downloads: downloads, undoCenter: undoCenter)

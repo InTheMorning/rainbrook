@@ -211,6 +211,7 @@ struct LibraryItemLabel: View {
     var subtitleIsMuted = false
     var isPrivate = false
     var entityArtwork: EntityCoverArtwork?
+    var trackTile = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.listDurationText) private var listDurationText
     @Environment(\.listNumberText) private var listNumberText
@@ -233,20 +234,25 @@ struct LibraryItemLabel: View {
             VStack(alignment: .leading, spacing: 6) {
                 artwork(size: nil)
                 titleText.font(.headline).lineLimit(2)
-                if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
-                HStack {
-                    if let subtitleSymbol { Image(systemName: subtitleSymbol).accessibilityHidden(true) }
-                    Text(subtitle)
+                if trackTile {
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    trackTileTypeLine
+                } else {
+                    if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
+                    HStack {
+                        if let subtitleSymbol { Image(systemName: subtitleSymbol).accessibilityHidden(true) }
+                        Text(subtitle)
+                    }
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    HStack {
+                        typeDot
+                        Text(typeWord).foregroundStyle(marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.primary))
+                        stateIcons
+                    }
+                    .font(.caption)
+                    if let date { Text(date, format: .dateTime.year().month().day()).font(.caption).foregroundStyle(.secondary) }
+                    durationText
                 }
-                .font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                HStack {
-                    typeDot
-                    Text(typeWord).foregroundStyle(marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.primary))
-                    stateIcons
-                }
-                .font(.caption)
-                if let date { Text(date, format: .dateTime.year().month().day()).font(.caption).foregroundStyle(.secondary) }
-                durationText
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .contentShape(Rectangle())
@@ -282,6 +288,23 @@ struct LibraryItemLabel: View {
             .frame(minHeight: TrackRowLines.minHeight(layout))
             .contentShape(Rectangle())
         }
+    }
+
+    private var trackTileTypeLine: some View {
+        let seconds = duration.map(Double.init)
+        let text = seconds.map { "\(typeWord) · \(playTimeText(seconds: $0))" } ?? typeWord
+        let spoken = [isPrivate ? privateFeedRowMark() : nil, typeWord,
+                      seconds.map { playTimeSpoken(seconds: $0) }].compactMap { $0 }.joined(separator: ", ")
+        return HStack(spacing: 6) {
+            typeDot
+            if isPrivate {
+                Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            Text(text).monospacedDigit().accessibilityLabel(spoken)
+        }
+        .font(.caption)
+        .lineLimit(1)
     }
 
     private var lines: TrackRowLines? {

@@ -52,6 +52,10 @@
 - Revised: 2026-12-18. Item 17 cites musicindex ADR 0142 R-PAGEHEADER-4 item 1 for a page: the page has no
   heading row of **Tracks**, and **Select** is an item of ⋯. The orchestrator session relayed the correction. The
   code follows ADR 0142.
+- Revised: 2026-12-20. Item 13 gives a track tile no controls that a person can see. A long press opens the menu.
+- Operator choice, 2026-12-20, relayed by the orchestrator session: option C of the track tile mockups
+  (`check-apks/tile-mockups/tiles.png` in musicindex-research). Task:
+  [track tile task 001](../tasks/track-tile-task-001-no-visible-controls.md).
 - Changed by: [ADR 0045](0045-a-private-feed-in-the-library.md). A Library item has a source, and a private feed
   is an item with its own key, page and actions.
 - Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). **Playlists** is the fourth Library segment, the
@@ -145,7 +149,10 @@
     A**, a letter row starts the list at a letter (musicindex ADR 0080 R-LIST-1 item 2). The sequence is "#", then A
     to Z. **Z to A** gives Z to A, then "#" (musicindex ADR 0054 R-LIST-13 item 6).
 13. A tile list has two columns. A tile shows the artwork, the name, the dot line of the type color and the type and
-    date line. In **Artists**, a row and a tile show the dot, and a hollow dot shows an inferred artist.
+    date line. In **Artists**, a row and a tile show the dot, and a hollow dot shows an inferred artist. A track tile
+    has no ⋯ button and no state icons, and its artwork fills the column. It shows the title on a maximum of 2 lines,
+    "artist · release" on 1 line and the type line: the dot, a lock for a private track, then "Track · duration". A
+    long press on a track tile opens the menu of ⋯, and VoiceOver gives the same items as custom actions.
 14. The app keeps the sort and the view of each list on the phone.
 
 ### The Library state

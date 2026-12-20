@@ -143,6 +143,33 @@ final class LibraryPlaylistsUITests: XCTestCase {
         try checkPrivateReleaseReverse(app)
     }
 
+    func testTheLibraryTrackTilesOpenTheMenuOnALongPress() throws {
+        guard let app = try launchApp() else { return }
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        app.buttons["Releases"].firstMatch.tap()
+        let release = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wide Cover,")).firstMatch
+        guard release.waitForExistence(timeout: 10) else {
+            return XCTFail("Library Releases shows no Wide Cover tile.")
+        }
+        let columnWidth = release.frame.width
+
+        app.buttons["Tracks"].firstMatch.tap()
+        app.buttons["Sort and View"].firstMatch.tap()
+        let tiles = app.buttons["Tiles"].firstMatch
+        XCTAssertTrue(tiles.waitForExistence(timeout: 5))
+        tiles.tap()
+
+        let track = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Private Track 1,")).firstMatch
+        guard track.waitForExistence(timeout: 10) else {
+            return XCTFail("Library Tracks shows no Private Track 1 tile.")
+        }
+        XCTAssertEqual(track.frame.width, columnWidth, accuracy: 1)
+        XCTAssertFalse(app.buttons["More"].firstMatch.exists)
+
+        track.press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["Play Next"].firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testSearchSharesTheReleasesView() throws {
         guard let app = try launchApp() else { return }
         try checkSearchSharesTheReleasesView(app)

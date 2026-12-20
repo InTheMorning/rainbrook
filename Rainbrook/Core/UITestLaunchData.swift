@@ -37,6 +37,16 @@ public enum UITestLaunchData {
         ]
     }
 
+    /// Track tile task 001: a track with a cover, alone in the Library. With the private tracks, Library **Tracks**
+    /// shows a tile with a cover and tiles with the lock.
+    public static let trackTitle = "Test Track"
+    public static var track: LibraryTrack {
+        LibraryTrack(group: .music, feedGuid: "a1a1a1a1-0000-4000-8000-000000000104",
+                     trackGuid: "a1a1a1a1-0000-4000-8000-000000000701", title: trackTitle, artist: "Test Artist",
+                     releaseTitle: "Wide Cover", typeWord: "Track", durationSeconds: 225, artworkURL: wideCover,
+                     audioURL: URL(string: "https://test-track.invalid/track.mp3")!, medium: "music")
+    }
+
     /// With `argument`, this launch argument adds the test playlist.
     public static let playlistArgument = "-RainbrookUITestPlaylist"
 
@@ -94,7 +104,8 @@ public enum UITestLaunchData {
             LibraryTrack(group: .music, feedGuid: guid, trackGuid: "private:a1a1a1a1-0000-4000-8000-00000000031\(number)",
                          title: "Private Track \(number)", artist: "Test Artist", releaseTitle: privateReleaseTitle,
                          typeWord: "Album", durationSeconds: 60,
-                         audioURL: URL(string: "https://private.invalid/track-\(number).mp3")!, source: source)
+                         audioURL: URL(string: "https://private.invalid/track-\(number).mp3")!, source: source,
+                         medium: "music")
         }
         return LibraryRelease(group: .music, feedGuid: guid, title: privateReleaseTitle, artist: "Test Artist", typeWord: "Album",
                               tracks: tracks, source: source)
@@ -176,7 +187,8 @@ public enum UITestLaunchData {
         _ = try? model.update(event: .load(library: nil, follows: nil))
         var bytes: Data?
         let releases = releases + [privateRelease] + (manyReleases ? Self.manyReleases : [])
-        let events = releases.map { LibraryEvent.addRelease(release: $0) } + (podcasts ? podcastEvents : [])
+        let events = releases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
+            + (podcasts ? podcastEvents : [])
         for event in events {
             for effect in (try? model.update(event: event)) ?? [] {
                 if case .saveLibrary(let saved) = effect { bytes = saved }

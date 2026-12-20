@@ -76,3 +76,5 @@ Visual (open until a person examines it):
   was 3, 1, 2. A hold of 1 s did not lift the row.
 - Open point: with no edit mode, a long press anywhere on the row starts the drag, not only on the handle.
   musicindex ADR 0080 R-LIST-2 item 2 says that the drag starts only from the handle.
+- Operator choice, 2026-12-20, relayed by the orchestrator session: the operator accepted the long press drag on
+  the full row. The website session changes musicindex ADR 0080 R-LIST-2 item 2. The app does not change.

@@ -7,8 +7,8 @@ import MusicIndexFFI
 /// the title of the last show payload and the index feed title of each song feed GUID.
 @MainActor
 public final class BoostShowState {
-    /// Reads the index `feed_title` of a feed GUID. It gives nil when the read fails.
-    public typealias FeedTitleRead = @Sendable (_ feedGuid: String) async -> String?
+    /// Reads the index `feed_title` of a feed GUID in its medium group. It gives nil when the read fails.
+    public typealias FeedTitleRead = @Sendable (_ feedGuid: String, _ group: MediumGroup) async -> String?
 
     /// The title of the last show payload of the stream that plays (R-BOOSTSONG-2 item 4).
     public private(set) var keptShowTitle: String?
@@ -34,14 +34,17 @@ public final class BoostShowState {
 
     /// Keeps the show title of a payload. A song payload with no `podcastName` starts one read of its index feed
     /// title (R-BOOSTSONG-3 item 2). The app reads the title when the payload arrives, so a boost does not wait.
+    /// The read uses the group of the payload (musicindex ADR 0149 R-PODSEARCH-5 item 5). `trackSongSelect` gives
+    /// that group. When it gives no song, the read uses the group music.
     public func receive(_ payload: RelayValuePayload) {
         keptShowTitle = boostKeptShowTitle(kept: keptShowTitle, payload: payload)
         guard relayPayloadKind(payload: payload) == .song, payload.podcastName?.isEmpty ?? true,
               let feedGuid = payload.feedGuid, !feedGuid.isEmpty,
               feedTitles[feedGuid] == nil, feedTitleReads[feedGuid] == nil else { return }
         let read = readFeedTitle
+        let group = trackSongSelect(queue: nil, title: "", payload: payload)?.group ?? .music
         feedTitleReads[feedGuid] = Task { [weak self] in
-            let title = await read(feedGuid)
+            let title = await read(feedGuid, group)
             guard let self else { return }
             self.feedTitleReads[feedGuid] = nil
             // A failed read is not kept, so the next payload of the feed reads it again.

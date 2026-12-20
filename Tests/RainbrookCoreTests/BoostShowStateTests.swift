@@ -144,7 +144,7 @@ final class BoostShowStateTests: XCTestCase {
 
     /// Item 2: a new stream removes the kept show payload.
     func testNewStreamRemovesTheKeptShowPayload() throws {
-        let state = BoostShowState { _ in nil }
+        let state = BoostShowState { _, _ in nil }
         state.receive(payload(showPayloadJSON))
         XCTAssertEqual(state.keptShowTitle, "Homegrown Hits")
         let song = payload(songPayloadJSON)
@@ -177,7 +177,7 @@ final class BoostShowStateTests: XCTestCase {
         XCTAssertTrue(BoostShowState.stationPlays(transportIsTrack: false, liveItemPlays: false, state: .playing))
 
         let reads = FeedReads()
-        let state = BoostShowState { await reads.read($0) }
+        let state = BoostShowState { guid, _ in await reads.read(guid) }
         let song = payload(songPayloadJSON)
         state.receive(song)
         await state.readsEnded()
@@ -197,7 +197,7 @@ final class BoostShowStateTests: XCTestCase {
     /// boost make no new request.
     func testSongFeedTitleIsReadOneTimeAndKept() async throws {
         let reads = FeedReads()
-        let state = BoostShowState { await reads.read($0) }
+        let state = BoostShowState { guid, _ in await reads.read(guid) }
         let song = payload(songPayloadJSON)
 
         state.receive(song)
@@ -216,5 +216,27 @@ final class BoostShowStateTests: XCTestCase {
         XCTAssertEqual(object["podcast"] as? String, "Kurtisdrums")
         let readsAfterBoost = await reads.guids
         XCTAssertEqual(readsAfterBoost, ["song-feed"], "A boost and a later payload make no new request.")
+    }
+
+    /// musicindex ADR 0149 R-PODSEARCH-5 item 5: the song feed title read uses the group of the payload. A payload
+    /// with "group": "podcast" reads /podcast/v1, and a payload with no key reads /v1.
+    func testTheSongFeedTitleReadUsesTheGroupOfThePayload() async throws {
+        let body = Data(#"{"data":{"feed_guid":"song-feed","title":"Kurtisdrums"}}"#.utf8)
+        let podcastJSON = songPayloadJSON.replacingOccurrences(of: #""type": "music","#,
+                                                               with: #""type": "music", "group": "podcast","#)
+        XCTAssertNotEqual(podcastJSON, songPayloadJSON)
+        XCTAssertEqual(payload(podcastJSON).group, "podcast")
+        for (json, path) in [(podcastJSON, "/podcast/v1/feeds/song-feed"), (songPayloadJSON, "/v1/feeds/song-feed")] {
+            let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
+            let client = MusicIndexClient(http: http)
+            let state = BoostShowState { guid, group in
+                (try? await client.playFeed(guid: guid, group: group, now: 0))??.title
+            }
+            state.receive(payload(json))
+            await state.readsEnded()
+            let paths = await http.requestedURLs().map(\.path)
+            XCTAssertEqual(paths, [path])
+            XCTAssertEqual(state.feedTitle(feedGuid: "song-feed"), "Kurtisdrums")
+        }
     }
 }

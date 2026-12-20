@@ -42,8 +42,8 @@ final class BoostModel: ObservableObject {
     private var playReads: [UUID: Task<Void, Never>] = [:]
     private var feedReads: [String: Task<PlayFeed?, Never>] = [:]
     /// The kept show and the song feed titles of the stream (musicindex ADR 0146).
-    private lazy var showState = BoostShowState { [weak self] feedGuid in
-        await self?.indexFeedTitle(feedGuid: feedGuid)
+    private lazy var showState = BoostShowState { [weak self] feedGuid, group in
+        await self?.indexFeedTitle(feedGuid: feedGuid, group: group)
     }
     /// What plays now: the `feedTitle` of the live item, and whether the selected station plays
     /// (`BoostShowState.stationPlays`). `TrackInfoModel` sets it. musicindex ADR 0146 R-BOOSTSONG-2 and the station
@@ -576,11 +576,11 @@ final class BoostModel: ObservableObject {
         return read
     }
 
-    /// The index `feed_title` of a song feed (musicindex ADR 0146 R-BOOSTSONG-3 item 2), or nil.
-    private func indexFeedTitle(feedGuid: String) async -> String? {
+    /// The index `feed_title` of a song feed (musicindex ADR 0146 R-BOOSTSONG-3 item 2), or nil. The read uses the
+    /// group of the payload (musicindex ADR 0149 R-PODSEARCH-5 item 5).
+    private func indexFeedTitle(feedGuid: String, group: MediumGroup) async -> String? {
         guard let client = musicIndex else { return nil }
-        // BoostShowState gives only the feed GUID, not the group of the payload. Thus this read uses the group music.
-        return await feedRead(feedGuid: feedGuid, group: .music, client: client).value?.title
+        return await feedRead(feedGuid: feedGuid, group: group, client: client).value?.title
     }
 
     /// Pays the parts of one boost. The auto-boost and the manual boost use this path.

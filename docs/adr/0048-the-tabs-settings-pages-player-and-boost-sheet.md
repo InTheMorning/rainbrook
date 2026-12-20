@@ -7,6 +7,9 @@
   and 10.
 - Changed by: musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md`
   in musicindex), items 12, 27 and 53: the row **About**, no **App name** field, and the two boost text footers.
+- Changed by: musicindex ADR 0154
+  (`docs/adr/0154-the-phone-apps-use-plain-glyphs-and-icon-only-slide-buttons.md` in musicindex), R-GLYPH-1: the
+  edit button of a station row shows three dots with no circle (`ellipsis`).
 - Supersedes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md), The tabs,
   Settings, the pages, the player and the boost sheet. ADR 0040 had three "Changed by" lines (ADR 0044, ADR 0046
   and ADR 0047). The saved filter row is a fourth change of item 12. This record restates each live rule of ADR
@@ -34,8 +37,8 @@
   leaves the player button row, and its links become the group **Support links** of the info menu. Its place in the
   row gets the Library state icon of the song that plays, with the states and the taps of a track row. The info
   menu gets the first group **Song: TITLE** with **Open Release**. Items 39, 49, 50 and 51 give the rules.
-- Operator choice, 2026-12-06: the edit button of a station row shows three dots in a circle
-  (`ellipsis.circle`), not the info symbol. The operator rejected the wrench and the pencil. The cause: the
+- Operator choice, 2026-12-06: the edit button of a station row shows three dots (`ellipsis`, with no circle
+  since musicindex ADR 0154 R-GLYPH-1), not the info symbol. The operator rejected the wrench and the pencil. The cause: the
   player uses the info button for a menu, and the gear is the Settings button of the tab. Items 6 and 7 give the
   change.
 - Operator choice, 2026-12-11, relayed by the orchestrator session: in Search, the mini player must not move up

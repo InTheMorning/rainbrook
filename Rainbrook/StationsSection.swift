@@ -91,7 +91,7 @@ struct StationsSection: View {
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             if station.kind == .typed {
                 Button { openEditor(station) } label: {
-                    Label("Edit \(station.name)", systemImage: "ellipsis.circle")
+                    Label("Edit \(station.name)", systemImage: "ellipsis")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.borderless)
@@ -99,7 +99,7 @@ struct StationsSection: View {
                 Menu {
                     Button("Delete Station", role: .destructive) { delete(station) }
                 } label: {
-                    Label("More", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+                    Label("More", systemImage: "ellipsis").labelStyle(.iconOnly)
                 }
                 .buttonStyle(.borderless)
             }

@@ -181,7 +181,7 @@ private struct SavedFilterSettingsView: View {
                     .onSubmit { editor.save() }
                     .accessibilityIdentifier("savedFilterField")
                 ForEach(editor.errors, id: \.self) { error in
-                    Label(error, systemImage: "exclamationmark.circle")
+                    Label(error, systemImage: "exclamationmark")
                         .foregroundStyle(Color.danger)
                         .accessibilityIdentifier("savedFilterError")
                 }

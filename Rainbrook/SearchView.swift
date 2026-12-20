@@ -78,7 +78,7 @@ struct SearchView: View {
                         fieldFocused = true
                         cursorRevision += 1
                     } label: {
-                        Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                        Image(systemName: "xmark").frame(width: 44, height: 44)
                     }
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("Clear")

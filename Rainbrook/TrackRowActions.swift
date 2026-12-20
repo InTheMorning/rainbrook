@@ -5,6 +5,7 @@ import RainbrookCore
 
 private struct TrackRowActionsModifier: ViewModifier {
     @EnvironmentObject private var undoCenter: UndoCenter
+    @State private var pendingAction: TrackRowAction?
     let actions: TrackRowActions
     let title: String
     @Binding var isPresented: Bool
@@ -15,35 +16,72 @@ private struct TrackRowActionsModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .swipeActions(edge: .leading, allowsFullSwipe: actions.leadingFull != nil) {
-                buttons(actions.leading)
+                buttons(actions.leading, slide: true, select: performAction)
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: actions.trailingFull != nil) {
-                buttons(actions.trailing)
+                buttons(actions.trailing, slide: true, select: performAction)
             }
-            .confirmationDialog(title, isPresented: $isPresented, titleVisibility: .visible) {
-                buttons(actions.menu)
-                Button("Cancel", role: .cancel) { undoCenter.action() }
+            .sheet(isPresented: $isPresented, onDismiss: performPendingAction) {
+                List {
+                    Section {
+                        buttons(actions.menu) { action in
+                            pendingAction = action
+                            isPresented = false
+                        }
+                    } header: {
+                        Text(title).textCase(nil)
+                    }
+                    Section {
+                        Button("Cancel", role: .cancel) {
+                            undoCenter.action()
+                            isPresented = false
+                        }
+                    }
+                }
+                .foregroundStyle(.primary)
+                .presentationDetents([.medium, .large])
             }
-            .contextMenu { buttons(actions.menu) }
+            .contextMenu { buttons(actions.menu, select: performAction) }
             .accessibilityActions {
-                if accessibleMenu { buttons(actions.menu) }
+                if accessibleMenu { buttons(actions.menu, select: performAction) }
             }
     }
 
+    private func performPendingAction() {
+        guard let action = pendingAction else { return }
+        pendingAction = nil
+        performAction(action)
+    }
+
+    private func performAction(_ action: TrackRowAction) {
+        switch action {
+        case .playNext, .addToQueue, .removeFromLibrary, .removeDownload, .removeFromPlaylist, .removeFromUpNext:
+            break
+        case .addToPlaylist, .copyRssUrl, .addToLibrary, .download:
+            undoCenter.action()
+        }
+        perform(action)
+    }
+
     @ViewBuilder
-    private func buttons(_ items: [TrackRowItem]) -> some View {
+    private func buttons(_ items: [TrackRowItem], slide: Bool = false,
+                         select: @escaping (TrackRowAction) -> Void) -> some View {
         ForEach(items, id: \.action) { item in
-            Button(item.label, role: item.destructive ? .destructive : nil) {
-                switch item.action {
-                case .playNext, .addToQueue, .removeFromLibrary, .removeDownload, .removeFromPlaylist, .removeFromUpNext:
-                    break
-                case .addToPlaylist, .copyRssUrl, .addToLibrary, .download:
-                    undoCenter.action()
-                }
-                perform(item.action)
+            let glyph = SlideGlyph.forAction(item.action)
+            let button = Button(role: slide && item.destructive ? .destructive : nil) {
+                select(item.action)
+            } label: {
+                Label(item.label, systemImage: glyph.symbol)
             }
-            .tint(item.destructive ? Color(token: ColorTokens.danger) : nil)
             .disabled(!isEnabled(item.action))
+
+            if slide {
+                button
+                    .labelStyle(.iconOnly)
+                    .tint(glyph.tint.map { Color(token: $0) })
+            } else {
+                button
+            }
         }
     }
 }

@@ -37,12 +37,12 @@ struct SelectionBar: View {
     private var actions: some View {
         HStack(spacing: 0) {
             if !isLibrary {
-                SelectionIcon(title: "Add to Library", symbol: "plus.circle", enabled: canAdd, action: { undoCenter.action(); add() })
+                SelectionIcon(title: "Add to Library", symbol: "plus", enabled: canAdd, action: { undoCenter.action(); add() })
             }
-            SelectionIcon(title: "Download", symbol: "arrow.down.circle", enabled: canDownload, action: { undoCenter.action(); download() })
-            SelectionIcon(title: "Remove Download", symbol: "arrow.down.circle.badge.xmark", enabled: canRemoveDownload, action: removeDownload)
+            SelectionIcon(title: "Download", symbol: "arrow.down.to.line", enabled: canDownload, action: { undoCenter.action(); download() })
+            SelectionIcon(title: "Remove Download", symbol: "icloud.slash", enabled: canRemoveDownload, action: removeDownload)
             SelectionIcon(title: removesFromPlaylist ? "Remove from Playlist" : "Remove from Library",
-                          symbol: removesFromPlaylist ? "minus.circle" : "trash", enabled: canRemove, action: remove)
+                          symbol: removesFromPlaylist ? "minus" : "trash", enabled: canRemove, action: remove)
                 .tint(Color(token: ColorTokens.danger))
         }
     }

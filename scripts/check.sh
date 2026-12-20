@@ -17,6 +17,28 @@ adr_check="$HOME/.agents/skills/project-baseline/scripts/check_adr_links.py"
 python3 "$adr_check" --bar-from 0024 "$root" || fail "project-baseline §A Binding Rule Lives In A Decision Record: \
 correct the ADR links, the Bar line or the AGENTS.md text that the lines above name."
 
+echo "==> Plain glyphs (musicindex ADR 0154 R-GLYPH-1)"
+circle_variants="$(python3 - <<'PY'
+from pathlib import Path
+import re
+
+symbol_literal = re.compile(r'"([A-Za-z0-9_.]+)"')
+allowed = {
+    Path("Rainbrook/Core/DownloadQueue.swift"): {"circle.dashed"},
+    Path("Rainbrook/SelectionBar.swift"): {"circle", "checkmark.circle.fill"},
+}
+
+for path in sorted(Path("Rainbrook").rglob("*.swift")):
+    for number, line in enumerate(path.read_text().splitlines(), start=1):
+        for symbol in symbol_literal.findall(line):
+            if "circle" in symbol.split(".") and symbol not in allowed.get(path, ()):
+                print(f'{path}:{number} names the circle variant "{symbol}".')
+PY
+)" || fail "musicindex ADR 0154 R-GLYPH-1: the script cannot examine the Swift source."
+[ -z "$circle_variants" ] || fail "musicindex ADR 0154 R-GLYPH-1
+$circle_variants
+Use the plain glyph."
+
 echo "==> musicindex-ffi binding (musicindex ADR 0117 R-CORE-7)"
 # The value case file runs in musicindex-lib through the binding (musicindex ADR 0117 R-CORE-8).
 scripts/build-musicindex-ffi.sh || fail "musicindex ADR 0117 R-CORE-7: the binding of musicindex-lib did not build. \

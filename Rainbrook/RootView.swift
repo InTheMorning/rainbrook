@@ -277,9 +277,9 @@ private struct MiniPlayer: View {
 
     private static func controlSymbol(_ control: MainControl) -> String {
         switch control {
-        case .play: "play.circle.fill"
-        case .pause: "pause.circle.fill"
-        case .stop: "stop.circle.fill"
+        case .play: "play.fill"
+        case .pause: "pause.fill"
+        case .stop: "stop.fill"
         }
     }
 

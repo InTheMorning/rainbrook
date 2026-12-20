@@ -368,9 +368,9 @@ struct PlayerView: View {
 
     private static func controlSymbol(_ control: MainControl) -> String {
         switch control {
-        case .play: return "play.circle.fill"
-        case .pause: return "pause.circle.fill"
-        case .stop: return "stop.circle.fill"
+        case .play: return "play.fill"
+        case .pause: return "pause.fill"
+        case .stop: return "stop.fill"
         }
     }
 
@@ -447,7 +447,7 @@ private struct PlayerBoostHeart: View {
             .frame(width: 60, height: 60)
             .overlay(alignment: .topTrailing) {
                 if showsMark {
-                    Image(systemName: "exclamationmark.circle.fill")
+                    Image(systemName: "exclamationmark")
                         .font(.caption)
                         .foregroundStyle(Color.danger)
                 }
@@ -522,7 +522,7 @@ private struct PlayerInfoMenu: View, Equatable {
                 }
             }
         } label: {
-            Label("Info", systemImage: "info.circle")
+            Label("Info", systemImage: "info")
                 .labelStyle(.iconOnly)
                 .font(.title2)
                 .frame(width: 44, height: 44)

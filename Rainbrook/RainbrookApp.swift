@@ -28,7 +28,8 @@ struct RainbrookApp: App {
                 libraryFile: support.first?.appendingPathComponent("Rainbrook/library.json"),
                 coverFolder: caches.first?.appendingPathComponent("Covers", isDirectory: true),
                 manyReleases: arguments.contains(UITestLaunchData.manyReleasesArgument),
-                playlistStore: arguments.contains(UITestLaunchData.playlistArgument) ? .standardPlaylists : nil
+                playlistStore: arguments.contains(UITestLaunchData.playlistArgument) ? .standardPlaylists : nil,
+                podcasts: arguments.contains(UITestLaunchData.podcastsArgument)
             )
             Task { try? await WalletStore(secrets: KeychainSecretStore()).remove() }
         }

@@ -8,6 +8,8 @@
   source is `research_notes/ui-design/design-b/README.md` of musicindex-research, commit `c86e325`, items P-1 to
   P-10. The boards are in `research_notes/ui-design/design-b/boards/` of the same commit. This record gives
   P-1 to P-7, P-9 and P-10 for Rainbrook in words.
+- Revised: 2026-12-20, item 6. The Library has five segments from the crate, and **Podcasts** is the last segment.
+  Source: musicindex ADR 0151 ([task](../tasks/library-podcasts-task-001-podcast-segment.md)).
 - Bar: crosses modules. The record changes the tab bar, the Settings root, the Library, the playlists, the list
   controls and Search.
 - Changes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 1, 3, 12, 13 and 14 and the
@@ -60,8 +62,10 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 ### The Library
 
 6. The title row of the Library tab has the title **Library**, **Select** and one **Sort and View** menu button.
-   It has no other button. Below the title row is a segmented control with **Releases**, **Artists**, **Tracks** and
-   **Playlists**, in that sequence (ADR 0041 items 7 to 9). The tab opens on **Releases**.
+   It has no other button. Below the title row is a segmented control with the five segments of musicindex ADR 0151
+   R-LIBPOD-1 item 1: **Artists**, **Releases**, **Tracks**, **Playlists** and **Podcasts**. The crate gives the
+   sequence, and the tab opens on the first segment. On a small phone, the row scrolls sideways (R-LIBPOD-1 items 3
+   and 4).
 7. **Playlists** has no **Select**, because a playlist has no Library action.
 8. ADR 0044 items 2 to 9 continue to give the rows and the footers of **Releases**, **Artists** and **Tracks**.
 9. The last row of **Releases** is **Add Private Feed…**, in the accent color, as **Add Station** in the Live tab

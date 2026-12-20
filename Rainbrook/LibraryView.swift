@@ -5,28 +5,125 @@ import RainbrookCore
 @MainActor
 struct LibraryView: View {
     let player: RadioPlayer
-    @State private var selected = LibraryList.initial
+    @EnvironmentObject private var library: LibraryModel
+    @State private var selection: LibrarySegment?
     @State private var showingPrivateFeed = false
     @State private var addedFeedID: String?
 
+    private var segments: [LibrarySegment] { library.contents.lists.segments }
+
     var body: some View {
         VStack(spacing: 0) {
-            SegmentedControl(selection: $selected, segments: LibraryList.ordered.map { ($0, $0.title) })
-                .padding(.horizontal)
-            if selected == .playlists {
-                PlaylistsView()
-            } else {
-                LibraryItemsView(list: selected.list, player: player, addedFeedID: $addedFeedID,
-                                 addFeed: { showingPrivateFeed = true }).id(selected)
+            if let selected = selection ?? segments.first {
+                SegmentedControl(selection: Binding(get: { selection ?? selected }, set: { selection = $0 }),
+                                 segments: segments.map { ($0, title(of: $0)) }, scrollsWhenLabelsDoNotFit: true)
+                    .padding(.horizontal)
+                switch selected {
+                case .playlists: PlaylistsView()
+                case .podcasts: LibraryPodcastsList(player: player)
+                case .artists: items(.artists)
+                case .releases: items(.releases)
+                case .tracks: items(.tracks)
+                }
             }
         }
         .sheet(isPresented: $showingPrivateFeed) {
             PrivateFeedSheet { result in
-                selected = .releases
+                selection = .releases
                 addedFeedID = result
             }
         }
     }
+
+    private func title(of segment: LibrarySegment) -> String {
+        switch segment {
+        case .artists: ListID.artists.title
+        case .releases: ListID.releases.title
+        case .tracks: ListID.tracks.title
+        case .playlists: ListID.playlists.title
+        case .podcasts: "Podcasts"
+        }
+    }
+
+    private func items(_ list: ListID) -> some View {
+        LibraryItemsView(list: list, player: player, addedFeedID: $addedFeedID,
+                         addFeed: { showingPrivateFeed = true }).id(list)
+    }
+}
+
+@MainActor
+private struct LibraryPodcastsList: View {
+    let player: RadioPlayer
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var undoCenter: UndoCenter
+    @State private var playlistItem: LibraryMoreItem?
+
+    private var podcasts: LibraryPodcastsView { library.contents.lists.podcasts }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SegmentedControl(
+                selection: Binding(get: { podcasts.view }, set: { library.send(.podcastView(view: $0)) }),
+                segments: podcasts.views.map { ($0, title(of: $0)) }
+            )
+            .padding(.horizontal)
+            .padding(.top, 8)
+
+            List {
+                if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
+                switch podcasts.view {
+                case .shows:
+                    ForEach(podcasts.shows, id: \.feedGuid) { show in
+                        LibraryRouteLink(route: .libraryShow(show), view: .rows) {
+                            LibraryItemLabel(title: show.title, subtitle: show.artist, cover: show.cover,
+                                             typeWord: "Show", color: ColorTokens.feed, date: nil, view: .rows)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if podcasts.showsEmpty { LibraryEmptyState("Add a show or an episode with More.") }
+                case .episodes:
+                    let episodes = podcasts.episodes
+                    ForEach(episodes) { episode in
+                        LibraryTrackRow(track: episode, tracks: episodes, player: player, view: .rows,
+                                        selecting: false, selected: false, toggle: {},
+                                        perform: { act($0, episode: episode) }, contextTitle: "Episodes")
+                    }
+                    .durationColumn(for: episodes.map { $0.durationSeconds.map(Int.init) })
+                    if podcasts.episodesEmpty { LibraryEmptyState("Add an episode with More.") }
+                }
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $playlistItem) { item in
+            AddToPlaylistSheet(tracks: item.tracks) {}
+        }
+    }
+
+    private func title(of view: PodcastView) -> String {
+        switch view {
+        case .shows: "Shows"
+        case .episodes: "Episodes"
+        }
+    }
+
+    private func act(_ action: MoreAction, episode: LibraryTrack) {
+        let item = LibraryMoreItem(track: episode, anchorID: episode.id)
+        if action == .addToPlaylist {
+            playlistItem = item
+        } else {
+            performMoreAction(action, item: item, player: player, library: library,
+                              downloads: downloads, undoCenter: undoCenter)
+        }
+    }
+}
+
+private struct LibraryEmptyState: View {
+    let message: LocalizedStringKey
+
+    init(_ message: LocalizedStringKey) { self.message = message }
+
+    var body: some View { Text(message).foregroundStyle(.secondary) }
 }
 
 @MainActor
@@ -122,7 +219,7 @@ private struct LibraryItemsView: View {
                         .frame(minHeight: 44)
                 } else if (list == .artists && artists.isEmpty) || (list == .releases && releases.isEmpty)
                     || (list == .tracks && tracks.isEmpty) {
-                    Text("Add a release or a track with More or Select.").foregroundStyle(.secondary)
+                    LibraryEmptyState("Add a release or a track with More or Select.")
                 }
                 if list == .releases && !selection.isActive && releases.isEmpty {
                     Button(PrivateFeedText.addRow, action: addFeed)

@@ -4,11 +4,12 @@ import MusicIndexFFI
 import RainbrookCore
 
 @MainActor
-struct PrivateReleasePage: View {
+struct LibraryReleasePage: View {
     @EnvironmentObject private var undoCenter: UndoCenter
     let feedGuid: String
     let title: String
     let player: RadioPlayer
+    var show: LibraryShowRow? = nil
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
     @State private var showingMore = false
@@ -18,11 +19,15 @@ struct PrivateReleasePage: View {
     @State private var reversed = false
 
     private var release: LibraryRelease? { library.contents.releases.first { $0.feedGuid == feedGuid } }
-    private var tracks: [LibraryTrack] { release?.tracks ?? [] }
+    private var tracks: [LibraryTrack] {
+        if show != nil { return library.showEpisodes(feedGuid: feedGuid) }
+        return release?.tracks ?? []
+    }
+    private var pageTitle: String { release?.title ?? title }
     /// ADR 0048 item 35: from 8 tracks, the page has Reverse, as a public release page has. The page shows each track.
-    private var trackSection: TrackSection { TrackSection(kind: .release, count: tracks.count) }
+    private var trackSection: TrackSection { TrackSection(kind: .release, count: release?.tracks.count ?? 0) }
     private var shownTracks: [LibraryTrack] {
-        let tracks = tracks
+        let tracks = release?.tracks ?? []
         return trackSection.indexes(showsAll: true, reversed: reversed).map { tracks[$0] }
     }
     private var selected: [LibraryTrack] { tracks.filter { selection.selected.contains($0.id) } }
@@ -33,40 +38,27 @@ struct PrivateReleasePage: View {
     }
 
     var body: some View {
+        let tracks = tracks
         List {
-            if let release {
-                PageHeaderView(kind: .release, title: release.title,
-                               subtitle: nil, cover: release.cover,
-                               covers: [release.cover].compactMap { $0 },
-                               metadata: release.typeWord, titleVisible: $headerTitleVisible) {
-                    PageActionRow(playState: tracks.isEmpty ? .notAvailable : .available,
-                                  play: { player.playContext(tracks.map(\.queueItem), at: 0, title: release.title) },
-                                  shuffle: {
-                        let items = tracks.map(\.queueItem)
-                        let order = shuffleOrder(count: UInt32(items.count), seed: UInt64.random(in: .min ... .max))
-                        player.playContext(order.map { items[Int($0)] }, at: 0, title: release.title)
-                    }) {
-                        ReleaseLibraryAction(state: downloads.state(release: release, library: library),
-                                             release: release, canAdd: false, add: {},
-                                             more: { showingMore = true })
-                    }
+            if release != nil || show != nil { header(tracks: tracks) }
+            if show != nil {
+                let episodes = tracks
+                ForEach(episodes) { track in trackRow(track, in: episodes) }
+                Text(episodes.count == 1 ? "1 episode" : "\(episodes.count) episodes")
+                    .font(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden)
+            } else {
+                let rows = shownTracks
+                LibraryListSections(rows: rows, sort: .aToZ, view: .rows, keepsOrder: true) { track in
+                    trackRow(track, in: rows)
                 }
-            }
-
-            LibraryListSections(rows: shownTracks, sort: .aToZ, view: .rows, keepsOrder: true) { track in
-                LibraryTrackRow(track: track, tracks: shownTracks, player: player, view: .rows,
-                                selecting: selection.isActive, selected: selection.selected.contains(track.id),
-                                toggle: { selection.toggle(track.id, selectable: selectable) },
-                                perform: { act($0, tracks: [track], wholeRelease: false) },
-                                contextTitle: release?.title ?? title)
-            }
-            if let total = pageTotalText(durations: tracks.map { $0.durationSeconds }) {
-                Text(total).font(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden)
+                if let total = pageTotalText(durations: tracks.map { $0.durationSeconds }) {
+                    Text(total).font(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden)
+                }
             }
         }
         .listStyle(.plain)
         .durationColumn(for: tracks.map { $0.durationSeconds.map(Int.init) })
-        .navigationTitle(PageHeaderText.barTitle(pageTitle: release?.title ?? title, headerTitleVisible: headerTitleVisible) ?? "")
+        .navigationTitle(PageHeaderText.barTitle(pageTitle: pageTitle, headerTitleVisible: headerTitleVisible) ?? "")
         .toolbarRole(.editor)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -93,12 +85,12 @@ struct PrivateReleasePage: View {
                              remove: { act(.removeFromLibrary, tracks: selected, wholeRelease: false) })
             }
         }
-        .modifier(MoreSheet(title: release?.title ?? title, isPresented: $showingMore,
+        .modifier(MoreSheet(title: pageTitle, isPresented: $showingMore,
                             canPlay: !tracks.isEmpty, canAdd: false, canRemove: release != nil,
                             canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
                             canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
                             canAddToPlaylist: !tracks.isEmpty, copyURL: copyURL,
-                            reverse: trackSection.reverseItem(reversed: reversed),
+                            reverse: show == nil ? trackSection.reverseItem(reversed: reversed) : nil,
                             toggleReverse: { reversed.toggle() },
                             perform: { act($0, tracks: tracks, wholeRelease: true) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
@@ -106,6 +98,38 @@ struct PrivateReleasePage: View {
                 AddToPlaylistSheet(tracks: playlistTracks) {}
             }
         }
+    }
+
+    private func header(tracks: [LibraryTrack]) -> some View {
+        let cover = show?.cover ?? release?.cover
+        let subtitle = show.map { PageSubtitle(text: $0.artist, isFallback: false, link: nil) }
+        return PageHeaderView(kind: .release, title: pageTitle, subtitle: subtitle, cover: cover,
+                              covers: [cover].compactMap { $0 }, metadata: show == nil ? release?.typeWord : "Show",
+                              titleVisible: $headerTitleVisible) {
+            PageActionRow(playState: tracks.isEmpty ? .notAvailable : .available,
+                          play: { player.playContext(tracks.map(\.queueItem), at: 0, title: pageTitle) },
+                          shuffle: {
+                let items = tracks.map(\.queueItem)
+                let order = shuffleOrder(count: UInt32(items.count), seed: UInt64.random(in: .min ... .max))
+                player.playContext(order.map { items[Int($0)] }, at: 0, title: pageTitle)
+            }) {
+                if let release {
+                    ReleaseLibraryAction(state: downloads.state(release: release, library: library),
+                                         release: release, canAdd: false, add: {},
+                                         more: { showingMore = true })
+                } else {
+                    MoreButton { showingMore = true }
+                }
+            }
+        }
+    }
+
+    private func trackRow(_ track: LibraryTrack, in rows: [LibraryTrack]) -> some View {
+        LibraryTrackRow(track: track, tracks: rows, player: player, view: .rows,
+                        selecting: selection.isActive, selected: selection.selected.contains(track.id),
+                        toggle: { selection.toggle(track.id, selectable: selectable) },
+                        perform: { act($0, tracks: [track], wholeRelease: false) },
+                        contextTitle: pageTitle)
     }
 
     private func act(_ action: MoreAction, tracks affected: [LibraryTrack], wholeRelease: Bool) {

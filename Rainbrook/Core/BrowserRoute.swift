@@ -7,6 +7,7 @@ public enum BrowserRoute: Hashable, Sendable {
     case artistPublisher(feedGuid: String, name: String)
     case release(feedGuid: String, title: String)
     case privateRelease(feedGuid: String, title: String)
+    case libraryShow(LibraryShowRow)
     case playlist(feedGuid: String, title: String)
     case personalPlaylist(id: String, name: String)
     case curator(feedGuid: String, name: String)
@@ -30,7 +31,7 @@ public enum BrowserRoute: Hashable, Sendable {
         case .artistPublisher(let key, let name): Follow(kind: .artistPublisher, key: key, name: name)
         case .playlist(let key, let name): Follow(kind: .playlist, key: key, name: name)
         case .curator(let key, let name): Follow(kind: .curator, key: key, name: name)
-        case .release, .privateRelease, .personalPlaylist, .search, .podcast: nil
+        case .release, .privateRelease, .libraryShow, .personalPlaylist, .search, .podcast: nil
         }
     }
 }

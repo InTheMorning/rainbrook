@@ -99,6 +99,36 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertEqual(playlists.first?.entries.map(\.track.title), ["Private Track 1", "Private Track 2", "Private Track 3"])
     }
 
+    func testResetStoresTheTestPodcasts() throws {
+        let domain = "UITestLaunchDataTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(domain, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let libraryFile = folder.appendingPathComponent("Rainbrook/library.json")
+        let coverFolder = folder.appendingPathComponent("Covers", isDirectory: true)
+
+        UITestLaunchData.reset(defaults: defaults, domain: domain, folders: [folder], libraryFile: libraryFile,
+                               coverFolder: coverFolder, podcasts: true)
+
+        let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: UITestLaunchData.indexBase)
+        _ = try model.update(event: .load(library: try Data(contentsOf: libraryFile), follows: nil))
+        let view = model.view()
+        let shows = view.lists.podcasts.shows
+        XCTAssertEqual(shows.map(\.title), ["Alpha Test Show", "Beta Test Show"])
+        XCTAssertEqual(shows.map(\.isSavedShow), [true, false])
+        XCTAssertEqual(shows.map(\.artist), ["Test Host", "Test Host"])
+        let episodes = view.lists.podcasts.episodes
+        XCTAssertEqual(episodes.map(\.title), ["Alpha Episode New", "Beta Episode Middle", "Alpha Episode Old"])
+        XCTAssertEqual(episodes.map(\.group), [.podcast, .podcast, .podcast])
+        let dates = ISO8601DateFormatter()
+        XCTAssertEqual(episodes.map { $0.pubDate.map { dates.string(from: Date(timeIntervalSince1970: Double($0))) } },
+                       ["2026-06-01T00:00:00Z", "2026-03-01T00:00:00Z", "2026-01-01T00:00:00Z"])
+        XCTAssertEqual(episodes.map { $0.audioURL.host }, Array(repeating: "private.invalid", count: 3))
+        let alpha = try XCTUnwrap(shows.first)
+        XCTAssertEqual(model.showEpisodes(feedGuid: alpha.feedGuid).map(\.title), ["Alpha Episode New", "Alpha Episode Old"])
+    }
+
     private static func bitmapSize(_ data: Data) -> [Int] {
         let bytes = [UInt8](data)
         guard bytes.count > 26, bytes[0] == 0x42, bytes[1] == 0x4D else { return [] }

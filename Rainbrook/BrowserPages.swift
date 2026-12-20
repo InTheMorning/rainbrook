@@ -15,7 +15,9 @@ struct BrowserDestinations<MiniPlayerView: View>: ViewModifier {
                 if case .personalPlaylist(let id, let name) = route {
                     PersonalPlaylistPage(id: id, name: name, player: player)
                 } else if case .privateRelease(let guid, let title) = route {
-                    PrivateReleasePage(feedGuid: guid, title: title, player: player)
+                    LibraryReleasePage(feedGuid: guid, title: title, player: player)
+                } else if case .libraryShow(let show) = route {
+                    LibraryReleasePage(feedGuid: show.feedGuid, title: show.title, player: player, show: show)
                 } else if case .search(let query) = route {
                     SearchView(player: player, initialQuery: query).id(route)
                 } else {
@@ -220,6 +222,7 @@ private struct BrowserPage: View {
         case .search(let query): query
         case .artistName(_, let title), .artistPublisher(_, let title), .release(_, let title),
              .privateRelease(_, let title), .playlist(_, let title), .personalPlaylist(_, let title), .curator(_, let title): title
+        case .libraryShow(let show): show.title
         case .podcast(let target):
             switch target {
             case .show(_, let title), .episode(_, _, let title): title
@@ -237,7 +240,7 @@ private struct BrowserPage: View {
         case .podcast(let target):
             guard case .open(let kind, let guid, let trackGuid, let group)? = rowTargetPageOpen(target: target) else { return nil }
             return (kind, guid, trackGuid, group)
-        case .artistName, .privateRelease, .personalPlaylist, .search:
+        case .artistName, .privateRelease, .libraryShow, .personalPlaylist, .search:
             return nil
         }
     }
@@ -420,7 +423,7 @@ private struct BrowserPage: View {
     private var headerKind: PageKind {
         switch route {
         case .artistName, .artistPublisher: .artist
-        case .release, .privateRelease, .podcast: .release
+        case .release, .privateRelease, .libraryShow, .podcast: .release
         case .playlist: .publicPlaylist
         case .curator: .curator
         case .personalPlaylist: .personalPlaylist
@@ -681,7 +684,7 @@ private struct BrowserPage: View {
                 return
             }
             switch route {
-            case .personalPlaylist, .privateRelease, .search, .release, .playlist, .artistPublisher, .curator, .podcast:
+            case .personalPlaylist, .privateRelease, .libraryShow, .search, .release, .playlist, .artistPublisher, .curator, .podcast:
                 break
             case .artistName(let key, _):
                 let runner: ListRunner<RecentFeedsList>

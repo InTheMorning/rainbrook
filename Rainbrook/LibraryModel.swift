@@ -69,6 +69,7 @@ final class LibraryModel: ObservableObject {
     func contains(feedGuid: String) -> Bool { model.containsFeed(feedGuid: feedGuid) }
     func contains(trackGuid: String) -> Bool { model.containsTrack(trackGuid: trackGuid) }
     func contains(_ follow: Follow) -> Bool { model.isFollowed(kind: follow.kind, key: follow.key) }
+    func showEpisodes(feedGuid: String) -> [LibraryTrack] { model.showEpisodes(feedGuid: feedGuid) }
 
     @discardableResult
     func send(_ event: LibraryEvent) -> Bool { send([event]) }

@@ -40,6 +40,37 @@ public enum UITestLaunchData {
     /// With `argument`, this launch argument adds the test playlist.
     public static let playlistArgument = "-RainbrookUITestPlaylist"
 
+    public static let podcastsArgument = "-RainbrookUITestPodcasts"
+
+    private static var podcastEvents: [LibraryEvent] {
+        let alpha = "a1a1a1a1-0000-4000-8000-000000000601"
+        let beta = "a1a1a1a1-0000-4000-8000-000000000602"
+        let alphaTitle = "Alpha Test Show"
+        let host = "Test Host"
+        let dates = ISO8601DateFormatter()
+
+        func episode(_ title: String, show: String, feed: String, guid: String, date: String) -> LibraryTrack {
+            var track = LibraryTrack(
+                group: .podcast, feedGuid: feed, trackGuid: guid, title: title, artist: host, releaseTitle: show,
+                typeWord: "Show", audioURL: URL(string: "https://private.invalid/\(guid).mp3")!
+            )
+            track.pubDate = dates.date(from: "\(date)T00:00:00Z").map { Int64($0.timeIntervalSince1970) }
+            return track
+        }
+
+        let old = episode("Alpha Episode Old", show: alphaTitle, feed: alpha,
+                          guid: "a1a1a1a1-0000-4000-8000-000000000611", date: "2026-01-01")
+        let new = episode("Alpha Episode New", show: alphaTitle, feed: alpha,
+                          guid: "a1a1a1a1-0000-4000-8000-000000000612", date: "2026-06-01")
+        let middle = episode("Beta Episode Middle", show: "Beta Test Show", feed: beta,
+                             guid: "a1a1a1a1-0000-4000-8000-000000000613", date: "2026-03-01")
+        return [
+            .addRelease(release: LibraryRelease(group: .podcast, feedGuid: alpha, title: alphaTitle,
+                                                artist: host, typeWord: "Show", tracks: [old, new])),
+            .addTrack(track: middle),
+        ]
+    }
+
     /// The launch argument that adds `manyReleases` to the Library, so **Releases** has more than one screen of tiles.
     /// It needs `argument` too.
     public static let manyReleasesArgument = "-RainbrookUITestManyReleases"
@@ -105,7 +136,7 @@ public enum UITestLaunchData {
     /// the tiles view of **Releases** (tile task 001). With `manyReleases`, it also stores `Self.manyReleases`.
     public static func reset(defaults: UserDefaults, domain: String, folders: [URL], libraryFile: URL? = nil,
                              coverFolder: URL? = nil, manyReleases: Bool = false, playlistStore: PersonalPlaylistStore? = nil,
-                             fileManager: FileManager = .default) {
+                             podcasts: Bool = false, fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
             let contents = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
@@ -119,7 +150,7 @@ public enum UITestLaunchData {
         _ = list.update(event: .select(id: stationID))
         store.save(list)
         if let libraryFile, let coverFolder {
-            storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases,
+            storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases, podcasts: podcasts,
                           defaults: defaults, fileManager: fileManager)
         }
         if let playlistStore {
@@ -139,13 +170,15 @@ public enum UITestLaunchData {
         }
     }
 
-    private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, defaults: UserDefaults,
+    private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, podcasts: Bool, defaults: UserDefaults,
                                       fileManager: FileManager) {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
         _ = try? model.update(event: .load(library: nil, follows: nil))
         var bytes: Data?
-        for release in releases + [privateRelease] + (manyReleases ? Self.manyReleases : []) {
-            for effect in (try? model.update(event: .addRelease(release: release))) ?? [] {
+        let releases = releases + [privateRelease] + (manyReleases ? Self.manyReleases : [])
+        let events = releases.map { LibraryEvent.addRelease(release: $0) } + (podcasts ? podcastEvents : [])
+        for event in events {
+            for effect in (try? model.update(event: event)) ?? [] {
                 if case .saveLibrary(let saved) = effect { bytes = saved }
             }
         }

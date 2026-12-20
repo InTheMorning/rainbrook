@@ -26,18 +26,9 @@ public enum LibraryPresentation {
         return .all
     }
 
-}
-
-extension MusicIndexFFI.LibraryList {
-    public static var ordered: [Self] { [.releases, .artists, .tracks, .playlists] }
-    public static var initial: Self { .releases }
-    public var title: String { list.title }
-    public var list: ListID {
-        switch self {
-        case .releases: .releases
-        case .artists: .artists
-        case .tracks: .tracks
-        case .playlists: .playlists
-        }
+    public static func segmentsFit(labelWidths: [Double], rowWidth: Double) -> Bool {
+        guard let widest = labelWidths.max() else { return true }
+        let segmentWidth = widest + 2 * ColorTokens.segmentedMinimumLabelSpace
+        return segmentWidth * Double(labelWidths.count) <= rowWidth
     }
 }

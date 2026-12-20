@@ -115,6 +115,56 @@ final class LibraryPlaylistsUITests: XCTestCase {
         try checkSearchSharesTheReleasesView(app)
     }
 
+    func testLibraryPodcastsSegment() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestPodcasts"]) else { return }
+        app.tabBars.buttons["Library"].firstMatch.tap()
+
+        func row(_ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        }
+
+        func checkOrder(_ elements: [XCUIElement], position: (CGRect) -> CGFloat) {
+            for element in elements { XCTAssertTrue(element.waitForExistence(timeout: 10)) }
+            let positions = elements.map { position($0.frame) }
+            for (first, second) in zip(positions, positions.dropFirst()) {
+                XCTAssertLessThan(first, second)
+            }
+        }
+
+        let segments = ["Artists", "Releases", "Tracks", "Playlists", "Podcasts"].map { app.buttons[$0].firstMatch }
+        checkOrder(segments, position: \.midX)
+        XCTAssertTrue(segments[0].isSelected)
+        XCTAssertFalse(row("Test Host").exists)
+        XCTAssertFalse(app.staticTexts["Test Host"].exists)
+        attach(app, "library-artists")
+        segments[1].tap()
+        XCTAssertFalse(row("Alpha Test Show").exists)
+        segments[2].tap()
+        XCTAssertFalse(row("Alpha Episode New").exists)
+        segments[4].tap()
+
+        let shows = app.buttons["Shows"].firstMatch
+        XCTAssertTrue(shows.waitForExistence(timeout: 10))
+        XCTAssertTrue(shows.isSelected)
+        let alpha = row("Alpha Test Show")
+        checkOrder([alpha, row("Beta Test Show")], position: \.midY)
+        attach(app, "library-podcasts-shows")
+        try auditAccessibility(of: app, screen: "library-podcasts-shows")
+
+        app.buttons["Episodes"].firstMatch.tap()
+        checkOrder(["Alpha Episode New", "Beta Episode Middle", "Alpha Episode Old"].map(row), position: \.midY)
+        attach(app, "library-podcasts-episodes")
+        try auditAccessibility(of: app, screen: "library-podcasts-episodes")
+
+        shows.tap()
+        XCTAssertTrue(alpha.waitForExistence(timeout: 10))
+        alpha.tap()
+        checkOrder(["Alpha Episode New", "Alpha Episode Old"].map(row), position: \.midY)
+        XCTAssertTrue(app.staticTexts["2 episodes"].firstMatch.waitForExistence(timeout: 10))
+        attach(app, "library-podcast-show-page")
+        try auditAccessibility(of: app, screen: "library-podcast-show-page")
+    }
+
     func testThePodcastSearchAndTheBrowseTabPodcasts() throws {
         guard let app = try launchApp() else { return }
         app.tabBars.buttons["Search"].firstMatch.tap()
@@ -478,6 +528,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         rows.tap()
         XCTAssertEqual(viewMenu.value as? String, "Rows")
         app.tabBars.buttons["Library"].firstMatch.tap()
+        app.buttons["Releases"].firstMatch.tap()
         let wide = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wide Cover,")).firstMatch
         XCTAssertTrue(wide.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(wide.frame.width, app.windows.firstMatch.frame.width / 2,

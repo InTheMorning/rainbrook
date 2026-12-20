@@ -43,9 +43,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - ADR 0045 (a private feed in the Library) is accepted. It applies musicindex ADR 0124 to the Library. Its code is
   complete. Its visual checks are open. Its shown words have no glossary row yet.
 - ADR 0046 (design B) is accepted. It gives the tabs **Live**, **Library**, **Settings** and **Search**, the
-  Library segments **Releases**, **Artists**, **Tracks** and **Playlists**, one **Sort and View** menu, the row
+  five Library segments of musicindex ADR 0151 (**Artists**, **Releases**, **Tracks**, **Playlists**, **Podcasts**,
+  [task](docs/tasks/library-podcasts-task-001-podcast-segment.md)), one **Sort and View** menu, the row
   **Add Private Feed…** and the Library matches first in Search. Its code comes in packets. Packet 1 gives the four tabs, the
-  four Library segments, the three sections of **Playlists** and the personal playlist marks
+  Library segments, the three sections of **Playlists** and the personal playlist marks
   ([task](docs/tasks/design-b-task-001-tabs-and-library-segments.md)). Packet 2 gives the menu, the **Show**
   filter of **Releases** and the row ([task](docs/tasks/design-b-task-002-sort-and-view-menu.md)). The agent checks
   of packets 1 and 2 are done, and their human visual checks are open

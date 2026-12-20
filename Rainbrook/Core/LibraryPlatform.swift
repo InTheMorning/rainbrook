@@ -19,6 +19,9 @@ extension LibraryRelease: Identifiable {
     public var artworkURL: URL? { artworkUrl.flatMap(URL.init(string:)) }
     public var date: Date? { releaseDate.map { Date(timeIntervalSince1970: Double($0)) } }
 }
+extension LibraryShowRow {
+    public var cover: Cover? { Cover(artworkUrl.flatMap(URL.init(string:)), source: .index) }
+}
 extension LibraryArtistRow: Identifiable {
     public var sortName: String { title }
     public var date: Date? { sortDate.map { Date(timeIntervalSince1970: Double($0)) } }

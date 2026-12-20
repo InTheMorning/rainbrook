@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
 import RainbrookCore
 
 struct SegmentedControl<Value: Hashable>: View {
@@ -10,16 +11,37 @@ struct SegmentedControl<Value: Hashable>: View {
     /// musicindex ADR 0149 R-PODSEARCH-1 item 7: the search scopes are one row that scrolls sideways. Each segment
     /// has the width of its own label, and the row moves the selected segment into view.
     var scrolls = false
+    var scrollsWhenLabelsDoNotFit = false
 
     /// R-PODSEARCH-1 item 8: the width of the fade at an edge with a segment out of view.
     private static var fadeWidth: CGFloat { 32 }
     @State private var contentFrame: CGRect = .zero
     @State private var rowWidth: CGFloat = 0
+    @State private var availableWidth: CGFloat?
+    @ScaledMetric(relativeTo: .subheadline) private var labelPointSize = 15.0
     private var fadesAtStart: Bool { contentFrame.minX < -0.5 }
     private var fadesAtEnd: Bool { contentFrame.maxX > rowWidth + 0.5 }
 
     var body: some View {
-        if scrolls {
+        if scrollsWhenLabelsDoNotFit {
+            control
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+        } else {
+            control
+        }
+    }
+
+    private var labelsNeedScroll: Bool {
+        guard scrollsWhenLabelsDoNotFit, let availableWidth else { return false }
+        let font = UIFont.systemFont(ofSize: labelPointSize, weight: .semibold)
+        let widths = segments.map { Double(($0.title as NSString).size(withAttributes: [.font: font]).width) }
+        return !LibraryPresentation.segmentsFit(labelWidths: widths,
+                                                rowWidth: Double(availableWidth) - 2 * ColorTokens.segmentedTrackSpace)
+    }
+
+    @ViewBuilder
+    private var control: some View {
+        if scrolls || labelsNeedScroll {
             ScrollViewReader { reader in
                 ScrollView(.horizontal) {
                     tray(fixedWidths: false)

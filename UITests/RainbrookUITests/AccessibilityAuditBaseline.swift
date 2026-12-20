@@ -128,5 +128,22 @@ enum AccessibilityAuditBaseline {
         // not grow with the text size. Cause: open defects.
         .init(screen: "boost-no-wallet-player", type: "hitRegion", element: "1 'songStateButton' 'Not in Library'"),
         .init(screen: "boost-no-wallet-player", type: "dynamicType", element: "48 '' 'Test Station'"),
+        // musicindex ADR 0151: the Podcasts segment of the Library and the Library page of a show. The mini player
+        // title has the issues of the other screens. The host line, the type word and the footer are secondary text
+        // near the contrast limit. Select and the footer do not grow with each text size. Cause: open defects.
+        .init(screen: "library-podcasts-shows", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-podcasts-shows", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-podcasts-shows", type: "contrast", element: "48 '' 'Test Host'"),
+        .init(screen: "library-podcasts-episodes", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-podcasts-episodes", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-podcasts-episodes", type: "contrast", element: "none"),
+        .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-podcast-show-page", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-podcast-show-page", type: "contrast", element: "9 '' 'Select'"),
+        .init(screen: "library-podcast-show-page", type: "dynamicType", element: "9 '' 'Select'"),
+        .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' '2 episodes'"),
+        .init(screen: "library-podcast-show-page", type: "dynamicType", element: "48 '' '2 episodes'"),
+        .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' 'Show'"),
+        .init(screen: "library-podcast-show-page", type: "contrast", element: "none"),
     ]
 }

@@ -41,7 +41,7 @@ struct PersonalPlaylistPage: View {
         List {
             if let playlist {
                 PageHeaderView(kind: .personalPlaylist, title: playlist.name, subtitle: nil,
-                               cover: rows.first?.entry.track.cover,
+                               cover: nil, entityArtwork: EntityArtworkInput.personalPlaylist(playlist).resolve(),
                                covers: rows.compactMap { $0.entry.track.cover },
                                metadata: PageHeaderText.metadata(playlistMetadataLine(updated: nil)),
                                titleVisible: $headerTitleVisible) {

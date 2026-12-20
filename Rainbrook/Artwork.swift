@@ -1,0 +1,148 @@
+#if os(iOS)
+import MusicIndexFFI
+import SwiftUI
+import RainbrookCore
+
+/// musicindex ADR 0021 R-ART-2 and ADR 0122 R-CLIENT-5: missing art shows the logo shape in the entity color of the
+/// item, at each dimension. The shape has no icon and no letters.
+struct BrowserArtwork: View {
+    let cover: Cover?
+    let color: ColorTokens.Pair
+    var size: CGFloat? = 44
+
+    var body: some View {
+        ArtworkBox(size: size)
+            .modifier(ArtworkImage(cover: cover, width: size) {
+                MarkShape()
+                    .fill(Color(token: color).opacity(MarkShape.entityOpacity))
+                    .aspectRatio(MarkShape.aspectRatio, contentMode: .fit)
+            })
+            .artCorners()
+            .accessibilityHidden(true)
+    }
+}
+
+struct EntityArtworkView: View {
+    let artwork: EntityCoverArtwork
+    let color: ColorTokens.Pair
+    var size: CGFloat? = 44
+    var roundImage = false
+
+    var body: some View {
+        switch artwork {
+        case .image(let cover):
+            if roundImage {
+                BrowserArtwork(cover: cover, color: color, size: size).clipShape(Circle())
+            } else {
+                BrowserArtwork(cover: cover, color: color, size: size)
+            }
+        case .mosaic(let cells):
+            ArtworkBox(size: size)
+                .overlay {
+                    GeometryReader { geometry in
+                        let width = geometry.size.width / 2
+                        let height = width / MarkShape.aspectRatio
+                        Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+                            GridRow {
+                                cell(cells[0], width: width, height: height)
+                                cell(cells[1], width: width, height: height)
+                            }
+                            GridRow {
+                                cell(cells[2], width: width, height: height)
+                                cell(cells[3], width: width, height: height)
+                            }
+                        }
+                        .environment(\.layoutDirection, .leftToRight)
+                        .clipShape(MarkShape())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+                .accessibilityHidden(true)
+        case .placeholder:
+            BrowserArtwork(cover: nil, color: color, size: size)
+        }
+    }
+
+    private func cell(_ cover: Cover?, width: CGFloat, height: CGFloat) -> some View {
+        Color.clear.frame(width: width, height: height)
+            .modifier(ArtworkImage(cover: cover, width: width) {
+                Color(token: color).opacity(MarkShape.entityOpacity)
+            })
+    }
+}
+
+private struct ArtworkBox: View {
+    let size: CGFloat?
+
+    var body: some View {
+        if let size {
+            Color.clear.frame(width: size, height: size)
+        } else {
+            Color.clear.aspectRatio(1, contentMode: .fit)
+        }
+    }
+}
+
+private struct ArtworkImage<Placeholder: View>: ViewModifier {
+    let cover: Cover?
+    let width: CGFloat?
+    @ViewBuilder let placeholder: () -> Placeholder
+    @Environment(\.displayScale) private var displayScale
+    @State private var measuredWidth: CGFloat = 0
+    @State private var image: UIImage?
+    @State private var loadedCover: Cover?
+
+    private var request: CoverRequest? {
+        let width = width ?? measuredWidth
+        guard let cover, width > 0 else { return nil }
+        return CoverRequest(cover: cover, side: CoverSide.side(forPixels: Double(width * displayScale)))
+    }
+
+    func body(content: Content) -> some View {
+        // The overlay keeps the box dimensions when a wide or tall cover fills the box.
+        content
+            .overlay {
+                if let image, loadedCover == cover {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    placeholder()
+                }
+            }
+            .clipped()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredWidth = $0 }
+            .task(id: request) {
+                guard let request else { return }
+                let loaded = await ArtworkLoader.shared.cover(request)
+                guard !Task.isCancelled else { return }
+                image = loaded
+                loadedCover = request.cover
+            }
+    }
+}
+
+/// The Music Index mark of `brand/musicindex-mark-shape.svg` in musicindex-assets, cropped to its box of 735 by 681.
+struct MarkShape: Shape {
+    /// The width of the box divided by its height.
+    static let aspectRatio: CGFloat = 735.0 / 681.0
+    /// The site mixes 45 percent of the entity color with its surface color.
+    static let entityOpacity = 0.45
+
+    private static let parts: [[(CGFloat, CGFloat)]] = [
+        [(132, 274), (177, 274), (249, 304), (249, 841), (132, 841)],
+        [(339, 160), (489, 160), (657, 280), (657, 841), (546, 841), (546, 388), (456, 331), (456, 841), (339, 841)],
+        [(867, 250), (867, 790), (759, 841), (750, 841), (750, 304), (858, 250)]
+    ]
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for part in Self.parts {
+            let points = part.map { x, y in
+                CGPoint(x: rect.minX + (x - 132) / 735 * rect.width, y: rect.minY + (y - 160) / 681 * rect.height)
+            }
+            path.addLines(points)
+            path.closeSubpath()
+        }
+        return path
+    }
+}
+#endif

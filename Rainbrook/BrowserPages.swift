@@ -97,83 +97,6 @@ struct FollowableRow<Link: View>: View {
     }
 }
 
-/// musicindex ADR 0021 R-ART-2 and ADR 0122 R-CLIENT-5: missing art shows the logo shape in the entity color of the
-/// item, at each dimension. The shape has no icon and no letters.
-struct BrowserArtwork: View {
-    let cover: Cover?
-    let color: ColorTokens.Pair
-    var size: CGFloat? = 44
-    @Environment(\.displayScale) private var displayScale
-    @State private var measuredWidth: CGFloat = 0
-    @State private var image: UIImage?
-    @State private var loadedCover: Cover?
-
-    private var request: CoverRequest? {
-        guard let cover, let width = size ?? (measuredWidth > 0 ? measuredWidth : nil) else { return nil }
-        return CoverRequest(cover: cover, side: CoverSide.side(forPixels: Double(width * displayScale)))
-    }
-
-    var body: some View {
-        // Tile task 001: the box is the base, and the image is an overlay on it. Thus a wide or tall cover fills
-        // the box and does not make it larger. Without a size, the box is a square at the proposed width.
-        box
-            .overlay {
-                if let image, loadedCover == cover {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    MarkShape()
-                        .fill(Color(token: color).opacity(MarkShape.entityOpacity))
-                        .aspectRatio(MarkShape.aspectRatio, contentMode: .fit)
-                }
-            }
-            .clipped()
-            .artCorners()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredWidth = $0 }
-            .task(id: request) {
-                guard let request else { return }
-                let loaded = await ArtworkLoader.shared.cover(request)
-                guard !Task.isCancelled else { return }
-                image = loaded
-                loadedCover = request.cover
-            }
-            .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private var box: some View {
-        if let size {
-            Color.clear.frame(width: size, height: size)
-        } else {
-            Color.clear.aspectRatio(1, contentMode: .fit)
-        }
-    }
-}
-
-/// The Music Index mark of `brand/musicindex-mark-shape.svg` in musicindex-assets, cropped to its box of 735 by 681.
-struct MarkShape: Shape {
-    /// The width of the box divided by its height.
-    static let aspectRatio: CGFloat = 735.0 / 681.0
-    /// The site mixes 45 percent of the entity color with its surface color.
-    static let entityOpacity = 0.45
-
-    private static let parts: [[(CGFloat, CGFloat)]] = [
-        [(132, 274), (177, 274), (249, 304), (249, 841), (132, 841)],
-        [(339, 160), (489, 160), (657, 280), (657, 841), (546, 841), (546, 388), (456, 331), (456, 841), (339, 841)],
-        [(867, 250), (867, 790), (759, 841), (750, 841), (750, 304), (858, 250)]
-    ]
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        for part in Self.parts {
-            let points = part.map { x, y in
-                CGPoint(x: rect.minX + (x - 132) / 735 * rect.width, y: rect.minY + (y - 160) / 681 * rect.height)
-            }
-            path.addLines(points)
-            path.closeSubpath()
-        }
-        return path
-    }
-}
-
 @MainActor
 private struct BrowserPage: View {
     @EnvironmentObject private var undoCenter: UndoCenter
@@ -257,6 +180,7 @@ private struct BrowserPage: View {
             PageHeaderView(kind: headerKind, title: page?.header?.title ?? title,
                            subtitle: page?.header?.subtitle,
                            cover: Cover(page?.header?.imageUrl.flatMap(URL.init(string:)) ?? imageURLs.first, source: .index),
+                           entityArtwork: artistArtwork,
                            covers: imageURLs.compactMap { Cover($0, source: .index) },
                            metadata: headerMetadata, description: page?.header?.description,
                            titleVisible: $headerTitleVisible) {
@@ -462,6 +386,17 @@ private struct BrowserPage: View {
     }
 
     private var supportLinks: [RelaySupportLink] { page?.header?.fundingLinks ?? [] }
+    private var artistArtwork: EntityCoverArtwork? {
+        switch route {
+        case .artistPublisher:
+            EntityArtworkInput.publisherArtist(ownImage: page?.header?.imageUrl, works: page?.works).resolve()
+        case .artistName:
+            EntityArtworkInput.namedArtist(linkImages: links.map(\.imageURL)).resolve()
+        default:
+            nil
+        }
+    }
+
     private var imageURLs: [URL] {
         if let page { return [page.header?.imageUrl.flatMap(URL.init(string:))].compactMap { $0 } + page.rows.compactMap(\.imageURL)
             + ((page.works?.listed ?? []) + (page.works?.claims ?? [])).compactMap { $0.imageUrl.flatMap(URL.init(string:)) } }

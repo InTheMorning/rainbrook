@@ -190,9 +190,12 @@ private struct LibraryItemsView: View {
             }
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if list == .artists {
+                let releasesByID = Dictionary(library.contents.releases.filter { $0.group == .music }.map {
+                    ($0.id, $0)
+                }, uniquingKeysWith: { first, _ in first })
                 LibraryListSections(rows: artists, sort: sort, view: view, librarySections: sections, trailingIDs: ["noArtist"]) { row in
-                    LibraryArtistRowView(row: row, view: view, selecting: selection.isActive,
-                                     selected: selection.selected.contains(row.id)) {
+                    LibraryArtistRowView(row: row, releasesByID: releasesByID, view: view,
+                                         selecting: selection.isActive, selected: selection.selected.contains(row.id)) {
                         selection.toggle(row.id, selectable: selectable)
                     }
                 }
@@ -338,6 +341,7 @@ private struct ArtistReadID: Equatable {
 @MainActor
 private struct LibraryArtistRowView: View {
     let row: LibraryArtistRow
+    let releasesByID: [String: LibraryRelease]
     let view: ListView
     let selecting: Bool
     let selected: Bool
@@ -368,9 +372,10 @@ private struct LibraryArtistRowView: View {
     }
 
     private var label: some View {
-        LibraryItemLabel(title: row.title, subtitle: row.detail, cover: row.cover,
+        LibraryItemLabel(title: row.title, subtitle: row.detail, cover: nil,
                          typeWord: row.typeWord ?? "", color: ColorTokens.artist, date: row.date, view: view,
-                         showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow), showsTypeWordInRows: true)
+                         showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
+                         showsTypeWordInRows: true, entityArtwork: EntityArtworkInput.libraryArtist(row, releasesByID: releasesByID).resolve())
     }
 }
 

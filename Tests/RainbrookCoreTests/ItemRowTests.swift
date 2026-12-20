@@ -205,8 +205,10 @@ final class ItemRowTests: XCTestCase {
     }
 
     func testNoSecondRowViewDrawsTheRowParts() throws {
-        // PageHeaderView shows page artwork. Live items and stations have their own rows.
-        let allowed: [String: Set<String>] = ["BrowserArtwork(": ["PageHeaderView.swift", "LiveView.swift", "StationsSection.swift"],
+        // PageHeaderView shows page artwork. Live items and stations have their own rows. Artwork.swift holds
+        // EntityArtworkView, which draws one cover or the placeholder with BrowserArtwork.
+        let allowed: [String: Set<String>] = ["BrowserArtwork(": ["Artwork.swift", "PageHeaderView.swift", "LiveView.swift",
+                                                                 "StationsSection.swift"],
                                              "LibraryStatePicture(": ["BrowserPages.swift"],
                                              "LibraryStateIcon(": ["PlayerView.swift"]]
         for part in ["BrowserArtwork(", "LibraryStateIcon(", "LibraryStatePicture(", "playTimeText("] {

@@ -9,6 +9,7 @@ struct PageHeaderView<Actions: View>: View {
     let title: String
     let subtitle: PageSubtitle?
     let cover: Cover?
+    var entityArtwork: EntityCoverArtwork?
     let covers: [Cover]
     let metadata: String?
     var description: String? = nil
@@ -27,7 +28,9 @@ struct PageHeaderView<Actions: View>: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            if artIsRound {
+            if let entityArtwork {
+                EntityArtworkView(artwork: entityArtwork, color: entity, size: 160, roundImage: artIsRound)
+            } else if artIsRound {
                 BrowserArtwork(cover: cover, color: entity, size: 160).clipShape(Circle())
             } else {
                 BrowserArtwork(cover: cover, color: entity, size: 160)

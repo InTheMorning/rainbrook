@@ -210,6 +210,7 @@ struct LibraryItemLabel: View {
     var titleIsMuted = false
     var subtitleIsMuted = false
     var isPrivate = false
+    var entityArtwork: EntityCoverArtwork?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.listDurationText) private var listDurationText
     @Environment(\.listNumberText) private var listNumberText
@@ -219,10 +220,18 @@ struct LibraryItemLabel: View {
     /// ADR 0044 item 51: at an accessibility text size, the row shows its complete text on as many lines as it needs.
     private var wrapsText: Bool { dynamicTypeSize.isAccessibilitySize }
 
+    @ViewBuilder private func artwork(size: CGFloat?) -> some View {
+        if let entityArtwork {
+            EntityArtworkView(artwork: entityArtwork, color: color, size: size)
+        } else {
+            BrowserArtwork(cover: cover, color: color, size: size)
+        }
+    }
+
     var body: some View {
         if view == .tiles {
             VStack(alignment: .leading, spacing: 6) {
-                BrowserArtwork(cover: cover, color: color, size: nil)
+                artwork(size: nil)
                 titleText.font(.headline).lineLimit(2)
                 if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
                 HStack {
@@ -244,7 +253,7 @@ struct LibraryItemLabel: View {
         } else {
             HStack {
                 if let number = shownNumber { numberColumn(number) }
-                BrowserArtwork(cover: cover, color: color, size: layout == .manyReleases ? 48 : 44)
+                artwork(size: layout == .manyReleases ? 48 : 44)
                     .overlay { if isPlaying && layout == .manyReleases { artworkBars } }
                 VStack(alignment: .leading, spacing: 4) {
                     titleText.lineLimit(wrapsText ? nil : TrackRowLines.titleLines(layout))

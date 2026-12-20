@@ -104,9 +104,10 @@ private struct PersonalPlaylistsContent: View {
             LibraryRouteLink(route: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name), view: view) {
                 LibraryItemLabel(title: row.playlist.name,
                                  subtitle: ActionMessageText.count(row.playlist.entries.count, unit: .track) + " · on this iPhone",
-                                 cover: row.playlist.entries.first?.track.cover,
+                                 cover: nil,
                                  typeWord: "Your playlist · on this iPhone", color: ColorTokens.playlist,
-                                 date: Date(timeIntervalSince1970: Double(row.playlist.created)), view: view, subtitleSymbol: "lock.fill")
+                                 date: Date(timeIntervalSince1970: Double(row.playlist.created)), view: view, subtitleSymbol: "lock.fill",
+                                 entityArtwork: EntityArtworkInput.personalPlaylist(row.playlist).resolve())
             }
             .buttonStyle(.plain)
             .swipeActions {

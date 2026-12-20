@@ -7,7 +7,6 @@ import RainbrookCore
 struct PlaybackSettingsView: View {
     @State private var chimeEnabled = ChimeSetting().isEnabled
     @State private var endAction = QueueSettings().endAction
-    @State private var downloadWhatYouAdd = DownloadWhatYouAddSetting().isEnabled
     @State private var streamQuality = StreamQualitySetting().quality
     @State private var hlsBuffer = HLSBufferSetting().buffer
 
@@ -28,10 +27,6 @@ struct PlaybackSettingsView: View {
                     Text("What plays after the last track of the queue.")
                 }
                 .accessibilityIdentifier("queueEndPicker")
-                Toggle(isOn: $downloadWhatYouAdd) {
-                    Text("Download what you add")
-                    Text("Downloads each release and track that you add to the Library.")
-                }
                 Picker(selection: $streamQuality) {
                     ForEach(StreamQuality.allCases, id: \.self) { quality in
                         Text(quality.label).tag(quality)
@@ -54,7 +49,6 @@ struct PlaybackSettingsView: View {
         }
         .onChange(of: chimeEnabled) { _, value in ChimeSetting().isEnabled = value }
         .onChange(of: endAction) { _, value in QueueSettings().endAction = value }
-        .onChange(of: downloadWhatYouAdd) { _, value in DownloadWhatYouAddSetting().isEnabled = value }
         .onChange(of: streamQuality) { _, value in StreamQualitySetting().quality = value }
         .onChange(of: hlsBuffer) { _, value in HLSBufferSetting().buffer = value }
         .navigationTitle("Playback")

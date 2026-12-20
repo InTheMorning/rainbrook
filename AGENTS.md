@@ -183,6 +183,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   `BuildValuesPlugin` gives the git revision and the build time in the xtool build and in the Xcode build. The
   visual check is open
   ([task](docs/tasks/musicindex-adr-0083-task-001-version-line.md)).
+- The Settings root starts with the row **Library**, which holds **Download what you add** (ADR 0048 items 12
+  and 22, [task](docs/tasks/settings-task-001-library-row.md)). The visual check is open.
 - The Settings root has the row **Saved filter** before **Diagnostics**. The row opens the page with the field of
   the saved filter of musicindex ADR 0128 (ADR 0048 §The saved filter,
   [task](docs/tasks/saved-filter-task-002-settings-adr.md)). The human visual checks are open.

@@ -41,6 +41,7 @@ struct SettingsView<MiniPlayerView: View>: View {
         _path = State(initialValue: startPath)
     }
 
+    @State private var downloadWhatYouAdd = DownloadWhatYouAddSetting().isEnabled
     @State private var streamQuality = StreamQualitySetting().quality
     @State private var autoBoostOn = BoostSettings().isEnabled
     @StateObject private var wallet = WalletSettingsModel()
@@ -53,7 +54,8 @@ struct SettingsView<MiniPlayerView: View>: View {
             List {
                 Section {
                     ForEach(SettingsRoot.rows(
-                        streamQuality: streamQuality, walletConnected: walletConnected, autoBoostOn: autoBoostOn,
+                        downloadWhatYouAdd: downloadWhatYouAdd, streamQuality: streamQuality,
+                        walletConnected: walletConnected, autoBoostOn: autoBoostOn,
                         savedFilterText: savedFilter.text
                     ), id: \.kind) { row in
                         NavigationLink(value: Route.root(row.kind)) {
@@ -76,6 +78,7 @@ struct SettingsView<MiniPlayerView: View>: View {
             .navigationDestination(for: Route.self) { route in
                 Group {
                     switch route {
+                    case .root(.library): LibrarySettingsView()
                     case .root(.playback): PlaybackSettingsView()
                     case .root(.wallet): WalletSettingsView(model: wallet)
                     case .root(.boosts): BoostsSettingsView(wallet: wallet, boostStatus: boostStatus)
@@ -149,6 +152,7 @@ struct SettingsView<MiniPlayerView: View>: View {
     }
 
     private func reloadValues() {
+        downloadWhatYouAdd = DownloadWhatYouAddSetting().isEnabled
         streamQuality = StreamQualitySetting().quality
         autoBoostOn = BoostSettings().isEnabled
     }

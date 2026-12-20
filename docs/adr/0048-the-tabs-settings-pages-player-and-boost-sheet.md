@@ -20,6 +20,10 @@
 - Revised: 2026-12-11. Items 10 and 59 to 65: a removal shows the undo pill of musicindex ADR 0139, and **Play
   Next** and **Add to Queue** show its short pill. An addition shows no message. This replaces the operator choice of
   2026-12-05 about the row that keeps the message until the next action.
+- Revised: 2026-12-20. Items 12 and 22: the Settings root starts with the row **Library**, and its screen holds
+  **Download what you add**. The cause: the listener did not find the download setting in the row **Playback**
+  (operator finding of 2026-12-20, "Open Findings" of `research_notes/client-apps/rainbrook-port-status.md` in
+  musicindex-research). The row is before **Playback**, as the orchestrator session asked.
 - Operator choice, 2026-12-11, relayed by the orchestrator session: option A of the drawings of musicindex ADR 0139,
   the small pill. **Play Next** and **Add to Queue** show the same pill with a short text for approximately 3 seconds
   and with no **Undo**.
@@ -157,9 +161,10 @@ check of the text, and the app stores the text. Before this record, the iPhone a
 
 ### The Settings root
 
-12. The Settings tab has a list with six rows, in this sequence: **Playback**, **Wallet**, **Boosts**,
-    **Saved filter**, **Diagnostics** and **About**. Each row opens its screen in the navigation stack. Each row shows a
-    short value at its end:
+12. The Settings tab has a list with seven rows, in this sequence: **Library**, **Playback**, **Wallet**,
+    **Boosts**, **Saved filter**, **Diagnostics** and **About**. Each row opens its screen in the navigation stack.
+    Each row shows a short value at its end:
+    - **Library**: "On" or "Off", the value of **Download what you add**.
     - **Playback**: the stream quality.
     - **Wallet**: "Connected" or "Not connected".
     - **Boosts**: "Auto-boost on" or "Auto-boost off".
@@ -188,10 +193,11 @@ check of the text, and the app stores the text. Before this record, the iPhone a
 21. The rules of each setting still give the moment that a change applies, for example "at the next Play" for
     **Stream quality** (ADR 0020).
 
-### The Playback screen
+### The Library and Playback screens
 
-22. The screen has these rows, in this sequence: **Chime while connecting**, **At end of queue** (ADR 0034),
-    **Download what you add** (ADR 0044), **Stream quality** and **HLS buffer** (ADR 0020).
+22. The **Library** screen has one row: **Download what you add** (ADR 0044). The **Playback** screen has these
+    rows, in this sequence: **Chime while connecting**, **At end of queue** (ADR 0034), **Stream quality** and
+    **HLS buffer** (ADR 0020).
 23. Each row has one short line below its name. The line tells what the row does and, if it is not at once, when a
     change applies. The screen has no footer.
 
@@ -474,7 +480,7 @@ Settings. The two apps keep one place.
 - The page read of a release, a playlist and a curator gets one more include. It adds no request.
 - The boost sheet and the **Boost history** screen show one history view.
 
-- The Settings root has five rows. The launch argument stays for the simulator checks.
+- The Settings root has seven rows. The launch argument stays for the simulator checks.
 
 ## Open Points
 

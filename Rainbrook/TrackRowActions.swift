@@ -1,6 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import MusicIndexFFI
+import RainbrookCore
 
 private struct TrackRowActionsModifier: ViewModifier {
     @EnvironmentObject private var undoCenter: UndoCenter
@@ -37,6 +38,7 @@ private struct TrackRowActionsModifier: ViewModifier {
                 }
                 perform(item.action)
             }
+            .tint(item.destructive ? Color(token: ColorTokens.danger) : nil)
             .disabled(!isEnabled(item.action))
         }
     }

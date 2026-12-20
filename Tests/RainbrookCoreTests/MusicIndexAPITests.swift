@@ -19,8 +19,8 @@ final class MusicIndexAPITests: XCTestCase {
             XCTFail("A private key must not reach HTTP")
         } catch { XCTAssertEqual(error as? MusicIndexError, .privateItem) }
         // The lib gives no track value URL for a local key (ADR 0045 item 7).
-        let privateFeed = await client.trackValue(feedGuid: "private:feed", trackGuid: "track", playID: "p", now: 0)
-        let privateTrack = await client.trackValue(feedGuid: "feed", trackGuid: "private:track", playID: "p", now: 0)
+        let privateFeed = await client.trackValue(feedGuid: "private:feed", trackGuid: "track", group: .music, playID: "p", now: 0)
+        let privateTrack = await client.trackValue(feedGuid: "feed", trackGuid: "private:track", group: .music, playID: "p", now: 0)
         XCTAssertNil(privateFeed)
         XCTAssertNil(privateTrack)
         let calls = await http.callCount()
@@ -129,7 +129,7 @@ extension MusicIndexAPITests {
         let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
         let client = MusicIndexClient(http: http)
 
-        let value = await client.trackValue(feedGuid: "feed", trackGuid: "track", playID: "play-1", now: 0)
+        let value = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "play-1", now: 0)
 
         let requested = await http.requestedURLs()
         XCTAssertEqual(requested.map(\.absoluteString),
@@ -146,9 +146,9 @@ extension MusicIndexAPITests {
             .init(status: 500, retryAfter: nil, body: Data()),
             .init(status: 429, retryAfter: "12", body: Data())
         ]))
-        let failed = await client.trackValue(feedGuid: "feed", trackGuid: "track", playID: "p", now: 0)
+        let failed = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
         XCTAssertNil(failed)
-        let stopped = await client.trackValue(feedGuid: "feed", trackGuid: "track", playID: "p", now: 0)
+        let stopped = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
         XCTAssertNil(stopped)
         do {
             let _: FeedResponse = try await client.object(.feed(guid: "f"), now: 1)

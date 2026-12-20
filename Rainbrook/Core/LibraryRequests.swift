@@ -18,7 +18,7 @@ extension MusicIndexClient {
         return try libraryAddTracks(items: items.map(\.feedPageItem), pages: pages)
     }
 
-    public func libraryPage(feedGuid: String, group: MediumGroup? = nil) async throws -> FeedPageView {
+    public func libraryPage(feedGuid: String, group: MediumGroup) async throws -> FeedPageView {
         try await libraryPage(open: .open(kind: .release, feedGuid: feedGuid, trackGuid: nil, group: group))
     }
 

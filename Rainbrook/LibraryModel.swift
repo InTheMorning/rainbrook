@@ -132,7 +132,8 @@ final class LibraryModel: ObservableObject {
         for guid in contents.lists.missingFeedGuids {
             guard !Task.isCancelled else { return }
             // musicindex ADR 0149 R-PODSEARCH-5: a Library show reads its page in the group podcast.
-            guard let page = try? await client.libraryPage(feedGuid: guid, group: contents.group(feedGuid: guid)),
+            guard let group = contents.group(feedGuid: guid),
+                  let page = try? await client.libraryPage(feedGuid: guid, group: group),
                   !Task.isCancelled, let release = page.release else { continue }
             send(.setArtistInputs(feedGuid: guid, inputs: .init(
                 releaseArtist: release.releaseArtist, releaseArtistSource: release.releaseArtistSource,

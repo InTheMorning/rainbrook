@@ -322,7 +322,7 @@ final class BoostModel: ObservableObject {
         let feedRead = feedRead(feedGuid: item.feedGuid, client: client)
         let read = Task {
             async let track = client.trackValue(
-                feedGuid: item.feedGuid, trackGuid: item.trackGuid, playID: playID.uuidString,
+                feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group, playID: playID.uuidString,
                 now: ProcessInfo.processInfo.systemUptime
             )
             let feed = await feedRead.value

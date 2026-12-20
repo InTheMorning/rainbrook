@@ -225,9 +225,12 @@ public actor MusicIndexClient {
 
     /// ADR 0047 §The value of an on-demand item: reads the value recipients of one track through the shared HTTP
     /// pause. The lib makes the URL and decodes the answer. The lib gives no URL for a local key (ADR 0045 item 7),
-    /// so a local key does not reach HTTP. A failed read gives nil.
-    public func trackValue(feedGuid: String, trackGuid: String, playID: String, now: Double) async -> BoostTrackValue? {
-        guard let address = boostTrackValueUrl(base: base.absoluteString, feedGuid: feedGuid, trackGuid: trackGuid),
+    /// so a local key does not reach HTTP. A failed read gives nil. `group` is the medium group of the queue item or
+    /// the record: a podcast item reads its value in the group podcast (musicindex ADR 0149 R-PODSEARCH-5).
+    public func trackValue(feedGuid: String, trackGuid: String, group: MediumGroup, playID: String,
+                           now: Double) async -> BoostTrackValue? {
+        guard let address = boostTrackValueUrl(base: base.absoluteString, feedGuid: feedGuid, trackGuid: trackGuid,
+                                               group: group),
               let url = URL(string: address),
               let answer = try? await response(url: url, now: now), answer.status == 200 else { return nil }
         return boostReadTrackValue(bytes: answer.body, playId: playID)

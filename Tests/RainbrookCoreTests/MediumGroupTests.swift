@@ -57,7 +57,7 @@ final class MediumGroupTests: XCTestCase {
                       "musicindex ADR 0149 R-PODSEARCH-5: a podcast add reads its page in the group podcast: \(paths)")
     }
 
-    func testAPodcastLibraryReleaseOpensItsPageInTheGroupPodcast() async {
+    func testAPodcastLibraryReleaseOpensItsPageInTheGroupPodcast() async throws {
         let route = show.route
         XCTAssertEqual(route, .podcast(target: .show(feedGuid: "s1", title: "Show")))
         guard case .podcast(let target) = route else { return XCTFail("A Library show has no podcast route.") }
@@ -70,9 +70,20 @@ final class MediumGroupTests: XCTestCase {
         let group = model.view().group(feedGuid: "s1")
         XCTAssertEqual(group, .podcast, "The artist read of a Library show uses the group of the release.")
         let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
-        _ = try? await MusicIndexClient(http: http).libraryPage(feedGuid: "s1", group: group)
+        _ = try? await MusicIndexClient(http: http).libraryPage(feedGuid: "s1", group: try XCTUnwrap(group))
         let paths = await pagePaths(http)
         XCTAssertEqual(paths.first.map { $0.hasPrefix("/podcast/v1/") }, true, "\(paths)")
+    }
+
+    /// A podcast queue item reads its value in the group podcast. The node gives 404 on /v1 for a podcast track.
+    func testAPodcastQueueItemReadsItsValueInTheGroupPodcast() async {
+        let http = FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: Data())])
+        _ = await MusicIndexClient(http: http).trackValue(feedGuid: episode.feedGuid, trackGuid: episode.trackGuid,
+                                                          group: episode.group, playID: "p", now: 0)
+        let urls = await http.requestedURLs()
+        XCTAssertEqual(urls.map(\.absoluteString),
+                       ["https://api.musicindex.org/podcast/v1/feeds/s1/tracks/e1?include=payment_routes"],
+                       "musicindex ADR 0149 R-PODSEARCH-5: a podcast item reads its value in the group podcast.")
     }
 
     func testAMusicRecordKeepsTheMusicRoutes() {

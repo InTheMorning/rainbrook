@@ -391,7 +391,7 @@ extension FeedPage: CrateList {
 extension ListRunner where List == FeedPage {
     /// Opens the page before an options read ends. Known options go first, so the first track request is a group.
     /// The event `closed` stops the delivery of the options.
-    public func openPage(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup? = nil,
+    public func openPage(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup,
                          client: MusicIndexClient?) async {
         await openPage(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group), client: client)
     }
@@ -417,7 +417,7 @@ extension ListRunner where List == FeedPage {
 
     /// A failed page sends its failed request again. Each other state starts a full read.
     public nonisolated static func refreshEvents(state: ListState, kind: FeedPageKind, feedGuid: String,
-                                                trackGuid: String? = nil, group: MediumGroup? = nil) -> [FeedPageEvent] {
+                                                trackGuid: String? = nil, group: MediumGroup) -> [FeedPageEvent] {
         let open = FeedPageEvent.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group)
         if case .failed = state { return [open] }
         return [.closed, open]
@@ -425,7 +425,7 @@ extension ListRunner where List == FeedPage {
 
     /// Reads the page until each track request ends. With a track GUID, the model reads only that track, and the
     /// view holds only its row. The view has no rows when no entry has the GUID.
-    public func resolved(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup? = nil,
+    public func resolved(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup,
                          client: MusicIndexClient? = nil) async throws -> FeedPageView {
         try await resolved(open: .open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group), client: client)
     }

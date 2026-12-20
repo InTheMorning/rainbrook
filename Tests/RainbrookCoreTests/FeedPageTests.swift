@@ -21,7 +21,7 @@ final class FeedPageTests: XCTestCase {
             ])
             let runner = ListRunner(list: FeedPage(baseUrl: "https://example.org"), http: http)
             let view = try await withThrowingTaskGroup(of: FeedPageView.self) { group in
-                group.addTask { try await runner.resolved(kind: kind, feedGuid: "f") }
+                group.addTask { try await runner.resolved(kind: kind, feedGuid: "f", group: .music) }
                 group.addTask {
                     try await Task.sleep(for: .seconds(3))
                     throw URLError(.timedOut)

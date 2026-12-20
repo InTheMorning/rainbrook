@@ -230,10 +230,10 @@ private struct BrowserPage: View {
 
     /// The open event of a feed page, or nil for a route with no feed page. A show and an episode take the event of
     /// the crate (musicindex ADR 0149 R-PODSEARCH-1 item 5).
-    private var pageOpen: (kind: FeedPageKind, feedGuid: String, trackGuid: String?, group: MediumGroup?)? {
+    private var pageOpen: (kind: FeedPageKind, feedGuid: String, trackGuid: String?, group: MediumGroup)? {
         switch route {
         case .release(let guid, _), .playlist(let guid, _), .artistPublisher(let guid, _), .curator(let guid, _):
-            return (feedPageKind, guid, nil, nil)
+            return (feedPageKind, guid, nil, .music)
         case .podcast(let target):
             guard case .open(let kind, let guid, let trackGuid, let group)? = rowTargetPageOpen(target: target) else { return nil }
             return (kind, guid, trackGuid, group)
@@ -517,7 +517,7 @@ private struct BrowserPage: View {
             for guid in await artistReleaseGuids() {
                 guard !Task.isCancelled else { return }
                 let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
-                if let view = try? await runner.resolved(kind: .release, feedGuid: guid, client: follows.client) {
+                if let view = try? await runner.resolved(kind: .release, feedGuid: guid, group: .music, client: follows.client) {
                     releases.append(ArtistRelease(releaseDate: view.release?.releaseDate,
                                                   items: view.rows.compactMap(\.item)))
                 }

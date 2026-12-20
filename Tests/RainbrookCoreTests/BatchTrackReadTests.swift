@@ -92,7 +92,7 @@ final class BatchTrackReadTests: XCTestCase {
                 let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
                 var views = await runner.views.makeAsyncIterator()
                 await runner.send(.nodeOptions(options: options(batch)))
-                await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+                await runner.openPage(kind: kind, feedGuid: "f", group: .music, client: nil)
                 let first = await calls.next()!
                 XCTAssertNil(first.body)
                 await http.answer(first, body: try feed(2, kind: kind))
@@ -137,7 +137,7 @@ final class BatchTrackReadTests: XCTestCase {
         let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http,
                                 clock: { clock.read() }, sleep: { await timer.sleep($0) })
         await runner.send(.nodeOptions(options: options(true)))
-        await runner.openPage(kind: .release, feedGuid: "f", client: nil)
+        await runner.openPage(kind: .release, feedGuid: "f", group: .music, client: nil)
         await http.answer(await calls.next()!, body: try feed(2))
         let post = await calls.next()!
         await http.answer(post, status: 429, retryAfter: "7")
@@ -159,7 +159,7 @@ final class BatchTrackReadTests: XCTestCase {
             let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
             var views = await runner.views.makeAsyncIterator()
             await runner.send(.nodeOptions(options: options(true)))
-            await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+            await runner.openPage(kind: kind, feedGuid: "f", group: .music, client: nil)
             await http.answer(await calls.next()!, body: try feed(102, kind: kind))
             await http.answer(await calls.next()!, body: try group(0..<100))
             let second = await calls.next()!
@@ -170,10 +170,10 @@ final class BatchTrackReadTests: XCTestCase {
                 XCTAssertEqual(view.rows.count, 102)
                 XCTAssertTrue(view.rows.suffix(2).allSatisfy(\.pending))
                 XCTAssertTrue(view.rows.allSatisfy { !$0.showsLoading(state: view.state) })
-                let events = ListRunner<FeedPage>.refreshEvents(state: view.state, kind: kind, feedGuid: "f")
+                let events = ListRunner<FeedPage>.refreshEvents(state: view.state, kind: kind, feedGuid: "f", group: .music)
                 XCTAssertEqual(events.count, 1)
                 guard case .open = events[0] else { return XCTFail("Expected open") }
-                await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+                await runner.openPage(kind: kind, feedGuid: "f", group: .music, client: nil)
                 break
             }
             let retry = await calls.next()!
@@ -188,7 +188,7 @@ final class BatchTrackReadTests: XCTestCase {
             XCTAssertEqual(history.filter { $0.url.path == "/v1/feeds/f" }.count, 1)
         }
         for state in [ListState.idle, .loading, .paused(untilMs: 100)] {
-            let events = ListRunner<FeedPage>.refreshEvents(state: state, kind: .release, feedGuid: "f")
+            let events = ListRunner<FeedPage>.refreshEvents(state: state, kind: .release, feedGuid: "f", group: .music)
             XCTAssertEqual(events.count, 2)
             guard case .closed = events[0], case .open = events[1] else { return XCTFail("Expected closed and open") }
         }
@@ -200,8 +200,8 @@ final class BatchTrackReadTests: XCTestCase {
         let client = MusicIndexClient(http: http, base: base)
         let first = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
         let second = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
-        await first.openPage(kind: .release, feedGuid: "a", client: client)
-        await second.openPage(kind: .release, feedGuid: "b", client: client)
+        await first.openPage(kind: .release, feedGuid: "a", group: .music, client: client)
+        await second.openPage(kind: .release, feedGuid: "b", group: .music, client: client)
         var initial: [BatchHTTP.Call] = []
         for _ in 0..<3 { initial.append(await calls.next()!) }
         let optionsCall = try XCTUnwrap(initial.first { $0.url.absoluteString == nodeOptionsUrl(baseUrl: base.absoluteString) })
@@ -211,7 +211,7 @@ final class BatchTrackReadTests: XCTestCase {
         let options = await client.readNodeOptions(now: 0)
         XCTAssertTrue(options.trackBatch)
         let third = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
-        await third.openPage(kind: .release, feedGuid: "c", client: client)
+        await third.openPage(kind: .release, feedGuid: "c", group: .music, client: client)
         let thirdCall = await calls.next()!
         XCTAssertEqual(thirdCall.url.path, "/v1/feeds/c")
         await second.send(.closed)
@@ -276,7 +276,7 @@ final class BatchTrackReadTests: XCTestCase {
         let client = MusicIndexClient(http: http, base: base)
         for guid in ["a", "b"] {
             let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
-            await runner.openPage(kind: .release, feedGuid: guid, client: client)
+            await runner.openPage(kind: .release, feedGuid: guid, group: .music, client: client)
             let pair = [await calls.next()!, await calls.next()!]
             XCTAssertEqual(pair.filter { $0.url.path == "/v1/feeds/\(guid)" }.count, 1)
             let optionsURL = nodeOptionsUrl(baseUrl: base.absoluteString)
@@ -348,7 +348,7 @@ final class BatchTrackReadTests: XCTestCase {
             throw URLError(.cancelled)
         }
         await runner.send(.nodeOptions(options: options(true)))
-        await runner.openPage(kind: .release, feedGuid: "f", client: nil)
+        await runner.openPage(kind: .release, feedGuid: "f", group: .music, client: nil)
         await http.answer(await calls.next()!, body: try feed(102))
         let pending = try await next { $0.state == .loading && $0.rows.count == 102 }
         XCTAssertTrue(pending.rows.allSatisfy(\.pending))
@@ -376,7 +376,7 @@ final class BatchTrackReadTests: XCTestCase {
         let failed = try await next { if case .failed = $0.state { true } else { false } }
         expectNoReleaseAction(failed, stored: stored)
 
-        await runner.openPage(kind: .release, feedGuid: "f", client: nil)
+        await runner.openPage(kind: .release, feedGuid: "f", group: .music, client: nil)
         await http.answer(await calls.next()!, body: try group(100..<102))
         let complete = try await next { $0.state == .idle && $0.items.count == 102 }
         XCTAssertTrue(complete.canAddRelease)
@@ -424,7 +424,7 @@ final class BatchTrackReadTests: XCTestCase {
                 throw URLError(.cancelled)
             }
             await runner.send(.nodeOptions(options: options(true)))
-            await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+            await runner.openPage(kind: kind, feedGuid: "f", group: .music, client: nil)
             await http.answer(await calls.next()!, body: try feed(102, kind: kind))
             await http.answer(await calls.next()!, body: try group(0..<100))
             let loading = try await next { $0.state == .loading && $0.items.count == 100 }
@@ -444,7 +444,7 @@ final class BatchTrackReadTests: XCTestCase {
             let failed = try await next { if case .failed = $0.state { true } else { false } }
             XCTAssertFalse(canSave(failed))
 
-            await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+            await runner.openPage(kind: kind, feedGuid: "f", group: .music, client: nil)
             // The node has no track for the last row. The row ends without a track.
             let missing: [String: Any] = ["feed_guid": "f", "track_guid": "t101", "track": NSNull(), "superseded_by": NSNull()]
             let found: [String: Any] = ["feed_guid": "f", "track_guid": "t100", "track": self.track(100), "superseded_by": NSNull()]
@@ -479,7 +479,7 @@ final class BatchTrackReadTests: XCTestCase {
                 throw URLError(.cancelled)
             }
             await runner.send(.nodeOptions(options: options(false)))
-            await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+            await runner.openPage(kind: kind, feedGuid: "f", group: .music, client: nil)
             await http.answer(await calls.next()!, body: try feed(3, kind: kind))
             await http.answer(await calls.next()!, body: try document(track(0)))
             await http.answer(await calls.next()!, status: 503)
@@ -489,7 +489,7 @@ final class BatchTrackReadTests: XCTestCase {
             XCTAssertFalse(failed.canAddRelease)
             XCTAssertFalse(canSave(failed))
 
-            await runner.openPage(kind: kind, feedGuid: "f", client: nil)
+            await runner.openPage(kind: kind, feedGuid: "f", group: .music, client: nil)
             for index in 1..<3 { await http.answer(await calls.next()!, body: try document(track(index))) }
             let complete = try await next { $0.state == .idle && $0.items.count == 3 }
             XCTAssertEqual(complete.items.map(\.trackGuid), ["t0", "t1", "t2"])

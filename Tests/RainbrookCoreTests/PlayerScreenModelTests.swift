@@ -156,6 +156,24 @@ final class PlayerScreenModelTests: XCTestCase {
     /// ADR 0047 §Manual boost: a queue track with a payable value has a manual target.
     /// The input is the musicindex track of the fixture, through the map of the app and the crate.
     /// ADR 0047 §Manual boost: a queue track with no payable value, or with no value yet, has no manual target.
+    /// Rainbrook ADR 0031 item 17: the crate gives the support links (musicindex ADR 0117 R-CORE-1). TrackActions gives
+    /// the inputs: a station play gives its relay track and the value end, and a queue play gives no track.
+    func testTrackActionsGiveTheInputsOfTheSupportLinksCall() {
+        let pairing = BoostPairing()
+        let linked = track(blockGuid: "block-a", funding: [link])
+        for ended in [false, true] {
+            XCTAssertEqual(TrackActions(track: linked, valueEnded: ended, pairing: pairing).supportLinks,
+                           infoMenuSupportLinks(queuePlay: false, track: linked, valueEnded: ended))
+        }
+        XCTAssertEqual(TrackActions(track: linked, valueEnded: false, pairing: pairing).supportLinks, [link])
+        XCTAssertEqual(TrackActions(track: nil, valueEnded: false, pairing: pairing).supportLinks,
+                       infoMenuSupportLinks(queuePlay: false, track: nil, valueEnded: false))
+        let queue = TrackActions(onDemandTitle: "Song", artist: nil, payload: nil)
+        XCTAssertEqual(queue.supportLinks, infoMenuSupportLinks(queuePlay: true, track: nil, valueEnded: false))
+        XCTAssertEqual(infoMenuSupportLinks(queuePlay: true, track: linked, valueEnded: false), [],
+                       "A queue play gives no support links.")
+    }
+
     func testNoTrackGivesBothButtonsOff() {
         XCTAssertFalse(TrackActions.none.isBoostActive)
         XCTAssertFalse(TrackActions.none.isSupportLinksActive)

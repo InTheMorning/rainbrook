@@ -90,7 +90,8 @@
 
 17. The states of **Boost** and **Support links** come from one display state. That state is the relay track that
     ICY sync selected, with its value block. While a queue track plays, the state is the play of that track, and
-    **Support links** is not active. `TrackActions` in `RainbrookCore` holds this rule.
+    **Support links** is not active. The lib call `infoMenuSupportLinks` holds the rules for the links (musicindex
+    ADR 0117 R-CORE-1). `TrackActions` in `RainbrookCore` gives the inputs of the call.
 18. **Boost** is active only when ADR 0047 §Manual boost gives a payable payload for that track or that play. **Support links**
     is active only when that track has one link or more and its value block did not end (ADR 0028). Thus one
     button can be active while the other is not.

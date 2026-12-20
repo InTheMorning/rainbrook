@@ -51,7 +51,8 @@ public struct TrackActions: Equatable, Sendable {
 
     /// What a manual boost can pay now, or nil. ADR 0047 §Manual boost owns the rule.
     public let boostTarget: ManualBoostTarget?
-    /// The links of the **Support links** menu group.
+    /// The links of the **Support links** menu group. The crate gives them (`infoMenuSupportLinks`, musicindex
+    /// ADR 0117 R-CORE-1).
     public let supportLinks: [RelaySupportLink]
 
     public var isBoostActive: Bool { boostTarget != nil }
@@ -63,20 +64,19 @@ public struct TrackActions: Equatable, Sendable {
     /// `track` is the relay track that ICY sync selected. `valueEnded` is true when its value block ended (ADR 0028).
     /// Then the lines show the station identity, with no song, boost target or support links.
     public init(track: RelayTrackDisplay?, valueEnded: Bool, pairing: BoostPairing) {
+        supportLinks = infoMenuSupportLinks(queuePlay: false, track: track, valueEnded: valueEnded)
         guard let track else {
             boostTarget = nil
             song = nil
-            supportLinks = []
             return
         }
         let payload = pairing.manualPayload(track: track, valueEnded: valueEnded)
         boostTarget = payload == nil ? nil : .station(track: track)
         song = trackSongSelect(queue: nil, title: track.title, payload: payload)
-        supportLinks = valueEnded ? [] : track.funding
     }
 
     /// A queue track plays. `payload` is the value of the play, or nil while the app reads it.
-    /// A queue track has no support links. The queue gives its song identity separately.
+    /// The queue gives its song identity separately.
     public init(onDemandTitle title: String, artist: String?, payload: RelayValuePayload?) {
         song = nil
         if let payload, payload.isPayable {
@@ -84,7 +84,7 @@ public struct TrackActions: Equatable, Sendable {
         } else {
             boostTarget = nil
         }
-        supportLinks = []
+        supportLinks = infoMenuSupportLinks(queuePlay: true, track: nil, valueEnded: false)
     }
 }
 

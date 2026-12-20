@@ -114,7 +114,7 @@ struct PageActionRow<Right: View>: View {
             } else {
                 Spacer()
             }
-            right().frame(width: 64, height: 64)
+            right().fixedSize(horizontal: false, vertical: true).frame(width: 64).frame(minHeight: 64)
             if playState == .none { Spacer() }
         }
     }

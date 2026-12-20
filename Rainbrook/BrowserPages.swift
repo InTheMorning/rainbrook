@@ -830,6 +830,23 @@ struct ReleaseLibraryAction: View {
     let more: () -> Void
 
     var body: some View {
+        VStack(spacing: 0) {
+            if let count = state.countText {
+                countLabel(count).hidden().accessibilityHidden(true)
+            }
+            button
+            if let count = state.countText {
+                countLabel(count).accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func countLabel(_ count: String) -> some View {
+        Text(count).font(.caption).monospacedDigit().lineLimit(1).fixedSize()
+            .foregroundStyle(state.color)
+    }
+
+    private var button: some View {
         Button {
             switch libraryItemTap(state: state) {
             case .addToLibrary: add()

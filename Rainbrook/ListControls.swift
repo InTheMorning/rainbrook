@@ -672,7 +672,7 @@ struct LibraryStatePicture: View {
     }
 }
 
-private extension LibraryItemState {
+extension LibraryItemState {
     var countText: String? {
         if case .partly(let count, let total) = self { "\(count) of \(total)" } else { nil }
     }

@@ -125,7 +125,7 @@ struct SegmentedControl<Value: Hashable>: View {
                 // ADR 0041 item 7 gives each segment the same width, so a long label shrinks and stays on one line.
                 Text(title)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(ColorTokens.segmentedMinimumLabelScale)
                     .padding(.horizontal, ColorTokens.segmentedMinimumLabelSpace)
             }
         } else {

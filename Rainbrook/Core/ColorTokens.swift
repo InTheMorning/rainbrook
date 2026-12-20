@@ -60,6 +60,8 @@ public enum ColorTokens {
     public static let segmentedSegmentRadius: Double = 8
     public static let segmentedLabelSpace: Double = 12
     public static let segmentedMinimumLabelSpace: Double = 4
+    /// ADR 0041 item 7: the smallest scale of a label in a fixed-width segment.
+    public static let segmentedMinimumLabelScale: Double = 0.75
     /// musicindex ADR 0021 R-ART-4 item 5: `shape.art-radius` of `tokens.json`. Rainbrook reads the pixels as points.
     public static let artRadiusFraction = 0.06
     public static let artRadiusMinimum: Double = 4

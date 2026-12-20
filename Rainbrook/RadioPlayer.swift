@@ -168,6 +168,7 @@ final class RadioPlayer: ObservableObject {
     private var sessionSubscriptions = Set<AnyCancellable>()
     private var itemSubscriptions = Set<AnyCancellable>()
     private var connectionTimeout: Task<Void, Never>?
+    private var resumeDurationTask: Task<Void, Never>?
     /// The time that a connection or a stall can take before playback stops with an error.
     private static let connectionTimeoutSeconds = 20
     /// musicindex ADR 0150 R-SOURCEORDER-2: the trial of the sources of the track, the station or the live item, and the
@@ -326,11 +327,15 @@ final class RadioPlayer: ObservableObject {
     }
 
     func stop() {
+        stop(keepingTrackPosition: true)
+    }
+
+    private func stop(keepingTrackPosition: Bool) {
         stationRequestTask?.cancel()
         stationRequestTask = nil
         StationsModel.shared.cancelPlay()
         pauseTrackPlay()
-        keepTrackPosition()
+        if keepingTrackPosition { keepTrackPosition() }
         request.stop()
         interruptedOutputIDs.removeAll()
         releasePlayer()
@@ -408,6 +413,11 @@ final class RadioPlayer: ObservableObject {
         switch updateQueue(.next(endAction: QueueSettings().endAction, hasStation: StationsModel.shared.selected != nil)) {
         case .play:
             startTrack()
+        case .cue(let item):
+            trackDuration = validDuration(item.durationSeconds)
+            nowPlayingImage = nil
+            nowPlayingGate.reset()
+            stop(keepingTrackPosition: false)
         case .playStation:
             queueEnded = true
             playStationFromControls()
@@ -571,8 +581,10 @@ final class RadioPlayer: ObservableObject {
                 resume()
             } else if player?.currentItem == nil, queueView.current != nil,
                       !request.wantsPlayback || state == .interrupted || state == .released {
-                if queueEnded || trackDuration.map({ queueView.resumeSeconds >= $0 }) == true {
-                    updateQueue(.setResumeSeconds(seconds: 0))
+                let storedPosition = queueView.resumeSeconds
+                let resumePosition = queueEnded ? 0 : TrackTimes.resumePosition(storedPosition, duration: trackDuration)
+                if resumePosition != storedPosition {
+                    updateQueue(.setResumeSeconds(seconds: resumePosition))
                 }
                 startTrack()
             }
@@ -1045,6 +1057,27 @@ final class RadioPlayer: ObservableObject {
 
     private func startPlayer(stream: PlaybackStream, expectedID: UUID) {
         let item = AVPlayerItem(url: stream.url)
+        if lastSource == .track, queueView.resumeSeconds > 0,
+           validDuration(queueView.current?.durationSeconds) == nil {
+            // The player reads the audio length before it seeks to the stored position.
+            resumeDurationTask = Task { @MainActor [weak self] in
+                let duration = try? await item.asset.load(.duration).seconds
+                guard let self, self.sessionID == expectedID, !Task.isCancelled else { return }
+                self.resumeDurationTask = nil
+                let storedPosition = self.queueView.resumeSeconds
+                let resumePosition = TrackTimes.resumePosition(storedPosition, duration: duration)
+                if resumePosition != storedPosition {
+                    self.updateQueue(.setResumeSeconds(seconds: resumePosition))
+                    self.position = resumePosition
+                }
+                self.installPlayerItem(item, stream: stream, expectedID: expectedID)
+            }
+            return
+        }
+        installPlayerItem(item, stream: stream, expectedID: expectedID)
+    }
+
+    private func installPlayerItem(_ item: AVPlayerItem, stream: PlaybackStream, expectedID: UUID) {
         // ADR 0020 §Stream quality and §The HLS live offset: these properties apply
         // to the primary stream and to the alternate stream.
         // A selected variant has no other variant, so its value is 0. A URL as it is has the maximum of the quality.
@@ -1467,6 +1500,8 @@ final class RadioPlayer: ObservableObject {
         trackTimeObserver = nil
         trackTimePlayer = nil
         sessionID = UUID()
+        resumeDurationTask?.cancel()
+        resumeDurationTask = nil
         connectionTimeout?.cancel()
         connectionTimeout = nil
         seekRecheck?.cancel()

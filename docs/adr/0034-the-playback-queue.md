@@ -13,6 +13,9 @@
   player always showed the last track.
 - Revised: 2026-12-12. §Persistence: the function `launchShown` of musicindex-lib `cb8c2a8` holds the rule of the
   last source (musicindex ADR 0117 R-CORE-1). The app keeps the file store and the live row filter.
+- Revised: 2026-12-20. §The end of the queue item 1: the player shows the first item at 0:00, paused, and not the
+  last item at its end. Orchestrator choice for the operator, musicindex-lib `bdee525`
+  ([task](../tasks/queue-end-task-001-cue-first-item.md)).
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -78,8 +81,10 @@ item of the context plays.
 
 ### The end of the queue
 
-1. When the last item of the context ends and **Up Next** is empty, playback stops. The player shows the last item,
-   stopped at its end.
+1. When the last item of the context ends and **Up Next** is empty, playback stops. The player shows the first item
+   of the context at 0:00, paused, and **Play** starts it. The last item goes to the history. The crate gives this
+   result as `QueueResult.cue` (musicindex-lib `docs/tasks/api-task-066.md`). With an empty context, the player
+   shows the last item, stopped at its end.
 2. Settings has the setting **At end of queue**, with three options. Item 1 describes the first option:
    - **Stop** is the default. Playback stops.
    - **Play selected station** starts the selected station. With no selected station, playback stops.

@@ -18,6 +18,11 @@ public struct TrackTimes: Equatable, Sendable {
         return duration
     }
 
+    public static func resumePosition(_ position: Double, duration: Double?) -> Double {
+        guard let duration = validDuration(duration), position >= duration else { return position }
+        return 0
+    }
+
     /// The values after one read of the item. The item duration comes first, then the duration of the queue item.
     /// A time that is not finite keeps the current position.
     public func reading(itemDuration: Double, queueDuration: Double?, currentTime: Double) -> TrackTimes {

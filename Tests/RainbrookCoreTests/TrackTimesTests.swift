@@ -30,4 +30,16 @@ final class TrackTimesTests: XCTestCase {
         XCTAssertEqual(times.reading(itemDuration: 240, queueDuration: nil, currentTime: .nan).position, 12)
         XCTAssertEqual(times.reading(itemDuration: 240, queueDuration: nil, currentTime: -3).position, 0)
     }
+
+    func testResumePositionAtOrAfterTheEndStartsAtZero() {
+        XCTAssertEqual(TrackTimes.resumePosition(180, duration: 180), 0)
+        XCTAssertEqual(TrackTimes.resumePosition(200.5, duration: 180), 0)
+        XCTAssertEqual(TrackTimes.resumePosition(179.5, duration: 180), 179.5)
+    }
+
+    func testResumePositionWithNoValidDurationKeepsThePosition() {
+        XCTAssertEqual(TrackTimes.resumePosition(180, duration: nil), 180)
+        XCTAssertEqual(TrackTimes.resumePosition(180, duration: .infinity), 180)
+        XCTAssertEqual(TrackTimes.resumePosition(180, duration: 0), 180)
+    }
 }

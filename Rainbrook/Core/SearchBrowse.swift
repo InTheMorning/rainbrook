@@ -59,13 +59,16 @@ public final class ArtistBrowseRunners {
 
     /// Gives the runner of `tab`, or nil for a tab with no artist list.
     public func open(
-        _ tab: BrowseTab, baseUrl: String, artistNewest: Bool, http: any MusicIndexHTTP, filter: SavedCatalogFilter
+        _ tab: BrowseTab, baseUrl: String, options: NodeOptions, http: any MusicIndexHTTP, filter: SavedCatalogFilter
     ) async -> ListRunner<ArtistBrowseList>? {
         if let runner = runners[tab] { return runner }
         let list: ArtistBrowseList
         switch tab {
-        case .artists: list = ArtistBrowseList(baseUrl: baseUrl, artistNewest: artistNewest)
-        case .backstage: list = ArtistBrowseList.backstage(baseUrl: baseUrl, artistNewest: artistNewest)
+        case .artists: list = ArtistBrowseList(baseUrl: baseUrl, artistNewest: options.artistNewest)
+        case .backstage:
+            // Stophammer ADR 0133: the crate sends the agreed role filter only to a node that lists it.
+            list = ArtistBrowseList.backstage(baseUrl: baseUrl, artistNewest: options.artistNewest,
+                                              browseAgreedRoleOtherThan: options.browseAgreedRoleOtherThan)
         default: return nil
         }
         let runner = ListRunner(list: list, http: http)

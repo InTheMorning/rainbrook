@@ -335,7 +335,7 @@ struct SearchView: View {
             let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
             guard !Task.isCancelled else { return }
             current = await artistLists.open(tab, baseUrl: follows.client.base.absoluteString,
-                                             artistNewest: capabilities.artistNewest, http: follows.client.http,
+                                             options: capabilities, http: follows.client.http,
                                              filter: SavedCatalogFilter.shared)
         }
         guard let current else { return }

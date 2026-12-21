@@ -980,45 +980,109 @@ extension SearchListRunnerTests {
         return Data(#"{"data":[\#(data)],"pagination":{\#(cursor),"limit":200},"meta":{"api_version":"1","node_pubkey":"node"}}"#.utf8)
     }
 
+    /// A page of `GET /v1/feeds/by-name`, the route of the Backstage list with the sort A to Z.
+    private func feeds(_ rows: [(id: String, role: String)], next: String?) -> Data {
+        let data = rows.map {
+            #"{"feed_guid":"\#($0.id)","title":"\#($0.id)","sort_name":"\#($0.id)","feed_url":"https://feeds.example/\#($0.role)","raw_medium":"publisher","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"agreed_roles":["\#($0.role)"],"two_way_link_count":1,"two_way_playlist_link_count":0}"#
+        }.joined(separator: ",")
+        let cursor = next.map { #""cursor":"\#($0)","has_more":true"# } ?? #""has_more":false"#
+        return Data(#"{"data":[\#(data)],"pagination":{\#(cursor),"limit":200},"meta":{"api_version":"1","node_pubkey":"node"}}"#.utf8)
+    }
+
+    /// The options of a node that lists the agreed role filter for the search and for the publisher name list.
+    private var agreedRoleNode: NodeOptions {
+        nodeOptions(status: 200, body: Data(#"{"capabilities":["artist_newest"],"search_filters":{"publisher":["agreed_role_other_than"]},"list_filters":{"feeds/by-name":{"publisher":["agreed_role_other_than"]}}}"#.utf8))
+    }
+
     /// musicindex ADR 0158 R-AGREED-3 items 1 and 4: the first selection of **Backstage** opens the Backstage list of
-    /// the crate, and a second selection keeps that list.
+    /// the crate, and a second selection keeps that list. Stophammer ADR 0133: the list sends the agreed role filter to
+    /// a node that lists it. Rainbrook ADR 0050 item 19: a curator row opens the curator page.
     @MainActor
     func testTheBackstageSelectionOpensItsOwnListOneTime() async throws {
         let filter = SavedCatalogFilter(defaults: UserDefaults(suiteName: "backstage-\(UUID())")!)
         let http = ControlledSearchHTTP()
         let lists = ArtistBrowseRunners()
         XCTAssertNil(lists.runner(for: .backstage))
-        let opened = await lists.open(.backstage, baseUrl: base.absoluteString, artistNewest: true, http: http, filter: filter)
+        XCTAssertTrue(agreedRoleNode.browseAgreedRoleOtherThan)
+        let opened = await lists.open(.backstage, baseUrl: base.absoluteString, options: agreedRoleNode, http: http, filter: filter)
         let runner = try XCTUnwrap(opened)
         await http.waitForCalls(1)
         let first = await http.urls().first
         let request = try XCTUnwrap(URLComponents(url: try XCTUnwrap(first), resolvingAgainstBaseURL: false))
-        XCTAssertEqual(request.path, "/v1/artist-names")
+        XCTAssertEqual(request.path, "/v1/feeds/by-name")
         XCTAssertTrue(request.queryItems?.contains(URLQueryItem(name: "include", value: "link_facts")) == true)
-        await http.answerAll(body: names([("Artist", "artist"), ("Studio One", "studio")], next: nil))
+        XCTAssertTrue(request.queryItems?.contains(URLQueryItem(name: "agreed_role_other_than", value: "artist")) == true)
+        await http.answerAll(body: feeds([("Artist", "artist"), ("Curator", "curator"), ("Studio One", "studio")], next: nil))
         let shown = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
-        XCTAssertEqual(shown.rows.map(\.name), ["Studio One"], "The row with only the role artist is not in Backstage.")
-        XCTAssertEqual(shown.rows.first?.dot, .neutral)
+        XCTAssertEqual(shown.rows.map(\.name), ["Curator", "Studio One"], "The row with only the role artist is not in Backstage.")
+        XCTAssertEqual(shown.rows.map(\.dot), [.curator, .neutral])
+        XCTAssertEqual(shown.rows.map(\.target.route), [
+            .curator(feedGuid: "Curator", name: "Curator"), .artistPublisher(feedGuid: "Studio One", name: "Studio One"),
+        ], "Rainbrook ADR 0050 item 19: a curator row opens the curator page, and each other row opens the artist page.")
 
-        let again = await lists.open(.backstage, baseUrl: base.absoluteString, artistNewest: true, http: http, filter: filter)
+        let again = await lists.open(.backstage, baseUrl: base.absoluteString, options: agreedRoleNode, http: http, filter: filter)
         XCTAssertTrue(again === runner)
         XCTAssertTrue(lists.runner(for: .backstage) === runner)
         let kept = try await Self.listView(runner) { _ in true }
-        XCTAssertEqual(kept.rows.map(\.name), ["Studio One"])
+        XCTAssertEqual(kept.rows.map(\.name), ["Curator", "Studio One"])
         let sent = await http.urls()
         XCTAssertEqual(sent.count, 1, "The second selection sends no request.")
 
-        let other = await lists.open(.artists, baseUrl: base.absoluteString, artistNewest: true, http: http, filter: filter)
+        let other = await lists.open(.artists, baseUrl: base.absoluteString, options: agreedRoleNode, http: http, filter: filter)
         let artists = try XCTUnwrap(other)
         XCTAssertFalse(artists === runner)
         await http.waitForCalls(2)
         await http.answerAll(body: names([("Artist", "artist"), ("Studio One", "studio")], next: nil))
         let artistRows = try await Self.listView(artists) { $0.state == .idle && !$0.rows.isEmpty }
         XCTAssertTrue(artistRows.rows.map(\.name).contains("Artist"))
-        let none = await lists.open(.releases, baseUrl: base.absoluteString, artistNewest: true, http: http, filter: filter)
+        let none = await lists.open(.releases, baseUrl: base.absoluteString, options: agreedRoleNode, http: http, filter: filter)
         XCTAssertNil(none)
         await runner.send(.closed)
         await artists.send(.closed)
+    }
+
+    /// Stophammer ADR 0133: a node that does not list the agreed role filter gets no such field.
+    @MainActor
+    func testBackstageSendsNoAgreedRoleFilterToANodeThatDoesNotListIt() async throws {
+        let filter = SavedCatalogFilter(defaults: UserDefaults(suiteName: "backstage-\(UUID())")!)
+        let http = ControlledSearchHTTP()
+        let opened = await ArtistBrowseRunners().open(.backstage, baseUrl: base.absoluteString,
+                                                      options: nodeOptions(status: 0, body: Data()), http: http, filter: filter)
+        let runner = try XCTUnwrap(opened)
+        await http.waitForCalls(1)
+        let first = await http.urls().first
+        let request = try XCTUnwrap(URLComponents(url: try XCTUnwrap(first), resolvingAgainstBaseURL: false))
+        XCTAssertEqual(request.path, "/v1/feeds/by-name")
+        XCTAssertFalse(request.queryItems?.contains { $0.name == "agreed_role_other_than" } == true)
+        await http.failAll()
+        await runner.send(.closed)
+    }
+
+    /// The current result when only the Backstage request of a search fails, on a node with the agreed role filter
+    /// (musicindex-lib api task 078 decision 4). **All** reads the state of each scope, so it shows the failure.
+    func testAFailedBackstageRequestShowsItsFailureInAll() throws {
+        let list = SearchList(baseUrl: base.absoluteString, options: agreedRoleNode.list)
+        XCTAssertTrue(agreedRoleNode.list.searchAgreedRoleOtherThan)
+        var requests: [UInt64: String] = [:]
+        for effect in list.update(event: .open(text: "studio")) {
+            if case .send(let request, let url, _) = effect { requests[request] = url }
+        }
+        let own = requests.filter { $0.value.contains("agreed_role_other_than=artist") }
+        XCTAssertEqual(own.count, 1, "The scope Backstage has its own request.")
+        let empty = Data(#"{"data":[],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"n"}}"#.utf8)
+        for (request, url) in requests {
+            let fails = url.contains("agreed_role_other_than=artist")
+            _ = list.update(event: .response(request: request, status: fails ? 500 : 200, retryAfter: nil,
+                                             body: fails ? Data() : empty, nowMs: 0))
+        }
+        let view = list.view()
+        for shown in view.scopes where shown.scope != .backstage && shown.scope != .podcasts {
+            XCTAssertEqual(shown.state, .idle, "\(shown.scope.title)")
+        }
+        let backstage = try XCTUnwrap(view.scopes.first { $0.scope == .backstage })
+        guard case .failed = backstage.state else { return XCTFail("The scope Backstage gives the list error.") }
+        XCTAssertEqual(view.allStates.filter { if case .failed = $0 { true } else { false } }.count, 1,
+                       "All shows the failure of the Backstage request.")
     }
 
     /// **Try Again** of an artist list sends `open`. The crate then sends the failed request again.
@@ -1034,7 +1098,7 @@ extension SearchListRunnerTests {
         let urls = await http.urls()
         XCTAssertEqual(urls.count, 2)
         XCTAssertEqual(urls.first, urls.last)
-        await http.answerAll(body: names([("Studio One", "studio")], next: nil))
+        await http.answerAll(body: feeds([("Studio One", "studio")], next: nil))
         let shown = try await Self.listView(runner) { $0.state == .idle }
         XCTAssertEqual(shown.rows.map(\.name), ["Studio One"])
         await runner.send(.closed)
@@ -1087,12 +1151,12 @@ extension SearchListRunnerTests {
             let runner = ListRunner(list: ArtistBrowseList.backstage(baseUrl: base.absoluteString, artistNewest: true), http: http)
             await runner.send(.open)
             await http.waitForCalls(1)
-            await http.answerAll(body: names([("Studio One", "studio")], next: "p2"))
+            await http.answerAll(body: feeds([("Studio One", "studio")], next: "p2"))
             let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
             await runner.reachedEnd(of: first)
             await http.waitForCalls(2)
             if released { await runner.releaseRows() }
-            await http.answerAll(body: names([("Studio One", "studio")], next: "p3"))
+            await http.answerAll(body: feeds([("Studio One", "studio")], next: "p3"))
             if released {
                 let hidden = try await Self.listView(runner) { $0.state == .idle }
                 XCTAssertTrue(hidden.hasMore)

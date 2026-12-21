@@ -14,6 +14,8 @@
   Library **Releases** show tiles, and the reverse.
 - Changed by: musicindex ADR 0149 R-PODSEARCH-4, at musicindex `ac5c6f5`. It adds the browse tab **Podcasts**
   (items 1, 8, 9, 17 and 31 to 33).
+- Changed by: musicindex ADR 0158 R-AGREED-3 item 7, at musicindex-lib `d2dcb81`. It adds the browse tab
+  **Backstage** after **Podcasts** (item 1).
 - Changes: [ADR 0042](0042-search-reads-the-shared-query-text.md) items 7 and 10 and the visual check "Before a
   query". The start page of Search has tabs, and the **Artists** tab has a sort menu with no query.
 - Uses:
@@ -50,8 +52,9 @@ gives the start page of Search.
 
 ### The tabs
 
-1. While the search text is empty, Search has the browse tabs **Releases**, **Artists**, **Tracks** and **Podcasts**,
-   in that sequence. A text with only spaces is empty. There is no **Labels** tab.
+1. While the search text is empty, Search has the browse tabs **Releases**, **Artists**, **Tracks**, **Podcasts** and
+   **Backstage**, in that sequence (musicindex ADR 0158 R-AGREED-3 item 7). `browse_tabs()` of musicindex-lib gives
+   the sequence. A text with only spaces is empty.
 2. The iPhone uses the segmented control of ADR 0041 items 7 to 9. Android uses the tab row that its Search has for
    the results.
 3. **Releases** is the default. The app opens on it after a cold start.
@@ -208,7 +211,8 @@ there is a query. The sort menu exists in the two apps.
 ### A Labels tab
 
 The live index had only 2 stated labels on 2026-12-10. The tab would be almost empty. **Labels** stays a scope of the
-results.
+results. musicindex ADR 0158 R-AGREED-3 adds the tab **Backstage** as a replacement. That tab holds each feed with an
+agreed role that is not artist.
 
 ### A rail with 27 accessible buttons
 

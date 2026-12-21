@@ -61,7 +61,7 @@ final class SearchPodcastsTests: XCTestCase {
         let (list, requests) = openList()
         answer(list, requests, podcastStatus: 200)
         let view = list.view()
-        XCTAssertEqual(view.scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Labels", "Podcasts"])
+        XCTAssertEqual(view.scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Backstage", "Podcasts"])
         let shown = try? XCTUnwrap(view.scopes.first { $0.scope == .podcasts })
         XCTAssertEqual(shown?.countLabel, "Podcasts, 2 results")
         XCTAssertEqual(view.all.podcasts?.map(\.typeWord), ["Show", "Episode"])
@@ -84,10 +84,10 @@ final class SearchPodcastsTests: XCTestCase {
     /// rows, and All has no section Podcasts.
     func testANodeWithNoPodcastGroupKeepsThePodcastsScopeWithTheNote() {
         let (list, requests) = openList()
-        XCTAssertEqual(list.view().scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Labels", "Podcasts"])
+        XCTAssertEqual(list.view().scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Backstage", "Podcasts"])
         answer(list, requests, podcastStatus: 404)
         let view = list.view()
-        XCTAssertEqual(view.scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Labels", "Podcasts"])
+        XCTAssertEqual(view.scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Backstage", "Podcasts"])
         let shown = view.scopes.first { $0.scope == .podcasts }
         XCTAssertEqual(shown?.state, .idle)
         XCTAssertEqual(shown?.rows, [])

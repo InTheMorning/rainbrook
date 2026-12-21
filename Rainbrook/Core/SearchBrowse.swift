@@ -1,17 +1,9 @@
 import Foundation
 import MusicIndexFFI
 
-public enum BrowseTab: CaseIterable, Sendable {
-    case releases, artists, tracks, podcasts
-
-    public var title: String {
-        switch self {
-        case .releases: "Releases"
-        case .artists: "Artists"
-        case .tracks: "Tracks"
-        case .podcasts: "Podcasts"
-        }
-    }
+extension BrowseTab {
+    /// The crate gives the word of each tab (musicindex ADR 0158 R-AGREED-3 item 7).
+    public var title: String { browseTabTitle(tab: self) }
 }
 
 public struct SearchBrowse: Sendable {
@@ -20,15 +12,16 @@ public struct SearchBrowse: Sendable {
     public var recentTracks = false {
         didSet { if !tabs.contains(tab) { tab = .releases } }
     }
-    /// ADR 0050 item 1: **Podcasts** is the last tab in each case (musicindex ADR 0149 R-PODSEARCH-4).
+    /// The crate gives the tabs in their sequence (musicindex ADR 0158 R-AGREED-3 item 7). **Tracks** shows only when
+    /// the node gives the list of the newest tracks (ADR 0050 item 17).
     public var tabs: [BrowseTab] {
-        recentTracks ? [.releases, .artists, .tracks, .podcasts] : [.releases, .artists, .podcasts]
+        browseTabs().filter { $0 != .tracks || recentTracks }
     }
 
     public init() {}
 
     public static func sortMenu(tab: BrowseTab, sorts: [ArtistBrowseSort]) -> [ArtistBrowseSort] {
-        tab == .artists && sorts.count > 1 ? sorts : []
+        (tab == .artists || tab == .backstage) && sorts.count > 1 ? sorts : []
     }
 
     /// ADR 0050 item 9, the operator choice of 2026-12-18: the Library list whose saved view a browse tab shows and

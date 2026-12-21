@@ -138,6 +138,8 @@ public enum ColorTokens {
         case .author: author
         case .network: network
         case .sponsor: sponsor
+        // musicindex ADR 0158 R-AGREED-2 item 3: a label with only other roles has the muted text color.
+        case .neutral: textMuted
         }
     }
 

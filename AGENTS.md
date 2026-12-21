@@ -56,8 +56,11 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   answers, because the simulator has no network route. The check with a live network and the human visual checks
   are open ([review 3](docs/reviews/2026-12-09-design-b-packet-3.md)).
 - ADR 0050 (the browse tabs of Search) is accepted. It also applies to Rainbrook for Android. The iPhone
-  has the browse tabs **Releases**, **Artists**, **Tracks** and **Podcasts**. **Tracks** shows only when the node
-  states the capability `recent_tracks`. **Podcasts** lists the newest shows, and a node with no group `podcast`
+  has the browse tabs **Releases**, **Artists**, **Tracks**, **Podcasts** and **Backstage**, in the sequence of
+  `browse_tabs()` of musicindex-lib (musicindex ADR 0158 R-AGREED-3 item 7). **Tracks** shows only when the node
+  states the capability `recent_tracks`. **Backstage** and the search scope **Backstage** hold each publisher feed
+  with an agreed role that is not artist. The crate gives the list, the scopes and their words (R-AGREED-3 items 1
+  and 6). **Podcasts** lists the newest shows, and a node with no group `podcast`
   gives a note (musicindex ADR 0149 R-PODSEARCH-4). A queue item and a Library record keep the medium group of
   their feed, and a podcast record opens its page in the group podcast (musicindex ADR 0149 R-PODSEARCH-5). Each
   Library add target has its group, and the binding gives the page opens of the add (musicindex ADR 0117

@@ -6,17 +6,17 @@ import XCTest
 final class SearchBrowseTests: XCTestCase {
     func testTabsAndSelection() {
         var model = SearchBrowse()
-        XCTAssertEqual(model.tabs.map(\.title), ["Releases", "Artists", "Podcasts"])
+        XCTAssertEqual(model.tabs.map(\.title), ["Releases", "Artists", "Podcasts", "Backstage"])
         XCTAssertEqual(model.tab, .releases)
         model.tab = .artists
         XCTAssertEqual(model.tab, .artists)
     }
 
-    /// ADR 0050 items 1 and 17. **Podcasts** stays the last tab (musicindex ADR 0149 R-PODSEARCH-4).
+    /// ADR 0050 item 17 and musicindex ADR 0158 R-AGREED-3 item 7: the crate gives the sequence of the tabs.
     func testTracksTabFollowsTheCapability() {
         var model = SearchBrowse()
         model.recentTracks = true
-        XCTAssertEqual(model.tabs.map(\.title), ["Releases", "Artists", "Tracks", "Podcasts"])
+        XCTAssertEqual(model.tabs.map(\.title), ["Releases", "Artists", "Tracks", "Podcasts", "Backstage"])
         XCTAssertEqual(model.tab, .releases)
         model.tab = .artists
         model.recentTracks = false
@@ -27,7 +27,7 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertEqual(model.tab, .tracks)
         model.recentTracks = false
         XCTAssertEqual(model.tab, .releases)
-        XCTAssertEqual(model.tabs, [.releases, .artists, .podcasts])
+        XCTAssertEqual(model.tabs, [.releases, .artists, .podcasts, .backstage])
         model.tab = .podcasts
         model.recentTracks = true
         model.recentTracks = false
@@ -37,6 +37,7 @@ final class SearchBrowseTests: XCTestCase {
     func testSortMenu() {
         let sorts: [ArtistBrowseSort] = [.aToZ, .newest]
         XCTAssertEqual(SearchBrowse.sortMenu(tab: .artists, sorts: sorts).map(\.title), ["A to Z", "Newest"])
+        XCTAssertEqual(SearchBrowse.sortMenu(tab: .backstage, sorts: sorts), sorts)
         XCTAssertEqual(SearchBrowse.sortMenu(tab: .releases, sorts: sorts), [])
         XCTAssertEqual(SearchBrowse.sortMenu(tab: .tracks, sorts: sorts), [])
         XCTAssertEqual(SearchBrowse.sortMenu(tab: .artists, sorts: [.aToZ]), [])
@@ -137,7 +138,8 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertEqual(SearchBrowse.viewList(tab: .podcasts, hasQuery: false), .releases)
         XCTAssertNil(SearchBrowse.viewList(tab: .artists, hasQuery: false))
         XCTAssertNil(SearchBrowse.viewList(tab: .tracks, hasQuery: false))
-        for tab in BrowseTab.allCases {
+        XCTAssertNil(SearchBrowse.viewList(tab: .backstage, hasQuery: false))
+        for tab in browseTabs() {
             XCTAssertNil(SearchBrowse.viewList(tab: tab, hasQuery: true), "\(tab) with a query")
         }
     }

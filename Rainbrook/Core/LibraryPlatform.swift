@@ -65,6 +65,7 @@ extension LibraryFollowRow: Identifiable {
         case "author": return ColorTokens.author
         case "network": return ColorTokens.network
         case "sponsor": return ColorTokens.sponsor
+        case "neutral": return ColorTokens.textMuted
         default: return ColorTokens.feed
         }
     }

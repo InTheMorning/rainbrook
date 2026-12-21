@@ -12,6 +12,7 @@
   The mockups show the Search tab of this record.
 - Changes: ADR 0037 §Search items 1, 2 and 4.
 - Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). In **All**, Search shows the Library matches first (item 2).
+- Changed by: musicindex ADR 0158 R-AGREED-3 items 6 and 7. The scope **Backstage** replaces **Labels** (item 5).
 - Changed by: [ADR 0050](0050-the-browse-tabs-of-search.md). Before a query, Search has browse tabs (item 7), and the
   **Artists** tab has a sort menu (item 10).
 - Revised: 2026-12-08. The search list moved to the crate `musicindex-api` (musicindex ADR 0125 R-API-2). The
@@ -63,8 +64,9 @@
 
 ### The scopes
 
-5. Search has the scopes of musicindex ADR 0085 R-SCOPE-1: **All**, **Releases**, **Tracks**, **Artists** and
-   **Labels**. **Releases** holds albums, EPs, singles and playlists. **Podcasts** follows **Labels**, and **All**
+5. Search has the scopes **All**, **Releases**, **Tracks**, **Artists**, **Backstage** and **Podcasts**, in that
+   sequence (musicindex ADR 0158 R-AGREED-3 items 6 and 7). The crate gives the scopes and their words.
+   **Releases** holds albums, EPs, singles and playlists. **All**
    has the section **Podcasts** after the music sections (musicindex ADR 0149 R-PODSEARCH-1 items 1 to 6). A node
    with no group `podcast` has no **Podcasts** (R-PODSEARCH-2).
 6. Each scope except **All** shows a count (musicindex ADR 0118 R-QUERY-9).

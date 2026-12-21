@@ -41,6 +41,9 @@ struct SearchView: View {
     @State private var podcasts: RecentFeedsView?
     @State private var podcastsRunner: ListRunner<RecentFeedsList>?
     @State private var podcastsOpened = false
+    @State private var backstage: ArtistBrowseView?
+    @State private var backstageRunner: ListRunner<ArtistBrowseList>?
+    @State private var backstageOpened = false
     @State private var playlistItem: LibraryMoreItem?
     private var libraryRows: [LibrarySearchRow] { library.contents.lists.search }
 
@@ -103,18 +106,22 @@ struct SearchView: View {
                 .padding(.horizontal)
             } else {
                 SegmentedControl(selection: $browse.tab,
-                                 segments: browse.tabs.map { (value: $0, title: $0.title) })
+                                 segments: browse.tabs.map { (value: $0, title: $0.title) }, scrollsWhenLabelsDoNotFit: true)
                     .padding(.horizontal)
             }
             ZStack {
                 SearchBrowseView(tab: query.isEmpty ? browse.tab : nil, releasesView: releasesView,
                                  recent: recent, artists: artists, tracks: tracks, podcasts: podcasts,
+                                 backstage: backstage,
                                  reachedEnd: { view in Task { await recentRunner?.reachedEnd(of: view) } },
                                  sendArtist: sendArtist,
                                  reachedArtistsEnd: { view in Task { await artistRunner?.reachedEnd(of: view) } },
                                  reachedArtistsStart: { view in Task { await artistRunner?.reachedStart(of: view) } },
                                  reachedTracksEnd: { view in Task { await tracksRunner?.reachedEnd(of: view) } },
-                                 reachedPodcastsEnd: { view in Task { await podcastsRunner?.reachedEnd(of: view) } })
+                                 reachedPodcastsEnd: { view in Task { await podcastsRunner?.reachedEnd(of: view) } },
+                                 sendBackstage: sendBackstage,
+                                 reachedBackstageEnd: { view in Task { await backstageRunner?.reachedEnd(of: view) } },
+                                 reachedBackstageStart: { view in Task { await backstageRunner?.reachedStart(of: view) } })
                 if !query.isEmpty {
                     List {
                         SearchResults(
@@ -160,11 +167,15 @@ struct SearchView: View {
                 }
             } else if SearchBrowse.viewList(tab: browse.tab, hasQuery: false) == .releases {
                 ToolbarItem(placement: .topBarTrailing) { ViewMenu(view: $releasesView) }
-            } else if let artists, !SearchBrowse.sortMenu(tab: browse.tab, sorts: artists.sorts).isEmpty {
+            } else if let shown = browse.tab == .backstage ? backstage : artists,
+                      !SearchBrowse.sortMenu(tab: browse.tab, sorts: shown.sorts).isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    SearchSortMenu(sort: artists.sort,
-                                   sorts: SearchBrowse.sortMenu(tab: browse.tab, sorts: artists.sorts),
-                                   title: { $0.title }) { sendArtist(.sort(sort: $0)) }
+                    SearchSortMenu(sort: shown.sort,
+                                   sorts: SearchBrowse.sortMenu(tab: browse.tab, sorts: shown.sorts),
+                                   title: { $0.title }) { event in
+                        if browse.tab == .backstage { sendBackstage(.sort(sort: event)) }
+                        else { sendArtist(.sort(sort: event)) }
+                    }
                 }
             }
         }
@@ -172,6 +183,7 @@ struct SearchView: View {
             if tab == .artists { artistsOpened = true }
             if tab == .tracks { tracksOpened = true }
             if tab == .podcasts { podcastsOpened = true }
+            if tab == .backstage { backstageOpened = true }
         }
         .task(id: artistsOpened) {
             guard artistsOpened else { return }
@@ -191,6 +203,27 @@ struct SearchView: View {
             for await view in await current.views {
                 guard !Task.isCancelled else { break }
                 artists = view
+            }
+        }
+        .task(id: backstageOpened) {
+            // musicindex ADR 0158 R-AGREED-3 item 4: the crate reads the full publisher list for Backstage.
+            guard backstageOpened else { return }
+            let current: ListRunner<ArtistBrowseList>
+            if let backstageRunner { current = backstageRunner }
+            else {
+                let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+                guard !Task.isCancelled else { return }
+                current = ListRunner(list: ArtistBrowseList.backstage(baseUrl: follows.client.base.absoluteString,
+                                                                      artistNewest: capabilities.artistNewest),
+                                     http: follows.client.http)
+                await current.bindFilter(SavedCatalogFilter.shared)
+                backstageRunner = current
+                await current.send(.open)
+            }
+            if scenePhase != .active { await current.send(.appPaused) }
+            for await view in await current.views {
+                guard !Task.isCancelled else { break }
+                backstage = view
             }
         }
         .task(id: tracksOpened) {
@@ -297,6 +330,8 @@ struct SearchView: View {
                 else if oldPhase == .active { await tracksRunner?.send(.appPaused) }
                 if newPhase == .active { await podcastsRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
                 else if oldPhase == .active { await podcastsRunner?.send(.appPaused) }
+                if newPhase == .active { await backstageRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
+                else if oldPhase == .active { await backstageRunner?.send(.appPaused) }
                 // ADR 0050 item 17: the node can get or lose the list of the newest tracks while the app runs.
                 if newPhase == .active {
                     let now = ProcessInfo.processInfo.systemUptime
@@ -308,6 +343,10 @@ struct SearchView: View {
 
     private func sendArtist(_ event: ArtistBrowseEvent) {
         Task { await artistRunner?.send(event) }
+    }
+
+    private func sendBackstage(_ event: ArtistBrowseEvent) {
+        Task { await backstageRunner?.send(event) }
     }
 
     private func send(_ event: SearchListEvent) {

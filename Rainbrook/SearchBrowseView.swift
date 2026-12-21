@@ -14,12 +14,17 @@ struct SearchBrowseView: View {
     let tracks: RecentTracksView?
     /// ADR 0050 item 31: the newest shows of the group podcast.
     let podcasts: RecentFeedsView?
+    /// musicindex ADR 0158 R-AGREED-3 item 1: the publisher feeds with an agreed role that is not artist.
+    let backstage: ArtistBrowseView?
     let reachedEnd: (RecentFeedsView) -> Void
     let sendArtist: (ArtistBrowseEvent) -> Void
     let reachedArtistsEnd: (ArtistBrowseView) -> Void
     let reachedArtistsStart: (ArtistBrowseView) -> Void
     let reachedTracksEnd: (RecentTracksView) -> Void
     let reachedPodcastsEnd: (RecentFeedsView) -> Void
+    let sendBackstage: (ArtistBrowseEvent) -> Void
+    let reachedBackstageEnd: (ArtistBrowseView) -> Void
+    let reachedBackstageStart: (ArtistBrowseView) -> Void
 
     var body: some View {
         ZStack {
@@ -46,6 +51,10 @@ struct SearchBrowseView: View {
                              label: { RecentSearchReleaseRow(row: $0, view: releasesView, group: .podcast) })
                 .opacity(tab == .podcasts ? 1 : 0)
                 .allowsHitTesting(tab == .podcasts)
+            ArtistBrowseListView(view: backstage, isShown: tab == .backstage, send: sendBackstage,
+                                 reachedEnd: reachedBackstageEnd, reachedStart: reachedBackstageStart)
+                .opacity(tab == .backstage ? 1 : 0)
+                .allowsHitTesting(tab == .backstage)
         }
     }
 }
@@ -439,7 +448,7 @@ private struct ArtistBrowseRowView: View {
                             showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow))
         }
         .buttonStyle(.plain)
-        .accessibilityHint(linkStateView(state: row.linkState).helpText)
+        .accessibilityHint(row.linkState.map { linkStateView(state: $0).helpText } ?? "")
     }
 }
 #endif

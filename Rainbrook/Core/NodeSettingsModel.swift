@@ -13,7 +13,7 @@ public struct NodeSettingsDraft: Codable, Equatable, Sendable {
     fileprivate var overrides: Overrides {
         Overrides(index: index.isEmpty ? nil : index,
                   imageCache: imageCache.isEmpty ? nil : imageCache,
-                  lyrics: lyrics.isEmpty ? nil : lyrics)
+                  lyrics: lyrics.isEmpty ? nil : lyrics, relay: nil)
     }
 }
 
@@ -23,15 +23,19 @@ struct NodeSettingsStore {
         let index: String
         let imageCache: String?
         let lyrics: String?
+        /// A snapshot from before musicindex ADR 0157 R-NODE-8 has no relay base. Then the relay base is the index base
+        /// (R-NODE-8 item 2).
+        let relay: String?
 
         init(_ services: Services) {
             index = services.index
             imageCache = services.imageCache
             lyrics = services.lyrics
+            relay = services.relay
         }
 
         var services: Services {
-            Services(index: index, imageCache: imageCache, lyrics: lyrics)
+            Services(index: index, imageCache: imageCache, lyrics: lyrics, relay: relay ?? index)
         }
     }
 
@@ -77,7 +81,7 @@ public final class NodeSettingsModel {
         }
     }
 
-    private static let noOverrides = Overrides(index: nil, imageCache: nil, lyrics: nil)
+    private static let noOverrides = Overrides(index: nil, imageCache: nil, lyrics: nil, relay: nil)
     private static let refreshAge: TimeInterval = 24 * 60 * 60
     private let http: any MusicIndexHTTP
     private let debugIndexBase: URL?
@@ -228,6 +232,6 @@ public final class NodeSettingsModel {
 
     private static func fallback(_ address: String, overrides: Overrides) -> Services {
         (try? nodeServices(node: address, response: .notFound, overrides: overrides))
-            ?? Services(index: defaultNode(), imageCache: nil, lyrics: nil)
+            ?? Services(index: defaultNode(), imageCache: nil, lyrics: nil, relay: defaultNode())
     }
 }

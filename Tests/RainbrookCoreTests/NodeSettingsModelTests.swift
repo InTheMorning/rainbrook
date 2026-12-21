@@ -46,7 +46,7 @@ final class NodeSettingsModelTests: XCTestCase {
 
             let restored = NodeSettingsModel(http: http, defaults: defaults)
             XCTAssertEqual(restored.settings, draft)
-            XCTAssertEqual(restored.services, Services(index: index, imageCache: imageCache, lyrics: lyrics))
+            XCTAssertEqual(restored.services, Services(index: index, imageCache: imageCache, lyrics: lyrics, relay: index))
         }
     }
 
@@ -57,7 +57,7 @@ final class NodeSettingsModelTests: XCTestCase {
             await model.save(draft)
 
             XCTAssertEqual(model.result, .saved)
-            XCTAssertEqual(model.services, Services(index: address, imageCache: nil, lyrics: nil))
+            XCTAssertEqual(model.services, Services(index: address, imageCache: nil, lyrics: nil, relay: address))
             let requests = await http.requests
             XCTAssertEqual(requests.last, nodeOptionsUrl(baseUrl: address))
         }
@@ -146,7 +146,7 @@ final class NodeSettingsModelTests: XCTestCase {
             XCTAssertEqual(model.result, .connectionFailed)
             let restored = NodeSettingsModel(http: http, defaults: defaults, now: { self.start })
             XCTAssertEqual(restored.settings, NodeSettingsDraft())
-            XCTAssertEqual(restored.services, Services(index: defaultNode(), imageCache: nil, lyrics: nil))
+            XCTAssertEqual(restored.services, Services(index: defaultNode(), imageCache: nil, lyrics: nil, relay: defaultNode()))
         }
     }
 
@@ -198,7 +198,7 @@ final class NodeSettingsModelTests: XCTestCase {
             await model.save(custom)
 
             XCTAssertEqual(model.services,
-                           Services(index: index, imageCache: "https://override.example/art", lyrics: lyrics))
+                           Services(index: index, imageCache: "https://override.example/art", lyrics: lyrics, relay: index))
             XCTAssertEqual(model.advertised.imageCache, imageCache)
         }
     }

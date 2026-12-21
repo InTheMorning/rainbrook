@@ -493,7 +493,7 @@ extension SearchListRunnerTests {
 
 /// A page with no visible row does not stop a result tab, and a failed page does.
 extension SearchListRunnerTests {
-    /// A publisher page. An artist row does not show in the scope Labels.
+    /// A publisher page. An artist row does not show in the scope Backstage.
     private func publishers(_ rows: [(id: String, role: String)], next: String?) -> Data {
         let data = rows.map {
             #"{"entity_type":"publisher","entity_id":"\#($0.id)","rank":-1,"quality_score":0,"title":"\#($0.id)","stated_rels":["\#($0.role)"],"agreed_roles":["\#($0.role)"]}"#
@@ -508,17 +508,17 @@ extension SearchListRunnerTests {
         }
     }
 
-    private func labels(
+    private func backstage(
         _ runner: SearchListRunner, matching predicate: @escaping @Sendable (SearchListScopeView) -> Bool
     ) async throws -> SearchListScopeView {
-        let result = try await view(runner) { $0.scopes.first { $0.scope == .labels }.map(predicate) ?? false }
-        return try XCTUnwrap(result.scopes.first { $0.scope == .labels })
+        let result = try await view(runner) { $0.scopes.first { $0.scope == .backstage }.map(predicate) ?? false }
+        return try XCTUnwrap(result.scopes.first { $0.scope == .backstage })
     }
 
     func testTwoPagesWithNoVisibleRowLoadTheThirdPage() async throws {
         let http = ControlledSearchHTTP()
         let runner = runner(http)
-        await runner.show(.labels)
+        await runner.show(.backstage)
         await runner.send(.open(text: "title"))
         await http.waitForCalls(3)
         await http.answerAll(body: publishers([("a1", "artist")], next: "p2"))
@@ -526,7 +526,7 @@ extension SearchListRunnerTests {
         await http.answerAll(body: publishers([("a2", "artist")], next: "p3"))
         await http.waitForCalls(5)
         await http.answerAll(body: publishers([("l1", "label")], next: "p4"))
-        let shown = try await labels(runner) { $0.state == .idle }
+        let shown = try await backstage(runner) { $0.state == .idle }
         XCTAssertEqual(shown.rows.map(\.id).count, 1)
         XCTAssertTrue(shown.canLoadMore)
         let sent = await cursors(http)
@@ -537,15 +537,15 @@ extension SearchListRunnerTests {
     func testAFailedPageStopsTheAutomaticLoads() async throws {
         let http = ControlledSearchHTTP()
         let runner = runner(http)
-        await runner.show(.labels)
+        await runner.show(.backstage)
         await runner.send(.open(text: "title"))
         await http.waitForCalls(3)
         await http.answerAll(body: publishers([("a1", "artist")], next: "p2"))
         await http.waitForCalls(4)
         await http.failAll()
-        let failed = try await labels(runner) { if case .failed = $0.state { true } else { false } }
+        let failed = try await backstage(runner) { if case .failed = $0.state { true } else { false } }
         XCTAssertTrue(failed.canLoadMore, "The crate permits a load of the failed page.")
-        await runner.show(.labels)
+        await runner.show(.backstage)
         await runner.send(.clock(nowMs: 100))
         let sent = await cursors(http)
         XCTAssertEqual(sent, ["p2"])
@@ -558,13 +558,13 @@ extension SearchListRunnerTests {
         await runner.send(.open(text: "title"))
         await http.waitForCalls(3)
         await http.answerAll(body: publishers([("a1", "artist")], next: "p2"))
-        _ = try await labels(runner) { $0.state == .idle }
+        _ = try await backstage(runner) { $0.state == .idle }
         let before = await cursors(http)
         XCTAssertEqual(before, [], "All does not load a second page.")
-        await runner.show(.labels)
+        await runner.show(.backstage)
         await http.waitForCalls(4)
         await http.answerAll(body: publishers([], next: nil))
-        let ended = try await labels(runner) { $0.state == .idle }
+        let ended = try await backstage(runner) { $0.state == .idle }
         XCTAssertFalse(ended.hasMore)
         let sent = await cursors(http)
         XCTAssertEqual(sent, ["p2"])
@@ -574,21 +574,58 @@ extension SearchListRunnerTests {
     func testAPageWithNoNewVisibleRowContinuesAtTheEndOfTheRows() async throws {
         let http = ControlledSearchHTTP()
         let runner = runner(http)
-        await runner.show(.labels)
+        await runner.show(.backstage)
         await runner.send(.open(text: "title"))
         await http.waitForCalls(3)
         await http.answerAll(body: publishers([("l1", "label")], next: "p2"))
-        let first = try await labels(runner) { $0.state == .idle }
+        let first = try await backstage(runner) { $0.state == .idle }
         await runner.reachedEnd(of: first)
         await http.waitForCalls(4)
         await http.answerAll(body: publishers([("a1", "artist")], next: "p3"))
         await http.waitForCalls(5)
         await http.answerAll(body: publishers([("l2", "label")], next: "p4"))
-        let second = try await labels(runner) { $0.state == .idle }
+        let second = try await backstage(runner) { $0.state == .idle }
         XCTAssertEqual(second.rows.count, 2)
         let sent = await cursors(http)
         XCTAssertEqual(sent, ["p2", "p3"])
         await runner.send(.closed)
+    }
+}
+
+/// musicindex ADR 0157 R-NODE-1 item 3 and musicindex-lib 02dcc4a: a node base can have a path.
+extension SearchListRunnerTests {
+    func testEachRequestURLKeepsThePathOfTheBase() async throws {
+        let base = "https://example.org/mi"
+        let http = ControlledSearchHTTP()
+        let search = SearchListRunner(http: http, base: URL(string: base)!, options: options, sleep: { _ in
+            throw CancellationError()
+        })
+        await search.send(.open(text: "title"))
+        await http.waitForCalls(3)
+        let backstage = ListRunner(list: ArtistBrowseList.backstage(baseUrl: base, artistNewest: true), http: http)
+        let artists = ListRunner(list: ArtistBrowseList(baseUrl: base, artistNewest: true), http: http)
+        let recent = ListRunner(list: RecentFeedsList(baseUrl: base), http: http)
+        let tracks = ListRunner(list: RecentTracksList(baseUrl: base), http: http)
+        await backstage.send(.open)
+        await artists.send(.open)
+        await recent.send(.open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)))
+        await tracks.send(.open)
+        await http.waitForCalls(7)
+        let guid = "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+        let addresses = await http.urls().map(\.absoluteString) + [
+            nodeOptionsUrl(baseUrl: base),
+            try XCTUnwrap(playFeedUrl(baseUrl: base, feedGuid: guid, group: .music)),
+            try XCTUnwrap(boostTrackValueUrl(base: base, feedGuid: guid, trackGuid: "t1", group: .music)),
+        ]
+        XCTAssertEqual(addresses.count, 10)
+        for address in addresses {
+            XCTAssertTrue(address.hasPrefix("https://example.org/mi/v1/"), "\(address) drops the path of the base.")
+        }
+        await http.failAll()
+        for runner in [backstage, artists] { await runner.send(.closed) }
+        await recent.send(.closed)
+        await tracks.send(.closed)
+        await search.send(.closed)
     }
 }
 

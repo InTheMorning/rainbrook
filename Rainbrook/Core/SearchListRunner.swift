@@ -355,15 +355,8 @@ extension SearchListRow {
 }
 
 extension SearchListScope {
-    public var title: String {
-        switch self {
-        case .releases: "Releases"
-        case .tracks: "Tracks"
-        case .artists: "Artists"
-        case .labels: "Labels"
-        case .podcasts: "Podcasts"
-        }
-    }
+    /// The crate gives the word of each scope (musicindex ADR 0158 R-AGREED-3 item 7).
+    public var title: String { searchScopeTitle(scope: self) }
 }
 
 extension SearchListView {

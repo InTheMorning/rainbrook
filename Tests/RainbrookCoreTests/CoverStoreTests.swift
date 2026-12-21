@@ -194,6 +194,40 @@ final class CoverStoreTests: XCTestCase {
         XCTAssertEqual(count, 3)
     }
 
+    func testCanceledWaitingViewSendsNoRequestAtDefaultLimit() async throws {
+        let http = CoverTestHTTP()
+        let store = store(try folder(), http)
+        let views = (0..<6).map { index in
+            Task { [url] in await store.file(for: url.appendingPathComponent(String(index)), use: .view) }
+        }
+        await http.waitForRequests(6)
+
+        let canceledURL = url.appendingPathComponent("canceled")
+        let canceled = Task { await store.file(for: canceledURL, use: .view) }
+        while await store.waitingLoads != 1 { await Task.yield() }
+        canceled.cancel()
+        let canceledResult = await canceled.value
+        XCTAssertNil(canceledResult)
+        while await store.waitingLoads != 0 { await Task.yield() }
+
+        let nextURL = url.appendingPathComponent("next")
+        let next = Task { await store.file(for: nextURL, use: .view) }
+        while await store.waitingLoads != 1 { await Task.yield() }
+        let response = CoverHTTPResponse(status: 200, body: image)
+        await http.complete(0, response)
+        await http.waitForRequests(7)
+        let nextRequest = await http.requests[6]
+        XCTAssertEqual(nextRequest.url, nextURL)
+
+        for index in 1..<7 { await http.complete(index, response) }
+        for view in views { _ = await view.value }
+        let nextResult = await next.value
+        XCTAssertEqual(nextResult?.data, image)
+        let requests = await http.requests
+        XCTAssertFalse(requests.contains { $0.url == canceledURL })
+        XCTAssertEqual(requests.count, 7)
+    }
+
     func testPlaybackBypassesSixPlacesAndPromotesWaitingView() async throws {
         let http = CoverTestHTTP()
         let store = store(try folder(), http)

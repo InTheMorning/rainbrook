@@ -560,7 +560,11 @@ public struct LibraryIO: CrateList {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
-    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs, unixSecs: unixSecs) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event {
+        let date = Date(timeIntervalSince1970: Double(unixSecs))
+        let dayStart = Calendar.current.startOfDay(for: date)
+        return .clock(nowMs: nowMs, unixSecs: unixSecs, dayStartSecs: Int64(dayStart.timeIntervalSince1970))
+    }
     public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }

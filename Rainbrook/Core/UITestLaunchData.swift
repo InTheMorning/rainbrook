@@ -69,6 +69,51 @@ public enum UITestLaunchData {
         }
     }
 
+    public static let newItemsArgument = "-RainbrookUITestNewItems"
+    static let newArtist = "Test Artist"
+    static let newArtistKey = "test artist"
+
+    static var newItemReleases: [LibraryRelease] {
+        [("New Test Album", 3), ("Test Release With New Track", 1)].enumerated().map { index, release in
+            let (title, count) = release
+            let guid = "a1a1a1a1-0000-4000-8000-00000000080\(index)"
+            let tracks = (1...count).map { number in
+                LibraryTrack(group: .music, feedGuid: guid,
+                             trackGuid: "a1a1a1a1-0000-4000-8000-00000000081\(index * 3 + number)",
+                             title: index == 0 ? "Album Track \(number)" : "New Test Track",
+                             artist: newArtist, releaseTitle: title, typeWord: "Album", durationSeconds: 225,
+                             artworkURL: wideCover, audioURL: URL(string: "https://test-track.invalid/track.mp3")!,
+                             medium: "music")
+            }
+            return LibraryRelease(group: .music, feedGuid: guid, title: title, artist: newArtist,
+                                  typeWord: "Album", artworkURL: wideCover, tracks: tracks, releaseKind: "album", trackCount: count)
+        }
+    }
+
+    static func newItemsFollows(now: Int64) throws -> Data {
+        let releases = newItemReleases
+        let source = ["kind": "artistName", "key": newArtistKey]
+        let tracks: [[String: Any]] = releases.enumerated().flatMap { index, release in
+            release.tracks.map { track in
+                ["trackGuid": track.trackGuid, "feedGuid": release.feedGuid, "foundAt": now,
+                 "playedMs": 0, "durationSecs": 225, "title": track.title,
+                 "sources": [source], "releaseIsNew": index == 0, "added": true]
+            }
+        }
+        let releaseFacts: [[String: Any]] = releases.map { release in
+            ["feedGuid": release.feedGuid, "title": release.title, "artist": newArtist,
+             "releaseKind": "album", "trackCount": release.tracks.count, "imageUrl": wideCover.absoluteString]
+        }
+        let known: [String: Any] = [
+            "feeds": releases.map(\.feedGuid), "tracks": releases.flatMap(\.tracks).map(\.trackGuid),
+            "updatedAt": Dictionary(uniqueKeysWithValues: releases.map { ($0.feedGuid, 0) }), "fullReadAt": now,
+        ]
+        let follow: [String: Any] = ["kind": "artistName", "key": newArtistKey, "name": newArtist, "knownGuids": known]
+        return try JSONSerialization.data(withJSONObject: [
+            "follows": [follow], "newItems": ["tracks": tracks, "releases": releaseFacts],
+        ])
+    }
+
     private static var podcastEvents: [LibraryEvent] {
         let alpha = "a1a1a1a1-0000-4000-8000-000000000601"
         let beta = "a1a1a1a1-0000-4000-8000-000000000602"
@@ -164,7 +209,7 @@ public enum UITestLaunchData {
     /// the tiles view of **Releases** (tile task 001). With `manyReleases`, it also stores `Self.manyReleases`.
     public static func reset(defaults: UserDefaults, domain: String, folders: [URL], libraryFile: URL? = nil,
                              coverFolder: URL? = nil, manyReleases: Bool = false, playlistStore: PersonalPlaylistStore? = nil,
-                             podcasts: Bool = false, artistDownloadStore: DownloadStore? = nil,
+                             podcasts: Bool = false, artistDownloadStore: DownloadStore? = nil, newItems: Bool = false,
                              fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
@@ -180,8 +225,11 @@ public enum UITestLaunchData {
         store.save(list)
         if let libraryFile, let coverFolder {
             storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases, podcasts: podcasts,
-                          artistDownloads: artistDownloadStore != nil,
+                          artistDownloads: artistDownloadStore != nil, newItems: newItems,
                           defaults: defaults, fileManager: fileManager)
+            if newItems, let bytes = try? newItemsFollows(now: Int64(Date().timeIntervalSince1970)) {
+                try? bytes.write(to: libraryFile.deletingLastPathComponent().appendingPathComponent("follows.json"))
+            }
         }
         if let playlistStore {
             storePlaylist(in: playlistStore)
@@ -209,7 +257,7 @@ public enum UITestLaunchData {
     }
 
     private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, podcasts: Bool,
-                                      artistDownloads: Bool, defaults: UserDefaults, fileManager: FileManager) {
+                                      artistDownloads: Bool, newItems: Bool, defaults: UserDefaults, fileManager: FileManager) {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
         _ = try? model.update(event: .load(library: nil, follows: nil))
         var bytes: Data?
@@ -217,6 +265,7 @@ public enum UITestLaunchData {
         let releases = musicReleases + [privateRelease] + (manyReleases ? Self.manyReleases : [])
         let events = releases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
             + (podcasts ? podcastEvents : [])
+            + (newItems ? newItemReleases.map { .addRelease(release: $0) } : [])
         for event in events {
             for effect in (try? model.update(event: event)) ?? [] {
                 if case .saveLibrary(let saved) = effect { bytes = saved }

@@ -148,6 +148,8 @@ final class RadioPlayer: ObservableObject {
 
     private let audioSession = AVAudioSession.sharedInstance()
     private var player: AVPlayer?
+    weak var library: LibraryModel?
+    private var trackPlayTime = TrackPlayTime()
     /// The station and its primary stream for the same-station check at the start of `play()`.
     private var activeStationID: String?
     private var stationRequestTask: Task<Void, Never>?
@@ -447,13 +449,28 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
+    private func startTrackPlayTime() {
+        guard lastSource == .track, seekTarget == nil, !paused,
+              let item = player?.currentItem else { return }
+        trackPlayTime.start(trackGuid: queueView.current?.trackGuid, position: item.currentTime().seconds)
+    }
+
+    private func finishTrackPlayTime() {
+        if let event = trackPlayTime.finish(position: player?.currentItem?.currentTime().seconds,
+                                            duration: trackDuration) {
+            library?.send(event)
+        }
+    }
+
     private func pauseTrackPlay() {
+        finishTrackPlayTime()
         if lastSource == .track, seekTarget == nil { updatePlays(.played(position: currentTrackPosition)) }
         updatePlays(.pause)
         trackPlayPaused = true
     }
 
     private func leaveTrackPlay(ended: Bool) {
+        finishTrackPlayTime()
         if lastSource == .track, seekTarget == nil { updatePlays(.played(position: currentTrackPosition)) }
         if case .left(let moment) = updatePlays(.leave(ended: ended)), let playItem {
             boostMoments.send((moment, playItem))
@@ -671,6 +688,7 @@ final class RadioPlayer: ObservableObject {
         logPosition("Resume")
         updateNowPlaying()
         activateSessionThen { [weak self] in
+            self?.startTrackPlayTime()
             self?.player?.play()
         }
     }
@@ -735,6 +753,7 @@ final class RadioPlayer: ObservableObject {
 
     private func seekItem(to clamped: Double) {
         guard let player else { return }
+        finishTrackPlayTime()
         // ADR 0053 §The pause limit item 1: a seek during a pause starts the limit again.
         limits.send(LimitsEvent.seek)
         // ADR 0035 §A seek is not a stall. A seek during a pause waits for the next Play.
@@ -757,6 +776,7 @@ final class RadioPlayer: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, self.seekToken == token else { return }
                 self.seekTarget = nil
+                self.startTrackPlayTime()
                 self.updateWindow()
                 self.updateNowPlaying()
             }
@@ -1139,11 +1159,17 @@ final class RadioPlayer: ObservableObject {
                     guard let self, self.sessionID == expectedID, self.seekTarget == nil,
                           self.state == .playing else { return }
                     self.updatePlays(.played(position: seconds))
+                    if let item = self.player?.currentItem,
+                       let event = self.trackPlayTime.sample(position: item.currentTime().seconds,
+                                                             duration: self.trackDuration) {
+                        self.library?.send(event)
+                    }
                     self.updateWindow()
                     self.updateNowPlaying()
                 }
             }
         }
+        startTrackPlayTime()
         newPlayer.play()
     }
 
@@ -1203,6 +1229,7 @@ final class RadioPlayer: ObservableObject {
             return
         }
         if player.timeControlStatus == .playing {
+            startTrackPlayTime()
             if lastSource == .track, let current = queueView.current {
                 if plays.current == nil || state != .playing || trackPlayPaused {
                     let oldItem = playItem
@@ -1494,6 +1521,7 @@ final class RadioPlayer: ObservableObject {
 
     /// Removes the item and its observers. It sets a new session identifier.
     private func releaseItem() {
+        finishTrackPlayTime()
         updatePlays(.pause)
         trackPlayPaused = true
         if let trackTimeObserver { trackTimePlayer?.removeTimeObserver(trackTimeObserver) }

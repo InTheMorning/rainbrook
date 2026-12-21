@@ -5,7 +5,7 @@ public enum BrowserRoute: Hashable, Sendable {
     case search(query: String)
     case artistName(key: String, name: String)
     case artistPublisher(feedGuid: String, name: String)
-    case release(feedGuid: String, title: String)
+    case release(feedGuid: String, title: String, trackGuid: String? = nil)
     case privateRelease(feedGuid: String, title: String)
     case libraryShow(LibraryShowRow)
     case playlist(feedGuid: String, title: String)
@@ -14,6 +14,25 @@ public enum BrowserRoute: Hashable, Sendable {
     /// A show or an episode in the group podcast. `rowTargetPageOpen` gives its page (musicindex ADR 0149
     /// R-PODSEARCH-1 item 5).
     case podcast(target: SearchListRowTarget)
+
+    public init?(pageOpen: FeedPageEvent, title: String) {
+        guard case .open(let kind, let guid, let trackGuid, let group) = pageOpen else { return nil }
+        switch kind {
+        case .release:
+            if group == .podcast {
+                if let trackGuid {
+                    self = .podcast(target: .episode(feedGuid: guid, trackGuid: trackGuid, title: title))
+                } else {
+                    self = .podcast(target: .show(feedGuid: guid, title: title))
+                }
+            } else {
+                self = .release(feedGuid: guid, title: title, trackGuid: trackGuid)
+            }
+        case .publicPlaylist: self = .playlist(feedGuid: guid, title: title)
+        case .artistPublisher: self = .artistPublisher(feedGuid: guid, name: title)
+        case .curator: self = .curator(feedGuid: guid, name: title)
+        }
+    }
 
     /// The page of a feed that the app knows with its medium group: a release in the group music, or a show in the
     /// group podcast (musicindex ADR 0149 R-PODSEARCH-5). A private release has its own route.

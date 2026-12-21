@@ -53,6 +53,8 @@
   heading row of **Tracks**, and **Select** is an item of ⋯. The orchestrator session relayed the correction. The
   code follows ADR 0142.
 - Revised: 2026-12-20. Item 13 gives a track tile no controls that a person can see. A long press opens the menu.
+- Revised: 2026-12-20. Item 52 names the Library segment **New** in place of the Live section **New from your
+  artists** (musicindex ADR 0155 R-NEW-9).
 - Operator choice, 2026-12-20, relayed by the orchestrator session: option C of the track tile mockups
   (`check-apks/tile-mockups/tiles.png` in musicindex-research). Task:
   [track tile task 001](../tasks/track-tile-task-001-no-visible-controls.md).
@@ -312,7 +314,7 @@
     keeps its own dimensions (musicindex ADR 0045 R-SYSTEM-1).
 52. A release row has the content of item 51 with no number and no duration. It shows the state icon of its
     release. This applies in the Library, in Search, on an artist page, on a curator page and
-    in **New from your artists**.
+    in the Library segment **New** (musicindex ADR 0155 R-NEW-4).
 53. A row has one label view, `LibraryItemLabel`. A wrapper adds the tap action, the selection circle, **More** and
     **Follow**. A screen does not draw the artwork, the icons or the duration of a row itself.
 

@@ -41,6 +41,7 @@ struct RootView: View {
             BrowserTabRoot(title: "Library", tab: .library, request: routeRequest, resetID: libraryRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
                 .tabItem { Label("Library", systemImage: "square.stack") }
+                .badge(Int(library.contents.lists.new.count))
                 .tag(BrowserTabs.Tab.library)
 
             SettingsView(boostStatus: trackInfo.boost.status, isTabRoot: true, miniPlayer: miniPlayer)
@@ -59,13 +60,19 @@ struct RootView: View {
                                  stationRestored: { trackInfo.reloadSettings() })
             trackInfo.boost.musicIndex = follows.client
             trackInfo.boost.library = library
+            player.library = library
             if let play = player.plays.current, let item = player.queueView.current {
                 trackInfo.boost.startOnDemandPlay(play, item: item)
             }
-            await follows.load()
+            await follows.readFollowedFeeds()
         }
         .onChange(of: scenePhase) { _, phase in
-            library.send(phase == .active ? .appResumed : .appPaused)
+            if phase == .background { library.send(.appPaused) }
+            if phase == .active {
+                library.send(.appResumed)
+                library.send(LibraryIO.clock(nowMs: SearchListRunner.nowMs(),
+                                             unixSecs: Int64(Date().timeIntervalSince1970)))
+            }
         }
         .sheet(isPresented: $showingPlayer) {
             PlayerView(player: player, trackInfo: trackInfo)
@@ -92,6 +99,9 @@ struct RootView: View {
         // The Settings tab starts fresh each time it opens, as the Settings sheet did. Another screen can change a
         // setting that a page of Settings keeps in its own state.
         if tab == .settings && tabs.selected != .settings { settingsRootReset += 1 }
+        if tab == .library && tabs.selected != .library {
+            Task { await follows.readFollowedFeeds() }
+        }
         guard tabs.select(tab) else { return }
         switch tab {
         case .live: liveRootReset += 1

@@ -46,6 +46,7 @@ extension LibraryFollowRow: Identifiable {
         case .artistName: .artistName(key: route.key, name: route.name)
         case .artistPublisher: .artistPublisher(feedGuid: route.key, name: route.name)
         case .playlist: .playlist(feedGuid: route.key, title: route.name)
+        case .release: .release(feedGuid: route.key, title: route.name)
         case .curator: .curator(feedGuid: route.key, name: route.name)
         }
     }
@@ -189,7 +190,7 @@ public enum MoreAction: CaseIterable, Sendable {
         case .removeDownload: self = .removeDownload
         case .removeFromLibrary: self = .removeFromLibrary
         case .removeFromPlaylist: self = .removeFromPlaylist
-        case .copyRssUrl, .removeFromUpNext: return nil
+        case .copyRssUrl, .removeFromUpNext, .markHeard: return nil
         }
     }
 }

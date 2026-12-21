@@ -5,6 +5,36 @@ import MusicIndexFFI
 
 /// UI check task 003: the fixed data of the UI tests.
 final class UITestLaunchDataTests: XCTestCase {
+    func testNewItemsFixtureStoresAndOpensTwoRows() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let domain = "test.new-items.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let libraryFile = folder.appendingPathComponent("library.json")
+        UITestLaunchData.reset(defaults: defaults, domain: domain, folders: [], libraryFile: libraryFile,
+                               coverFolder: folder.appendingPathComponent("covers"), newItems: true)
+
+        let model = MusicIndexFFI.LibraryModel()
+        _ = try model.update(event: .load(library: Data(contentsOf: libraryFile),
+                                         follows: Data(contentsOf: folder.appendingPathComponent("follows.json"))))
+        let view = model.view()
+        XCTAssertEqual(view.follows.count, 1)
+        let rows = view.lists.new.sections.flatMap(\.rows)
+        XCTAssertEqual(view.lists.new.count, 2)
+        XCTAssertEqual(view.lists.new.badgeLabel, "2 new items")
+        let release = try XCTUnwrap(rows.first { $0.kind == .release })
+        XCTAssertEqual(release.subtitle, "Test Artist · Album · 3 tracks")
+        let track = try XCTUnwrap(rows.first { $0.kind == .track })
+        let storedTrack = try XCTUnwrap(UITestLaunchData.newItemReleases.last?.tracks.first)
+        XCTAssertEqual(BrowserRoute(pageOpen: track.pageOpen, title: track.title),
+                       .release(feedGuid: storedTrack.feedGuid, title: track.title, trackGuid: storedTrack.trackGuid))
+        let client = MusicIndexClient(http: UITestIndexHTTP(newItems: true),
+                                      base: try XCTUnwrap(URL(string: UITestLaunchData.indexBase)))
+        let page = try await client.libraryPage(open: track.pageOpen)
+        XCTAssertEqual(page.rows.compactMap { $0.item?.trackGuid }, [storedTrack.trackGuid])
+    }
+
     func testArgumentIsRequiredForTheTestData() {
         XCTAssertTrue(UITestLaunchData.isRequested(["app", "-RainbrookUITestData"]))
         XCTAssertFalse(UITestLaunchData.isRequested(["app"]))

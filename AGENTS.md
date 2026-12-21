@@ -43,8 +43,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - ADR 0045 (a private feed in the Library) is accepted. It applies musicindex ADR 0124 to the Library. Its code is
   complete. Its visual checks are open. Its shown words have no glossary row yet.
 - ADR 0046 (design B) is accepted. It gives the tabs **Live**, **Library**, **Settings** and **Search**, the
-  five Library segments of musicindex ADR 0151 (**Artists**, **Releases**, **Tracks**, **Playlists**, **Podcasts**,
-  [task](docs/tasks/library-podcasts-task-001-podcast-segment.md)), one **Sort and View** menu, the row
+  six Library segments of musicindex ADR 0151 and ADR 0155 (**New**, **Artists**, **Releases**, **Tracks**,
+  **Playlists**, **Podcasts**, [task](docs/tasks/library-podcasts-task-001-podcast-segment.md),
+  [New task](docs/tasks/new-segment-task-001-library-new.md)), one **Sort and View** menu, the row
   **Add Private Feed…** and the Library matches first in Search. Its code comes in packets. Packet 1 gives the four tabs, the
   Library segments, the three sections of **Playlists** and the personal playlist marks
   ([task](docs/tasks/design-b-task-001-tabs-and-library-segments.md)). Packet 2 gives the menu, the **Show**
@@ -140,7 +141,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - The app opens on the tabs **Live**, **Library**, **Settings** and **Search** (`RootView`, ADR 0048 item 1). **Search** finds
   artists, releases, tracks, playlists and curators, and opens their pages. A page has **Follow**, and a release page
   or a playlist page starts the queue (app task 003). The player opens the queue screen, and the Playback screen of Settings has
-  **At end of queue** (ADR 0034 §The end of the queue). **Live** shows the live items and the new releases of the follows, and a tap
+  **At end of queue** (ADR 0034 §The end of the queue). **Live** shows the live items of the follows, and a tap
   plays a live item on the station path. A `musicindex` live value gives the URLs of its document (ADR 0032 items 13
   to 15). **Live** also has the **Stations** section (ADR 0048 items 5 to 10). **Library** has the segments **Artists**, **Releases** and **Tracks**, with the sort
   and the view of each list (ADR 0044). A Library list and the **Tracks** of a page have **Select** and the selection bar.

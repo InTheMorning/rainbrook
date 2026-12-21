@@ -38,7 +38,7 @@ enum AccessibilityAuditBaseline {
         .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'test-station.invalid'"),
         .init(screen: "library-playlists", type: "contrast", element: "48 '' 'Your playlists'"),
         // The edit button of a station row is smaller than the minimum hit area.
-        .init(screen: "live-my-stations", type: "hitRegion", element: "9 'ellipsis.circle' 'Edit Test Station'"),
+        .init(screen: "live-my-stations", type: "hitRegion", element: "9 'ellipsis' 'Edit Test Station'"),
         // The application element has no description while the station list shows.
         .init(screen: "live-my-stations", type: "sufficientElementDescription", element: "1 '' ''"),
         // Tile task 001, Releases with tiles. The Select button of the toolbar has a contrast below the limit, and it
@@ -169,5 +169,31 @@ enum AccessibilityAuditBaseline {
         .init(screen: "artist-downloads", type: "textClipped", element: "48 '' 'Rainbrook'"),
         .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Releases'"),
         .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Artist · 2 releases'"),
+        // The New segment (musicindex ADR 0155) and the release page that a New track row opens. The mini player
+        // title has the issues of the other screens. The subtitle of a New row, the section heading and the
+        // secondary text of the release page are secondary text below or near the contrast limit. A long subtitle
+        // is clipped to one line. Cause: open defects.
+        .init(screen: "library-new-after-undo", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new-after-undo", type: "contrast", element: "48 '' 'Today'"),
+        .init(screen: "library-new-after-undo", type: "contrast", element: "48 '' 'Test Artist · Album · 3 tracks'"),
+        .init(screen: "library-new-after-undo", type: "contrast", element: "48 '' 'Test Artist · New track in Test Release With New Track'"),
+        .init(screen: "library-new-after-undo", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new-after-undo", type: "textClipped", element: "48 '' 'Test Artist · Album · 3 tracks'"),
+        .init(screen: "library-new-after-undo", type: "textClipped", element: "48 '' 'Test Artist · New track in Test Release With New Track'"),
+        .init(screen: "library-new", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new", type: "contrast", element: "48 '' 'Today'"),
+        .init(screen: "library-new", type: "contrast", element: "48 '' 'Test Artist · Album · 3 tracks'"),
+        .init(screen: "library-new", type: "contrast", element: "48 '' 'Test Artist · New track in Test Release With New Track'"),
+        .init(screen: "library-new", type: "textClipped", element: "48 '' 'Test Artist · New track in Test Release With New Track'"),
+        .init(screen: "library-new", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new", type: "textClipped", element: "48 '' 'Test Artist · Album · 3 tracks'"),
+        .init(screen: "library-new-release-track", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new-release-track", type: "contrast", element: "48 '' 'Album'"),
+        .init(screen: "library-new-release-track", type: "contrast", element: "48 '' '1 track, 4 min'"),
+        .init(screen: "library-new-release-track", type: "contrast", element: "48 '' '1'"),
+        .init(screen: "library-new-release-track", type: "contrast", element: "48 '' '3 minutes 45 seconds'"),
+        .init(screen: "library-new-release-track", type: "dynamicType", element: "48 '' '1 track, 4 min'"),
+        .init(screen: "library-new-release-track", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new-release-track", type: "textClipped", element: "48 '' '3 minutes 45 seconds'"),
     ]
 }

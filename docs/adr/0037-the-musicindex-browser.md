@@ -15,6 +15,9 @@
 - Revised: 2026-12-10. The page of an artist name reads `GET /v1/feeds/recent` with the key of the name (ADR 0050
   item 19). The crate `musicindex-api` reads the pages, and a list that the person scrolls has no page limit (§The
   data source item 5).
+- Revised: 2026-12-20. musicindex ADR 0155 adds the follow of a release, sets the read limit of the followed feeds
+  to 15 minutes, and removes **New from your artists** from the Live tab (R-NEW-2, R-NEW-8 item 4, R-NEW-9). §Follows
+  items 4 and 5 and §The Live tab items 4 to 7 change in place.
 - Operator choice, 2026-12-02: the operator accepted this record after the review of the same day.
 - Bar: crosses repositories. The browser reads the stophammer HTTP API, which stophammer ADR 0045 §5 owns. It shows
   words that need rows in the musicindex glossary. It fills the queue of
@@ -97,7 +100,10 @@ stream to each live item row.
    - For a publisher feed (an artist or a curator): the publisher feed, and each feed that the publisher view of
      stophammer ADR 0102 lists for it.
    - For a playlist: the `musicL` feed.
-5. The app reads the followed feeds again when the Live tab or the Library tab opens, a maximum of once each hour.
+   - For a release: the release feed (musicindex ADR 0155 R-NEW-2 item 4).
+5. The app sends the read of the followed feeds when the app starts and when the Library tab opens. The crate
+   `musicindex-api` sends it a maximum of once each 15 minutes (musicindex ADR 0155 R-NEW-8 item 4). The same read
+   gives the segment **New** of the Library (musicindex ADR 0155 R-NEW-1).
 6. The Library has the sections **Artists**, **Playlists**, **Curators** and **Stations**. A row shows the stored
    name. A row of an artist with no release shows the name alone. **Stations** shows the stations of
    [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md).
@@ -110,12 +116,12 @@ stream to each live item row.
 3. **Recently live** shows each row of `view=all&status=ended` whose `feed_guid` is a followed feed. The row stays
    for 7 days after its `scheduled_end`, or after its `scheduled_start` when it has no end. The API gives no time of
    the true end. A row has no red and no dot.
-4. **New from your artists** reads `GET /v1/feeds/recent?artist_key=KEY` for each followed artist with a `name` row.
-   It shows the 20 newest releases of all of them, newest first.
-5. The tab reads the three live views when it opens, and each 60 s while it shows. It does not read in the
+4. The tab reads the three live views when it opens, and each 60 s while it shows. It does not read in the
    background.
-6. With no follow, the tab tells the listener to follow an artist in **Search**.
-7. This phase sends no notice when a live item starts.
+5. With no follow, the tab tells the listener to follow an artist in **Search**.
+6. This phase sends no notice when a live item starts.
+7. The tab has no section of new releases. New items from the follows show in the Library segment **New**
+   (musicindex ADR 0155 R-NEW-9).
 
 ### Search
 

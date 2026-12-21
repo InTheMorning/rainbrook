@@ -49,7 +49,7 @@ extension BrowserRoute {
     /// open point 4). Nil for each other route.
     public var libraryFeedGuid: String? {
         switch self {
-        case .release(let guid, _): guid
+        case .release(let guid, _, _): guid
         case .podcast(.show(let guid, _)): guid
         default: nil
         }

@@ -24,6 +24,7 @@ public enum ActionMessage {
         case download(trackGuids: Set<String>, stoppedTracks: [LibraryTrack] = [])
         case station(StationDeletion)
         case upNext([IndexedQueueItem])
+        case heard(rowId: String)
 
         public var downloadGuids: Set<String> {
             switch self {

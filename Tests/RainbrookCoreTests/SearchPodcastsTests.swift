@@ -185,7 +185,7 @@ final class UITestIndexHTTPTests: XCTestCase {
         XCTAssertEqual(list.view().segments, [.myStations, .music, .podcasts])
         let runner = ListRunner(list: list, http: UITestIndexHTTP(noPodcasts: true))
         await runner.send(.segment(segment: .podcasts, nowMs: 100, unixSecs: 1_710_299_000))
-        await runner.send(.open(feeds: [], artistKeys: [], nowMs: 100, unixSecs: 1_710_299_000))
+        await runner.send(.open(feeds: [], nowMs: 100, unixSecs: 1_710_299_000))
         let shown = try await withThrowingTaskGroup(of: LiveTabView.self) { group in
             group.addTask {
                 for await view in await runner.views where view.podcasts.note != nil { return view }
@@ -207,9 +207,9 @@ final class UITestIndexHTTPTests: XCTestCase {
         let runner = ListRunner(list: LiveTabList(baseUrl: base.absoluteString), http: UITestIndexHTTP(noPodcasts: true))
         await runner.bindFilter(SavedCatalogFilter())
         await runner.send(.appResumed(nowMs: 100, unixSecs: 1_710_299_000))
-        await runner.send(.open(feeds: [], artistKeys: [], nowMs: 100, unixSecs: 1_710_299_000))
+        await runner.send(.open(feeds: [], nowMs: 100, unixSecs: 1_710_299_000))
         await runner.send(.stations(feedGuids: []))
-        await runner.send(.follows(feeds: [], artistKeys: [], nowMs: 200, unixSecs: 1_710_299_000))
+        await runner.send(.follows(feeds: [], nowMs: 200, unixSecs: 1_710_299_000))
         await runner.send(.segment(segment: .podcasts, nowMs: 300, unixSecs: 1_710_299_000))
         let shown = try await withThrowingTaskGroup(of: LiveTabView.self) { group in
             group.addTask {

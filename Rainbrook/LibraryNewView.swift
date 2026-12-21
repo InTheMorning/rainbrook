@@ -1,0 +1,122 @@
+#if os(iOS)
+import SwiftUI
+import MusicIndexFFI
+import RainbrookCore
+
+struct LibraryNewView: View {
+    @EnvironmentObject private var library: LibraryModel
+    let view: NewView
+
+    var body: some View {
+        List {
+            if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
+            if view.count == 0 {
+                Text("No new music yet. Follow an artist, a release or a playlist, and new items show here.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(view.sections, id: \.heading) { section in
+                Section(section.headingText) {
+                    ForEach(section.rows, id: \.id) { row in
+                        LibraryNewRow(row: row)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct LibraryNewRow: View {
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var follows: FollowsModel
+    @EnvironmentObject private var undoCenter: UndoCenter
+    @Environment(\.libraryRowActions) private var libraryActions
+    @State private var showingMore = false
+    let row: NewRow
+
+    private var track: LibraryTrack? {
+        guard row.kind == .track, case .open(_, _, let guid?, _) = row.pageOpen else { return nil }
+        return library.contents.allTracks.first { $0.trackGuid == guid }
+    }
+
+    private var color: ColorTokens.Pair {
+        switch row.kind {
+        case .release: ColorTokens.feed
+        case .track: ColorTokens.track
+        case .playlist, .curator: ColorTokens.playlist
+        }
+    }
+
+    var body: some View {
+        let track = track
+        let actions = actions(for: track)
+        HStack {
+            if let route = BrowserRoute(pageOpen: row.pageOpen, title: row.title) {
+                LibraryRouteLink(route: route, view: .rows) {
+                    LibraryItemLabel(title: row.title, subtitle: row.subtitle,
+                                     cover: Cover(row.imageUrl.flatMap(URL.init(string:)), source: .index),
+                                     typeWord: "", color: color, date: nil, view: .rows)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(row.accessibilityLabel)
+                .accessibilityIdentifier("new-row-\(row.id)")
+            }
+            if !actions.menu.isEmpty { MoreButton { showingMore = true } }
+            LibraryNewDot()
+        }
+        .libraryRowFailure(anchorID: row.id)
+        .trackRowActions(actions, title: row.title, isPresented: $showingMore) { action in
+            if action == .markHeard {
+                guard library.contents.lists.new.sections.contains(where: { $0.rows.contains { $0.id == row.id } }),
+                      library.send(.markHeard(rowId: row.id)) else { return }
+                undoCenter.removed(Removal(item: .heard, title: row.title, count: row.newCount),
+                                   undo: .heard(rowId: row.id))
+            } else if let track {
+                performLibraryTrackRowAction(action, track: track, anchorID: row.id, actions: libraryActions,
+                                             client: follows.client, library: library, downloads: downloads,
+                                             undoCenter: undoCenter) { action in
+                    libraryActions?.perform(action, item: LibraryMoreItem(track: track, anchorID: row.id),
+                                            library: library, downloads: downloads, undoCenter: undoCenter)
+                }
+            }
+        }
+    }
+
+    private func actions(for track: LibraryTrack?) -> TrackRowActions {
+        if let track {
+            return MusicIndexFFI.trackRowActions(input: TrackRowInput(
+                place: .new, state: downloads.state(trackGuid: track.trackGuid, library: library),
+                selecting: false, playable: true, privateFeed: track.isPrivate
+            ))
+        }
+        return TrackRowActions(menu: row.menu, leading: [], leadingFull: nil,
+                               trailing: row.menu, trailingFull: row.menu.first?.action)
+    }
+}
+
+struct LibraryNewDot: View {
+    var body: some View {
+        Circle()
+            .fill(Color(token: SlideGlyph.blue))
+            .frame(width: 8, height: 8)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func newTrackAccessibilityLabel(isNew: Bool, title: String, subtitle: String, duration: Int64?) -> some View {
+        if !isNew {
+            self
+        } else if #available(iOS 18, *) {
+            accessibilityLabel { label in
+                label
+                Text("New")
+            }
+        } else {
+            let time = duration.map { playTimeSpoken(seconds: Double($0)) } ?? ""
+            accessibilityLabel([title, subtitle, time, "New"].filter { !$0.isEmpty }.joined(separator: ", "))
+        }
+    }
+}
+#endif

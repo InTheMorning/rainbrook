@@ -4,6 +4,7 @@
   choices and the website session choices of musicindex ADR 0140 are open for the operator. The code comes in the
   Live tab packets. The visual criteria are open.
 - Date: 2026-12-11
+- Revised: 2026-12-20. Item 10 has no section **New from your artists** (musicindex ADR 0155 R-NEW-9).
 - Bar: crosses repositories. The rules come from musicindex ADR 0140, and the crate `musicindex-api` of
   musicindex-lib holds the logic. An agent can also make the opposite choice by mistake: without this record, an
   agent can write a Swift copy of the station rules or keep the stations in the Swift store.
@@ -76,8 +77,8 @@
 
 ### My Stations
 
-10. **My Stations** shows the station list first. Under it, it shows **Live now**, **Starting soon**, **Recently
-    live** and **New from your artists** of the followed feeds (R-STATION-1 items 1 and 3). ADR 0037 §The Live tab
+10. **My Stations** shows the station list first. Under it, it shows **Live now**, **Starting soon** and **Recently
+    live** of the followed feeds (R-STATION-1 items 1 and 3, musicindex ADR 0155 R-NEW-9). ADR 0037 §The Live tab
     gives the rows of these sections. A section with no row does not show, except the station list.
 11. The station list shows the rows of `StationListView` in its order, with the two kinds in one list (R-STATION-1
     item 1). A row shows the name. A typed station also shows the host of its stream. A station from a feed also

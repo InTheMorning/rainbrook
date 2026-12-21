@@ -142,7 +142,7 @@ private struct BrowserPage: View {
     private var title: String {
         switch route {
         case .search(let query): query
-        case .artistName(_, let title), .artistPublisher(_, let title), .release(_, let title),
+        case .artistName(_, let title), .artistPublisher(_, let title), .release(_, let title, _),
              .privateRelease(_, let title), .playlist(_, let title), .personalPlaylist(_, let title), .curator(_, let title): title
         case .libraryShow(let show): show.title
         case .podcast(let target):
@@ -157,7 +157,9 @@ private struct BrowserPage: View {
     /// the crate (musicindex ADR 0149 R-PODSEARCH-1 item 5).
     private var pageOpen: (kind: FeedPageKind, feedGuid: String, trackGuid: String?, group: MediumGroup)? {
         switch route {
-        case .release(let guid, _), .playlist(let guid, _), .artistPublisher(let guid, _), .curator(let guid, _):
+        case .release(let guid, _, let trackGuid):
+            return (.release, guid, trackGuid, .music)
+        case .playlist(let guid, _), .artistPublisher(let guid, _), .curator(let guid, _):
             return (feedPageKind, guid, nil, .music)
         case .podcast(let target):
             guard case .open(let kind, let guid, let trackGuid, let group)? = rowTargetPageOpen(target: target) else { return nil }
@@ -169,7 +171,7 @@ private struct BrowserPage: View {
 
     private var overrideTarget: BoostOverrideSheet.Target? {
         switch route {
-        case .release(let guid, let name): .init(target: .release(feedGuid: guid), name: name)
+        case .release(let guid, let name, _): .init(target: .release(feedGuid: guid), name: name)
         default: nil
         }
     }
@@ -238,7 +240,7 @@ private struct BrowserPage: View {
                                                 cover: Cover(link.imageURL, source: .index),
                                                 color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed,
                                                 addTarget: {
-                                                    if case .release(let guid, _) = link.route { return .releaseFeed(feedGuid: guid, group: .music) }
+                                                    if case .release(let guid, _, _) = link.route { return .releaseFeed(feedGuid: guid, group: .music) }
                                                     return nil
                                                 }(), anchorID: link.id)
                             }
@@ -508,7 +510,7 @@ private struct BrowserPage: View {
     private var listedArtistReleaseGuids: [String] {
         if let works = page?.works { return works.listed.map(\.feedGuid) }
         return links.compactMap { link -> String? in
-            if case .release(let guid, _) = link.route { return guid }
+            if case .release(let guid, _, _) = link.route { return guid }
             return nil
         }
     }
@@ -733,7 +735,7 @@ private struct PageWorkRow: View {
     }
 
     private var addTarget: LibraryAddTarget? {
-        if case .release(let guid, _) = work.target.route { return .releaseFeed(feedGuid: guid, group: .music) }
+        if case .release(let guid, _, _) = work.target.route { return .releaseFeed(feedGuid: guid, group: .music) }
         return nil
     }
 }
@@ -762,7 +764,7 @@ private struct PageTracksSection: View {
     var body: some View {
         Section {
             ForEach(rows) { track in
-                BrowserTrackRow(row: track.row, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
+                BrowserTrackRow(row: track.row, marksNew: kind == .release || kind == .publicPlaylist, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
                                 addTarget: track.row.item.map { item in
                                     if let releasePage, let track = LibraryTrack(item: item, page: releasePage) {
                                         return .tracks(tracks: [track])
@@ -843,6 +845,7 @@ private struct BrowserTrackRow: View {
     @Environment(\.libraryRowActions) private var libraryActions
     @State private var showingMore = false
     let row: FeedPageRow
+    let marksNew: Bool
     let showsLoading: Bool
     let text: FeedPageRowText
     let addTarget: LibraryAddTarget?
@@ -852,6 +855,7 @@ private struct BrowserTrackRow: View {
     let perform: (MoreAction) -> Void
 
     var body: some View {
+        let isNew = marksNew && row.item.map { library.contents.lists.new.newTrackGuids.contains($0.trackGuid) } == true
         let state = row.item.map { downloads.state(trackGuid: $0.trackGuid, library: library) } ?? .notInLibrary
         let track = library.contents.allTracks.first { $0.trackGuid == row.item?.trackGuid }
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
@@ -869,9 +873,12 @@ private struct BrowserTrackRow: View {
                 }
             }
             .buttonStyle(.plain)
+            .newTrackAccessibilityLabel(isNew: isNew, title: text.title, subtitle: text.subtitle,
+                                        duration: row.durationSecs)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .disabled(row.item == nil)
             if !actions.menu.isEmpty { MoreButton { showingMore = true } }
+            if isNew { LibraryNewDot() }
         }
         .libraryRowFailure(anchorID: String(row.id))
         .foregroundStyle(row.item == nil ? .secondary : .primary)

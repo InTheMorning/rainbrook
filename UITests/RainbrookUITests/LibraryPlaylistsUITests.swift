@@ -191,17 +191,18 @@ final class LibraryPlaylistsUITests: XCTestCase {
             }
         }
 
-        let segments = ["Artists", "Releases", "Tracks", "Playlists", "Podcasts"].map { app.buttons[$0].firstMatch }
-        checkOrder(segments, position: \.midX)
-        XCTAssertTrue(segments[0].isSelected)
+        let artists = app.buttons["Artists"].firstMatch
+        XCTAssertTrue(app.buttons["New"].firstMatch.isSelected)
+        artists.tap()
+        XCTAssertTrue(artists.isSelected)
         XCTAssertFalse(row("Test Host").exists)
         XCTAssertFalse(app.staticTexts["Test Host"].exists)
         attach(app, "library-artists")
-        segments[1].tap()
+        app.buttons["Releases"].firstMatch.tap()
         XCTAssertFalse(row("Alpha Test Show").exists)
-        segments[2].tap()
+        app.buttons["Tracks"].firstMatch.tap()
         XCTAssertFalse(row("Alpha Episode New").exists)
-        segments[4].tap()
+        app.buttons["Podcasts"].firstMatch.tap()
 
         let shows = app.buttons["Shows"].firstMatch
         XCTAssertTrue(shows.waitForExistence(timeout: 10))
@@ -228,6 +229,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
     func testArtistPageRemovesAllDownloadsWithOneUndoButton() throws {
         guard let app = try launchApp(extraArguments: ["-RainbrookUITestArtistDownloads"]) else { return }
         app.tabBars.buttons["Library"].firstMatch.tap()
+        app.buttons["Artists"].firstMatch.tap()
         let artist = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Test Artist")).firstMatch
         XCTAssertTrue(artist.waitForExistence(timeout: 10))
         try auditAccessibility(of: app, screen: "library-artists-downloads")
@@ -452,48 +454,6 @@ final class LibraryPlaylistsUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
     }
 
-    /// Starts the app with the fixed test data and checks the device state of the audit baseline. The result is nil
-    /// when a check failed.
-    private func launchApp(extraArguments: [String] = []) throws -> XCUIApplication? {
-        let app = XCUIApplication(bundleIdentifier: "org.musicindex.rainbrook")
-        // UI check task 003: the app removes its stored data and keeps one test station, and each index read goes to a
-        // reserved .invalid host. Thus each device and each run gives the same screens. The values are
-        // UITestLaunchData.argument and UITestLaunchData.indexBase.
-        app.launchArguments = [
-            "-RainbrookUITestData", "-rainbrook.musicIndexAPIBase", "https://index.invalid",
-            // The audit results change with the text size and the appearance, so the test fixes both.
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
-        ] + extraArguments
-        XCUIDevice.shared.appearance = .light
-        // The audit measures contrast and hit areas from the pixels, so the baseline is valid only at the native 3x
-        // scale. An x86sim device with the fidelity "fast" draws at 2x and gives other results (UI check task 003).
-        let scale = XCUIScreen.main.screenshot().image.scale
-        guard scale == 3 else {
-            XCTFail("UI check task 003: the screen scale is \(scale), but the audit baseline needs 3. "
-                + "Set the x86sim fidelity of the device to high with sim_fidelity, restart it, and run again.")
-            return nil
-        }
-        app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Library"].firstMatch.waitForExistence(timeout: 10))
-        // The audit results change with the text size, the appearance and Reduce Transparency. The app gives the
-        // values that it reads as its window identifier, and the test stops when one is not the baseline value. The
-        // strings are UITestLaunchData.stateIdentifierPrefix and UITestLaunchData.expectedStateIdentifier.
-        let stateWindow = app.windows
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "rainbrook-ui-test-state")).firstMatch
-        guard stateWindow.waitForExistence(timeout: 10) else {
-            XCTFail("UI check task 003: the app gave no device state. Use a debug build of the app.")
-            return nil
-        }
-        let expectedState = "rainbrook-ui-test-state size=UICTContentSizeCategoryL appearance=light reduceTransparency=off"
-        guard stateWindow.identifier == expectedState else {
-            XCTFail("UI check task 003: the device state is '\(stateWindow.identifier)', but the audit baseline needs "
-                + "'\(expectedState)'. For Reduce Transparency, apply the x86sim fidelity high with sim_fidelity "
-                + "while the device operates, and run again.")
-            return nil
-        }
-        return app
-    }
-
     /// musicindex ADR 0149: the scope Podcasts, its section in All, the show and episode pages, the scope row that
     /// scrolls sideways (R-PODSEARCH-1 item 7) and a node with no group podcast (R-PODSEARCH-2). With the test data,
     /// the app answers the search from fixed data (UITestIndexHTTP): "homegrown" finds one show and one episode, and
@@ -679,5 +639,49 @@ final class LibraryPlaylistsUITests: XCTestCase {
         XCTAssertGreaterThan(rowsWithTwoHeights, 0,
                              "\(screen): no row has two tile heights, so the top alignment "
                              + "check proves nothing. Change the test data (UITestLaunchData or UITestIndexHTTP).")
+    }
+}
+
+extension XCTestCase {
+    /// Starts the app with the fixed test data and checks the device state of the audit baseline. The result is nil
+    /// when a check failed.
+    func launchApp(extraArguments: [String] = []) throws -> XCUIApplication? {
+        let app = XCUIApplication(bundleIdentifier: "org.musicindex.rainbrook")
+        // UI check task 003: the app removes its stored data and keeps one test station, and each index read goes to a
+        // reserved .invalid host. Thus each device and each run gives the same screens. The values are
+        // UITestLaunchData.argument and UITestLaunchData.indexBase.
+        app.launchArguments = [
+            "-RainbrookUITestData", "-rainbrook.musicIndexAPIBase", "https://index.invalid",
+            // The audit results change with the text size and the appearance, so the test fixes both.
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
+        ] + extraArguments
+        XCUIDevice.shared.appearance = .light
+        // The audit measures contrast and hit areas from the pixels, so the baseline is valid only at the native 3x
+        // scale. An x86sim device with the fidelity "fast" draws at 2x and gives other results (UI check task 003).
+        let scale = XCUIScreen.main.screenshot().image.scale
+        guard scale == 3 else {
+            XCTFail("UI check task 003: the screen scale is \(scale), but the audit baseline needs 3. "
+                + "Set the x86sim fidelity of the device to high with sim_fidelity, restart it, and run again.")
+            return nil
+        }
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Library"].firstMatch.waitForExistence(timeout: 10))
+        // The audit results change with the text size, the appearance and Reduce Transparency. The app gives the
+        // values that it reads as its window identifier, and the test stops when one is not the baseline value. The
+        // strings are UITestLaunchData.stateIdentifierPrefix and UITestLaunchData.expectedStateIdentifier.
+        let stateWindow = app.windows
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "rainbrook-ui-test-state")).firstMatch
+        guard stateWindow.waitForExistence(timeout: 10) else {
+            XCTFail("UI check task 003: the app gave no device state. Use a debug build of the app.")
+            return nil
+        }
+        let expectedState = "rainbrook-ui-test-state size=UICTContentSizeCategoryL appearance=light reduceTransparency=off"
+        guard stateWindow.identifier == expectedState else {
+            XCTFail("UI check task 003: the device state is '\(stateWindow.identifier)', but the audit baseline needs "
+                + "'\(expectedState)'. For Reduce Transparency, apply the x86sim fidelity high with sim_fidelity "
+                + "while the device operates, and run again.")
+            return nil
+        }
+        return app
     }
 }

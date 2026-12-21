@@ -1,6 +1,7 @@
 #if os(iOS)
 import Foundation
 import Combine
+import UIKit
 import MusicIndexFFI
 import RainbrookCore
 
@@ -60,6 +61,22 @@ func performLibraryAction(
         undoCenter.removed(Removal(item: removedItem, title: title, count: UInt32(clamping: count)),
                            undo: .download(trackGuids: guids, stoppedTracks: stoppedTracks))
     default: break
+    }
+}
+
+@MainActor
+func performLibraryTrackRowAction(
+    _ action: TrackRowAction, track: LibraryTrack, anchorID: String,
+    actions: LibraryRowActions?, client: MusicIndexClient, library: LibraryModel,
+    downloads: DownloadModel, undoCenter: UndoCenter, perform: (MoreAction) -> Void
+) {
+    if action == .addToLibrary {
+        actions?.add(.tracks(tracks: [track]), anchorID: anchorID, client: client,
+                     library: library, downloads: downloads, undoCenter: undoCenter)
+    } else if action == .copyRssUrl {
+        UIPasteboard.general.string = LibraryMoreItem(track: track, anchorID: anchorID).copyURL
+    } else if let mapped = MoreAction(action) {
+        perform(mapped)
     }
 }
 

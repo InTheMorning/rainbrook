@@ -15,8 +15,7 @@ final class LibraryRunnerTests: XCTestCase {
         XCTAssertEqual(result.followedFeedsByFollow.first?.key, "artist-key")
         XCTAssertEqual(result.followedFeedsState, .idle)
         let urls = await http.urls
-        XCTAssertEqual(urls.count, 1)
-        XCTAssertEqual(urls.first?.path, "/v1/feeds/by-name")
+        XCTAssertEqual(urls.map(\.path), ["/v1/feeds/by-name", "/v1/feeds/feed-1", "/v1/feeds/feed-2"])
     }
 
     func testTransportErrorFeedsNetworkFailedBackToLibraryModel() async throws {
@@ -92,6 +91,9 @@ private actor LibraryHTTP: MusicIndexHTTP {
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         urls.append(url)
         if fails { throw URLError(.notConnectedToInternet) }
-        return (200, nil, body)
+        if url.path == "/v1/feeds/by-name" { return (200, nil, body) }
+        let guid = url.lastPathComponent
+        let feed = #"{"data":{"feed_guid":"\#(guid)","feed_url":"https://example.org/rss","title":"Release","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"tracks":[]},"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#
+        return (200, nil, Data(feed.utf8))
     }
 }

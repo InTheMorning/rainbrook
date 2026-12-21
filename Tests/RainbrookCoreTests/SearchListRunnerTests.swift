@@ -105,9 +105,9 @@ final class SearchListRunnerTests: XCTestCase {
                                     clock: { 100 }, unixClock: { 1_710_299_000 },
                                     sleep: { _ in throw CancellationError() })
             await runner.send(.segment(segment: segment, nowMs: 100, unixSecs: 1_710_299_000))
-            await runner.send(.open(feeds: ["feed-guid"], artistKeys: ["artist"],
+            await runner.send(.open(feeds: ["feed-guid"],
                                     nowMs: 100, unixSecs: 1_710_299_000))
-            await http.waitForCalls(segment == .music ? 4 : 2)
+            await http.waitForCalls(segment == .music ? 3 : 2)
             let body = try data("live-items")
             await http.answerAll(body: body)
             let shown = try await Self.listView(runner) {
@@ -149,7 +149,7 @@ final class SearchListRunnerTests: XCTestCase {
 
     private func checkLive(_ scenario: Scenario) async throws {
         try await check(scenario, make: { LiveTabList(baseUrl: base.absoluteString) },
-                        open: .open(feeds: ["feed-guid"], artistKeys: ["artist"], nowMs: 100, unixSecs: 1_710_299_000),
+                        open: .open(feeds: ["feed-guid"], nowMs: 100, unixSecs: 1_710_299_000),
                         paused: .appPaused, resumed: .appResumed(nowMs: 100, unixSecs: 1_710_299_000),
                         states: { [$0.state, $0.music.state] },
                         titles: { ($0.music.liveNow + $0.music.startingSoon).map(\.title) },
@@ -163,10 +163,10 @@ final class SearchListRunnerTests: XCTestCase {
                             _ = list.update(event: .segment(segment: .myStations, nowMs: 100, unixSecs: 1_710_299_000))
                             return list
                         },
-                        open: .open(feeds: ["feed-guid"], artistKeys: ["artist"], nowMs: 100, unixSecs: 1_710_299_000),
+                        open: .open(feeds: ["feed-guid"], nowMs: 100, unixSecs: 1_710_299_000),
                         paused: .appPaused, resumed: .appResumed(nowMs: 100, unixSecs: 1_710_299_000),
-                        states: { [$0.state] }, titles: { $0.liveNow.map(\.title) + $0.newReleases.map(\.title) },
-                        expected: ["Tonight's Listening Party", "Feed Title", "Second Feed"])
+                        states: { [$0.state] }, titles: { $0.liveNow.map(\.title) },
+                        expected: ["Tonight's Listening Party"])
     }
 
     private func check<List: CrateList>(

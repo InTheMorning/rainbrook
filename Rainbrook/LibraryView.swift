@@ -20,6 +20,7 @@ struct LibraryView: View {
                                  segments: segments.map { ($0, title(of: $0)) }, scrollsWhenLabelsDoNotFit: true)
                     .padding(.horizontal)
                 switch selected {
+                case .new: LibraryNewView(view: library.contents.lists.new)
                 case .playlists: PlaylistsView()
                 case .podcasts: LibraryPodcastsList(player: player)
                 case .artists: items(.artists)
@@ -39,6 +40,7 @@ struct LibraryView: View {
 
     private func title(of segment: LibrarySegment) -> String {
         switch segment {
+        case .new: LibraryPresentation.newSegmentTitle(count: library.contents.lists.new.count)
         case .artists: ListID.artists.title
         case .releases: ListID.releases.title
         case .tracks: ListID.tracks.title
@@ -488,14 +490,9 @@ struct LibraryTrackRow: View {
         }
         .libraryRowFailure(anchorID: track.id)
         .trackRowActions(actions, title: track.title, isPresented: $showingMore, accessibleMenu: trackTile) { action in
-            if action == .addToLibrary {
-                libraryActions?.add(.tracks(tracks: [track]), anchorID: track.id, client: follows.client,
-                                    library: library, downloads: downloads, undoCenter: undoCenter)
-            } else if action == .copyRssUrl {
-                UIPasteboard.general.string = LibraryMoreItem(track: track, anchorID: track.id).copyURL
-            } else if let mapped = MoreAction(action) {
-                perform(mapped)
-            }
+            performLibraryTrackRowAction(action, track: track, anchorID: track.id, actions: libraryActions,
+                                         client: follows.client, library: library, downloads: downloads,
+                                         undoCenter: undoCenter, perform: perform)
         }
     }
 }

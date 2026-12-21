@@ -28,7 +28,8 @@ final class FollowsModel: ObservableObject {
         let http: any MusicIndexHTTP = UITestLaunchData.isRequested(arguments)
             ? UITestIndexHTTP(noPodcasts: arguments.contains(UITestLaunchData.noPodcastsArgument),
                               browseReleases: arguments.contains(UITestLaunchData.browseReleasesArgument),
-                              artistDownloads: arguments.contains(UITestLaunchData.artistDownloadsArgument))
+                              artistDownloads: arguments.contains(UITestLaunchData.artistDownloadsArgument),
+                              newItems: arguments.contains(UITestLaunchData.newItemsArgument))
             : BrowserHTTP()
         #else
         let choice = MusicIndexClient.base(argument: nil, debugBuild: false)
@@ -43,9 +44,12 @@ final class FollowsModel: ObservableObject {
         liveTab = live.view()
         liveRunner = ListRunner(list: live, http: client.http)
         library = LibraryModel(client: client)
-        observation = library.$contents.sink { [weak self] _ in
-            self?.objectWillChange.send()
-            Task { await self?.sendLiveFollows() }
+        observation = library.$contents.sink { [weak self] contents in
+            guard let self else { return }
+            objectWillChange.send()
+            if contents.followedFeeds != liveFeeds {
+                Task { await sendLiveFollows() }
+            }
         }
     }
 
@@ -54,20 +58,21 @@ final class FollowsModel: ObservableObject {
         isLoaded = true
     }
 
-    func refreshLiveFollows() async {
+    /// Sends the followed read (musicindex ADR 0155 R-NEW-8 item 4). The crate stops a read within 15 minutes. A
+    /// changed follow list or saved filter asks for a refresh, so that the Live tab shows the feeds of a new follow.
+    func readFollowedFeeds() async {
         await load()
         let filter = SavedCatalogFilter.shared.filter
         let refresh = lastReadFollows.map { $0 != list || lastReadFilter != filter } ?? false
         lastReadFollows = list
         lastReadFilter = filter
-        library.send(.readFollowedFeeds(nowMs: SearchListRunner.nowMs(),
-                                       unixSecs: Int64(Date().timeIntervalSince1970), refresh: refresh))
-        await sendLiveFollows()
+        let nowMs = SearchListRunner.nowMs()
+        let unixSecs = Int64(Date().timeIntervalSince1970)
+        library.send(LibraryIO.clock(nowMs: nowMs, unixSecs: unixSecs))
+        library.send(.readFollowedFeeds(nowMs: nowMs, unixSecs: unixSecs, refresh: refresh))
     }
 
     private var liveFeeds: [String] { library.contents.followedFeeds }
-
-    private var artistKeys: [String] { list.filter { $0.kind == .artistName }.map(\.key) }
 
     /// The scene phase of the Live tab. `openLive` reads it after the node options, because the scene can become
     /// active during that read. A value that the view gave before the read can then pause the runner with no resume.
@@ -86,7 +91,7 @@ final class FollowsModel: ObservableObject {
         ) {
             await liveRunner.send(event)
         }
-        await liveRunner.send(.open(feeds: liveFeeds, artistKeys: artistKeys,
+        await liveRunner.send(.open(feeds: liveFeeds,
                                     nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)))
         await refreshLiveStations()
     }
@@ -102,7 +107,7 @@ final class FollowsModel: ObservableObject {
     }
 
     private func sendLiveFollows() async {
-        await liveRunner.send(.follows(feeds: liveFeeds, artistKeys: artistKeys,
+        await liveRunner.send(.follows(feeds: liveFeeds,
                                        nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)))
     }
 

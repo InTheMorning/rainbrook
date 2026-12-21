@@ -93,6 +93,7 @@ final class UndoCenter: ObservableObject {
                         stationRestored?()
                     }
                 case .upNext(let items): player?.restoreUpNext(items)
+                case .heard(let rowId): library?.send(.undoMarkHeard(rowId: rowId))
                 }
             case .discard(let data): DownloadModel.shared.commit(data.downloadGuids)
             case .announce(let text): UIAccessibility.post(notification: .announcement, argument: text)

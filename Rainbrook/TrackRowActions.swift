@@ -55,7 +55,7 @@ private struct TrackRowActionsModifier: ViewModifier {
 
     private func performAction(_ action: TrackRowAction) {
         switch action {
-        case .playNext, .addToQueue, .removeFromLibrary, .removeDownload, .removeFromPlaylist, .removeFromUpNext:
+        case .markHeard, .playNext, .addToQueue, .removeFromLibrary, .removeDownload, .removeFromPlaylist, .removeFromUpNext:
             break
         case .addToPlaylist, .copyRssUrl, .addToLibrary, .download:
             undoCenter.action()

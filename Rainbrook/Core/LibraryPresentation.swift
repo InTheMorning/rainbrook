@@ -2,6 +2,10 @@ import Foundation
 import MusicIndexFFI
 
 public enum LibraryPresentation {
+    public static func newSegmentTitle(count: UInt32) -> String {
+        count == 0 ? "New" : "New \(count)"
+    }
+
     /// ADR 0046 item 13: filters releases without changing their sequence.
     public static func releases(
         _ releases: [LibraryRelease], show: ReleaseShow, state: (LibraryRelease) -> LibraryItemState

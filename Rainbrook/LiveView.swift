@@ -46,8 +46,8 @@ struct LiveView: View {
             }
         }
         .task(id: StationsModel.shared.view.feedGuids) { await follows.refreshLiveStations() }
-        .task(id: follows.list) { await follows.refreshLiveFollows() }
-        .task(id: SavedCatalogFilter.shared.filter) { await follows.refreshLiveFollows() }
+        .task(id: follows.list) { await follows.readFollowedFeeds() }
+        .task(id: SavedCatalogFilter.shared.filter) { await follows.readFollowedFeeds() }
         .onDisappear { Task { await follows.liveRunner.send(.closed) } }
         .onChange(of: scenePhase, initial: true) { oldPhase, newPhase in
             follows.liveSceneIsActive = newPhase == .active
@@ -82,7 +82,6 @@ struct LiveView: View {
             LiveItemsSection(title: "Live now", rows: follows.liveTab.liveNow, player: player)
             LiveItemsSection(title: "Starting soon", rows: follows.liveTab.startingSoon, player: player)
             LiveItemsSection(title: "Recently live", rows: follows.liveTab.recentlyLive, player: player)
-            NewArtistReleases(rows: follows.liveTab.newReleases)
         }
     }
 }
@@ -231,23 +230,4 @@ struct LiveItemLabel: View {
     }
 }
 
-private struct NewArtistReleases: View {
-    let rows: [RecentFeedRow]
-
-    var body: some View {
-        if !rows.isEmpty {
-            Section("New from your artists") {
-                ForEach(rows) { row in
-                    let route = BrowserRoute.release(feedGuid: row.id, title: row.title)
-                    NavigationLink(value: route) {
-                        ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "", cover: Cover(row.imageURL, source: .index),
-                                        subtitleIsMuted: row.subtitleIsFallback,
-                                        addTarget: .releaseFeed(feedGuid: row.id, group: .music))
-                    }
-                    .libraryRowFailure(anchorID: row.id)
-                }
-            }
-        }
-    }
-}
 #endif

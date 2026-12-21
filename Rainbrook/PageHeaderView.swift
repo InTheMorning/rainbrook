@@ -128,15 +128,18 @@ struct PageHeaderMenu: View {
     var overrideTitle = "Auto-boost"
     /// nil for a page with no Reverse: a short list and a personal playlist (musicindex ADR 0054 R-LIST-14).
     var reverse: PageReverseItem?
+    var following: Bool? = nil
     let perform: (PageMenuItem) -> Void
 
     var body: some View {
         Menu {
-            ForEach(actions.menu.filter { $0 != .share && ($0 != .reverseOrder || reverse != nil) }, id: \.self) { item in
+            ForEach(actions.menu.filter { $0 != .share && ($0 != .reverseOrder || reverse != nil) && ($0 != .follow || following != nil) }, id: \.self) { item in
                 if item == .reverseOrder, let reverse {
                     // A toggle shows the check mark and states the pressed state (ADR 0054 R-LIST-14 item 2).
                     Toggle(reverse.title, isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) }))
                         .accessibilityLabel(reverse.accessibleName)
+                } else if item == .follow, let following {
+                    Toggle(pageFollowWord(following: following), isOn: Binding(get: { following }, set: { _ in perform(item) }))
                 } else if let title = title(item) {
                     Button(title) { perform(item) }
                 }
@@ -156,6 +159,7 @@ struct PageHeaderMenu: View {
         case .supportLinks: "Support links"
         case .select: "Select"
         case .reverseOrder: reverse?.title ?? "Reverse"
+        case .follow: pageFollowWord(following: following ?? false)
         case .share: "Share"
         }
     }

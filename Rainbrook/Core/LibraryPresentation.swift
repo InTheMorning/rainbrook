@@ -30,11 +30,10 @@ public enum LibraryPresentation {
         return .all
     }
 
-    /// The row fits when each label fits at the smallest scale of the fixed row.
+    /// The row fits when the widest label fits at full size in each segment.
     public static func segmentsFit(labelWidths: [Double], rowWidth: Double) -> Bool {
         guard let widest = labelWidths.max() else { return true }
-        let segmentWidth = widest * ColorTokens.segmentedMinimumLabelScale
-            + 2 * ColorTokens.segmentedMinimumLabelSpace
+        let segmentWidth = widest + 2 * ColorTokens.segmentedMinimumLabelSpace
         return segmentWidth * Double(labelWidths.count) <= rowWidth
     }
 }

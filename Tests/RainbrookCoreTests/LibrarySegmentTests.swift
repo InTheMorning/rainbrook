@@ -13,16 +13,17 @@ final class LibrarySegmentTests: XCTestCase {
         XCTAssertEqual(LibraryPresentation.newSegmentTitle(count: 4), "New 4")
     }
 
-    func testLibrarySegmentsFitAtDefaultTextSizeAt375And402Points() {
-        let labelWidths: [Double] = [52, 64, 48, 62, 70]
-        XCTAssertTrue(LibraryPresentation.segmentsFit(
-            labelWidths: labelWidths,
-            rowWidth: rowWidth(forScreenWidth: 375)
-        ))
-        XCTAssertTrue(LibraryPresentation.segmentsFit(
-            labelWidths: labelWidths,
-            rowWidth: rowWidth(forScreenWidth: 402)
-        ))
+    func testSegmentsFitAtFullWidthBoundary() {
+        let labelWidths: [Double] = [20, 40, 30]
+        let requiredWidth = (40 + 2 * ColorTokens.segmentedMinimumLabelSpace) * 3
+        XCTAssertTrue(LibraryPresentation.segmentsFit(labelWidths: labelWidths, rowWidth: requiredWidth))
+        XCTAssertFalse(LibraryPresentation.segmentsFit(labelWidths: labelWidths, rowWidth: requiredWidth - 1))
+        XCTAssertTrue(LibraryPresentation.segmentsFit(labelWidths: [], rowWidth: 0))
+    }
+
+    func testSixLibraryLabelsDoNotFitIn370Points() {
+        let labelWidths: [Double] = [30, 52, 64, 48, 62, 70]
+        XCTAssertFalse(LibraryPresentation.segmentsFit(labelWidths: labelWidths, rowWidth: 370))
     }
 
     func testLibrarySegmentsDoNotFitAtLargeAccessibilitySizeAt375And402Points() {

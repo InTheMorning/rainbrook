@@ -116,6 +116,7 @@ struct PersonalPlaylistPage: View {
             act(.removeDownload, on: rows, removedItem: rows.count > 1 ? .allDownloads : .download)
         case .addToPlaylist: act(.addToPlaylist, on: rows)
         case .select: selection.start()
+        case .follow: break
         default: break
         }
     }

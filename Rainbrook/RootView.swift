@@ -40,7 +40,10 @@ struct RootView: View {
 
             BrowserTabRoot(title: "Library", tab: .library, request: routeRequest, resetID: libraryRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
-                .tabItem { Label("Library", systemImage: "square.stack") }
+                .tabItem {
+                    Label("Library", systemImage: "square.stack")
+                        .accessibilityValue(library.contents.lists.new.badgeLabel ?? "")
+                }
                 .badge(Int(library.contents.lists.new.count))
                 .tag(BrowserTabs.Tab.library)
 

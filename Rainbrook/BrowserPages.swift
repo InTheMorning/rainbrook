@@ -176,6 +176,11 @@ private struct BrowserPage: View {
         }
     }
 
+    private var releaseFollow: Follow? {
+        guard case .release(let guid, _, _) = route else { return nil }
+        return Follow(kind: .release, key: guid, name: page?.header?.title ?? title)
+    }
+
     var body: some View {
         let actions = actions
         List {
@@ -270,7 +275,8 @@ private struct BrowserPage: View {
                     Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
                 } else {
                     PageHeaderMenu(actions: actions, overrideTitle: overrideTitle,
-                                   reverse: trackSection.reverseItem(reversed: reversed), perform: menuAction)
+                                   reverse: trackSection.reverseItem(reversed: reversed),
+                                   following: releaseFollow.map { follows.contains($0) }, perform: menuAction)
                 }
             }
         }
@@ -458,6 +464,7 @@ private struct BrowserPage: View {
         case .supportLinks: clear(); showingSupportLinks = true
         case .select: clear(); selection.start()
         case .reverseOrder: reversed.toggle()
+        case .follow: if let releaseFollow { follows.toggle(releaseFollow) }
         case .share: break
         }
     }

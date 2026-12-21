@@ -36,6 +36,15 @@ final class LibraryNewUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         try auditAccessibility(of: app, screen: "library-new-release-track")
+        let more = app.navigationBars.buttons["More"].firstMatch
+        more.tap()
+        let follow = app.buttons["Follow"].firstMatch
+        XCTAssertTrue(follow.waitForExistence(timeout: 5))
+        follow.tap()
+        more.tap()
+        let following = app.buttons["Following"].firstMatch
+        XCTAssertTrue(following.waitForExistence(timeout: 5))
+        XCTAssertTrue(following.isSelected)
     }
 
     func testMarkAsHeardRemovesRowWithUndoPill() throws {

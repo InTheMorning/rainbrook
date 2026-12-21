@@ -7,8 +7,9 @@
 - Operator direction, 2026-12-10 (through the orchestrator session): do the cover work for the phone apps and the
   website. This record is phase 1 for this app.
 - Changes: [ADR 0008](0008-relay-display-metadata.md) §Artwork. A URL image also goes into a disk cache.
-- Changes: [ADR 0015](0015-artwork-from-url-and-animated-gif.md) §Decoding and §Cache. A list cover and a page cover
+- Changes: [ADR 0015](../archive/adr/0015-artwork-from-url-and-animated-gif.md) §Decoding and §Cache. A list cover and a page cover
   have their own decode side and their own memory cache.
+- Changed by: [ADR 0055](0055-covers-from-memory-and-animated-covers.md) items 5, 7 and 16
 - Class: situational. Supersede this record when the app gets its covers from a different source.
 - Source: `research_notes/performance/cover-images-phase-1-brief.md` of `../musicindex-research`, at commit
   `f6526f3`, and the measurements in the same folder.
@@ -43,14 +44,14 @@ and a row shows it at 44 points. The largest host sends no `Cache-Control`.
    uses 192 pixels.
 4. The side applies to the shorter edge of the original, because the view fills a square. The longest edge is a
    maximum of 1,024 pixels. An original is never made larger.
-5. Lists and pages show the first frame of an animated image. The player keeps the decode of ADR 0015.
+5. Changed by ADR 0055: lists and pages animate an animated image. The player keeps the decode of ADR 0055.
 6. Lists and pages accept each format that ImageIO decodes, as `AsyncImage` did. The player keeps the formats of
-   ADR 0015. The limit of 40 MiB applies to the two.
+   ADR 0055. The limit of 40 MiB applies to the two.
 
 ### The memory caches
 
 7. Decoded list covers and page covers use one memory cache of 64 MiB. The app empties it when the system has low
-   memory.
+   memory. ADR 0055 items 10 to 12 add the cost of the frames and the read before the first frame.
 8. The player images keep the cache of ADR 0033: 8 images. A list does not use that cache, so it cannot remove a
    relay image. A low memory warning does not empty it, because the relay can have removed the image.
 
@@ -72,7 +73,8 @@ and a row shows it at 44 points. The largest host sends no `Cache-Control`.
 ### The downloads
 
 15. Two requests for one address cause one download, also when the player and a list ask together.
-16. When the last view that needs a list cover or a page cover goes away, the download stops. A maximum of 6 of these
+16. Changed by ADR 0055 item 14: when the last view that needs a list cover or a page cover goes away, the decode
+    stops. A download that started continues to the disk cache. A maximum of 6 of these
     downloads run at the same time.
 17. A player download is not in that limit, and a caller that stops does not stop it (ADR 0033 rule 7). When the
     player asks for a cover that waits in the limit, the download starts immediately.

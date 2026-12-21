@@ -28,7 +28,7 @@
   - A request on 2026-11-27 at 01:40 UTC: curiohoster gave HTTP 404 with an HTML body for
     `/v1/liveitems/ID/display`, `/metadata` and `/events`.
 - Related: [ADR 0008](0008-relay-display-metadata.md) (relay display), [ADR 0011](0011-icy-sync-of-the-relay-display.md)
-  (ICY sync), [ADR 0047](0047-boosts.md) (boosts), [ADR 0015](0015-artwork-from-url-and-animated-gif.md) (URL
+  (ICY sync), [ADR 0047](0047-boosts.md) (boosts), [ADR 0055](0055-covers-from-memory-and-animated-covers.md) (URL
   artwork), [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md) (stations), [ADR 0018](0018-instant-snapshots-and-replay-on-connect.md)
   (value snapshot).
 

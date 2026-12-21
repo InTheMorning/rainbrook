@@ -556,12 +556,8 @@ private struct Artwork: View {
             Rectangle()
                 .fill(Color(uiColor: .secondarySystemFill))
                 .overlay {
-                    if let image, (image.images?.count ?? 0) >= 2 {
-                        AnimatedArtwork(image: image)
-                    } else if let image {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFill()
+                    if let image {
+                        CoverArtwork(image: image)
                     } else {
                         Image(systemName: "radio")
                             .font(.system(size: 72, weight: .regular))
@@ -570,7 +566,7 @@ private struct Artwork: View {
                 }
                 .artCorners()
         }
-        .accessibilityHidden(true)
+        .accessibilityHidden(!(AnimatedArtwork.exposesTestIdentifier && (image?.images?.count ?? 0) >= 2))
     }
 }
 
@@ -587,56 +583,6 @@ private struct SquareLayout: Layout {
         for subview in subviews {
             subview.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: square)
         }
-    }
-}
-
-/// Shows an animated image in a `UIImageView`, because SwiftUI `Image` does not animate it.
-/// ADR 0015 §Display. The view fills and clips like the still image.
-private struct AnimatedArtwork: UIViewRepresentable {
-    let image: UIImage
-
-    func makeUIView(context: Context) -> UIImageView {
-        let view = UIImageView()
-        view.contentMode = .scaleAspectFill
-        view.clipsToBounds = true
-        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        view.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        view.setContentHuggingPriority(.defaultLow, for: .vertical)
-        return view
-    }
-
-    /// Keeps the animated image that the view shows, so an update with the same image changes nothing.
-    final class Coordinator {
-        var shownImage: UIImage?
-    }
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator()
-    }
-
-    /// The view plays the frames with `animationImages`, not with an animated `UIImage` in `image`.
-    /// With an animated `image`, UIKit makes the frames again at each size change. On 2026-10-07 a
-    /// layout change from the keyboard made one frame nil, and UIKit stopped the app
-    /// (`-[UIImageView _setImageViewContentsForAnimatedImage:]`). The frames of `animationImages`
-    /// stay as decoded.
-    func updateUIView(_ uiView: UIImageView, context: Context) {
-        guard context.coordinator.shownImage !== image else { return }
-        context.coordinator.shownImage = image
-        let frames = (image.images ?? []).filter { $0.cgImage != nil }
-        uiView.stopAnimating()
-        uiView.image = frames.first
-        uiView.animationImages = frames.count >= 2 ? frames : nil
-        uiView.animationDuration = image.duration
-        uiView.animationRepeatCount = 0
-        if frames.count >= 2 {
-            uiView.startAnimating()
-        }
-    }
-
-    static func dismantleUIView(_ uiView: UIImageView, coordinator: Coordinator) {
-        uiView.stopAnimating()
-        uiView.animationImages = nil
     }
 }
 

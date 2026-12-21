@@ -5,6 +5,8 @@ import Foundation
 public struct LRUCache<Key: Hashable & Sendable, Value: Sendable>: Sendable {
     private let capacity: Int
     private let costLimit: Int
+    private let groupForKey: (@Sendable (Key) -> Key)?
+    private var latestKeys: [Key: Key] = [:]
     private var costs: [Key: Int] = [:]
     private var totalCost = 0
     private var storage: [Key: Value] = [:]
@@ -15,9 +17,10 @@ public struct LRUCache<Key: Hashable & Sendable, Value: Sendable>: Sendable {
         self.init(capacity: capacity, costLimit: .max)
     }
 
-    public init(capacity: Int, costLimit: Int) {
+    public init(capacity: Int, costLimit: Int, groupForKey: (@Sendable (Key) -> Key)? = nil) {
         self.capacity = max(0, capacity)
         self.costLimit = max(0, costLimit)
+        self.groupForKey = groupForKey
     }
 
     /// The number of entries in the cache.
@@ -35,6 +38,12 @@ public struct LRUCache<Key: Hashable & Sendable, Value: Sendable>: Sendable {
         return value
     }
 
+    /// Gives the last inserted value for the group if it stays in the cache.
+    public mutating func latestValue(in group: Key) -> Value? {
+        guard let key = latestKeys[group] else { return nil }
+        return value(for: key)
+    }
+
     /// Stores the value for the key as the most recent entry.
     /// Removes the oldest entry when the cache is full.
     /// Stores nothing when the capacity is 0 or less.
@@ -49,6 +58,7 @@ public struct LRUCache<Key: Hashable & Sendable, Value: Sendable>: Sendable {
         while !order.isEmpty && (order.count >= capacity || totalCost > costLimit - cost) {
             remove(order[0])
         }
+        if let group = groupForKey?(key) { latestKeys[group] = key }
         storage[key] = value
         costs[key] = cost
         totalCost += cost
@@ -56,6 +66,7 @@ public struct LRUCache<Key: Hashable & Sendable, Value: Sendable>: Sendable {
     }
 
     public mutating func removeAll() {
+        latestKeys.removeAll()
         storage.removeAll()
         costs.removeAll()
         order.removeAll()
@@ -63,6 +74,7 @@ public struct LRUCache<Key: Hashable & Sendable, Value: Sendable>: Sendable {
     }
 
     private mutating func remove(_ key: Key) {
+        if let group = groupForKey?(key), latestKeys[group] == key { latestKeys[group] = nil }
         storage.removeValue(forKey: key)
         totalCost -= costs.removeValue(forKey: key) ?? 0
         order.removeAll { $0 == key }

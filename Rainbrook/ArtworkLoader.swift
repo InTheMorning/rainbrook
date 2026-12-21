@@ -6,7 +6,7 @@ import UIKit
 import RainbrookCore
 
 /// Downloads and decodes track artwork off the main thread.
-/// ADR 0008 §Artwork and ADR 0015 name these rules.
+/// ADR 0008 §Artwork and ADR 0055 name these rules.
 /// ADR 0033 §The shared load: one download for each image, also when the early download and the screen ask together.
 actor ArtworkLoader {
     static let shared = ArtworkLoader()
@@ -27,7 +27,12 @@ actor ArtworkLoader {
         })
         let viewLoads = CachedLoads<CoverRequest, UIImage>(
             capacity: .max, costLimit: 64 * 1024 * 1024, stopsWithLastCaller: true,
-            cost: { image in image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0 }
+            groupForKey: { CoverRequest(cover: $0.cover, side: 0) },
+            cost: { image in
+                (image.images ?? [image]).reduce(0) { total, frame in
+                    total + (frame.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
+                }
+            }
         )
         self.viewLoads = viewLoads
         // The shared loader and this observer have the lifetime of the app.
@@ -46,6 +51,14 @@ actor ArtworkLoader {
         }
     }
 
+    nonisolated func cachedCover(_ request: CoverRequest) -> UIImage? {
+        viewLoads.cachedValue(for: request)
+    }
+
+    nonisolated func latestCachedCover(_ cover: Cover) -> UIImage? {
+        viewLoads.latestCachedValue(in: CoverRequest(cover: cover, side: 0))
+    }
+
     func cover(_ request: CoverRequest) async -> UIImage? {
         await viewLoads.value(for: request) { [store] in
             guard let file = await store.file(for: request.downloadURL, use: .view) else { return nil }
@@ -53,18 +66,6 @@ actor ArtworkLoader {
             if image == nil && !Task.isCancelled { await store.remove(file, for: request.downloadURL) }
             return image
         }
-    }
-
-    nonisolated private static func decodeCover(_ data: Data, side: Int) async -> UIImage? {
-        guard !Task.isCancelled,
-              let source = CGImageSourceCreateWithData(data as CFData, nil),
-              CGImageSourceGetCount(source) >= 1,
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
-              let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue else { return nil }
-        let edge = CoverSide.decodedLongestEdge(width: width, height: height, side: side)
-        guard let image = thumbnail(from: source, at: 0, maximumSide: edge), !Task.isCancelled else { return nil }
-        return UIImage(cgImage: image)
     }
 
     func sample(for cover: Cover) async -> HeaderGlow.Sample? {
@@ -90,7 +91,7 @@ actor ArtworkLoader {
 
     private func makeSample(for cover: Cover) async -> HeaderGlow.Sample? {
         guard let image = await self.cover(CoverRequest(cover: cover, side: CoverSide.glow)), !Task.isCancelled,
-              let cgImage = image.cgImage,
+              let cgImage = (image.images?.first ?? image).cgImage,
               let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let size = ColorTokens.glowSamplePixels
         var rgba = [UInt8](repeating: 0, count: size * size * 4)
@@ -142,7 +143,7 @@ actor ArtworkLoader {
             return nil
         }
         // The decode runs off this actor, so a large animated image does not hold the next load.
-        let image = await Self.decode(data)
+        let image = await Self.decodeCover(data, side: ArtworkFrames.stillMaximumSide)
         if image == nil && !Task.isCancelled, let stored { await store.remove(stored.file, for: stored.url) }
         let origin = cameFromDisk ? "Artwork from the phone" : "Artwork download"
         let transfer = cameFromDisk ? "" : " in \(Self.seconds(downloaded - start))"
@@ -175,50 +176,51 @@ actor ArtworkLoader {
 
     // MARK: - Decode
 
-    /// Decodes the data with ImageIO into a smaller image.
-    /// A GIF with two or more frames gives an animated image. When the animated decode fails, the first frame gives
-    /// a still image. Gives nil when a step fails, or when the caller is canceled.
-    /// The function is nonisolated and async, so it runs off the actor of the loader.
-    nonisolated private static func decode(_ data: Data) async -> UIImage? {
-        guard let format = ArtworkPolicy.format(of: data),
-              let source = CGImageSourceCreateWithData(data as CFData, nil) else {
-            return nil
-        }
+    /// Decodes a cover off the loader actor. Gives nil if the decode fails or the caller stops.
+    @concurrent
+    nonisolated private static func decodeCover(_ data: Data, side: Int) async -> UIImage? {
+        guard !Task.isCancelled,
+              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let frameCount = CGImageSourceGetCount(source)
-        guard frameCount >= 1 else {
-            return nil
+        guard frameCount > 0 else { return nil }
+        if frameCount >= 2 {
+            return animatedImage(from: source, frameCount: frameCount, side: side)
         }
-        if format == .gif && frameCount >= 2, let animated = animatedImage(from: source, frameCount: frameCount) {
-            return animated
-        }
-        guard !Task.isCancelled, let cgImage = thumbnail(from: source, at: 0, maximumSide: ArtworkFrames.stillMaximumSide) else {
-            return nil
-        }
-        return UIImage(cgImage: cgImage)
+        guard let dimensions = frameDimensions(from: source, at: 0) else { return nil }
+        let edge = CoverSide.decodedLongestEdge(width: dimensions.width, height: dimensions.height, side: side)
+        guard let image = thumbnail(from: source, at: 0, maximumSide: edge), !Task.isCancelled else { return nil }
+        return UIImage(cgImage: image)
     }
 
     /// Makes an animated image from the frames in the plan of `ArtworkFrames`.
-    /// Gives nil when a frame fails, or when the caller is canceled.
-    nonisolated private static func animatedImage(from source: CGImageSource, frameCount: Int) -> UIImage? {
-        let delays = (0..<frameCount).map { frameDelay(from: source, at: $0) }
-        guard let framePixels = reducedFramePixels(from: source) else {
-            return nil
+    nonisolated private static func animatedImage(from source: CGImageSource, frameCount: Int, side: Int) -> UIImage? {
+        var delays: [Double] = []
+        var edges: [Int] = []
+        var maximumPixels = 0
+        for index in 0..<frameCount {
+            guard !Task.isCancelled, let dimensions = frameDimensions(from: source, at: index) else { return nil }
+            let width = dimensions.width
+            let height = dimensions.height
+            let edge = min(CoverSide.decodedLongestEdge(width: width, height: height, side: side),
+                           ArtworkFrames.animatedMaximumSide)
+            let scale = Double(edge) / Double(max(width, height))
+            let pixels = Int((Double(width) * scale).rounded(.up) * (Double(height) * scale).rounded(.up))
+            maximumPixels = max(maximumPixels, pixels)
+            edges.append(edge)
+            delays.append(frameDelay(from: source, at: index))
         }
 
-        let plan = ArtworkFrames.plan(delays: delays, framePixels: framePixels)
+        let plan = ArtworkFrames.plan(delays: delays, framePixels: maximumPixels)
         var frames: [UIImage] = []
         frames.reserveCapacity(plan.count)
         var duration = 0.0
         for kept in plan {
-            guard !Task.isCancelled, let cgImage = thumbnail(from: source, at: kept.index, maximumSide: ArtworkFrames.animatedMaximumSide) else {
-                return nil
-            }
-            frames.append(UIImage(cgImage: cgImage))
+            guard !Task.isCancelled,
+                  let image = thumbnail(from: source, at: kept.index, maximumSide: edges[kept.index]) else { return nil }
+            frames.append(UIImage(cgImage: image))
             duration += kept.delay
         }
-        guard !frames.isEmpty else {
-            return nil
-        }
+        guard !Task.isCancelled else { return nil }
         return UIImage.animatedImage(with: frames, duration: duration)
     }
 
@@ -231,19 +233,13 @@ actor ArtworkLoader {
         return ArtworkFrames.delay(unclamped: unclamped, clamped: clamped)
     }
 
-    /// Gives the pixel count of one reduced frame.
-    /// The app makes the dimensions of frame 0 smaller until the longest side is a maximum of `animatedMaximumSide`.
-    nonisolated private static func reducedFramePixels(from source: CGImageSource) -> Int? {
-        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
-              let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,
-              width > 0, height > 0 else {
-            return nil
-        }
-        let scale = min(1, Double(ArtworkFrames.animatedMaximumSide) / max(width, height))
-        let reducedWidth = (width * scale).rounded(.up)
-        let reducedHeight = (height * scale).rounded(.up)
-        return Int(reducedWidth * reducedHeight)
+    nonisolated private static func frameDimensions(from source: CGImageSource, at index: Int)
+        -> (width: Int, height: Int)? {
+        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
+              let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+              let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
+              width > 0, height > 0 else { return nil }
+        return (width, height)
     }
 
     /// Makes a decoded thumbnail of one frame, with a maximum side in pixels.

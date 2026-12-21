@@ -140,6 +140,37 @@ final class CachedLoadsTests: XCTestCase {
         XCTAssertEqual(cleared, 1)
     }
 
+    func testSynchronousReadBeforeAndAfterLoadAndEviction() async {
+        let loads = CachedLoads<String, Int>(capacity: 8, costLimit: 5, stopsWithLastCaller: true, cost: { $0 })
+        let gate = LoadGate()
+        let caller = Task { await loads.value(for: "a") { await gate.wait(); return 3 } }
+        await gate.waitForWaiter()
+        XCTAssertNil(loads.cachedValue(for: "a"))
+        await gate.open()
+        _ = await caller.value
+        XCTAssertEqual(loads.cachedValue(for: "a"), 3)
+        _ = await loads.value(for: "b") { 4 }
+        XCTAssertNil(loads.cachedValue(for: "a"))
+        XCTAssertEqual(loads.cachedValue(for: "b"), 4)
+        await loads.removeAll()
+        XCTAssertNil(loads.cachedValue(for: "b"))
+    }
+
+    func testGroupUsesTheLastDecodedKeyUntilEviction() async {
+        let loads = CachedLoads<String, Int>(capacity: 8, costLimit: 5, stopsWithLastCaller: true,
+                                            groupForKey: { String($0.prefix(1)) }, cost: { $0 })
+        _ = await loads.value(for: "a-small") { 2 }
+        _ = await loads.value(for: "a-large") { 3 }
+        XCTAssertEqual(loads.cachedValue(for: "a-small"), 2)
+        XCTAssertEqual(loads.latestCachedValue(in: "a"), 3)
+        XCTAssertEqual(loads.cachedValue(for: "a-small"), 2)
+        _ = await loads.value(for: "b-small") { 3 }
+        XCTAssertNil(loads.latestCachedValue(in: "a"))
+        XCTAssertEqual(loads.latestCachedValue(in: "b"), 3)
+        await loads.removeAll()
+        XCTAssertNil(loads.latestCachedValue(in: "b"))
+    }
+
     private func stoppingLoads() -> CachedLoads<String, Int> {
         CachedLoads(capacity: 8, costLimit: 100, stopsWithLastCaller: true, cost: { $0 })
     }

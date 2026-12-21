@@ -195,5 +195,14 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-new-release-track", type: "dynamicType", element: "48 '' '1 track, 4 min'"),
         .init(screen: "library-new-release-track", type: "textClipped", element: "48 '' 'Rainbrook'"),
         .init(screen: "library-new-release-track", type: "textClipped", element: "48 '' '3 minutes 45 seconds'"),
+        // The release header, track and mini player have contrast and text issues.
+        .init(screen: "animated-cover-release", type: "contrast", element: "48 '' '1 track, 4 min'"),
+        .init(screen: "animated-cover-release", type: "contrast", element: "48 '' '1'"),
+        .init(screen: "animated-cover-release", type: "contrast", element: "48 '' '3 minutes 45 seconds'"),
+        .init(screen: "animated-cover-release", type: "contrast", element: "48 '' 'Album'"),
+        .init(screen: "animated-cover-release", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "animated-cover-release", type: "dynamicType", element: "48 '' '1 track, 4 min'"),
+        .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' '3 minutes 45 seconds'"),
+        .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' 'Rainbrook'"),
     ]
 }

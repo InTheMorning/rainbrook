@@ -1,5 +1,9 @@
 import Foundation
 import MusicIndexFFI
+#if os(iOS)
+import ImageIO
+import UniformTypeIdentifiers
+#endif
 
 /// The fixed data of the UI tests (UI check task 003). With the launch argument, a debug build removes the stored
 /// data of the app and stores one test station, so each device and each run shows the same screens.
@@ -19,6 +23,9 @@ public enum UITestLaunchData {
     /// Tile task 001: the covers of the test releases. The host is reserved, so only the cover cache gives them.
     public static let wideCover = URL(string: "https://covers.invalid/wide.bmp")!
     public static let tallCover = URL(string: "https://covers.invalid/tall.bmp")!
+
+    public static let animatedCoverArgument = "-RainbrookUITestAnimatedCover"
+    public static let animatedCover = URL(string: "https://covers.invalid/animated.gif")!
 
     /// The title of the test release with no cover.
     public static let rowPartnerTitle = "No Cover"
@@ -210,7 +217,7 @@ public enum UITestLaunchData {
     public static func reset(defaults: UserDefaults, domain: String, folders: [URL], libraryFile: URL? = nil,
                              coverFolder: URL? = nil, manyReleases: Bool = false, playlistStore: PersonalPlaylistStore? = nil,
                              podcasts: Bool = false, artistDownloadStore: DownloadStore? = nil, newItems: Bool = false,
-                             fileManager: FileManager = .default) {
+                             animatedCover: Bool = false, fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
             let contents = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
@@ -225,7 +232,7 @@ public enum UITestLaunchData {
         store.save(list)
         if let libraryFile, let coverFolder {
             storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases, podcasts: podcasts,
-                          artistDownloads: artistDownloadStore != nil, newItems: newItems,
+                          artistDownloads: artistDownloadStore != nil, newItems: newItems, animatedCover: animatedCover,
                           defaults: defaults, fileManager: fileManager)
             if newItems, let bytes = try? newItemsFollows(now: Int64(Date().timeIntervalSince1970)) {
                 try? bytes.write(to: libraryFile.deletingLastPathComponent().appendingPathComponent("follows.json"))
@@ -257,13 +264,19 @@ public enum UITestLaunchData {
     }
 
     private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, podcasts: Bool,
-                                      artistDownloads: Bool, newItems: Bool, defaults: UserDefaults, fileManager: FileManager) {
+                                      artistDownloads: Bool, newItems: Bool, animatedCover: Bool, defaults: UserDefaults, fileManager: FileManager) {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
         _ = try? model.update(event: .load(library: nil, follows: nil))
         var bytes: Data?
         let musicReleases = artistDownloads ? artistReleases + releases.dropFirst(2) : releases
         let releases = musicReleases + [privateRelease] + (manyReleases ? Self.manyReleases : [])
-        let events = releases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
+        #if os(iOS)
+        let gif = animatedCover ? animatedGIF() : nil
+        #else
+        let gif: Data? = nil
+        #endif
+        let coverReleases = gif == nil ? releases : releases + [animatedRelease]
+        let events = coverReleases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
             + (podcasts ? podcastEvents : [])
             + (newItems ? newItemReleases.map { .addRelease(release: $0) } : [])
         for event in events {
@@ -279,8 +292,43 @@ public enum UITestLaunchData {
         var cache = CoverDiskCache(folder: coverFolder)
         cache.write(bitmap(width: 600, height: 200), for: wideCover, etag: nil, lastModified: nil, checkedAt: Date())
         cache.write(bitmap(width: 200, height: 600), for: tallCover, etag: nil, lastModified: nil, checkedAt: Date())
+        if let gif {
+            cache.write(gif, for: Self.animatedCover, etag: nil, lastModified: nil, checkedAt: Date())
+        }
         ListPreferences(defaults: defaults).setView(.tiles, for: .releases)
     }
+
+    static var animatedRelease: LibraryRelease {
+        let id = "a1a1a1a1-0000-4000-8000-000000000105"
+        let track = LibraryTrack(group: .music, feedGuid: id, trackGuid: "a1a1a1a1-0000-4000-8000-000000000705",
+                                 title: "Animated Track", artist: "Test Artist", releaseTitle: "Animated Cover",
+                                 typeWord: "Track", durationSeconds: 225, artworkURL: animatedCover,
+                                 audioURL: URL(string: "https://test-track.invalid/track.mp3")!, medium: "music")
+        return LibraryRelease(group: .music, feedGuid: id, title: "Animated Cover", artist: "Test Artist",
+                              typeWord: "Album", artworkURL: animatedCover, tracks: [track],
+                              releaseKind: "album", trackCount: 1)
+    }
+
+    #if os(iOS)
+    private static func animatedGIF() -> Data? {
+        let bytes = NSMutableData()
+        guard let gif = CGImageDestinationCreateWithData(bytes, UTType.gif.identifier as CFString, 2, nil),
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let global = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]]
+        let frame = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.25]]
+        CGImageDestinationSetProperties(gif, global as CFDictionary)
+        for (red, green): (CGFloat, CGFloat) in [(1, 0), (0, 1)] {
+            guard let context = CGContext(data: nil, width: 64, height: 64, bitsPerComponent: 8,
+                                          bytesPerRow: 0, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            context.setFillColor(red: red, green: green, blue: 0, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+            guard let image = context.makeImage() else { return nil }
+            CGImageDestinationAddImage(gif, image, frame as CFDictionary)
+        }
+        return CGImageDestinationFinalize(gif) ? bytes as Data : nil
+    }
+    #endif
 
     /// A 24-bit BMP with a pattern of 4 by 4 cells in two colors. The cells show when a view cuts or stretches it.
     static func bitmap(width: Int, height: Int) -> Data {

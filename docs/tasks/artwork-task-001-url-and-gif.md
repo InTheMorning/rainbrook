@@ -1,6 +1,6 @@
 # Artwork task 001: Large URL images and animated GIF images
 
-- Decision: [ADR 0015](../adr/0015-artwork-from-url-and-animated-gif.md). [ADR 0006](../adr/0006-audio-session-off-main-thread.md) for threading. Model: Opus.
+- Decision: [ADR 0015](../archive/adr/0015-artwork-from-url-and-animated-gif.md). [ADR 0006](../adr/0006-audio-session-off-main-thread.md) for threading. Model: Opus.
 - Depends on: none.
 
 ## Goal
@@ -9,7 +9,7 @@ Show large URL images and animated GIF images. The download has a limit, the dec
 
 ## Files to inspect
 
-- `docs/adr/0015-artwork-from-url-and-animated-gif.md`, `docs/adr/0008-relay-display-metadata.md` §Artwork
+- `docs/archive/adr/0015-artwork-from-url-and-animated-gif.md`, `docs/adr/0008-relay-display-metadata.md` §Artwork
 - `CitizenRadio/Core/ArtworkPolicy.swift` and `Tests/CitizenRadioCoreTests/ArtworkPolicyTests.swift`
 - `CitizenRadio/ArtworkLoader.swift`, `CitizenRadio/PlayerView.swift` (`Artwork`), `CitizenRadio/TrackInfoModel.swift` (`image`, `updateNowPlaying`)
 - `CitizenRadio/URLSessionEventStream.swift` (the pattern for a byte stream with `session.bytes(for:)`)
@@ -127,7 +127,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - docs/tasks/artwork-task-001-url-and-gif.md
-- docs/adr/0015-artwork-from-url-and-animated-gif.md
+- docs/archive/adr/0015-artwork-from-url-and-animated-gif.md
 - the files listed in "Files to inspect"
 
 Goal:

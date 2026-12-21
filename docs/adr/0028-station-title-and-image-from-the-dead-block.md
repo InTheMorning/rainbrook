@@ -26,7 +26,7 @@
   station identity from a different source.
 - Related:
   - [ADR 0026](0026-dead-block-title-and-artist-title-payload.md): the dead block and its reserved host.
-  - [ADR 0015](0015-artwork-from-url-and-animated-gif.md): the artwork load and the animated GIF decode.
+  - [ADR 0055](0055-covers-from-memory-and-animated-covers.md): the artwork load and the animated GIF decode.
 - Task: [display task 001](../tasks/display-task-001-station-identity-and-artwork-load.md)
 
 ## Context

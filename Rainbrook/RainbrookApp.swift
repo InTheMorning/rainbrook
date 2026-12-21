@@ -31,7 +31,8 @@ struct RainbrookApp: App {
                 playlistStore: arguments.contains(UITestLaunchData.playlistArgument) ? .standardPlaylists : nil,
                 podcasts: arguments.contains(UITestLaunchData.podcastsArgument),
                 artistDownloadStore: arguments.contains(UITestLaunchData.artistDownloadsArgument) ? .standard : nil,
-                newItems: arguments.contains(UITestLaunchData.newItemsArgument)
+                newItems: arguments.contains(UITestLaunchData.newItemsArgument),
+                animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument)
             )
             Task { try? await WalletStore(secrets: KeychainSecretStore()).remove() }
         }

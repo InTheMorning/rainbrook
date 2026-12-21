@@ -52,18 +52,21 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     public let browseReleases: Bool
     public let artistDownloads: Bool
     public let newItems: Bool
+    public let animatedCover: Bool
 
-    public init(noPodcasts: Bool = false, browseReleases: Bool = false, artistDownloads: Bool = false, newItems: Bool = false) {
+    public init(noPodcasts: Bool = false, browseReleases: Bool = false, artistDownloads: Bool = false,
+                newItems: Bool = false, animatedCover: Bool = false) {
         self.noPodcasts = noPodcasts
         self.browseReleases = browseReleases
         self.artistDownloads = artistDownloads
         self.newItems = newItems
+        self.animatedCover = animatedCover
     }
 
     public func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         if noPodcasts, url.path == "/v1/live-items" { try await Task.sleep(for: Self.liveDelay) }
         guard let answer = Self.answer(url, noPodcasts: noPodcasts, browseReleases: browseReleases,
-                                       artistDownloads: artistDownloads, newItems: newItems) else {
+                                       artistDownloads: artistDownloads, newItems: newItems, animatedCover: animatedCover) else {
             throw URLError(.cannotFindHost)
         }
         return (answer.status, nil, Data(answer.body.utf8))
@@ -75,7 +78,8 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
 
     /// The status and the body for `url`, or nil for a request that fails.
     static func answer(_ url: URL, noPodcasts: Bool = false,
-                       browseReleases: Bool = false, artistDownloads: Bool = false, newItems: Bool = false) -> (status: Int, body: String)? {
+                       browseReleases: Bool = false, artistDownloads: Bool = false, newItems: Bool = false,
+                       animatedCover: Bool = false) -> (status: Int, body: String)? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               "\(components.scheme ?? "")://\(components.host ?? "")" == UITestLaunchData.indexBase else { return nil }
         let query = components.queryItems?.first { $0.name == "q" }?.value
@@ -84,6 +88,7 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
             if components.path == "/v1/live-items" { return (200, list("[]")) }
         }
         if newItems, let answer = newItemsAnswer(path: components.path) { return (200, answer) }
+        if animatedCover, let answer = animatedCoverAnswer(path: components.path) { return (200, answer) }
         switch components.path {
         case "/v1/node/capabilities" where artistDownloads:
             return (200, #"{"capabilities":["artist_newest","artist_role_filter","artist_row_release_artist"]}"#)
@@ -114,6 +119,30 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
             return (200, object(show))
         case "/podcast/v1/feeds/\(showGuid)/tracks/\(episodeGuid)":
             return (200, object(episode))
+        default:
+            return nil
+        }
+    }
+
+    private static func animatedCoverAnswer(path: String) -> String? {
+        let release = UITestLaunchData.animatedRelease
+        let feedPath = "/v1/feeds/\(release.feedGuid)"
+        guard let track = release.tracks.first else { return nil }
+        let image = UITestLaunchData.animatedCover.absoluteString
+        let item = #"{"feed_guid":"\#(release.feedGuid)","track_guid":"\#(track.trackGuid)","title":"\#(track.title)","#
+            + #""feed_title":"\#(release.title)","created_at":0,"updated_at":0,"explicit":false,"#
+            + #""track_artist":"\#(track.artist)","duration_secs":225,"image_url":"\#(image)","#
+            + #""enclosure_url":"https://test-track.invalid/track.mp3"}"#
+        switch path {
+        case feedPath:
+            return object(
+                #"{"feed_guid":"\#(release.feedGuid)","title":"\#(release.title)","#
+                    + #""feed_url":"https://feed.invalid/\#(release.feedGuid).rss","copy_count":0,"created_at":0,"updated_at":0,"#
+                    + #""explicit":false,"raw_medium":"music","release_kind":"album","release_artist":"\#(release.artist)","#
+                    + #""release_artist_source":"itunes_author","image_url":"\#(image)","episode_count":1,"tracks":[\#(item)]}"#
+            )
+        case "\(feedPath)/tracks/\(track.trackGuid)":
+            return object(item)
         default:
             return nil
         }

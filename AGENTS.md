@@ -134,6 +134,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - `ArtworkLoader` gives each cover of the lists, the pages, the glow and the player (ADR 0049). Each item gives a
   `Cover` with its source: index, private feed or relay. `CoverStore` keeps the downloaded covers in a disk cache of
   200 MB, but not the relay images. The human visual checks of ADR 0049 are open.
+- A view shows a cover from the memory cache in its first frame. An animated cover moves in the player, the page
+  header and the visible rows, but not with Reduce Motion or Low Power Mode (ADR 0055). The human visual checks of
+  ADR 0055 are open.
 - ADR 0034 (the playback queue) and ADR 0035 (transport, seek and the HLS window) are accepted. Core has the models of the browser and
   queue plan: `MusicIndexClient`, the follows (`Follows.swift`), the context of an album and a
   playlist (`BrowserContext`), the Live tab runner (`LiveTab`), the overrides (`BoostOverrides`) and the auto-boost

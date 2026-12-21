@@ -8,7 +8,7 @@
 - Revised: 2026-12-07. §The playback log: a repeated ICY text of the same stream gives no event.
   Operator choice of 2026-12-07, Finding 3 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
 - Related:
-  - [ADR 0015](0015-artwork-from-url-and-animated-gif.md): the artwork load.
+  - [ADR 0055](0055-covers-from-memory-and-animated-covers.md): the artwork load.
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md): the ICY text and the relay track selection.
   - [ADR 0020](0020-stream-quality-and-hls-live-offset.md) and [ADR 0021](0021-stalls-on-a-bad-network.md): the playback events.
   - [ADR 0006](0006-audio-session-off-main-thread.md): the file write stays off the main thread.

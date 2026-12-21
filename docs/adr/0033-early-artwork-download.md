@@ -13,7 +13,7 @@
   1121) in three attempts. The relay accepted the state at 23:06:53. The next display state came at 23:07:09. The
   Rainbrook HLS player was approximately 34 s behind the relay.
 - Related: [ADR 0008](0008-relay-display-metadata.md) §Artwork (the cache), [ADR 0011](0011-icy-sync-of-the-relay-display.md)
-  (the ICY match releases the state), [ADR 0015](0015-artwork-from-url-and-animated-gif.md) (URL images),
+  (the ICY match releases the state), [ADR 0055](0055-covers-from-memory-and-animated-covers.md) (URL images),
   [ADR 0022](0022-playback-log-and-artwork-retry.md) §The artwork retry. Relay ADR 0011 §The Retention Rule
   (`~/build/musicindex-live-relay`).
 

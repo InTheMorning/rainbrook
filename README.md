@@ -126,7 +126,7 @@ musicindex ADR 0116 R-APPLICENSE-1 owns this license.
 - [ADR 0008: Track metadata and artwork from the relay](docs/adr/0008-relay-display-metadata.md)
 - [ADR 0011: ICY sync of the relay display](docs/adr/0011-icy-sync-of-the-relay-display.md)
 - [ADR 0014: Player screen with the Boost button](docs/archive/adr/0014-player-screen-with-boost-button.md)
-- [ADR 0015: Artwork from a URL and animated GIF images](docs/adr/0015-artwork-from-url-and-animated-gif.md)
+- [ADR 0055: Covers from memory and animated covers](docs/adr/0055-covers-from-memory-and-animated-covers.md)
 - [ADR 0054: Stations and the sequence of their sources](docs/adr/0054-stations-and-the-sequence-of-their-sources.md)
 - [ADR 0036: Boosts](docs/adr/0036-boosts.md)
 - [Research: musicindex relay metadata](docs/research/musicindex-relay-metadata.md)

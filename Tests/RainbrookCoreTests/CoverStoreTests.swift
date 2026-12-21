@@ -99,9 +99,10 @@ final class CoverStoreTests: XCTestCase {
         }
     }
 
-    func testCancelOneViewKeepsRequestButCancelLastViewStopsIt() async throws {
+    func testCanceledViewsReturnNilAndTheDownloadStoresTheCover() async throws {
         let http = CoverTestHTTP()
-        let store = store(try folder(), http)
+        let folder = try folder()
+        let store = store(folder, http, maximumLoads: 1)
         let first = Task { [url] in await store.file(for: url, use: .view) }
         await http.waitForRequests(1)
         let second = Task { [url] in await store.file(for: url, use: .view) }
@@ -114,12 +115,16 @@ final class CoverStoreTests: XCTestCase {
         second.cancel()
         let secondResult = await second.value
         XCTAssertNil(secondResult)
-        await http.waitForCancellations(1)
-        let retry = Task { [url] in await store.file(for: url, use: .view) }
+        let nextURL = url.appendingPathComponent("next")
+        let next = Task { await store.file(for: nextURL, use: .view) }
+        await http.complete(0, .init(status: 200, body: image))
         await http.waitForRequests(2)
+        var disk = CoverDiskCache(folder: folder)
+        XCTAssertEqual(disk.read(url)?.data, image)
+        let canceled = await http.canceled
+        XCTAssertTrue(canceled.isEmpty)
         await http.complete(1, .init(status: 200, body: image))
-        let result = await retry.value
-        XCTAssertEqual(result?.data, image)
+        _ = await next.value
     }
 
     func testCanceledPlaybackStillReturnsAndStoresImage() async throws {
@@ -478,7 +483,6 @@ private actor CoverTestHTTP: CoverHTTP {
     private(set) var maximumActive = 0
     private var pending: [Int: CheckedContinuation<CoverHTTPResponse, any Error>] = [:]
     private var requestWaiters: [(Int, CheckedContinuation<Void, Never>)] = []
-    private var cancelWaiters: [(Int, CheckedContinuation<Void, Never>)] = []
     var count: Int { requests.count }
 
     func get(_ url: URL, headers: [String: String], maximumBytes: Int) async throws -> CoverHTTPResponse {
@@ -510,17 +514,10 @@ private actor CoverTestHTTP: CoverHTTP {
         if requests.count >= count { return }
         await withCheckedContinuation { requestWaiters.append((count, $0)) }
     }
-    func waitForCancellations(_ count: Int) async {
-        if canceled.count >= count { return }
-        await withCheckedContinuation { cancelWaiters.append((count, $0)) }
-    }
     private func notify() {
         let ready = requestWaiters.filter { requests.count >= $0.0 }
         requestWaiters.removeAll { requests.count >= $0.0 }
         for (_, continuation) in ready { continuation.resume() }
-        let stopped = cancelWaiters.filter { canceled.count >= $0.0 }
-        cancelWaiters.removeAll { canceled.count >= $0.0 }
-        for (_, continuation) in stopped { continuation.resume() }
     }
 }
 

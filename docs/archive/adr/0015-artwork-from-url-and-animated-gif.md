@@ -1,14 +1,14 @@
 # ADR 0015: Artwork from a URL and animated GIF images
 
-- Status: accepted
+- Status: superseded by [ADR 0055](../../adr/0055-covers-from-memory-and-animated-covers.md) on 2026-12-20. Before that: accepted.
 - Date: 2026-10-06
 - Class: situational. Supersede this record when the artwork source, the image formats or the display of an animation changes.
-- Changed by: [ADR 0049](0049-the-shared-cover-loader.md) §The decode, §The memory caches and §The disk cache
+- Changed by: [ADR 0049](../../adr/0049-the-shared-cover-loader.md) §The decode, §The memory caches and §The disk cache
 - Related:
-  - [ADR 0008](0008-relay-display-metadata.md) §Artwork: this record replaces its size and type rule for an image from a URL.
-  - [ADR 0006](0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
-  - [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md): the player screen.
-- Task: [artwork task 001](../tasks/artwork-task-001-url-and-gif.md)
+  - [ADR 0008](../../adr/0008-relay-display-metadata.md) §Artwork: this record replaces its size and type rule for an image from a URL.
+  - [ADR 0006](../../adr/0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
+  - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen.
+- Task: [artwork task 001](../../tasks/artwork-task-001-url-and-gif.md)
 
 ## Context
 

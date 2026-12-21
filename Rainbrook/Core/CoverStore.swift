@@ -47,6 +47,7 @@ public actor CoverStore {
     private let now: @Sendable () -> Date
     private let loads = CachedLoads<URL, CoverFile>(capacity: 0, costLimit: 0,
                                                    stopsWithLastCaller: true, cost: { _ in 0 })
+    private var downloads: [URL: Task<CoverFile?, Never>] = [:]
     private var playbackCallers: [URL: Int] = [:]
     private var checking: Set<URL> = []
     private var retryAfter: [URL: Date] = [:]
@@ -87,7 +88,7 @@ public actor CoverStore {
             playbackCallers[url, default: 0] -= 1
             if playbackCallers[url] == 0 { playbackCallers[url] = nil }
         }
-        return result
+        return use == .view && Task.isCancelled ? nil : result
     }
 
     var waitingLoads: Int { waiting.count }
@@ -101,16 +102,39 @@ public actor CoverStore {
     }
 
     private func download(_ url: URL) async -> CoverFile? {
+        if let task = downloads[url] { return await task.value }
         serial += 1
         let id = serial
         guard await acquire(url, id: id, isCheck: false) else { return nil }
-        defer { release(id) }
-        guard !Task.isCancelled else { return nil }
+        guard !Task.isCancelled else {
+            release(id)
+            return nil
+        }
+        if let task = downloads[url] {
+            release(id)
+            return await task.value
+        }
         // A load that ended during the wait can have stored this cover.
-        if let hit = disk.read(url) { return CoverFile(data: hit.data, cameFromDisk: true, version: hit.version) }
+        if let hit = disk.read(url) {
+            release(id)
+            return CoverFile(data: hit.data, cameFromDisk: true, version: hit.version)
+        }
+        // A started download continues when its callers stop.
+        let task = Task {
+            defer {
+                downloads[url] = nil
+                release(id)
+            }
+            return await fetch(url)
+        }
+        downloads[url] = task
+        return await task.value
+    }
+
+    private func fetch(_ url: URL) async -> CoverFile? {
         do {
             let response = try await http.get(url, headers: [:], maximumBytes: ArtworkPolicy.urlMaximumBytes)
-            guard !Task.isCancelled, accepts(response) else { return nil }
+            guard accepts(response) else { return nil }
             let version = store(response, for: url)
             return CoverFile(data: response.body, cameFromDisk: false, version: version)
         } catch { return nil }

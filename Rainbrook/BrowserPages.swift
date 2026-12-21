@@ -186,7 +186,7 @@ private struct BrowserPage: View {
         List {
             PageHeaderView(kind: headerKind, title: page?.header?.title ?? title,
                            subtitle: page?.header?.subtitle,
-                           cover: Cover(page?.header?.imageUrl.flatMap(URL.init(string:)) ?? imageURLs.first, source: .index),
+                           cover: headerCover,
                            entityArtwork: artistArtwork,
                            covers: imageURLs.compactMap { Cover($0, source: .index) },
                            metadata: headerMetadata, description: page?.header?.description,
@@ -415,6 +415,12 @@ private struct BrowserPage: View {
         default:
             nil
         }
+    }
+
+    private var headerCover: Cover? {
+        if let cover = Cover(imageURLs.first, source: .index) { return cover }
+        if case .release = route, page?.header == nil { return release?.cover }
+        return nil
     }
 
     private var imageURLs: [URL] {

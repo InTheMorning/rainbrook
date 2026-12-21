@@ -29,7 +29,8 @@ final class FollowsModel: ObservableObject {
             ? UITestIndexHTTP(noPodcasts: arguments.contains(UITestLaunchData.noPodcastsArgument),
                               browseReleases: arguments.contains(UITestLaunchData.browseReleasesArgument),
                               artistDownloads: arguments.contains(UITestLaunchData.artistDownloadsArgument),
-                              newItems: arguments.contains(UITestLaunchData.newItemsArgument))
+                              newItems: arguments.contains(UITestLaunchData.newItemsArgument),
+                              animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument))
             : BrowserHTTP()
         #else
         let choice = MusicIndexClient.base(argument: nil, debugBuild: false)

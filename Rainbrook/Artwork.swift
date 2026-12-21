@@ -18,7 +18,7 @@ struct BrowserArtwork: View {
                     .aspectRatio(MarkShape.aspectRatio, contentMode: .fit)
             })
             .artCorners()
-            .accessibilityHidden(true)
+            .accessibilityHidden(!(AnimatedArtwork.exposesTestIdentifier && cover?.url == UITestLaunchData.animatedCover))
     }
 }
 
@@ -99,24 +99,142 @@ private struct ArtworkImage<Placeholder: View>: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        let request = request
+        let loader = ArtworkLoader.shared
+        let shown = (loadedCover == cover ? image : nil)
+            ?? request.flatMap(loader.cachedCover)
+            ?? (request == nil ? cover.flatMap(loader.latestCachedCover) : nil)
         // The overlay keeps the box dimensions when a wide or tall cover fills the box.
         content
             .overlay {
-                if let image, loadedCover == cover {
-                    Image(uiImage: image).resizable().scaledToFill()
+                if let shown {
+                    CoverArtwork(image: shown)
                 } else {
                     placeholder()
                 }
             }
             .clipped()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredWidth = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+                guard width == nil else { return }
+                if let shown {
+                    image = shown
+                    loadedCover = cover
+                }
+                measuredWidth = newWidth
+            }
             .task(id: request) {
                 guard let request else { return }
-                let loaded = await ArtworkLoader.shared.cover(request)
-                guard !Task.isCancelled else { return }
+                let loaded: UIImage?
+                if let cached = loader.cachedCover(request) {
+                    loaded = cached
+                } else {
+                    loaded = await loader.cover(request)
+                }
+                guard !Task.isCancelled, let loaded else { return }
                 image = loaded
                 loadedCover = request.cover
             }
+    }
+}
+
+struct CoverArtwork: View {
+    let image: UIImage
+
+    var body: some View {
+        if (image.images?.count ?? 0) >= 2 {
+            MotionArtwork(image: image)
+        } else {
+            Image(uiImage: image).resizable().scaledToFill()
+        }
+    }
+}
+
+private struct MotionArtwork: View {
+    let image: UIImage
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @State private var visible = false
+
+    var body: some View {
+        let animates = ArtworkMotion.animates(frameCount: image.images?.count ?? 0,
+                                              reduceMotion: reduceMotion, lowPower: lowPower)
+        AnimatedArtwork(image: image, animates: visible && animates)
+            .onAppear { visible = true }
+            .onDisappear { visible = false }
+            .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+                .receive(on: RunLoop.main)) { _ in
+                lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            }
+    }
+}
+
+/// Shows an animated image in a `UIImageView`, because SwiftUI `Image` does not animate it.
+/// ADR 0055 item 16. The view fills and clips like the still image.
+struct AnimatedArtwork: UIViewRepresentable {
+    let image: UIImage
+    let animates: Bool
+
+    /// Exposes the image to XCTest only when the app uses the animated cover fixture.
+    static let exposesTestIdentifier: Bool = {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        return UITestLaunchData.isRequested(arguments) && arguments.contains(UITestLaunchData.animatedCoverArgument)
+        #else
+        return false
+        #endif
+    }()
+
+    func makeUIView(context: Context) -> UIImageView {
+        let view = UIImageView()
+        view.contentMode = .scaleAspectFill
+        view.clipsToBounds = true
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        view.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        view.setContentHuggingPriority(.defaultLow, for: .vertical)
+        view.accessibilityIdentifier = "animatedArtwork"
+        if Self.exposesTestIdentifier {
+            view.isAccessibilityElement = true
+            view.accessibilityTraits = .image
+            view.accessibilityLabel = "Animated artwork"
+        }
+        return view
+    }
+
+    /// Keeps the image and whether it animates to prevent animation restarts.
+    final class Coordinator {
+        var shownImage: UIImage?
+        var animates = false
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    /// The view plays the frames with `animationImages`. It puts only the first frame in `image`.
+    /// UIKit makes the frames again at each change in dimensions when `image` is animated.
+    /// On 2026-10-07, a keyboard layout change made one frame nil. UIKit stopped the app.
+    /// The method was `-[UIImageView _setImageViewContentsForAnimatedImage:]`.
+    func updateUIView(_ uiView: UIImageView, context: Context) {
+        let coordinator = context.coordinator
+        guard coordinator.shownImage !== image || coordinator.animates != animates else { return }
+        coordinator.shownImage = image
+        coordinator.animates = animates
+        let frames = image.images
+        uiView.stopAnimating()
+        uiView.image = frames?.first
+        uiView.animationImages = animates ? frames : nil
+        uiView.animationDuration = image.duration
+        uiView.animationRepeatCount = 0
+        if animates { uiView.startAnimating() }
+        if Self.exposesTestIdentifier {
+            uiView.accessibilityValue = uiView.isAnimating ? "Playing" : "Still"
+        }
+    }
+
+    static func dismantleUIView(_ uiView: UIImageView, coordinator: Coordinator) {
+        uiView.stopAnimating()
+        uiView.animationImages = nil
     }
 }
 

@@ -11,7 +11,30 @@ public actor CachedLoads<Key: Hashable & Sendable, Value: Sendable> {
         let task: Task<Void, Never>
         var callers: [UInt64: Caller]
     }
-    private var cache: LRUCache<Key, Value>
+    private final class Memory: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cache: LRUCache<Key, Value>
+
+        init(_ cache: LRUCache<Key, Value>) { self.cache = cache }
+
+        func value(for key: Key) -> Value? {
+            lock.withLock { cache.value(for: key) }
+        }
+
+        func latestValue(in group: Key) -> Value? {
+            lock.withLock { cache.latestValue(in: group) }
+        }
+
+        func insert(_ value: Value, for key: Key, cost: Int) {
+            lock.withLock { cache.insert(value, for: key, cost: cost) }
+        }
+
+        func removeAll() {
+            lock.withLock { cache.removeAll() }
+        }
+    }
+
+    private let cache: Memory
     private var running: [Key: Load] = [:]
     private let stopsWithLastCaller: Bool
     private let cost: @Sendable (Value) -> Int
@@ -19,17 +42,22 @@ public actor CachedLoads<Key: Hashable & Sendable, Value: Sendable> {
     private(set) var sharedRequests = 0
 
     public init(capacity: Int) {
-        cache = LRUCache(capacity: capacity)
+        cache = Memory(LRUCache(capacity: capacity))
         stopsWithLastCaller = false
         cost = { _ in 0 }
     }
 
     public init(capacity: Int, costLimit: Int, stopsWithLastCaller: Bool,
+                groupForKey: (@Sendable (Key) -> Key)? = nil,
                 cost: @escaping @Sendable (Value) -> Int) {
-        cache = LRUCache(capacity: capacity, costLimit: costLimit)
+        cache = Memory(LRUCache(capacity: capacity, costLimit: costLimit, groupForKey: groupForKey))
         self.stopsWithLastCaller = stopsWithLastCaller
         self.cost = cost
     }
+
+    public nonisolated func cachedValue(for key: Key) -> Value? { cache.value(for: key) }
+
+    public nonisolated func latestCachedValue(in group: Key) -> Value? { cache.latestValue(in: group) }
 
     /// Empties the cache. Loads that run continue.
     public func removeAll() { cache.removeAll() }

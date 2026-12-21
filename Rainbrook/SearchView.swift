@@ -31,7 +31,7 @@ struct SearchView: View {
     /// ADR 0050 item 9: the **Releases** browse tab shares the stored view of the Library **Releases**.
     @AppStorage(ListPreferences.viewKey(for: .releases)) private var releasesView = ListID.releases.defaultView
     @State private var artists: ArtistBrowseView?
-    @State private var artistRunner: ListRunner<ArtistBrowseList>?
+    @State private var artistLists = ArtistBrowseRunners()
     @State private var artistsOpened = false
     @State private var tracks: RecentTracksView?
     @State private var tracksRunner: ListRunner<RecentTracksList>?
@@ -42,7 +42,6 @@ struct SearchView: View {
     @State private var podcastsRunner: ListRunner<RecentFeedsList>?
     @State private var podcastsOpened = false
     @State private var backstage: ArtistBrowseView?
-    @State private var backstageRunner: ListRunner<ArtistBrowseList>?
     @State private var backstageOpened = false
     @State private var playlistItem: LibraryMoreItem?
     private var libraryRows: [LibrarySearchRow] { library.contents.lists.search }
@@ -61,6 +60,8 @@ struct SearchView: View {
     }
 
     private var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// The browse tab on the screen, or nil while a search text shows the results.
+    private var shownTab: BrowseTab? { query.isEmpty ? browse.tab : nil }
     private var request: Request { Request(text: query, hasRunner: runner != nil, submission: submission) }
     private var libraryRequest: LibraryRequest { LibraryRequest(query: query, scope: scope, contents: library.contents, savedText: SavedCatalogFilter.shared.text) }
 
@@ -110,18 +111,21 @@ struct SearchView: View {
                     .padding(.horizontal)
             }
             ZStack {
-                SearchBrowseView(tab: query.isEmpty ? browse.tab : nil, releasesView: releasesView,
+                SearchBrowseView(tab: shownTab, releasesView: releasesView,
                                  recent: recent, artists: artists, tracks: tracks, podcasts: podcasts,
                                  backstage: backstage,
                                  reachedEnd: { view in Task { await recentRunner?.reachedEnd(of: view) } },
+                                 retryReleases: { Task { await recentRunner?.send(.open(query: SearchBrowse.releasesQuery)) } },
+                                 retryTracks: { Task { await tracksRunner?.send(.open) } },
+                                 retryPodcasts: { Task { await podcastsRunner?.send(.open(query: SearchBrowse.podcastsQuery)) } },
                                  sendArtist: sendArtist,
-                                 reachedArtistsEnd: { view in Task { await artistRunner?.reachedEnd(of: view) } },
-                                 reachedArtistsStart: { view in Task { await artistRunner?.reachedStart(of: view) } },
+                                 reachedArtistsEnd: { view in Task { await artistLists.runner(for: .artists)?.reachedEnd(of: view) } },
+                                 reachedArtistsStart: { view in Task { await artistLists.runner(for: .artists)?.reachedStart(of: view) } },
                                  reachedTracksEnd: { view in Task { await tracksRunner?.reachedEnd(of: view) } },
                                  reachedPodcastsEnd: { view in Task { await podcastsRunner?.reachedEnd(of: view) } },
                                  sendBackstage: sendBackstage,
-                                 reachedBackstageEnd: { view in Task { await backstageRunner?.reachedEnd(of: view) } },
-                                 reachedBackstageStart: { view in Task { await backstageRunner?.reachedStart(of: view) } })
+                                 reachedBackstageEnd: { view in Task { await artistLists.runner(for: .backstage)?.reachedEnd(of: view) } },
+                                 reachedBackstageStart: { view in Task { await artistLists.runner(for: .backstage)?.reachedStart(of: view) } })
                 if !query.isEmpty {
                     List {
                         SearchResults(
@@ -185,46 +189,19 @@ struct SearchView: View {
             if tab == .podcasts { podcastsOpened = true }
             if tab == .backstage { backstageOpened = true }
         }
+        .onChange(of: shownTab) { old, _ in
+            // A list that no longer shows asks for no page.
+            guard let old, let hidden = artistLists.runner(for: old) else { return }
+            Task { await hidden.releaseRows() }
+        }
         .task(id: artistsOpened) {
             guard artistsOpened else { return }
-            let current: ListRunner<ArtistBrowseList>
-            if let artistRunner { current = artistRunner }
-            else {
-                let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
-                guard !Task.isCancelled else { return }
-                current = ListRunner(list: ArtistBrowseList(baseUrl: follows.client.base.absoluteString,
-                                                            artistNewest: capabilities.artistNewest),
-                                     http: follows.client.http)
-                await current.bindFilter(SavedCatalogFilter.shared)
-                artistRunner = current
-                await current.send(.open)
-            }
-            if scenePhase != .active { await current.send(.appPaused) }
-            for await view in await current.views {
-                guard !Task.isCancelled else { break }
-                artists = view
-            }
+            await showArtistList(of: .artists) { artists = $0 }
         }
         .task(id: backstageOpened) {
             // musicindex ADR 0158 R-AGREED-3 item 4: the crate reads the full publisher list for Backstage.
             guard backstageOpened else { return }
-            let current: ListRunner<ArtistBrowseList>
-            if let backstageRunner { current = backstageRunner }
-            else {
-                let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
-                guard !Task.isCancelled else { return }
-                current = ListRunner(list: ArtistBrowseList.backstage(baseUrl: follows.client.base.absoluteString,
-                                                                      artistNewest: capabilities.artistNewest),
-                                     http: follows.client.http)
-                await current.bindFilter(SavedCatalogFilter.shared)
-                backstageRunner = current
-                await current.send(.open)
-            }
-            if scenePhase != .active { await current.send(.appPaused) }
-            for await view in await current.views {
-                guard !Task.isCancelled else { break }
-                backstage = view
-            }
+            await showArtistList(of: .backstage) { backstage = $0 }
         }
         .task(id: tracksOpened) {
             guard tracksOpened else { return }
@@ -251,7 +228,7 @@ struct SearchView: View {
             if podcastsRunner == nil {
                 await current.bindFilter(SavedCatalogFilter.shared)
                 podcastsRunner = current
-                await current.send(.open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil, group: .podcast)))
+                await current.send(.open(query: SearchBrowse.podcastsQuery))
             }
             if scenePhase != .active { await current.send(.appPaused) }
             for await view in await current.views {
@@ -269,7 +246,7 @@ struct SearchView: View {
                 _ = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
                 await current.bindFilter(SavedCatalogFilter.shared)
                 recentRunner = current
-                await current.send(.open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)))
+                await current.send(.open(query: SearchBrowse.releasesQuery))
             }
             if scenePhase != .active { await current.send(.appPaused) }
             for await view in await current.views {
@@ -279,6 +256,8 @@ struct SearchView: View {
         }
         .task {
             if runner == nil {
+                // The scope row has each scope before the node options arrive.
+                if search == nil { search = .first(baseUrl: follows.client.base.absoluteString) }
                 let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
                 guard !Task.isCancelled else { return }
                 options = capabilities.list
@@ -324,14 +303,14 @@ struct SearchView: View {
             Task {
                 if newPhase == .active { await recentRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
                 else if oldPhase == .active { await recentRunner?.send(.appPaused) }
-                if newPhase == .active { await artistRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
-                else if oldPhase == .active { await artistRunner?.send(.appPaused) }
+                for tab in [BrowseTab.artists, .backstage] {
+                    if newPhase == .active { await artistLists.runner(for: tab)?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
+                    else if oldPhase == .active { await artistLists.runner(for: tab)?.send(.appPaused) }
+                }
                 if newPhase == .active { await tracksRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
                 else if oldPhase == .active { await tracksRunner?.send(.appPaused) }
                 if newPhase == .active { await podcastsRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
                 else if oldPhase == .active { await podcastsRunner?.send(.appPaused) }
-                if newPhase == .active { await backstageRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
-                else if oldPhase == .active { await backstageRunner?.send(.appPaused) }
                 // ADR 0050 item 17: the node can get or lose the list of the newest tracks while the app runs.
                 if newPhase == .active {
                     let now = ProcessInfo.processInfo.systemUptime
@@ -342,11 +321,29 @@ struct SearchView: View {
     }
 
     private func sendArtist(_ event: ArtistBrowseEvent) {
-        Task { await artistRunner?.send(event) }
+        Task { await artistLists.runner(for: .artists)?.send(event) }
     }
 
     private func sendBackstage(_ event: ArtistBrowseEvent) {
-        Task { await backstageRunner?.send(event) }
+        Task { await artistLists.runner(for: .backstage)?.send(event) }
+    }
+
+    /// Opens the artist list of the tab at its first selection, then gives each view of the list.
+    private func showArtistList(of tab: BrowseTab, show: (ArtistBrowseView) -> Void) async {
+        var current = artistLists.runner(for: tab)
+        if current == nil {
+            let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+            guard !Task.isCancelled else { return }
+            current = await artistLists.open(tab, baseUrl: follows.client.base.absoluteString,
+                                             artistNewest: capabilities.artistNewest, http: follows.client.http,
+                                             filter: SavedCatalogFilter.shared)
+        }
+        guard let current else { return }
+        if scenePhase != .active { await current.send(.appPaused) }
+        for await view in await current.views {
+            guard !Task.isCancelled else { break }
+            show(view)
+        }
     }
 
     private func send(_ event: SearchListEvent) {

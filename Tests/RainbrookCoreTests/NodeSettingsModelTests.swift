@@ -203,6 +203,37 @@ final class NodeSettingsModelTests: XCTestCase {
         }
     }
 
+    private func stored(relay: String?) -> Data {
+        let relayField = relay.map { #","relay":"\#($0)""# } ?? ""
+        return Data(#"""
+            {"settings":{"address":"\#(address)","index":"","imageCache":"","lyrics":""},
+             "services":{"index":"\#(index)","imageCache":"\#(imageCache)","lyrics":"\#(lyrics)"\#(relayField)},
+             "advertised":{"index":"\#(index)"\#(relayField)}}
+            """#.utf8)
+    }
+
+    /// musicindex ADR 0157 R-NODE-8 item 2: a snapshot from before the relay base has no relay. Then the relay base
+    /// is the index base.
+    func testASnapshotWithNoRelayUsesTheIndexBaseAsRelay() async {
+        await withDefaults { defaults in
+            defaults.set(stored(relay: nil), forKey: "rainbrook.nodeSettings")
+            let model = NodeSettingsModel(http: NodeHTTP([]), defaults: defaults)
+            XCTAssertEqual(model.settings.address, address)
+            XCTAssertEqual(model.services, Services(index: index, imageCache: imageCache, lyrics: lyrics, relay: index))
+            XCTAssertEqual(model.advertised, Services(index: index, imageCache: nil, lyrics: nil, relay: index))
+        }
+    }
+
+    func testASnapshotKeepsARelayBaseThatIsNotTheIndexBase() async {
+        await withDefaults { defaults in
+            let relay = "https://relay.example/live"
+            defaults.set(stored(relay: relay), forKey: "rainbrook.nodeSettings")
+            let model = NodeSettingsModel(http: NodeHTTP([]), defaults: defaults)
+            XCTAssertEqual(model.services, Services(index: index, imageCache: imageCache, lyrics: lyrics, relay: relay))
+            XCTAssertEqual(model.advertised.relay, relay)
+        }
+    }
+
     func testDebugIndexBaseSkipsTheServiceList() async {
         await withDefaults { defaults in
             let http = NodeHTTP([.status(200)])

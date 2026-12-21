@@ -38,7 +38,7 @@ final class SearchPodcastsTests: XCTestCase {
 
     func testTheNodeOptionsTurnTheScopeOn() {
         XCTAssertTrue(nodeOptions(status: 0, body: Data()).list.podcasts,
-                      "musicindex ADR 0149: the scope shows, and a 404 removes it.")
+                      "musicindex ADR 0149 R-PODSEARCH-2: the scope shows from the first view, and a 404 keeps it.")
     }
 
     /// musicindex ADR 0149 R-PODSEARCH-1 item 5: a show and an episode open their page in the group podcast.

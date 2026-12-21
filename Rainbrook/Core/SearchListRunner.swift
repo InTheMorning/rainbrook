@@ -236,6 +236,12 @@ extension ListRunner where List == ArtistBrowseList {
         position.firstRow = view.rows.first?.id
         send(.loadEarlier)
     }
+
+    /// The list no longer shows, so its edges ask for no page. A request that is open continues, and the crate continues
+    /// a page with no visible row. Rainbrook for Android releases the row need of a closed list in the same way.
+    public func releaseRows() {
+        (position.firstRow, position.lastRow) = (nil, nil)
+    }
 }
 
 extension SearchList: CrateList {

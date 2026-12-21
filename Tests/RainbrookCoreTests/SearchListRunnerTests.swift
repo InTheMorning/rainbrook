@@ -493,10 +493,15 @@ extension SearchListRunnerTests {
 
 /// A page with no visible row does not stop a result tab, and a failed page does.
 extension SearchListRunnerTests {
-    /// A publisher page. An artist row does not show in the scope Backstage.
+    /// A publisher page. A row whose only agreed role is `artist` does not show in the scope Backstage.
     private func publishers(_ rows: [(id: String, role: String)], next: String?) -> Data {
+        publishers(roles: rows.map { (id: $0.id, roles: [$0.role]) }, next: next)
+    }
+
+    private func publishers(roles rows: [(id: String, roles: [String])], next: String?) -> Data {
         let data = rows.map {
-            #"{"entity_type":"publisher","entity_id":"\#($0.id)","rank":-1,"quality_score":0,"title":"\#($0.id)","stated_rels":["\#($0.role)"],"agreed_roles":["\#($0.role)"]}"#
+            let roles = $0.roles.map { #""\#($0)""# }.joined(separator: ",")
+            return #"{"entity_type":"publisher","entity_id":"\#($0.id)","rank":-1,"quality_score":0,"title":"\#($0.id)","stated_rels":[\#(roles)],"agreed_roles":[\#(roles)]}"#
         }.joined(separator: ",")
         let cursor = next.map { #""cursor":"\#($0)","has_more":true"# } ?? #""has_more":false"#
         return Data(#"{"data":[\#(data)],"pagination":{\#(cursor)},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)
@@ -513,6 +518,25 @@ extension SearchListRunnerTests {
     ) async throws -> SearchListScopeView {
         let result = try await view(runner) { $0.scopes.first { $0.scope == .backstage }.map(predicate) ?? false }
         return try XCTUnwrap(result.scopes.first { $0.scope == .backstage })
+    }
+
+    /// musicindex ADR 0158 R-AGREED-3 item 1: Backstage holds each feed with an agreed role that is not `artist`. A
+    /// feed with `artist` and a second agreed role is in the two scopes.
+    func testBackstageHoldsEachAgreedRoleThatIsNotArtist() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = runner(http)
+        await runner.send(.open(text: "title"))
+        await http.waitForCalls(3)
+        await http.answerAll(body: publishers(roles: [
+            ("a1", ["artist"]), ("s1", ["studio"]), ("l1", ["label"]), ("m1", ["artist", "studio"]),
+        ], next: nil))
+        let shown = try await view(runner) { $0.scopes.allSatisfy { $0.state == .idle } }
+        func ids(_ scope: SearchListScope) -> Set<String> {
+            Set(shown.scopes.first { $0.scope == scope }?.rows.map(\.entityId) ?? [])
+        }
+        XCTAssertEqual(ids(.backstage), ["s1", "l1", "m1"])
+        XCTAssertEqual(ids(.artists), ["a1", "m1"])
+        await runner.send(.closed)
     }
 
     func testTwoPagesWithNoVisibleRowLoadTheThirdPage() async throws {
@@ -943,5 +967,162 @@ extension SearchListRunnerTests {
         let urls = await http.urls()
         XCTAssertEqual(urls.count, 3)
         await runner.send(.closed)
+    }
+}
+
+/// The browse lists of Search: the list of a tab, **Try Again** and a list that does not show.
+extension SearchListRunnerTests {
+    private func names(_ rows: [(id: String, role: String)], next: String?) -> Data {
+        let data = rows.map {
+            #"{"kind":"publisher","key":"\#($0.id)","feed_guid":"\#($0.id)","name":"\#($0.id)","sort_name":"\#($0.id)","agreed_roles":["\#($0.role)"],"two_way_link_count":1}"#
+        }.joined(separator: ",")
+        let cursor = next.map { #""cursor":"\#($0)","has_more":true"# } ?? #""has_more":false"#
+        return Data(#"{"data":[\#(data)],"pagination":{\#(cursor),"limit":200},"meta":{"api_version":"1","node_pubkey":"node"}}"#.utf8)
+    }
+
+    /// musicindex ADR 0158 R-AGREED-3 items 1 and 4: the first selection of **Backstage** opens the Backstage list of
+    /// the crate, and a second selection keeps that list.
+    @MainActor
+    func testTheBackstageSelectionOpensItsOwnListOneTime() async throws {
+        let filter = SavedCatalogFilter(defaults: UserDefaults(suiteName: "backstage-\(UUID())")!)
+        let http = ControlledSearchHTTP()
+        let lists = ArtistBrowseRunners()
+        XCTAssertNil(lists.runner(for: .backstage))
+        let opened = await lists.open(.backstage, baseUrl: base.absoluteString, artistNewest: true, http: http, filter: filter)
+        let runner = try XCTUnwrap(opened)
+        await http.waitForCalls(1)
+        let first = await http.urls().first
+        let request = try XCTUnwrap(URLComponents(url: try XCTUnwrap(first), resolvingAgainstBaseURL: false))
+        XCTAssertEqual(request.path, "/v1/artist-names")
+        XCTAssertTrue(request.queryItems?.contains(URLQueryItem(name: "include", value: "link_facts")) == true)
+        await http.answerAll(body: names([("Artist", "artist"), ("Studio One", "studio")], next: nil))
+        let shown = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        XCTAssertEqual(shown.rows.map(\.name), ["Studio One"], "The row with only the role artist is not in Backstage.")
+        XCTAssertEqual(shown.rows.first?.dot, .neutral)
+
+        let again = await lists.open(.backstage, baseUrl: base.absoluteString, artistNewest: true, http: http, filter: filter)
+        XCTAssertTrue(again === runner)
+        XCTAssertTrue(lists.runner(for: .backstage) === runner)
+        let kept = try await Self.listView(runner) { _ in true }
+        XCTAssertEqual(kept.rows.map(\.name), ["Studio One"])
+        let sent = await http.urls()
+        XCTAssertEqual(sent.count, 1, "The second selection sends no request.")
+
+        let other = await lists.open(.artists, baseUrl: base.absoluteString, artistNewest: true, http: http, filter: filter)
+        let artists = try XCTUnwrap(other)
+        XCTAssertFalse(artists === runner)
+        await http.waitForCalls(2)
+        await http.answerAll(body: names([("Artist", "artist"), ("Studio One", "studio")], next: nil))
+        let artistRows = try await Self.listView(artists) { $0.state == .idle && !$0.rows.isEmpty }
+        XCTAssertTrue(artistRows.rows.map(\.name).contains("Artist"))
+        let none = await lists.open(.releases, baseUrl: base.absoluteString, artistNewest: true, http: http, filter: filter)
+        XCTAssertNil(none)
+        await runner.send(.closed)
+        await artists.send(.closed)
+    }
+
+    /// **Try Again** of an artist list sends `open`. The crate then sends the failed request again.
+    func testTryAgainSendsTheFailedRequestOfBackstageAgain() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: ArtistBrowseList.backstage(baseUrl: base.absoluteString, artistNewest: true), http: http)
+        await runner.send(.open)
+        await http.waitForCalls(1)
+        await http.failAll()
+        _ = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
+        await runner.send(.open)
+        await http.waitForCalls(2)
+        let urls = await http.urls()
+        XCTAssertEqual(urls.count, 2)
+        XCTAssertEqual(urls.first, urls.last)
+        await http.answerAll(body: names([("Studio One", "studio")], next: nil))
+        let shown = try await Self.listView(runner) { $0.state == .idle }
+        XCTAssertEqual(shown.rows.map(\.name), ["Studio One"])
+        await runner.send(.closed)
+    }
+
+    /// **Try Again** of **Releases** and **Podcasts** sends `open` with the query of the tab.
+    func testTryAgainSendsTheFailedRequestOfTheNewestFeedsAgain() async throws {
+        for query in [SearchBrowse.releasesQuery, SearchBrowse.podcastsQuery] {
+            let http = ControlledSearchHTTP()
+            let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+            await runner.send(.open(query: query))
+            await http.waitForCalls(1)
+            await http.failAll()
+            _ = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
+            await runner.send(.open(query: query))
+            await http.waitForCalls(2)
+            let urls = await http.urls()
+            XCTAssertEqual(urls.count, 2)
+            XCTAssertEqual(urls.first, urls.last)
+            await http.answerAll(body: recentPage(["one"], next: nil))
+            let shown = try await Self.listView(runner) { $0.state == .idle }
+            XCTAssertEqual(shown.rows.count, 1)
+            await runner.send(.closed)
+        }
+    }
+
+    func testTryAgainSendsTheFailedRequestOfTheNewestTracksAgain() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: RecentTracksList(baseUrl: base.absoluteString), http: http)
+        await runner.send(.open)
+        await http.waitForCalls(1)
+        await http.failAll()
+        _ = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
+        await runner.send(.open)
+        await http.waitForCalls(2)
+        let urls = await http.urls()
+        XCTAssertEqual(urls.count, 2)
+        XCTAssertEqual(urls.first, urls.last)
+        await http.answerAll(body: tracksPage(["one"], next: nil))
+        let shown = try await Self.listView(runner) { $0.state == .idle }
+        XCTAssertEqual(shown.rows.count, 1)
+        await runner.send(.closed)
+    }
+
+    /// A page that repeats the last row continues at the end that the person saw. After `releaseRows`, the list does
+    /// not show, and the same page starts no load.
+    func testAListThatDoesNotShowAsksForNoPage() async throws {
+        for released in [false, true] {
+            let http = ControlledSearchHTTP()
+            let runner = ListRunner(list: ArtistBrowseList.backstage(baseUrl: base.absoluteString, artistNewest: true), http: http)
+            await runner.send(.open)
+            await http.waitForCalls(1)
+            await http.answerAll(body: names([("Studio One", "studio")], next: "p2"))
+            let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+            await runner.reachedEnd(of: first)
+            await http.waitForCalls(2)
+            if released { await runner.releaseRows() }
+            await http.answerAll(body: names([("Studio One", "studio")], next: "p3"))
+            if released {
+                let hidden = try await Self.listView(runner) { $0.state == .idle }
+                XCTAssertTrue(hidden.hasMore)
+                let sent = await http.urls()
+                XCTAssertEqual(sent.count, 2, "A list that does not show sends no request for the next page.")
+            } else {
+                await http.waitForCalls(3)
+            }
+            await http.failAll()
+            await runner.send(.closed)
+        }
+    }
+
+    /// musicindex ADR 0149: the search of the group podcast keeps the path of the base.
+    func testThePodcastSearchKeepsThePathOfTheBase() async throws {
+        let base = "https://example.org/mi"
+        let http = ControlledSearchHTTP()
+        let options = SearchListOptions(plan: options.plan, playlistLinks: true, podcasts: true)
+        let search = SearchListRunner(http: http, base: URL(string: base)!, options: options, sleep: { _ in
+            throw CancellationError()
+        })
+        await search.send(.open(text: "title"))
+        await http.waitForCalls(4)
+        let addresses = await http.urls().map { url in
+            url.absoluteString.split(separator: "?", maxSplits: 1).first.map(String.init) ?? ""
+        }
+        XCTAssertEqual(addresses.count, 4)
+        XCTAssertEqual(addresses.filter { $0 == "\(base)/v1/search" }.count, 3)
+        XCTAssertEqual(addresses.filter { $0 == "\(base)/podcast/v1/search" }.count, 1)
+        await http.failAll()
+        await search.send(.closed)
     }
 }

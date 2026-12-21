@@ -1,6 +1,6 @@
 # ADR 0050: Search has browse tabs before a person types
 
-- Status: accepted. Rainbrook for iPhone has the code of the three tabs. Rainbrook for Android states its progress
+- Status: accepted. Rainbrook for iPhone has the code of the five tabs. Rainbrook for Android states its progress
   in its own repository. The visual criteria are open.
 - Date: 2026-12-10
 - Bar: crosses repositories. The record binds this app and Rainbrook for Android, and it uses lists of musicindex-lib
@@ -16,6 +16,8 @@
   (items 1, 8, 9, 17 and 31 to 33).
 - Changed by: musicindex ADR 0158 R-AGREED-3 item 7, at musicindex-lib `d2dcb81`. It adds the browse tab
   **Backstage** after **Podcasts** (item 1).
+- Revised: 2026-12-21. The status line, items 9 and 17, the mechanical criteria and §A Labels tab name **Backstage**,
+  as musicindex ADR 0158 R-AGREED-3 gives it. No rule changes.
 - Changes: [ADR 0042](0042-search-reads-the-shared-query-text.md) items 7 and 10 and the visual check "Before a
   query". The start page of Search has tabs, and the **Artists** tab has a sort menu with no query.
 - Uses:
@@ -77,6 +79,7 @@ gives the start page of Search.
    | **Artists** | A to Z, Newest | Yes |
    | **Tracks** | Newest | No |
    | **Podcasts** | Newest | No |
+   | **Backstage** | A to Z, Newest | Yes |
 
    The row "R-LIST-9" of musicindex ADR 0122 confirms these sorts.
 
@@ -105,7 +108,7 @@ gives the start page of Search.
 16. **Tracks** shows the newest tracks first, with a maximum of two tracks for each release in the full list. The
     second line is "Track · " and the credit line. The duration is at the right.
 17. The **Tracks** tab shows only when the node states the capability for the list of the newest tracks. Without it,
-    Search has three browse tabs. When the last browse tab was **Tracks** and the capability goes away, **Releases**
+    Search has four browse tabs. When the last browse tab was **Tracks** and the capability goes away, **Releases**
     shows.
 18. Each list loads more rows near its end, until the node has no more rows. A page with no visible row does not stop
     the list, and the person does not tap to continue.
@@ -154,9 +157,9 @@ gives the start page of Search.
 
 Mechanical, in the tests of each app:
 
-- With an empty text, the browse model gives **Releases**, **Artists**, **Tracks** and **Podcasts** in that sequence
-  when the node states the track capability. Without it, the model gives **Releases**, **Artists** and **Podcasts**
-  (items 1 and 17).
+- With an empty text, the browse model gives **Releases**, **Artists**, **Tracks**, **Podcasts** and **Backstage** in
+  that sequence when the node states the track capability. Without it, the model gives **Releases**, **Artists**,
+  **Podcasts** and **Backstage** (items 1 and 17).
 - The first browse tab is **Releases**. After **Artists**, a search text and an empty text, the model gives
   **Artists** (items 3 and 4).
 - The last browse tab **Tracks** with no track capability gives **Releases** (item 17).
@@ -210,9 +213,9 @@ there is a query. The sort menu exists in the two apps.
 
 ### A Labels tab
 
-The live index had only 2 stated labels on 2026-12-10. The tab would be almost empty. **Labels** stays a scope of the
-results. musicindex ADR 0158 R-AGREED-3 adds the tab **Backstage** as a replacement. That tab holds each feed with an
-agreed role that is not artist.
+The live index had only 2 stated labels on 2026-12-10. The tab would be almost empty. musicindex ADR 0158 R-AGREED-3
+adds the tab **Backstage** and the search scope **Backstage** as a replacement. Each of the two holds each feed with
+an agreed role that is not artist.
 
 ### A rail with 27 accessible buttons
 

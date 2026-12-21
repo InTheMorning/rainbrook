@@ -16,4 +16,16 @@ final class LibraryPresentationTests: XCTestCase {
         XCTAssertEqual(row.entityColor, ColorTokens.artist)
         XCTAssertEqual(row.browserRoute, .curator(feedGuid: "c", name: "Artist"))
     }
+
+    /// musicindex ADR 0158 R-AGREED-2 item 3: a curator with only other roles has the muted text color.
+    func testACuratorWithOnlyOtherRolesHasTheMutedTextColor() {
+        let curator = LibraryCuratorData(roles: ["studio"], feedGuid: "c", title: "Studio One",
+                                         label: "Studio", role: "neutral", count: 1, countText: "1 playlist",
+                                         newestPlaylistAt: 0)
+        let row = LibraryFollowRow(id: "curator:c", follow: Follow(kind: .curator, key: "c", name: "Studio One"),
+                                   title: "Studio One", sortName: "Studio One", sortDate: nil, curator: curator,
+                                   note: nil, artworkUrl: nil, isFollowed: true,
+                                   route: LibraryFollowRoute(kind: .curator, key: "c", name: "Studio One"))
+        XCTAssertEqual(row.entityColor, ColorTokens.textMuted)
+    }
 }

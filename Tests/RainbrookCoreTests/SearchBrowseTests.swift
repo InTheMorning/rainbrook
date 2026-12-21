@@ -123,6 +123,38 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertTrue(edge.appeared("h19"), "The person scrolled to the start")
     }
 
+    /// The screen keeps each browse list, so the rows of a list that does not show can appear.
+    func testARowOfAListThatDoesNotShowStartsNoLoad() {
+        var demand = ArtistRowDemand()
+        demand.setRows((0..<60).map { "r\($0)" })
+        XCTAssertEqual(demand.appeared("r59", isShown: false), ArtistRowDemand.Loads())
+        XCTAssertEqual(demand.appeared("r0", isShown: false), ArtistRowDemand.Loads())
+        XCTAssertEqual(demand.shownAgain(), ArtistRowDemand.Loads(later: true, earlier: true),
+                       "The rows on the screen ask again when the list shows.")
+        demand.disappeared("r0")
+        XCTAssertEqual(demand.shownAgain(), ArtistRowDemand.Loads(later: true))
+        demand.disappeared("r59")
+        XCTAssertEqual(demand.shownAgain(), ArtistRowDemand.Loads())
+    }
+
+    func testARowNearAnEdgeOfAShownListStartsItsLoad() {
+        var demand = ArtistRowDemand()
+        demand.setRows((0..<60).map { "r\($0)" })
+        XCTAssertEqual(demand.appeared("r30", isShown: true), ArtistRowDemand.Loads())
+        XCTAssertEqual(demand.appeared("r40", isShown: true), ArtistRowDemand.Loads(later: true))
+        XCTAssertEqual(demand.appeared("r19", isShown: true), ArtistRowDemand.Loads(earlier: true))
+        demand.earlierRows.startSettling()
+        XCTAssertEqual(demand.shownAgain(), ArtistRowDemand.Loads(later: true),
+                       "While the list settles, a row near the start starts no load.")
+    }
+
+    /// The scope row is complete before the node options arrive, as in Rainbrook for Android.
+    func testTheFirstSearchViewHasEachScope() {
+        let view = SearchListView.first(baseUrl: "https://search.example")
+        XCTAssertEqual(view.scopes.map(\.scope), [.releases, .tracks, .artists, .backstage, .podcasts])
+        XCTAssertTrue(view.scopes.allSatisfy { $0.rows.isEmpty && $0.state == .idle })
+    }
+
     func testAVisibleStartLoadsEarlierRowsAfterTheListSettles() {
         var edge = EarlierRowsEdge()
         edge.setRows(["k0", "k1"])

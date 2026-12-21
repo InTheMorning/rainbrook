@@ -31,6 +31,49 @@ public struct SearchBrowse: Sendable {
     public static func viewList(tab: BrowseTab, hasQuery: Bool) -> ListID? {
         !hasQuery && (tab == .releases || tab == .podcasts) ? .releases : nil
     }
+
+    /// The query of the browse tab **Releases**. **Try Again** sends the same query, so the crate sends the failed
+    /// request again and keeps the rows.
+    public static let releasesQuery = RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)
+    /// ADR 0050 item 31: the newest shows of the group podcast.
+    public static let podcastsQuery = RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil, group: .podcast)
+}
+
+extension SearchListView {
+    /// The view before the node options arrive. It has each scope of the crate, so the scope row is complete from the
+    /// first search text. Rainbrook for Android starts with the same view.
+    public static func first(baseUrl: String) -> SearchListView {
+        SearchList(baseUrl: baseUrl, options: nodeOptions(status: 0, body: Data()).list).view()
+    }
+}
+
+/// The runners of the browse tabs **Artists** and **Backstage**. Each tab has its own list of the crate (musicindex
+/// ADR 0158 R-AGREED-3 items 1 and 4). The first selection of a tab opens its list, and a subsequent selection keeps it.
+@MainActor
+public final class ArtistBrowseRunners {
+    private var runners: [BrowseTab: ListRunner<ArtistBrowseList>] = [:]
+
+    public init() {}
+
+    public func runner(for tab: BrowseTab) -> ListRunner<ArtistBrowseList>? { runners[tab] }
+
+    /// Gives the runner of `tab`, or nil for a tab with no artist list.
+    public func open(
+        _ tab: BrowseTab, baseUrl: String, artistNewest: Bool, http: any MusicIndexHTTP, filter: SavedCatalogFilter
+    ) async -> ListRunner<ArtistBrowseList>? {
+        if let runner = runners[tab] { return runner }
+        let list: ArtistBrowseList
+        switch tab {
+        case .artists: list = ArtistBrowseList(baseUrl: baseUrl, artistNewest: artistNewest)
+        case .backstage: list = ArtistBrowseList.backstage(baseUrl: baseUrl, artistNewest: artistNewest)
+        default: return nil
+        }
+        let runner = ListRunner(list: list, http: http)
+        runners[tab] = runner
+        await runner.bindFilter(filter)
+        await runner.send(.open)
+        return runner
+    }
 }
 
 extension ArtistBrowseSort {
@@ -87,6 +130,51 @@ public struct EarlierRowsEdge: Sendable {
     public mutating func settled() -> Bool {
         isSettling = false
         return !shown.isDisjoint(with: edge)
+    }
+
+    /// True when a row near the start shows and the rows have their correct position.
+    public var showsEdge: Bool { !isSettling && !shown.isDisjoint(with: edge) }
+}
+
+/// The page loads that the rows of an artist list ask for. The screen keeps each browse list, so the rows of a list
+/// that does not show can appear. Such a row starts no load. When the list shows again, its rows ask again.
+public struct ArtistRowDemand: Sendable {
+    public struct Loads: Equatable, Sendable {
+        public var later = false
+        public var earlier = false
+
+        public init(later: Bool = false, earlier: Bool = false) {
+            self.later = later
+            self.earlier = earlier
+        }
+    }
+
+    public var earlierRows = EarlierRowsEdge()
+    private var later: Set<String> = []
+    private var shown: Set<String> = []
+
+    public init() {}
+
+    public mutating func setRows(_ ids: [String]) {
+        earlierRows.setRows(ids)
+        later = Set(ids.suffix(20))
+    }
+
+    /// The loads that the appearance of the row starts.
+    public mutating func appeared(_ id: String, isShown: Bool) -> Loads {
+        shown.insert(id)
+        let earlier = earlierRows.appeared(id)
+        return isShown ? Loads(later: later.contains(id), earlier: earlier) : Loads()
+    }
+
+    public mutating func disappeared(_ id: String) {
+        shown.remove(id)
+        earlierRows.disappeared(id)
+    }
+
+    /// The loads that start when the list shows again, from the rows that it has on the screen.
+    public func shownAgain() -> Loads {
+        Loads(later: !shown.isDisjoint(with: later), earlier: earlierRows.showsEdge)
     }
 }
 

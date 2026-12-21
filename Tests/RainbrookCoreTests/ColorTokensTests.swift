@@ -271,6 +271,8 @@ final class ColorTokensTests: XCTestCase {
             XCTAssertNotNil(ColorTokens.components(pair.light))
         }
         XCTAssertEqual(ColorTokens.typeDotSize, try group(tokens, "shape", "type-dot")["size-px"] as? Double, message)
+        // musicindex ADR 0158 R-AGREED-2 item 3: a dot with only other roles has the muted text color.
+        XCTAssertEqual(ColorTokens.entity(.neutral), ColorTokens.textMuted)
     }
 
     func testComponentsParsesRGBAWithLeadingDot() throws {

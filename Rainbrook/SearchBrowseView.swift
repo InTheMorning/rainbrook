@@ -17,6 +17,9 @@ struct SearchBrowseView: View {
     /// musicindex ADR 0158 R-AGREED-3 item 1: the publisher feeds with an agreed role that is not artist.
     let backstage: ArtistBrowseView?
     let reachedEnd: (RecentFeedsView) -> Void
+    let retryReleases: () -> Void
+    let retryTracks: () -> Void
+    let retryPodcasts: () -> Void
     let sendArtist: (ArtistBrowseEvent) -> Void
     let reachedArtistsEnd: (ArtistBrowseView) -> Void
     let reachedArtistsStart: (ArtistBrowseView) -> Void
@@ -30,7 +33,7 @@ struct SearchBrowseView: View {
         ZStack {
             NewestBrowseList(filter: recent?.filter, rows: recent?.rows ?? [], state: recent?.state,
                              isShown: tab == .releases, view: releasesView,
-                             reachedEnd: { if let recent { reachedEnd(recent) } },
+                             reachedEnd: { if let recent { reachedEnd(recent) } }, retry: retryReleases,
                              label: { RecentSearchReleaseRow(row: $0, view: releasesView) })
                 .opacity(tab == .releases ? 1 : 0)
                 .allowsHitTesting(tab == .releases)
@@ -40,14 +43,14 @@ struct SearchBrowseView: View {
                 .allowsHitTesting(tab == .artists)
             NewestBrowseList(filter: tracks?.filter, rows: tracks?.rows ?? [], state: tracks?.state,
                              isShown: tab == .tracks, view: .rows,
-                             reachedEnd: { if let tracks { reachedTracksEnd(tracks) } },
+                             reachedEnd: { if let tracks { reachedTracksEnd(tracks) } }, retry: retryTracks,
                              label: RecentTrackRowView.init)
                 .durationColumn(for: (tracks?.rows ?? []).map { $0.durationSecs.map { Int(clamping: $0) } })
                 .opacity(tab == .tracks ? 1 : 0)
                 .allowsHitTesting(tab == .tracks)
             NewestBrowseList(filter: podcasts?.filter, rows: podcasts?.rows ?? [], state: podcasts?.state,
                              note: podcasts?.note, isShown: tab == .podcasts, view: releasesView,
-                             reachedEnd: { if let podcasts { reachedPodcastsEnd(podcasts) } },
+                             reachedEnd: { if let podcasts { reachedPodcastsEnd(podcasts) } }, retry: retryPodcasts,
                              label: { RecentSearchReleaseRow(row: $0, view: releasesView, group: .podcast) })
                 .opacity(tab == .podcasts ? 1 : 0)
                 .allowsHitTesting(tab == .podcasts)
@@ -69,6 +72,7 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
     let isShown: Bool
     let view: ListView
     let reachedEnd: () -> Void
+    let retry: () -> Void
     let label: (Row) -> Label
 
     var body: some View {
@@ -84,7 +88,7 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
                     } else {
                         items
                     }
-                    BrowseLoadState(state: state)
+                    BrowseLoadState(state: state, retry: retry)
                 }
                 // The modifier on the List does not hide its rows from VoiceOver.
                 .accessibilityHidden(!isShown)
@@ -122,14 +126,24 @@ private struct RecentTrackRowView: View {
     }
 }
 
+/// The end row of a browse list. After a failure, **Try Again** sends the failed request again, as the same control
+/// of Rainbrook for Android does.
 private struct BrowseLoadState: View {
     let state: ListState
+    var retry: (() -> Void)?
 
     var body: some View {
         if state == .loading {
             ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search")
         } else if case .failed(let text) = state {
-            Text(text).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(text).foregroundStyle(.secondary)
+                if let retry {
+                    Button("Try Again", action: retry)
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: 44)
+                }
+            }
         }
     }
 }
@@ -140,7 +154,7 @@ private final class BrowseRowPositions {
     var frames: [String: CGRect] = [:]
     var list: CGRect = .zero
     var headings: [String: String] = [:]
-    var earlierRows = EarlierRowsEdge()
+    var demand = ArtistRowDemand()
     var headerHeight: CGFloat = 36
     weak var scrollView: UIScrollView? {
         didSet { if scrollView !== oldValue { observeHeight() } }
@@ -180,7 +194,7 @@ private final class BrowseRowPositions {
         number += 1
         settling = nil
         keepsVisibleRows = false
-        _ = earlierRows.settled()
+        _ = demand.earlierRows.settled()
     }
 
     /// A List keeps its content offset when rows come in above, so it would draw the first new rows. The height changes
@@ -285,7 +299,6 @@ private struct ArtistBrowseListView: View {
     @State private var jumpOpen = false
     /// The view that the list shows. It changes only after `positions` has the row that must keep its position.
     @State private var listed: ArtistBrowseView?
-    @State private var laterIDs: Set<String> = []
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -298,7 +311,9 @@ private struct ArtistBrowseListView: View {
                         // The row stays while the list has earlier rows, so a load does not move the rows below it.
                         if listed.hasEarlier, !listed.rows.isEmpty {
                             Group {
-                                if case .failed = listed.earlierState { BrowseLoadState(state: listed.earlierState) }
+                                if case .failed = listed.earlierState {
+                                    BrowseLoadState(state: listed.earlierState, retry: { send(.open) })
+                                }
                                 else { BrowseLoadState(state: .loading) }
                             }
                             .accessibilityHidden(!isShown)
@@ -314,7 +329,8 @@ private struct ArtistBrowseListView: View {
                                 }
                             }
                         }
-                        BrowseLoadState(state: listed.state).accessibilityHidden(!isShown)
+                        // The crate sends each failed request of the list again at `open`.
+                        BrowseLoadState(state: listed.state, retry: { send(.open) }).accessibilityHidden(!isShown)
                     }
                 }
                 // Without headings, the first row has the same space above it as in Releases.
@@ -334,8 +350,7 @@ private struct ArtistBrowseListView: View {
             .background(Color(.systemGroupedBackground))
             .onChange(of: view, initial: true) { old, new in
                 listed = new
-                positions.earlierRows.setRows((new?.rows.prefix(20) ?? []).map(\.id))
-                laterIDs = Set((new?.rows.suffix(20) ?? []).map(\.id))
+                positions.demand.setRows((new?.rows ?? []).map(\.id))
                 positions.headings = Dictionary((new?.rows ?? []).map { ($0.id, $0.heading ?? "#") }) { first, _ in first }
                 if old?.sort != new?.sort || old?.filter != new?.filter {
                     // The new list has no row of the earlier jump, so the rail must not wait for it.
@@ -361,6 +376,10 @@ private struct ArtistBrowseListView: View {
                     positions.frames.removeAll()
                 }
             }
+            .onChange(of: isShown) { _, shown in
+                guard shown, let listed else { return }
+                start(positions.demand.shownAgain(), of: listed)
+            }
         }
     }
 
@@ -383,7 +402,7 @@ private struct ArtistBrowseListView: View {
                 .onAppear { appeared(row, of: listed) }
                 .onDisappear {
                     positions.frames[row.id] = nil
-                    positions.earlierRows.disappeared(row.id)
+                    positions.demand.disappeared(row.id)
                 }
         }
     }
@@ -404,13 +423,13 @@ private struct ArtistBrowseListView: View {
 
     private func place(_ id: String, at minY: CGFloat?, with proxy: ScrollViewProxy) {
         let number = positions.start(id, at: minY)
-        positions.earlierRows.startSettling()
+        positions.demand.earlierRows.startSettling()
         Task { @MainActor in
             let settled = await positions.place(number) { id in
                 withoutAnimation { proxy.scrollTo(id, anchor: .top) }
             }
             guard settled else { return }
-            if positions.earlierRows.settled(), let listed { reachedStart(listed) }
+            if positions.demand.earlierRows.settled(), isShown, let listed { reachedStart(listed) }
             guard jumpOpen else { return updateVisibleLetter() }
             jumpOpen = false
             // Near the end of the list, the row cannot go to the top. Thus the rail takes the letter that the list
@@ -420,8 +439,12 @@ private struct ArtistBrowseListView: View {
     }
 
     private func appeared(_ row: ArtistBrowseRow, of listed: ArtistBrowseView) {
-        if laterIDs.contains(row.id) { reachedEnd(listed) }
-        if positions.earlierRows.appeared(row.id) { reachedStart(listed) }
+        start(positions.demand.appeared(row.id, isShown: isShown), of: listed)
+    }
+
+    private func start(_ loads: ArtistRowDemand.Loads, of listed: ArtistBrowseView) {
+        if loads.later { reachedEnd(listed) }
+        if loads.earlier { reachedStart(listed) }
     }
 
     private func updateVisibleLetter() {

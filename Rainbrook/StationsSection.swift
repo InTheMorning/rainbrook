@@ -19,6 +19,7 @@ struct StationsSection: View {
     @EnvironmentObject private var undoCenter: UndoCenter
     @Binding var editorTarget: StationEditorTarget?
     private let stations = StationsModel.shared
+    @EnvironmentObject private var follows: FollowsModel
 
     var body: some View {
         Section {
@@ -45,7 +46,7 @@ struct StationsSection: View {
                 }
             }
         }
-        .task { await stations.open() }
+        .task(id: follows.indexBase) { await stations.open() }
         // ADR 0053, energy audit item D1: the feed reads of the list end when the list goes.
         .onDisappear { stations.leaveList() }
     }

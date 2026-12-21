@@ -96,7 +96,7 @@ final class MediumGroupTests: XCTestCase {
         _ = try? await MusicIndexClient(http: http).playFeed(guid: "s1", group: .podcast, now: 0)
         let urls = await http.requestedURLs()
         XCTAssertEqual(urls.map(\.absoluteString),
-                       ["https://api.musicindex.org/podcast/v1/feeds/s1?include=tracks%2Cremote_items%2Cpublisher%2Csource_links%2Csource_ids"])
+                       ["\(defaultNode())/podcast/v1/feeds/s1?include=tracks%2Cremote_items%2Cpublisher%2Csource_links%2Csource_ids"])
     }
 
     func testAMusicRecordKeepsTheMusicRoutes() {

@@ -8,9 +8,9 @@ import RainbrookCore
 final class LibraryModel: ObservableObject {
     @Published private(set) var contents: MusicIndexFFI.LibraryView
     @Published private(set) var error: String?
-    private let model: MusicIndexFFI.LibraryModel
-    private let io: LibraryIO
-    let runner: ListRunner<LibraryIO>
+    private var model: MusicIndexFFI.LibraryModel
+    private var io: LibraryIO
+    private var runner: ListRunner<LibraryIO>
     private let libraryStore: JSONFileStore<Data>
     private let followStore: FollowFileStore
     private let privateFeeds: PrivateFeedHTTPRunner
@@ -30,29 +30,53 @@ final class LibraryModel: ObservableObject {
         let follows = FollowFileStore(fileURL: folder.appendingPathComponent("Rainbrook", isDirectory: true)
             .appendingPathComponent("follows.json"))
         followStore = follows
-        model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: client.base.absoluteString)
-        _ = try? model.update(event: .load(library: store.readBytes(), follows: follows.readBytes()))
+        let io = Self.makeIO(base: client.base, store: store, follows: follows)
+        self.io = io
+        model = io.model
         contents = model.view()
-        io = LibraryIO(model: model, save: { effect in
+        runner = ListRunner(list: io, http: client.http)
+    }
+
+    private static func makeIO(base: URL, store: JSONFileStore<Data>, follows: FollowFileStore) -> LibraryIO {
+        let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: base.absoluteString)
+        _ = try? model.update(event: .load(library: store.readBytes(), follows: follows.readBytes()))
+        return LibraryIO(model: model, save: { effect in
             switch effect {
             case .saveLibrary(let bytes): try store.writeBytes(bytes)
             case .saveFollows(let bytes): follows.saveBytes(bytes)
             default: break
             }
         })
+    }
+
+    func changeBase(client: MusicIndexClient) async {
+        await runner.stop()
+        observation?.cancel()
+        let io = Self.makeIO(base: client.base, store: libraryStore, follows: followStore)
+        self.io = io
+        model = io.model
         runner = ListRunner(list: io, http: client.http)
+        contents = model.view()
+        if loaded {
+            send(.filter(filter: SavedCatalogFilter.shared.filter))
+            observeRunner()
+        }
+    }
+
+    private func observeRunner() {
+        let runner = runner
+        observation = Task { [weak self] in
+            for await _ in await runner.views {
+                guard !Task.isCancelled, let self, self.runner === runner else { break }
+                self.contents = self.model.view()
+            }
+        }
     }
 
     func load() async {
         guard !loaded else { return }
         loaded = true
-        let runner = runner
-        observation = Task { [weak self] in
-            for await _ in await runner.views {
-                guard !Task.isCancelled, let self else { break }
-                self.contents = self.model.view()
-            }
-        }
+        observeRunner()
         let source = SavedCatalogFilter.shared
         effects = Task { [weak self] in
             let (filter, updates) = source.subscription()
@@ -81,6 +105,7 @@ final class LibraryModel: ObservableObject {
             contents = model.view()
             error = nil
             let previous = transport
+            let runner = runner
             transport = Task {
                 await previous?.value
                 await runner.perform(work)

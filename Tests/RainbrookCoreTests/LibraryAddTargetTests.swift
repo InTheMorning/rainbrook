@@ -125,7 +125,7 @@ final class LibraryAddTargetTests: XCTestCase {
         XCTAssertEqual(release.releaseDate, 123)
         XCTAssertEqual(release.artworkURL?.absoluteString, "https://example.org/art.jpg")
         XCTAssertEqual(release.tracks.map(\.trackGuid), ["t"])
-        let options = URL(string: nodeOptionsUrl(baseUrl: MusicIndexClient.defaultBase.absoluteString))
+        let options = URL(string: nodeOptionsUrl(baseUrl: defaultNode()))
         let urls = await http.requestedURLs()
         XCTAssertEqual(urls.filter { $0 != options }.map(\.path), ["/v1/feeds/r", "/v1/feeds/r/tracks/t"])
     }
@@ -188,7 +188,7 @@ final class LibraryAddTargetTests: XCTestCase {
         let items = try await MusicIndexClient(http: http).libraryItems(for: .track(feedGuid: "r", trackGuid: "t", group: .podcast))
         guard case .tracks(let tracks) = items else { return XCTFail("Expected tracks") }
         XCTAssertEqual(tracks.map(\.trackGuid), ["t"])
-        let options = URL(string: nodeOptionsUrl(baseUrl: MusicIndexClient.defaultBase.absoluteString))
+        let options = URL(string: nodeOptionsUrl(baseUrl: defaultNode()))
         let urls = await http.requestedURLs()
         XCTAssertEqual(urls.filter { $0 != options }.map(\.path), ["/podcast/v1/feeds/r", "/podcast/v1/feeds/r/tracks/t"])
     }

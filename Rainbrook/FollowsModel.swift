@@ -11,6 +11,8 @@ final class FollowsModel: ObservableObject {
     var list: [Follow] { library.contents.follows }
     @Published private(set) var isLoaded = false
     @Published private(set) var liveTab: LiveTabView
+    @Published private(set) var indexBase: URL
+    let nodeSettings: NodeSettingsModel
     let liveRunner: ListRunner<LiveTabList>
     let client: MusicIndexClient
     let library: LibraryModel
@@ -19,10 +21,13 @@ final class FollowsModel: ObservableObject {
     private var lastReadFilter: ListFilter?
 
     init() {
-        // Only a debug build reads the test argument for the base address. A release build uses defaultBase.
         #if DEBUG
-        let choice = MusicIndexClient.base(
-            argument: UserDefaults.standard.string(forKey: MusicIndexClient.baseArgumentKey), debugBuild: true)
+        let argument = UserDefaults.standard.string(forKey: MusicIndexClient.baseArgumentKey)
+        let choice = MusicIndexClient.base(argument: argument, debugBuild: true)
+        let debugBase = argument != nil && choice.rejected == nil ? choice.base : nil
+        if choice.rejected != nil {
+            Self.log.error("The index launch argument is not valid. The app uses the node settings.")
+        }
         // The UI tests get fixed search answers and podcast pages (musicindex ADR 0149).
         let arguments = ProcessInfo.processInfo.arguments
         let http: any MusicIndexHTTP = UITestLaunchData.isRequested(arguments)
@@ -33,18 +38,21 @@ final class FollowsModel: ObservableObject {
                               animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument))
             : BrowserHTTP()
         #else
-        let choice = MusicIndexClient.base(argument: nil, debugBuild: false)
+        let debugBase: URL? = nil
         let http: any MusicIndexHTTP = BrowserHTTP()
         #endif
-        if let rejected = choice.rejected {
-            Self.log.error("Rejected musicindex API base \(rejected, privacy: .public). The app uses the default.")
-        }
-        let client = MusicIndexClient(http: http, base: choice.base)
+        let nodeSettings = NodeSettingsModel(http: http, debugIndexBase: debugBase)
+        self.nodeSettings = nodeSettings
+        indexBase = nodeSettings.indexBase
+        let client = MusicIndexClient(http: http, base: nodeSettings.indexBase)
         self.client = client
         let live = LiveTabList(baseUrl: client.base.absoluteString)
         liveTab = live.view()
         liveRunner = ListRunner(list: live, http: client.http)
         library = LibraryModel(client: client)
+        nodeSettings.applyIndexBase = { [weak self] base in
+            await self?.changeBase(base)
+        }
         observation = library.$contents.sink { [weak self] contents in
             guard let self else { return }
             objectWillChange.send()
@@ -52,6 +60,16 @@ final class FollowsModel: ObservableObject {
                 Task { await sendLiveFollows() }
             }
         }
+    }
+
+    private func changeBase(_ base: URL) async {
+        await client.setBase(base)
+        await library.changeBase(client: client)
+        await StationsModel.shared.changeBase(base)
+        await liveRunner.replaceList(LiveTabList(baseUrl: base.absoluteString))
+        lastReadFollows = nil
+        indexBase = base
+        await readFollowedFeeds()
     }
 
     func load() async {
@@ -81,6 +99,7 @@ final class FollowsModel: ObservableObject {
 
     func openLive() async {
         _ = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+        guard !Task.isCancelled else { return }
         await liveRunner.bindFilter(SavedCatalogFilter.shared)
         if !liveSceneIsActive { await liveRunner.send(.appPaused) }
         else {

@@ -64,7 +64,7 @@ final class UITestLaunchDataTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("Rainbrook"), withIntermediateDirectories: true)
         try Data("old".utf8).write(to: folder.appendingPathComponent("Rainbrook/library.json"))
         let store = StationStore(defaults: defaults)
-        let saved = store.read(baseURL: MusicIndexClient.defaultBase)
+        let saved = store.read(baseURL: URL(string: defaultNode())!)
         _ = saved.update(event: .addTyped(id: "live", name: "Saved Live Station", stream: "https://radio.example.org/live",
                                           alternateStream: "", trackInfo: ""))
         store.save(saved)
@@ -74,7 +74,7 @@ final class UITestLaunchDataTests: XCTestCase {
 
         XCTAssertNil(defaults.object(forKey: "rainbrook.someSetting"))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
-        let view = store.read(baseURL: MusicIndexClient.defaultBase).view()
+        let view = store.read(baseURL: URL(string: defaultNode())!).view()
         XCTAssertEqual(view.rows.map(\.name), ["Test Station"])
         XCTAssertEqual(view.selected, UITestLaunchData.stationID)
         XCTAssertTrue(UITestLaunchData.stationStream.contains(".invalid/"), "The test station must not be a live station.")

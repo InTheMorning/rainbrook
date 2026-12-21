@@ -40,6 +40,7 @@ public actor ListRunner<List: CrateList> {
         self.continuation?.finish()
         self.continuation = continuation
         continuation.yield(list.view())
+        if stopped { continuation.finish() }
         return stream
     }
 
@@ -50,7 +51,8 @@ public actor ListRunner<List: CrateList> {
     private var filterTask: Task<Void, Never>?
     private var filterSource: SavedCatalogFilter?
     private var continuation: AsyncStream<List.View>.Continuation?
-    private let list: List
+    private var list: List
+    private var stopped = false
     private let http: any MusicIndexHTTP
     private let unixClock: @Sendable () -> Int64
     private let clock: @Sendable () -> UInt64
@@ -83,10 +85,11 @@ public actor ListRunner<List: CrateList> {
 
     /// Sends the saved filter before the first open event. Sends each subsequent filter change.
     public func bindFilter(_ source: SavedCatalogFilter) async {
-        guard filterSource !== source else { return }
+        guard !stopped, filterSource !== source else { return }
         filterTask?.cancel()
         filterSource = source
         let (filter, updates) = await source.subscription()
+        guard !stopped, filterSource === source else { return }
         if let event = List.filter(filter) { send(event) }
         filterTask = Task { [weak self] in
             for await filter in updates {
@@ -97,19 +100,41 @@ public actor ListRunner<List: CrateList> {
     }
 
     public func send(_ event: List.Event) {
+        guard !stopped else { return }
         for effect in list.update(event: event) { run(effect) }
         continueAtEdges()
         continuation?.yield(list.view())
         if List.isClosed(event) {
-            pageOpening &+= 1
-            pageOptionsTask?.cancel()
-            pageOptionsTask = nil
-            for task in operations.values { task.cancel() }
-            operations.removeAll()
+            cancelOperations()
         }
     }
 
+    public func stop() {
+        stopped = true
+        cancelOperations()
+        filterTask?.cancel()
+        continuation?.finish()
+    }
+
+    public func replaceList(_ list: List) {
+        cancelOperations()
+        filterTask?.cancel()
+        filterSource = nil
+        position = ListPosition()
+        self.list = list
+        continuation?.yield(list.view())
+    }
+
+    private func cancelOperations() {
+        pageOpening &+= 1
+        pageOptionsTask?.cancel()
+        pageOptionsTask = nil
+        for task in operations.values { task.cancel() }
+        operations.removeAll()
+    }
+
     public func perform(_ effects: [ListEffect]) {
+        guard !stopped else { return }
         for effect in effects { run(effect) }
         continuation?.yield(list.view())
     }
@@ -579,7 +604,7 @@ public final class StationIO: CrateList, @unchecked Sendable {
         public let revision: UInt64
         public let result: StationResult?
     }
-    private let model: MusicIndexFFI.StationList
+    private var model: MusicIndexFFI.StationList
     private let store: StationStore
     private var result: StationResult?
     private var revision: UInt64 = 0
@@ -588,6 +613,12 @@ public final class StationIO: CrateList, @unchecked Sendable {
         self.model = model
         self.store = store
     }
+    fileprivate func changeBase(_ base: URL) {
+        model = store.read(baseURL: base)
+        result = nil
+        revision &+= 1
+    }
+
     public func update(event: Event) -> [ListEffect] {
         let result = model.update(event: event)
         if result.changed { store.save(model) }
@@ -608,6 +639,14 @@ public final class StationIO: CrateList, @unchecked Sendable {
 }
 
 extension ListRunner where List == StationIO {
+    public func changeStationBase(_ base: URL) -> StationIO.View {
+        cancelOperations()
+        list.changeBase(base)
+        let view = list.view()
+        continuation?.yield(view)
+        return view
+    }
+
     public func stationSend(_ event: StationEvent) -> StationIO.View {
         send(event)
         return list.view()

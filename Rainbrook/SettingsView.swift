@@ -48,6 +48,7 @@ struct SettingsView<MiniPlayerView: View>: View {
     private let savedFilter = SavedCatalogFilter.shared
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var boost: BoostModel
+    @EnvironmentObject private var follows: FollowsModel
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -56,7 +57,7 @@ struct SettingsView<MiniPlayerView: View>: View {
                     ForEach(SettingsRoot.rows(
                         downloadWhatYouAdd: downloadWhatYouAdd, streamQuality: streamQuality,
                         walletConnected: walletConnected, autoBoostOn: autoBoostOn,
-                        savedFilterText: savedFilter.text
+                        savedFilterText: savedFilter.text, nodeHost: follows.nodeSettings.host
                     ), id: \.kind) { row in
                         NavigationLink(value: Route.root(row.kind)) {
                             HStack {
@@ -83,6 +84,7 @@ struct SettingsView<MiniPlayerView: View>: View {
                     case .root(.wallet): WalletSettingsView(model: wallet)
                     case .root(.boosts): BoostsSettingsView(wallet: wallet, boostStatus: boostStatus)
                     case .root(.savedFilter): SavedFilterSettingsView(store: savedFilter)
+                    case .root(.node): NodeSettingsView(model: follows.nodeSettings)
                     case .root(.diagnostics): DiagnosticsSettingsView()
                     case .root(.about): AboutView()
                     case .licenses: LicensesView()

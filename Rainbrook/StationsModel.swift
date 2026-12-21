@@ -19,7 +19,7 @@ final class StationsModel {
     private let store = StationStore()
 
     private init() {
-        view = store.read(baseURL: MusicIndexClient.defaultBase, failed: Self.readFailed).view()
+        view = StationList(baseUrl: defaultNode()).view()
     }
 
     func configure(client: MusicIndexClient) {
@@ -34,6 +34,18 @@ final class StationsModel {
                 self.receive(update)
             }
         }
+    }
+
+    func changeBase(_ base: URL) async {
+        guard let runner else { return }
+        playRequest.finish()
+        let previous = commands
+        let command = Task {
+            _ = await previous?.value
+            return await runner.changeStationBase(base)
+        }
+        commands = command
+        receive(await command.value)
     }
 
     private static func readFailed(_ error: any Error) {

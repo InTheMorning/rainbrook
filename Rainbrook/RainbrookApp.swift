@@ -40,6 +40,7 @@ struct RainbrookApp: App {
         let follows = FollowsModel()
         self.follows = follows
         StationsModel.shared.configure(client: follows.client)
+        Task { await follows.nodeSettings.refreshAtStart() }
         // SwiftPM links the app code as a static archive. This reference keeps
         // RadioIntents.o, and so the App Intents, in the xtool binary. See ADR 0003.
         RadioShortcuts.updateAppShortcutParameters()

@@ -18,6 +18,8 @@
 - Revised: 2026-12-20. musicindex ADR 0155 adds the follow of a release, sets the read limit of the followed feeds
   to 15 minutes, and removes **New from your artists** from the Live tab (R-NEW-2, R-NEW-8 item 4, R-NEW-9). §Follows
   items 4 and 5 and §The Live tab items 4 to 7 change in place.
+- Revised: 2026-12-21. musicindex ADR 0157 gives the index base from the node address of Settings. §The data source
+  item 2 changes in place. ADR 0056 gives the Rainbrook parts.
 - Operator choice, 2026-12-02: the operator accepted this record after the review of the same day.
 - Bar: crosses repositories. The browser reads the stophammer HTTP API, which stophammer ADR 0045 §5 owns. It shows
   words that need rows in the musicindex glossary. It fills the queue of
@@ -66,7 +68,7 @@ stream to each live item row.
 
 1. The browser reads only the JSON of the stophammer HTTP API. It reads no RSS feed. So musicindex ADR 0101
    R-FEED-5 items 2 to 4 do not apply yet (AGENTS.md §The Design Rules).
-2. The base URL is `https://api.musicindex.org`. Settings does not show it in this phase.
+2. The base URL comes from the node address of Settings (musicindex ADR 0157, ADR 0056).
 3. Each route, field and limit is of stophammer. This record cites `docs/API.md` and does not restate a field rule.
 4. An answer of 429 stops each browser read to that host. The stop lasts for the seconds of a `Retry-After` header,
    or 30 s with no header. Stophammer sends no such header on 2026-12-02. Each screen keeps the rows that it shows.

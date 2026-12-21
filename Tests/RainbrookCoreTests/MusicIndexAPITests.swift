@@ -96,7 +96,7 @@ actor FakeMusicIndexHTTP: MusicIndexHTTP {
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         calls += 1
         urls.append(url)
-        if let optionsAnswer, url.absoluteString == nodeOptionsUrl(baseUrl: MusicIndexClient.defaultBase.absoluteString) {
+        if let optionsAnswer, url.absoluteString == nodeOptionsUrl(baseUrl: defaultNode()) {
             return (optionsAnswer.status, optionsAnswer.retryAfter, optionsAnswer.body)
         }
         let answer = answers.removeFirst()
@@ -118,7 +118,7 @@ extension MusicIndexAPITests {
 
         let requested = await http.requestedURLs()
         XCTAssertEqual(requested.map(\.absoluteString),
-                       ["https://api.musicindex.org/v1/feeds/feed/tracks/track?include=payment_routes"])
+                       ["\(defaultNode())/v1/feeds/feed/tracks/track?include=payment_routes"])
         let read = try XCTUnwrap(value)
         XCTAssertEqual(read, boostReadTrackValue(bytes: body, playId: "play-1"))
         XCTAssertTrue(read.hasValue)
@@ -154,21 +154,21 @@ extension MusicIndexAPITests {
     func testBaseArgumentRejectsOtherValues() {
         for value in ["", "api.musicindex.org", "ftp://host/x", "file:///tmp/x", "http://", "/relative/path"] {
             let choice = MusicIndexClient.base(argument: value, debugBuild: true)
-            XCTAssertEqual(choice.base, MusicIndexClient.defaultBase,
-                           "Operator choice 2026-12-09, test-tools task 001: reject \(value) and use defaultBase.")
+            XCTAssertEqual(choice.base, URL(string: defaultNode())!,
+                           "Operator choice 2026-12-09, test-tools task 001: reject \(value) and use the default node.")
             XCTAssertEqual(choice.rejected, value)
         }
     }
 
     func testNoBaseArgumentGivesDefaultBase() {
         XCTAssertEqual(MusicIndexClient.base(argument: nil, debugBuild: true),
-                       .init(base: MusicIndexClient.defaultBase, rejected: nil))
+                       .init(base: URL(string: defaultNode())!, rejected: nil))
     }
 
     func testReleaseBuildIgnoresBaseArgument() {
         XCTAssertEqual(MusicIndexClient.base(argument: "http://192.168.1.20:8008", debugBuild: false),
-                       .init(base: MusicIndexClient.defaultBase, rejected: nil),
-                       "Operator choice 2026-12-09, test-tools task 001: a release build uses defaultBase.")
+                       .init(base: URL(string: defaultNode())!, rejected: nil),
+                       "Operator choice 2026-12-09, test-tools task 001: a release build uses the default node.")
     }
 }
 

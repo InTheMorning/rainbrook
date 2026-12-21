@@ -17,6 +17,32 @@ adr_check="$HOME/.agents/skills/project-baseline/scripts/check_adr_links.py"
 python3 "$adr_check" --bar-from 0024 "$root" || fail "project-baseline §A Binding Rule Lives In A Decision Record: \
 correct the ADR links, the Bar line or the AGENTS.md text that the lines above name."
 
+echo "==> Fixed service hosts (Rainbrook ADR 0056)"
+python3 - <<'PYTHON'
+from pathlib import Path
+import re
+import sys
+
+hosts = re.compile(rb'api\.musicindex\.org|musicindex\.org/(art|v1|podcast)|"https://musicindex\.org"')
+found = False
+for path in sorted(Path("Rainbrook").rglob("*")):
+    if not path.is_file():
+        continue
+    source = path.read_bytes()
+    if not hosts.search(source):
+        continue
+    for number, line in enumerate(source.splitlines(), start=1):
+        if hosts.search(line):
+            found = True
+            print(
+                f"Rainbrook ADR 0056 §The guard (musicindex ADR 0157 Check 3): "
+                f"{path}:{number} holds a fixed service host. Read the base from the node settings, "
+                "or use default_node() of musicindex-lib.",
+                file=sys.stderr,
+            )
+sys.exit(1 if found else 0)
+PYTHON
+
 echo "==> Plain glyphs (musicindex ADR 0154 R-GLYPH-1)"
 circle_variants="$(python3 - <<'PY'
 from pathlib import Path

@@ -224,7 +224,7 @@ public enum UITestLaunchData {
             for item in contents { try? fileManager.removeItem(at: item) }
         }
         let store = StationStore(defaults: defaults)
-        let list = store.read(baseURL: MusicIndexClient.defaultBase)
+        let list = store.read(baseURL: URL(string: defaultNode())!)
         _ = list.update(event: .addTyped(
             id: stationID, name: stationName, stream: stationStream, alternateStream: "", trackInfo: ""
         ))

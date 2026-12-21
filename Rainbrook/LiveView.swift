@@ -37,8 +37,9 @@ struct LiveView: View {
         .stationEditorSheet(
             target: $stationEditorTarget, player: player, trackInfo: trackInfo, undoCenter: undoCenter
         )
-        .task {
+        .task(id: follows.indexBase) {
             await follows.openLive()
+            guard !Task.isCancelled else { return }
             for await view in await follows.liveRunner.views {
                 guard !Task.isCancelled else { break }
                 follows.receiveLive(view)

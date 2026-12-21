@@ -27,8 +27,6 @@ public enum MusicIndexError: Error, Equatable, Sendable {
 
 /// ADR 0037 §The data source items 4 and 5.
 public actor MusicIndexClient {
-    public static let defaultBase = URL(string: "https://api.musicindex.org")!
-
     /// The launch argument that sets the base address for a test run, for example
     /// `-rainbrook.musicIndexAPIBase http://192.168.1.20:8008`. Operator choice, 2026-12-09, in
     /// `docs/tasks/test-tools-task-001-api-base-argument.md`.
@@ -40,18 +38,27 @@ public actor MusicIndexClient {
         public let rejected: String?
     }
 
-    /// Gives the base address from the launch argument. Only a debug build reads the argument. A release build
-    /// always gets `defaultBase`. A value that is not an absolute `http` or `https` address with a host gives
-    /// `defaultBase` and the rejected value.
-    public static func base(argument: String?, debugBuild: Bool) -> BaseChoice {
-        guard debugBuild, let argument else { return BaseChoice(base: defaultBase, rejected: nil) }
-        guard let url = URL(string: argument), let scheme = url.scheme?.lowercased(),
-              scheme == "http" || scheme == "https", let host = url.host, !host.isEmpty
-        else { return BaseChoice(base: defaultBase, rejected: argument) }
+    public static func base(argument: String?, debugBuild: Bool,
+                            fallback: URL = URL(string: defaultNode())!) -> BaseChoice {
+        guard debugBuild, let argument else { return BaseChoice(base: fallback, rejected: nil) }
+        guard let address = try? checkNodeAddress(text: argument), let url = URL(string: address)
+        else { return BaseChoice(base: fallback, rejected: argument) }
         return BaseChoice(base: url, rejected: nil)
     }
+
+    private final class BaseAddress: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: URL
+
+        init(_ value: URL) { self.value = value }
+        func read() -> URL { lock.withLock { value } }
+        func write(_ value: URL) { lock.withLock { self.value = value } }
+    }
+
     public nonisolated let http: any MusicIndexHTTP
-    public nonisolated let base: URL
+    private let baseAddress: BaseAddress
+    public nonisolated var base: URL { baseAddress.read() }
+    private var baseGeneration = 0
     private var stoppedUntil: Double?
     /// The options of the last answer with status 200. Null before that answer.
     private(set) var cachedNodeOptions: NodeOptions?
@@ -60,10 +67,20 @@ public actor MusicIndexClient {
     var isReadingNodeOptions: Bool { nodeOptionsTask != nil }
     private let savedFilter: SavedCatalogFilter?
 
-    public init(http: any MusicIndexHTTP, base: URL = defaultBase, savedFilter: SavedCatalogFilter? = nil) {
+    public init(http: any MusicIndexHTTP, base: URL = URL(string: defaultNode())!, savedFilter: SavedCatalogFilter? = nil) {
         self.http = http
-        self.base = base
+        baseAddress = BaseAddress(base)
         self.savedFilter = savedFilter
+    }
+
+    public func setBase(_ base: URL) {
+        guard base != self.base else { return }
+        baseAddress.write(base)
+        baseGeneration += 1
+        stoppedUntil = nil
+        cachedNodeOptions = nil
+        nodeOptionsTask?.cancel()
+        nodeOptionsTask = nil
     }
 
     private func filterSource() async -> SavedCatalogFilter {
@@ -106,12 +123,14 @@ public actor MusicIndexClient {
     /// options.
     public func refreshNodeOptions(now: Double) async -> NodeOptions {
         if let nodeOptionsTask { return await nodeOptionsTask.value }
-        let task = Task { await self.fetchNodeOptions(now: now) }
+        let generation = baseGeneration
+        let task = Task { await self.fetchNodeOptions(now: now, generation: generation) }
         nodeOptionsTask = task
         return await task.value
     }
 
-    private func fetchNodeOptions(now: Double) async -> NodeOptions {
+    private func fetchNodeOptions(now: Double, generation: Int) async -> NodeOptions {
+        guard generation == baseGeneration else { return nodeOptions(status: 0, body: Data()) }
         let options: NodeOptions
         var successful = false
         do {
@@ -123,12 +142,15 @@ public actor MusicIndexClient {
         } catch {
             options = nodeOptions(status: 0, body: Data())
         }
+        guard generation == baseGeneration else { return options }
         if !successful, let cachedNodeOptions {
             nodeOptionsTask = nil
             return cachedNodeOptions
         }
         let source = await filterSource()
+        guard generation == baseGeneration else { return options }
         await source.setFields(options.filterFields)
+        guard generation == baseGeneration else { return options }
         if successful { cachedNodeOptions = options }
         nodeOptionsTask = nil
         return options
@@ -136,10 +158,11 @@ public actor MusicIndexClient {
 
     private func response(url: URL, now: Double) async throws -> (status: Int, retryAfter: String?, body: Data) {
         if let stoppedUntil, now < stoppedUntil { throw MusicIndexError.stopped(untilSeconds: stoppedUntil) }
+        let generation = baseGeneration
         let answer = try await http.get(url)
         if answer.status == 429 {
             let until = now + RetryAfter.seconds(header: answer.retryAfter)
-            stoppedUntil = until
+            if generation == baseGeneration { stoppedUntil = until }
             throw MusicIndexError.stopped(untilSeconds: until)
         }
         return answer

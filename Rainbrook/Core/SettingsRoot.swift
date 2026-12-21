@@ -2,7 +2,7 @@ import Foundation
 
 /// ADR 0048 item 12: the rows of the Settings root and the Library row. musicindex ADR 0145 R-ABOUT-1 item 1 adds **About**.
 public struct SettingsRootRow: Equatable, Sendable {
-    public enum Kind: Equatable, Hashable, Sendable { case library, playback, wallet, boosts, savedFilter, diagnostics, about }
+    public enum Kind: Equatable, Hashable, Sendable { case library, playback, wallet, boosts, savedFilter, node, diagnostics, about }
     public let kind: Kind
     public let title: String
     public let value: String?
@@ -10,7 +10,8 @@ public struct SettingsRootRow: Equatable, Sendable {
 
 public enum SettingsRoot {
     public static func rows(
-        downloadWhatYouAdd: Bool, streamQuality: StreamQuality, walletConnected: Bool, autoBoostOn: Bool, savedFilterText: String
+        downloadWhatYouAdd: Bool, streamQuality: StreamQuality, walletConnected: Bool, autoBoostOn: Bool, savedFilterText: String,
+        nodeHost: String
     ) -> [SettingsRootRow] {
         [
             .init(kind: .library, title: "Library", value: downloadWhatYouAdd ? "On" : "Off"),
@@ -18,6 +19,7 @@ public enum SettingsRoot {
             .init(kind: .wallet, title: "Wallet", value: walletConnected ? "Connected" : "Not connected"),
             .init(kind: .boosts, title: "Boosts", value: autoBoostOn ? "Auto-boost on" : "Auto-boost off"),
             .init(kind: .savedFilter, title: "Saved filter", value: savedFilterValue(savedFilterText)),
+            .init(kind: .node, title: "Node", value: nodeHost),
             .init(kind: .diagnostics, title: "Diagnostics", value: nil),
             .init(kind: .about, title: AboutScreen.title, value: nil)
         ]

@@ -51,3 +51,4 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0053](0053-a-pause-limit-and-an-offline-drop-limit.md) | A pause limit and an offline drop limit | accepted. It changes ADR 0021 and ADR 0035. The countdown logic comes from musicindex-lib. The code comes in parts B and C of the energy brief. |
 | [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md) | Stations and the sequence of their sources | accepted. It supersedes ADR 0017, changes ADR 0051 item 17 and applies musicindex ADR 0150. The visual criteria are open. |
 | [ADR 0055](0055-covers-from-memory-and-animated-covers.md) | Covers from memory and animated covers | accepted. It supersedes ADR 0015 and changes ADR 0049. The visual criteria are open. |
+| [ADR 0056](0056-the-node-address-setting.md) | The node address setting | accepted. It applies musicindex ADR 0157. Node task 001 gives the code. The visual criteria are open. |

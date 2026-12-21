@@ -55,6 +55,7 @@ struct RootView: View {
 
             BrowserTabRoot(title: "Search", tab: .search, request: routeRequest, resetID: searchRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
+                .id(follows.indexBase)
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
                 .tag(BrowserTabs.Tab.search)
         }

@@ -137,6 +137,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - A view shows a cover from the memory cache in its first frame. An animated cover moves in the player, the page
   header and the visible rows, but not with Reduce Motion or Low Power Mode (ADR 0055). The human visual checks of
   ADR 0055 are open.
+- The index base comes from the node address of Settings (musicindex ADR 0157, ADR 0056). No source file in
+  `Rainbrook/` holds a fixed service host; `scripts/check.sh` has the guard. The default node comes from
+  `default_node()` of musicindex-lib. The human visual checks of ADR 0056 are open.
 - ADR 0034 (the playback queue) and ADR 0035 (transport, seek and the HLS window) are accepted. Core has the models of the browser and
   queue plan: `MusicIndexClient`, the follows (`Follows.swift`), the context of an album and a
   playlist (`BrowserContext`), the Live tab runner (`LiveTab`), the overrides (`BoostOverrides`) and the auto-boost

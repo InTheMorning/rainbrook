@@ -1,0 +1,79 @@
+# ADR 0056: The Node Address Setting
+
+- Status: accepted. Node task 001 gives the code. The visual criteria are open.
+- Date: 2026-12-21
+- Bar: crosses repositories. Rainbrook applies musicindex ADR 0157, and Rainbrook for Android uses the same labels.
+  An agent can also make the opposite choice by mistake: before this record, the index host was fixed in the app.
+- Uses: musicindex ADR 0157 R-NODE-1 to R-NODE-7. That record owns the node address, the service list, the
+  overrides, the change flow and the address check. This record gives only the Rainbrook parts.
+- Source: `docs/tasks/node-task-001-node-address-setting.md`.
+
+## Context
+
+Before 2026-12-21, `MusicIndexClient.defaultBase` held `https://api.musicindex.org`, and only a debug launch
+argument could change it (ADR 0037 §The data source item 2). musicindex ADR 0157 gives each phone app one node
+address, and musicindex-lib commit `1e3209f` gives its check and the service bases.
+
+## Decision
+
+### The page
+
+1. The Settings root has the row **Node** after **Saved filter** and before **Diagnostics**. Its value is the host of
+   the node address. The row opens the page **Node** (musicindex ADR 0157 R-NODE-7 item 1).
+2. The page has, from the top: the field **Node address**, the section **Overrides** with **Index**, **Image cache**
+   and **Lyrics**, the button **Save**, the button **Reset to musicindex.org**, and one result line. Node task 001
+   step 8 gives the text of each label and cause. Rainbrook for Android uses the same text. Thus a change of a label
+   is a change in the two apps.
+
+### When a change applies
+
+3. A good **Save** or **Reset** applies the new bases at once, with no restart. Each later index request uses the new
+   index base. The library model, the Live tab list and the stations get the new base. The follows, the library
+   contents and the downloads stay.
+4. At start, the app uses the last good bases at once. It reads the service list again in the background when the
+   last good read is more than 24 hours old (musicindex ADR 0157 R-NODE-6 item 4).
+5. In a debug build, the launch argument `-rainbrook.musicIndexAPIBase` gives the index base, and the app reads no
+   service list. The UI tests use it.
+6. Rainbrook keeps the image cache base and the lyrics base. On 2026-12-21 no Rainbrook code uses them. Rainbrook
+   loads each original cover (musicindex ADR 0137 R-COVER-11 item 4).
+
+### The guard
+
+7. `scripts/check.sh` searches the source in `Rainbrook/` for a fixed index host or image cache host: the text
+   `api.musicindex.org`, `musicindex.org/art`, `musicindex.org/v1`, `musicindex.org/podcast` and the string
+   `"https://musicindex.org"`. A match stops the gate (musicindex ADR 0157 Check 3). The default node comes from
+   `default_node()` of musicindex-lib. The tests and the links to the website pages are not in the search.
+
+### A private http node
+
+8. `NSAppTransportSecurity` has `NSAllowsLocalNetworking` in `Rainbrook/Info.plist` and in
+   `Configuration/xtool-info.plist`. So the app can connect to an `http` node at a private address (musicindex ADR
+   0157 R-NODE-1 item 4). The lib check permits no other `http` address.
+
+### Durable And Situational Rules
+
+Each item is situational. It describes the node setting of musicindex ADR 0157. A record that supersedes ADR 0157
+supersedes the item that it changes.
+
+## Invariants
+
+- `NodeSettingsModelTests` proves the change flow, Reset and the start read with a fake network (musicindex ADR 0157
+  Check 2).
+- The guard of item 7 runs in `scripts/check.sh`.
+
+## Acceptance Criteria
+
+Mechanical:
+
+1. `scripts/check.sh` passes with the guard and `NodeSettingsModelTests`.
+
+Visual:
+
+1. The row **Node** shows on the Settings root, and its page shows the node address with the overrides below it.
+2. A failed change shows its cause, and the old value stays in the field.
+
+## Consequences
+
+- Until the website serves the service list, the list request gives 404. Thus the index base is
+  `https://musicindex.org`, which serves `/v1/` and `/podcast/v1/` (observation of 2026-12-21 in node task 001).
+- A person who runs only Stophammer can use Rainbrook with that index.

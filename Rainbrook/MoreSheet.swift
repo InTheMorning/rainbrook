@@ -17,7 +17,7 @@ struct MoreSheet: ViewModifier {
     var canAddToPlaylist = false
     var copyURL: String?
     var select: (() -> Void)? = nil
-    /// ADR 0048 item 35: from 8 tracks, a page with no page menu shows Reverse here. The dialog shows no check mark, so
+    /// ADR 0058 item 35: from 8 tracks, a page with no page menu shows Reverse here. The dialog shows no check mark, so
     /// the accessible name states the current sequence (musicindex ADR 0054 R-LIST-14 item 3).
     var reverse: PageReverseItem?
     var toggleReverse: (() -> Void)?

@@ -45,7 +45,7 @@ enum AccessibilityAuditBaseline {
         // does not change its text size with Dynamic Type.
         .init(screen: "library-releases", type: "contrast", element: "9 '' 'Select'"),
         .init(screen: "library-releases", type: "dynamicType", element: "9 '' 'Select'"),
-        // ADR 0048 item 35, the private test release with 8 tracks. Its tile pushes the footer of the list below the
+        // ADR 0058 item 35, the private test release with 8 tracks. Its tile pushes the footer of the list below the
         // screen, so the audit does not examine the footer now. The row "Add Private Feed…", the type word and the
         // private mark of the tile have a contrast below the limit or near it. The audit reports the title of the tile
         // as clipped. The cause is not known.

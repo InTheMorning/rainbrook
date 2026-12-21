@@ -29,7 +29,7 @@ final class TrackInfoModel: ObservableObject {
         return boost.actions.song
     }
 
-    /// The input of the info menu (ADR 0048 item 49). The crate gives the groups.
+    /// The input of the info menu (ADR 0058 item 49). The crate gives the groups.
     func infoMenuInput(station: StationRow?) -> InfoMenuInput {
         .player(song: song, trackTitle: lines.title, feedGuid: infoFeedGuid, feed: infoFeed,
                 supportLinks: boost.actions.supportLinks, station: station)

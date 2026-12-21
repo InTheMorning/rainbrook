@@ -1,6 +1,6 @@
 # Live tab task 001: The stations come from the crate station list
 
-- Decision: [ADR 0051](../adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md) items 10 to 21. It
+- Decision: [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md) items 10 to 21. It
   applies musicindex ADR 0140 (`~/build/musicindex/docs/adr/0140-the-live-tab-has-three-segments-and-stations-from-a-feed.md`).
 - Crate: musicindex-lib `0889329`, the pin of `scripts/build-musicindex-ffi.sh`. The binding is built. Read lib files
   only with `git -C ~/build/musicindex-lib show 0889329:PATH`, because the lib working tree has changes of a

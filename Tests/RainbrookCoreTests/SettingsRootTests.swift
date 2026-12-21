@@ -24,7 +24,7 @@ final class SettingsRootTests: XCTestCase {
         }
     }
 
-    /// ADR 0048 item 66.
+    /// ADR 0058 item 66.
     func testSavedFilterValueIsOffForBlankTextAndTrimmedTextElse() {
         for text in ["", "  ", "\n\t "] { XCTAssertEqual(SettingsRoot.savedFilterValue(text), "Off") }
         XCTAssertEqual(SettingsRoot.savedFilterValue("  -host:wavlake.com "), "-host:wavlake.com")

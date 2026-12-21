@@ -97,7 +97,7 @@ These facts are from Rainbrook at `e2f08a7` and musicindex-lib at `16077c6`:
 12. The button opens a sheet with **Cancel**, the title **Add Feed by URL** and **Add**. The sheet has one field
     **Feed URL**. **Add** is not active while the field is empty.
 13. During the fetch, **Add** shows a progress indicator, and **Cancel** stops the fetch.
-14. After a successful add, the sheet closes. The row of the new item shows the message of ADR 0048 §The message of
+14. After a successful add, the sheet closes. The row of the new item shows the message of ADR 0058 §The message of
     an action: "Added NAME to the Library.", with **Undo**.
 15. When the add fails, the sheet stays open with the URL in the field. The app shows the alert **Rainbrook cannot
     add this feed** with the text of the error. The texts are in the brief §Screen Words.

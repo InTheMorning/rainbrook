@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// The wait of the app for the result of a station play (ADR 0051), and the event that ends it.
+/// The wait of the app for the result of a station play (ADR 0058), and the event that ends it.
 ///
 /// ADR 0053, energy audit item D1: the lib read and its retry wait continue until the app sends
 /// `StationEvent.close` (musicindex-lib api task 042). So the end of a wait gives that event.

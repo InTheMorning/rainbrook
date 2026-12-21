@@ -163,7 +163,7 @@ public enum UITestLaunchData {
         }
     }
 
-    /// ADR 0048 item 35: a private release with 8 tracks, so its page has Reverse in **More**. The source marks it as a
+    /// ADR 0058 item 35: a private release with 8 tracks, so its page has Reverse in **More**. The source marks it as a
     /// private feed, and the `private:` key keeps it from each index read (ADR 0045 item 7).
     public static let privateReleaseTitle = "Private Test Release"
     public static var privateRelease: LibraryRelease {

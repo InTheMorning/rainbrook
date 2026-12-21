@@ -5,9 +5,9 @@
 - Date: 2026-12-19
 - Supersedes: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md), Stations with an alternate stream.
   This record restates each live rule of ADR 0017. It includes the changes of [ADR 0029](0029-the-app-name-is-rainbrook.md)
-  Decision 5, [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md) items 6 to 10,
-  [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md) and musicindex ADR 0150.
-- Changes: [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md) item 17. The candidates of
+  Decision 5, [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) items 6 to 10,
+  [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md) and musicindex ADR 0150.
+- Changes: [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md) item 17. The candidates of
   the play result go to `SourceTrial` in their sequence. The words "primary stream" and "alternate stream" mean the
   first source and each source after it.
 - Uses:
@@ -39,16 +39,16 @@ ADR 0017 had three "Changed by" lines, so this record restates its live rules in
    - **Stream**: the first stream URL. It is necessary.
    - **Alternate stream**: an optional second stream URL. It must not be equal to the first stream.
    - **Live value address**: an optional relay event URL, with the rules of `parseRelayEvent` (ADR 0008).
-2. The crate `musicindex-api` checks the fields and keeps the station rules (ADR 0051 items 13 and 20). Swift keeps
+2. The crate `musicindex-api` checks the fields and keeps the station rules (ADR 0058 items 87 and 94). Swift keeps
    no station rule.
-3. The app keeps a maximum of 20 stations of each kind together. The crate refuses a 21st station (ADR 0051
-   item 16).
+3. The app keeps a maximum of 20 stations of each kind together. The crate refuses a 21st station (ADR 0058
+   item 90).
 4. The app has no first start rule. With no stored station list, the list is empty and no station is selected
    (ADR 0029 Decision 5).
 
 ### The station list
 
-5. The station list is in the Live tab, in **My Stations** (ADR 0051 items 10 to 16). ADR 0048 items 6 to 10 give
+5. The station list is in the Live tab, in **My Stations** (ADR 0058 items 84 to 90). ADR 0058 items 6 to 10 give
    the rows, **Add Station**, the more button and **Delete Station**.
 6. A tap on a station selects it and starts its playback.
 7. The editor has **Save**. **Save** is not active while the stream field is empty. If a field is not correct,
@@ -59,7 +59,7 @@ ADR 0017 had three "Changed by" lines, so this record restates its live rules in
 ### The source sequence
 
 10. The play result of a station gives its candidates. A typed station has one candidate for each stream, in the
-    sequence of the fields. A station from a feed has the candidates of its feed (ADR 0051 item 17, musicindex ADR 0150
+    sequence of the fields. A station from a feed has the candidates of its feed (ADR 0058 item 91, musicindex ADR 0150
     R-SOURCEORDER-3 item 4).
 11. The app gives its list of playable types to the crate. The crate removes the candidates that the app cannot
     play. A candidate with no type stays in its position (R-SOURCEORDER-1 item 3, R-SOURCEORDER-3 item 5).

@@ -1,8 +1,6 @@
 # ADR 0051: The Live tab has three segments and stations from a feed
 
-- Status: accepted. It applies musicindex ADR 0140, which the operator accepted on 2026-12-11. The orchestrator
-  choices and the website session choices of musicindex ADR 0140 are open for the operator. The code comes in the
-  Live tab packets. The visual criteria are open.
+- Status: superseded by [ADR 0058](../../adr/0058-the-tabs-settings-live-tab-pages-player-and-boost-sheet.md) on 2026-12-21.
 - Date: 2026-12-11
 - Revised: 2026-12-20. Item 10 has no section **New from your artists** (musicindex ADR 0155 R-NEW-9).
 - Bar: crosses repositories. The rules come from musicindex ADR 0140, and the crate `musicindex-api` of
@@ -10,19 +8,19 @@
   agent can write a Swift copy of the station rules or keep the stations in the Swift store.
 - Owner: musicindex ADR 0140 owns each rule that this record restates. This record owns only the items that name
   Rainbrook in their text.
-- Changes: [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md) §The Live tab items 5 to 8 and 10.
+- Changes: [ADR 0048](./0048-the-tabs-settings-pages-player-and-boost-sheet.md) §The Live tab items 5 to 8 and 10.
   The Live tab has three segments, and **Stations** is the station list of **My Stations**.
-- Changes: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md) §The station list. The station list holds the stations
+- Changes: [ADR 0017](./0017-stations-with-alternate-stream.md) §The station list. The station list holds the stations
   from a feed and the typed stations. The crate keeps the station rules and gives the stored text.
-- Changed by: [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md), item 17. The candidates of the play
+- Changed by: [ADR 0054](../../adr/0054-stations-and-the-sequence-of-their-sources.md), item 17. The candidates of the play
   result go to `SourceTrial` in their sequence.
 - Uses:
   - musicindex ADR 0117 R-CORE-1 (the crates own the client logic).
   - musicindex ADR 0121 R-IO-1 and R-IO-2, and musicindex ADR 0125 R-VIEW-1 (the step function and the time event).
   - musicindex ADR 0139 R-NOTICE-2 (the pill of a deleted station).
-  - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item).
-- Related: [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md) gives the segmented control.
-  [ADR 0057](0057-the-musicindex-browser.md) §The Live tab gives the rows of the followed sections.
+  - [ADR 0032](../../adr/0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item).
+- Related: [ADR 0041](../../adr/0041-the-highlight-colors-segments-and-grain-of-musicindex.md) gives the segmented control.
+  [ADR 0057](../../adr/0057-the-musicindex-browser.md) §The Live tab gives the rows of the followed sections.
 - Source: musicindex-lib `docs/tasks/api-task-027.md` at commit `1f83f81`, and the section "Handoff: rainbrook" of
   `research_notes/client-apps/live-tab-stations-plan.md` in `../musicindex-research` at commit `bbc1ec3`.
 - Orchestrator reading, 2026-12-11, of musicindex ADR 0140 R-STATION-2 items 4 and 5: when the selected live item has

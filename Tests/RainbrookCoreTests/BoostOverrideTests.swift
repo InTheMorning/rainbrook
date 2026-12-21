@@ -49,7 +49,7 @@ final class BoostOverrideTests: XCTestCase {
 }
 
 extension BoostOverrideTests {
-    // ADR 0048 item 29: the first read deletes stored artist overrides.
+    // ADR 0058 item 29: the first read deletes stored artist overrides.
     func testStoredArtistOverrideIsDeletedWithoutLosingOtherOverrides() throws {
         let data = Data("""
         [

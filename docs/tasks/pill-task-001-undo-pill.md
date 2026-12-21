@@ -1,6 +1,6 @@
 # Pill task 001: The undo pill and the short pill
 
-- Decision: [ADR 0048](../adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) items 10 and 59 to 65,
+- Decision: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) items 10 and 59 to 65,
   [ADR 0034](../adr/0034-the-playback-queue.md) §Start, add and remove item 4 and
   [ADR 0044](../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md) items 15, 33, 47 and 48.
 - Source of the rules: musicindex ADR 0139 R-NOTICE-2 and R-NOTICE-4 at musicindex commit `205339b`.

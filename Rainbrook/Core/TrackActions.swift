@@ -60,7 +60,7 @@ public struct KeptManualTarget: Equatable, Sendable {
 }
 
 public struct TrackActions: Equatable, Sendable {
-    /// The song that plays (ADR 0048 item 51). The crate selects it (`trackSongSelect`, musicindex ADR 0117 R-CORE-1).
+    /// The song that plays (ADR 0058 item 51). The crate selects it (`trackSongSelect`, musicindex ADR 0117 R-CORE-1).
     public let song: TrackSong?
 
     /// What a manual boost can pay now, or nil. ADR 0047 §Manual boost owns the rule.

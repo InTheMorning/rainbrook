@@ -4,7 +4,7 @@ import Observation
 import MusicIndexFFI
 import RainbrookCore
 
-/// One station list supplies the rows, storage and playback results (ADR 0051).
+/// One station list supplies the rows, storage and playback results (ADR 0058).
 @MainActor
 @Observable
 final class StationsModel {

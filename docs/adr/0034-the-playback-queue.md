@@ -7,7 +7,7 @@
 - Revised: 2026-12-07. §The end of the queue item 2: the switch **Then play the station** becomes the setting
   **At end of queue**, with three options. Operator choice of 2026-12-07, Finding 2 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
 - Revised: 2026-12-11. §Start, add and remove item 4: **Clear** and the swipe delete of an item of **Up Next** show
-  the undo pill of ADR 0048 item 59. **Undo** puts back each item at its position. Source: musicindex ADR 0139.
+  the undo pill of ADR 0058 item 59. **Undo** puts back each item at its position. Source: musicindex ADR 0139.
 - Revised: 2026-12-12. §Persistence: the app also stores the last source (a station, a live item or the queue). After
   a restart, the mini player shows that source. Finding of the operator on the iPhone build of `3ff3291`: the mini
   player always showed the last track.
@@ -76,7 +76,7 @@ item of the context plays.
 3. The listener can reorder **Up Next** and remove an item from it. The queue screen uses the shared list rules
    below.
 4. **Clear** removes all items of **Up Next**. The context stays. **Clear** and the swipe delete of an item show the
-   undo pill of ADR 0048 item 59. **Undo** puts back each removed item at its position. An item that plays at that
+   undo pill of ADR 0058 item 59. **Undo** puts back each removed item at its position. An item that plays at that
    time does not come back.
 
 ### The end of the queue

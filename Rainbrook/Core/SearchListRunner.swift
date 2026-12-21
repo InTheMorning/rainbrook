@@ -595,7 +595,7 @@ public struct LibraryIO: CrateList {
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 
-/// Runs station requests through the existing list transport (ADR 0051).
+/// Runs station requests through the existing list transport (ADR 0058).
 /// Only ListRunner accesses this adapter after initialization.
 public final class StationIO: CrateList, @unchecked Sendable {
     public typealias Event = StationEvent

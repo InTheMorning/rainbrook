@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The model of the saved filter page (ADR 0048 items 70 to 73). It keeps the field text and the shown messages.
+/// The model of the saved filter page (ADR 0058 items 70 to 73). It keeps the field text and the shown messages.
 /// `SavedCatalogFilter` makes the check and stores the text.
 @MainActor @Observable
 public final class SavedFilterEditor {

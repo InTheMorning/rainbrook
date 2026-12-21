@@ -39,7 +39,7 @@ and two view icons. The Playlists tab has the segments **Queue**, **Personal** a
 in two places: the Playlists tab and the **Up Next** sheet of the player.
 
 The operator compared three designs on 2026-12-09 and selected design B. Design B keeps the look of Rainbrook
-(ADR 0041) and the player (ADR 0048 §The player screen). It changes the tabs, the Library and one Search section.
+(ADR 0041) and the player (ADR 0058 §The player screen). It changes the tabs, the Library and one Search section.
 
 The README of design B also gives item P-8, the auto-boost heart of the player. P-8 changes the boost signals.
 ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidated boosts record (global
@@ -52,10 +52,10 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 1. The app has four tabs, in this sequence: **Live**, **Library**, **Settings** and **Search**. **Live** is the start
    tab. The Playlists tab is removed.
 2. No tab root has a **Settings** button. A page that the listener opened from a tab has a back button at the top
-   left. ADR 0048 item 4 continues to apply: each tab has its own navigation stack.
-3. The **Settings** tab shows the Settings root of ADR 0048 items 12 and 13 as its root screen. The root has no
+   left. ADR 0058 item 4 continues to apply: each tab has its own navigation stack.
+3. The **Settings** tab shows the Settings root of ADR 0058 items 12 and 13 as its root screen. The root has no
    **Done**, because it is a tab and not a sheet.
-4. The **Auto-boost settings** row of the boost sheet (ADR 0048 item 56) opens the Auto-boost screen in a sheet.
+4. The **Auto-boost settings** row of the boost sheet (ADR 0058 item 56) opens the Auto-boost screen in a sheet.
    That sheet has **Done**, and **Done** goes back to the boost sheet.
 5. The app follows the light or dark appearance of the system. No screen has a light and dark button (P-10).
 
@@ -69,7 +69,7 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 7. **Playlists** has no **Select**, because a playlist has no Library action.
 8. ADR 0044 items 2 to 9 continue to give the rows and the footers of **Releases**, **Artists** and **Tracks**.
 9. The last row of **Releases** is **Add Private Feed…**, in the accent color, as **Add Station** in the Live tab
-   (ADR 0048 item 7). It opens the sheet of ADR 0045 items 12 to 14. It has a touch target of 44 points. It does
+   (ADR 0058 item 7). It opens the sheet of ADR 0045 items 12 to 14. It has a touch target of 44 points. It does
    not show during a selection.
 
 ### The Sort and View menu
@@ -117,8 +117,8 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 20. The header of a personal playlist page shows a lock icon and "Your playlist · on this iPhone" in the place of the
     type word. Its actions are **Play** and **More** (ADR 0044 item 42). ADR 0044 item 43 continues to give the
     drag handle.
-21. A public playlist page keeps the header of ADR 0048 item 31 with the playlist dot. Its actions are **Play**,
-    **Follow** and **Support links** (ADR 0048 item 32).
+21. A public playlist page keeps the header of ADR 0058 item 31 with the playlist dot. Its actions are **Play**,
+    **Follow** and **Support links** (ADR 0058 item 32).
     No action on the page changes the playlist.
 22. **Add to Playlist…** shows **New Playlist**, then each personal playlist. A row shows the artwork, the name and
     "N tracks". The footer is "Your playlists stay on this iPhone. A public playlist is a feed. You follow it, and you
@@ -126,7 +126,7 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 
 ### The queue
 
-23. The queue shows only in the **Up Next** sheet of the player (ADR 0034, ADR 0048 item 39). The Library has no
+23. The queue shows only in the **Up Next** sheet of the player (ADR 0034, ADR 0058 item 39). The Library has no
     queue segment. The sheet keeps the sections **Now playing**, **Up Next**, **Playing from** and **History**.
 
 ### Search

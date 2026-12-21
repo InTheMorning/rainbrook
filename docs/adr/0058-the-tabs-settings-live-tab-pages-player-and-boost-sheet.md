@@ -1,89 +1,74 @@
-# ADR 0048: The tabs, Settings, the pages, the player and the boost sheet
+# ADR 0058: The tabs, Settings, the Live tab, the pages, the player and the boost sheet
 
-- Status: accepted. Phases 2, 3, 9 and 10 of the mockup build plan give the code of each item. §The saved filter
-  has code from saved filter task 002. Its visual criteria are open.
-- Date: 2026-12-09
-- Changed by: [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md), §The Live tab items 5 to 8
-  and 10.
-- Changed by: musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md`
-  in musicindex), items 12, 27 and 53: the row **About**, no **App name** field, and the two boost text footers.
-- Changed by: musicindex ADR 0154
-  (`docs/adr/0154-the-phone-apps-use-plain-glyphs-and-icon-only-slide-buttons.md` in musicindex), R-GLYPH-1: the
-  edit button of a station row shows three dots with no circle (`ellipsis`).
-- Supersedes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md), The tabs,
-  Settings, the pages, the player and the boost sheet. ADR 0040 had three "Changed by" lines (ADR 0044, ADR 0046
-  and ADR 0047). The saved filter row is a fourth change of item 12. This record restates each live rule of ADR
-  0040, with the changes of those three records, and keeps its section names and its item numbers.
-- Revised: 2026-12-06. Item 28: the Boosts screen keeps a **Boost history** row. The cause: **Boost** is not
-  active without a payable target (item 2), so the boost sheet cannot always show the history.
-- Revised: 2026-12-07. Items 54, 57 and 58: on the boost sheet, **Boost history** is one closed row. Each entry
-  has one of four results, and each result mark has its own color.
-- Revised: 2026-12-07. Items 22 and 23: the row **At end of queue**, and one line below each row name in place of
-  the footer. Operator choice of 2026-12-07, Findings 1 and 2 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
-- Revised: 2026-12-11. Items 10 and 59 to 65: a removal shows the undo pill of musicindex ADR 0139, and **Play
-  Next** and **Add to Queue** show its short pill. An addition shows no message. This replaces the operator choice of
-  2026-12-05 about the row that keeps the message until the next action.
-- Revised: 2026-12-20. Items 12 and 22: the Settings root starts with the row **Library**, and its screen holds
-  **Download what you add**. The cause: the listener did not find the download setting in the row **Playback**
-  (operator finding of 2026-12-20, "Open Findings" of `research_notes/client-apps/rainbrook-port-status.md` in
-  musicindex-research). The row is before **Playback**, as the orchestrator session asked.
-- Operator choice, 2026-12-11, relayed by the orchestrator session: option A of the drawings of musicindex ADR 0139,
-  the small pill. **Play Next** and **Add to Queue** show the same pill with a short text for approximately 3 seconds
-  and with no **Undo**.
-- Operator choice, 2026-12-07, relayed by the orchestrator session: "Boost history should be a collapsed row.
-  Opening it should show color-coded items instead of all-flat color successes, partial and failure icons." The
-  source is finding 7 of the operator findings of 2026-12-07 in musicindex-research.
-- Operator choice, 2026-12-12, relayed by the orchestrator session, with no mockup: the **Support links** button
-  leaves the player button row, and its links become the group **Support links** of the info menu. Its place in the
-  row gets the Library state icon of the song that plays, with the states and the taps of a track row. The info
-  menu gets the first group **Song: TITLE** with **Open Release**. Items 39, 49, 50 and 51 give the rules.
-- Operator choice, 2026-12-06: the edit button of a station row shows three dots (`ellipsis`, with no circle
-  since musicindex ADR 0154 R-GLYPH-1), not the info symbol. The operator rejected the wrench and the pencil. The cause: the
-  player uses the info button for a menu, and the gear is the Settings button of the tab. Items 6 and 7 give the
-  change.
-- Operator choice, 2026-12-11, relayed by the orchestrator session: in Search, the mini player must not move up
-  above the keyboard. It stays above the tabs, and the keyboard covers it, as in the system music apps. Item 2
-  gives the rule.
-- Operator choice, 2026-12-06: the mini player shows the track title and the artist of item 39, not the name of
-  the source. Item 2 points to item 39, and item 40 names only the navigation bar.
-- Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
-  The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype"
-  (`https://claude.ai/artifact/QdoMTg3qoR1UqJqYtXtFJU`). This record gives their screens in words.
-- Operator choice, 2026-12-10, relayed by the orchestrator session: on the boost sheet, **Auto-boost** is above
-  **Payments**. Item 52 gives the sequence.
+- Status: accepted. The code exists. The visual acceptance criteria are open.
+- Date: 2026-12-21
+- Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
+  [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
+  - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
+    musicindex ADR 0145 and musicindex ADR 0154) and six "Revised" lines. The row **Node** of ADR 0056 is a fourth
+    change of item 12. ADR 0048 restated
+    [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md).
+  - ADR 0051, The Live tab has three segments and stations from a feed, changed ADR 0048 §The Live tab. Its items 1
+    to 21 are items 75 to 95 of this record. [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md) changed
+    its item 17, and item 91 includes that change.
+- This record restates each live rule of ADR 0048 and ADR 0051 with their changes. It keeps the section names and
+  the item numbers 1 to 74 of ADR 0048. Item N of ADR 0051 is item N + 74 of this record.
+- Bar: crosses repositories. The rules apply musicindex ADR 0140, ADR 0145, ADR 0154, ADR 0155 and ADR 0157.
+  The crate `musicindex-api` of musicindex-lib holds the Live tab and station logic.
+- Uses:
+  - musicindex ADR 0140 (the Live tab segments and the stations from a feed). It owns each rule of items 75 to 95
+    that this record restates. This record owns only the items that name Rainbrook in their text.
+  - musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md` in
+    musicindex), items 12, 27 and 53: the row **About**, no **App name** field, and the two boost text footers.
+  - musicindex ADR 0154 (`docs/adr/0154-the-phone-apps-use-plain-glyphs-and-icon-only-slide-buttons.md` in
+    musicindex), R-GLYPH-1: the edit button of a station row shows three dots with no circle (`ellipsis`).
+  - musicindex ADR 0155 R-NEW-9: the Live tab has no section **New from your artists**.
+  - [ADR 0056](0056-the-node-address-setting.md) and musicindex ADR 0157: the row **Node** and its page.
+  - musicindex ADR 0117 R-CORE-1 (the crates own the client logic), musicindex ADR 0121 R-IO-1 and R-IO-2, and
+    musicindex ADR 0125 R-VIEW-1 (the step function and the time event).
+  - musicindex ADR 0139 R-NOTICE-2 (the pill of a removal).
+  - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item and of a
+    station from a feed).
 - Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
   The daily limit is only on the Auto-boost screen.
-- Changes: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md) §The station list, the items "Settings has a
-  **Stations** section" and "**Add** opens an empty station editor". The list is in the Live tab, and the button is
-  **Add Station**. The editor has **Delete Station**. The more button of a row opens its editor.
 - Changes: [ADR 0022](0022-playback-log-and-artwork-retry.md) §The playback log, the path "Settings › Playback log".
   The path is **Settings › Diagnostics › Playback log**.
 - Changes: [ADR 0031](0031-episode-date-and-support-links.md) §The Support links button items 10 to 13. The
   player has no **Support links** button. The links are the group **Support links** of the info menu (item 49).
   The button row has the info button and the Library state icon of the song that plays (item 51). Items 14 to 16
   stay for the **Support links** button of a page (item 37).
-- Changes: [ADR 0036](../archive/adr/0036-boosts.md) §Settings, §Overrides items 2, 3, 5, 9, 10 and 11, §Manual boost (the split bullet and the
-  **Payment details** bullet), §The split item 5 and §The history. The boost items are
-  on the **Boosts** screen. The boost sheet has the splits, the auto-boost rows and the boost history. An override
-  has no artist target (item 29).
-- Changes: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The tabs items 1 and 2, §The Live tab and §The pages. The app
-  has four tabs. **Stations** is a section of the Live tab. Each page has a header.
 - Changes: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md) §Decision item 6. The daily limit is only on the
   Auto-boost screen.
-- Operator choice, 2026-12-05: each setting applies at once. Settings has no **Save** and no **Cancel**.
+- Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
+  The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype"
+  (`https://claude.ai/artifact/QdoMTg3qoR1UqJqYtXtFJU`). This record gives their screens in words.
+- Operator choice, 2026-12-05: each setting applies at once. Settings has no **Save** and no **Cancel**. The page
+  **Node** is the one exception (item 14).
+- Operator choice, 2026-12-21, relayed by the orchestrator session: the page **Node** keeps **Save**, because
+  musicindex ADR 0157 R-NODE-6 does not let an address that the app did not check apply (ADR 0056 item 3).
+  Rainbrook for Android has the same button.
 - Operator choice, 2026-12-05: the artist page has no **Auto-boost**.
 - Operator choice, selected by the orchestrator session, 2026-12-05: an override has no artist target, and the app
   deletes the stored artist overrides. No screen sets an artist override, and a rule that no screen reaches is
   deleted (global rule "Delete dead things").
 - Operator choice, 2026-12-05: the info menu of the player has no API JSON and no GUID.
-- Operator choice, 2026-12-05: after a change that the listener can take back, the row stays in its place and shows
-  the message with **Undo** until the next action. The app shows no toast and no bar (musicindex ADR 0026
-  R-NOTICE-1 items 1 and 3). The orchestrator session relayed the answer.
 - Operator choice, 2026-12-05: the boost sheet names the split of a target **Payments**, the word of musicindex.org
   (musicindex ADR 0085 R-WORD-2). The field name `split` of `podcast:valueRecipient` stays in the code.
 - Operator choice, 2026-12-05: no build of Rainbrook went to a person other than the operator. Item 29 deletes the
   stored artist overrides with no message.
 - Operator choice, 2026-12-05: Rainbrook copies the layout of musicindex.org where the app has the same screen.
+- Operator choice, 2026-12-06: the edit button of a station row shows three dots (`ellipsis`, with no circle
+  since musicindex ADR 0154 R-GLYPH-1), not the info symbol. The operator rejected the wrench and the pencil. The
+  cause: the player uses the info button for a menu, and the gear is the Settings button of the tab.
+- Operator choice, 2026-12-06: the mini player shows the track title and the artist of item 39, not the name of
+  the source. Item 2 points to item 39, and item 40 names only the navigation bar.
+- Operator choice, 2026-12-06: the Boosts screen keeps a **Boost history** row (item 28).
+- Operator choice, 2026-12-07, relayed by the orchestrator session: "Boost history should be a collapsed row.
+  Opening it should show color-coded items instead of all-flat color successes, partial and failure icons." The
+  source is finding 7 of the operator findings of 2026-12-07 in musicindex-research. Items 57 and 58 give the rules.
+- Operator choice, 2026-12-07: the row **At end of queue**, and one line below each row name in place of the footer
+  (items 22 and 23). The source is Findings 1 and 2 of the
+  [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
 - Operator choice, 2026-12-09, relayed by the orchestrator session: the saved filter field is in the Settings root,
   in the same place as Rainbrook for Android ADR 0005 (option A). A row **Saved filter** opens a page with the field
   and its help text. The operator can change this choice at the human check.
@@ -92,9 +77,28 @@
   a different filter. A store at each change sends a new catalog request at each key.
 - Operator choice, selected by Rainbrook, 2026-12-09: a warning shows in the `warning` color token, and an error in
   the `danger` color token of musicindex-assets.
+- Operator choice, 2026-12-10, relayed by the orchestrator session: on the boost sheet, **Auto-boost** is above
+  **Payments**. Item 52 gives the sequence.
+- Operator choice, 2026-12-11, relayed by the orchestrator session: option A of the drawings of musicindex ADR 0139,
+  the small pill. **Play Next** and **Add to Queue** show the same pill with a short text for approximately 3 seconds
+  and with no **Undo**. A removal shows the undo pill (items 59 to 65).
+- Operator choice, 2026-12-11, relayed by the orchestrator session: in Search, the mini player must not move up
+  above the keyboard. It stays above the tabs, and the keyboard covers it, as in the system music apps. Item 2
+  gives the rule.
+- Operator choice, 2026-12-11: the operator accepted musicindex ADR 0140. Items 75 to 95 apply it.
+- Orchestrator reading, 2026-12-11, of musicindex ADR 0140 R-STATION-2 items 4 and 5: when the selected live item has
+  no stream, the row shows **Off air**. This is also true when a different live item of the feed has a stream.
+- Operator choice, 2026-12-12, relayed by the orchestrator session, with no mockup: the **Support links** button
+  leaves the player button row, and its links become the group **Support links** of the info menu. Its place in the
+  row gets the Library state icon of the song that plays, with the states and the taps of a track row. The info
+  menu gets the first group **Song: TITLE** with **Open Release**. Items 39, 49, 50 and 51 give the rules.
+- Operator choice, 2026-12-20: the Settings root starts with the row **Library**, and its screen holds **Download
+  what you add** (items 12 and 22). The cause: the listener did not find the download setting in the row
+  **Playback** (operator finding of 2026-12-20, "Open Findings" of
+  `research_notes/client-apps/rainbrook-port-status.md` in musicindex-research).
 - Closes: musicindex ADR 0128 "What This Record Leaves Open" item 2, for the iPhone app.
 - Class: situational. Supersede this record when the app gets a different tab set, a different save method for
-  settings, or a different primary screen.
+  settings, a different Live tab design or a different primary screen.
 - Related:
   - [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md): the colors, the segmented control and
     the grain of the screens of this record.
@@ -102,8 +106,20 @@
   - [ADR 0043](0043-the-on-screen-keyboard-closes-as-in-system-apps.md): the keyboard of each field.
   - [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md): the Library tab, the selection, the
     downloads, the Playlists tab and the **More** sheet.
+  - [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md): the station data and the source sequence.
+  - [ADR 0057](0057-the-musicindex-browser.md): the rows of the followed sections and the data source.
   - Rainbrook for Android ADR 0005: `~/build/rainbrook-android/docs/adr/0005-the-saved-filter-setting.md`.
   - musicindex ADR 0128: the saved catalog filter.
+- Source of items 75 to 95: musicindex-lib `docs/tasks/api-task-027.md` at commit `1f83f81`, and the section
+  "Handoff: rainbrook" of `research_notes/client-apps/live-tab-stations-plan.md` in `../musicindex-research` at
+  commit `bbc1ec3`.
+
+## Terms
+
+- A **segment** is one part of a segmented control. It is an established term.
+- A **station from a feed** and a **typed station** have the meanings of musicindex ADR 0140 §Terms. They are
+  project terms.
+- The **crate station list** is `StationList` of the module `station` of `musicindex-api`. It is a project term.
 
 ## Context
 
@@ -123,6 +139,15 @@ the version line. A survey of HitIt, Studio and musicindex.org on the same day f
 musicindex ADR 0128 gives one saved filter text that the app sends with each catalog request. The crate makes the
 check of the text, and the app stores the text. Before this record, the iPhone app stored the text in
 `UserDefaults` (`SavedCatalogFilter`) and had no field to change it. A launch argument set the text.
+
+Before 2026-12-11, the Live tab showed one list: the followed sections, with **Stations** between them. The app kept
+the stations in `Rainbrook/Core/StationStore.swift`, and Swift checked each typed station. musicindex ADR 0140 gives
+the Live tab the segments **My Stations**, **Music** and **Podcasts**, and gives a station that reads its stream from
+a feed. musicindex-lib `1f83f81` gives `LiveTabList` with `LiveSegment` and `LiveSegmentView`, and the crate station
+list.
+
+On 2026-12-21, musicindex ADR 0157 gives each phone app one node address. ADR 0056 adds the row **Node** to the
+Settings root.
 
 ## Decision
 
@@ -144,12 +169,13 @@ check of the text, and the app stores the text. Before this record, the iPhone a
 
 ### The Live tab
 
-5. The Live tab has these sections, in this sequence: **Live now**, **Starting soon**, **Stations**, **Recently
-   live** and **New from your artists**. ADR 0057 §The Live tab gives the rows of each section except
-   **Stations**. A section with no row does not show, except **Stations**.
-6. **Stations** has the rows of ADR 0054 §The station list. A row shows the name and the host of the stream. A mark
-   shows the selected station. A tap on a row selects the station and plays it. The more button of a row opens
-   its editor. A swipe to the left on a row deletes the station.
+5. The Live tab has the segments of items 75 to 77. The segment **My Stations** shows **Stations**, then **Live
+   now**, **Starting soon** and **Recently live** of the followed feeds (item 84). ADR 0057 §The Live tab gives the
+   rows of each section except **Stations**. A section with no row does not show, except **Stations**. The Live tab
+   has no section **New from your artists** (musicindex ADR 0155 R-NEW-9).
+6. **Stations** has the rows of item 85 and of ADR 0054 §The station list. A mark shows the selected station. A tap
+   on a row with `canPlay` selects the station and plays it (item 86). The more button of a row opens its editor,
+   or for a station from a feed only **Delete Station** (item 88). A swipe to the left on a row deletes the station.
 7. After the rows, **Add Station** opens an empty editor. The footer is "A tap on a station plays it. The more
    button edits it." The footer also shows the relay status text of `RelayStatusText`, if there is one.
 8. With no station, the section shows "Add a station to play." and **Add Station** (musicindex ADR 0026 R-EMPTY-1).
@@ -158,25 +184,29 @@ check of the text, and the app stores the text. Before this record, the iPhone a
    (ADR 0054). A station is an item that the listener makes, not a setting, so the editor keeps **Save**.
 10. The editor of a station that exists has **Delete Station** at the end. A delete from the editor, from the swipe
     or from the player shows the undo pill of item 59. The row leaves the list immediately. A delete of the selected station stops the
-    playback (ADR 0054). **Undo** gives back the station and its selection. It does not start the playback.
+    playback (ADR 0054). **Undo** gives back the station and its selection (item 89). It does not start the
+    playback.
 11. When the editor saves, and when the selected station changes, the app reads the relay event address of the
     selected station again. If the address changed, `TrackInfoModel` starts the relay client again.
 
 ### The Settings root
 
-12. The Settings tab has a list with seven rows, in this sequence: **Library**, **Playback**, **Wallet**,
-    **Boosts**, **Saved filter**, **Diagnostics** and **About**. Each row opens its screen in the navigation stack.
+12. The Settings tab has a list with eight rows, in this sequence: **Library**, **Playback**, **Wallet**,
+    **Boosts**, **Saved filter**, **Node**, **Diagnostics** and **About**. Each row opens its screen in the navigation stack.
     Each row shows a short value at its end:
     - **Library**: "On" or "Off", the value of **Download what you add**.
     - **Playback**: the stream quality.
     - **Wallet**: "Connected" or "Not connected".
     - **Boosts**: "Auto-boost on" or "Auto-boost off".
     - **Saved filter**: the saved text, or "Off" (item 66).
+    - **Node**: the host of the node address. ADR 0056 gives the page **Node** (musicindex ADR 0157 R-NODE-7).
     - **Diagnostics**: no value.
     - **About**: no value. musicindex ADR 0145 R-ABOUT-1 to R-ABOUT-3 give its screen and the Licenses screen.
 13. The footer of the root is "Each change applies at once." Below it is the version line of musicindex ADR 0083
     R-VERSION-4, with **Copy**. The listener can select the text of the line.
-14. The Settings tab has no **Done**, **Cancel** or **Save**. The **Auto-boost settings** row of the boost sheet
+14. The Settings tab has no **Done**, **Cancel** or **Save**, with one exception: the page **Node** has **Save**
+    and **Reset to musicindex.org** (ADR 0056 items 2 and 3). musicindex ADR 0157 R-NODE-6 does not let an address
+    apply before the app checks it, and the check reads the network. The **Auto-boost settings** row of the boost sheet
     opens the Auto-boost screen in a sheet. That sheet has **Done**, and **Done** goes back to the boost sheet.
 15. Each setting is on one screen only. A screen can show a link to the screen of a setting. It does not show a
     second control for that setting.
@@ -448,6 +478,75 @@ the parts of Rainbrook.
     argument `-rainbrook.catalogFilter.text TEXT` sets it for a simulator check. The key does not change without a
     new record.
 
+### The Live tab segments
+
+75. The Live tab has the segmented control of ADR 0041 with the segments of `LiveTabView.segments`, in that sequence:
+    **My Stations**, **Music** and **Podcasts** (musicindex ADR 0140 R-LIVETAB-1 item 1). The control shows
+    **Podcasts** only when the crate gives it (R-LIVETAB-1 item 3).
+76. The app stores the segment that the person selected last, in the key `rainbrook.live.segment`. When the Live tab
+    opens, the app sends `Segment` with the stored segment before `Open`. With no stored segment, the app sends no
+    `Segment`, and the crate shows **Music** (R-LIVETAB-1 item 2). The app shows `LiveTabView.segment`, because the
+    crate moves a selected **Podcasts** to **Music** (R-LIVETAB-1 item 3).
+77. The app gives the time to the crate in each event, and the crate starts each read (R-LIVETAB-2 item 2).
+
+### Music and Podcasts
+
+78. **Music** shows `LiveTabView.music`, and **Podcasts** shows `LiveTabView.podcasts`. Each shows **Live now**, then
+    **Starting soon**, in the order of the crate (R-LIVETAB-2 items 1 and 3). A section with no row does not show.
+79. With no row in the two sections, the segment shows "Nothing is live or starting soon." (R-LIVETAB-2 item 4). This
+    text is a Rainbrook choice, open for the operator. It has no glossary row.
+80. The segment shows the filter line of `LiveSegmentView.filter`, and the failure text of its `state`, as the
+    followed sections do (R-LIVETAB-2 items 5 and 6).
+81. A row has **Play** when `canPlay` is true (R-LIVETAB-3 item 1). A row shows the live dot and **Live now** only when
+    `showsLiveDot` is true (R-LIVETAB-3 item 4).
+82. A row has **Add** when `added` is false, and **Added** when it is true (R-LIVETAB-3 items 2 and 3). **Add** sends
+    `AddFeed` to the crate station list with the feed GUID, the group, the live item GUID, the title and the image of
+    the row. **Added** is not active.
+83. After each change of the station list, the app sends `Stations` with `StationListView.feedGuids` to `LiveTabList`
+    (api task 027, §The Live tab item 8).
+
+### My Stations
+
+84. **My Stations** shows the station list first. Under it, it shows **Live now**, **Starting soon** and **Recently
+    live** of the followed feeds (R-STATION-1 items 1 and 3, musicindex ADR 0155 R-NEW-9). ADR 0057 §The Live tab
+    gives the rows of these sections. A section with no row does not show, except the station list.
+85. The station list shows the rows of `StationListView` in its order, with the two kinds in one list (R-STATION-1
+    item 1). A row shows the name. A typed station also shows the host of its stream. A station from a feed also
+    shows its image, the live dot when `showsLiveDot` is true, **Off air** for the state `OffAir`, and the text of
+    the state `Failed`.
+86. A tap on a row with `canPlay` selects the station and sends `Play`. The app plays the sources of the play result
+    (§Playback of a station). A row with the state `OffAir` has no **Play**, and its tap does nothing (R-STATION-2
+    item 5).
+87. After the rows, **Add Station** opens an empty editor for a typed station (R-STATION-1 item 4, item 7). The
+    editor keeps its fields and its **Save** (item 9). The crate checks the fields, and `stationErrorText` with the
+    app name "Rainbrook" gives the error text.
+88. The more button of a typed station opens its editor. The more button of a station from a feed shows only
+    **Delete Station**, because the person types no field of it. This is a Rainbrook choice.
+89. A delete of a station of each kind shows the undo pill of item 10 (R-STATION-1 item 5). **Undo** sends
+    `Restore` with the `StationDeletion` of the crate.
+90. When **My Stations** opens, the app sends `Open` to the crate station list, so each station from a feed reads its
+    feed (R-STATION-2 item 2). The crate refuses a 21st station of any kind (R-STATION-1 item 2). The app shows the
+    error text of the crate.
+
+### Playback of a station
+
+91. The play result of the crate gives the candidates, the live values and the `trackInfo` of the station. The
+    candidates go to `SourceTrial` in their sequence (ADR 0054 §The source sequence). The words "primary stream" and
+    "alternate stream" mean the first source and each source after it.
+92. For a typed station, `trackInfo` gives the relay event, as before. For a station from a feed, the live values
+    give the event by ADR 0032 items 13 to 15, as for a live item (R-STATION-2 item 3).
+93. The App Intents and the play URL play the selected station. A station from a feed then sends `Play`, and it plays
+    when the answer of the feed route gives a stream. With no connection to the index, it does not play
+    (musicindex ADR 0140 §Consequences).
+
+### Station storage
+
+94. The app keeps the stored text of the crate station list (`toJson`) in the key `rainbrook.stations`, and the
+    selected id in the key `rainbrook.selectedStationID`. The app writes them when a result has `changed` true. Swift
+    keeps no station rule (musicindex ADR 0117 R-CORE-1, R-STATION-4 item 2).
+95. The crate reads the stations that an earlier version of the app saved, with no loss (R-STATION-3 item 2). The app
+    does no separate move step.
+
 ## Alternatives Considered
 
 ### The settings layout of musicindex ADR 0059: a tab row and one Save bar
@@ -469,6 +568,16 @@ result after it, in one place. The Boosts screen also opens it (item 28).
 The mockup shows it there. musicindex ADR 0083 R-VERSION-4 puts it at the end of Settings, and Rainbrook already
 follows that rule.
 
+### Keep the Swift station store, and add the stations from a feed in Swift
+
+The app then needs no change of the stored value. But musicindex ADR 0140 R-STATION-4 puts the station rules in the
+crate, and Rainbrook for Android uses the same rules.
+
+### No Save on the page Node
+
+The page then follows item 14 with no exception. But a typed address applies only after the app reads its service
+list, and that read can fail (musicindex ADR 0157 R-NODE-6). A store at each key sends a read at each key.
+
 ### The saved filter field in Search
 
 The field can be in the Search tab, adjacent to the search field. The listener then sees the filter where it
@@ -482,8 +591,11 @@ Settings. The two apps keep one place.
 - A change cannot be canceled as a group. A listener who changes a value by mistake changes it back.
 - The page read of a release, a playlist and a curator gets one more include. It adds no request.
 - The boost sheet and the **Boost history** screen show one history view.
-
-- The Settings root has seven rows. The launch argument stays for the simulator checks.
+- The Settings root has eight rows. The launch argument of the saved filter stays for the simulator checks.
+- The Live tab opens on **Music** the first time. A person who follows artists selects **My Stations** to see the
+  followed sections.
+- Each play of a station from a feed needs a read of the index.
+- The Swift files `Station.swift`, `StreamAddress.swift` and `StationList.swift` and their rules are not in the app.
 
 ## Open Points
 
@@ -508,9 +620,11 @@ Settings. The two apps keep one place.
   (item 13), because Rainbrook follows musicindex ADR 0083 R-VERSION-4.
 - Operator choice, selected by Rainbrook, 2026-12-05: the station editor marks no field as required. musicindex
   ADR 0111 and ADR 0120 do not name Rainbrook in their scope. **Save** is not active without a stream (ADR 0054).
-
 - The glossary row for **Saved filter** and "Off" (musicindex ADR 0087 R-WORD-13). The glossary is in the
   musicindex repository.
+- The words **Added** and **Off air**, and the eight orchestrator choices of musicindex ADR 0140, are open for the
+  operator.
+- The empty text of item 79 and the more button of item 88 are open for the operator.
 - Android ADR 0005 shows the error state on the field. The iPhone page shows the error text only, because a SwiftUI
   `TextField` in a `Form` has no error state. A musicindex ADR can give one layout to the two apps.
 
@@ -521,8 +635,7 @@ Settings. The two apps keep one place.
 - A Core test: the tab model gives **Live**, **Library**, **Settings** and **Search**, in that sequence.
 - A Core test: the Live tab model gives the sections of item 5 in that sequence, and hides each empty section except
   **Stations**.
-- `SettingsRootTests`: the Settings root model gives **Playback**, **Wallet**, **Boosts**, **Saved filter** and
-  **Diagnostics**, in that sequence. The **Saved filter** value is "Off" for an empty text and for a text with only
+- `SettingsRootTests`: the Settings root model gives the eight rows of item 12, in that sequence. The **Saved filter** value is "Off" for an empty text and for a text with only
   spaces, and the trimmed text for other text (items 12 and 66).
 - `SavedFilterEditorTests`: the editor model stores a text with no error, keeps the previous text for a text with
   an error and shows the error, stores a text with a warning and shows the warning, removes the spaces at the ends,
@@ -547,6 +660,17 @@ Settings. The two apps keep one place.
 - `UndoPillsTests`: a removal stores the data of its undo, and **Undo** gives the same data back. A new removal and the
   background give the data of the old undo for the deletion of its files. A pill is announced one time for each number
   (items 59, 61, 64 and 65).
+- A Core test: the stored value of `rainbrook.stations` that the earlier `StationStore` wrote reads into the crate
+  station list with each station, in the same order, with the same name, stream, alternate stream and live value
+  address, and with the same selected id (item 95).
+- A Core test: `Segment` with **My Stations** before `Open` gives the followed sections (item 84).
+- A Core test: the stored segment gives a `Segment` event before `Open`, and no stored segment gives no `Segment`
+  event (item 76).
+- A Core test: **Add** on a row gives a station from a feed in the station list, and the row then has `added` true
+  (items 82 and 83).
+- A search for the Swift station rules gives no line: `git grep -nE "struct StreamAddress|maximumCount = 20" Rainbrook`
+  (item 94).
+- The case files of `musicindex-api` check the 15 mechanical checks of musicindex ADR 0140.
 - `scripts/check.sh` passes.
 
 ### Visual
@@ -554,8 +678,14 @@ Settings. The two apps keep one place.
 A person must examine these items on an iPhone. Report each item as open until a person completes that check.
 
 - The tab bar shows **Live**, **Library**, **Settings** and **Search**.
-- **Live** shows **Stations** after **Starting soon**, with **Add Station**, the more button and the swipe delete.
-- Settings shows the five rows of item 12, each with its value, and the version line. It has no **Done**.
+- **My Stations** shows **Stations** first, with **Add Station**, the more button and the swipe delete, and the
+  followed sections under the stations.
+- The segmented control with three segments on a small phone, and with two segments on a node with no group
+  `podcast`.
+- A row with **Add**, and the same row with **Added** after the tap.
+- A station from a feed that is off air.
+- A typed station and a station from a feed in **My Stations**.
+- Settings shows the eight rows of item 12, each with its value, and the version line. It has no **Done**.
 - A change of **Stream quality** stays after the screen closes and after a restart of the app.
 - An invalid **Boost amount** shows the error. After the screen closes and opens again, the field shows the last
   valid amount.
@@ -571,7 +701,6 @@ A person must examine these items on an iPhone. Report each item as open until a
   shows and the new entry is open in **Boost history**.
 - On the boost sheet, **Boost history** is closed until a tap. In the open list, each of the four results of item 57
   shows a different color, and each mark keeps its word.
-
 - The **Saved filter** row shows "Off" with no saved text, and `-host:wavlake.com` after a save.
 - The page shows the field, the example and the help text.
 - The page shows an error for the text `rain`, and a warning for the text `-host:wavlake`.

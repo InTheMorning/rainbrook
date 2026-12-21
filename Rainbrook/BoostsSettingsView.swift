@@ -3,7 +3,7 @@ import SwiftUI
 import MusicIndexFFI
 import RainbrookCore
 
-/// The Boosts screen of ADR 0048 items 26 to 28.
+/// The Boosts screen of ADR 0058 items 26 to 28.
 struct BoostsSettingsView: View {
     @ObservedObject var wallet: WalletSettingsModel
     let boostStatus: String?
@@ -66,7 +66,7 @@ struct BoostHistorySettingsView: View {
     }
 }
 
-/// ADR 0048 items 17 and 18: each field stores the value of a valid edit at once.
+/// ADR 0058 items 17 and 18: each field stores the value of a valid edit at once.
 private struct EachBoostSettingsSection: View {
     @State private var amount = String(BoostSettings().amountSats)
     @State private var message = BoostSettings().message
@@ -85,7 +85,7 @@ private struct EachBoostSettingsSection: View {
                 Text("sats").foregroundStyle(.secondary)
             }
             if let amountError { Text(amountError).foregroundStyle(Color.danger) }
-            // A vertical text field gave VoiceOver no label, and it stayed active in the disabled section (ADR 0048
+            // A vertical text field gave VoiceOver no label, and it stayed active in the disabled section (ADR 0058
             // item 26). Accessibility audit of 2026-12-16 on x86sim.
             TextField(EachBoostField.message.title, text: $message, axis: .vertical)
                 .accessibilityLabel(EachBoostField.message.title)

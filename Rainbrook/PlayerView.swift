@@ -245,7 +245,7 @@ struct PlayerView: View {
                 .accessibilityHidden(transportPreviousNext(source: player.transport) != .queueTracks && model.windowRow?.showsGoLive != true)
             }
 
-            // ADR 0048 item 39: AirPlay, Info, the song state and Boost. Boost is the largest button.
+            // ADR 0058 item 39: AirPlay, Info, the song state and Boost. Boost is the largest button.
             HStack(spacing: 24) {
                 AudioRoutePicker()
                     .frame(width: 44, height: 44)

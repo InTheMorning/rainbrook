@@ -10,9 +10,8 @@
 - Uses:
   - [ADR 0042](0042-search-reads-the-shared-query-text.md): Search.
   - [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md): the Library.
-  - [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md): the tabs, the page header and the Live tab
-    sections.
-  - [ADR 0051](0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md): the Live tab segments.
+  - [ADR 0058](0058-the-tabs-settings-live-tab-pages-player-and-boost-sheet.md): the tabs, the page header, the Live tab
+    segments and sections, and the stations.
   - [ADR 0056](0056-the-node-address-setting.md): the node address.
   - musicindex ADR 0125: the crate `musicindex-api`.
   - musicindex ADR 0155: the follow of a release and the segment **New**.
@@ -64,9 +63,9 @@ ADR 0037 gave the browser on 2026-12-02. These records changed it after that dat
 
 ### The tabs
 
-1. ADR 0048 item 1 gives the tabs. **Live** is the start tab.
-2. ADR 0048 item 2 gives the mini player.
-3. ADR 0048 item 3 gives the place of Settings.
+1. ADR 0058 item 1 gives the tabs. **Live** is the start tab.
+2. ADR 0058 item 2 gives the mini player.
+3. ADR 0058 item 3 gives the place of Settings.
 4. Each tab has its own navigation stack. A tap on the current tab goes back to the root of that tab.
 
 ### Follows
@@ -91,11 +90,12 @@ ADR 0037 gave the browser on 2026-12-02. These records changed it after that dat
 5. The app sends the read of the followed feeds when the app starts and when the Library tab opens. The crate
    `musicindex-api` sends it a maximum of once each 15 minutes (musicindex ADR 0155 R-NEW-8 item 4). The same read
    gives the segment **New** of the Library (musicindex ADR 0155 R-NEW-1).
-6. ADR 0044 and ADR 0046 give the Library and its segments. ADR 0051 gives the stations.
+6. ADR 0044 and ADR 0046 give the Library and its segments. ADR 0058 items 84 to 90 give the stations.
 
 ### The Live tab
 
-ADR 0051 gives the segments of the Live tab. ADR 0048 gives the place of each section. The crate `musicindex-api`
+ADR 0058 items 75 to 83 give the segments of the Live tab. ADR 0058 items 5 and 84 give the place of each
+section. The crate `musicindex-api`
 gives the rows (list `LiveTabList`, musicindex ADR 0125 R-VIEW-4). Its case file holds the mechanical checks.
 
 1. **Live now** shows each row of `view=now` whose `feed_guid` is a followed feed. A row shows the live dot and the
@@ -119,7 +119,7 @@ gives the rows (list `LiveTabList`, musicindex ADR 0125 R-VIEW-4). Its case file
 
 ### The pages
 
-ADR 0048 items 31 to 34 give the header, the actions and the order of a page.
+ADR 0058 items 31 to 34 give the header, the actions and the order of a page.
 
 1. An artist page shows the live items of the followed feeds of the artist, and its releases.
 2. A release page and a playlist page show the tracks in feed order, each with its duration (musicindex ADR 0085
@@ -180,8 +180,9 @@ Each rule of this record is situational, as the Class line states.
 ## Rules Of ADR 0037 That This Record Does Not Restate
 
 - §The tabs items 1 to 3 (three tabs and a Settings button on each tab): ADR 0048 items 1 to 3 replaced them.
+  ADR 0058 items 1 to 3 own them now.
 - §Follows item 6 (the Library sections **Artists**, **Playlists**, **Curators** and **Stations**): ADR 0044,
-  ADR 0046 and ADR 0051 replaced it.
+  ADR 0046 and ADR 0051 replaced it. ADR 0044, ADR 0046 and ADR 0058 own it now.
 - §Search items 1, 2 and 4, and the operator choice of 2026-12-04 on the search kinds: ADR 0042 replaced them.
 - §The sources of a context item 4 (no episode in this phase): the app now reads the podcast group.
 - The word **New from your artists**: musicindex ADR 0155 R-NEW-9 removed the section.

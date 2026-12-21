@@ -521,7 +521,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
                       "R-PODSEARCH-2 item 2: the scope Podcasts has no note after a 404.")
     }
 
-    /// ADR 0048 item 35: from 8 tracks, a private release page has Reverse in **More**, and Reverse shows the last
+    /// ADR 0058 item 35: from 8 tracks, a private release page has Reverse in **More**, and Reverse shows the last
     /// track first. The test data has a private release with 8 tracks (UITestLaunchData.privateRelease).
     private func checkPrivateReleaseReverse(_ app: XCUIApplication) throws {
         let release = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Private Test Release")).firstMatch
@@ -538,12 +538,12 @@ final class LibraryPlaylistsUITests: XCTestCase {
         app.navigationBars.buttons["More"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Select"].firstMatch.waitForExistence(timeout: 5))
         let reverse = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reverse")).firstMatch
-        XCTAssertTrue(reverse.waitForExistence(timeout: 5), "ADR 0048 item 35: More has no Reverse from 8 tracks.")
+        XCTAssertTrue(reverse.waitForExistence(timeout: 5), "ADR 0058 item 35: More has no Reverse from 8 tracks.")
         XCTAssertEqual(reverse.label, "Reverse, now Track Order")
         reverse.tap()
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: reverse)
         waitForExpectations(timeout: 5)
-        XCTAssertTrue(topTrack().contains("Private Track 8,"), "ADR 0048 item 35: Reverse must show the last track first.")
+        XCTAssertTrue(topTrack().contains("Private Track 8,"), "ADR 0058 item 35: Reverse must show the last track first.")
         attach(app, "private-release-reversed")
         app.navigationBars.buttons.firstMatch.tap()
     }

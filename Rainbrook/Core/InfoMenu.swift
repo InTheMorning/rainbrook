@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// ADR 0048 items 49 to 51: the player info menu. The crate gives the groups and the entries (`infoMenuState`,
+/// ADR 0058 items 49 to 51: the player info menu. The crate gives the groups and the entries (`infoMenuState`,
 /// musicindex ADR 0117 R-CORE-1). The app gives the input, draws the groups and does the actions.
 extension InfoMenuInput {
     /// The input that the player gives to `infoMenuState`. `feedGuid` is the feed GUID of the play, also for a local

@@ -18,7 +18,7 @@ struct SettingsView<MiniPlayerView: View>: View {
 
     let isTabRoot: Bool
     let boostStatus: String?
-    /// ADR 0048 §The tabs item 2: the inset of each page holds the mini player. An inset outside the
+    /// ADR 0058 §The tabs item 2: the inset of each page holds the mini player. An inset outside the
     /// NavigationStack does not move the bottom edge of a pushed page (commit 8d2c686). Thus each page goes through
     /// `navigationDestination` below, and no page pushes a view with a closure link.
     private let miniPlayer: MiniPlayerView
@@ -160,7 +160,7 @@ struct SettingsView<MiniPlayerView: View>: View {
     }
 }
 
-/// ADR 0048 items 67 to 73: the page of the saved filter. The page stores the text when the keyboard closes and when
+/// ADR 0058 items 67 to 73: the page of the saved filter. The page stores the text when the keyboard closes and when
 /// the page closes. It has no Save button.
 private struct SavedFilterSettingsView: View {
     @State private var editor: SavedFilterEditor

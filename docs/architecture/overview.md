@@ -52,7 +52,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | Component | Responsibility |
 | --- | --- |
 | `ActionMessage.swift` | ActionMessage holds the undo state. ActionMessageText gets count text from `boostCountText` through MusicIndexFFI. |
-| `MusicIndexFFI` boost functions | musicindex-api gives the count text, routes, manual preview, routing fee estimate and sheet texts (ADR 0047 and ADR 0048). |
+| `MusicIndexFFI` boost functions | musicindex-api gives the count text, routes, manual preview, routing fee estimate and sheet texts (ADR 0047 and ADR 0058). |
 | `BoostSheet.swift` | BoostSheet shows the lib values and sends manual boosts through BoostModel. |
 | `BoostSheetSections.swift` | The sections show the lib routes and texts. SwiftUI keeps the bar dimensions and the disclosure state. |
 | `ColorTokens.swift` | ColorTokens holds the shared color tokens. |
@@ -124,8 +124,8 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `RootView` | RootView shows the tabs and mini player (ADR 0057 §The tabs). |
 | `SearchView` | SearchView shows search controls and results (ADR 0057 §Search). |
 | `RainbrookApp` | Creates the SwiftUI scene. |
-| `PlayerView` | Shows the artwork, the status, the transport controls, the info menu and the Boost button (ADR 0048 items 39 to 51). |
-| `SettingsView` | Shows the Settings root and its screens (ADR 0048). |
+| `PlayerView` | Shows the artwork, the status, the transport controls, the info menu and the Boost button (ADR 0058 items 39 to 51). |
+| `SettingsView` | Shows the Settings root and its screens (ADR 0058). |
 | `StationEditorView` | Adds a station or changes a station (ADR 0054). |
 | `PlaybackState` | Names the playback states and their status titles. |
 | `ChimeSetting` | Stores the chime setting and selects the states that play the chime. |
@@ -189,8 +189,8 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BoostStatusText` | Selects the boost result text for the Wallet section of Settings. |
 | `BoostHistoryFileStore` | BoostHistory.swift keeps file I/O and atomic writes. The lib owns history entries, list rules, JSON and result text (ADR 0047). |
 | `BoostModel` | Runs boosts and retries, supplies entry ids and dates, and publishes the lib history entries and manual preview (ADR 0047). |
-| `BoostHistoryList` | BoostHistoryView.swift shows the lib entries, result texts, footer and count text. Swift formats each date from Unix seconds and each fractional sat amount (ADR 0048). |
-| `BoostSheet` | Sends a manual boost, and shows **Auto-boost**, **Payments** and **Boost history** (ADR 0048 items 52 to 58). |
+| `BoostHistoryList` | BoostHistoryView.swift shows the lib entries, result texts, footer and count text. Swift formats each date from Unix seconds and each fractional sat amount (ADR 0058). |
+| `BoostSheet` | Sends a manual boost, and shows **Auto-boost**, **Payments** and **Boost history** (ADR 0058 items 52 to 58). |
 
 The Xcode target compiles the Swift source files into the app.
 The Swift package exposes the `Rainbrook` app library and an internal `RainbrookCore` target.

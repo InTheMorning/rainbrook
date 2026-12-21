@@ -195,7 +195,7 @@ private struct BoostRouteDisclosureStyle: DisclosureGroupStyle {
     }
 }
 
-/// The sheets that the **Auto-boost** section opens (ADR 0048 item 56).
+/// The sheets that the **Auto-boost** section opens (ADR 0058 item 56).
 enum BoostAutoBoostSheet: Identifiable {
     case override(BoostOverrideSheet.Target)
     case settings

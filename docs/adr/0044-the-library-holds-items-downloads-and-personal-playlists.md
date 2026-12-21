@@ -6,7 +6,7 @@
   The mockups are version 20 of the private artifact "Rainbrook settings and pages prototype". This record gives
   their Library, selection, downloads and Playlists tab in words.
 - Revised: 2026-12-06. Item 35 gives the Playlists tab a **Queue** segment. The segments are **Queue**,
-  **Personal** and **Public**, in that sequence. The **Up Next** button of the full player (ADR 0048 item 39) stays.
+  **Personal** and **Public**, in that sequence. The **Up Next** button of the full player (ADR 0058 item 39) stays.
 - Operator choice, 2026-12-06, relayed by the orchestrator session: "queue first, then personal then public". The
   label is **Queue**.
 - Revised: 2026-12-07. Item 5 shows the **Artists** rows in one list with no group. Each row keeps the dot of
@@ -42,7 +42,7 @@
   the release rows of the Library, the artist page and **Live**. It also did nothing on the rows of Search and the
   queue.
 - Revised: 2026-12-11. Items 15, 33, 47 and 48: an addition shows no message. A removal shows the undo pill of
-  ADR 0048 item 59. The files of a removed download go when the undo ends. Source: musicindex ADR 0139.
+  ADR 0058 item 59. The files of a removed download go when the undo ends. Source: musicindex ADR 0139.
 - Revised: 2026-12-12. Item 51: at a default text size, the **Follow** control of a row shows only its symbol, in a
   circle of 44 points. The accessibility text sizes keep the control with its word below the row content.
 - Operator choice, 2026-12-12, relayed by the orchestrator session: option B of the two mockups, because the button
@@ -170,14 +170,14 @@
       track or some tracks are downloaded, the release is in the Library or not. The ring of **Downloading** of a
       release shows the part of all its tracks.
     - The tap of **Not in Library** adds the item. When the row has no track data, the app reads the feed of the
-      item first. The plus stays until the add ends. The add shows no message (ADR 0048 item 60). A failure
+      item first. The plus stays until the add ends. The add shows no message (ADR 0058 item 60). A failure
       shows its text at the row, or the failure text of the release page.
     - The tap of **Queued** and **Downloading** stops the download. A downloaded file of the release stays. The tap
       of **Download failed** starts the download again. Each other tap opens the **More** sheet of the row.
     - In a list of rows, each icon is at the same horizontal position. The icon has one frame of 44 points or more,
       with a tap or with no tap. The count of a partly downloaded release is at the left of the ring. In a list that
       has rows with **More**, the arrow of a link row with a state icon has the width of **More**.
-16. On a release page, the Library action of ADR 0048 item 32 shows the state icon of item 15 for the release, with
+16. On a release page, the Library action of ADR 0058 item 32 shows the state icon of item 15 for the release, with
     the word **Add to Library**, **In Library**, **Queued**, **Downloading**, **Partly downloaded**, **Downloaded**
     or **Download failed**. Its tap is the tap of item 15.
 
@@ -248,7 +248,7 @@
 40. **Add to Playlist…** opens a sheet with **New Playlist**, then each personal playlist. A tap on a playlist adds
     the tracks at its end. **New Playlist** from this sheet makes a playlist that starts with the tracks.
 41. A track can be in a playlist more than one time.
-42. The page of a personal playlist has the header of ADR 0048 item 31, with the type word **Personal playlist**.
+42. The page of a personal playlist has the header of ADR 0058 item 31, with the type word **Personal playlist**.
     Its actions are **Play** and **More**.
 43. Each row of a personal playlist with two tracks or more has a drag handle at its left side (musicindex ADR 0080
     R-LIST-2, as ADR 0034 adopts it for **Up Next**). A drag of the handle moves the track. VoiceOver has the actions
@@ -273,7 +273,7 @@
 ### The messages
 
 47. **Remove Download**, **Remove from Library**, **Remove from Playlist** and **Delete Playlist** show the undo
-    pill of ADR 0048 item 59. **Play Next** and **Add to Queue** show the short pill. musicindex-lib gives each text.
+    pill of ADR 0058 item 59. **Play Next** and **Add to Queue** show the short pill. musicindex-lib gives each text.
     **Add to Library**, **Download**, **Add to Playlist…**, **New Playlist** and a move show no message.
 48. A pill gives the title of one item, or the count for more than one. **Remove from Library** counts the tracks,
     the releases or the artists of the action. **Remove Download** counts its tracks, or names its release.

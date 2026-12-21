@@ -9,7 +9,7 @@ struct StationEditorTarget: Identifiable {
     let station: StationRow?
 }
 
-/// ADR 0048 items 6 to 11: station playback, editing and Undo in Live.
+/// ADR 0058 items 6 to 11: station playback, editing and Undo in Live.
 /// The list view applies `stationEditorSheet`. A sheet in a list row closes when the list rebuilds its rows,
 /// for example when the follows load after the start of the app.
 @MainActor

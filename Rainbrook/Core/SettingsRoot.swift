@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0048 item 12: the rows of the Settings root and the Library row. musicindex ADR 0145 R-ABOUT-1 item 1 adds **About**.
+/// ADR 0058 item 12: the rows of the Settings root and the Library row. musicindex ADR 0145 R-ABOUT-1 item 1 adds **About**.
 public struct SettingsRootRow: Equatable, Sendable {
     public enum Kind: Equatable, Hashable, Sendable { case library, playback, wallet, boosts, savedFilter, node, diagnostics, about }
     public let kind: Kind
@@ -25,7 +25,7 @@ public enum SettingsRoot {
         ]
     }
 
-    /// ADR 0048 item 66: the saved text with no spaces at the ends, or "Off" when no text is saved.
+    /// ADR 0058 item 66: the saved text with no spaces at the ends, or "Off" when no text is saved.
     public static func savedFilterValue(_ text: String) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? "Off" : trimmed

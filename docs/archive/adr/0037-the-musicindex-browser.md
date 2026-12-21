@@ -2,7 +2,7 @@
 
 - Status: superseded by [ADR 0057](../../adr/0057-the-musicindex-browser.md) on 2026-12-21.
 - Date: 2026-12-02
-- Changed by: [ADR 0048](../../adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](./0040-the-tabs-settings-pages-player-and-boost-sheet.md).
+- Changed by: [ADR 0048](./0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](./0040-the-tabs-settings-pages-player-and-boost-sheet.md).
 - Changed by: [ADR 0042](../../adr/0042-search-reads-the-shared-query-text.md)
 - Changed by: [ADR 0044](../../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Revised: 2026-12-07. §A live item item 4 names ADR 0032 §The live value of a live item. A live item can have more

@@ -20,7 +20,7 @@ public func artistPageDownloads(
     return (trackGuids.count, PageDownloads(complete: complete, states: trackGuids.map(state)))
 }
 
-/// ADR 0048 item 35: the sequence and the limit of the Tracks section. The crate gives Reverse, the order and the
+/// ADR 0058 item 35: the sequence and the limit of the Tracks section. The crate gives Reverse, the order and the
 /// toggle (musicindex ADR 0054 R-LIST-13 item 7 and R-LIST-14). The app adds the limit of 25 rows.
 public struct TrackSection: Equatable, Sendable {
     public let kind: PageKind

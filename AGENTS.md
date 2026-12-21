@@ -25,8 +25,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   playlists and the HLS window. The app calls the two crates through `MusicIndexFFI` (musicindex ADR 0117). The
   date text of the lines (`Rainbrook/Core/TrackDateText.swift`) and the stream quality stay in the app. The app
   reads no feed and no file tags.
-- ADR 0007 and ADR 0048 §The player screen have open visual acceptance criteria.
-- ADR 0041 to ADR 0044, ADR 0048 and the [mockup build plan](docs/plans/mockup-build-phase-plan.md) give the screens of the
+- ADR 0007 and ADR 0058 §The player screen have open visual acceptance criteria.
+- ADR 0041 to ADR 0044, ADR 0058 and the [mockup build plan](docs/plans/mockup-build-phase-plan.md) give the screens of the
   mockups that the operator accepted on 2026-12-05. Each phase of the plan is done:
   - The keyboard of ADR 0043, Settings in four screens and the stations in the Live tab.
   - The Library and Playlists tabs, the selection with **More**, the downloads, the personal playlists and Search.
@@ -64,7 +64,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   R-CORE-1). The checks of the operator are open
   ([review 1](docs/reviews/2026-12-10-browse-tabs.md), [review 2](docs/reviews/2026-12-11-tracks-tab.md),
   [review 3](docs/reviews/2026-12-11-shared-browse-logic.md)).
-- ADR 0051 (the Live tab has three segments and stations from a feed) is accepted. It applies musicindex ADR 0140.
+- ADR 0058 items 75 to 95 (the Live tab has three segments and stations from a feed) apply musicindex ADR 0140.
   The crate `musicindex-api` holds the segments and the station rules. Swift keeps only the storage, the player and
   the words. Now the Live tab shows the followed sections, as the segment **My Stations** of the crate. The segments,
   **Add** and the stations from a feed come in the Live tab packets. The words **Added** and **Off air** and the
@@ -144,15 +144,15 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   queue plan: `MusicIndexClient`, the follows (`Follows.swift`), the context of an album and a
   playlist (`BrowserContext`), the Live tab runner (`LiveTab`), the overrides (`BoostOverrides`) and the auto-boost
   line (`AutoBoostLine`).
-- The app opens on the tabs **Live**, **Library**, **Settings** and **Search** (`RootView`, ADR 0048 item 1). **Search** finds
+- The app opens on the tabs **Live**, **Library**, **Settings** and **Search** (`RootView`, ADR 0058 item 1). **Search** finds
   artists, releases, tracks, playlists and curators, and opens their pages. A page has **Follow**, and a release page
   or a playlist page starts the queue (app task 003). The player opens the queue screen, and the Playback screen of Settings has
   **At end of queue** (ADR 0034 §The end of the queue). **Live** shows the live items of the follows, and a tap
   plays a live item on the station path. A `musicindex` live value gives the URLs of its document (ADR 0032 items 13
-  to 15). **Live** also has the **Stations** section (ADR 0048 items 5 to 10). **Library** has the segments **Artists**, **Releases** and **Tracks**, with the sort
+  to 15). **Live** also has the **Stations** section (ADR 0058 items 5 to 10). **Library** has the segments **Artists**, **Releases** and **Tracks**, with the sort
   and the view of each list (ADR 0044). A Library list and the **Tracks** of a page have **Select** and the selection bar.
   A release page, a playlist page and each track row have **More**. A removal shows one pill with **Undo**, and **Play Next**
-  and **Add to Queue** show a short pill (ADR 0048 items 59 to 65, musicindex ADR 0139). **Download** keeps the audio files on the phone, and a track with a file plays from it
+  and **Add to Queue** show a short pill (ADR 0058 items 59 to 65, musicindex ADR 0139). **Download** keeps the audio files on the phone, and a track with a file plays from it
   ([mockup task 009](docs/tasks/mockup-task-009-download-views.md) §Operator choices). **Playlists** shows the followed
   curators and playlists. A track row
   has **Play Next** and **Add to Queue**, Search has the type **Live**, and the page of a followed artist shows its
@@ -190,10 +190,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   `BuildValuesPlugin` gives the git revision and the build time in the xtool build and in the Xcode build. The
   visual check is open
   ([task](docs/tasks/musicindex-adr-0083-task-001-version-line.md)).
-- The Settings root starts with the row **Library**, which holds **Download what you add** (ADR 0048 items 12
+- The Settings root starts with the row **Library**, which holds **Download what you add** (ADR 0058 items 12
   and 22, [task](docs/tasks/settings-task-001-library-row.md)). The visual check is open.
 - The Settings root has the row **Saved filter** before **Diagnostics**. The row opens the page with the field of
-  the saved filter of musicindex ADR 0128 (ADR 0048 §The saved filter,
+  the saved filter of musicindex ADR 0128 (ADR 0058 §The saved filter,
   [task](docs/tasks/saved-filter-task-002-settings-adr.md)). The human visual checks are open.
 - The Settings root ends with the row **About** after **Diagnostics** (musicindex ADR 0145 R-ABOUT-1). It opens
   **Privacy Policy**, **Support**, **Source Code** and **Licenses**. `scripts/build-musicindex-ffi.sh` writes the

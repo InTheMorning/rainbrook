@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// Stores the crate text with the existing UserDefaults keys (ADR 0051).
+/// Stores the crate text with the existing UserDefaults keys (ADR 0058).
 /// UserDefaults supports access from different threads.
 public struct StationStore: @unchecked Sendable {
     private static let stationsKey = "rainbrook.stations"

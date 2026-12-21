@@ -1,6 +1,6 @@
 # ADR 0040: The tabs, Settings, the pages, the player and the boost sheet
 
-- Status: superseded by [ADR 0048](../../adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) on 2026-12-09. Before that: accepted. Phases 2, 3, 9 and 10 of the mockup build plan give the code of each item.
+- Status: superseded by [ADR 0048](./0048-the-tabs-settings-pages-player-and-boost-sheet.md) on 2026-12-09. Before that: accepted. Phases 2, 3, 9 and 10 of the mockup build plan give the code of each item.
 - Date: 2026-12-05
 - Revised: 2026-12-06. Item 28: the Boosts screen keeps a **Boost history** row. The cause: **Boost** is not
   active without a payable target (item 2), so the boost sheet cannot always show the history.

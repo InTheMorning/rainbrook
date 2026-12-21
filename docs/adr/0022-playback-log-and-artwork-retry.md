@@ -4,7 +4,7 @@
 - Date: 2026-10-07
 - Class: situational. Supersede this record when the diagnosis tools or the artwork load rules change.
 - Changed by: [ADR 0028](0028-station-title-and-image-from-the-dead-block.md)
-- Changed by: [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md).
+- Changed by: [ADR 0058](0058-the-tabs-settings-live-tab-pages-player-and-boost-sheet.md), which restates [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and ADR 0040.
 - Revised: 2026-12-07. §The playback log: a repeated ICY text of the same stream gives no event.
   Operator choice of 2026-12-07, Finding 3 of the [findings of 2026-12-07](../reviews/2026-12-07-manual-check-findings.md).
 - Related:

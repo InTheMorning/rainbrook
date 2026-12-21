@@ -24,7 +24,7 @@ struct LibraryReleasePage: View {
         return release?.tracks ?? []
     }
     private var pageTitle: String { release?.title ?? title }
-    /// ADR 0048 item 35: from 8 tracks, the page has Reverse, as a public release page has. The page shows each track.
+    /// ADR 0058 item 35: from 8 tracks, the page has Reverse, as a public release page has. The page shows each track.
     private var trackSection: TrackSection { TrackSection(kind: .release, count: release?.tracks.count ?? 0) }
     private var shownTracks: [LibraryTrack] {
         let tracks = release?.tracks ?? []

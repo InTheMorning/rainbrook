@@ -61,7 +61,7 @@ public struct ListPreferences {
         defaults.set(value, forKey: "rainbrook.live.segment")
     }
 
-    /// ADR 0051 item 2: no stored segment leaves the first selection to the crate.
+    /// ADR 0058 item 76: no stored segment leaves the first selection to the crate.
     public func liveSegmentEvent(nowMs: UInt64, unixSecs: Int64) -> LiveTabEvent? {
         liveSegment.map { .segment(segment: $0, nowMs: nowMs, unixSecs: unixSecs) }
     }

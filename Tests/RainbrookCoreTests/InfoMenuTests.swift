@@ -3,7 +3,7 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
-/// ADR 0048 items 49 to 51. The crate cases check the groups (musicindex-lib api task 059). These tests check the
+/// ADR 0058 items 49 to 51. The crate cases check the groups (musicindex-lib api task 059). These tests check the
 /// input that the player gives to `infoMenuState`.
 final class InfoMenuTests: XCTestCase {
     private func station(kind: StationKind, sources: [String]) -> StationRow {

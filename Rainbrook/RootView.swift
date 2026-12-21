@@ -144,7 +144,7 @@ private struct BrowserTabRoot<MiniPlayerView: View>: View {
     let resetID: Int
     let player: RadioPlayer
     let trackInfo: TrackInfoModel
-    /// ADR 0048 item 2. Each page of the stack puts the mini player in its own bottom inset. An inset outside the
+    /// ADR 0058 item 2. Each page of the stack puts the mini player in its own bottom inset. An inset outside the
     /// NavigationStack does not reach the pages, so a bottom bar of a page showed behind the mini player
     /// (operator report, 2026-12-06).
     let miniPlayer: MiniPlayerView
@@ -233,7 +233,7 @@ private struct MiniPlayer: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            // ADR 0048 item 2: with no wallet, **Boost** is gray but active.
+            // ADR 0058 item 2: with no wallet, **Boost** is gray but active.
             .tint(boostState == .openWallet ? Color.secondary : nil)
             .disabled(boostState == .inactive)
             .accessibilityLabel("Boost")
@@ -308,7 +308,7 @@ private struct MiniPlayer: View {
 
 
 extension View {
-    /// ADR 0048 §The tabs item 2: the mini player stays above the tabs, and the keyboard covers it, as in the system
+    /// ADR 0058 §The tabs item 2: the mini player stays above the tabs, and the keyboard covers it, as in the system
     /// music apps. Without the keyboard, the content has a bottom inset of the mini player height. With the keyboard,
     /// the keyboard inset alone applies, so that the last row ends directly above the keyboard.
     func miniPlayerInset<Bar: View>(_ bar: Bar) -> some View {

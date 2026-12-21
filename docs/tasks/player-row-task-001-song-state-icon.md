@@ -1,6 +1,6 @@
 # Player row task 001: The song state icon and the info menu groups
 
-- Decision: [ADR 0048](../adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) items 39, 49, 50 and 51, and
+- Decision: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) items 39, 49, 50 and 51, and
   the operator choice line of 2026-12-12. ADR 0031 items 17 and 18 give the state of the links. musicindex
   ADR 0126 gives `LibraryItemState`.
 - The orchestrator sent this task on 2026-12-12. The operator saw no mockup and asked for none.

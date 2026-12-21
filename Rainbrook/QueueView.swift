@@ -3,7 +3,7 @@ import SwiftUI
 import MusicIndexFFI
 import RainbrookCore
 
-/// The queue screen as a sheet of the full player (ADR 0048 item 39).
+/// The queue screen as a sheet of the full player (ADR 0058 item 39).
 @MainActor
 struct QueueView: View {
     @ObservedObject var player: RadioPlayer

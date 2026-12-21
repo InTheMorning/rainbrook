@@ -103,7 +103,7 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertEqual(Self.bitmapSize(wide), [600, 200])
         XCTAssertEqual(Self.bitmapSize(tall), [200, 600])
         XCTAssertEqual(ListPreferences(defaults: defaults).view(for: .releases), .tiles)
-        // ADR 0048 item 35: the private release has 8 tracks, so its page has Reverse.
+        // ADR 0058 item 35: the private release has 8 tracks, so its page has Reverse.
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: UITestLaunchData.indexBase)
         _ = try model.update(event: .load(library: try Data(contentsOf: libraryFile), follows: nil))
         let stored = try XCTUnwrap(model.view().releases.first { $0.title == UITestLaunchData.privateReleaseTitle })

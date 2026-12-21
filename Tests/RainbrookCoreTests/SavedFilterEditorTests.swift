@@ -3,7 +3,7 @@ import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
-/// ADR 0048 items 70 to 73.
+/// ADR 0058 items 70 to 73.
 @MainActor
 final class SavedFilterEditorTests: XCTestCase {
     private func makeStore() -> (SavedCatalogFilter, UserDefaults) {

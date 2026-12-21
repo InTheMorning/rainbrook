@@ -2,7 +2,7 @@
 import SwiftUI
 import RainbrookCore
 
-/// ADR 0048 item 22: the Library screen. Each change is stored at once (item 16).
+/// ADR 0058 item 22: the Library screen. Each change is stored at once (item 16).
 struct LibrarySettingsView: View {
     @State private var downloadWhatYouAdd = DownloadWhatYouAddSetting().isEnabled
 

@@ -3,7 +3,7 @@ import SwiftUI
 import MusicIndexFFI
 import RainbrookCore
 
-/// ADR 0048 item 29: the daily limit is on the Auto-boost screen.
+/// ADR 0058 item 29: the daily limit is on the Auto-boost screen.
 struct DailyLimitPicker: View {
     private enum Choice: Hashable {
         case sats(Int64)

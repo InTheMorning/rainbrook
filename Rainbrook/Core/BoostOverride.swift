@@ -10,7 +10,7 @@ public struct BoostOverrides {
         self.defaults = defaults
     }
 
-    /// ADR 0048 item 29: remove stored artist overrides and other invalid elements on the first read.
+    /// ADR 0058 item 29: remove stored artist overrides and other invalid elements on the first read.
     public var all: [BoostOverride] {
         guard let data = defaults.data(forKey: key),
               let elements = try? JSONSerialization.jsonObject(with: data) as? [Any] else { return [] }

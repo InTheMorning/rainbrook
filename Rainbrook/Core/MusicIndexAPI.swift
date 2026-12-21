@@ -4,7 +4,7 @@ import MusicIndexFFI
 import FoundationNetworking
 #endif
 
-/// ADR 0037 §The data source item 4: HTTP calls also give the `Retry-After` header.
+/// ADR 0057 §The data source item 4: HTTP calls also give the `Retry-After` header.
 public protocol MusicIndexHTTP: Sendable {
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data)
     func post(_ url: URL, json: String) async throws -> (status: Int, retryAfter: String?, body: Data)
@@ -25,7 +25,7 @@ public enum MusicIndexError: Error, Equatable, Sendable {
     case privateItem
 }
 
-/// ADR 0037 §The data source items 4 and 5.
+/// ADR 0057 §The data source items 4 and 5.
 public actor MusicIndexClient {
     /// The launch argument that sets the base address for a test run, for example
     /// `-rainbrook.musicIndexAPIBase http://192.168.1.20:8008`. Operator choice, 2026-12-09, in
@@ -169,7 +169,7 @@ public actor MusicIndexClient {
     }
 }
 
-/// ADR 0037 §The data source item 4: integer seconds, with 30 s for an invalid header.
+/// ADR 0057 §The data source item 4: integer seconds, with 30 s for an invalid header.
 /// Inference: the HTTP date form is not necessary, because stophammer sends no header on 2026-12-02.
 public enum RetryAfter {
     public static func seconds(header: String?) -> Double {

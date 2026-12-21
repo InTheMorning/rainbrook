@@ -1,7 +1,7 @@
 # Mockup task 008: The download queue, the download store and the player source in Core
 
 - Decision: [ADR 0044](../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md) items 15, 16, 25
-  to 33 and 47. [ADR 0037](../adr/0037-the-musicindex-browser.md) §The data source item 4. HitIt ADR 0116
+  to 33 and 47. [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The data source item 4. HitIt ADR 0116
   Decision 14, as ADR 0044 item 26 adopts it.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 6, first of two task packets. Mockup task
   009 gives the session and the views. The main session commits the two tasks together.

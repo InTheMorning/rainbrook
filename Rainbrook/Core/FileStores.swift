@@ -39,7 +39,7 @@ public struct JSONFileStore<Value: Codable & Sendable>: Sendable {
     }
 }
 
-/// Stores follows in one JSON file. ADR 0037 §Follows item 2.
+/// Stores follows in one JSON file. ADR 0057 §Follows item 2.
 public actor FollowFileStore {
     private let fileURL: URL
 

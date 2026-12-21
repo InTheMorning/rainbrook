@@ -3,7 +3,7 @@
 - Decision: [ADR 0035](../adr/0035-transport-seek-and-the-hls-window.md) §The sources, §Previous and Next of a
   track, §The seek of an on-demand item, §Pause and Stop, §A seek is not a stall, §The lock screen and §The player
   screen. [ADR 0034](../adr/0034-the-playback-queue.md) §A station and a live item, §The end of the queue item 1
-  and §Persistence. [ADR 0037](../adr/0037-the-musicindex-browser.md) §The tabs item 2.
+  and §Persistence. [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The tabs item 2.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 4, step A.
 - Depends on: [transport task 001](transport-task-001-track-source.md) and
   [queue task 001](queue-task-001-playback-queue.md), committed. App task 006 runs at the same time. The two tasks

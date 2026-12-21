@@ -65,7 +65,7 @@
   and 42).
 - Changes: [ADR 0034](0034-the-playback-queue.md) §Start, add and remove items 1 and 2. A personal playlist is a
   context. **Play Next** and **Add to Queue** also take a list of tracks.
-- Changes: [ADR 0037](0037-the-musicindex-browser.md) §The data source item 6 and §Follows item 6. The app keeps the
+- Changes: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The data source item 6 and §Follows item 6. The app keeps the
   Library items and the personal playlists on the phone. The Library has **Artists**, **Releases** and **Tracks**.
   The followed playlists and curators are in the Playlists tab.
 - Changes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 35. A track row of a page also
@@ -106,7 +106,7 @@
 3. When the listener removes one track of a release in the Library, the release leaves the Library. Its other tracks
    stay as tracks.
 4. The app keeps the Library in a file in its Application Support folder. The file stays on the phone, as the file
-   of the follows (ADR 0037 §Follows item 2). An item keeps the data that the app needs to show it and to play it with
+   of the follows (ADR 0057 §Follows item 2). An item keeps the data that the app needs to show it and to play it with
    no network:
    - The feed GUID and the track GUID.
    - The titles, the artist name and the type word.
@@ -204,7 +204,7 @@
     - It runs a maximum of three downloads at the same time, and never two of one release.
     - One failure does not stop the queue.
     - Each download gets three tries. An answer of 429 follows
-    ADR 0037 §The data source item 4.
+    ADR 0057 §The data source item 4.
 27. The app downloads with a background `URLSession`. A download does not start while Low Data Mode is on
     (`allowsConstrainedNetworkAccess` is false). It uses a cellular network when no Wi-Fi is available.
 28. The files are in a folder of Application Support. The app excludes the folder from backup.
@@ -327,7 +327,7 @@ mockups with a Library of items.
 
 ### The Library and the playlists in an account
 
-The app has no account (ADR 0037 §Follows item 2). A store on the phone is the same as the follows.
+The app has no account (ADR 0057 §Follows item 2). A store on the phone is the same as the follows.
 
 ### A tap on a Library track plays its release
 
@@ -357,7 +357,7 @@ puts the handle at the left side, and **Up Next** already has it there.
 - Operator choice, selected by Rainbrook, 2026-12-05: **Artists** also shows each followed artist (item 5).
   ADR 0037 §Follows item 6 shows the followed artists in the Library, and without this a followed artist has no list.
 - Operator choice, selected by Rainbrook, 2026-12-05: the Library and the personal playlists stay on the phone, as
-  the follows (ADR 0037 §Follows item 2).
+  the follows (ADR 0057 §Follows item 2).
 - Operator choice, selected by Rainbrook, 2026-12-05: the download rules of items 26 to 30 and 33. The mockup has a
   download that never fails.
 - Operator choice, selected by Rainbrook, 2026-12-05: the drag handle is at the left side (item 43).

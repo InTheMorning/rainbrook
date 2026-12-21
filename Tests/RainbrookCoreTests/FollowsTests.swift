@@ -19,5 +19,5 @@ final class FollowsTests: XCTestCase {
 
 
 
-    // ADR 0037 §Follows item 4: the feeds of a removed follow are not followed feeds.
+    // ADR 0057 §Follows item 4: the feeds of a removed follow are not followed feeds.
 }

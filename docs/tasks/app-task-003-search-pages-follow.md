@@ -1,6 +1,6 @@
 # App task 003: Search, the pages and **Follow**
 
-- Decision: [ADR 0037](../adr/0037-the-musicindex-browser.md) §The data source, §Follows items 1 to 3, §Search,
+- Decision: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The data source, §Follows items 1 to 3, §Search,
   §The pages items 1 to 4, §The sources of a context items 1 to 3 and §The shared interface rules.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 4, step B.
 - Depends on: [browser task 002](browser-task-002-follows.md), [browser task 003](browser-task-003-context.md),

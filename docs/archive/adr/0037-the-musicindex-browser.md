@@ -1,12 +1,10 @@
 # ADR 0037: The musicindex browser
 
-- Status: accepted. The tabs, Search, the pages, **Follow**, the Live tab and the Library have code (app tasks 001,
-  003, 004 and 008). The live node gives the stream of a live item after the next stophammer deploy. The visual
-  acceptance criteria are open.
+- Status: superseded by [ADR 0057](../../adr/0057-the-musicindex-browser.md) on 2026-12-21.
 - Date: 2026-12-02
-- Changed by: [ADR 0048](0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md).
-- Changed by: [ADR 0042](0042-search-reads-the-shared-query-text.md)
-- Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
+- Changed by: [ADR 0048](../../adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md), which restates [ADR 0040](./0040-the-tabs-settings-pages-player-and-boost-sheet.md).
+- Changed by: [ADR 0042](../../adr/0042-search-reads-the-shared-query-text.md)
+- Changed by: [ADR 0044](../../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Revised: 2026-12-07. §A live item item 4 names ADR 0032 §The live value of a live item. A live item can have more
   than one live value (stophammer ADR 0125).
 - Revised: 2026-12-08. The rules of §The Live tab items 1 to 5 moved to the crate `musicindex-api`, list
@@ -23,7 +21,7 @@
 - Operator choice, 2026-12-02: the operator accepted this record after the review of the same day.
 - Bar: crosses repositories. The browser reads the stophammer HTTP API, which stophammer ADR 0045 §5 owns. It shows
   words that need rows in the musicindex glossary. It fills the queue of
-  [ADR 0034](0034-the-playback-queue.md).
+  [ADR 0034](../../adr/0034-the-playback-queue.md).
 - Operator choice, 2026-12-02: the operator approved the browser layout of the private artifact "Rainbrook browser
   layout", boards 1 to 5. The operator chose that stophammer gives the stream URL of a live item, and that the follow
   button shows **Follow**.
@@ -35,11 +33,11 @@
 - Class: situational. Supersede this record when the app gets a different source of music data, or when follows
   move to an account or to a shared store.
 - Related:
-  - [ADR 0034](0034-the-playback-queue.md): the queue that the browser fills.
-  - [ADR 0035](0035-transport-seek-and-the-hls-window.md): the transport of each source. Item 9 of §The HLS window
+  - [ADR 0034](../../adr/0034-the-playback-queue.md): the queue that the browser fills.
+  - [ADR 0035](../../adr/0035-transport-seek-and-the-hls-window.md): the transport of each source. Item 9 of §The HLS window
     gives the live dot.
-  - [ADR 0047](0047-boosts.md): the auto-boost of a track from the browser.
-  - [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md): the stations that the Library keeps.
+  - [ADR 0047](../../adr/0047-boosts.md): the auto-boost of a track from the browser.
+  - [ADR 0054](../../adr/0054-stations-and-the-sequence-of-their-sources.md): the stations that the Library keeps.
 
 ## Context
 
@@ -81,7 +79,7 @@ stream to each live item row.
 
 1. The app has three tabs: **Live**, **Library** and **Search**. **Live** is the start tab.
 2. A mini player is above the tabs while a source is loaded. A tap opens the player screen of
-   [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md). The player screen does not change.
+   [ADR 0014](./0014-player-screen-with-boost-button.md). The player screen does not change.
 3. **Settings** opens from a button at the top of each tab.
 4. Each tab has its own navigation stack. A tap on the current tab goes back to the root of that tab.
 
@@ -108,7 +106,7 @@ stream to each live item row.
    gives the segment **New** of the Library (musicindex ADR 0155 R-NEW-1).
 6. The Library has the sections **Artists**, **Playlists**, **Curators** and **Stations**. A row shows the stored
    name. A row of an artist with no release shows the name alone. **Stations** shows the stations of
-   [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md).
+   [ADR 0054](../../adr/0054-stations-and-the-sequence-of-their-sources.md).
 
 ### The Live tab
 
@@ -157,7 +155,7 @@ stream to each live item row.
 
 ### The sources of a context
 
-This section gives the sources that [ADR 0034](0034-the-playback-queue.md) asks for. A feed read gives no audio
+This section gives the sources that [ADR 0034](../../adr/0034-the-playback-queue.md) asks for. A feed read gives no audio
 address for a track, so the app reads each track with `GET /v1/feeds/{guid}/tracks/{track_guid}`. That read gives
 `enclosure_url` and `duration_secs`.
 
@@ -178,7 +176,7 @@ address for a track, so the app reads each track with `GET /v1/feeds/{guid}/trac
 3. The live dot and **Live now** show only while the row is in `view=now`. A station never shows them (ADR 0035
    §The HLS window item 9).
 4. When the row has a live value, the app reads it as
-   [ADR 0032](0032-curiohoster-socket-io-live-value.md) §The live value of a live item states.
+   [ADR 0032](../../adr/0032-curiohoster-socket-io-live-value.md) §The live value of a live item states.
 
 ### The words
 

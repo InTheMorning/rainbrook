@@ -1,7 +1,7 @@
 # App task 008: **Play Next**, **Add to Queue**, the kind **Live** of Search and the live items of an artist
 
 - Decision: [ADR 0034](../adr/0034-the-playback-queue.md) §Start, add and remove item 2.
-  [ADR 0037](../adr/0037-the-musicindex-browser.md) §Search items 1 and 2, §The pages item 1, §A live item and §The
+  [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §Search items 1 and 2, §The pages item 1, §A live item and §The
   shared interface rules.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 4, step D.
 - Depends on: [app task 004](app-task-004-live-and-library.md) and [app task 005](app-task-005-queue-screen.md),

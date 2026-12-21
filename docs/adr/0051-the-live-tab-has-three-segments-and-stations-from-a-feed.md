@@ -22,7 +22,7 @@
   - musicindex ADR 0139 R-NOTICE-2 (the pill of a deleted station).
   - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item).
 - Related: [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md) gives the segmented control.
-  [ADR 0037](0037-the-musicindex-browser.md) §The Live tab gives the rows of the followed sections.
+  [ADR 0057](0057-the-musicindex-browser.md) §The Live tab gives the rows of the followed sections.
 - Source: musicindex-lib `docs/tasks/api-task-027.md` at commit `1f83f81`, and the section "Handoff: rainbrook" of
   `research_notes/client-apps/live-tab-stations-plan.md` in `../musicindex-research` at commit `bbc1ec3`.
 - Orchestrator reading, 2026-12-11, of musicindex ADR 0140 R-STATION-2 items 4 and 5: when the selected live item has
@@ -78,7 +78,7 @@
 ### My Stations
 
 10. **My Stations** shows the station list first. Under it, it shows **Live now**, **Starting soon** and **Recently
-    live** of the followed feeds (R-STATION-1 items 1 and 3, musicindex ADR 0155 R-NEW-9). ADR 0037 §The Live tab
+    live** of the followed feeds (R-STATION-1 items 1 and 3, musicindex ADR 0155 R-NEW-9). ADR 0057 §The Live tab
     gives the rows of these sections. A section with no row does not show, except the station list.
 11. The station list shows the rows of `StationListView` in its order, with the two kinds in one list (R-STATION-1
     item 1). A row shows the name. A typed station also shows the host of its stream. A station from a feed also

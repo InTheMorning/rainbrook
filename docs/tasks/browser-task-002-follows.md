@@ -1,6 +1,6 @@
 # Browser task 002: The follow store and the followed feeds in Core
 
-- Decision: [ADR 0037](../adr/0037-the-musicindex-browser.md) §Follows items 2 to 5, and §The data source items 4
+- Decision: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §Follows items 2 to 5, and §The data source items 4
   and 6. Stophammer ADR 0102 §1 gives the rows of the publisher view.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 2.
 - Correction by the main session, 2026-12-04: the first run stopped, because `docs/API.md` has no example of a

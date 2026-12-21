@@ -1,6 +1,6 @@
 # App task 001: The tabs, the mini player and the Settings button
 
-- Decision: [ADR 0037](../adr/0037-the-musicindex-browser.md) §The tabs items 1 to 4, and §The shared interface
+- Decision: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The tabs items 1 to 4, and §The shared interface
   rules. [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) owns the player screen.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 3.
 - Layout: boards 1 to 4 of the private artifact "Rainbrook browser layout". The operator approved them on

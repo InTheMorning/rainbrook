@@ -1,6 +1,6 @@
 # App task 004: The Live tab, the Library and the play of a live item
 
-- Decision: [ADR 0037](../adr/0037-the-musicindex-browser.md) §Follows items 4 to 6, §The Live tab, §A live item and
+- Decision: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §Follows items 4 to 6, §The Live tab, §A live item and
   §The shared interface rules. [ADR 0035](../adr/0035-transport-seek-and-the-hls-window.md) §The HLS window item 9
   and §The player screen items 5 and 6.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 4, step C.

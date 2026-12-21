@@ -1,6 +1,6 @@
 # Browser task 001: The musicindex API client, the decoders, the cursor and the 429 stop in Core
 
-- Decision: [ADR 0037](../adr/0037-the-musicindex-browser.md) §The data source. ADR 0005 for Swift 6 and the gate.
+- Decision: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The data source. ADR 0005 for Swift 6 and the gate.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 1.
 - Depends on: nothing. Queue task 001 can run at the same time. The two tasks change different files.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.

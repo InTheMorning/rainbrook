@@ -1,6 +1,6 @@
 # Browser task 003: The context model of an album and a playlist in Core
 
-- Decision: [ADR 0037](../adr/0037-the-musicindex-browser.md) §The sources of a context items 1 to 3, and §The pages
+- Decision: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The sources of a context items 1 to 3, and §The pages
   item 2. [ADR 0034](../adr/0034-the-playback-queue.md) §The parts of the queue gives the item of the queue.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 2.
 - Depends on: [browser task 001](browser-task-001-api-client.md) and [browser task 002](browser-task-002-follows.md).

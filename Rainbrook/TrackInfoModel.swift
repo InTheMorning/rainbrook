@@ -872,7 +872,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// ADR 0028: shows the track image, or else the station image.
     private func showImage() {
-        // ADR 0037 §A live item: the image of the live item replaces the image of the selected station.
+        // ADR 0057 §A live item: the image of the live item replaces the image of the selected station.
         let fallback = liveItem != nil ? liveItemImage : stationImage
         let shown = displaySource == .track ? trackImage : (trackImage ?? fallback)
         guard shown !== image else { return }

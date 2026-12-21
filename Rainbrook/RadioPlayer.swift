@@ -112,7 +112,7 @@ final class RadioPlayer: ObservableObject {
         liveItemIsLiveNow = rows.contains { $0.id == liveItem?.id }
     }
 
-    /// ADR 0037 §A live item item 1: uses the station playback path.
+    /// ADR 0057 §A live item item 1: uses the station playback path.
     func playLiveItem(_ row: LiveTabRow) {
         guard row.canPlay else { return }
         stationRequestTask?.cancel()

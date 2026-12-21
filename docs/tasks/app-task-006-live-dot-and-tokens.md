@@ -1,7 +1,7 @@
 # App task 006: The live dot, the copy of `tokens.json` and its check
 
 - Decision: [ADR 0035](../adr/0035-transport-seek-and-the-hls-window.md) §The player screen items 5 and 6, and
-  §Open points. [ADR 0037](../adr/0037-the-musicindex-browser.md) §A live item item 3 and §The shared interface
+  §Open points. [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §A live item item 3 and §The shared interface
   rules. musicindex ADR 0032 R-DOT-2 owns the copy and its check. musicindex ADR 0045 R-LIVE-1 and ADR 0067 items 39
   to 48 own the red.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 4, step A.

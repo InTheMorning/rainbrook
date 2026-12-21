@@ -39,7 +39,7 @@
   **Payment details** bullet), §The split item 5 and §The history. The boost items are
   on the **Boosts** screen. The boost sheet has the splits, the auto-boost rows and the boost history. An override
   has no artist target (item 29).
-- Changes: [ADR 0037](../../adr/0037-the-musicindex-browser.md) §The tabs items 1 and 2, §The Live tab and §The pages. The app
+- Changes: [ADR 0037](./0037-the-musicindex-browser.md) §The tabs items 1 and 2, §The Live tab and §The pages. The app
   has four tabs. **Stations** is a section of the Live tab. Each page has a header.
 - Changes: [ADR 0039](../../adr/0039-a-custom-daily-limit-and-no-limit.md) §Decision item 6. The daily limit is only on the
   Auto-boost screen.

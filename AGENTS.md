@@ -176,7 +176,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
-  ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0037 (the musicindex browser) is accepted. It
+  ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0057 (the musicindex browser) is accepted. It
   has code for the tabs, Search, the pages and the follows. Stophammer ADR 0120 gives the stream of a live item. musicindex commits `78d20a0` and `1ff7d96` give a glossary decision for each of their shown
   words (musicindex ADR 0087 R-WORD-13).
 - `BoostSplit` gets each boost part in millisats from `musicindex-value` through the binding `MusicIndexFFI`

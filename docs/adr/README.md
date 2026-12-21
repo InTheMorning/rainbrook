@@ -33,7 +33,6 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0033](0033-early-artwork-download.md) | The early artwork download | accepted. The visual acceptance criteria are open. |
 | [ADR 0034](0034-the-playback-queue.md) | The playback queue | accepted. The queue, its screen and its actions have code. The visual acceptance criteria are open. |
 | [ADR 0035](0035-transport-seek-and-the-hls-window.md) | Transport, seek and the HLS window | accepted. The stations and the queue track have code. The episode source has no code. The visual acceptance criteria are open. |
-| [ADR 0037](0037-the-musicindex-browser.md) | The musicindex browser | accepted. The tabs, Search, the pages, the follows and the Library have code. The stream of a live item comes from stophammer ADR 0120. The visual acceptance criteria are open. |
 | [ADR 0038](0038-socket-io-timing-and-auto-boost.md) | The timing and the auto-boost of a Socket.IO source | accepted. The visual acceptance criteria are open. |
 | [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md) | A custom daily limit and no limit | accepted. The visual acceptance criteria are open. |
 | [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md) | The highlight colors, the segmented control and the grain of musicindex.org | accepted. Commit `624b80a` has the code of items 1 to 3. Phase 4 of the mockup build plan gives the code of items 7 to 9 and 12, and phase 9 gives items 10 and 11. |
@@ -52,3 +51,4 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0054](0054-stations-and-the-sequence-of-their-sources.md) | Stations and the sequence of their sources | accepted. It supersedes ADR 0017, changes ADR 0051 item 17 and applies musicindex ADR 0150. The visual criteria are open. |
 | [ADR 0055](0055-covers-from-memory-and-animated-covers.md) | Covers from memory and animated covers | accepted. It supersedes ADR 0015 and changes ADR 0049. The visual criteria are open. |
 | [ADR 0056](0056-the-node-address-setting.md) | The node address setting | accepted. It applies musicindex ADR 0157. Node task 001 gives the code. The visual criteria are open. |
+| [ADR 0057](0057-the-musicindex-browser.md) | The musicindex browser | accepted. It supersedes ADR 0037. The code exists. The visual criteria are open. |

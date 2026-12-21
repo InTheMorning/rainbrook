@@ -2,7 +2,7 @@
 
 - Status: implemented, 2026-12-04. The visual checks are open. The runbook lists them in its device checks.
 - Decision: this plan does not make rules. These records own them:
-  - [ADR 0037](../adr/0037-the-musicindex-browser.md): the browser, the follows and the sources of a context.
+  - [ADR 0037](../archive/adr/0037-the-musicindex-browser.md): the browser, the follows and the sources of a context.
   - [ADR 0034](../adr/0034-the-playback-queue.md): the queue.
   - [ADR 0035](../adr/0035-transport-seek-and-the-hls-window.md): the transport and the seek of an on-demand item.
   - [ADR 0036](../archive/adr/0036-boosts.md) §Auto-boost of an on-demand item, §The value of an on-demand item,

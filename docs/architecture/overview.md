@@ -99,14 +99,14 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `TokenColor.swift` | TokenColor converts shared color tokens for SwiftUI. |
 | `AutoBoostLine` | AutoBoostLine selects the on-demand auto-boost line (ADR 0036 §The signals). |
 | `BoostOverride` | BoostOverrides stores the choices for each target (ADR 0036 §Overrides). |
-| `BrowserContext` | BrowserContext holds the tracks of a release or playlist (ADR 0037 §The sources of a context). |
-| `BrowserRoute` | BrowserRoute names a browser destination (ADR 0037 §The pages). |
-| `BrowserTabs` | BrowserTabs holds the tab selection (ADR 0037 §The tabs). |
+| `BrowserContext` | BrowserContext holds the tracks of a release or playlist (ADR 0057 §The sources of a context). |
+| `BrowserRoute` | BrowserRoute names a browser destination (ADR 0057 §The pages). |
+| `BrowserTabs` | BrowserTabs holds the tab selection (ADR 0057 §The tabs). |
 | `DailySongRecord` | DailySongRecord holds the daily song payment record (ADR 0036 §The limits). |
-| `Follows` | FollowList holds the follows and FollowFileStore stores them (ADR 0037 §Follows). |
-| `LiveDotStyle` | LiveDotStyle gives the live dot style (ADR 0037 §The shared interface rules). |
+| `Follows` | FollowList holds the follows and FollowFileStore stores them (ADR 0057 §Follows). |
+| `LiveDotStyle` | LiveDotStyle gives the live dot style (ADR 0057 §The shared interface rules). |
 | `LiveTab` | LiveTab gives the URLs of a crate Live tab row and the empty follow test (musicindex ADR 0125). |
-| `MusicIndexAPI` | MusicIndexClient reads the musicindex API (ADR 0037 §The data source). |
+| `MusicIndexAPI` | MusicIndexClient reads the musicindex API (ADR 0057 §The data source). |
 | `OnDemandPlays` | OnDemandPlays tracks on-demand plays and their boost moments (ADR 0036 §Auto-boost of an on-demand item). |
 | `PlaybackQueue` | PlaybackQueue holds the current item, context, **Up Next** and history (ADR 0034 §The parts of the queue). |
 | `PlayedAudio` | PlayedAudio counts the audio heard in a play (ADR 0036 §Auto-boost of an on-demand item). |
@@ -114,15 +114,15 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `TransportModel` | TransportModel selects the transport for the audio source (ADR 0035 §The sources). |
 | `AutoBoostSettingsView` | AutoBoostSettingsView shows the auto-boost settings and overrides with the lib count text (ADR 0047 §Settings). |
 | `BoostOverrideSheet` | BoostOverrideSheet changes an override (ADR 0036 §Overrides). |
-| `BrowserPages` | BrowserDestinations and BrowserPage show browser pages. The lib gives the count text (ADR 0037 §The pages). |
+| `BrowserPages` | BrowserDestinations and BrowserPage show browser pages. The lib gives the count text (ADR 0057 §The pages). |
 | `DailyLimitPicker` | DailyLimitPicker selects a daily limit and shows the lib count text (ADR 0047 §The limits). |
-| `FollowsModel` | FollowsModel loads follows and their live items (ADR 0037 §Follows). |
+| `FollowsModel` | FollowsModel loads follows and their live items (ADR 0057 §Follows). |
 | `LibraryView` | LibraryView shows artists, releases and tracks in the Library (ADR 0044). |
-| `LiveDot` | LiveDot shows the live marker (ADR 0037 §The shared interface rules). |
-| `LiveView` | LiveView shows live items and new releases (ADR 0037 §The Live tab). |
+| `LiveDot` | LiveDot shows the live marker (ADR 0057 §The shared interface rules). |
+| `LiveView` | LiveView shows live items and new releases (ADR 0057 §The Live tab). |
 | `QueueView` | QueueView shows and changes the queue (ADR 0034 §The parts of the queue). |
-| `RootView` | RootView shows the tabs and mini player (ADR 0037 §The tabs). |
-| `SearchView` | SearchView shows search controls and results (ADR 0037 §Search). |
+| `RootView` | RootView shows the tabs and mini player (ADR 0057 §The tabs). |
+| `SearchView` | SearchView shows search controls and results (ADR 0057 §Search). |
 | `RainbrookApp` | Creates the SwiftUI scene. |
 | `PlayerView` | Shows the artwork, the status, the transport controls, the info menu and the Boost button (ADR 0048 items 39 to 51). |
 | `SettingsView` | Shows the Settings root and its screens (ADR 0048). |

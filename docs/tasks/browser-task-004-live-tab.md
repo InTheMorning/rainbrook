@@ -1,6 +1,6 @@
 # Browser task 004: The Live tab model in Core
 
-- Decision: [ADR 0037](../adr/0037-the-musicindex-browser.md) §The Live tab items 1 to 6, §A live item items 1
+- Decision: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The Live tab items 1 to 6, §A live item items 1
   and 3, and §The data source items 4 to 6.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 3.
 - Depends on: [browser task 002](browser-task-002-follows.md). Boost task 002 and app task 001 can run at the same

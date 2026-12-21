@@ -2,7 +2,7 @@ import XCTest
 @testable import RainbrookCore
 
 final class BrowserRouteTests: XCTestCase {
-    func testFollowUsesKindAndKeyOfADR0037FollowsItem3() {
+    func testFollowUsesKindAndKeyOfADR0057FollowsItem3() {
         let routes: [(BrowserRoute, FollowKind, String)] = [
             (.artistName(key: "artist-key", name: "Name"), .artistName, "artist-key"),
             (.artistPublisher(feedGuid: "artist-feed", name: "Name"), .artistPublisher, "artist-feed"),

@@ -66,7 +66,7 @@
   **Payment details** bullet), §The split item 5 and §The history. The boost items are
   on the **Boosts** screen. The boost sheet has the splits, the auto-boost rows and the boost history. An override
   has no artist target (item 29).
-- Changes: [ADR 0037](0037-the-musicindex-browser.md) §The tabs items 1 and 2, §The Live tab and §The pages. The app
+- Changes: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The tabs items 1 and 2, §The Live tab and §The pages. The app
   has four tabs. **Stations** is a section of the Live tab. Each page has a header.
 - Changes: [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md) §Decision item 6. The daily limit is only on the
   Auto-boost screen.
@@ -140,12 +140,12 @@ check of the text, and the app stores the text. Before this record, the iPhone a
    `miniPlayerInset` in `Rainbrook/RootView.swift` applies this rule.
 3. No tab root has a **Settings** button. A page that the listener opened from a tab has a back button at the top
    left.
-4. Each tab has its own navigation stack (ADR 0037 §The tabs item 4).
+4. Each tab has its own navigation stack (ADR 0057 §The tabs item 4).
 
 ### The Live tab
 
 5. The Live tab has these sections, in this sequence: **Live now**, **Starting soon**, **Stations**, **Recently
-   live** and **New from your artists**. ADR 0037 §The Live tab gives the rows of each section except
+   live** and **New from your artists**. ADR 0057 §The Live tab gives the rows of each section except
    **Stations**. A section with no row does not show, except **Stations**.
 6. **Stations** has the rows of ADR 0054 §The station list. A row shows the name and the host of the stream. A mark
    shows the selected station. A tap on a row selects the station and plays it. The more button of a row opens
@@ -260,10 +260,10 @@ check of the text, and the app stores the text. Before this record, the iPhone a
 32. Below the header is one row of actions, in this sequence. Each action shows only on the pages that this list
     names:
     1. **Play**, the main action, with the prominent style. On a release page, a playlist page and a personal
-       playlist page, when the page has a track that can play (ADR 0037 §The sources of a context item 3).
+       playlist page, when the page has a track that can play (ADR 0057 §The sources of a context item 3).
     2. The Library action of ADR 0044, on a release page.
     3. **Follow**, or **Following** when the listener follows the page, on an artist page, a playlist page and a
-       curator page (ADR 0037 §Follows).
+       curator page (ADR 0057 §Follows).
     4. **Auto-boost**, on a release page. It shows the override, for example "Auto-boost: 200 sats" or "Auto-boost:
        Off". A tap opens the override sheet (ADR 0047 §Overrides).
     5. **Support links**, when the feed of the page has one funding link or more.
@@ -500,7 +500,7 @@ Settings. The two apps keep one place.
 - The curator page and the publisher artist page may not read the publisher feed with `GET /v1/feeds/{guid}`. The
   task packet finds out. If they do not, those pages show no **Support links** in this phase.
 - Operator choice, selected by Rainbrook, 2026-12-05: **Recently live** stays in the Live tab, after **Stations**.
-  The mockup has no sample row for it, and ADR 0037 §The Live tab item 3 gives it.
+  The mockup has no sample row for it, and ADR 0057 §The Live tab item 3 gives it.
 - Operator choice, selected by Rainbrook, 2026-12-05: after **Send**, the boost sheet stays open with the result
   (item 54). The mockup closes the sheet, but it has no result state. ADR 0047 §Manual boost shows the result in the
   sheet.

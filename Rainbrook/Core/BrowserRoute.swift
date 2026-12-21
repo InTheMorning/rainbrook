@@ -1,6 +1,6 @@
 import Foundation
 
-/// ADR 0037 §The pages: the page that a browser row opens.
+/// ADR 0057 §The pages: the page that a browser row opens.
 public enum BrowserRoute: Hashable, Sendable {
     case search(query: String)
     case artistName(key: String, name: String)
@@ -43,7 +43,7 @@ public enum BrowserRoute: Hashable, Sendable {
         }
     }
 
-    /// ADR 0037 §Follows item 3: the type and key of the follow.
+    /// ADR 0057 §Follows item 3: the type and key of the follow.
     public var follow: Follow? {
         switch self {
         case .artistName(let key, let name): Follow(kind: .artistName, key: key, name: name)

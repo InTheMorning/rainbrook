@@ -1041,6 +1041,22 @@ extension SearchListRunnerTests {
         await artists.send(.closed)
     }
 
+    /// Stophammer ADR 0126 item 14: an agreed role is one role, also when it has a space.
+    @MainActor
+    func testAnAgreedRoleWithASpaceIsOneRole() async throws {
+        let filter = SavedCatalogFilter(defaults: UserDefaults(suiteName: "backstage-\(UUID())")!)
+        let http = ControlledSearchHTTP()
+        let opened = await ArtistBrowseRunners().open(.backstage, baseUrl: base.absoluteString, options: agreedRoleNode,
+                                                      http: http, filter: filter)
+        let runner = try XCTUnwrap(opened)
+        await http.waitForCalls(1)
+        await http.answerAll(body: feeds([("House", "record label")], next: nil))
+        let shown = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        XCTAssertEqual(shown.rows.map(\.subtitle), ["Record label · 1 release"])
+        XCTAssertEqual(shown.rows.map(\.dot), [.neutral])
+        await runner.send(.closed)
+    }
+
     /// Stophammer ADR 0133: a node that does not list the agreed role filter gets no such field.
     @MainActor
     func testBackstageSendsNoAgreedRoleFilterToANodeThatDoesNotListIt() async throws {

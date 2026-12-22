@@ -52,7 +52,10 @@ struct PlaylistsView: View {
             guard !Task.isCancelled else { return }
             await readPublicData()
         }
-        .refreshable { await readPublicData() }
+        .refreshable {
+            await library.refreshPrivateFeeds()
+            await readPublicData()
+        }
         .onChange(of: undoCenter.reopenPlaylist, initial: true) { _, id in
             guard let id, let playlist = playlists.contents.playlist(id: id) else { return }
             undoCenter.reopenPlaylist = nil

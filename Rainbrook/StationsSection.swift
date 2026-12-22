@@ -40,6 +40,7 @@ struct StationsSection: View {
             Text("Stations")
         } footer: {
             VStack(alignment: .leading) {
+                Text("A tap on a station plays it. The more button edits it.")
                 if let relayMessage = RelayStatusText.message(for: trackInfo.relayStatus) {
                     Text(relayMessage)
                         .accessibilityIdentifier("trackInfoStatus")

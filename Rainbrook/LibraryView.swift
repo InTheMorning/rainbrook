@@ -19,17 +19,23 @@ struct LibraryView: View {
                 SegmentedControl(selection: Binding(get: { selection ?? selected }, set: { selection = $0 }),
                                  segments: segments.map { ($0, title(of: $0)) }, scrollsWhenLabelsDoNotFit: true)
                     .padding(.horizontal)
-                switch selected {
-                case .new: LibraryNewView(view: library.contents.lists.new)
-                case .playlists: PlaylistsView()
-                case .podcasts: LibraryPodcastsList(player: player)
-                case .artists: items(.artists)
-                case .releases: items(.releases)
-                case .tracks: items(.tracks)
+                Group {
+                    switch selected {
+                    case .new: LibraryNewView(view: library.contents.lists.new)
+                    case .playlists: PlaylistsView()
+                    case .podcasts: LibraryPodcastsList(player: player)
+                    case .artists: items(.artists)
+                    case .releases: items(.releases)
+                    case .tracks: items(.tracks)
+                    }
                 }
+                // musicindex ADR 0124 R-PRIVATE-2 item 3. A segment with more data to read has its own refresh.
+                .refreshable { await library.refreshPrivateFeeds() }
             }
         }
         .libraryRowActions(player: player)
+        // musicindex ADR 0124 R-PRIVATE-2 item 3: the crate limits each feed to one fetch each hour.
+        .task { await library.refreshPrivateFeeds() }
         .sheet(isPresented: $showingPrivateFeed) {
             PrivateFeedSheet { result in
                 selection = .releases
@@ -271,7 +277,7 @@ private struct LibraryItemsView: View {
             await follows.load()
             await library.loadArtists(client: follows.client)
         }
-        .task { await follows.load(); await library.refreshPrivateFeeds() }
+        .task { await follows.load() }
         .refreshable {
             await library.refreshPrivateFeeds()
             guard list == .artists else { return }

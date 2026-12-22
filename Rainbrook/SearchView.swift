@@ -27,6 +27,9 @@ struct SearchView: View {
     @State private var submission = 0
     @State private var immediateRequest: Request?
     @State private var cursorRevision = 0
+    @State private var cursorSelection: Range<Int>?
+    /// A text with a selected placeholder runs no search (musicindex ADR 0118 R-QUERY-11 item 3).
+    @State private var placeholderText: String?
     @State private var browse = SearchBrowse()
     /// ADR 0050 item 9: the **Releases** browse tab shares the stored view of the Library **Releases**.
     @AppStorage(ListPreferences.viewKey(for: .releases)) private var releasesView = ListID.releases.defaultView
@@ -51,6 +54,7 @@ struct SearchView: View {
         let scope: SearchListScope?
         let contents: MusicIndexFFI.LibraryView
         let savedText: String
+        let hasPlaceholder: Bool
     }
 
     private struct Request: Equatable {
@@ -59,11 +63,14 @@ struct SearchView: View {
         let submission: Int
     }
 
-    private var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var parserText: String { SearchFields.straightQuotes(text) }
+    private var query: String { parserText.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var hasPlaceholder: Bool { parserText == placeholderText }
     /// The browse tab on the screen, or nil while a search text shows the results.
     private var shownTab: BrowseTab? { query.isEmpty ? browse.tab : nil }
     private var request: Request { Request(text: query, hasRunner: runner != nil, submission: submission) }
-    private var libraryRequest: LibraryRequest { LibraryRequest(query: query, scope: scope, contents: library.contents, savedText: SavedCatalogFilter.shared.text) }
+    private var libraryRequest: LibraryRequest { LibraryRequest(query: query, scope: scope, contents: library.contents, savedText: SavedCatalogFilter.shared.text,
+                                                                hasPlaceholder: hasPlaceholder) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -75,11 +82,12 @@ struct SearchView: View {
                     .autocorrectionDisabled()
                     .focused($fieldFocused)
                     .onSubmit { submit(text) }
-                    .background(SearchCursorEnd(revision: cursorRevision))
+                    .background(SearchCursor(revision: cursorRevision, selection: cursorSelection))
                 if !text.isEmpty {
                     Button {
                         text = ""
                         fieldFocused = true
+                        cursorSelection = nil
                         cursorRevision += 1
                     } label: {
                         Image(systemName: "xmark").frame(width: 44, height: 44)
@@ -148,14 +156,17 @@ struct SearchView: View {
             .task(id: libraryRequest) {
                 let current = libraryRequest
                 library.send(.savedFilter(text: current.savedText))
+                guard !current.hasPlaceholder else { return }
                 library.send(.search(text: current.scope == nil ? current.query : ""))
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if fieldFocused, let options {
-                SearchFieldPanel(text: text, options: options.plan, client: follows.client, apply: { edited in
-                    text = edited
+                SearchFieldPanel(text: parserText, options: options.plan, client: follows.client, apply: { edit in
+                    placeholderText = edit.selection == nil ? nil : edit.text
+                    text = edit.text
                     fieldFocused = true
+                    cursorSelection = edit.selection
                     cursorRevision += 1
                 }, submit: submit)
             }
@@ -287,6 +298,7 @@ struct SearchView: View {
                 }
                 return
             }
+            guard !hasPlaceholder else { typingDelay = false; return }
             typingDelay = true
             if current != immediateRequest {
                 do { try await Task.sleep(for: .milliseconds(500)) }
@@ -353,6 +365,7 @@ struct SearchView: View {
 
     private func submit(_ value: String) {
         text = value
+        placeholderText = nil
         submission += 1
         immediateRequest = request
         fieldFocused = false
@@ -548,8 +561,10 @@ struct RecentSearchReleaseRow: View {
 }
 
 // ADR 0042 item 12: a panel edit puts the cursor at the end on iOS 17.
-private struct SearchCursorEnd: UIViewRepresentable {
+/// Puts the cursor at the end of the search field, or selects a UTF-16 range of its text.
+private struct SearchCursor: UIViewRepresentable {
     let revision: Int
+    let selection: Range<Int>?
 
     final class Coordinator {
         var revision = 0
@@ -564,7 +579,13 @@ private struct SearchCursorEnd: UIViewRepresentable {
         DispatchQueue.main.async {
             guard let field = Self.focusedField(in: view.window) else { return }
             let end = field.endOfDocument
-            field.selectedTextRange = field.textRange(from: end, to: end)
+            if let selection,
+               let first = field.position(from: field.beginningOfDocument, offset: selection.lowerBound),
+               let last = field.position(from: field.beginningOfDocument, offset: selection.upperBound) {
+                field.selectedTextRange = field.textRange(from: first, to: last)
+            } else {
+                field.selectedTextRange = field.textRange(from: end, to: end)
+            }
         }
     }
 

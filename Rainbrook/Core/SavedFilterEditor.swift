@@ -26,7 +26,7 @@ public final class SavedFilterEditor {
     /// Items 70 to 72: removes the spaces at the ends, then checks and stores the text. An error keeps the previous
     /// saved text. The page shows each error and each warning of the check.
     public func save() {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = SearchFields.straightQuotes(text.trimmingCharacters(in: .whitespacesAndNewlines))
         let check = store.save(trimmed)
         text = trimmed
         errors = check.errors

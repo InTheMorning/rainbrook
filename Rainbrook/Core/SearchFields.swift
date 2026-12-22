@@ -34,6 +34,39 @@ public struct SearchFields: Sendable {
 
     public var error: String? { list.error }
 
+    /// The phrase rule of the query text reads only the straight double quote (musicindex ADR 0049 R-QUERY-1). The iOS
+    /// keyboard writes curved quotes. Each replacement keeps the UTF-16 offsets.
+    public static func straightQuotes(_ text: String) -> String {
+        String(text.map { "\u{201C}\u{201D}\u{201E}\u{201F}".contains($0) ? "\"" : $0 })
+    }
+
+    /// The text after a tap on a row.
+    public struct Edit: Equatable, Sendable {
+        public let text: String
+        /// The UTF-16 range of the placeholder that the field selects. With no range, the cursor goes to the end.
+        public let selection: Range<Int>?
+
+        init(text: String, selection: Range<Int>?) {
+            self.text = text
+            self.selection = selection
+        }
+    }
+
+    /// A row of a text field writes its example and selects the placeholder. The text runs no search (musicindex
+    /// ADR 0118 R-QUERY-11 item 3).
+    public func edit(for row: Row, text: String, cursor: Int) -> Edit? {
+        if case let .field(field) = row, let placeholder = field.placeholder, let range = list.edit,
+           let found = field.example.range(of: placeholder) {
+            let units = Array(text.utf16)
+            guard range.start <= range.end, Int(range.end) <= units.count else { return nil }
+            let start = Int(range.start) + field.example[..<found.lowerBound].utf16.count
+            let edited = units[..<Int(range.start)] + Array(field.example.utf16) + units[Int(range.end)...]
+            return Edit(text: String(decoding: edited, as: UTF16.self), selection: start..<(start + placeholder.utf16.count))
+        }
+        return applyFieldRow(text: text, cursor: UInt32(clamping: cursor), choice: row.choice)
+            .map { Edit(text: $0.text, selection: nil) }
+    }
+
     public mutating func setNames(_ names: [ArtistNameListRow]) {
         rows = rows.filter { if case .name = $0 { false } else { true } }
         rows += names.map { .name($0.name) }

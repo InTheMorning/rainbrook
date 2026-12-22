@@ -79,4 +79,14 @@ final class SavedFilterEditorTests: XCTestCase {
         XCTAssertNil(store.filter)
         XCTAssertEqual(SettingsRoot.savedFilterValue(store.text), "Off")
     }
+
+    func testSaveChangesCurvedQuotesToStraightQuotes() {
+        let (store, defaults) = makeStore()
+        let editor = SavedFilterEditor(store: store)
+        editor.edit("-artist:\u{201C}The Band\u{201D}")
+        editor.save()
+        XCTAssertEqual(store.text, "-artist:\"The Band\"")
+        defaults.set("-artist:\u{201C}Old\u{201D}", forKey: SavedCatalogFilter.key)
+        XCTAssertEqual(SavedCatalogFilter(defaults: defaults).text, "-artist:\"Old\"", "A text of an earlier app version")
+    }
 }

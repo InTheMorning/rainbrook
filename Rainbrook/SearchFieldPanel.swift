@@ -8,7 +8,7 @@ struct SearchFieldPanel: View {
     let text: String
     let options: SearchPlanOptions
     let client: MusicIndexClient
-    let apply: (String) -> Void
+    let apply: (SearchFields.Edit) -> Void
     let submit: (String) -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var runner: ListRunner<ArtistNamesList>?
@@ -49,13 +49,11 @@ struct SearchFieldPanel: View {
                     let current = fields
                     ForEach(current.rows.map(SearchFieldPanelRow.init)) { item in
                         Button {
-                            if let edit = applyFieldRow(
-                                text: text, cursor: UInt32(clamping: text.utf16.count), choice: item.row.choice
-                            ) { apply(edit.text) }
+                            if let edit = current.edit(for: item.row, text: text, cursor: text.utf16.count) { apply(edit) }
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(item.title).font(.subheadline.weight(.semibold))
-                                if !item.values.isEmpty { Text(item.values).font(.caption).foregroundStyle(.secondary) }
+                                if !item.values.isEmpty { item.valuesLine.font(.caption) }
                                 if !item.detail.isEmpty { Text(item.detail).font(.caption).foregroundStyle(.secondary) }
                             }
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -117,9 +115,19 @@ private struct SearchFieldPanelRow: Identifiable {
     let title: String
     let values: String
     let detail: String
+    var example = ""
+    var exampleIsPlaceholder = false
+
+    /// musicindex ADR 0118 R-QUERY-11 item 2: an example with a placeholder has the muted text color.
+    var valuesLine: Text {
+        let line = Text(values).foregroundStyle(.secondary)
+        guard !example.isEmpty else { return line }
+        let style = exampleIsPlaceholder ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
+        return line + Text(" · ").foregroundStyle(.secondary) + Text(verbatim: example).foregroundStyle(style)
+    }
 
     var accessibilityName: String {
-        [title, values, detail].filter { !$0.isEmpty }.joined(separator: ", ")
+        [title, values, example, detail].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     init(_ row: SearchFields.Row) {
@@ -130,6 +138,8 @@ private struct SearchFieldPanelRow: Identifiable {
             title = field.token
             values = field.valuesText
             detail = field.description
+            example = field.example
+            exampleIsPlaceholder = field.placeholder != nil
         case .value(let token, let value):
             id = "value:\(token):\(value.word)"
             title = value.word

@@ -15,7 +15,7 @@ public final class SavedCatalogFilter {
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        text = defaults.string(forKey: Self.key) ?? ""
+        text = Self.storedText(in: defaults)
         observer = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: nil
         ) { [weak self] _ in
@@ -26,6 +26,11 @@ public final class SavedCatalogFilter {
     isolated deinit {
         if let observer { NotificationCenter.default.removeObserver(observer) }
         for subscriber in subscribers.values { subscriber.finish() }
+    }
+
+    /// A stored text can have the curved quotes of the iOS keyboard, which the parser does not read.
+    private static func storedText(in defaults: UserDefaults) -> String {
+        SearchFields.straightQuotes(defaults.string(forKey: key) ?? "")
     }
 
     public var filter: ListFilter? { Self.listFilter(text: text, fields: fields) }
@@ -53,7 +58,7 @@ public final class SavedCatalogFilter {
     }
 
     public func reload() {
-        let stored = defaults.string(forKey: Self.key) ?? ""
+        let stored = Self.storedText(in: defaults)
         guard stored != text else { return }
         text = stored
         publish()

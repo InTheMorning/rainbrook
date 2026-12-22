@@ -172,7 +172,7 @@ public enum UITestLaunchData {
     public static let privateReleaseTitle = "Private Test Release"
     public static var privateRelease: LibraryRelease {
         let guid = "private:a1a1a1a1-0000-4000-8000-000000000301"
-        let source = #"{"privateFeed":{"url":"https://private.invalid/feed.xml"}}"#
+        let source = #"{"privateFeed":{"_0":{"url":"https://private.invalid/feed.xml"}}}"#
         let tracks = (1...8).map { number in
             LibraryTrack(group: .music, feedGuid: guid, trackGuid: "private:a1a1a1a1-0000-4000-8000-00000000031\(number)",
                          title: "Private Track \(number)", artist: "Test Artist", releaseTitle: privateReleaseTitle,

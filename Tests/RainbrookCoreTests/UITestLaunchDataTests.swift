@@ -132,6 +132,10 @@ final class UITestLaunchDataTests: XCTestCase {
         _ = try model.update(event: .load(library: try Data(contentsOf: libraryFile), follows: nil))
         let stored = try XCTUnwrap(model.view().releases.first { $0.title == UITestLaunchData.privateReleaseTitle })
         XCTAssertTrue(stored.isPrivate)
+        let feed = LibrarySource.privateFeed(StoredPrivateFeedSource(url: "https://private.invalid/feed.xml"))
+        XCTAssertEqual(stored.librarySource, feed,
+                       "ADR 0045 item 18: write the source as the crate does, so More shows Copy RSS URL.")
+        XCTAssertEqual(stored.tracks.first?.librarySource, feed)
         XCTAssertEqual(stored.tracks.count, 8)
         XCTAssertNotNil(TrackSection(kind: .release, count: stored.tracks.count).reverseItem(reversed: false))
     }

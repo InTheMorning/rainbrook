@@ -293,7 +293,7 @@ struct PlayerView: View {
                 .sheet(isPresented: $showingBoost) {
                     BoostSheet(
                         boost: trackInfo.boost, overrideTargets: currentOverrideTargets(),
-                        autoBoostLine: trackInfo.boost.autoBoostLine(for: player.plays.current)
+                        autoBoostLine: trackInfo.boost.autoBoostLine(for: player.plays.current, item: player.queueView.current)
                     )
                 }
                 .sheet(isPresented: $showingWallet, onDismiss: {
@@ -310,7 +310,7 @@ struct PlayerView: View {
     /// ADR 0047 §The signals: a queue track uses its play, and a station or a live item uses the trigger candidate.
     private var autoBoostHeart: AutoBoostHeart {
         guard player.transport == .track else { return trackInfo.boost.stationAutoBoostHeart(reduceMotion: reduceMotion) }
-        return trackInfo.boost.autoBoostHeart(for: player.plays.current, reduceMotion: reduceMotion)
+        return trackInfo.boost.autoBoostHeart(for: player.plays.current, item: player.queueView.current, reduceMotion: reduceMotion)
     }
 
     private func currentOverrideTargets() -> [BoostOverrideSheet.Target] {

@@ -52,6 +52,24 @@ extension BoostOverrides {
                             defaultAmount: Int64(defaultAmount))
     }
 
+    /// The amount of an on-demand item. ADR 0047 §Where auto-boost applies: **Episodes without songs** is off by default,
+    /// and the app has no switch for it. Thus no episode gets an auto-boost.
+    /// `libraryMedium` is the medium of the Library track of a private item. The crate gives each private item the group
+    /// music, so only the medium tells a private episode from a private track.
+    /// The musicindex-lib function that finds the songs of an episode replaces this rule.
+    public func onDemandAmount(
+        item: QueueItem?, libraryMedium: String?, release: BoostOverrideTarget?, defaultAmount: Int
+    ) -> AutoBoostAmount {
+        amount(permitted: item.map { Self.isMusic($0, libraryMedium: libraryMedium) } ?? false,
+               release: release, station: nil, defaultAmount: defaultAmount)
+    }
+
+    private static func isMusic(_ item: QueueItem, libraryMedium: String?) -> Bool {
+        guard item.group == .music else { return false }
+        guard isPrivateKey(key: item.feedGuid) else { return true }
+        return ["music", "musicL"].contains(libraryMedium)
+    }
+
     /// The station override target of a station candidate: the selected station only when it plays
     /// (`BoostShowState.stationPlays`), else no station target. A station that is only selected in the list does not
     /// change the amount of a live item boost. Operator choice of 2026-12-18 in

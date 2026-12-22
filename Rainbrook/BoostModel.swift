@@ -362,7 +362,7 @@ final class BoostModel: ObservableObject {
             self.objectWillChange.send()
             let value = self.playValues.end(playId: playID.uuidString)
             self.playReads[playID] = nil
-            let amount = self.onDemandAmount(value, settings: settings)
+            let amount = self.onDemandAmount(value, item: item, settings: settings)
             let decision = boostDecideOnDemand(
                 enabled: settings.isEnabled, amount: amount, payload: value?.payload, paidBlocks: Array(self.paidBlocks),
                 limit: spendingLimitRecording(limit: SpendingLimitStore().limit, amount: Int64(self.reservedSats), day: day), day: day,
@@ -379,10 +379,10 @@ final class BoostModel: ObservableObject {
         }
     }
 
-    private func onDemandAmount(_ value: BoostPlayValue?, settings: BoostSettings) -> AutoBoostAmount {
-        BoostOverrides().amount(
-            permitted: true, release: value?.release, station: nil,
-            defaultAmount: settings.amountSats
+    private func onDemandAmount(_ value: BoostPlayValue?, item: QueueItem?, settings: BoostSettings) -> AutoBoostAmount {
+        let track = library?.contents.allTracks.first { $0.trackGuid == item?.trackGuid && $0.feedGuid == item?.feedGuid }
+        return BoostOverrides().onDemandAmount(
+            item: item, libraryMedium: track?.medium, release: value?.release, defaultAmount: settings.amountSats
         )
     }
 
@@ -391,12 +391,12 @@ final class BoostModel: ObservableObject {
         return playValues.value(playId: playID.uuidString).map { [.init(target: $0.release, name: $0.releaseName)] } ?? []
     }
 
-    func autoBoostLine(for play: CurrentPlay?) -> String? {
+    func autoBoostLine(for play: CurrentPlay?, item: QueueItem?) -> String? {
         guard let play, let playID = UUID(uuidString: play.playId) else { return nil }
         let settings = BoostSettings()
         let value = playValues.value(playId: playID.uuidString)
         return autoBoostLineBefore(
-            enabled: settings.isEnabled, amount: onDemandAmount(value, settings: settings),
+            enabled: settings.isEnabled, amount: onDemandAmount(value, item: item, settings: settings),
             hasValue: playValues.hasValue(playId: playID.uuidString), playedSeconds: play.playedSeconds,
             thresholdSeconds: boostThresholdSeconds(
                 durationSeconds: play.durationSeconds, minimumPlaySeconds: Int64(settings.minimumPlaySeconds)
@@ -404,12 +404,12 @@ final class BoostModel: ObservableObject {
         )
     }
 
-    func autoBoostHeart(for play: CurrentPlay?, reduceMotion: Bool) -> AutoBoostHeart {
+    func autoBoostHeart(for play: CurrentPlay?, item: QueueItem?, reduceMotion: Bool) -> AutoBoostHeart {
         guard let play, let playID = UUID(uuidString: play.playId) else { return MusicIndexFFI.autoBoostHeart(enabled: false, amount: .notPermitted, hasValue: nil, playedSeconds: 0, thresholdSeconds: 0, reduceMotion: reduceMotion) }
         let settings = BoostSettings()
         let value = playValues.value(playId: playID.uuidString)
         return MusicIndexFFI.autoBoostHeart(
-            enabled: settings.isEnabled, amount: onDemandAmount(value, settings: settings),
+            enabled: settings.isEnabled, amount: onDemandAmount(value, item: item, settings: settings),
             hasValue: playValues.hasValue(playId: playID.uuidString), playedSeconds: play.playedSeconds,
             thresholdSeconds: boostThresholdSeconds(
                 durationSeconds: play.durationSeconds, minimumPlaySeconds: Int64(settings.minimumPlaySeconds)

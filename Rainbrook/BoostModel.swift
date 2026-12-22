@@ -79,17 +79,14 @@ final class BoostModel: ObservableObject {
     private let fetcher: any SnapshotFetching
     private let historyStore: any BoostHistoryStoring
     private let dailySongRecordStore: DailySongRecordFileStore
-    private var dailySongRecord = DailySongRecord()
-    private var pendingDailySongIdentities: [(identity: String, day: String)] = []
-    private var dailySongRecordLoaded = false
+    /// ADR 0047 §The limits: the blocks of this session and the songs of the day.
+    private var records = AutoBoostRecords()
 
     private var trigger = BoostTrigger()
     /// ADR 0047 §The minimum play time: the time of the audio. The default is the monotonic clock of the phone.
     /// `TrackInfoModel` sets the audio clock of the player, so a pause stops the count.
     var audioTime: @MainActor () -> Double = { ProcessInfo.processInfo.systemUptime }
     private var pairing = BoostPairing()
-    /// ADR 0012 §The limits: the blocks of this session that the app paid or started to pay.
-    private var paidBlocks = Set<String>()
     /// The amounts of the boosts that are still paying. The limit check counts them,
     /// so two boosts at the same time cannot go over the daily limit (ADR 0012 §The limits).
     private var reservedSats = 0
@@ -125,13 +122,7 @@ final class BoostModel: ObservableObject {
         Task { [weak self] in
             let loaded = await dailySongRecordStore.load()
             guard let self else { return }
-            for pending in self.pendingDailySongIdentities {
-                loaded.insert(identity: pending.identity, day: pending.day)
-            }
-            self.pendingDailySongIdentities.removeAll()
-            self.dailySongRecord = loaded
-            self.dailySongRecordLoaded = true
-            await dailySongRecordStore.save(loaded)
+            await dailySongRecordStore.save(self.records.load(loaded))
         }
     }
 
@@ -246,7 +237,7 @@ final class BoostModel: ObservableObject {
     func sessionEnded() {
         trigger.endSession()
         pairing.clear()
-        paidBlocks.removeAll()
+        records.endSession()
         updateActions()
     }
 
@@ -304,13 +295,13 @@ final class BoostModel: ObservableObject {
             amountSats: amountSats,
             track: completed.track,
             pairing: pairing,
-            paidBlocks: Array(paidBlocks),
+            paidBlocks: records.paidBlocks,
             limit: spendingLimitRecording(limit: SpendingLimitStore().limit, amount: Int64(reservedSats), day: day),
             day: day,
             playedSeconds: completed.playedSeconds,
             minimumPlaySeconds: Int64(settings.minimumPlaySeconds),
             inScope: completed.inScope,
-            paidSongs: settings.oncePerSongEachDay ? dailySongRecord : nil
+            paidSongs: settings.oncePerSongEachDay ? records.paidSongs(day: day) : nil
         )
 
         completeAutoBoost(
@@ -373,10 +364,10 @@ final class BoostModel: ObservableObject {
                                              episodesWithoutSongs: episodesWithoutSongs)
             self.playSongs[playID] = nil
             let decision = boostDecideOnDemand(
-                enabled: settings.isEnabled, amount: amount, payload: value?.payload, paidBlocks: Array(self.paidBlocks),
+                enabled: settings.isEnabled, amount: amount, payload: value?.payload, paidBlocks: self.records.paidBlocks,
                 limit: spendingLimitRecording(limit: SpendingLimitStore().limit, amount: Int64(self.reservedSats), day: day), day: day,
                 moment: moment, minimumPlaySeconds: Int64(settings.minimumPlaySeconds),
-                paidSongs: settings.oncePerSongEachDay ? self.dailySongRecord : nil
+                paidSongs: settings.oncePerSongEachDay ? self.records.paidSongs(day: day) : nil
             )
             let sats: Int
             if case .amount(let value) = amount { sats = Int(value) } else { sats = settings.amountSats }
@@ -454,31 +445,32 @@ final class BoostModel: ObservableObject {
         switch decision {
         case .skip(let reason):
             Self.log.notice("Boost skipped: \(Self.reasonName(reason), privacy: .public)")
-            // ADR 0047 §The minimum play time: a tooShort skip adds no block to paidBlocks.
+            // ADR 0047 §The minimum play time: a tooShort skip adds no block to the records.
             // So a later full play of the same block can still boost.
             if let text = boostSkipText(reason: reason) {
                 status = text
                 if onDemand, let title { autoBoostResultLine = title + ". " + text }
             }
         case .pay(let payload, let parts):
-            // Add the block before the payment starts, so a second completed track cannot pay it again.
-            paidBlocks.insert(payload.blockGuid)
-            if let identity = dailySongIdentity(payload: payload) {
-                dailySongRecord.insert(identity: identity, day: day)
-                if !dailySongRecordLoaded { pendingDailySongIdentities.append((identity, day)) }
-                let record = dailySongRecord
-                Task { await dailySongRecordStore.save(record) }
-            }
+            // Hold the keys before the wallet read, so a second completed track cannot pay them again.
+            let recordID = records.start(block: payload.blockGuid, song: dailySongIdentity(payload: payload), day: day)
             reservedSats += amountSats
             Self.log.notice("Boost started: \(amountSats, privacy: .public) sats, \(parts.count, privacy: .public) parts")
             // The task keeps the model until the payment and the history write are complete.
             Task {
                 await self.payAutoBoost(
                     parts: parts, payload: payload, amountSats: amountSats,
-                    title: title, artist: artist, onDemand: onDemand, boostedPlayID: boostedPlayID
+                    title: title, artist: artist, onDemand: onDemand, boostedPlayID: boostedPlayID, recordID: recordID
                 )
             }
         }
+    }
+
+    /// ADR 0047 §The limits: the payment starts, so the keys of the boost become records.
+    private func autoBoostSent(recordID: Int) {
+        autoBoostSends += 1
+        guard let record = records.send(recordID) else { return }
+        Task { await dailySongRecordStore.save(record) }
     }
 
     /// The play that shows the mark now: the on-demand play, or the running station candidate.
@@ -490,15 +482,17 @@ final class BoostModel: ObservableObject {
     /// Two boosts can run at the same time. Each boost has its own payer.
     private func payAutoBoost(
         parts: [BoostPart], payload: RelayValuePayload, amountSats: Int,
-        title: String?, artist: String?, onDemand: Bool, boostedPlayID: String?
+        title: String?, artist: String?, onDemand: Bool, boostedPlayID: String?, recordID: Int
     ) async {
         let sender = BoostSettings().sender
         let context = boostContext(action: .auto, payload: payload)
         // ADR 0047 §The signals item 4: the heart pulses at the send, not when no wallet is connected.
         guard let result = await pay(
             parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context,
-            onSend: { [weak self] in self?.autoBoostSends += 1 }
+            onSend: { [weak self] in self?.autoBoostSent(recordID: recordID) }
         ) else {
+            // ADR 0047 §The limits: a boost with no wallet did not start, so it adds no record.
+            records.cancel(recordID)
             status = boostNoWalletText()
             objectWillChange.send()
             heartMark.record(failed: true, boostedPlayId: boostedPlayID, currentPlayId: heartPlayID(onDemand: onDemand))

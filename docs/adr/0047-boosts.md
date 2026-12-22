@@ -20,6 +20,7 @@
   the same day, the timing of the heart: it fills during the minimum play time, stays full until the boost moment,
   and pulses at the send. The source is `research_notes/ui-design/design-b/README.md` of musicindex-research, item
   P-8 and §Auto-boost, commit `a185f5b`.
+- Revised: 2026-12-22. §The limits: an auto-boost with no connected wallet adds no block and no song to the records.
 - Operator choice, 2026-12-20, relayed by the orchestrator session: with no wallet, a tap on the heart opens the
   wallet page (§The signals item 6). The source is the task
   [boost no wallet task 001](../tasks/boost-no-wallet-task-001-open-wallet.md).
@@ -437,10 +438,13 @@ app select the method.
   - The **daily song record**: with **Once per song each day** on, auto-boost pays each song identity a maximum of
     one time in a local day.
 - These rules apply to each of the three records:
-  - `BoostModel` checks and adds the key in one step on the main actor, before the first part. So two auto-boosts with
-    the same key cannot both start.
+  - `BoostModel` checks and holds the key in one step on the main actor, before the wallet read. So two auto-boosts
+    with the same key cannot both start.
   - A skipped auto-boost adds no record. An auto-boost that started keeps its record, also when a part fails or is
     unknown, because §The retry can pay the part later.
+  - An auto-boost with no connected wallet did not start. The app releases its block and its song, so a later play can
+    boost. The play record stays, because one play has one boost moment. `AutoBoostRecordsTests` enforces the rule for
+    the block and the song.
 - The daily song record also has these rules:
   - The app stores it in a file in its Application Support folder, so it stays after a restart of the app.
   - The local day of the boost moment is the day of the record. The app removes the records of earlier days.
@@ -631,7 +635,8 @@ These rules apply while this decision is current.
 - The secret, the NWC requests, the LNURL requests and the history file stay off the main actor. Manual check:
   examine `BoostModel`, `BoostPayer` and the history store.
 - The scope of a station candidate is its value at the start, and **Once per song each day** uses the daily song
-  record. `api/cases/boost/trigger-cases.json` of musicindex-lib, `api/cases/boost/plan-cases.json` of musicindex-lib and `DailySongRecordTests` enforce them.
+  record. `api/cases/boost/trigger-cases.json` of musicindex-lib, `api/cases/boost/plan-cases.json` of musicindex-lib,
+  `DailySongRecordTests` and `AutoBoostRecordsTests` enforce them.
 - The manual target of a queue track: a payable value gives a target, and a value with no payable destination or
   no value gives none. `PlayerScreenModelTests` enforces it. The selection of the current play is in `BoostModel`
   and `TrackInfoModel`, which use UIKit. Manual check: read the diff.

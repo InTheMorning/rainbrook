@@ -45,9 +45,8 @@ final class ListSortTests: XCTestCase {
     func testLettersFoldDiacriticsAndGroupOtherCharacters() {
         let rows = ["Été", "E\u{301}clair", "élan", "", "!Title", "東京", "🎵 Song", "ß", " alpha"].map { Row(sortName: $0) }
         let sections = ListOrder.letterSections(rows, by: .aToZ)
-        XCTAssertEqual(sections.map(\.letter), ["#", "E"])
-        XCTAssertEqual(Set(sections.last?.rows.map(\.sortName) ?? []), ["Été", "E\u{301}clair", "élan"])
-        XCTAssertEqual(sections.first?.rows.count, 6)
+        XCTAssertEqual(sections.map(\.letter), ["#", "A", "E", "S"], "Stophammer ADR 0090 §2: use headingLetter(orderKey()).")
+        XCTAssertEqual(sections.map(\.rows.count), [4, 1, 3, 1])
     }
 
     func testSectionsSortTheirRowsNaturally() {
@@ -63,7 +62,7 @@ final class ListSortTests: XCTestCase {
             XCTAssertEqual(sections.flatMap(\.rows), rows)
         }
         let sections = ListOrder.letterSections(rows, by: .aToZ, presorted: true)
-        XCTAssertEqual(sections.map(\.letter), ["A", "#", "O", "#", "S"])
+        XCTAssertEqual(sections.map(\.letter), ["A", "O", "S"])
         XCTAssertEqual(sections.first?.rows.map(\.sortName), ["ä", "a"])
     }
 

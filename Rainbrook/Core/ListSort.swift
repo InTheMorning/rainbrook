@@ -111,12 +111,6 @@ public enum ListOrder {
         return letters.map { (letter: $0, rows: groups[$0] ?? []) }
     }
 
-    private static func letter(of name: String) -> String {
-        guard let first = name.first else { return "#" }
-        let folded = String(first).folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
-            .uppercased()
-        guard folded.utf8.count == 1, let scalar = folded.unicodeScalars.first,
-              (65...90).contains(scalar.value) else { return "#" }
-        return folded
-    }
+    /// The crate gives the heading letter of a name, as the node does (Stophammer ADR 0090 §2).
+    private static func letter(of name: String) -> String { headingLetter(sortName: orderKey(text: name)) }
 }

@@ -164,7 +164,7 @@ private struct LiveStationAddRow: View {
                 liveItemGuid: row.id, title: row.title, imageUrl: row.imageUrl
             ))
             if let failure = result?.error {
-                error = stationErrorText(error: failure, appName: "Rainbrook")
+                error = stationErrorText(error: failure)
             }
         }
     }

@@ -59,5 +59,14 @@ final class PrivateFeedFetchTests: XCTestCase {
                                         source: PrivateFeedSource(url: "https://example.org/feed"))
         let actual = await runner.run(.request(request: request))
         XCTAssertEqual(actual, privateFeedFinish(request: request, response: .networkFailed))
+        XCTAssertEqual(actual.error, .network)
+    }
+
+    func testABadStatusHasItsOwnError() async {
+        let runner = PrivateFeedHTTPRunner(http: PrivateFeedFakeHTTP([.init(status: 404)]))
+        let request = PrivateFeedRequest(url: "https://example.org/feed", headers: [], adding: true,
+                                        source: PrivateFeedSource(url: "https://example.org/feed"))
+        let actual = await runner.run(.request(request: request))
+        XCTAssertEqual(actual.error, .status)
     }
 }

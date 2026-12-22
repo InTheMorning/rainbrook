@@ -83,7 +83,7 @@ final class LibraryAddTargetTests: XCTestCase {
         XCTAssertEqual(value.feedGuid, "r")
         XCTAssertEqual(value.trackGuid, "t")
         XCTAssertEqual(value.title, "Track")
-        XCTAssertEqual(value.artist, "Artist")
+        XCTAssertEqual(value.artist, "", "musicindex ADR 0122 R-CLIENT-3 item 1: the release artist is no fallback.")
         XCTAssertEqual(value.releaseTitle, "Release")
         XCTAssertEqual(value.typeWord, "EP")
         XCTAssertEqual(value.releaseDate, 123)

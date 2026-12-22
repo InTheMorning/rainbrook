@@ -212,8 +212,10 @@ private struct PersonalTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
-                                  subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track).secondLine) ?? "" : row.entry.track.artist, cover: row.entry.track.cover,
-                                  duration: row.entry.track.durationSeconds.map(Int.init), layout: .manyReleases, isPrivate: row.entry.track.isPrivate,
+                                  subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track).secondLine) ?? "" : row.entry.track.creditLine?.text ?? "", cover: row.entry.track.cover,
+                                  duration: row.entry.track.durationSeconds.map(Int.init), layout: .manyReleases,
+                                  subtitleIsMuted: !row.entry.track.isPrivate && row.entry.track.creditLine?.fallback == true,
+                                  isPrivate: row.entry.track.isPrivate,
                                   addTarget: .tracks(tracks: [row.entry.track]), anchorID: row.id,
                                   more: { showingMore = true }, selecting: selecting)
                 }

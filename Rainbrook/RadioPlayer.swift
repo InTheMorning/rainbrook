@@ -71,6 +71,7 @@ final class RadioPlayer: ObservableObject {
     private func updateQueue(_ event: QueueEvent) -> QueueResult {
         let result = queue.update(event: event)
         queueView = queue.view()
+        updateOnDemandTransport()
         queueRevision &+= 1
         saveQueue()
         return result
@@ -131,6 +132,7 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
+    /// `.track` is each queue item, also an episode. `transport` gives the controls of the item.
     private var lastSource: TransportSource = .icecastStation
     private var queueRevision = 0
     private let queueStore = PlaybackQueueFileStore(
@@ -148,7 +150,16 @@ final class RadioPlayer: ObservableObject {
 
     private let audioSession = AVAudioSession.sharedInstance()
     private var player: AVPlayer?
-    weak var library: LibraryModel?
+    /// The Library gives the medium of a private item, which sets the controls.
+    weak var library: LibraryModel? {
+        didSet {
+            // A feed read can change the medium of the current item. `contents` publishes before it changes.
+            libraryObservation = library?.$contents.sink { [weak self] contents in
+                self?.updateOnDemandTransport(tracks: contents.allTracks)
+            }
+        }
+    }
+    private var libraryObservation: AnyCancellable?
     private var trackPlayTime = TrackPlayTime()
     /// The station and its primary stream for the same-station check at the start of `play()`.
     private var activeStationID: String?
@@ -273,7 +284,7 @@ final class RadioPlayer: ObservableObject {
             self.lastSource = .track
             self.position = stored.view().resumeSeconds
             self.trackDuration = self.validDuration(stored.view().current?.durationSeconds)
-            self.transport = TransportSource.track
+            self.transport = self.onDemandTransport
             self.updateNowPlaying()
         }
         NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
@@ -408,9 +419,15 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
-    /// ADR 0035 §Previous and Next of a track item 3 and ADR 0034 §The end of the queue item 1.
+    /// ADR 0035 §Previous and Next of a track item 3.
     func nextTrack() {
-        guard transportPreviousNext(source: transport) == .queueTracks, queueView.current != nil else { return }
+        guard transportPreviousNext(source: transport) == .queueTracks else { return }
+        startNextItem()
+    }
+
+    /// ADR 0034 §The end of the queue item 1. An item of each kind that ends goes here, also an episode.
+    private func startNextItem() {
+        guard queueView.current != nil else { return }
         leaveTrackPlay(ended: false)
         switch updateQueue(.next(endAction: QueueSettings().endAction, hasStation: StationsModel.shared.selected != nil)) {
         case .play:
@@ -532,7 +549,20 @@ final class RadioPlayer: ObservableObject {
             audioURL = first?.url
             noAudioSeconds = first?.noAudioSeconds
         }
-        guard let audioURL else { return }
+        guard let audioURL else {
+            // The previous item stops, so that it does not play with the controls and the position of this item.
+            queueEnded = false
+            stationPlay = nil
+            liveItem = nil
+            liveItemIsLiveNow = false
+            lastSource = .track
+            transport = onDemandTransport
+            trackDuration = validDuration(current.durationSeconds)
+            nowPlayingImage = nil
+            stop(keepingTrackPosition: false)
+            state = .failed(message: "Rainbrook has no audio that it can play for this item.")
+            return
+        }
         request.stop()
         releasePlayer()
         sourceTrial = trial
@@ -550,7 +580,7 @@ final class RadioPlayer: ObservableObject {
         position = queueView.resumeSeconds
         trackDuration = validDuration(current.durationSeconds)
         nowPlayingImage = nil
-        transport = TransportSource.track
+        transport = onDemandTransport
         currentStream = PlaybackStream.plain(audioURL)
         request.play()
         usingAlternateStream = false
@@ -786,8 +816,33 @@ final class RadioPlayer: ObservableObject {
         updateNowPlaying()
     }
 
-    /// ADR 0035 §The HLS window item 5: **Back 15 s**.
+    /// ADR 0035 §The sources: the controls of the queue item.
+    private var onDemandTransport: TransportSource {
+        onDemandTransport(tracks: library?.contents.allTracks ?? [])
+    }
+
+    private func onDemandTransport(tracks: [LibraryTrack]) -> TransportSource {
+        queueView.current.map { .onDemand($0, library: tracks) } ?? .track
+    }
+
+    private func updateOnDemandTransport(tracks: [LibraryTrack]? = nil) {
+        guard lastSource == .track else { return }
+        let source = tracks.map { onDemandTransport(tracks: $0) } ?? onDemandTransport
+        if transport != source { transport = source }
+    }
+
+    /// ADR 0035 §The sources: **Forward 30 s** of an episode.
+    func goForward() {
+        guard transportPreviousNext(source: transport) == .skipBackForward else { return }
+        seekTrack(to: currentTrackPosition + skipForwardSeconds())
+    }
+
+    /// ADR 0035 §The sources and §The HLS window item 5: **Back 15 s**.
     func goBack() {
+        if transportPreviousNext(source: transport) == .skipBackForward {
+            seekTrack(to: currentTrackPosition - skipBackwardSeconds())
+            return
+        }
         guard let window, let position else { return }
         seek(to: window.backPosition(position: position))
     }
@@ -1293,7 +1348,7 @@ final class RadioPlayer: ObservableObject {
                     guard let self, self.sessionID == expectedID, self.request.wantsPlayback, !self.paused else { return }
                     if self.lastSource == .track, notification.name == AVPlayerItem.didPlayToEndTimeNotification {
                         self.leaveTrackPlay(ended: true)
-                        self.nextTrack()
+                        self.startNextItem()
                         return
                     }
                     let error = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
@@ -1871,6 +1926,7 @@ final class RadioPlayer: ObservableObject {
     private func installRemoteCommands() {
         let center = MPRemoteCommandCenter.shared()
         center.skipBackwardCommand.preferredIntervals = [NSNumber(value: skipBackwardSeconds())]
+        center.skipForwardCommand.preferredIntervals = [NSNumber(value: skipForwardSeconds())]
 
         let playTarget = center.playCommand.addTarget { [weak self] _ in
             Task { @MainActor [weak self] in self?.playFromControls() }
@@ -1905,6 +1961,11 @@ final class RadioPlayer: ObservableObject {
             return .success
         }
         remoteTargets.append((center.skipBackwardCommand, backTarget))
+        let forwardTarget = center.skipForwardCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in self?.goForward() }
+            return .success
+        }
+        remoteTargets.append((center.skipForwardCommand, forwardTarget))
         let nextTarget = center.nextTrackCommand.addTarget { [weak self] _ in
             Task { @MainActor [weak self] in self?.nextTrack() }
             return .success

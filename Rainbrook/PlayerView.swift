@@ -41,14 +41,14 @@ struct PlayerView: View {
     private var sourceName: SourceName {
         MusicIndexFFI.sourceName(
             liveItem: player.liveItem,
-            queueContextTitle: player.transport == .track ? player.queueView.contextTitle : nil,
+            queueContextTitle: player.transport.isOnDemand ? player.queueView.contextTitle : nil,
             stationName: selectedStation?.name, appName: "Rainbrook"
         )
     }
 
     private var playingStation: StationRow? {
         guard BoostShowState.stationPlays(
-            transportIsTrack: player.transport == .track, liveItemPlays: player.liveItem != nil, state: player.state
+            transportIsTrack: player.transport.isOnDemand, liveItemPlays: player.liveItem != nil, state: player.state
         ) else { return nil }
         return selectedStation
     }
@@ -190,22 +190,7 @@ struct PlayerView: View {
             HStack(spacing: 32) {
                 // ADR 0035 §The player screen item 4: a control that the source does not have is not shown,
                 // and no other control moves into its position.
-                Button {
-                    if transportPreviousNext(source: player.transport) == .queueTracks {
-                        player.previousTrack()
-                    } else {
-                        player.goBack()
-                    }
-                } label: {
-                    Image(systemName: transportPreviousNext(source: player.transport) == .queueTracks ? "backward.end.fill" : "gobackward.15")
-                        .font(.title2)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(transportPreviousNext(source: player.transport) == .queueTracks ? "Previous" : "Back 15 seconds")
-                .accessibilityIdentifier("backButton")
-                .opacity(transportPreviousNext(source: player.transport) == .queueTracks || model.windowRow != nil ? 1 : 0)
-                .disabled(transportPreviousNext(source: player.transport) != .queueTracks && model.windowRow == nil)
-                .accessibilityHidden(transportPreviousNext(source: player.transport) != .queueTracks && model.windowRow == nil)
+                sideButton(player.transport.leadingControl(hasWindow: model.windowRow != nil), identifier: "backButton")
 
                 Button {
                     switch model.control {
@@ -227,22 +212,8 @@ struct PlayerView: View {
                 .accessibilityIdentifier("playbackButton")
 
                 // ADR 0035 §The HLS window item 8: **Go live** shows only behind the threshold.
-                Button {
-                    if transportPreviousNext(source: player.transport) == .queueTracks {
-                        player.nextTrack()
-                    } else {
-                        player.goLive()
-                    }
-                } label: {
-                    Image(systemName: transportPreviousNext(source: player.transport) == .queueTracks ? "forward.end.fill" : "forward.end")
-                        .font(.title2)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(transportPreviousNext(source: player.transport) == .queueTracks ? "Next" : "Go live")
-                .accessibilityIdentifier("goLiveButton")
-                .opacity(transportPreviousNext(source: player.transport) == .queueTracks || model.windowRow?.showsGoLive == true ? 1 : 0)
-                .disabled(transportPreviousNext(source: player.transport) != .queueTracks && model.windowRow?.showsGoLive != true)
-                .accessibilityHidden(transportPreviousNext(source: player.transport) != .queueTracks && model.windowRow?.showsGoLive != true)
+                sideButton(player.transport.trailingControl(showsGoLive: model.windowRow?.showsGoLive == true),
+                           identifier: "goLiveButton")
             }
 
             // ADR 0058 item 39: AirPlay, Info, the song state and Boost. Boost is the largest button.
@@ -307,9 +278,32 @@ struct PlayerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// Without a control, the button is not shown and keeps its position (ADR 0035 §The player screen item 4).
+    private func sideButton(_ control: TransportSideControl?, identifier: String) -> some View {
+        Button {
+            switch control {
+            case .previous: player.previousTrack()
+            case .next: player.nextTrack()
+            case .back: player.goBack()
+            case .forward: player.goForward()
+            case .goLive: player.goLive()
+            case nil: break
+            }
+        } label: {
+            Image(systemName: (control ?? .back).symbol)
+                .font(.title2)
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(control?.label ?? "")
+        .accessibilityIdentifier(identifier)
+        .opacity(control == nil ? 0 : 1)
+        .disabled(control == nil)
+        .accessibilityHidden(control == nil)
+    }
+
     /// ADR 0047 §The signals: a queue track uses its play, and a station or a live item uses the trigger candidate.
     private var autoBoostHeart: AutoBoostHeart {
-        guard player.transport == .track else { return trackInfo.boost.stationAutoBoostHeart(reduceMotion: reduceMotion) }
+        guard player.transport.isOnDemand else { return trackInfo.boost.stationAutoBoostHeart(reduceMotion: reduceMotion) }
         return trackInfo.boost.autoBoostHeart(for: player.plays.current, item: player.queueView.current, reduceMotion: reduceMotion)
     }
 

@@ -12,12 +12,14 @@ struct SearchFieldPanel: View {
     let submit: (String) -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var runner: ListRunner<ArtistNamesList>?
+    /// The names list of `runner`.
+    @State private var runnerList: SearchNameList?
     @State private var namesView: ArtistNamesView?
     @State private var namedRequest: Request?
 
     private struct NameRequest: Equatable {
         let request: Request
-        let hasRunner: Bool
+        let runnerList: SearchNameList?
     }
 
     private struct Request: Equatable {
@@ -30,6 +32,10 @@ struct SearchFieldPanel: View {
         var result = SearchFields(text: text, cursor: text.utf16.count, options: options)
         if namedRequest == request, let namesView { result.setNames(namesView.rows) }
         return result
+    }
+
+    private var nameList: SearchNameList? {
+        SearchFields(text: text, cursor: text.utf16.count, options: options).nameList
     }
 
     var body: some View {
@@ -74,10 +80,21 @@ struct SearchFieldPanel: View {
         .frame(maxWidth: .infinity, maxHeight: hasContent ? 220 : 0)
         .background { if hasContent { Rectangle().fill(.regularMaterial) } }
         .accessibilityHidden(!hasContent)
-        .task {
-            let current = runner ?? ListRunner(list: ArtistNamesList(baseUrl: client.base.absoluteString), http: client.http)
+        .task(id: nameList) {
+            let wanted = nameList
+            if runnerList != wanted {
+                let old = runner
+                runner = nil
+                runnerList = nil
+                namesView = nil
+                await old?.stop()
+            }
+            guard let wanted, !Task.isCancelled else { return }
+            let current = runner ?? ListRunner(list: wanted.list(baseUrl: client.base.absoluteString), http: client.http)
             await current.bindFilter(SavedCatalogFilter.shared)
+            guard !Task.isCancelled else { return }
             runner = current
+            runnerList = wanted
             if scenePhase != .active { await current.send(.appPaused) }
             else { await current.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
             for await view in await current.views {
@@ -85,16 +102,21 @@ struct SearchFieldPanel: View {
                 namesView = view
             }
         }
-        .task(id: NameRequest(request: request, hasRunner: runner != nil)) {
-            guard let runner else { return }
+        .task(id: NameRequest(request: request, runnerList: runnerList)) {
+            guard let runner, let runnerList else { return }
             let result = SearchFields(text: text, cursor: text.utf16.count, options: options)
             let current = request
             namesView = nil
             namedRequest = nil
             await runner.send(.closed)
-            guard result.error == nil, let names = result.list.names, names.token == "artist:" else { return }
+            guard result.nameList == runnerList, let names = result.list.names else { return }
             do { try await Task.sleep(for: .milliseconds(500)) }
             catch { return }
+            // Each request examines the options, because a node can lose the capability while the panel shows.
+            if runnerList == .hosts {
+                let nodeOptions = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+                guard runnerList.isAvailable(nodeOptions) else { return }
+            }
             guard !Task.isCancelled, current == request else { return }
             namedRequest = current
             await runner.send(.open(prefix: names.prefix))

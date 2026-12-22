@@ -92,7 +92,7 @@ struct RootView: View {
         .environmentObject(playlists)
         .environmentObject(DownloadModel.shared)
         // musicindex ADR 0141: the rows mark the track that plays now. The value changes only with the track.
-        .environment(\.nowPlayingTrackGuid, player.transport == .track ? player.queueView.current?.trackGuid : nil)
+        .environment(\.nowPlayingTrackGuid, player.transport.isOnDemand ? player.queueView.current?.trackGuid : nil)
     }
 
     private func select(_ tab: BrowserTabs.Tab) {

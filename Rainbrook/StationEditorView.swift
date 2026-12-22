@@ -154,7 +154,7 @@ struct StationEditorView: View {
                                alternateStream: alternateStreamText, trackInfo: trackInfoText)
             guard let result = await StationsModel.shared.send(event) else { return }
             if let error = result.error {
-                self.error = stationErrorText(error: error, appName: "Rainbrook")
+                self.error = stationErrorText(error: error)
             } else {
                 dismiss()
             }

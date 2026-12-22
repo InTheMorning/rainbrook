@@ -180,6 +180,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   **Auto-boost** for an override (app task 007). The visual checks are open.
 - [The browser and queue plan](docs/plans/browser-and-queue-phase-plan.md) is implemented. Its visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
+- An episode in the queue has **Back 15 s** and **Forward 30 s** in the player and on the lock screen (ADR 0035 §The
+  sources). The songs of an episode have no code. The visual checks are open.
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0057 (the musicindex browser) is accepted. It
@@ -226,7 +228,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - musicindex-lib parses the NWC URI, and it makes and reads each NWC event (musicindex ADR 0123).
   `NWCClient` keeps the relay connection and the time limits (ADR 0007 §Module boundaries).
 - The data rules and the text rules of a row of the three apps apply here (musicindex ADR 0122 R-CLIENT-1).
-- The search list, the Live tab, the recent feeds, the artist names and the node options come from the crate
+- The search list, the Live tab, the recent feeds, the names of the field list and the node options come from the crate
   `musicindex-api` (musicindex ADR 0125). The crate gives the rows, the sort, the pages, the timers and the load
   state. One generic `ListRunner` runs the effects of each list, and the screens show its view. The other lists of
   `MusicIndexClient` move in the order of ADR 0125 R-VIEW-4.

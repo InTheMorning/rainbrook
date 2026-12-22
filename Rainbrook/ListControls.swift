@@ -209,6 +209,8 @@ struct LibraryItemLabel: View {
     /// musicindex ADR 0122 R-CLIENT-3 item 3: a fallback text has the muted color.
     var titleIsMuted = false
     var subtitleIsMuted = false
+    /// The start of `subtitle` that is a fallback text, when the line also has other text.
+    var mutedPart: String?
     var isPrivate = false
     var entityArtwork: EntityCoverArtwork?
     var trackTile = false
@@ -235,7 +237,7 @@ struct LibraryItemLabel: View {
                 artwork(size: nil)
                 titleText.font(.headline).lineLimit(2)
                 if trackTile {
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    creditText(subtitle).font(.caption).lineLimit(1)
                     trackTileTypeLine
                 } else {
                     if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
@@ -340,8 +342,7 @@ struct LibraryItemLabel: View {
     /// wraps, so the duration stays in view. A fallback artist has the muted color (musicindex ADR 0122 R-CLIENT-3
     /// item 3).
     private func trackLine(_ lines: TrackRowLines) -> some View {
-        let artistStyle = subtitleIsMuted ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
-        var text = lines.artist.map { Text($0).foregroundStyle(artistStyle) }
+        var text = lines.artist.map(creditText)
         if let duration = lines.duration, !pending {
             let part = Text(duration).monospacedDigit().foregroundStyle(.secondary)
             text = text.map { $0 + Text(TrackRowLines.separator).foregroundStyle(.secondary) + part } ?? part
@@ -365,9 +366,17 @@ struct LibraryItemLabel: View {
         }
     }
 
+    /// musicindex ADR 0122 R-CLIENT-3 item 3: only the fallback text has the muted color.
+    private func creditText(_ text: String) -> Text {
+        let muted = Color(token: ColorTokens.textMuted)
+        if subtitleIsMuted { return Text(text).foregroundStyle(muted) }
+        guard let mutedPart, text.hasPrefix(mutedPart) else { return Text(text).foregroundStyle(.secondary) }
+        return Text(mutedPart).foregroundStyle(muted)
+            + Text(text.dropFirst(mutedPart.count)).foregroundStyle(.secondary)
+    }
+
     private var subtitleLine: Text {
-        let style = subtitleIsMuted ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
-        let credit = Text(subtitle).foregroundStyle(style)
+        let credit = creditText(subtitle)
         guard showsTypeWordInRows, !typeWord.isEmpty else { return credit }
         let word = Text(typeWord).foregroundStyle(typeWordStyle)
         return subtitle.isEmpty ? word : word + Text(" · ").foregroundStyle(.secondary) + credit
@@ -457,7 +466,7 @@ struct TrackRowLabel: View {
                 state: state, stateTap: tap, number: number, layout: layout,
                 isPlaying: layout != nil && trackGuid != nil && trackGuid == nowPlayingTrackGuid,
                 showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
-                isPrivate: isPrivate || privateTrack != nil
+                mutedPart: privateTrack?.fallbackCredit, isPrivate: isPrivate || privateTrack != nil
             )
         }
     }

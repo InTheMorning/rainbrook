@@ -28,4 +28,22 @@ final class LibraryPresentationTests: XCTestCase {
                                    route: LibraryFollowRoute(kind: .curator, key: "c", name: "Studio One"))
         XCTAssertEqual(row.entityColor, ColorTokens.textMuted)
     }
+
+    /// musicindex ADR 0122 R-CLIENT-3 item 1.
+    func testATrackWithNoArtistShowsUnknownArtist() {
+        var track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "Track", artist: "",
+                                 releaseTitle: "Release", typeWord: "Album", audioURL: URL(string: "https://example.org/t")!)
+        track.medium = "music"
+        XCTAssertEqual(track.creditLine?.text, "Unknown artist")
+        XCTAssertEqual(track.creditLine?.fallback, true)
+        XCTAssertEqual(track.fallbackCredit, "Unknown artist")
+        XCTAssertNil(track.queueItem.artist)
+        track.artist = "Artist"
+        XCTAssertEqual(track.creditLine?.text, "Artist")
+        XCTAssertNil(track.fallbackCredit)
+        XCTAssertEqual(track.queueItem.artist, "Artist")
+        track.artist = ""
+        track.group = .podcast
+        XCTAssertNil(track.creditLine)
+    }
 }

@@ -23,7 +23,7 @@ final class TrackInfoModel: ObservableObject {
     private let musicIndex: MusicIndexClient
 
     var song: TrackSong? {
-        if displaySource == .track {
+        if displaySource.isOnDemand {
             return trackSongSelect(queue: queueItem, title: lines.title, payload: nil)
         }
         return boost.actions.song
@@ -173,7 +173,7 @@ final class TrackInfoModel: ObservableObject {
             .sink { [weak self] plays in
                 guard let self else { return }
                 // ADR 0047 §Manual boost: a new play, or the end of a play, changes the manual target.
-                if self.displaySource == .track, let item = self.queueItem {
+                if self.displaySource.isOnDemand, let item = self.queueItem {
                     self.boost.selectedPlay(Self.playID(plays, item: item), title: item.title, artist: item.artist)
                 }
                 guard let play = plays.current,
@@ -219,7 +219,7 @@ final class TrackInfoModel: ObservableObject {
                 guard let self else { return }
                 let changed = self.queueItem != queue.current
                 self.queueItem = queue.current
-                if changed, self.displaySource == .track { self.updateLines() }
+                if changed, self.displaySource.isOnDemand { self.updateLines() }
             }
             .store(in: &subscriptions)
         // RadioPlayer is on the main actor, so these values arrive on the main thread.
@@ -240,7 +240,7 @@ final class TrackInfoModel: ObservableObject {
         boost.playingSources = { [weak player] in
             guard let player else { return (nil, false) }
             let stationPlays = BoostShowState.stationPlays(
-                transportIsTrack: player.transport == .track, liveItemPlays: player.liveItem != nil, state: player.state
+                transportIsTrack: player.transport.isOnDemand, liveItemPlays: player.liveItem != nil, state: player.state
             )
             return (player.liveItem?.feedTitle, stationPlays)
         }
@@ -407,7 +407,7 @@ final class TrackInfoModel: ObservableObject {
     /// `applyEvent` restarts the relay clients only for a different event.
     /// If the event did not change, `updateValueClient` starts the live value client if it is missing.
     func reloadSettings() {
-        guard displaySource != .track else { return }
+        guard !displaySource.isOnDemand else { return }
         let newEvent = sourceEvent
         if newEvent == event {
             updateValueClient()
@@ -443,7 +443,7 @@ final class TrackInfoModel: ObservableObject {
     // MARK: - Playback and relay client
 
     private func playbackChanged(_ state: PlaybackState) {
-        if displaySource == .track {
+        if displaySource.isOnDemand {
             playbackActive = false
             stopRelay()
             session = DisplaySession(event: event)
@@ -618,7 +618,7 @@ final class TrackInfoModel: ObservableObject {
     }
 
     private func handle(_ update: RelayUpdate) {
-        guard displaySource != .track else { return }
+        guard !displaySource.isOnDemand else { return }
         var endsSession = false
         switch update {
         case .snapshot(let data):
@@ -722,7 +722,7 @@ final class TrackInfoModel: ObservableObject {
     /// `holdForAudio` is true for the relay value client. Its payloads, also a snapshot and a replay, arrive before
     /// their audio (ADR 0047 §Manual boost). A Socket.IO payload already waits with its state.
     private func handleValue(_ update: RelayUpdate, holdForAudio: Bool = false) {
-        guard displaySource != .track else { return }
+        guard !displaySource.isOnDemand else { return }
         let decoded: RelayValuePayload?
         switch update {
         case .snapshot(let snapshot):
@@ -759,7 +759,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// ADR 0032: one Socket.IO update gives the value payload to the boost model and a display state to the screen.
     private func handleSocket(_ update: RelayUpdate) {
-        guard displaySource != .track else { return }
+        guard !displaySource.isOnDemand else { return }
         // musicindex ADR 0150 R-LIVEORDER-1: the value can change only after the update applies.
         defer {
             if let input = Self.liveValueInput(update) { liveValueConnection(input) }
@@ -873,7 +873,7 @@ final class TrackInfoModel: ObservableObject {
     private func showImage() {
         // ADR 0057 §A live item: the image of the live item replaces the image of the selected station.
         let fallback = liveItem != nil ? liveItemImage : stationImage
-        let shown = displaySource == .track ? trackImage : (trackImage ?? fallback)
+        let shown = displaySource.isOnDemand ? trackImage : (trackImage ?? fallback)
         guard shown !== image else { return }
         image = shown
         updateNowPlaying()
@@ -962,7 +962,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// Gives an ICY text to the session. Stop makes a new session.
     private func icyTextChanged(_ icyText: IcyText?) {
-        guard displaySource != .track, let icyText else { return }
+        guard !displaySource.isOnDemand, let icyText else { return }
         let text = icyText.text
         if let line = icyLogLine.line(for: icyText) {
             PlaybackDiagnostics.record(line)
@@ -986,7 +986,7 @@ final class TrackInfoModel: ObservableObject {
     }
 
     private func updateInfoFeed() {
-        let source = displaySource == .track ? queueItem.map { ($0.feedGuid, $0.group) }
+        let source = displaySource.isOnDemand ? queueItem.map { ($0.feedGuid, $0.group) }
             : liveItem.map { ($0.feedGuid, $0.group) }
         let guid = source?.0
         guard guid != infoFeedGuid else { return }
@@ -1009,7 +1009,7 @@ final class TrackInfoModel: ObservableObject {
 
     private func updateLines() {
         updateInfoFeed()
-        if displaySource == .track, let item = queueItem {
+        if displaySource.isOnDemand, let item = queueItem {
             // ADR 0047 §Manual boost: the trigger gets no station track, and the play of the queue track is the target.
             boost.selectedTrack(nil, valueEnded: false)
             boost.selectedPlay(Self.playID(player.plays, item: item), title: item.title, artist: item.artist)
@@ -1082,7 +1082,7 @@ final class TrackInfoModel: ObservableObject {
     private func loadQueueArtwork(_ item: QueueItem) {
         guard let cover = item.cover else { return }
         artworkTask = loadPlaybackCover(cover) { model, image in
-            guard model.displaySource == .track, model.queueArtworkID == item.id else { return }
+            guard model.displaySource.isOnDemand, model.queueArtworkID == item.id else { return }
             model.trackImage = image
             model.showImage()
         }
@@ -1106,7 +1106,7 @@ final class TrackInfoModel: ObservableObject {
     /// while the lines keep the same artwork. A change of the artwork cancels the retry.
     /// The image stays nil while a retry waits.
     private func loadArtwork() {
-        if displaySource == .track {
+        if displaySource.isOnDemand {
             if let queueItem { loadQueueArtwork(queueItem) }
             return
         }
@@ -1210,7 +1210,7 @@ final class TrackInfoModel: ObservableObject {
         // ADR 0019: Now Playing gets the album of the lines, or nil when there is no album.
         player.setNowPlayingTrack(
             title: lines.title,
-            artist: displaySource == .track ? (lines.artist ?? "") : trackLinesNowPlayingArtist(lines: lines),
+            artist: displaySource.isOnDemand ? (lines.artist ?? "") : trackLinesNowPlayingArtist(lines: lines),
             album: lines.album,
             image: image?.images?.first ?? image
         )

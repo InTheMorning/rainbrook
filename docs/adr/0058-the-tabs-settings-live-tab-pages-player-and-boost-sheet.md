@@ -520,8 +520,8 @@ the parts of Rainbrook.
     (§Playback of a station). A row with the state `OffAir` has no **Play**, and its tap does nothing (R-STATION-2
     item 5).
 87. After the rows, **Add Station** opens an empty editor for a typed station (R-STATION-1 item 4, item 7). The
-    editor keeps its fields and its **Save** (item 9). The crate checks the fields, and `stationErrorText` with the
-    app name "Rainbrook" gives the error text.
+    editor keeps its fields and its **Save** (item 9). The crate checks the fields, and `stationErrorText` gives
+    the error text.
 88. The more button of a typed station opens its editor. The more button of a station from a feed shows only
     **Delete Station**, because the person types no field of it. This is a Rainbrook choice.
 89. A delete of a station of each kind shows the undo pill of item 10 (R-STATION-1 item 5). **Undo** sends

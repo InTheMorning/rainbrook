@@ -72,6 +72,8 @@ extension SavedCatalogFilterTests {
         let artist = SearchFields(text: "artist:a", cursor: 8, options: options)
         XCTAssertEqual(FilterStateText.artistNamesLine(state, isCurrentRequest: true, fields: artist), "Partial note")
         XCTAssertNil(FilterStateText.artistNamesLine(state, isCurrentRequest: false, fields: artist))
+        let release = SearchFields(text: "release:a", cursor: 9, options: options)
+        XCTAssertEqual(FilterStateText.artistNamesLine(state, isCurrentRequest: true, fields: release), "Partial note")
         for text in ["", "title:a"] {
             let fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
             XCTAssertNil(FilterStateText.artistNamesLine(state, isCurrentRequest: true, fields: fields))

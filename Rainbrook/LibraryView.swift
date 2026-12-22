@@ -487,7 +487,7 @@ struct LibraryTrackRow: View {
                                          case .retryDownload: _ = downloads.enqueue([track])
                                          case .addToLibrary: break
                                          }
-                                     }, isPrivate: track.isPrivate, trackTile: trackTile)
+                                     }, mutedPart: track.fallbackCredit, isPrivate: track.isPrivate, trackTile: trackTile)
                 }
             }
             .buttonStyle(.plain)

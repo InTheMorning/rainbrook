@@ -12,7 +12,7 @@ public enum FilterStateText {
     public static func artistNamesLine(
         _ state: FilterState?, isCurrentRequest: Bool, fields: SearchFields
     ) -> String? {
-        guard isCurrentRequest, fields.error == nil, fields.list.names?.token == "artist:", let state else { return nil }
+        guard isCurrentRequest, fields.nameList != nil, let state else { return nil }
         return line(state)
     }
 

@@ -42,7 +42,7 @@ final class BoostShowStateTests: XCTestCase {
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? Object)
     }
 
-    /// Item 1: the app passes `api/cases/boost/record-cases.json` of musicindex-lib at the pinned revision 69a9ce4.
+    /// Item 1: the app passes `api/cases/boost/record-cases.json` of musicindex-lib at the revision 4c5c2c7.
     func testRecordCaseFileOfMusicIndexLib() throws {
         let url = try XCTUnwrap(Bundle.module.url(
             forResource: "boost-record-cases", withExtension: "json", subdirectory: "Vectors/musicindex-lib"

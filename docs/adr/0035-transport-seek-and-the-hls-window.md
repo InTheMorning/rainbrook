@@ -1,12 +1,14 @@
 # ADR 0035: Transport, seek and the HLS window
 
-- Status: accepted. The station sources and the queue track have code (app task 002). The episode source has no
-  code: an episode plays with the controls of a track. The visual acceptance criteria are open.
+- Status: accepted. The station sources and the queue track have code (app task 002). An episode has
+  the controls of an episode with no songs. §The songs of an episode has no code. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Changed by: [ADR 0047](0047-boosts.md). The player shows the auto-boost heart, not the line (item 8).
 - Changed by: [ADR 0053](0053-a-pause-limit-and-an-offline-drop-limit.md). A pause has a limit of 300 s. At the limit,
   the app releases the item, the relay clients and the audio session, and keeps the position (§Pause and Stop).
 - Revised: 2026-12-03. §Previous and Next of a track items 2 and 4: with **Previous**, the item that the listener leaves goes back to its place, not into the history. Before this change, two taps on **Previous** went back and forth between two items. The operator chose this in this session.
+- Revised: 2026-12-22. §The sources and §The songs of an episode: the episode source has code, and each episode has the
+  skips until the song list has code. The crate `musicindex-api` gives the controls of each source.
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
   the stall rules and the auto-boost moment.
 - Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
@@ -56,7 +58,7 @@ today. ADR 0020 starts each item at the **HLS buffer** offset behind the live ed
 
 ### The sources
 
-The app has five sources. `TransportModel` in `Rainbrook/Core/` gives the controls of each source:
+The app has five sources. The crate `musicindex-api` gives the controls of each source:
 
 | Source | Main control | Previous and Next | Seek |
 | --- | --- | --- | --- |
@@ -67,6 +69,11 @@ The app has five sources. `TransportModel` in `Rainbrook/Core/` gives the contro
 | An HLS station or live item | Play or Pause | Back 15 s | The server window |
 
 An episode has songs when musicindex gives a minimum of one value time split with a remote item for it.
+
+Until §The songs of an episode has code, each episode has the controls of an episode with no songs, because the app
+has no song to go to. `TransportSource.onDemand` in `Rainbrook/Core/TransportControls.swift` gives this result. An
+episode that ends goes to the next item of the queue (ADR 0034). The medium of a private item comes from its Library
+track. A private item with no known medium is an episode.
 
 ### Previous and Next of a track
 
@@ -227,9 +234,9 @@ live" and "behind live" in "Shown Words With No Row". They give the position in 
 
 ## Invariants
 
-These rules apply while this decision is current. `TransportModelTests`, `HLSWindowTests`, `SeekWaitTests` and
-`PlayerScreenModelTests` test the rules of the station sources. The change that adds an on-demand source adds its
-tests to `TransportModelTests`:
+These rules apply while this decision is current. The case files of `musicindex-api` test the
+rules of the crate. `TransportControlsTests` tests the source of a queue item and the side buttons. The change that
+adds the songs of an episode adds its tests:
 
 - The controls and the lock screen commands of each source.
 - The 3 s rule of **Previous** for a track and for a song.
@@ -239,14 +246,14 @@ tests to `TransportModelTests`:
 - Previous within 3 s plays the newest history item, and an item from **Up Next** keeps the context position.
 - A wait after a seek does not start the stall budget for 20 s.
 
-Manual check: the lock screen commands that `RadioPlayer` enables follow `TransportModel`. A test cannot examine
+Manual check: the lock screen commands that `RadioPlayer` enables follow `transportLockCommands`. A test cannot examine
 `MPRemoteCommandCenter` on Linux.
 
 ## Acceptance criteria
 
 ### Mechanical
 
-- `TransportModelTests` exists, and it tests each invariant above.
+- The case files of the crate and `TransportControlsTests` test each invariant above.
 - The transport model exposes four values for each of the five sources: the main control, the Previous and Next
   action, the seek range and the lock screen commands. A test reads each value.
 - The song list model exposes one song for each value time split with a remote item. The end of each song is the

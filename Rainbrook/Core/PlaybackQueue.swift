@@ -1,6 +1,13 @@
 import Foundation
 import MusicIndexFFI
 
+extension QueueItem {
+    /// The credit line of a queue row (musicindex ADR 0122 R-CLIENT-3 items 1 and 3).
+    public var creditLine: RowCreditLine? {
+        trackCreditLine(medium: group == .podcast ? "podcast" : "music", trackArtist: artist)
+    }
+}
+
 extension QueueItem: Identifiable {
     public var audioURL: URL? { URL(string: audioUrl) }
     public var cover: Cover? {

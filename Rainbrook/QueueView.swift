@@ -104,9 +104,9 @@ private struct QueueItemRow: View {
 
     // ADR 0044 item 51: the queue shows the shared track row.
     var body: some View {
-        TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.artist ?? "",
+        TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.creditLine?.text ?? "",
                       cover: item.cover, duration: item.durationSeconds.map { Int($0) },
-                      addTarget: item.libraryAdd,
+                      subtitleIsMuted: item.creditLine?.fallback ?? false, addTarget: item.libraryAdd,
                       anchorID: anchorID)
             .libraryRowFailure(anchorID: anchorID)
     }
@@ -188,8 +188,9 @@ private struct UpNextTrackRow: View {
             privateFeed: false
         ))
         ReorderRow {
-            TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.artist ?? "",
+            TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.creditLine?.text ?? "",
                           cover: item.cover, duration: item.durationSeconds.map(Int.init),
+                          subtitleIsMuted: item.creditLine?.fallback ?? false,
                           addTarget: item.libraryAdd, anchorID: item.id, more: { showingMore = true })
                 .accessibilityElement(children: .combine)
                 .accessibilityAdjustableAction(adjust)

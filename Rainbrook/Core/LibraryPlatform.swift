@@ -4,29 +4,26 @@ import Foundation
 extension LibraryTrack: Identifiable {
     public var id: String { trackGuid }
     public var audioURL: URL { URL(string: audioUrl)! }
-    public var cover: Cover? { Cover(artworkURL, source: isPrivate ? .privateFeed : .index) }
-    public var artworkURL: URL? { artworkUrl.flatMap(URL.init(string:)) }
+    public var cover: Cover? { Cover(artworkUrl, source: isPrivate ? .privateFeed : .index) }
     public var date: Date? { releaseDate.map { Date(timeIntervalSince1970: Double($0)) } }
     public var queueItem: QueueItem {
         QueueItem(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
-                  imageURL: artworkURL, audioURL: audioURL, candidates: candidates,
+                  imageAddress: artworkUrl, audioURL: audioURL, candidates: candidates,
                   durationSeconds: durationSeconds.map(Double.init))
     }
 }
 extension LibraryRelease: Identifiable {
     public var id: String { feedGuid }
-    public var cover: Cover? { Cover(artworkURL, source: isPrivate ? .privateFeed : .index) }
-    public var artworkURL: URL? { artworkUrl.flatMap(URL.init(string:)) }
+    public var cover: Cover? { Cover(artworkUrl, source: isPrivate ? .privateFeed : .index) }
     public var date: Date? { releaseDate.map { Date(timeIntervalSince1970: Double($0)) } }
 }
 extension LibraryShowRow {
-    public var cover: Cover? { Cover(artworkUrl.flatMap(URL.init(string:)), source: .index) }
+    public var cover: Cover? { Cover(artworkUrl, source: isPrivateKey(key: feedGuid) ? .privateFeed : .index) }
 }
 extension LibraryArtistRow: Identifiable {
     public var sortName: String { title }
     public var date: Date? { sortDate.map { Date(timeIntervalSince1970: Double($0)) } }
-    public var cover: Cover? { Cover(artworkURL, source: .index) }
-    public var artworkURL: URL? { artworkUrl.flatMap(URL.init(string:)) }
+    public var cover: Cover? { Cover(artworkUrl, source: .index) }
     public var canSelect: Bool { !feedGuids.isEmpty }
     public var detail: String {
         feedGuids.isEmpty ? "Following" : ActionMessageText.count(feedGuids.count, unit: .release)
@@ -40,7 +37,6 @@ extension LibraryArtistRow: Identifiable {
     }
 }
 extension LibraryFollowRow: Identifiable {
-    public var artworkURL: URL? { artworkUrl.flatMap(URL.init(string:)) }
     public var browserRoute: BrowserRoute {
         switch route.kind {
         case .artistName: .artistName(key: route.key, name: route.name)

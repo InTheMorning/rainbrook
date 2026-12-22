@@ -2,10 +2,9 @@ import Foundation
 import MusicIndexFFI
 
 extension QueueItem: Identifiable {
-    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
     public var audioURL: URL? { URL(string: audioUrl) }
     public var cover: Cover? {
-        Cover(imageURL, source: isPrivateKey(key: feedGuid) || isPrivateKey(key: trackGuid) ? .privateFeed : .index)
+        Cover(imageUrl, source: isPrivateKey(key: feedGuid) || isPrivateKey(key: trackGuid) ? .privateFeed : .index)
     }
 
     public init(
@@ -13,10 +12,20 @@ extension QueueItem: Identifiable {
         artist: String? = nil, imageURL: URL? = nil, audioURL: URL, candidates: [MediaCandidate] = [],
         durationSeconds: Double? = nil
     ) {
+        self.init(id: id, group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
+                  imageAddress: imageURL?.absoluteString, audioURL: audioURL, candidates: candidates,
+                  durationSeconds: durationSeconds)
+    }
+
+    init(
+        id: String = UUID().uuidString, group: MediumGroup, feedGuid: String, trackGuid: String, title: String,
+        artist: String? = nil, imageAddress: String?, audioURL: URL, candidates: [MediaCandidate] = [],
+        durationSeconds: Double? = nil
+    ) {
         // musicindex ADR 0150 R-SOURCEORDER-3 item 4: the record keeps the candidates of its source. A caller with only
         // a URL gets one candidate from that URL.
         self.init(group: group, id: id, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
-                  imageUrl: imageURL?.absoluteString, audioUrl: audioURL.absoluteString,
+                  imageUrl: imageAddress, audioUrl: audioURL.absoluteString,
                   candidates: candidates.isEmpty ? TrackSources.candidates(audioURL: audioURL.absoluteString) : candidates,
                   durationSeconds: durationSeconds)
     }

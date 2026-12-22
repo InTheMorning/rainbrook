@@ -537,7 +537,7 @@ struct RecentSearchReleaseRow: View {
         // right tile. The UI test of the browse tab Podcasts found this on 2026-12-19.
         LibraryRouteLink(route: route, view: view) {
             ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "",
-                            cover: Cover(row.imageURL, source: .index), typeWord: row.typeWord ?? "",
+                            cover: Cover(row.imageUrl, source: .index), typeWord: row.typeWord ?? "",
                             subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: .releaseFeed(feedGuid: row.feedGuid, group: group == .podcast ? .podcast : .music),
                             view: view)
@@ -595,12 +595,12 @@ private struct BrowserResultRow: View {
         let color = ColorTokens.entity(row.dot)
         if row.trackGuid != nil {
             TrackRowLabel(trackGuid: row.trackGuid, title: row.title, subtitle: row.subtitle ?? "",
-                          cover: Cover(row.imageURL, source: .index), duration: row.durationSecs.map { Int(clamping: $0) }, color: color,
+                          cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) }, color: color,
                           typeWord: row.typeWord ?? "", showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
                           showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
                           addTarget: addTarget, anchorID: row.id)
         } else {
-            ReleaseRowLabel(route: row.target.route, title: row.title, subtitle: row.subtitle ?? "", cover: Cover(row.imageURL, source: .index),
+            ReleaseRowLabel(route: row.target.route, title: row.title, subtitle: row.subtitle ?? "", cover: Cover(row.imageUrl, source: .index),
                             color: color, typeWord: row.typeWord ?? "", showsTypeDotInRows: true,
                             marker: rowLinkMarker(state: row.linkState, hollow: row.hollow), showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: addTarget, anchorID: row.id)

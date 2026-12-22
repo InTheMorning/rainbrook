@@ -25,6 +25,10 @@ public enum UITestLaunchData {
     public static let tallCover = URL(string: "https://covers.invalid/tall.bmp")!
 
     public static let animatedCoverArgument = "-RainbrookUITestAnimatedCover"
+    public static let animatedCopyArgument = "-RainbrookUITestAnimatedCopy"
+    static let animatedWebP = Data(base64Encoded:
+        "UklGRoQAAABXRUJQVlA4WAoAAAACAAAAPwAAPwAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAAD8AAD8AAPoAAAJWUDhMDwAAAC8/wA8ABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAAD8AAD8AAF4BAABWUDhMDwAAAC8/wA8AB9D/iP4HIqL/AQA="
+    )!
     public static let animatedCover = URL(string: "https://covers.invalid/animated.gif")!
 
     /// The title of the test release with no cover.
@@ -217,7 +221,7 @@ public enum UITestLaunchData {
     public static func reset(defaults: UserDefaults, domain: String, folders: [URL], libraryFile: URL? = nil,
                              coverFolder: URL? = nil, manyReleases: Bool = false, playlistStore: PersonalPlaylistStore? = nil,
                              podcasts: Bool = false, artistDownloadStore: DownloadStore? = nil, newItems: Bool = false,
-                             animatedCover: Bool = false, fileManager: FileManager = .default) {
+                             animatedCover: Bool = false, animatedCopy: Bool = false, fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
             let contents = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
@@ -233,7 +237,7 @@ public enum UITestLaunchData {
         if let libraryFile, let coverFolder {
             storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases, podcasts: podcasts,
                           artistDownloads: artistDownloadStore != nil, newItems: newItems, animatedCover: animatedCover,
-                          defaults: defaults, fileManager: fileManager)
+                          animatedCopy: animatedCopy, defaults: defaults, fileManager: fileManager)
             if newItems, let bytes = try? newItemsFollows(now: Int64(Date().timeIntervalSince1970)) {
                 try? bytes.write(to: libraryFile.deletingLastPathComponent().appendingPathComponent("follows.json"))
             }
@@ -264,7 +268,8 @@ public enum UITestLaunchData {
     }
 
     private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, podcasts: Bool,
-                                      artistDownloads: Bool, newItems: Bool, animatedCover: Bool, defaults: UserDefaults, fileManager: FileManager) {
+                                      artistDownloads: Bool, newItems: Bool, animatedCover: Bool, animatedCopy: Bool,
+                                      defaults: UserDefaults, fileManager: FileManager) {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
         _ = try? model.update(event: .load(library: nil, follows: nil))
         var bytes: Data?
@@ -275,7 +280,7 @@ public enum UITestLaunchData {
         #else
         let gif: Data? = nil
         #endif
-        let coverReleases = gif == nil ? releases : releases + [animatedRelease]
+        let coverReleases = gif != nil || animatedCopy ? releases + [animatedRelease] : releases
         let events = coverReleases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
             + (podcasts ? podcastEvents : [])
             + (newItems ? newItemReleases.map { .addRelease(release: $0) } : [])
@@ -292,7 +297,21 @@ public enum UITestLaunchData {
         var cache = CoverDiskCache(folder: coverFolder)
         cache.write(bitmap(width: 600, height: 200), for: wideCover, etag: nil, lastModified: nil, checkedAt: Date())
         cache.write(bitmap(width: 200, height: 600), for: tallCover, etag: nil, lastModified: nil, checkedAt: Date())
-        if let gif {
+        if animatedCopy {
+            let base = "https://images.invalid/art"
+            let store = NodeSettingsStore(defaults: defaults)
+            var snapshot = store.read()
+            snapshot.settings.imageCache = base
+            store.write(snapshot)
+            let cover = Cover(Self.animatedCover.absoluteString, source: .index)
+            if let cover {
+                for side in [192, 512] {
+                    if let url = CoverRequest(cover: cover, side: side).copy?.downloadURL(imageCache: base) {
+                        cache.write(animatedWebP, for: url, etag: nil, lastModified: nil, checkedAt: Date(), kind: .copy)
+                    }
+                }
+            }
+        } else if let gif {
             cache.write(gif, for: Self.animatedCover, etag: nil, lastModified: nil, checkedAt: Date())
         }
         ListPreferences(defaults: defaults).setView(.tiles, for: .releases)

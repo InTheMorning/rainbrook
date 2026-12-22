@@ -2,7 +2,15 @@ import XCTest
 
 final class CoverDisplayUITests: XCTestCase {
     func testAnimatedCoverInRowAndOnFirstQueryAfterReopen() throws {
-        guard let app = try launchApp(extraArguments: ["-RainbrookUITestAnimatedCover"]) else { return }
+        try checkAnimatedCover(argument: "-RainbrookUITestAnimatedCover")
+    }
+
+    func testAnimatedCopyInRowHeaderAndPlayer() throws {
+        try checkAnimatedCover(argument: "-RainbrookUITestAnimatedCopy")
+    }
+
+    private func checkAnimatedCover(argument: String) throws {
+        guard let app = try launchApp(extraArguments: [argument]) else { return }
         app.tabBars.buttons["Library"].firstMatch.tap()
         app.buttons["Releases"].firstMatch.tap()
         app.buttons["Sort and View"].firstMatch.tap()

@@ -20,7 +20,7 @@ final class LibraryStoreTests: XCTestCase {
         XCTAssertEqual(item.trackGuid, source.trackGuid)
         XCTAssertEqual(item.title, source.title)
         XCTAssertEqual(item.artist, source.artist)
-        XCTAssertEqual(item.imageURL, source.artworkURL)
+        XCTAssertEqual(item.imageUrl, source.artworkUrl)
         XCTAssertEqual(item.audioURL, source.audioURL)
         XCTAssertEqual(item.durationSeconds, 123)
         XCTAssertNotEqual(item.id, source.queueItem.id)
@@ -29,7 +29,7 @@ final class LibraryStoreTests: XCTestCase {
             typeWord: "Track", audioURL: source.audioURL
         )
         XCTAssertNil(minimal.queueItem.durationSeconds)
-        XCTAssertNil(minimal.queueItem.imageURL)
+        XCTAssertNil(minimal.queueItem.imageUrl)
     }
 
     func testFileStoreReadsAndWritesBytesWithoutEncodingThem() throws {

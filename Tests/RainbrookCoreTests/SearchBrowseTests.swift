@@ -103,12 +103,12 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertEqual(rail.value, "A")
     }
 
-    func testArtistNameTargetAndImageURL() {
+    func testArtistNameTargetAndCover() {
         var artist = row("artist-key", heading: "A")
         XCTAssertEqual(artist.target.route, .artistName(key: "artist-key", name: "artist-key"))
-        XCTAssertNil(artist.imageURL)
+        XCTAssertNil(Cover(artist.imageUrl, source: .index))
         artist.imageUrl = "https://example.com/cover.jpg"
-        XCTAssertEqual(artist.imageURL?.absoluteString, artist.imageUrl)
+        XCTAssertEqual(Cover(artist.imageUrl, source: .index)?.address, artist.imageUrl)
     }
 
     func testARowThatAppearsWhileTheListSettlesStartsNoLoadOfEarlierRows() {

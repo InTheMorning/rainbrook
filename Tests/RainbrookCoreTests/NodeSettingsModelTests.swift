@@ -203,6 +203,32 @@ final class NodeSettingsModelTests: XCTestCase {
         }
     }
 
+    func testImageCacheCallbackOnStartSaveAndReset() async {
+        await withDefaults { defaults in
+            let http = NodeHTTP([list, list, .status(200), .status(404), .status(200)])
+            let model = NodeSettingsModel(http: http, defaults: defaults)
+            var received: [String?] = []
+            model.applyImageCache = { received.append($0) }
+
+            await model.refreshAtStart()
+            XCTAssertEqual(received, [imageCache])
+
+            let base = model.indexBase
+            var custom = model.settings
+            custom.imageCache = "https://override.example/art"
+            await model.save(custom)
+            XCTAssertEqual(model.indexBase, base)
+            XCTAssertEqual(received.last ?? nil, custom.imageCache)
+
+            let restored = NodeSettingsModel(http: http, defaults: defaults)
+            XCTAssertEqual(restored.services.imageCache, custom.imageCache)
+
+            await model.reset()
+            XCTAssertEqual(received.count, 4)
+            XCTAssertNil(received.last ?? nil)
+        }
+    }
+
     private func stored(relay: String?) -> Data {
         let relayField = relay.map { #","relay":"\#($0)""# } ?? ""
         return Data(#"""

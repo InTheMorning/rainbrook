@@ -59,7 +59,7 @@ struct StationsSection: View {
             } label: {
                 HStack {
                     if case .feed = station.kind {
-                        BrowserArtwork(cover: Cover(station.imageUrl.flatMap(URL.init(string:)), source: .index),
+                        BrowserArtwork(cover: Cover(station.imageUrl, source: .index),
                                        color: ColorTokens.feed)
                     }
                     VStack(alignment: .leading, spacing: 2) {

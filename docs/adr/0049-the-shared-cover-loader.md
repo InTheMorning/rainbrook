@@ -10,6 +10,8 @@
 - Changes: [ADR 0015](../archive/adr/0015-artwork-from-url-and-animated-gif.md) §Decoding and §Cache. A list cover and a page cover
   have their own decode side and their own memory cache.
 - Changed by: [ADR 0055](0055-covers-from-memory-and-animated-covers.md) items 5, 7 and 16
+- Revised: 2026-12-21. Items 1, 2 and 6 and §The copies apply musicindex ADR 0161 R-COVER-11. The operator approved
+  this work on 2026-12-21 (through the orchestrator session).
 - Class: situational. Supersede this record when the app gets its covers from a different source.
 - Source: `research_notes/performance/cover-images-phase-1-brief.md` of `../musicindex-research`, at commit
   `f6526f3`, and the measurements in the same folder.
@@ -19,6 +21,8 @@
 ## Terms
 
 - The **original** is the image at the cover URL of the feed. It is a project term.
+- A **copy** is a small WebP image that the image cache of the node gives for an original (musicindex ADR 0161). It is a
+  project term.
 - A **cover** is an image at a URL that a list, a page or the player shows. It is a project term.
 - The **source** of a cover is **index**, **private feed** or **relay**. It is a project term.
 - A **side** is the length in pixels of the decoded square. It is a project term.
@@ -34,9 +38,10 @@ and a row shows it at 44 points. The largest host sends no `Cache-Control`.
 ### The source and the address
 
 1. Each view gives the loader a `Cover`: the address and the source. The item makes its own `Cover`, so a view
-   cannot forget the source. An item of a private feed always has the source "private feed".
-2. One function, `CoverRequest.downloadURL`, selects the address of the download. It now gives the original for each
-   source. Only a cover with the source "index" can get a different address in a subsequent change.
+   cannot forget the source. An item of a private feed always has the source "private feed". The `Cover` keeps the
+   exact address text of the item, because `URL` can change that text (musicindex ADR 0161 R-COVER-1 item 3).
+2. One function, `CoverRequest.downloadURL`, selects the address of the download: the original or the copy. Only a cover
+   with the source "index" has a copy address.
 
 ### The decode
 
@@ -46,7 +51,7 @@ and a row shows it at 44 points. The largest host sends no `Cache-Control`.
    maximum of 1,024 pixels. An original is never made larger.
 5. Changed by ADR 0055: lists and pages animate an animated image. The player keeps the decode of ADR 0055.
 6. Lists and pages accept each format that ImageIO decodes, as `AsyncImage` did. The player keeps the formats of
-   ADR 0055. The limit of 40 MiB applies to the two.
+   ADR 0055. The limit of 40 MiB applies to the two. A copy must be WebP.
 
 ### The memory caches
 
@@ -80,6 +85,24 @@ and a row shows it at 44 points. The largest host sends no `Cache-Control`.
     player asks for a cover that waits in the limit, the download starts immediately.
 18. A failed load is not kept. The logo shape shows, and the next view tries again (musicindex ADR 0021 R-ART-2).
 
+### The copies
+
+musicindex ADR 0161 R-COVER-11 owns the rules of the clients. These items give their form in this app.
+
+19. A list, a page and the glow load the copy first. A decode side of 192 uses the copy of 192 pixels. Each larger
+    side uses the copy of 512 pixels.
+20. The player shows the copy of 512 pixels, then the original. When the original does not load, the copy stays. When
+    the phone has the original in a format of the player, the player does not ask for the copy.
+21. The base of the address comes from `NodeSettingsModel.services`. With no image cache, the app loads originals.
+22. The 2 seconds of R-COVER-11 item 5 start when the request starts, not when the cover starts to wait in the limit
+    of 6. After 2 seconds, the copy leaves its place in that limit and its download continues to the disk cache. Thus
+    a slow image cache does not hold the downloads of the originals.
+23. A 404 and the connection errors stay in memory only. A new start of the app clears them. An answer of the image
+    cache with a status sets the count of connection errors to zero.
+24. While the app uses only originals, it still shows a copy that is on the phone. It sends no request to the image
+    cache, and also no check of item 10.
+25. The memory cache and the disk cache keep a copy and an original as different entries.
+
 ## Alternatives Considered
 
 - **The cache of `URLSession`.** It obeys the headers of the host. The largest host sends none, so the result is a
@@ -101,10 +124,12 @@ Mechanical:
 - `CoverStoreTests` proves rules 9 to 11 and 13 to 18, with a test double for the network.
 - `CachedLoadsTests` proves the shared load and the stop of the last caller.
 - `CoverTests` proves rules 1 to 4: the source of each item, the selected side and the decoded dimensions.
+- `CoverStoreTests` proves items 19 and 21 to 24, and `CoverTests` proves the exact text of item 1.
+- A UI test in x86sim proves that an animated copy moves in a row, the page header and the player.
 - `CoverTests` also finds an `AsyncImage` in the app. Use `BrowserArtwork` for a cover.
 - `scripts/check.sh` passes.
 
-Manual check, because a Linux test cannot use UIKit: examine `ArtworkLoader` for rules 5 to 8.
+Manual check, because a Linux test cannot use UIKit: examine `ArtworkLoader` for rules 5 to 8, 20 and 25.
 
 Visual. A person must do these checks. Until then, they are open:
 

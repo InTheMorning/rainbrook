@@ -164,8 +164,8 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `ArtworkFrames` | Selects the frames and the delays of an animated image, in the URL artwork limits (ADR 0015). |
 | `LRUCache` | Holds a fixed number of entries, or a fixed total cost, and removes the oldest entry first. |
 | `CachedLoads` | Gives a value from its cache, or from one shared load for each key (ADR 0033, ADR 0049). |
-| `Cover` | Holds the address and the source of a cover. `CoverRequest` selects the download address, and `CoverSide` the decode side (ADR 0049). |
-| `CoverStore` | Gives the data of a cover from the disk cache or from one download, and limits the downloads (ADR 0049). |
+| `Cover` | Holds the exact address text and the source of a cover. `CoverRequest` selects the address of the original or of the copy, and `CoverSide` the decode side (ADR 0049). |
+| `CoverStore` | Gives the data of an original or of a copy from the disk cache or from one download, and limits the downloads. It decides when the app asks for no copy (ADR 0049). |
 | `CoverDiskCache` | Keeps the downloaded covers in the cache folder, with a size limit (ADR 0049). |
 | `URLSessionCoverHTTP` | Downloads a cover or a relay image with URLSession and a byte limit. |
 | `RelayStatusText` | Selects the relay status text for the Live value address section of Settings. |

@@ -21,9 +21,18 @@ final class EntityArtworkTests: XCTestCase {
 
     func testNamedArtistUsesLinkOrder() {
         for count in [0, 1, 3] {
-            let images = urls.prefix(count).map { URL(string: $0) }
+            let images = urls.prefix(count).map(Optional.some)
             check(EntityArtworkInput.namedArtist(linkImages: images), count: count)
         }
+    }
+
+    func testOwnImageAndCandidatesKeepTheExactAddress() {
+        let address = " https://example.com/café cover.jpg "
+        let expected = EntityCoverArtwork.image(cover(address))
+        XCTAssertEqual(EntityArtworkInput.publisherArtist(ownImage: address, works: nil).resolve(), expected)
+        let works = PageWorks(listed: [work(address, state: .confirmed)], claims: [])
+        XCTAssertEqual(EntityArtworkInput.publisherArtist(ownImage: nil, works: works).resolve(), expected)
+        XCTAssertEqual(EntityArtworkInput.namedArtist(linkImages: [address]).resolve(), expected)
     }
 
     func testLibraryArtistUsesReleaseIDsInLibraryOrder() {
@@ -91,6 +100,6 @@ final class EntityArtworkTests: XCTestCase {
     }
 
     private func cover(_ url: String, source: CoverSource = .index) -> Cover {
-        Cover(URL(string: url), source: source)!
+        Cover(url, source: source)!
     }
 }

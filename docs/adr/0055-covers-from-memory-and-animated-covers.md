@@ -7,6 +7,7 @@
 - Changes: [ADR 0049](0049-the-shared-cover-loader.md) items 5, 7 and 16.
 - Operator choices, 2026-12-20 (through the orchestrator session): an animated cover moves in the large player, the
   page header and the visible list rows and grid cells. Send step 1 of the cover display plan to the app now.
+- Revised: 2026-12-21. Items 2 and 7 give the format and the delay of a copy (musicindex ADR 0161 R-COVER-11 item 7).
 - Class: situational. Supersede this record when the artwork source, the image formats, the memory cache or the
   display of an animation changes.
 - Source: `research_notes/performance/cover-display-app-brief.md` of `../musicindex-research`, at commit `d980e2d`.
@@ -35,6 +36,8 @@ many downloads, and the next view of the same row started each download again.
 
 2. The player accepts JPEG, PNG and GIF. Lists and pages accept each format that ImageIO decodes (ADR 0049
    item 6). The app finds the format from the first bytes, not from the header or the URL.
+   - These formats are for an original. A copy (ADR 0049 §The copies) must be WebP, still or animated. WebP starts
+     with `RIFF`, 4 bytes of size, then `WEBP`.
    - JPEG starts with `FF D8 FF`. PNG starts with `89 50 4E 47 0D 0A 1A 0A`. GIF starts with `GIF87a` or `GIF89a`.
 3. The download limit is 41,943,040 bytes (40 MiB).
    - A `Content-Length` larger than the limit stops the download before the body.
@@ -51,7 +54,7 @@ many downloads, and the next view of the same row started each download again.
    - In the player, each frame has a maximum of 400 pixels on the longest side.
    - In a list or a page, each frame has the side of ADR 0049 items 3 and 4. The longest side is a maximum of 400
      pixels.
-7. The delay of a frame is its unclamped delay, else its delay. A delay of less than 0.02 seconds becomes 0.1
+7. In a GIF and in a WebP, the delay of a frame is its unclamped delay, else its delay. A delay of less than 0.02 seconds becomes 0.1
    seconds, as browsers do.
 8. The decoded frames of one image together use a maximum of 50,331,648 bytes (48 MiB), at 4 bytes for each pixel.
    If all frames do not fit, the app keeps frames at regular steps. The delay of a dropped frame goes to the kept

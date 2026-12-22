@@ -37,8 +37,16 @@ final class ArtworkPolicyTests: XCTestCase {
         XCTAssertEqual(ArtworkPolicy.format(of: Data("GIF89a\u{01}\u{00}".utf8)), .gif)
     }
 
-    func testFormatOfWebPIsNil() {
-        XCTAssertNil(ArtworkPolicy.format(of: Data("RIFF\u{00}\u{00}\u{00}\u{00}WEBPVP8 ".utf8)))
+    func testOnlyCopiesAcceptStillAndAnimatedWebP() throws {
+        let still = try XCTUnwrap(Data(base64Encoded: "UklGRiIAAABXRUJQVlA4TBUAAAAvP8APAAcQ/Y/+B4CE8P+9FtH/1A8A"))
+        for webp in [still, UITestLaunchData.animatedWebP] {
+            XCTAssertEqual(ArtworkPolicy.format(of: webp), .webp)
+            XCTAssertTrue(ArtworkPolicy.acceptsCopy(webp))
+            XCTAssertFalse(ArtworkPolicy.accepts(webp, for: urlArtwork))
+            XCTAssertFalse(ArtworkPolicy.accepts(webp, for: relayArtwork))
+        }
+        XCTAssertFalse(ArtworkPolicy.acceptsCopy(Data(pngStart)))
+        XCTAssertFalse(ArtworkPolicy.acceptsCopy(data(start: Array(still), count: ArtworkPolicy.urlMaximumBytes + 1)))
     }
 
     func testFormatOfEmptyDataIsNil() {

@@ -7,10 +7,7 @@ public enum LiveTab {
 }
 
 extension LiveTabRow: Identifiable {
-    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
     public var streamURL: URL? { streamUrl.flatMap(URL.init(string:)) }
 }
 
-extension RecentFeedRow: Identifiable {
-    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
-}
+extension RecentFeedRow: Identifiable {}

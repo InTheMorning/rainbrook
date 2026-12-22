@@ -5,6 +5,30 @@ import MusicIndexFFI
 
 /// UI check task 003: the fixed data of the UI tests.
 final class UITestLaunchDataTests: XCTestCase {
+    @MainActor
+    func testAnimatedCopyFixtureStoresBothSidesWithoutAnOriginal() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let domain = "test.animated-copy.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let covers = folder.appendingPathComponent("covers")
+        UITestLaunchData.reset(defaults: defaults, domain: domain, folders: [],
+                               libraryFile: folder.appendingPathComponent("library.json"),
+                               coverFolder: covers, animatedCopy: true)
+
+        let settings = NodeSettingsStore(defaults: defaults).read().settings
+        XCTAssertEqual(settings.imageCache, "https://images.invalid/art")
+        let cover = try XCTUnwrap(UITestLaunchData.animatedRelease.cover)
+        var disk = CoverDiskCache(folder: covers)
+        XCTAssertNil(disk.read(cover.url))
+        for side in [192, 512] {
+            let request = CoverRequest(cover: cover, side: side)
+            let url = try XCTUnwrap(request.copy?.downloadURL(imageCache: settings.imageCache))
+            XCTAssertEqual(disk.read(url, kind: .copy)?.data, UITestLaunchData.animatedWebP)
+        }
+    }
+
     func testNewItemsFixtureStoresAndOpensTwoRows() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

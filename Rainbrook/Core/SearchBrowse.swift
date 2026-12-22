@@ -94,13 +94,7 @@ extension ArtistBrowseView {
     }
 }
 
-extension ArtistBrowseRow {
-    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
-}
-
-extension RecentTrackRow: Identifiable {
-    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
-}
+extension RecentTrackRow: Identifiable {}
 
 /// Tells the artist list when a row near its start asks for the earlier rows. While the list puts its rows at the correct
 /// position, it can show other rows for a moment, so a row that appears then starts no load.

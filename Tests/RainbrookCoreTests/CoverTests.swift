@@ -39,10 +39,55 @@ final class CoverTests: XCTestCase {
     func testCoverPreservesSourceAndOriginalAddress() throws {
         XCTAssertNil(Cover(nil, source: .index))
         for source in [CoverSource.index, .privateFeed, .relay] {
-            let cover = try XCTUnwrap(Cover(url, source: source))
+            let cover = try XCTUnwrap(Cover(url.absoluteString, source: source))
             XCTAssertEqual(cover.source, source)
-            XCTAssertEqual(CoverRequest(cover: cover, side: 192).downloadURL, url)
+            XCTAssertEqual(CoverRequest(cover: cover, side: 192).downloadURL(imageCache: nil), url)
         }
+    }
+
+    func testCopySideAndExactAddress() throws {
+        let address = " https://example.com/café cover.jpg "
+        let base = "https://images.example/art"
+        let cover = try XCTUnwrap(Cover(address, source: .index))
+        XCTAssertEqual(cover.address, address)
+        XCTAssertEqual(cover.url.absoluteString, "https://example.com/caf%C3%A9%20cover.jpg")
+        XCTAssertNil(Cover("   ", source: .index))
+        XCTAssertNil(Cover("not a URL", source: .index))
+        for (side, expected) in [(1, 192), (192, 192), (193, 512), (512, 512), (1024, 512)] {
+            let copy = try XCTUnwrap(CoverRequest(cover: cover, side: side).copy)
+            XCTAssertEqual(copy.kind, .copy)
+            XCTAssertEqual(copy.side, expected)
+            XCTAssertEqual(copy.downloadURL(imageCache: base)?.absoluteString,
+                           try coverAddress(base: base, coverUrl: address, side: expected == 192 ? .px192 : .px512))
+            XCTAssertNil(copy.downloadURL(imageCache: nil))
+            XCTAssertNil(copy.downloadURL(imageCache: "invalid"))
+        }
+    }
+
+    func testOnlyIndexCoversHaveCopies() throws {
+        for source in [CoverSource.privateFeed, .relay] {
+            let cover = try XCTUnwrap(Cover(url.absoluteString, source: source))
+            let request = CoverRequest(cover: cover, side: 512, kind: .copy)
+            XCTAssertNil(request.copy)
+            XCTAssertNil(request.downloadURL(imageCache: "https://images.example/art"))
+        }
+    }
+
+    func testLibraryQueueItemKeepsExactCoverAddress() throws {
+        let address = "https://example.com/café cover.jpg"
+        var track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
+                                 releaseTitle: "Release", typeWord: "Album", audioURL: url)
+        track.artworkUrl = address
+        XCTAssertEqual(track.queueItem.imageUrl, address)
+        XCTAssertEqual(track.queueItem.cover?.address, address)
+    }
+
+    func testPrivateShowHasNoCopy() throws {
+        let show = LibraryShowRow(feedGuid: "private:show", title: "Show", artist: "Host",
+                                  artworkUrl: url.absoluteString, isSavedShow: true, episodeCount: 0)
+        let cover = try XCTUnwrap(show.cover)
+        XCTAssertEqual(cover.source, .privateFeed)
+        XCTAssertNil(CoverRequest(cover: cover, side: 192).copy)
     }
 
     func testPrivateFeedSourcesComeFromParsedItems() throws {

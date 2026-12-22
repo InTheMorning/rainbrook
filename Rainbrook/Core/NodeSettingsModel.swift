@@ -17,7 +17,6 @@ public struct NodeSettingsDraft: Codable, Equatable, Sendable {
     }
 }
 
-@MainActor
 struct NodeSettingsStore {
     struct Bases: Codable {
         let index: String
@@ -92,6 +91,7 @@ public final class NodeSettingsModel {
     private var changeNumber = 0
     private var pendingApplication: Task<Void, Never>?
 
+    public var applyImageCache: (String?) -> Void = { _ in }
     public var applyIndexBase: (URL) async -> Void = { _ in }
     public private(set) var services: Services
     public private(set) var advertised: Services
@@ -207,6 +207,7 @@ public final class NodeSettingsModel {
         store.write(snapshot)
         self.services = services
         self.advertised = advertised
+        applyImageCache(services.imageCache)
         let base = indexBase
         guard base != previousBase else {
             await pendingApplication?.value

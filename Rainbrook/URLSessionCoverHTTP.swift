@@ -24,19 +24,23 @@ struct URLSessionCoverHTTP: CoverHTTP {
         defer { dataTask.cancel() }
         guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         let body: Data
-        if response.statusCode == 304 {
-            body = Data()
-        } else {
-            guard response.expectedContentLength <= Int64(maximumBytes) else {
-                throw URLError(.dataLengthExceedsMaximum)
+        do {
+            if response.statusCode == 200 {
+                guard response.expectedContentLength <= Int64(maximumBytes) else {
+                    throw URLError(.dataLengthExceedsMaximum)
+                }
+                body = try await withTaskCancellationHandler {
+                    try await readBody(bytes, maximumBytes: maximumBytes)
+                } onCancel: {
+                    dataTask.cancel()
+                }
+            } else {
+                body = Data()
             }
-            body = try await withTaskCancellationHandler {
-                try await readBody(bytes, maximumBytes: maximumBytes)
-            } onCancel: {
-                dataTask.cancel()
-            }
+            try Task.checkCancellation()
+        } catch {
+            throw CoverHTTPBodyError(status: response.statusCode)
         }
-        try Task.checkCancellation()
         return CoverHTTPResponse(status: response.statusCode,
                                  etag: response.value(forHTTPHeaderField: "ETag"),
                                  lastModified: response.value(forHTTPHeaderField: "Last-Modified"),

@@ -136,7 +136,7 @@ private struct BrowserPage: View {
         let id: String
         let title: String
         let route: BrowserRoute
-        let imageURL: URL?
+        let imageAddress: String?
     }
 
     private var title: String {
@@ -188,7 +188,7 @@ private struct BrowserPage: View {
                            subtitle: page?.header?.subtitle,
                            cover: headerCover,
                            entityArtwork: artistArtwork,
-                           covers: imageURLs.compactMap { Cover($0, source: .index) },
+                           covers: pageCovers,
                            metadata: headerMetadata, description: page?.header?.description,
                            titleVisible: $headerTitleVisible) {
                 PageActionRow(playState: actions.play, loading: artistLoading,
@@ -242,7 +242,7 @@ private struct BrowserPage: View {
                         FollowableRow(follow: link.route.follow) {
                             NavigationLink(value: link.route) {
                                 ReleaseRowLabel(route: link.route, title: link.title, subtitle: "",
-                                                cover: Cover(link.imageURL, source: .index),
+                                                cover: Cover(link.imageAddress, source: .index),
                                                 color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed,
                                                 addTarget: {
                                                     if case .release(let guid, _, _) = link.route { return .releaseFeed(feedGuid: guid, group: .music) }
@@ -411,22 +411,25 @@ private struct BrowserPage: View {
         case .artistPublisher:
             EntityArtworkInput.publisherArtist(ownImage: page?.header?.imageUrl, works: page?.works).resolve()
         case .artistName:
-            EntityArtworkInput.namedArtist(linkImages: links.map(\.imageURL)).resolve()
+            EntityArtworkInput.namedArtist(linkImages: links.map(\.imageAddress)).resolve()
         default:
             nil
         }
     }
 
     private var headerCover: Cover? {
-        if let cover = Cover(imageURLs.first, source: .index) { return cover }
+        if let cover = pageCovers.first { return cover }
         if case .release = route, page?.header == nil { return release?.cover }
         return nil
     }
 
-    private var imageURLs: [URL] {
-        if let page { return [page.header?.imageUrl.flatMap(URL.init(string:))].compactMap { $0 } + page.rows.compactMap(\.imageURL)
-            + ((page.works?.listed ?? []) + (page.works?.claims ?? [])).compactMap { $0.imageUrl.flatMap(URL.init(string:)) } }
-        return links.compactMap(\.imageURL)
+    private var pageCovers: [Cover] {
+        if let page {
+            let addresses = [page.header?.imageUrl] + page.rows.map(\.imageUrl)
+                + ((page.works?.listed ?? []) + (page.works?.claims ?? [])).map(\.imageUrl)
+            return addresses.compactMap { Cover($0, source: .index) }
+        }
+        return links.compactMap { Cover($0.imageAddress, source: .index) }
     }
     private var trackSection: TrackSection { TrackSection(kind: headerKind, count: pageRows.count) }
     private var shownRows: [PageTrack] {
@@ -695,7 +698,7 @@ private struct BrowserPage: View {
                     artistView = view
                     links = view.rows.map {
                         PageLink(id: $0.id, title: $0.title, route: .release(feedGuid: $0.feedGuid, title: $0.title),
-                                 imageURL: $0.imageUrl.flatMap(URL.init(string:)))
+                                 imageAddress: $0.imageUrl)
                     }
                     isLoading = view.rows.isEmpty && view.state == .loading
                     if case .failed = view.state { isUnavailable = true } else { isUnavailable = false }
@@ -736,7 +739,7 @@ private struct PageWorkRow: View {
             NavigationLink(value: work.target.route) {
                 ReleaseRowLabel(route: work.target.route, title: work.title,
                                 subtitle: work.rowText,
-                                cover: Cover(work.imageUrl.flatMap(URL.init(string:)), source: .index),
+                                cover: Cover(work.imageUrl, source: .index),
                                 color: ColorTokens.entity(work.dot),
                                 showsTypeDotInRows: true, marker: rowLinkMarker(state: work.state, hollow: work.hollow), subtitleIsMuted: true,
                                 addTarget: addTarget, anchorID: work.feedGuid)
@@ -880,7 +883,7 @@ private struct BrowserTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, subtitle: text.subtitle,
-                                  cover: Cover(row.imageURL, source: .index), duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
+                                  cover: Cover(row.imageUrl, source: .index), duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
                                   layout: text.layout, pending: showsLoading, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: { showingMore = true }, selecting: selecting)
                 }

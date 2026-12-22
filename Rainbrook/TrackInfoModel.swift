@@ -395,12 +395,11 @@ final class TrackInfoModel: ObservableObject {
         liveItemImageTask?.cancel()
         liveItemImage = nil
         showImage()
-        guard let row = liveItem, let url = row.imageURL else { return }
-        liveItemImageTask = Task { [weak self, loader] in
-            let loaded = await loader.playbackImage(for: .url(url: url.absoluteString), source: .index, event: nil)
-            guard !Task.isCancelled, let self, self.liveItem?.id == row.id else { return }
-            self.liveItemImage = loaded
-            self.showImage()
+        guard let row = liveItem, let cover = Cover(row.imageUrl, source: .index) else { return }
+        liveItemImageTask = loadPlaybackCover(cover) { model, image in
+            guard model.liveItem?.id == row.id else { return }
+            model.liveItemImage = image
+            model.showImage()
         }
     }
 
@@ -1015,7 +1014,7 @@ final class TrackInfoModel: ObservableObject {
             boost.selectedTrack(nil, valueEnded: false)
             boost.selectedPlay(Self.playID(player.plays, item: item), title: item.title, artist: item.artist)
             lines = TrackLines(
-                title: item.title, artist: item.artist, artwork: item.imageURL.map { .url(url: $0.absoluteString) },
+                title: item.title, artist: item.artist, artwork: item.cover.map { .url(url: $0.address) },
                 album: nil, date: nil
             )
             if queueArtworkID != item.id {
@@ -1082,12 +1081,22 @@ final class TrackInfoModel: ObservableObject {
 
     private func loadQueueArtwork(_ item: QueueItem) {
         guard let cover = item.cover else { return }
-        artworkTask = Task { [weak self, loader, event] in
-            let loaded = await loader.playbackImage(for: .url(url: cover.url.absoluteString), source: cover.source, event: event)
-            guard !Task.isCancelled, let self, self.displaySource == .track,
-                  self.queueArtworkID == item.id else { return }
-            self.trackImage = loaded
-            self.showImage()
+        artworkTask = loadPlaybackCover(cover) { model, image in
+            guard model.displaySource == .track, model.queueArtworkID == item.id else { return }
+            model.trackImage = image
+            model.showImage()
+        }
+    }
+
+    private func loadPlaybackCover(_ cover: Cover, apply: @escaping (TrackInfoModel, UIImage) -> Void) -> Task<Void, Never> {
+        Task { [weak self, loader] in
+            if let copy = await loader.playbackCopy(for: cover), !Task.isCancelled, let self {
+                apply(self, copy)
+            }
+            guard !Task.isCancelled,
+                  let original = await loader.playbackImage(for: .url(url: cover.address), source: cover.source, event: nil),
+                  !Task.isCancelled, let self else { return }
+            apply(self, original)
         }
     }
 

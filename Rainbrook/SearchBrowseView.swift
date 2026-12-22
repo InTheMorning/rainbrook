@@ -117,7 +117,7 @@ private struct RecentTrackRowView: View {
     var body: some View {
         NavigationLink(value: row.target.route) {
             TrackRowLabel(trackGuid: row.trackGuid, title: row.title, subtitle: row.subtitle,
-                          cover: Cover(row.imageURL, source: .index), duration: row.durationSecs.map { Int(clamping: $0) },
+                          cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) },
                           showsTypeDotInRows: true, subtitleIsMuted: row.subtitleIsFallback,
                           addTarget: .track(feedGuid: row.feedGuid, trackGuid: row.trackGuid, group: .music), anchorID: row.id)
         }
@@ -467,7 +467,7 @@ private struct ArtistBrowseRowView: View {
     var body: some View {
         NavigationLink(value: row.target.route) {
             ReleaseRowLabel(route: row.target.route, title: row.name, subtitle: row.subtitle,
-                            cover: Cover(row.imageURL, source: .index), color: ColorTokens.entity(row.dot),
+                            cover: Cover(row.imageUrl, source: .index), color: ColorTokens.entity(row.dot),
                             showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow))
         }
         .buttonStyle(.plain)

@@ -18,8 +18,8 @@ public struct EntityArtworkInput {
         return Self(ownImage: ownImage, candidates: works.map { ($0.imageUrl, .index) })
     }
 
-    public static func namedArtist(linkImages: [URL?]) -> Self {
-        Self(ownImage: nil, candidates: linkImages.map { ($0?.absoluteString, .index) })
+    public static func namedArtist(linkImages: [String?]) -> Self {
+        Self(ownImage: nil, candidates: linkImages.map { ($0, .index) })
     }
 
     public static func libraryArtist(_ row: LibraryArtistRow, releasesByID: [String: LibraryRelease]) -> Self {
@@ -40,7 +40,7 @@ public struct EntityArtworkInput {
         case .image(let url):
             let cover: Cover?
             if ownImage != nil, entityArtwork(ownImage: ownImage, covers: []) == .image(url: url) {
-                cover = Cover(URL(string: url), source: .index)
+                cover = Cover(ownImage, source: .index)
             } else {
                 cover = matchingCovers(for: [url])[url]
             }
@@ -60,8 +60,7 @@ public struct EntityArtworkInput {
             guard let url = candidate.url,
                   case .image(let parsed) = entityArtwork(ownImage: nil, covers: [url]),
                   urls.contains(parsed), matches[parsed] == nil else { continue }
-            let original = URL(string: url.trimmingCharacters(in: .whitespacesAndNewlines))
-            matches[parsed] = Cover(original ?? URL(string: parsed), source: candidate.source)
+            matches[parsed] = Cover(url, source: candidate.source)
             if matches.count == urls.count { break }
         }
         return matches

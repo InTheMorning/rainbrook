@@ -54,7 +54,7 @@ private struct LibraryNewRow: View {
             if let route = BrowserRoute(pageOpen: row.pageOpen, title: row.title) {
                 LibraryRouteLink(route: route, view: .rows) {
                     LibraryItemLabel(title: row.title, subtitle: row.subtitle,
-                                     cover: Cover(row.imageUrl.flatMap(URL.init(string:)), source: .index),
+                                     cover: Cover(row.imageUrl, source: .index),
                                      typeWord: "", color: color, date: nil, view: .rows)
                 }
                 .buttonStyle(.plain)

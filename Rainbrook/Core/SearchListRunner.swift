@@ -356,7 +356,6 @@ extension SearchListRowTarget {
 }
 
 extension SearchListRow {
-    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
     public var trackGuid: String? { entity == .track ? entityId : nil }
 }
 
@@ -511,8 +510,6 @@ extension FeedPageRow {
         if case .failed = state { return false }
         return pending
     }
-
-    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
 }
 
 /// The text of a page track row. musicindex ADR 0122 R-CLIENT-3 item 3: a fallback text has the muted color.

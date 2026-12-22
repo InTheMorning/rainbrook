@@ -755,7 +755,7 @@ struct FollowListRow: View {
     var body: some View {
         LibraryRouteLink(route: row.browserRoute, view: view) {
             LibraryItemLabel(
-                title: row.title, subtitle: row.detail(), cover: Cover(row.artworkURL, source: .index),
+                title: row.title, subtitle: row.detail(), cover: Cover(row.artworkUrl, source: .index),
                 typeWord: row.curator?.label ?? (row.follow.kind == .curator ? "Curator" : row.follow.kind == .playlist ? "Playlist" : "Artist"),
                 color: row.entityColor,
                 date: nil, view: view, showsTypeDotInRows: row.curator != nil,

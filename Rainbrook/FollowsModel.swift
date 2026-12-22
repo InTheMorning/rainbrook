@@ -35,7 +35,8 @@ final class FollowsModel: ObservableObject {
                               browseReleases: arguments.contains(UITestLaunchData.browseReleasesArgument),
                               artistDownloads: arguments.contains(UITestLaunchData.artistDownloadsArgument),
                               newItems: arguments.contains(UITestLaunchData.newItemsArgument),
-                              animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument))
+                              animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument)
+                                  || arguments.contains(UITestLaunchData.animatedCopyArgument))
             : BrowserHTTP()
         #else
         let debugBase: URL? = nil
@@ -43,6 +44,8 @@ final class FollowsModel: ObservableObject {
         #endif
         let nodeSettings = NodeSettingsModel(http: http, debugIndexBase: debugBase)
         self.nodeSettings = nodeSettings
+        nodeSettings.applyImageCache = ArtworkLoader.shared.setImageCache
+        nodeSettings.applyImageCache(nodeSettings.services.imageCache)
         indexBase = nodeSettings.indexBase
         let client = MusicIndexClient(http: http, base: nodeSettings.indexBase)
         self.client = client

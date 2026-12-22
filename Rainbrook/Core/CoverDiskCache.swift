@@ -32,9 +32,9 @@ public struct CoverDiskCache: Sendable {
         self.maximumBytes = max(0, maximumBytes)
     }
 
-    mutating func read(_ url: URL) -> Hit? {
+    mutating func read(_ url: URL, kind: CoverRequest.Kind = .original) -> Hit? {
         readFolder()
-        let key = Self.key(url)
+        let key = Self.key(url, kind: kind)
         guard var record = index[key], record.entry.address == url.absoluteString else { return nil }
         guard let data = try? Data(contentsOf: dataURL(key)),
               FileManager.default.fileExists(atPath: metadataURL(key).path) else {
@@ -50,9 +50,10 @@ public struct CoverDiskCache: Sendable {
     /// Gives the version of the stored bytes, or nil when the cover did not go to the disk.
     /// A write that fails before the new bytes replace the old bytes keeps the old cover.
     @discardableResult
-    mutating func write(_ data: Data, for url: URL, etag: String?, lastModified: String?, checkedAt: Date) -> UInt64? {
+    mutating func write(_ data: Data, for url: URL, etag: String?, lastModified: String?, checkedAt: Date,
+                        kind: CoverRequest.Kind = .original) -> UInt64? {
         readFolder()
-        let key = Self.key(url)
+        let key = Self.key(url, kind: kind)
         let entry = Entry(address: url.absoluteString, etag: etag, lastModified: lastModified, checkedAt: checkedAt)
         guard let metadata = try? JSONEncoder().encode(entry) else { return nil }
         guard data.count <= maximumBytes, metadata.count <= maximumBytes - data.count else {
@@ -81,9 +82,10 @@ public struct CoverDiskCache: Sendable {
     }
 
     /// Records a check that found no change. The bytes do not change.
-    mutating func confirm(_ url: URL, version: UInt64, etag: String?, lastModified: String?, checkedAt: Date) {
+    mutating func confirm(_ url: URL, version: UInt64, etag: String?, lastModified: String?, checkedAt: Date,
+                          kind: CoverRequest.Kind = .original) {
         readFolder()
-        let key = Self.key(url)
+        let key = Self.key(url, kind: kind)
         guard var record = index[key], record.version == version else { return }
         let entry = Entry(address: url.absoluteString, etag: etag, lastModified: lastModified, checkedAt: checkedAt)
         guard let metadata = try? JSONEncoder().encode(entry),
@@ -97,15 +99,15 @@ public struct CoverDiskCache: Sendable {
     }
 
     /// Gives the version of the stored bytes, or nil when the disk has no file for the address.
-    mutating func version(of url: URL) -> UInt64? {
+    mutating func version(of url: URL, kind: CoverRequest.Kind = .original) -> UInt64? {
         readFolder()
-        guard let record = index[Self.key(url)], record.entry.address == url.absoluteString else { return nil }
+        guard let record = index[Self.key(url, kind: kind)], record.entry.address == url.absoluteString else { return nil }
         return record.version
     }
 
-    mutating func remove(_ url: URL) {
+    mutating func remove(_ url: URL, kind: CoverRequest.Kind = .original) {
         readFolder()
-        let key = Self.key(url)
+        let key = Self.key(url, kind: kind)
         guard index[key]?.entry.address == url.absoluteString else { return }
         removeKey(key)
     }
@@ -159,13 +161,14 @@ public struct CoverDiskCache: Sendable {
     private func metadataURL(_ key: String) -> URL { folder.appendingPathComponent(key + ".json") }
 
     // Two FNV-1a streams give a stable 128-bit filename without a platform framework.
-    static func key(_ url: URL) -> String {
+    static func key(_ url: URL, kind: CoverRequest.Kind = .original) -> String {
         var first: UInt64 = 0xcbf29ce484222325
         var second: UInt64 = 0x84222325cbf29ce4
         for byte in url.absoluteString.utf8 {
             first = (first ^ UInt64(byte)) &* 0x100000001b3
             second = (second ^ UInt64(byte)) &* 0x100000001b3
         }
-        return String(format: "%016llx%016llx", first, second)
+        let key = String(format: "%016llx%016llx", first, second)
+        return kind == .copy ? "copy-" + key : key
     }
 }

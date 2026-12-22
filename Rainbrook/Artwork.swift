@@ -124,13 +124,7 @@ private struct ArtworkImage<Placeholder: View>: ViewModifier {
             }
             .task(id: request) {
                 guard let request else { return }
-                let loaded: UIImage?
-                if let cached = loader.cachedCover(request) {
-                    loaded = cached
-                } else {
-                    loaded = await loader.cover(request)
-                }
-                guard !Task.isCancelled, let loaded else { return }
+                guard let loaded = await loader.cover(request), !Task.isCancelled else { return }
                 image = loaded
                 loadedCover = request.cover
             }
@@ -174,11 +168,13 @@ struct AnimatedArtwork: UIViewRepresentable {
     let image: UIImage
     let animates: Bool
 
-    /// Exposes the image to XCTest only when the app uses the animated cover fixture.
+    /// Exposes the image to XCTest only when the app uses an animated cover fixture.
     static let exposesTestIdentifier: Bool = {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        return UITestLaunchData.isRequested(arguments) && arguments.contains(UITestLaunchData.animatedCoverArgument)
+        return UITestLaunchData.isRequested(arguments)
+            && (arguments.contains(UITestLaunchData.animatedCoverArgument)
+                || arguments.contains(UITestLaunchData.animatedCopyArgument))
         #else
         return false
         #endif

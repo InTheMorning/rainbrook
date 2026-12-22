@@ -19,6 +19,301 @@ final class CoverStoreTests: XCTestCase {
                    isImage: { $0.first == 1 }, now: now)
     }
 
+    private let imageCache = "https://images.example/art"
+
+    private var request: CoverRequest {
+        CoverRequest(cover: Cover(url.absoluteString, source: .index)!, side: 192)
+    }
+
+    private func copyStore(_ folder: URL, _ http: CoverTestHTTP, now: @escaping @Sendable () -> Date = { Date() },
+                           wait: @escaping @Sendable (ContinuousClock.Instant) async throws -> Void = { try await Task.sleep(until: $0) })
+        -> CoverStore {
+        CoverStore(disk: CoverDiskCache(folder: folder), http: http, maximumLoads: 1,
+                   isImage: { $0 == UITestLaunchData.animatedWebP || $0.first == 1 }, now: now, wait: wait)
+    }
+
+    func testCopiesUseTheCurrentImageCacheOnlyForIndexCovers() async throws {
+        let http = CoverTestHTTP()
+        let store = copyStore(try folder(), http)
+        let request = self.request
+        let withoutBase = await store.copy(for: request, use: .view)
+        XCTAssertNil(withoutBase)
+        store.setImageCache(imageCache)
+        for source in [CoverSource.privateFeed, .relay] {
+            let cover = try XCTUnwrap(Cover(url.absoluteString, source: source))
+            let result = await store.copy(for: CoverRequest(cover: cover, side: 192), use: .view)
+            XCTAssertNil(result)
+        }
+        let count = await http.count
+        XCTAssertEqual(count, 0)
+        let copy = CoverRequest(cover: request.cover, side: 512)
+        for (index, base) in [imageCache, "https://other-images.example/art"].enumerated() {
+            store.setImageCache(base)
+            let load = Task { await store.copy(for: copy, use: .view) }
+            await http.waitForRequests(index + 1)
+            let network = await http.requests[index]
+            XCTAssertEqual(network.url.absoluteString,
+                           try coverAddress(base: base, coverUrl: request.cover.address, side: .px512))
+            await http.complete(index, .init(status: 200, body: UITestLaunchData.animatedWebP))
+            let result = await load.value
+            XCTAssertEqual(result?.data, UITestLaunchData.animatedWebP)
+        }
+    }
+
+    func testMissingCopyWaitsOneHourBeforeRetry() async throws {
+        let http = CoverTestHTTP()
+        let clock = CoverTestClock(epoch)
+        let store = copyStore(try folder(), http, now: clock.now)
+        store.setImageCache(imageCache)
+        let request = self.request
+        let first = Task { await store.copy(for: request, use: .view) }
+        await http.waitForRequests(1)
+        await http.complete(0, .init(status: 404))
+        let missing = await first.value
+        XCTAssertNil(missing)
+
+        clock.advance(3599)
+        let suppressed = await store.copy(for: request, use: .view)
+        XCTAssertNil(suppressed)
+        let count = await http.count
+        XCTAssertEqual(count, 1)
+
+        clock.advance(1)
+        let retry = Task { await store.copy(for: request, use: .view) }
+        await http.waitForRequests(2)
+        await http.complete(1, .init(status: 200, body: UITestLaunchData.animatedWebP))
+        let result = await retry.value
+        XCTAssertEqual(result?.data, UITestLaunchData.animatedWebP)
+    }
+
+    func testCopyTimeoutReleasesTheSlotAndKeepsTheLateFile() async throws {
+        let http = CoverTestHTTP()
+        let timer = CopyTestTimer()
+        let folder = try folder()
+        let store = copyStore(folder, http, wait: timer.wait)
+        store.setImageCache(imageCache)
+        let request = self.request
+        let copyURL = try XCTUnwrap(request.copy?.downloadURL(imageCache: imageCache))
+        let clock = ContinuousClock()
+        let earliestStart = clock.now
+        let first = Task { await store.copy(for: request, use: .view) }
+        await http.waitForRequests(1)
+        let latestStart = clock.now
+        let playback = Task { await store.copy(for: request, use: .playback) }
+        while await store.sharedRequests == 0 { await Task.yield() }
+        let original = Task { [url] in await store.file(for: url, use: .view) }
+        while await store.waitingLoads == 0 { await Task.yield() }
+
+        let deadline = await timer.expire()
+        XCTAssertGreaterThanOrEqual(deadline, earliestStart.advanced(by: .seconds(2)))
+        XCTAssertLessThanOrEqual(deadline, latestStart.advanced(by: .seconds(2)))
+        await http.waitForRequests(2)
+        let firstResult = await first.value
+        let playbackResult = await playback.value
+        XCTAssertNil(firstResult)
+        XCTAssertNil(playbackResult)
+        let laterCaller = await store.copy(for: request, use: .view)
+        XCTAssertNil(laterCaller)
+
+        await http.complete(1, .init(status: 200, body: image))
+        let originalResult = await original.value
+        XCTAssertEqual(originalResult?.data, image)
+        await http.complete(0, .init(status: 200, body: UITestLaunchData.animatedWebP))
+        var late = await store.copy(for: request, use: .view)
+        while late == nil { late = await store.copy(for: request, use: .view) }
+        XCTAssertEqual(late?.data, UITestLaunchData.animatedWebP)
+        XCTAssertEqual(late?.cameFromDisk, true)
+        let requests = await http.requests
+        XCTAssertEqual(requests.map(\.url), [copyURL, url])
+    }
+
+    func testCopyTimeStartsWhenTheCopyLeavesTheQueue() async throws {
+        let http = CoverTestHTTP()
+        let timer = CopyTestTimer()
+        let store = copyStore(try folder(), http, wait: timer.wait)
+        store.setImageCache(imageCache)
+        let request = self.request
+        let original = Task { [url] in await store.file(for: url, use: .view) }
+        await http.waitForRequests(1)
+        let copy = Task { await store.copy(for: request, use: .view) }
+        while await store.waitingLoads == 0 { await Task.yield() }
+        let released = ContinuousClock().now
+        await http.complete(0, .init(status: 200, body: image))
+        _ = await original.value
+        await http.waitForRequests(2)
+        let deadline = await timer.expire()
+        XCTAssertGreaterThanOrEqual(deadline, released.advanced(by: .seconds(2)))
+        let result = await copy.value
+        XCTAssertNil(result)
+        await http.complete(1, .init(status: 404))
+    }
+
+    func testSlowChecksOfCopiesStayInTheLimitOfTwo() async throws {
+        let http = CoverTestHTTP()
+        let folder = try folder()
+        var disk = CoverDiskCache(folder: folder)
+        let requests = try (0..<3).map {
+            CoverRequest(cover: try XCTUnwrap(Cover("https://example.com/\($0).jpg", source: .index)), side: 192)
+        }
+        for request in requests {
+            let address = try XCTUnwrap(request.copy?.downloadURL(imageCache: imageCache))
+            disk.write(UITestLaunchData.animatedWebP, for: address, etag: nil, lastModified: nil,
+                       checkedAt: epoch.addingTimeInterval(-8 * 24 * 3600), kind: .copy)
+        }
+        let (expired, expire) = AsyncStream<Void>.makeStream()
+        let store = CoverStore(disk: CoverDiskCache(folder: folder), http: http, isImage: { _ in true },
+                               now: { [epoch] in epoch }, wait: { _ in expire.yield() })
+        store.setImageCache(imageCache)
+        for request in requests { _ = await store.copy(for: request, use: .view) }
+        await http.waitForRequests(2)
+        var expiries = expired.makeAsyncIterator()
+        for _ in 0..<2 { await expiries.next() }
+        for _ in 0..<200 { await Task.yield() }
+        let count = await http.count
+        XCTAssertEqual(count, 2, "ADR 0049 item 10: a maximum of 2 checks run at the same time.")
+        await http.complete(0, .init(status: 304))
+        await http.waitForRequests(3)
+        await http.complete(1, .init(status: 304))
+        await http.complete(2, .init(status: 304))
+        while await store.activeChecks > 0 { await Task.yield() }
+    }
+
+    func testCheckOfACopyRejectsOtherFormatsAndInvalidImageBytes() async throws {
+        let http = CoverTestHTTP()
+        let folder = try folder()
+        let request = self.request
+        let address = try XCTUnwrap(request.copy?.downloadURL(imageCache: imageCache))
+        var disk = CoverDiskCache(folder: folder)
+        disk.write(UITestLaunchData.animatedWebP, for: address, etag: nil, lastModified: nil,
+                   checkedAt: epoch.addingTimeInterval(-8 * 24 * 3600), kind: .copy)
+        let store = copyStore(folder, http, now: { [epoch] in epoch })
+        store.setImageCache(imageCache)
+        for (index, bytes) in [image, Data("RIFF1234WEBP".utf8)].enumerated() {
+            _ = await store.copy(for: request, use: .view)
+            await http.waitForRequests(index + 1)
+            await http.complete(index, .init(status: 200, body: bytes))
+            while await store.activeChecks > 0 { await Task.yield() }
+            var reopened = CoverDiskCache(folder: folder)
+            XCTAssertEqual(reopened.read(address, kind: .copy)?.data, UITestLaunchData.animatedWebP)
+        }
+    }
+
+    func testPlayerOriginalNeedsAFormatOfThePlayer() async throws {
+        let folder = try folder()
+        var disk = CoverDiskCache(folder: folder)
+        let gif = URL(string: "https://example.com/player.gif")!
+        disk.write(UITestLaunchData.animatedWebP, for: url, etag: nil, lastModified: nil, checkedAt: epoch)
+        disk.write(Data("GIF89a".utf8), for: gif, etag: nil, lastModified: nil, checkedAt: epoch)
+        let store = copyStore(folder, CoverTestHTTP(), now: { [epoch] in epoch })
+        let webp = await store.hasPlayerOriginal(at: url)
+        let accepted = await store.hasPlayerOriginal(at: gif)
+        let absent = await store.hasPlayerOriginal(at: URL(string: "https://example.com/absent.jpg")!)
+        XCTAssertFalse(webp)
+        XCTAssertTrue(accepted)
+        XCTAssertFalse(absent)
+    }
+
+    func testCopyConnectionErrorsPauseChecksAndDownloadsForFiveMinutes() async throws {
+        let http = CoverTestHTTP()
+        let clock = CoverTestClock(epoch)
+        let folder = try folder()
+        var disk = CoverDiskCache(folder: folder)
+        let request = self.request
+        let aged = CoverRequest(cover: request.cover, side: 512)
+        let agedURL = try XCTUnwrap(aged.copy?.downloadURL(imageCache: imageCache))
+        disk.write(UITestLaunchData.animatedWebP, for: agedURL, etag: "aged", lastModified: nil,
+                   checkedAt: epoch.addingTimeInterval(-8 * 24 * 3600), kind: .copy)
+        let store = copyStore(folder, http, now: clock.now)
+        store.setImageCache(imageCache)
+        for index in 0..<6 {
+            let load = Task { await store.copy(for: request, use: .view) }
+            await http.waitForRequests(index + 1)
+            if index == 2 { await http.complete(index, .init(status: 503)) }
+            else { await http.fail(index) }
+            let result = await load.value
+            XCTAssertNil(result)
+        }
+
+        clock.advance(299)
+        let suppressed = await store.copy(for: request, use: .view)
+        let cached = await store.copy(for: aged, use: .view)
+        XCTAssertNil(suppressed)
+        XCTAssertEqual(cached?.data, UITestLaunchData.animatedWebP)
+        let count = await http.count
+        XCTAssertEqual(count, 6)
+
+        clock.advance(1)
+        for index in 6..<9 {
+            let retry = Task { await store.copy(for: request, use: .view) }
+            await http.waitForRequests(index + 1)
+            if index == 8 { await http.complete(index, .init(status: 200, body: UITestLaunchData.animatedWebP)) }
+            else { await http.fail(index) }
+            let result = await retry.value
+            XCTAssertEqual(result?.data, index == 8 ? UITestLaunchData.animatedWebP : nil)
+        }
+    }
+
+    func testFailedCopyBodyWithStatusResetsTheConnectionCount() async throws {
+        let http = CoverTestHTTP()
+        let store = copyStore(try folder(), http)
+        store.setImageCache(imageCache)
+        let request = self.request
+        let failures: [any Error] = [URLError(.cannotConnectToHost), URLError(.cannotConnectToHost),
+                                     URLError(.dataLengthExceedsMaximum), CancellationError(), CoverHTTPBodyError(status: 200),
+                                     URLError(.cannotConnectToHost)]
+        for (index, failure) in failures.enumerated() {
+            let load = Task { await store.copy(for: request, use: .view) }
+            await http.waitForRequests(index + 1)
+            await http.fail(index, failure)
+            let result = await load.value
+            XCTAssertNil(result)
+        }
+        let retry = Task { await store.copy(for: request, use: .view) }
+        await http.waitForRequests(failures.count + 1)
+        await http.complete(failures.count, .init(status: 200, body: UITestLaunchData.animatedWebP))
+        let result = await retry.value
+        XCTAssertEqual(result?.data, UITestLaunchData.animatedWebP)
+    }
+
+    func testCopyChecksRejectOtherFormatsAndInvalidImageBytes() async throws {
+        let http = CoverTestHTTP()
+        let folder = try folder()
+        let request = self.request
+        let address = try XCTUnwrap(request.copy?.downloadURL(imageCache: imageCache))
+        var disk = CoverDiskCache(folder: folder)
+        disk.write(image, for: address, etag: nil, lastModified: nil, checkedAt: epoch, kind: .copy)
+        let store = copyStore(folder, http, now: { [epoch] in epoch })
+        store.setImageCache(imageCache)
+        let invalidWebP = Data("RIFF1234WEBP".utf8)
+        for (index, bytes) in [image, invalidWebP, UITestLaunchData.animatedWebP].enumerated() {
+            let load = Task { await store.copy(for: request, use: .view) }
+            await http.waitForRequests(index + 1)
+            await http.complete(index, .init(status: 200, body: bytes))
+            let result = await load.value
+            XCTAssertEqual(result?.data, index == 2 ? bytes : nil)
+        }
+    }
+
+    func testOriginalAndCopyCanShareAnAddressOnDisk() async throws {
+        let folder = try folder()
+        let copy = try XCTUnwrap(request.copy?.downloadURL(imageCache: imageCache))
+        var disk = CoverDiskCache(folder: folder)
+        disk.write(image, for: copy, etag: nil, lastModified: nil, checkedAt: epoch)
+        disk.write(UITestLaunchData.animatedWebP, for: copy, etag: nil, lastModified: nil, checkedAt: epoch, kind: .copy)
+        let http = CoverTestHTTP()
+        let store = copyStore(folder, http, now: { [epoch] in epoch })
+        store.setImageCache(imageCache)
+
+        let original = await store.file(for: copy, use: .playback)
+        let storedCopy = await store.copy(for: request, use: .view)
+        XCTAssertEqual(original?.data, image)
+        XCTAssertEqual(storedCopy?.data, UITestLaunchData.animatedWebP)
+        if let storedCopy { await store.remove(storedCopy, for: copy) }
+        var reopened = CoverDiskCache(folder: folder)
+        XCTAssertNil(reopened.read(copy, kind: .copy))
+        XCTAssertEqual(reopened.read(copy)?.data, image)
+    }
+
     func testDiskSurvivesASecondStoreWithNoCacheControl() async throws {
         let folder = try folder()
         let http = CoverTestHTTP()
@@ -537,7 +832,9 @@ private actor CoverTestHTTP: CoverHTTP {
     func complete(_ index: Int, _ response: CoverHTTPResponse) {
         pending.removeValue(forKey: index)?.resume(returning: response)
     }
-    func fail(_ index: Int) { pending.removeValue(forKey: index)?.resume(throwing: URLError(.cannotConnectToHost)) }
+    func fail(_ index: Int, _ error: any Error = URLError(.cannotConnectToHost)) {
+        pending.removeValue(forKey: index)?.resume(throwing: error)
+    }
     private func cancel(_ index: Int) {
         guard let continuation = pending.removeValue(forKey: index) else { return }
         canceled.insert(index)
@@ -561,4 +858,20 @@ private final class CoverTestClock: @unchecked Sendable {
     init(_ date: Date) { self.date = date }
     func now() -> Date { lock.withLock { date } }
     func advance(_ seconds: TimeInterval) { lock.withLock { date = date.addingTimeInterval(seconds) } }
+}
+
+private actor CopyTestTimer {
+    private var pending: (ContinuousClock.Instant, CheckedContinuation<Void, Never>)?
+
+    func wait(_ deadline: ContinuousClock.Instant) async throws {
+        await withCheckedContinuation { pending = (deadline, $0) }
+    }
+
+    func expire() async -> ContinuousClock.Instant {
+        while pending == nil { await Task.yield() }
+        let (deadline, continuation) = pending!
+        pending = nil
+        continuation.resume()
+        return deadline
+    }
 }

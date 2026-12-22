@@ -3,7 +3,7 @@ import MusicIndexFFI
 
 /// An image format that the app accepts for track artwork.
 public enum ArtworkFormat: Equatable, Sendable {
-    case jpeg, png, gif
+    case jpeg, png, gif, webp
 }
 
 /// The rules for track artwork data and cache keys.
@@ -33,6 +33,10 @@ public enum ArtworkPolicy {
         if hasSignature(data, gif87Signature) || hasSignature(data, gif89Signature) {
             return .gif
         }
+        if hasSignature(data, Array("RIFF".utf8)),
+           data.dropFirst(8).prefix(4).elementsEqual("WEBP".utf8) {
+            return .webp
+        }
         return nil
     }
 
@@ -45,8 +49,12 @@ public enum ArtworkPolicy {
         case .relay:
             return format == .jpeg || format == .png
         case .url:
-            return true
+            return format != .webp
         }
+    }
+
+    public static func acceptsCopy(_ data: Data) -> Bool {
+        data.count <= urlMaximumBytes && format(of: data) == .webp
     }
 
     /// The largest number of bytes accepted for the artwork source.

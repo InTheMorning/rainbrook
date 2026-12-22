@@ -14,7 +14,16 @@ actor ArtworkLoader {
     private let http: URLSessionCoverHTTP
     private let store: CoverStore
     private let loads = CachedLoads<String, UIImage>(capacity: 8)
-    private let viewLoads: CachedLoads<CoverRequest, UIImage>
+    private struct ViewKey: Hashable {
+        let request: CoverRequest
+        let imageCache: String?
+
+        var group: Self {
+            Self(request: CoverRequest(cover: request.cover, side: 0), imageCache: nil)
+        }
+    }
+
+    private let viewLoads: CachedLoads<ViewKey, UIImage>
 
     private init() {
         let http = URLSessionCoverHTTP()
@@ -25,9 +34,9 @@ actor ArtworkLoader {
             guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return false }
             return CGImageSourceGetType(source) != nil && CGImageSourceGetCount(source) >= 1
         })
-        let viewLoads = CachedLoads<CoverRequest, UIImage>(
+        let viewLoads = CachedLoads<ViewKey, UIImage>(
             capacity: .max, costLimit: 64 * 1024 * 1024, stopsWithLastCaller: true,
-            groupForKey: { CoverRequest(cover: $0.cover, side: 0) },
+            groupForKey: { $0.group },
             cost: { image in
                 (image.images ?? [image]).reduce(0) { total, frame in
                     total + (frame.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
@@ -44,28 +53,74 @@ actor ArtworkLoader {
     }
 
     func playbackImage(for artwork: RelayArtwork, source: CoverSource, event: RelayEvent?) async -> UIImage? {
-        guard let url = sourceURL(for: artwork, event: event) else { return nil }
-        let key = "\(source):\(ArtworkPolicy.cacheKey(for: artwork))"
+        guard let url = sourceURL(for: artwork, source: source, event: event) else { return nil }
+        let key = Self.playbackKey(artwork, url: url, source: source)
         return await loads.value(for: key) { [self] in
-            await self.downloadImage(from: url, artwork: artwork, source: source)
+            await self.downloadImage(from: url, artwork: artwork)
         }
+    }
+
+    nonisolated func setImageCache(_ base: String?) {
+        store.setImageCache(base)
     }
 
     nonisolated func cachedCover(_ request: CoverRequest) -> UIImage? {
-        viewLoads.cachedValue(for: request)
+        if let key = copyKey(for: request), let copy = viewLoads.cachedValue(for: key) { return copy }
+        return viewLoads.cachedValue(for: ViewKey(request: request, imageCache: nil))
     }
 
     nonisolated func latestCachedCover(_ cover: Cover) -> UIImage? {
-        viewLoads.latestCachedValue(in: CoverRequest(cover: cover, side: 0))
+        viewLoads.latestCachedValue(in: ViewKey(request: CoverRequest(cover: cover, side: 0), imageCache: nil))
     }
 
     func cover(_ request: CoverRequest) async -> UIImage? {
-        await viewLoads.value(for: request) { [store] in
-            guard let file = await store.file(for: request.downloadURL, use: .view) else { return nil }
+        if let key = copyKey(for: request), let copy = await viewImage(for: key) { return copy }
+        guard !Task.isCancelled else { return nil }
+        return await viewImage(for: ViewKey(request: request, imageCache: nil))
+    }
+
+    private nonisolated func copyKey(for request: CoverRequest) -> ViewKey? {
+        guard let copy = request.copy, let base = store.imageCache else { return nil }
+        return ViewKey(request: copy, imageCache: base)
+    }
+
+    private func viewImage(for key: ViewKey) async -> UIImage? {
+        await viewLoads.value(for: key) { [store] in
+            let request = key.request
+            guard let url = request.downloadURL(imageCache: key.imageCache) else { return nil }
+            let file = if request.kind == .copy {
+                await store.copy(for: request, use: .view, matching: url)
+            } else {
+                await store.file(for: url, use: .view)
+            }
+            guard let file else { return nil }
             let image = await Self.decodeCover(file.data, side: request.side)
-            if image == nil && !Task.isCancelled { await store.remove(file, for: request.downloadURL) }
+            if image == nil && !Task.isCancelled { await store.remove(file, for: url) }
             return image
         }
+    }
+
+    func playbackCopy(for cover: Cover) async -> UIImage? {
+        let originalKey = Self.playbackKey(.url(url: cover.address), url: cover.url, source: cover.source)
+        guard !Task.isCancelled,
+              let key = copyKey(for: CoverRequest(cover: cover, side: CoverSide.player)),
+              let url = key.request.downloadURL(imageCache: key.imageCache),
+              loads.cachedValue(for: originalKey) == nil,
+              await !store.hasPlayerOriginal(at: cover.url),
+              loads.cachedValue(for: originalKey) == nil else { return nil }
+        return await loads.value(for: "copy:\(url.absoluteString)") { [store] in
+            guard let file = await store.copy(for: key.request, use: .playback, matching: url) else { return nil }
+            let image = await Self.decodeCover(file.data, side: ArtworkFrames.stillMaximumSide)
+            if image == nil && !Task.isCancelled { await store.remove(file, for: url) }
+            return image
+        }
+    }
+
+    /// The key of an image at a URL has the download address. Swift sees two address texts as equal when they differ
+    /// only in their Unicode form.
+    private static func playbackKey(_ artwork: RelayArtwork, url: URL, source: CoverSource) -> String {
+        let artwork = if case .url = artwork { RelayArtwork.url(url: url.absoluteString) } else { artwork }
+        return "\(source):\(ArtworkPolicy.cacheKey(for: artwork))"
     }
 
     func sample(for cover: Cover) async -> HeaderGlow.Sample? {
@@ -106,7 +161,7 @@ actor ArtworkLoader {
     }
 
     /// Downloads, examines and decodes one image. Gives nil when a step fails.
-    private func downloadImage(from url: URL, artwork: RelayArtwork, source: CoverSource) async -> UIImage? {
+    private func downloadImage(from url: URL, artwork: RelayArtwork) async -> UIImage? {
         let clock = ContinuousClock()
         let start = clock.now
         let data: Data
@@ -114,13 +169,11 @@ actor ArtworkLoader {
         let stored: (file: CoverFile, url: URL)?
         switch artwork {
         case .url:
-            guard let cover = Cover(url, source: source) else { return nil }
-            let request = CoverRequest(cover: cover, side: CoverSide.player)
-            guard let file = await store.file(for: request.downloadURL, use: .playback) else {
+            guard let file = await store.file(for: url, use: .playback) else {
                 await PlaybackDiagnostics.record("Artwork download: failed after \(Self.seconds(clock.now - start))")
                 return nil
             }
-            stored = (file, request.downloadURL)
+            stored = (file, url)
             data = file.data
             cameFromDisk = file.cameFromDisk
         case .relay:
@@ -165,12 +218,12 @@ actor ArtworkLoader {
         "\((count + 1023) / 1024) KB"
     }
 
-    private func sourceURL(for artwork: RelayArtwork, event: RelayEvent?) -> URL? {
+    private func sourceURL(for artwork: RelayArtwork, source: CoverSource, event: RelayEvent?) -> URL? {
         switch artwork {
         case .relay(let sha256, _):
             return event.flatMap { relayArtworkUrl(event: $0, sha256: sha256) }.flatMap { URL(string: $0) }
-        case .url(let url):
-            return URL(string: url)
+        case .url(let address):
+            return source == .relay ? URL(string: address) : Cover(address, source: source)?.url
         }
     }
 
@@ -224,9 +277,14 @@ actor ArtworkLoader {
         return UIImage.animatedImage(with: frames, duration: duration)
     }
 
-    /// Reads the delay of one GIF frame through `ArtworkFrames.delay`.
+    /// Reads the delay of one GIF or WebP frame.
     nonisolated private static func frameDelay(from source: CGImageSource, at index: Int) -> Double {
         let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+        if let webp = properties?[kCGImagePropertyWebPDictionary] as? [CFString: Any] {
+            let unclamped = (webp[kCGImagePropertyWebPUnclampedDelayTime] as? NSNumber)?.doubleValue
+            let clamped = (webp[kCGImagePropertyWebPDelayTime] as? NSNumber)?.doubleValue
+            return ArtworkFrames.delay(unclamped: unclamped, clamped: clamped)
+        }
         let gif = properties?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
         let unclamped = (gif?[kCGImagePropertyGIFUnclampedDelayTime] as? NSNumber)?.doubleValue
         let clamped = (gif?[kCGImagePropertyGIFDelayTime] as? NSNumber)?.doubleValue

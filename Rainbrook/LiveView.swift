@@ -204,7 +204,7 @@ struct LiveItemLabel: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            BrowserArtwork(cover: Cover(row.imageURL, source: .index), color: ColorTokens.feed)
+            BrowserArtwork(cover: Cover(row.imageUrl, source: .index), color: ColorTokens.feed)
             VStack(alignment: .leading, spacing: 4) {
                 Text(row.title).foregroundStyle(.primary)
                 if let feedTitle = row.feedTitle {

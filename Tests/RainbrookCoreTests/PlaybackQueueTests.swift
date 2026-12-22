@@ -27,7 +27,7 @@ final class PlaybackQueueTests: XCTestCase {
         XCTAssertNotEqual(copy.id, original.id)
         XCTAssertEqual(copy, QueueItem(
             id: copy.id, group: .music, feedGuid: original.feedGuid, trackGuid: original.trackGuid,
-            title: original.title, artist: original.artist, imageURL: original.imageURL,
+            title: original.title, artist: original.artist, imageAddress: original.imageUrl,
             audioURL: original.audioURL!, durationSeconds: original.durationSeconds
         ))
     }

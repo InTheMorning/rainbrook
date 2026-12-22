@@ -101,16 +101,9 @@ private struct LiveCatalogSections: View {
         } else {
             LiveItemsSection(title: "Live now", rows: view.liveNow, player: player, showsAdd: true)
             LiveItemsSection(title: "Starting soon", rows: view.startingSoon, player: player, showsAdd: true)
-            if view.liveNow.isEmpty && view.startingSoon.isEmpty && showsEmpty {
+            if LiveTabModel.showsEmptyText(view) {
                 Text("Nothing is live or starting soon.").foregroundStyle(.secondary)
             }
-        }
-    }
-
-    private var showsEmpty: Bool {
-        switch view.state {
-        case .idle, .failed: true
-        case .loading, .paused: false
         }
     }
 }

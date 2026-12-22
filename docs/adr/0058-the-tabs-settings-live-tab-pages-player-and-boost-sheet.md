@@ -2,6 +2,7 @@
 
 - Status: accepted. The code exists. The visual acceptance criteria are open.
 - Date: 2026-12-21
+- Revised: 2026-12-22, item 79. The empty text shows only after a read ended with no item.
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -493,8 +494,9 @@ the parts of Rainbrook.
 
 78. **Music** shows `LiveTabView.music`, and **Podcasts** shows `LiveTabView.podcasts`. Each shows **Live now**, then
     **Starting soon**, in the order of the crate (R-LIVETAB-2 items 1 and 3). A section with no row does not show.
-79. With no row in the two sections, the segment shows "Nothing is live or starting soon." (R-LIVETAB-2 item 4). This
-    text is a Rainbrook choice, open for the operator. It has no glossary row.
+79. After a read ended with no row in the two sections, the segment shows "Nothing is live or starting soon."
+    (R-LIVETAB-2 item 4). The text does not show before the first read ends or after a failed read. This text is a
+    Rainbrook choice, open for the operator. It has no glossary row.
 80. The segment shows the filter line of `LiveSegmentView.filter`, and the failure text of its `state`, as the
     followed sections do (R-LIVETAB-2 items 5 and 6).
 81. A row has **Play** when `canPlay` is true (R-LIVETAB-3 item 1). A row shows the live dot and **Live now** only when

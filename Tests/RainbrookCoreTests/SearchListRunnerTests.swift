@@ -1244,3 +1244,42 @@ extension SearchListRunnerTests {
         await model.runner.send(.closed)
     }
 }
+
+extension SearchListRunnerTests {
+    /// ADR 0058 item 79: no empty text before the first read ends, or after a failed read.
+    @MainActor
+    func testLiveEmptyTextShowsOnlyAfterAReadWithNoItem() async throws {
+        var answer = try XCTUnwrap(JSONSerialization.jsonObject(with: data("live-items")) as? [String: Any])
+        answer["data"] = [Any]()
+        let empty = try JSONSerialization.data(withJSONObject: answer)
+        for (body, shows) in [(empty, true), (try data("live-items"), false), (nil, false)] {
+            let defaults = UserDefaults(suiteName: "live-empty-\(UUID())")!
+            let filter = SavedCatalogFilter(defaults: defaults)
+            let http = ControlledSearchHTTP()
+            let client = MusicIndexClient(http: http, base: base, savedFilter: filter)
+            let model = LiveTabModel(client: client, http: http, base: base, filter: filter,
+                                     preferences: ListPreferences(defaults: defaults))
+            model.sceneIsActive = true
+            XCTAssertFalse(LiveTabModel.showsEmptyText(model.view.music))
+            var early = false
+            let run = Task {
+                await model.run(feeds: { [] }, stationFeeds: { [] }, received: {
+                    if $0.music.readAtMs == nil, LiveTabModel.showsEmptyText($0.music) { early = true }
+                })
+            }
+            await http.waitForCalls(1)
+            await http.answerAll(body: Data(#"{"capabilities":[]}"#.utf8))
+            await http.waitForCalls(5)
+            if let body { await http.answerAll(body: body) } else { await http.failAll() }
+            for _ in 0..<1_000 where model.view.music.readAtMs == nil { try await Task.sleep(for: .milliseconds(2)) }
+            XCTAssertNotNil(model.view.music.readAtMs)
+            XCTAssertEqual(model.view.music.state == .idle, body != nil)
+            XCTAssertEqual(LiveTabModel.showsEmptyText(model.view.music), shows,
+                           "ADR 0058 item 79: use the state and readAtMs of the segment.")
+            XCTAssertFalse(early, "ADR 0058 item 79: no read ended, so the empty text must not show.")
+            run.cancel()
+            await run.value
+            await model.runner.send(.closed)
+        }
+    }
+}

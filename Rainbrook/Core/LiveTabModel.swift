@@ -58,6 +58,12 @@ public final class LiveTabModel {
         await runner.send(.segment(segment: segment, nowMs: Self.nowMs, unixSecs: Self.unixSecs))
     }
 
+    /// The empty text shows only after a read ended with no item (ADR 0058 item 79). Before the first read ends and
+    /// after a failed read, the app does not know if an item is live.
+    public static func showsEmptyText(_ segment: LiveSegmentView) -> Bool {
+        segment.state == .idle && segment.readAtMs != nil && segment.liveNow.isEmpty && segment.startingSoon.isEmpty
+    }
+
     private static var nowMs: UInt64 { ListRunner<LiveTabList>.nowMs() }
     private static var unixSecs: Int64 { Int64(Date().timeIntervalSince1970) }
 }

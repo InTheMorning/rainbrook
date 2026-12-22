@@ -23,10 +23,9 @@ enum AccessibilityAuditBaseline {
         .init(screen: "launch", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "launch", type: "textClipped", element: "48 '' 'Rainbrook'"),
         // The Music segment of the launch screen reads the live items since the scene phase correction of the Live
-        // tab. The primary test has no answer for them, so the error line and the empty text show. The two lines are
-        // secondary text that almost passes the contrast limit.
+        // tab. The primary test has no answer for them, so the error line shows. The line is secondary text that
+        // almost passes the contrast limit.
         .init(screen: "launch", type: "contrast", element: "48 '' 'musicindex is not available'"),
-        .init(screen: "launch", type: "contrast", element: "48 '' 'Nothing is live or starting soon.'"),
         .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "live-my-stations", type: "textClipped", element: "48 '' 'Rainbrook'"),
         .init(screen: "library-playlists", type: "contrast", element: "48 '' 'Rainbrook'"),

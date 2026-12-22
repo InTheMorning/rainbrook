@@ -10,10 +10,11 @@ final class FollowsModel: ObservableObject {
     private static let log = Logger(subsystem: "org.musicindex.rainbrook", category: "musicindex")
     var list: [Follow] { library.contents.follows }
     @Published private(set) var isLoaded = false
-    @Published private(set) var liveTab: LiveTabView
     @Published private(set) var indexBase: URL
     let nodeSettings: NodeSettingsModel
-    let liveRunner: ListRunner<LiveTabList>
+    let live: LiveTabModel
+    var liveTab: LiveTabView { live.view }
+    var liveRunner: ListRunner<LiveTabList> { live.runner }
     let client: MusicIndexClient
     let library: LibraryModel
     private var observation: AnyCancellable?
@@ -49,9 +50,7 @@ final class FollowsModel: ObservableObject {
         indexBase = nodeSettings.indexBase
         let client = MusicIndexClient(http: http, base: nodeSettings.indexBase)
         self.client = client
-        let live = LiveTabList(baseUrl: client.base.absoluteString)
-        liveTab = live.view()
-        liveRunner = ListRunner(list: live, http: client.http)
+        live = LiveTabModel(client: client, http: client.http, base: client.base)
         library = LibraryModel(client: client)
         nodeSettings.applyIndexBase = { [weak self] base in
             await self?.changeBase(base)
@@ -96,33 +95,10 @@ final class FollowsModel: ObservableObject {
 
     private var liveFeeds: [String] { library.contents.followedFeeds }
 
-    /// The scene phase of the Live tab. `openLive` reads it after the node options, because the scene can become
-    /// active during that read. A value that the view gave before the read can then pause the runner with no resume.
-    var liveSceneIsActive = false
-
-    func openLive() async {
-        _ = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
-        guard !Task.isCancelled else { return }
-        await liveRunner.bindFilter(SavedCatalogFilter.shared)
-        if !liveSceneIsActive { await liveRunner.send(.appPaused) }
-        else {
-            await liveRunner.send(.appResumed(nowMs: SearchListRunner.nowMs(),
-                                              unixSecs: Int64(Date().timeIntervalSince1970)))
-        }
-        if let event = ListPreferences().liveSegmentEvent(
-            nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)
-        ) {
-            await liveRunner.send(event)
-        }
-        await liveRunner.send(.open(feeds: liveFeeds,
-                                    nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)))
-        await refreshLiveStations()
-    }
-
-    func selectLiveSegment(_ segment: LiveSegment) async {
-        ListPreferences().setLiveSegment(segment)
-        await liveRunner.send(.segment(segment: segment, nowMs: SearchListRunner.nowMs(),
-                                       unixSecs: Int64(Date().timeIntervalSince1970)))
+    /// Shows the Live tab until the task stops.
+    func runLive(received: @MainActor (LiveTabView) -> Void) async {
+        await live.run(feeds: { [weak self] in self?.liveFeeds ?? [] },
+                       stationFeeds: { StationsModel.shared.view.feedGuids }, received: received)
     }
 
     func refreshLiveStations() async {
@@ -133,8 +109,6 @@ final class FollowsModel: ObservableObject {
         await liveRunner.send(.follows(feeds: liveFeeds,
                                        nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)))
     }
-
-    func receiveLive(_ view: LiveTabView) { liveTab = view }
 
     func contains(_ follow: Follow) -> Bool { library.contains(follow) }
 

@@ -1206,3 +1206,41 @@ extension SearchListRunnerTests {
         await search.send(.closed)
     }
 }
+
+extension SearchListRunnerTests {
+    /// musicindex ADR 0140 R-LIVETAB-1 items 2 and 3: a segment shows while the node options have no answer.
+    @MainActor
+    func testLiveSegmentShowsBeforeTheNodeOptionsAnswer() async throws {
+        let defaults = UserDefaults(suiteName: "live-tab-model-\(UUID())")!
+        let preferences = ListPreferences(defaults: defaults)
+        preferences.setLiveSegment(.podcasts)
+        let filter = SavedCatalogFilter(defaults: defaults)
+        filter.save("-host:wavlake.com")
+        let http = ControlledSearchHTTP()
+        let client = MusicIndexClient(http: http, base: base, savedFilter: filter)
+        let model = LiveTabModel(client: client, http: http, base: base, filter: filter, preferences: preferences)
+        model.sceneIsActive = true
+        let run = Task { await model.run(feeds: { [] }, stationFeeds: { [] }, received: { _ in }) }
+        await http.waitForCalls(1)
+        let message = "ADR 0140 R-LIVETAB-1: LiveTabModel.run must show the views before it reads the node options."
+        for segment in [LiveSegment.podcasts, .myStations, .music] {
+            if segment != .podcasts { await model.select(segment) }
+            for _ in 0..<1_000 where model.view.segment != segment { try await Task.sleep(for: .milliseconds(2)) }
+            XCTAssertEqual(model.view.segment, segment, message)
+        }
+        var urls = await http.urls()
+        XCTAssertEqual(urls.map(\.absoluteString), [nodeOptionsUrl(baseUrl: base.absoluteString)])
+
+        await http.answerAll(body: Data(#"{"capabilities":[],"list_filters":{"live-items":{"feed":["not_host"]}}}"#.utf8))
+        await http.waitForCalls(3)
+        urls = await http.urls()
+        let music = urls.filter { $0.path == "/v1/live-items" }
+        XCTAssertFalse(music.isEmpty)
+        for url in music { XCTAssertTrue(url.query?.contains("not_host=wavlake.com") == true, url.absoluteString) }
+        XCTAssertEqual(model.view.segment, .music)
+        run.cancel()
+        await http.failAll()
+        await run.value
+        await model.runner.send(.closed)
+    }
+}

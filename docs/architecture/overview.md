@@ -30,7 +30,7 @@ ICY text -> TrackInfoModel -> BoostModel (BoostTrigger) -> BoostPlan -> BoostPay
 Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayerRunner -> BoostHistoryFileStore
 
 api.musicindex.org -> MusicIndexClient -> FollowsModel (Follows) -> PlaylistsView
-LiveView -> FollowsModel -> ListRunner -> LiveTabList (musicindex-api) -> MusicIndexHTTP of MusicIndexClient
+LiveView -> FollowsModel -> LiveTabModel -> ListRunner -> LiveTabList (musicindex-api) -> MusicIndexHTTP of MusicIndexClient
 SearchView and SearchFieldPanel -> ListRunner -> SearchList and ArtistNamesList (musicindex-api)
 SearchBrowseView -> ListRunner -> RecentFeedsList, ArtistBrowseList and RecentTracksList (musicindex-api)
 BrowserPages (artist name) -> ListRunner -> RecentFeedsList (musicindex-api)
@@ -68,6 +68,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `ListPreferences.swift` | ListPreferences stores list preferences. |
 | `ListSelection.swift` | ListSelection holds the selected list items. |
 | `ListSort.swift` | ListSort sorts list items. |
+| `LiveTabModel.swift` | LiveTabModel opens the Live tab and keeps its view (musicindex ADR 0140 R-LIVETAB-1). |
 | `PageHeader.swift` | PageHeader selects the page header content. |
 | `PersonalPlaylists.swift` | PersonalPlaylists stores personal playlists and their tracks. |
 | `SearchFields.swift` | SearchFields gives the search field list. |

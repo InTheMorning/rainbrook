@@ -16,7 +16,7 @@ struct LiveView: View {
         VStack(spacing: 0) {
             SegmentedControl(
                 selection: Binding<LiveSegment>(get: { follows.liveTab.segment }, set: { segment in
-                    _ = Task<Void, Never> { await follows.selectLiveSegment(segment) }
+                    _ = Task<Void, Never> { await follows.live.select(segment) }
                 }),
                 segments: follows.liveTab.segments.map { ($0, segmentTitle($0)) }
             )
@@ -38,11 +38,7 @@ struct LiveView: View {
             target: $stationEditorTarget, player: player, trackInfo: trackInfo, undoCenter: undoCenter
         )
         .task(id: follows.indexBase) {
-            await follows.openLive()
-            guard !Task.isCancelled else { return }
-            for await view in await follows.liveRunner.views {
-                guard !Task.isCancelled else { break }
-                follows.receiveLive(view)
+            await follows.runLive { view in
                 player.updateLiveItemStatus(view.liveNow + view.music.liveNow + view.podcasts.liveNow)
             }
         }
@@ -51,7 +47,7 @@ struct LiveView: View {
         .task(id: SavedCatalogFilter.shared.filter) { await follows.readFollowedFeeds() }
         .onDisappear { Task { await follows.liveRunner.send(.closed) } }
         .onChange(of: scenePhase, initial: true) { oldPhase, newPhase in
-            follows.liveSceneIsActive = newPhase == .active
+            follows.live.sceneIsActive = newPhase == .active
             Task {
                 if newPhase == .active {
                     await follows.liveRunner.send(.appResumed(nowMs: SearchListRunner.nowMs(),

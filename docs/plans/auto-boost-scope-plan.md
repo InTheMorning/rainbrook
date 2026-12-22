@@ -53,8 +53,8 @@ applies or ADR 0038 rule 9.
    **Chapters**, **Show** and **Other blocks**. The group is disabled while **Stations and live items** is off.
 3. **Limit**: **Daily limit**, and one row with the sats sent today.
 
-These rows are not in this phase: **Songs in podcast episodes**, **Episodes without songs** and **Overrides**. The
-app plays no episode and has no override, so a switch for them has no effect. A switch with no effect tells the
+These rows are not in this phase: **Songs in podcast episodes**, **Episodes without songs** and **Overrides**. In
+this phase, the app plays no episode and has no override, so a switch for them has no effect. A switch with no effect tells the
 listener something that is not true. The settings store keeps **Episodes without songs** with its default, so the
 model gives each default of ADR 0036.
 

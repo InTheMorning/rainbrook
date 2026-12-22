@@ -6,7 +6,7 @@
   browse tabs **Releases** and **Podcasts** show the type dot with no type word. The Library rows and tiles show the
   word, for example "Album".
 - Owner of the change: musicindex-lib. This file is the request. Rainbrook does the second step after the lib commit.
-- Status: open.
+- Status: done. musicindex-lib `e09ac39` gives the type word. Rainbrook commit `e86d750` shows it.
 
 ## Cause
 

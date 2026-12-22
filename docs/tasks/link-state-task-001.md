@@ -6,7 +6,8 @@
   `scripts/build-musicindex-ffi.sh` has `lib_revision=b45bbe5`. The main session built `Vendor/musicindex-ffi`. Do
   not change the pin.
 - Requester: the orchestrator session, 2026-12-12.
-- Status: open. Lib `b45bbe5` gives a state for each place in §Places.
+- Status: done in the commits `c6f2857`, `d7dfe4f` and `3a3cd47`. Lib `b45bbe5` gives a state for each place in
+  §Places.
 
 ## Goal
 

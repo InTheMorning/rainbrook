@@ -1,7 +1,7 @@
 # ADR 0035: Transport, seek and the HLS window
 
 - Status: accepted. The station sources and the queue track have code (app task 002). The episode source has no
-  code. The visual acceptance criteria are open.
+  code: an episode plays with the controls of a track. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Changed by: [ADR 0047](0047-boosts.md). The player shows the auto-boost heart, not the line (item 8).
 - Changed by: [ADR 0053](0053-a-pause-limit-and-an-offline-drop-limit.md). A pause has a limit of 300 s. At the limit,

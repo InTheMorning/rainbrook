@@ -24,7 +24,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   segment frame, selects the display state and the lines (`IcySync`), gives the station identity, and reads the HLS
   playlists and the HLS window. The app calls the two crates through `MusicIndexFFI` (musicindex ADR 0117). The
   date text of the lines (`Rainbrook/Core/TrackDateText.swift`) and the stream quality stay in the app. The app
-  reads no feed and no file tags.
+  reads a private feed through the parse function of the crate (ADR 0045). It reads no file tags.
 - ADR 0007 and ADR 0058 §The player screen have open visual acceptance criteria.
 - ADR 0041 to ADR 0044, ADR 0058 and the [mockup build plan](docs/plans/mockup-build-phase-plan.md) give the screens of the
   mockups that the operator accepted on 2026-12-05. Each phase of the plan is done:
@@ -41,7 +41,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
     under each of its artist pages (ADR 0044 items 5 and 13).
   - The visual checks of the plan are open ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - ADR 0045 (a private feed in the Library) is accepted. It applies musicindex ADR 0124 to the Library. Its code is
-  complete. Its visual checks are open. Its shown words have no glossary row yet.
+  complete. Its visual checks are open.
 - ADR 0046 (design B) is accepted. It gives the tabs **Live**, **Library**, **Settings** and **Search**, the
   six Library segments of musicindex ADR 0151 and ADR 0155 (**New**, **Artists**, **Releases**, **Tracks**,
   **Playlists**, **Podcasts**, [task](docs/tasks/library-podcasts-task-001-podcast-segment.md),
@@ -69,13 +69,13 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   [review 3](docs/reviews/2026-12-11-shared-browse-logic.md)).
 - ADR 0058 items 75 to 95 (the Live tab has three segments and stations from a feed) apply musicindex ADR 0140.
   The crate `musicindex-api` holds the segments and the station rules. Swift keeps only the storage, the player and
-  the words. Now the Live tab shows the followed sections, as the segment **My Stations** of the crate. The segments,
-  **Add** and the stations from a feed come in the Live tab packets. The words **Added** and **Off air** and the
+  the words. The Live tab shows the three segments, **Add** and the stations from a feed. The words **Added** and **Off air** and the
   orchestrator choices of musicindex ADR 0140 are open for the operator.
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The player screen shows the heart of an on-demand play
-  ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). A station track has a heart with no fill and no amount
-  (ADR 0047 §Open Points).
+  ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). The heart of a station
+  candidate and of a live item candidate also fills and shows the amount. With no candidate, the heart has no fill and
+  no amount.
 - The boost record of a song names the song feed in `podcast` and the song and the show in `episode` (musicindex
   ADR 0146, ADR 0023 §The boost record). The show comes from the live item, the last show payload, then the station
   that plays, not from a station that is only selected. `BoostShowState` keeps the show payload title and the index
@@ -250,10 +250,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). The Xcode
   project has no target for the binding, so an Xcode build fails until a Mac session adds it.
 - musicindex ADR 0101 R-FEED-5 applies to this app and to each client app that starts from it:
-  - Items 2 to 4 do not apply yet, because the app reads no feed and no suite frames. It reads only the standard ID3
-    artist and title of an HLS stream (ADR 0025).
-  - When the app starts to read a feed, it accepts the two namespace URIs of musicindex ADR 0101 R-FEED-3. It reads
-    `fee` as musicindex ADR 0101 R-FEED-4 item 5 gives.
+  - Items 2 to 4 do not apply yet, because the crate reads each private feed (ADR 0045) and the app reads no suite
+    frames. The app reads only the standard ID3 artist and title of an HLS stream (ADR 0025).
+  - When the app starts to read a feed with its own code, it accepts the two namespace URIs of musicindex ADR 0101
+    R-FEED-3. It reads `fee` as musicindex ADR 0101 R-FEED-4 item 5 gives.
   - When the app starts to read tags, it reads only the frame names of musicindex ADR 0101 R-TAG-2.
   - The change that adds the read code adds a Swift test for each of these rules that the app uses.
 - musicindex ADR 0087 R-WORD-12 item 2 applies to this app and to each client app that starts from it. The app cites

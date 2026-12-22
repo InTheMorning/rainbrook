@@ -4,7 +4,8 @@
   (`docs/adr/0148-agent-checks-find-ui-defects-before-a-person.md` in musicindex).
 - Source: a message from the orchestrator session on 2026-12-18, and the section "rainbrook" of
   `research_notes/agent-ui-checks/adr-0148-handoff.md` in musicindex-research.
-- Status: done on 2026-12-18. The gate decision of the operator is open (R-UICHECK-4 item 3).
+- Status: done on 2026-12-18. The gate is a ratchet (operator choice of 2026-12-18,
+  [UI check task 002](ui-check-task-002-audit-ratchet.md)).
 
 ## Goal
 

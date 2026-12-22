@@ -171,12 +171,13 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   runs `check.py compare` on `Rainbrook/` and on the tokens copy (musicindex ADR 0147 R-ASSETS-4). A new icon meaning
   in the app goes into `icons/map.json` of musicindex-assets in the same change (R-ASSETS-3 item 6). Send the meaning
   and its SF Symbol name to the orchestrator session, because the website session keeps the map.
-- The Auto-boost screen has the station switches of ADR 0047 §Where auto-boost applies, **Once per song each
-  day** and the section **Overrides**. It does not show the episode switches of the
-  [plan](docs/plans/auto-boost-scope-plan.md). An episode gets no auto-boost, because **Episodes without songs** is off
-  by default and the app cannot find the songs of an episode. This also applies to a private item with a medium that is
-  not music. A queue track gets an auto-boost at its boost moment with the value of the track (ADR 0047 §Auto-boost
-  of an on-demand item). The player heart shows the auto-boost (ADR 0047 §The signals), and a release page and an artist page have **Auto-boost** for an override (app task 007). The visual checks are open.
+- The Auto-boost screen has the station switches of ADR 0047 §Where auto-boost applies, **Episodes without songs**,
+  **Once per song each day** and the section **Overrides**. The crate function `boostOnDemandPermitted` gives the
+  permission of an on-demand item. An episode with songs gets no auto-boost, because the payment of an episode song has
+  no code. Thus the screen does not show **Songs in podcast episodes**. An episode with an unknown songs state also gets
+  no auto-boost. A queue track gets an auto-boost at its boost moment with the value of the track (ADR 0047 §Auto-boost
+  of an on-demand item). The player heart shows the auto-boost (ADR 0047 §The signals), and a release page has
+  **Auto-boost** for an override (app task 007). The visual checks are open.
 - [The browser and queue plan](docs/plans/browser-and-queue-phase-plan.md) is implemented. Its visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS

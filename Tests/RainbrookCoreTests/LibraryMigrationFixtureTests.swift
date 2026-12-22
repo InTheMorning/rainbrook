@@ -69,6 +69,8 @@ final class LibraryMigrationFixtureTests: XCTestCase {
             expected.source = nil
             // The stored file has no candidates, so the crate gives one candidate with no type from the audio URL.
             expected.candidates = TrackSources.candidates(audioURL: expected.audioUrl)
+            // The stored file has no songs state, so the state stays unknown and an episode gets no auto-boost (ADR 0047).
+            expected.hasSongs = nil
             XCTAssertEqual(actual, expected)
         }
         XCTAssertEqual(saved.follows, follows)

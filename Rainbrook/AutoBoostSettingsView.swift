@@ -12,6 +12,7 @@ struct AutoBoostSettingsView: View {
     @State private var boostMinimumPlaySecondsText = String(BoostSettings().minimumPlaySeconds)
     @State private var minimumPlayError: String?
     @State private var stationsAndLiveItems = BoostSettings().stationsAndLiveItems
+    @State private var episodesWithoutSongs = BoostSettings().episodesWithoutSongs
     @State private var oncePerSongEachDay = BoostSettings().oncePerSongEachDay
     @State private var liveBlocks = BoostSettings().liveBlocks
 
@@ -63,6 +64,8 @@ struct AutoBoostSettingsView: View {
             Section {
                 Toggle("Stations and live items", isOn: $stationsAndLiveItems)
                     .accessibilityIdentifier("stationsAndLiveItemsToggle")
+                Toggle("Episodes without songs", isOn: $episodesWithoutSongs)
+                    .accessibilityIdentifier("episodesWithoutSongsToggle")
                 Text("Live show blocks")
                     .foregroundStyle(.secondary)
                 Toggle("Songs", isOn: $liveBlocks.music)
@@ -109,6 +112,7 @@ struct AutoBoostSettingsView: View {
         .keyboardDismissal(.screen)
         .onChange(of: boostEnabled) { _, value in BoostSettings().isEnabled = value }
         .onChange(of: stationsAndLiveItems) { _, value in BoostSettings().stationsAndLiveItems = value }
+        .onChange(of: episodesWithoutSongs) { _, value in BoostSettings().episodesWithoutSongs = value }
         .onChange(of: oncePerSongEachDay) { _, value in BoostSettings().oncePerSongEachDay = value }
         .onChange(of: liveBlocks) { _, value in BoostSettings().liveBlocks = value }
         .onChange(of: boostMinimumPlaySecondsText) { _, text in

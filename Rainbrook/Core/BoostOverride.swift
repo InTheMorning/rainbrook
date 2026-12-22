@@ -52,22 +52,21 @@ extension BoostOverrides {
                             defaultAmount: Int64(defaultAmount))
     }
 
-    /// The amount of an on-demand item. ADR 0047 §Where auto-boost applies: **Episodes without songs** is off by default,
-    /// and the app has no switch for it. Thus no episode gets an auto-boost.
-    /// `libraryMedium` is the medium of the Library track of a private item. The crate gives each private item the group
-    /// music, so only the medium tells a private episode from a private track.
-    /// The musicindex-lib function that finds the songs of an episode replaces this rule.
+    /// The amount of an on-demand item. The crate gives the permission (ADR 0047 §Where auto-boost applies).
+    /// `privateMedium` is the medium of the Library track of a private item. `hasSongs` is the songs state of the Library
+    /// track of a private item, or of the track value of each other item.
     public func onDemandAmount(
-        item: QueueItem?, libraryMedium: String?, release: BoostOverrideTarget?, defaultAmount: Int
+        item: QueueItem?, privateMedium: String?, hasSongs: Bool?, episodesWithoutSongs: Bool,
+        release: BoostOverrideTarget?, defaultAmount: Int
     ) -> AutoBoostAmount {
-        amount(permitted: item.map { Self.isMusic($0, libraryMedium: libraryMedium) } ?? false,
-               release: release, station: nil, defaultAmount: defaultAmount)
-    }
-
-    private static func isMusic(_ item: QueueItem, libraryMedium: String?) -> Bool {
-        guard item.group == .music else { return false }
-        guard isPrivateKey(key: item.feedGuid) else { return true }
-        return ["music", "musicL"].contains(libraryMedium)
+        let permitted = item.map {
+            boostOnDemandPermitted(
+                feedGuid: $0.feedGuid, group: $0.group, privateMedium: privateMedium,
+                hasSongs: hasSongs,
+                episodesWithoutSongs: episodesWithoutSongs
+            )
+        } ?? false
+        return amount(permitted: permitted, release: release, station: nil, defaultAmount: defaultAmount)
     }
 
     /// The station override target of a station candidate: the selected station only when it plays

@@ -55,6 +55,9 @@ final class BoostModel: ObservableObject {
     private let playValues = BoostPlayValues()
     /// The value read of each play that is open. The boost moment waits for it.
     private var playReads: [UUID: Task<Void, Never>] = [:]
+    /// The medium of a private item and the songs state of each play (ADR 0047 §Where auto-boost applies).
+    /// The app keeps them with the value of the play, so a feed refresh does not change the permission of a play.
+    private var playSongs: [UUID: (privateMedium: String?, hasSongs: Bool?)] = [:]
     private var feedReads: [String: Task<PlayFeed?, Never>] = [:]
     /// The kept show and the song feed titles of the stream (musicindex ADR 0146).
     private lazy var showState = BoostShowState { [weak self] feedGuid, group in
@@ -327,6 +330,7 @@ final class BoostModel: ObservableObject {
             guard let library, playValues.start(playId: key) else { return }
             let track = library.contents.allTracks.first { $0.trackGuid == item.trackGuid && $0.feedGuid == item.feedGuid }
             objectWillChange.send()
+            playSongs[playID] = (track?.medium, track?.hasSongs)
             _ = playValues.readLibrary(
                 playId: key, feedGuid: item.feedGuid, itemTitle: item.title, releaseTitle: track?.releaseTitle,
                 payload: track.flatMap { try? privateValuePayload(track: $0, playId: key) }
@@ -345,6 +349,7 @@ final class BoostModel: ObservableObject {
             let value = await track
             guard let self else { return }
             self.objectWillChange.send()
+            self.playSongs[playID] = (nil, value?.hasSongs)
             _ = self.playValues.readFeed(playId: key, feedGuid: item.feedGuid, itemTitle: item.title, feed: feed,
                                          payload: value?.payload)
             self.updateActions()
@@ -356,13 +361,17 @@ final class BoostModel: ObservableObject {
         guard let playID = UUID(uuidString: moment.playId), playValues.moment(playId: playID.uuidString) else { return }
         let read = playReads[playID]
         let settings = BoostSettings()
+        // The switch applies as it is at the boost moment. A change during the read does not change this play.
+        let episodesWithoutSongs = settings.episodesWithoutSongs
         let day = SpendingLimit.dayKey(for: Date())
         Task {
             await read?.value
             self.objectWillChange.send()
             let value = self.playValues.end(playId: playID.uuidString)
             self.playReads[playID] = nil
-            let amount = self.onDemandAmount(value, item: item, settings: settings)
+            let amount = self.onDemandAmount(value, playID: playID, item: item, settings: settings,
+                                             episodesWithoutSongs: episodesWithoutSongs)
+            self.playSongs[playID] = nil
             let decision = boostDecideOnDemand(
                 enabled: settings.isEnabled, amount: amount, payload: value?.payload, paidBlocks: Array(self.paidBlocks),
                 limit: spendingLimitRecording(limit: SpendingLimitStore().limit, amount: Int64(self.reservedSats), day: day), day: day,
@@ -379,10 +388,13 @@ final class BoostModel: ObservableObject {
         }
     }
 
-    private func onDemandAmount(_ value: BoostPlayValue?, item: QueueItem?, settings: BoostSettings) -> AutoBoostAmount {
-        let track = library?.contents.allTracks.first { $0.trackGuid == item?.trackGuid && $0.feedGuid == item?.feedGuid }
-        return BoostOverrides().onDemandAmount(
-            item: item, libraryMedium: track?.medium, release: value?.release, defaultAmount: settings.amountSats
+    private func onDemandAmount(
+        _ value: BoostPlayValue?, playID: UUID, item: QueueItem?, settings: BoostSettings, episodesWithoutSongs: Bool? = nil
+    ) -> AutoBoostAmount {
+        BoostOverrides().onDemandAmount(
+            item: item, privateMedium: playSongs[playID]?.privateMedium, hasSongs: playSongs[playID]?.hasSongs,
+            episodesWithoutSongs: episodesWithoutSongs ?? settings.episodesWithoutSongs, release: value?.release,
+            defaultAmount: settings.amountSats
         )
     }
 
@@ -396,7 +408,7 @@ final class BoostModel: ObservableObject {
         let settings = BoostSettings()
         let value = playValues.value(playId: playID.uuidString)
         return autoBoostLineBefore(
-            enabled: settings.isEnabled, amount: onDemandAmount(value, item: item, settings: settings),
+            enabled: settings.isEnabled, amount: onDemandAmount(value, playID: playID, item: item, settings: settings),
             hasValue: playValues.hasValue(playId: playID.uuidString), playedSeconds: play.playedSeconds,
             thresholdSeconds: boostThresholdSeconds(
                 durationSeconds: play.durationSeconds, minimumPlaySeconds: Int64(settings.minimumPlaySeconds)
@@ -409,7 +421,7 @@ final class BoostModel: ObservableObject {
         let settings = BoostSettings()
         let value = playValues.value(playId: playID.uuidString)
         return MusicIndexFFI.autoBoostHeart(
-            enabled: settings.isEnabled, amount: onDemandAmount(value, item: item, settings: settings),
+            enabled: settings.isEnabled, amount: onDemandAmount(value, playID: playID, item: item, settings: settings),
             hasValue: playValues.hasValue(playId: playID.uuidString), playedSeconds: play.playedSeconds,
             thresholdSeconds: boostThresholdSeconds(
                 durationSeconds: play.durationSeconds, minimumPlaySeconds: Int64(settings.minimumPlaySeconds)

@@ -4,7 +4,7 @@
   to 21, 25 to 33, 45 and 47 to 49. [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items
   22, 23 and 59 to 65.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 6, second of two task packets.
-- Depends on: [mockup task 008](mockup-task-008-download-core.md). It is in the working tree and has no commit. Do not
+- Depends on: mockup task 008 (`docs/tasks/mockup-task-008-download-core.md` in commit `4873cdc`). It is in the working tree and has no commit. Do not
   change its files.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
@@ -12,7 +12,7 @@
 
 Each choice is selected by Rainbrook on 2026-12-05.
 
-- The choices of [mockup task 008](mockup-task-008-download-core.md) §Operator choices apply.
+- The choices of mockup task 008 (`docs/tasks/mockup-task-008-download-core.md` in commit `4873cdc`) §Operator choices apply.
 - One app function makes each Library and download change of a list or a page, with its message. `LibraryView`
   and `BrowserPages` call it. Thus the rules of item 47 and item 33 have one place in the views.
 - The release page shows **Download failed** when a track of the release failed. Item 16 does not name this state,

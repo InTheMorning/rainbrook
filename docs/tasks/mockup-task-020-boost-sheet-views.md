@@ -4,7 +4,7 @@
   its visual criteria for the boost sheet. ADR 0036 §Manual boost, §The history and §The retry. musicindex ADR 0082
   R-ROUTES-1 to R-ROUTES-5 and ADR 0068 R-STATUS-1 in `~/build/musicindex/docs/adr/`.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 10, second of two task packets.
-- Depends on: [mockup task 019](mockup-task-019-boost-sheet-models.md) (`BoostRoutes`, `BoostSheetText` and
+- Depends on: mockup task 019 (`docs/tasks/mockup-task-019-boost-sheet-models.md` in commit `4873cdc`) (`BoostRoutes`, `BoostSheetText` and
   `BoostHistoryText.resultLine(for:)`). It is in the working tree and has no commit. Use its API. Do not change its
   files, except where §Files to change names them.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.

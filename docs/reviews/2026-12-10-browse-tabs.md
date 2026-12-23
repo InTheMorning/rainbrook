@@ -1,8 +1,8 @@
 # Browse Tabs Checks, 2026-12-10
 
 This report is for [ADR 0050](../adr/0050-the-browse-tabs-of-search.md) and the tasks
-[browse task 001](../tasks/browse-task-001-core-and-artist-name-page.md) and
-[browse task 002](../tasks/browse-task-002-browse-tabs-of-search.md). It makes no rule. It is advisory.
+browse task 001 (`docs/tasks/browse-task-001-core-and-artist-name-page.md` in commit `4873cdc`) and
+browse task 002 (`docs/tasks/browse-task-002-browse-tabs-of-search.md` in commit `4873cdc`). It makes no rule. It is advisory.
 
 A result in this report is an agent result. It is not the check of a person, and each visual criterion stays open
 for a person.

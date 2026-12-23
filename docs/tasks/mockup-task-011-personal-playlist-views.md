@@ -5,7 +5,7 @@
   (the segmented control). [ADR 0034](../adr/0034-the-playback-queue.md) §The shared interface rules (the left drag
   handle).
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 7, second of two task packets.
-- Depends on: [mockup task 010](mockup-task-010-personal-playlist-core.md). It is in the working tree and has no
+- Depends on: mockup task 010 (`docs/tasks/mockup-task-010-personal-playlist-core.md` in commit `4873cdc`). It is in the working tree and has no
   commit. Do not change its files.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
@@ -13,7 +13,7 @@
 
 Each choice is selected by Rainbrook on 2026-12-05.
 
-- The choices of [mockup task 010](mockup-task-010-personal-playlist-core.md) §Operator choices apply.
+- The choices of mockup task 010 (`docs/tasks/mockup-task-010-personal-playlist-core.md` in commit `4873cdc`) §Operator choices apply.
 - Phase 9 gives the page header of ADR 0040 item 31. Until then, the personal playlist page has the title of the
   playlist and the line **Personal playlist**. **Play** and **More** follow, as on the release page of phase 5.
 - **Delete Playlist** closes the page. The message shows in the row of the playlist in **Personal**. **Undo** writes

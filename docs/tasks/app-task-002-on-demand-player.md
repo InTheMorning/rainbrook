@@ -5,8 +5,8 @@
   screen. [ADR 0034](../adr/0034-the-playback-queue.md) §A station and a live item, §The end of the queue item 1
   and §Persistence. [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The tabs item 2.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 4, step A.
-- Depends on: [transport task 001](transport-task-001-track-source.md) and
-  [queue task 001](queue-task-001-playback-queue.md), committed. App task 006 runs at the same time. The two tasks
+- Depends on: transport task 001 (`docs/tasks/transport-task-001-track-source.md` in commit `4873cdc`) and
+  queue task 001 (`docs/tasks/queue-task-001-playback-queue.md` in commit `4873cdc`), committed. App task 006 runs at the same time. The two tasks
   change different files.
 - Operator choice by the main session, 2026-12-04: in this task, the Boost button of a track is not active. ADR 0036
   §Auto-boost of an on-demand item and the manual boost of a track come with app task 007.

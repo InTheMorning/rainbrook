@@ -33,20 +33,20 @@ The listener can also send a boost with a message to the track that plays, and s
 
 | Task | Wave | Model | Depends on |
 |---|---|---|---|
-| [001: Live value and pairing](../tasks/auto-boost-task-001-live-value.md) | 1 | Sonnet | none |
-| [002: Trigger and settings](../tasks/auto-boost-task-002-trigger.md) | 1 | Sonnet | none |
-| [004: NWC payments](../tasks/auto-boost-task-004-nwc-payments.md) | 1 | Opus | none |
-| [003: Split, record, BOLT11 and LNURL rules](../tasks/auto-boost-task-003-split-and-record.md) | 2 | Opus | 001, 004 |
-| [005: Boost payer](../tasks/auto-boost-task-005-boost-payer.md) | 3 | Opus | 001, 003, 004 |
-| [006: Integration and settings view](../tasks/auto-boost-task-006-integration.md) | 4 | Opus | 001 to 005 |
-| [007: Boost settings](../tasks/auto-boost-task-007-boost-settings.md) | A | Sonnet | 006 |
-| [008: Boost history core](../tasks/auto-boost-task-008-boost-history.md) | A | Sonnet | 006 |
-| [009: Message, names, manual decision and part results](../tasks/auto-boost-task-009-message-and-manual.md) | B | Opus | 007, 008 |
-| [010: Manual boost, history writes and history screen](../tasks/auto-boost-task-010-manual-boost-and-history.md) | C | Opus | 007 to 009 |
-| [011: Xcode project and documents](../tasks/auto-boost-task-011-xcode-and-docs.md) | G | Sonnet | 014 |
-| [012: Switch back and minimum play time](../tasks/auto-boost-task-012-switch-back-and-play-time.md) | E | Sonnet | 010 |
-| [013: Failure reason and retry core](../tasks/auto-boost-task-013-retry-core.md) | E | Opus | 010 |
-| [014: Automatic and manual retry in the app](../tasks/auto-boost-task-014-retry-app.md) | F | Opus | 012, 013 |
+| 001: Live value and pairing (`docs/tasks/auto-boost-task-001-live-value.md` in commit `4873cdc`) | 1 | Sonnet | none |
+| 002: Trigger and settings (`docs/tasks/auto-boost-task-002-trigger.md` in commit `4873cdc`) | 1 | Sonnet | none |
+| 004: NWC payments (`docs/tasks/auto-boost-task-004-nwc-payments.md` in commit `4873cdc`) | 1 | Opus | none |
+| 003: Split, record, BOLT11 and LNURL rules (`docs/tasks/auto-boost-task-003-split-and-record.md` in commit `4873cdc`) | 2 | Opus | 001, 004 |
+| 005: Boost payer (`docs/tasks/auto-boost-task-005-boost-payer.md` in commit `4873cdc`) | 3 | Opus | 001, 003, 004 |
+| 006: Integration and settings view (`docs/tasks/auto-boost-task-006-integration.md` in commit `4873cdc`) | 4 | Opus | 001 to 005 |
+| 007: Boost settings (`docs/tasks/auto-boost-task-007-boost-settings.md` in commit `4873cdc`) | A | Sonnet | 006 |
+| 008: Boost history core (`docs/tasks/auto-boost-task-008-boost-history.md` in commit `4873cdc`) | A | Sonnet | 006 |
+| 009: Message, names, manual decision and part results (`docs/tasks/auto-boost-task-009-message-and-manual.md` in commit `4873cdc`) | B | Opus | 007, 008 |
+| 010: Manual boost, history writes and history screen (`docs/tasks/auto-boost-task-010-manual-boost-and-history.md` in commit `4873cdc`) | C | Opus | 007 to 009 |
+| 011: Xcode project and documents (`docs/tasks/auto-boost-task-011-xcode-and-docs.md` in commit `4873cdc`) | G | Sonnet | 014 |
+| 012: Switch back and minimum play time (`docs/tasks/auto-boost-task-012-switch-back-and-play-time.md` in commit `4873cdc`) | E | Sonnet | 010 |
+| 013: Failure reason and retry core (`docs/tasks/auto-boost-task-013-retry-core.md` in commit `4873cdc`) | E | Opus | 010 |
+| 014: Automatic and manual retry in the app (`docs/tasks/auto-boost-task-014-retry-app.md` in commit `4873cdc`) | F | Opus | 012, 013 |
 
 Tasks 001 to 010 are complete. Task 011 runs after task 014, so its documents include ADR 0016. Tasks in the same wave change different files, so they can run at the same time.
 

@@ -78,7 +78,7 @@ phase before it, except where the list says that two phases can run at the same 
 - Operator choice, selected by Rainbrook, 2026-12-05: a part stays in its old place until the phase that gives its
   new place. Thus each feature stays reachable after each phase. The station rows leave Settings in phase 3.
 - Operator choice, selected by Rainbrook, 2026-12-06: the glow values come from the group `glow` of `tokens.json`
-  (musicindex-assets `676b594`, [mockup task 018](../tasks/mockup-task-018-glow-tokens.md)). The height and the
+  (musicindex-assets `676b594`, mockup task 018 (`docs/tasks/mockup-task-018-glow-tokens.md` in commit `4873cdc`)). The height and the
   insets of the glow are layout values of the app and have no token.
 - Operator choice, selected by Rainbrook, 2026-12-05: phase 7 starts after the commit of phase 6. Phase 5 gave
   `MoreSheet.swift`, `ActionMessage.swift` and `BrowserPages.swift`, and the two phases change each of them.

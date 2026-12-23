@@ -37,15 +37,15 @@ Each task is one commit. The orchestrator reviews each diff and runs `scripts/ch
 
 | Wave | Task | Content | Depends on | Model |
 | --- | --- | --- | --- | --- |
-| 1 | [001](../tasks/relay-display-task-001-parsers.md) | `RelayEvent`, `EventStreamParser`, `TrackDisplay`, `IcyTitle` | none | Haiku: pure parsers with an exact specification |
-| 2 | [002](../tasks/relay-display-task-002-event-stream-client.md) | `EventStreamClient`: snapshot, stream, watchdog, backoff, stop | 001 | Opus: concurrency and time rules |
-| 2 | [003](../tasks/relay-display-task-003-timing-and-lines.md) | `DisplayTiming`, `TrackLines` | 001 | Haiku: pure functions |
-| 2 | [005](../tasks/relay-display-task-005-artwork.md) | `ArtworkPolicy`, `LRUCache`, `ArtworkLoader` | 001 | Sonnet |
-| 2 | [006](../tasks/relay-display-task-006-icy-reader.md) | `IcyMetadataReader` and `RadioPlayer.icyTrack` | 001 | Sonnet |
-| 2 | [007](../tasks/relay-display-task-007-track-info-setting.md) | `RelayEventStore` and the **Track info** setting | 001 | Sonnet |
-| 3 | [004](../tasks/relay-display-task-004-url-session-stream.md) | `URLSessionEventStream`, `NetworkPathMonitor` | 002 | Sonnet |
-| 4 | [008](../tasks/relay-display-task-008-integration.md) | `TrackInfoModel`, player screen, Now Playing, new player screen record | all before | Opus: integration of many parts |
-| 5 | [009](../tasks/relay-display-task-009-xcode-and-docs.md) | Xcode project and docs | 008 | Sonnet |
+| 1 | 001 (`docs/tasks/relay-display-task-001-parsers.md` in commit `4873cdc`) | `RelayEvent`, `EventStreamParser`, `TrackDisplay`, `IcyTitle` | none | Haiku: pure parsers with an exact specification |
+| 2 | 002 (`docs/tasks/relay-display-task-002-event-stream-client.md` in commit `4873cdc`) | `EventStreamClient`: snapshot, stream, watchdog, backoff, stop | 001 | Opus: concurrency and time rules |
+| 2 | 003 (`docs/tasks/relay-display-task-003-timing-and-lines.md` in commit `4873cdc`) | `DisplayTiming`, `TrackLines` | 001 | Haiku: pure functions |
+| 2 | 005 (`docs/tasks/relay-display-task-005-artwork.md` in commit `4873cdc`) | `ArtworkPolicy`, `LRUCache`, `ArtworkLoader` | 001 | Sonnet |
+| 2 | 006 (`docs/tasks/relay-display-task-006-icy-reader.md` in commit `4873cdc`) | `IcyMetadataReader` and `RadioPlayer.icyTrack` | 001 | Sonnet |
+| 2 | 007 (`docs/tasks/relay-display-task-007-track-info-setting.md` in commit `4873cdc`) | `RelayEventStore` and the **Track info** setting | 001 | Sonnet |
+| 3 | 004 (`docs/tasks/relay-display-task-004-url-session-stream.md` in commit `4873cdc`) | `URLSessionEventStream`, `NetworkPathMonitor` | 002 | Sonnet |
+| 4 | 008 (`docs/tasks/relay-display-task-008-integration.md` in commit `4873cdc`) | `TrackInfoModel`, player screen, Now Playing, new player screen record | all before | Opus: integration of many parts |
+| 5 | 009 (`docs/tasks/relay-display-task-009-xcode-and-docs.md` in commit `4873cdc`) | Xcode project and docs | 008 | Sonnet |
 
 Wave 2 tasks change separate files, so they run in parallel, each in its own git worktree.
 

@@ -57,14 +57,14 @@ commit of the step before it.
 
 | Task | Wave | Owner ADR | Depends on |
 | --- | --- | --- | --- |
-| [browser 001: API client, decoders, cursor and 429](../tasks/browser-task-001-api-client.md) | 1 | 0037 | none |
-| [queue 001: `PlaybackQueue` and its file](../tasks/queue-task-001-playback-queue.md) | 1 | 0034 | none |
-| [browser 002: the follow store and the followed feeds](../tasks/browser-task-002-follows.md) | 2 | 0037 | browser 001 |
-| [browser 003: the context model of an album and a playlist](../tasks/browser-task-003-context.md) | 2 | 0037 | browser 001 |
-| [transport 001: the track source in `TransportModel`, Previous and Next](../tasks/transport-task-001-track-source.md) | 2 | 0035 | queue 001 |
-| [boost 001: `PlayedAudio` for a track](../tasks/boost-task-001-played-audio.md) | 2 | 0036 | none |
-| [browser 004: the Live tab model](../tasks/browser-task-004-live-tab.md) | 3 | 0037 | browser 002 |
-| [boost 002: the overrides of a release, an artist and a station](../tasks/boost-task-002-overrides.md) | 3 | 0036 | boost 001 |
+| browser 001: API client, decoders, cursor and 429 (`docs/tasks/browser-task-001-api-client.md` in commit `4873cdc`) | 1 | 0037 | none |
+| queue 001: `PlaybackQueue` and its file (`docs/tasks/queue-task-001-playback-queue.md` in commit `4873cdc`) | 1 | 0034 | none |
+| browser 002: the follow store and the followed feeds (`docs/tasks/browser-task-002-follows.md` in commit `4873cdc`) | 2 | 0037 | browser 001 |
+| browser 003: the context model of an album and a playlist (`docs/tasks/browser-task-003-context.md` in commit `4873cdc`) | 2 | 0037 | browser 001 |
+| transport 001: the track source in `TransportModel`, Previous and Next (`docs/tasks/transport-task-001-track-source.md` in commit `4873cdc`) | 2 | 0035 | queue 001 |
+| boost 001: `PlayedAudio` for a track (`docs/tasks/boost-task-001-played-audio.md` in commit `4873cdc`) | 2 | 0036 | none |
+| browser 004: the Live tab model (`docs/tasks/browser-task-004-live-tab.md` in commit `4873cdc`) | 3 | 0037 | browser 002 |
+| boost 002: the overrides of a release, an artist and a station (`docs/tasks/boost-task-002-overrides.md` in commit `4873cdc`) | 3 | 0036 | boost 001 |
 | [app 001: the tabs, the mini player and the Settings button](../tasks/app-task-001-tabs.md) | 3 | 0037 | none |
 | [app 002: the player path of a track, Now Playing, the lock screen and the seek bar](../tasks/app-task-002-on-demand-player.md) | 4, step A | 0035 | transport 001 |
 | [app 006: the live dot, the copy of `tokens.json` and its check](../tasks/app-task-006-live-dot-and-tokens.md) | 4, step A | 0035 | none |
@@ -72,9 +72,9 @@ commit of the step before it.
 | [app 005: the queue screen and **Then play the station**](../tasks/app-task-005-queue-screen.md) | 4, step B | 0034 | queue 001, app 002 |
 | [app 004: the Live tab, the Library and the play of a live item](../tasks/app-task-004-live-and-library.md) | 4, step C | 0037 | browser 004, app 003, app 006 |
 | [app 008: **Play Next** and **Add to Queue** on a track row, the kind **Live** of Search and the live items of an artist page](../tasks/app-task-008-queue-actions-and-live-search.md) | 4, step D | 0034, 0037 | app 004, app 005 |
-| [boost 003: the value, the plays and the auto-boost line of an on-demand track in Core](../tasks/boost-task-003-on-demand-value.md) | 5, step A | 0036 | boost 001, boost 002, browser 001 |
+| boost 003: the value, the plays and the auto-boost line of an on-demand track in Core (`docs/tasks/boost-task-003-on-demand-value.md` in commit `4873cdc`) | 5, step A | 0036 | boost 001, boost 002, browser 001 |
 | [app 007: the on-demand auto-boost, the override sheet and the auto-boost line](../tasks/app-task-007-on-demand-auto-boost.md) | 5, step B | 0036 | boost 003, app 002, app 004 |
-| [docs 001: the overview, the README and the runbook](../tasks/docs-task-001-browser-and-queue-docs.md), and the ADR status lines, the index and `AGENTS.md` by the main session | 5, step C | all | each task |
+| docs 001: the overview, the README and the runbook (`docs/tasks/docs-task-001-browser-and-queue-docs.md` in commit `4873cdc`), and the ADR status lines, the index and `AGENTS.md` by the main session | 5, step C | all | each task |
 
 Delegates: a Core task goes to ChatGPT `gpt-6-luna` with medium effort. An app task is feature work, so it goes to
 ChatGPT `gpt-6.1-sol` with medium effort, and with high effort after two failures (the global `CLAUDE.md`). A small

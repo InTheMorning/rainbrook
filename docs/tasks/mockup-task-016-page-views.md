@@ -5,7 +5,7 @@
   items 10 and 11 (the grain). musicindex ADR 0021 R-ART-5, ADR 0054 R-LIST-14 and ADR 0110 R-ROWS-1 in
   `~/build/musicindex/docs/adr/`.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 9, third of four task packets.
-- Depends on: [mockup task 014](mockup-task-014-grain-and-glow-core.md) and
+- Depends on: mockup task 014 (`docs/tasks/mockup-task-014-grain-and-glow-core.md` in commit `4873cdc`) and
   [mockup task 015](mockup-task-015-page-and-info-models.md). They are in the working tree and have no commit. Use
   their API. Do not change their files, except where §Files to change names them.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.

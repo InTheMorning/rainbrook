@@ -3,7 +3,7 @@
 - Decision: [ADR 0044](../adr/0044-the-library-holds-items-downloads-and-personal-playlists.md) items 15 to 24 and
   45 to 49. [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 59 to 65.
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 5, second of two task packets.
-- Depends on: [mockup task 006](mockup-task-006-selection-core.md). It is in the working tree and has no commit. Do not
+- Depends on: mockup task 006 (`docs/tasks/mockup-task-006-selection-core.md` in commit `4873cdc`). It is in the working tree and has no commit. Do not
   change its files.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 

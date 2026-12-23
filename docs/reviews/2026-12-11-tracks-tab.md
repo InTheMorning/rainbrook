@@ -1,7 +1,7 @@
 # Tracks Tab Checks, 2026-12-11
 
 This report is for [ADR 0050](../adr/0050-the-browse-tabs-of-search.md) items 16 and 17 and
-[browse task 003](../tasks/browse-task-003-tracks-tab.md). It makes no rule. It is advisory.
+browse task 003 (`docs/tasks/browse-task-003-tracks-tab.md` in commit `4873cdc`). It makes no rule. It is advisory.
 
 A result in this report is an agent result. It is not the check of a person, and each visual criterion stays open
 for a person.

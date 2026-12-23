@@ -3,7 +3,7 @@
 - Decision: [ADR 0034](../adr/0034-the-playback-queue.md) §The parts of the queue, §Start, add and remove items 2
   to 4, §The end of the queue item 2, §The words and §The shared interface rules.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 4, step B.
-- Depends on: [queue task 001](queue-task-001-playback-queue.md) and
+- Depends on: queue task 001 (`docs/tasks/queue-task-001-playback-queue.md` in commit `4873cdc`) and
   [app task 002](app-task-002-on-demand-player.md), committed. App task 003 runs at the same time. The two tasks
   change different files.
 - Operator choice by the main session, 2026-12-04: **Play Next** and **Add to Queue** on a track row come with app

@@ -12,7 +12,7 @@
   - [ADR 0047](../../adr/0047-boosts.md): a fallback ends the trigger session.
   - [ADR 0006](../../adr/0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
   - [Upstream live metadata plan](../../plans/upstream-live-metadata-plan.md): the HLS stream and its checks.
-- Tasks: [stations task 001](../../tasks/stations-task-001-station-store.md), [stations task 002](../../tasks/stations-task-002-fallback-and-list.md).
+- Tasks: stations task 001 (`docs/tasks/stations-task-001-station-store.md` in commit `4873cdc`), stations task 002 (`docs/tasks/stations-task-002-fallback-and-list.md` in commit `4873cdc`).
 
 ## Context
 

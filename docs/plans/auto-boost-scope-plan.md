@@ -38,8 +38,8 @@ effect.
 
 | Task | Wave | Delegate | Depends on |
 | --- | --- | --- | --- |
-| [001: Scope switches and daily song record in Core](../tasks/auto-boost-scope-task-001-core.md) | 1 | ChatGPT `gpt-6-luna`, medium | none |
-| [002: The Auto-boost screen and the wiring](../tasks/auto-boost-scope-task-002-screen.md) | 2 | ChatGPT `gpt-6-luna`, medium | 001 committed |
+| 001: Scope switches and daily song record in Core (`docs/tasks/auto-boost-scope-task-001-core.md` in commit `4873cdc`) | 1 | ChatGPT `gpt-6-luna`, medium | none |
+| 002: The Auto-boost screen and the wiring (`docs/tasks/auto-boost-scope-task-002-screen.md` in commit `4873cdc`) | 2 | ChatGPT `gpt-6-luna`, medium | 001 committed |
 
 The main session reviews each diff, runs `scripts/check.sh` and commits each task.
 

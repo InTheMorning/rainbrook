@@ -3,7 +3,7 @@
 - Decision: musicindex ADR 0148 R-UICHECK-4 and R-UICHECK-5. The website session commits the revision of
   R-UICHECK-4 items 4 to 7.
 - Operator choice, 2026-12-18: the gate of R-UICHECK-4 is a ratchet. The orchestrator session relayed the choice.
-- Depends on: [UI check task 001](ui-check-task-001-accessibility-audit.md).
+- Depends on: UI check task 001 (`docs/tasks/ui-check-task-001-accessibility-audit.md` in commit `4873cdc`).
 - Status: done on 2026-12-18.
 
 ## Goal

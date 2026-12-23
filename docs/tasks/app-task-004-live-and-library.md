@@ -4,7 +4,7 @@
   §The shared interface rules. [ADR 0035](../adr/0035-transport-seek-and-the-hls-window.md) §The HLS window item 9
   and §The player screen items 5 and 6.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 4, step C.
-- Depends on: [browser task 004](browser-task-004-live-tab.md), [app task 002](app-task-002-on-demand-player.md),
+- Depends on: browser task 004 (`docs/tasks/browser-task-004-live-tab.md` in commit `4873cdc`), [app task 002](app-task-002-on-demand-player.md),
   [app task 003](app-task-003-search-pages-follow.md) and [app task 006](app-task-006-live-dot-and-tokens.md),
   committed. No other task runs at the same time.
 - Operator choice by the main session, 2026-12-04: a tap on a row of **Stations** in the Library selects that station

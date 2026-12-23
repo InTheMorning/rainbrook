@@ -4,7 +4,7 @@
   [ADR 0041](../adr/0041-the-highlight-colors-segments-and-grain-of-musicindex.md) items 7 to 9 (the segmented
   control). [ADR 0043](../adr/0043-the-on-screen-keyboard-closes-as-in-system-apps.md) (the keyboard).
 - Plan: [mockup build plan](../plans/mockup-build-phase-plan.md), phase 8, second of two task packets.
-- Depends on: [mockup task 012](mockup-task-012-search-core.md). It is in the working tree and has no commit. Use its
+- Depends on: mockup task 012 (`docs/tasks/mockup-task-012-search-core.md` in commit `4873cdc`). It is in the working tree and has no commit. Use its
   API. Change its files only where §Files to change names them.
 - The main session adds the new files to `Rainbrook.xcodeproj/project.pbxproj` at the commit. Do not change that file.
 
@@ -12,7 +12,7 @@
 
 Each choice is selected by Rainbrook on 2026-12-05.
 
-- The choices of [mockup task 012](mockup-task-012-search-core.md) §Operator choices apply.
+- The choices of mockup task 012 (`docs/tasks/mockup-task-012-search-core.md` in commit `4873cdc`) §Operator choices apply.
 - The app has iOS 17 as its minimum. A `TextField` of iOS 17 gives no cursor. So the field list reads the cursor at
   the end of the text. A row edits the range that the crate gives for that cursor.
 - The Search tab has its own field at the top of the screen, in place of `.searchable`. The field list is a panel

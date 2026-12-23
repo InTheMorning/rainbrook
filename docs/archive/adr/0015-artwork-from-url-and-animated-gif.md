@@ -8,7 +8,7 @@
   - [ADR 0008](../../adr/0008-relay-display-metadata.md) §Artwork: this record replaces its size and type rule for an image from a URL.
   - [ADR 0006](../../adr/0006-audio-session-off-main-thread.md): blocking work stays off the main thread.
   - [ADR 0014](0014-player-screen-with-boost-button.md): the player screen.
-- Task: [artwork task 001](../../tasks/artwork-task-001-url-and-gif.md)
+- Task: artwork task 001 (`docs/tasks/artwork-task-001-url-and-gif.md` in commit `4873cdc`)
 
 ## Context
 

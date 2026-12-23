@@ -34,9 +34,9 @@ The ICY title in the audio stream gives the time. The relay display state gives 
 
 | Task | Wave | Model | Depends on |
 |---|---|---|---|
-| [001: `IcySync`](../tasks/icy-sync-task-001-icy-sync-core.md) | 1 | Sonnet | none |
-| [002: ICY text from the reader](../tasks/icy-sync-task-002-icy-text.md) | 1 | Sonnet | none |
-| [003: Integration and documents](../tasks/icy-sync-task-003-integration.md) | 2 | Opus | 001, 002 |
+| 001: `IcySync` (`docs/tasks/icy-sync-task-001-icy-sync-core.md` in commit `4873cdc`) | 1 | Sonnet | none |
+| 002: ICY text from the reader (`docs/tasks/icy-sync-task-002-icy-text.md` in commit `4873cdc`) | 1 | Sonnet | none |
+| 003: Integration and documents (`docs/tasks/icy-sync-task-003-integration.md` in commit `4873cdc`) | 2 | Opus | 001, 002 |
 
 Tasks 001 and 002 change different files, so they can run at the same time.
 

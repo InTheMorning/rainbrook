@@ -3,7 +3,7 @@
 - Decision: [ADR 0037](../archive/adr/0037-the-musicindex-browser.md) §The data source, §Follows items 1 to 3, §Search,
   §The pages items 1 to 4, §The sources of a context items 1 to 3 and §The shared interface rules.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 4, step B.
-- Depends on: [browser task 002](browser-task-002-follows.md), [browser task 003](browser-task-003-context.md),
+- Depends on: browser task 002 (`docs/tasks/browser-task-002-follows.md` in commit `4873cdc`), browser task 003 (`docs/tasks/browser-task-003-context.md` in commit `4873cdc`),
   [app task 001](app-task-001-tabs.md) and [app task 002](app-task-002-on-demand-player.md), committed. App task
   005 runs at the same time. The two tasks change different files.
 - Operator choice by the main session, 2026-12-04: the kind **Live** of Search and the live items of an artist page

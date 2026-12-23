@@ -40,17 +40,17 @@ Each task is one commit. A task starts only after the review of the task before 
 
 | Phase | Task | Content | Depends on |
 | --- | --- | --- | --- |
-| 1 Foundation | [001](../tasks/nwc-wallet-task-001-dependencies.md) | Dependencies, native build system in `check.sh`, ADR 0005 update | none |
-| 1 Foundation | [002](../tasks/nwc-wallet-task-002-connection-uri.md) | `NWCConnection` parser and `WalletSummary` | 001 |
-| 1 Foundation | [003](../tasks/nwc-wallet-task-003-spending-limit.md) | `SpendingLimit` and the daily limit setting | 001, parallel with 002 |
-| 2 Nostr core | [004](../tasks/nwc-wallet-task-004-nostr-event.md) | `NostrEvent`: serialization, ID and Schnorr signature | 001 |
-| 2 Nostr core | [005](../tasks/nwc-wallet-task-005-encryption.md) | NIP-44 v2 with test vectors, and NIP-04 | 004 |
-| 2 Nostr core | [006](../tasks/nwc-wallet-task-006-nwc-client.md) | `RelayMessage`, NWC messages, `RelayConnection`, `NWCClient.getInfo` with a fake relay | 002, 005 |
-| 3 App | [007](../tasks/nwc-wallet-task-007-secret-store.md) | `SecretStore` and `KeychainSecretStore` | 002 |
-| 3 App | [008](../tasks/nwc-wallet-task-008-relay-connection.md) | `URLSessionRelayConnection` | 006 |
-| 3 App | [009](../tasks/nwc-wallet-task-009-wallet-settings.md) | Wallet section: paste, summary, test, disconnect, daily limit | 003, 007, 008 |
-| 3 App | [010](../tasks/nwc-wallet-task-010-qr-scanner.md) | QR scanner and camera permission | 009 |
-| 4 Integration | [011](../tasks/nwc-wallet-task-011-xcode-and-docs.md) | Xcode project file and documentation | 010 |
+| 1 Foundation | 001 (`docs/tasks/nwc-wallet-task-001-dependencies.md` in commit `4873cdc`) | Dependencies, native build system in `check.sh`, ADR 0005 update | none |
+| 1 Foundation | 002 (`docs/tasks/nwc-wallet-task-002-connection-uri.md` in commit `4873cdc`) | `NWCConnection` parser and `WalletSummary` | 001 |
+| 1 Foundation | 003 (`docs/tasks/nwc-wallet-task-003-spending-limit.md` in commit `4873cdc`) | `SpendingLimit` and the daily limit setting | 001, parallel with 002 |
+| 2 Nostr core | 004 (`docs/tasks/nwc-wallet-task-004-nostr-event.md` in commit `4873cdc`) | `NostrEvent`: serialization, ID and Schnorr signature | 001 |
+| 2 Nostr core | 005 (`docs/tasks/nwc-wallet-task-005-encryption.md` in commit `4873cdc`) | NIP-44 v2 with test vectors, and NIP-04 | 004 |
+| 2 Nostr core | 006 (`docs/tasks/nwc-wallet-task-006-nwc-client.md` in commit `4873cdc`) | `RelayMessage`, NWC messages, `RelayConnection`, `NWCClient.getInfo` with a fake relay | 002, 005 |
+| 3 App | 007 (`docs/tasks/nwc-wallet-task-007-secret-store.md` in commit `4873cdc`) | `SecretStore` and `KeychainSecretStore` | 002 |
+| 3 App | 008 (`docs/tasks/nwc-wallet-task-008-relay-connection.md` in commit `4873cdc`) | `URLSessionRelayConnection` | 006 |
+| 3 App | 009 (`docs/tasks/nwc-wallet-task-009-wallet-settings.md` in commit `4873cdc`) | Wallet section: paste, summary, test, disconnect, daily limit | 003, 007, 008 |
+| 3 App | 010 (`docs/tasks/nwc-wallet-task-010-qr-scanner.md` in commit `4873cdc`) | QR scanner and camera permission | 009 |
+| 4 Integration | 011 (`docs/tasks/nwc-wallet-task-011-xcode-and-docs.md` in commit `4873cdc`) | Xcode project file and documentation | 010 |
 
 ## Schema and API implications
 

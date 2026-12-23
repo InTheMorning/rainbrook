@@ -4,7 +4,7 @@ Owner: musicindex ADR 0155 R-NEW-1, R-NEW-4, R-NEW-6 to R-NEW-10, at musicindex 
 The crate part is musicindex-lib `1113e47`, tasks `docs/tasks/api-task-072.md` and `docs/tasks/api-task-073.md` in
 `../musicindex-lib`. Read the "Decisions" and "Review Fixes" sections of the two tasks first.
 
-Status: done. The 3 UI tests passed on x86sim. [Task 003](new-segment-task-003-release-follow-item.md) added the
+Status: done. The 3 UI tests passed on x86sim. Task 003 (`docs/tasks/new-segment-task-003-release-follow-item.md` in commit `4873cdc`) added the
 release **Follow** item.
 
 The main session already changed `lib_revision` in `scripts/build-musicindex-ffi.sh` to `1113e47`. Do not change it.

@@ -4,7 +4,7 @@
   items 1, 4 and 5, §Where auto-boost applies group 4, §Overrides items 3, 5, 6, 9 and 11, §The signals, §The limits,
   §The history and §The shared interface rules.
 - Plan: [browser and queue plan](../plans/browser-and-queue-phase-plan.md), wave 5, step B.
-- Depends on: [boost task 003](boost-task-003-on-demand-value.md), committed. No other task runs at the same time.
+- Depends on: boost task 003 (`docs/tasks/boost-task-003-on-demand-value.md` in commit `4873cdc`), committed. No other task runs at the same time.
 - Operator choice by the main session, 2026-12-04: `RadioPlayer` keeps one `OnDemandPlays` and sends each boost
   moment with its `QueueItem`. `TrackInfoModel` gives each moment to `BoostModel`. So the player owns the play
   events, and `BoostModel` owns the decision and the payment.

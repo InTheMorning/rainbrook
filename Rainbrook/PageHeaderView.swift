@@ -99,6 +99,7 @@ struct PageActionRow<Right: View>: View {
                 }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
+                .roundButtonPlate()
                 .accessibilityLabel("Shuffle")
                 .disabled(playState != .available || loading)
                 .frame(width: 64)

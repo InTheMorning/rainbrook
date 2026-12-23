@@ -44,6 +44,7 @@ struct BrowserFollowButton: View {
                 }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
+                .roundButtonPlate()
             } else {
                 Button { follows.toggle(follow) } label: {
                     ZStack {
@@ -91,7 +92,7 @@ struct FollowableRow<Link: View>: View {
                     .labelStyle(.titleAndIcon)
                     .lineLimit(1)
                 } else {
-                    BrowserFollowButton(follow: follow, circular: true).background(surface.color, in: Circle())
+                    BrowserFollowButton(follow: follow, circular: true)
                 }
             }
         }
@@ -851,6 +852,7 @@ struct ReleaseLibraryAction: View {
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.circle)
+        .roundButtonPlate()
         .accessibilityLabel(libraryItemWord(state: state))
         .accessibilityHint(libraryItemTap(state: state).hint)
         .disabled(state == .notInLibrary && !canAdd)

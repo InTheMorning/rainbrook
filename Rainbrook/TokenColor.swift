@@ -73,6 +73,23 @@ struct TintedButtonStyle: ButtonStyle {
     }
 }
 
+/// The plate of `tintedButtonLook` in a circle below a round `.bordered` button. The system fill is translucent, and
+/// the gray Library icon had 2.99:1 on it above a red glow (agent screenshot, 2026-12-23). An icon needs 3:1
+/// (musicindex ADR 0130 §Terms).
+private struct RoundButtonPlate: ViewModifier {
+    @Environment(\.tintedButtonLook) private var look
+
+    func body(content: Content) -> some View {
+        content.background {
+            if let plate = look.plate { Circle().fill(plate.color) }
+        }
+    }
+}
+
+extension View {
+    func roundButtonPlate() -> some View { modifier(RoundButtonPlate()) }
+}
+
 extension ButtonStyle where Self == TintedButtonStyle {
     static var tinted: TintedButtonStyle { TintedButtonStyle() }
 }

@@ -54,8 +54,8 @@ public actor ListRunner<List: CrateList> {
     private var list: List
     private var stopped = false
     private let http: any MusicIndexHTTP
-    private let unixClock: @Sendable () -> Int64
-    private let clock: @Sendable () -> UInt64
+    let unixClock: @Sendable () -> Int64
+    let clock: @Sendable () -> UInt64
     private let sleep: @Sendable (Duration) async throws -> Void
     private var operations: [UUID: Task<Void, Never>] = [:]
 

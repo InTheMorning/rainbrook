@@ -6,22 +6,21 @@ import MusicIndexFFI
 @MainActor @Observable
 public final class LiveTabModel {
     public private(set) var view: LiveTabView
-    /// The scene phase of the Live tab. `open` reads it after the node options, because the scene can become active
-    /// during that read. A value from before the read can then pause the runner with no resume.
-    @ObservationIgnored public var sceneIsActive = false
     public let runner: ListRunner<LiveTabList>
     private let client: MusicIndexClient
     private let filter: SavedCatalogFilter
     private let preferences: ListPreferences
+    private let scene: SceneActivity
 
     public init(client: MusicIndexClient, http: any MusicIndexHTTP, base: URL, filter: SavedCatalogFilter = .shared,
-                preferences: ListPreferences = ListPreferences()) {
+                preferences: ListPreferences = ListPreferences(), scene: SceneActivity = .shared) {
         let list = LiveTabList(baseUrl: base.absoluteString)
         view = list.view()
         runner = ListRunner(list: list, http: http)
         self.client = client
         self.filter = filter
         self.preferences = preferences
+        self.scene = scene
     }
 
     /// Shows each view of the list until the task stops. The views and the stored segment come before the read of the
@@ -47,8 +46,7 @@ public final class LiveTabModel {
         _ = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
         guard !Task.isCancelled else { return }
         await runner.bindFilter(filter)
-        if sceneIsActive { await runner.send(.appResumed(nowMs: Self.nowMs, unixSecs: Self.unixSecs)) }
-        else { await runner.send(.appPaused) }
+        await runner.sendState(of: scene)
         await runner.send(.open(feeds: feeds(), nowMs: Self.nowMs, unixSecs: Self.unixSecs))
         await runner.send(.stations(feedGuids: stationFeeds()))
     }

@@ -47,7 +47,6 @@ struct LiveView: View {
         .task(id: SavedCatalogFilter.shared.filter) { await follows.readFollowedFeeds() }
         .onDisappear { Task { await follows.liveRunner.send(.closed) } }
         .onChange(of: scenePhase, initial: true) { oldPhase, newPhase in
-            follows.live.sceneIsActive = newPhase == .active
             Task {
                 if newPhase == .active {
                     await follows.liveRunner.send(.appResumed(nowMs: SearchListRunner.nowMs(),

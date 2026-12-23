@@ -222,9 +222,9 @@ struct SearchView: View {
             if tracksRunner == nil {
                 await current.bindFilter(SavedCatalogFilter.shared)
                 tracksRunner = current
+                await current.sendState(of: .shared)
                 await current.send(.open)
             }
-            if scenePhase != .active { await current.send(.appPaused) }
             for await view in await current.views {
                 guard !Task.isCancelled else { break }
                 tracks = view
@@ -239,9 +239,9 @@ struct SearchView: View {
             if podcastsRunner == nil {
                 await current.bindFilter(SavedCatalogFilter.shared)
                 podcastsRunner = current
+                await current.sendState(of: .shared)
                 await current.send(.open(query: SearchBrowse.podcastsQuery))
             }
-            if scenePhase != .active { await current.send(.appPaused) }
             for await view in await current.views {
                 guard !Task.isCancelled else { break }
                 podcasts = view
@@ -257,9 +257,9 @@ struct SearchView: View {
                 _ = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
                 await current.bindFilter(SavedCatalogFilter.shared)
                 recentRunner = current
+                await current.sendState(of: .shared)
                 await current.send(.open(query: SearchBrowse.releasesQuery))
             }
-            if scenePhase != .active { await current.send(.appPaused) }
             for await view in await current.views {
                 guard !Task.isCancelled else { break }
                 recent = view
@@ -279,7 +279,7 @@ struct SearchView: View {
             }
             guard let runner else { return }
             await runner.show(scope)
-            if scenePhase != .active { await runner.send(.appPaused) }
+            await runner.sendState(of: .shared)
             for await view in await runner.views {
                 guard !Task.isCancelled else { break }
                 search = view
@@ -348,10 +348,9 @@ struct SearchView: View {
             guard !Task.isCancelled else { return }
             current = await artistLists.open(tab, baseUrl: follows.client.base.absoluteString,
                                              options: capabilities, http: follows.client.http,
-                                             filter: SavedCatalogFilter.shared)
+                                             filter: SavedCatalogFilter.shared, scene: .shared)
         }
         guard let current else { return }
-        if scenePhase != .active { await current.send(.appPaused) }
         for await view in await current.views {
             guard !Task.isCancelled else { break }
             show(view)

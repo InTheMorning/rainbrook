@@ -95,8 +95,7 @@ struct SearchFieldPanel: View {
             guard !Task.isCancelled else { return }
             runner = current
             runnerList = wanted
-            if scenePhase != .active { await current.send(.appPaused) }
-            else { await current.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
+            await current.sendState(of: .shared)
             for await view in await current.views {
                 guard !Task.isCancelled else { break }
                 namesView = view

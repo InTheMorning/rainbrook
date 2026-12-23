@@ -59,7 +59,8 @@ public final class ArtistBrowseRunners {
 
     /// Gives the runner of `tab`, or nil for a tab with no artist list.
     public func open(
-        _ tab: BrowseTab, baseUrl: String, options: NodeOptions, http: any MusicIndexHTTP, filter: SavedCatalogFilter
+        _ tab: BrowseTab, baseUrl: String, options: NodeOptions, http: any MusicIndexHTTP, filter: SavedCatalogFilter,
+        scene: SceneActivity
     ) async -> ListRunner<ArtistBrowseList>? {
         if let runner = runners[tab] { return runner }
         let list: ArtistBrowseList
@@ -74,6 +75,7 @@ public final class ArtistBrowseRunners {
         let runner = ListRunner(list: list, http: http)
         runners[tab] = runner
         await runner.bindFilter(filter)
+        await runner.sendState(of: scene)
         await runner.send(.open)
         return runner
     }

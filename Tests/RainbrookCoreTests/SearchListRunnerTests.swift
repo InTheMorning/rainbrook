@@ -1004,7 +1004,8 @@ extension SearchListRunnerTests {
         let lists = ArtistBrowseRunners()
         XCTAssertNil(lists.runner(for: .backstage))
         XCTAssertTrue(agreedRoleNode.browseAgreedRoleOtherThan)
-        let opened = await lists.open(.backstage, baseUrl: base.absoluteString, options: agreedRoleNode, http: http, filter: filter)
+        let opened = await lists.open(.backstage, baseUrl: base.absoluteString, options: agreedRoleNode, http: http,
+                                      filter: filter, scene: SceneActivity(isActive: true))
         let runner = try XCTUnwrap(opened)
         await http.waitForCalls(1)
         let first = await http.urls().first
@@ -1020,7 +1021,8 @@ extension SearchListRunnerTests {
             .curator(feedGuid: "Curator", name: "Curator"), .artistPublisher(feedGuid: "Studio One", name: "Studio One"),
         ], "Rainbrook ADR 0050 item 19: a curator row opens the curator page, and each other row opens the artist page.")
 
-        let again = await lists.open(.backstage, baseUrl: base.absoluteString, options: agreedRoleNode, http: http, filter: filter)
+        let again = await lists.open(.backstage, baseUrl: base.absoluteString, options: agreedRoleNode, http: http,
+                                      filter: filter, scene: SceneActivity(isActive: true))
         XCTAssertTrue(again === runner)
         XCTAssertTrue(lists.runner(for: .backstage) === runner)
         let kept = try await Self.listView(runner) { _ in true }
@@ -1028,14 +1030,16 @@ extension SearchListRunnerTests {
         let sent = await http.urls()
         XCTAssertEqual(sent.count, 1, "The second selection sends no request.")
 
-        let other = await lists.open(.artists, baseUrl: base.absoluteString, options: agreedRoleNode, http: http, filter: filter)
+        let other = await lists.open(.artists, baseUrl: base.absoluteString, options: agreedRoleNode, http: http,
+                                      filter: filter, scene: SceneActivity(isActive: true))
         let artists = try XCTUnwrap(other)
         XCTAssertFalse(artists === runner)
         await http.waitForCalls(2)
         await http.answerAll(body: names([("Artist", "artist"), ("Studio One", "studio")], next: nil))
         let artistRows = try await Self.listView(artists) { $0.state == .idle && !$0.rows.isEmpty }
         XCTAssertTrue(artistRows.rows.map(\.name).contains("Artist"))
-        let none = await lists.open(.releases, baseUrl: base.absoluteString, options: agreedRoleNode, http: http, filter: filter)
+        let none = await lists.open(.releases, baseUrl: base.absoluteString, options: agreedRoleNode, http: http,
+                                      filter: filter, scene: SceneActivity(isActive: true))
         XCTAssertNil(none)
         await runner.send(.closed)
         await artists.send(.closed)
@@ -1047,7 +1051,7 @@ extension SearchListRunnerTests {
         let filter = SavedCatalogFilter(defaults: UserDefaults(suiteName: "backstage-\(UUID())")!)
         let http = ControlledSearchHTTP()
         let opened = await ArtistBrowseRunners().open(.backstage, baseUrl: base.absoluteString, options: agreedRoleNode,
-                                                      http: http, filter: filter)
+                                                      http: http, filter: filter, scene: SceneActivity(isActive: true))
         let runner = try XCTUnwrap(opened)
         await http.waitForCalls(1)
         await http.answerAll(body: feeds([("House", "record label")], next: nil))
@@ -1063,7 +1067,8 @@ extension SearchListRunnerTests {
         let filter = SavedCatalogFilter(defaults: UserDefaults(suiteName: "backstage-\(UUID())")!)
         let http = ControlledSearchHTTP()
         let opened = await ArtistBrowseRunners().open(.backstage, baseUrl: base.absoluteString,
-                                                      options: nodeOptions(status: 0, body: Data()), http: http, filter: filter)
+                                                      options: nodeOptions(status: 0, body: Data()), http: http, filter: filter,
+                                                      scene: SceneActivity(isActive: true))
         let runner = try XCTUnwrap(opened)
         await http.waitForCalls(1)
         let first = await http.urls().first
@@ -1218,8 +1223,8 @@ extension SearchListRunnerTests {
         filter.save("-host:wavlake.com")
         let http = ControlledSearchHTTP()
         let client = MusicIndexClient(http: http, base: base, savedFilter: filter)
-        let model = LiveTabModel(client: client, http: http, base: base, filter: filter, preferences: preferences)
-        model.sceneIsActive = true
+        let model = LiveTabModel(client: client, http: http, base: base, filter: filter, preferences: preferences,
+                                 scene: SceneActivity(isActive: true))
         let run = Task { await model.run(feeds: { [] }, stationFeeds: { [] }, received: { _ in }) }
         await http.waitForCalls(1)
         let message = "ADR 0140 R-LIVETAB-1: LiveTabModel.run must show the views before it reads the node options."
@@ -1258,8 +1263,8 @@ extension SearchListRunnerTests {
             let http = ControlledSearchHTTP()
             let client = MusicIndexClient(http: http, base: base, savedFilter: filter)
             let model = LiveTabModel(client: client, http: http, base: base, filter: filter,
-                                     preferences: ListPreferences(defaults: defaults))
-            model.sceneIsActive = true
+                                     preferences: ListPreferences(defaults: defaults),
+                                     scene: SceneActivity(isActive: true))
             XCTAssertFalse(LiveTabModel.showsEmptyText(model.view.music))
             var early = false
             let run = Task {
@@ -1281,5 +1286,77 @@ extension SearchListRunnerTests {
             await run.value
             await model.runner.send(.closed)
         }
+    }
+}
+
+extension SearchListRunnerTests {
+    /// The scene changes while the screen reads the node options. The runner then uses the current state.
+    @MainActor
+    func testSceneThatBecomesActiveDuringTheWaitSendsTheRequest() async throws {
+        let (http, runner) = try await runnerAfterWait(from: false, to: true)
+        await runner.send(.open(text: "title"))
+        await http.waitForCalls(4)
+        await http.failAll()
+        await runner.send(.closed)
+    }
+
+    @MainActor
+    func testSceneThatBecomesInactiveDuringTheWaitSendsNoRequest() async throws {
+        let (http, runner) = try await runnerAfterWait(from: true, to: false)
+        await runner.send(.open(text: "title"))
+        try await Task.sleep(for: .milliseconds(50))
+        let paused = await http.urls()
+        XCTAssertEqual(paused.map(\.absoluteString), [nodeOptionsUrl(baseUrl: base.absoluteString)])
+        // The request goes out at the resume, so the pause was the only reason.
+        await runner.send(.appResumed(nowMs: 100))
+        await http.waitForCalls(4)
+        await http.failAll()
+        await runner.send(.closed)
+    }
+
+    /// The first open event of a browse list also comes after the state of the scene.
+    @MainActor
+    func testBrowseListThatOpensInTheBackgroundSendsNoRequest() async throws {
+        let http = ControlledSearchHTTP()
+        let filter = SavedCatalogFilter(defaults: UserDefaults(suiteName: "scene-\(UUID())")!)
+        let opened = await ArtistBrowseRunners().open(.artists, baseUrl: base.absoluteString,
+                                                      options: nodeOptions(status: 0, body: Data()), http: http,
+                                                      filter: filter, scene: SceneActivity(isActive: false))
+        let runner = try XCTUnwrap(opened)
+        try await Task.sleep(for: .milliseconds(50))
+        let paused = await http.urls()
+        XCTAssertTrue(paused.isEmpty)
+        await runner.send(.appResumed(nowMs: 100))
+        await http.waitForCalls(1)
+        await http.failAll()
+        await runner.send(.closed)
+    }
+
+    func testNoTaskOfAScreenReadsTheScenePhaseAfterAWait() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Rainbrook")
+        for name in ["SearchView.swift", "SearchFieldPanel.swift", "LiveView.swift"] {
+            let text = try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
+            XCTAssertFalse(text.contains("if scenePhase"), """
+                musicindex ADR 0125 R-VIEW-3 item 3: a task in \(name) keeps the scenePhase value of its start. \
+                Call sendState(of: .shared) on the runner.
+                """)
+        }
+    }
+
+    @MainActor
+    private func runnerAfterWait(from start: Bool, to end: Bool) async throws -> (ControlledSearchHTTP, SearchListRunner) {
+        let http = ControlledSearchHTTP()
+        let client = MusicIndexClient(http: http, base: base)
+        let runner = runner(http)
+        let scene = SceneActivity(isActive: start)
+        let task = Task { @MainActor in
+            _ = await client.readNodeOptions(now: 0)
+            await runner.sendState(of: scene)
+        }
+        await http.waitForCalls(1)
+        scene.isActive = end
+        await http.answerAll(body: Data(#"{"capabilities":[]}"#.utf8))
+        await task.value
+        return (http, runner)
     }
 }

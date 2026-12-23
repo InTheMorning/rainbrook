@@ -70,6 +70,7 @@ struct RootView: View {
             }
             await follows.readFollowedFeeds()
         }
+        .onChange(of: scenePhase, initial: true) { _, phase in SceneActivity.shared.isActive = phase == .active }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { library.send(.appPaused) }
             if phase == .active {

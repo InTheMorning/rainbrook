@@ -88,7 +88,7 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
                     } else {
                         items
                     }
-                    BrowseLoadState(state: state, retry: retry)
+                    BrowseLoadState(state: state, isShown: isShown, retry: retry)
                 }
                 // The modifier on the List does not hide its rows from VoiceOver.
                 .accessibilityHidden(!isShown)
@@ -130,19 +130,36 @@ private struct RecentTrackRowView: View {
 /// of Rainbrook for Android does.
 private struct BrowseLoadState: View {
     let state: ListState
+    /// False while the results or a different list cover the list.
+    let isShown: Bool
     var retry: (() -> Void)?
+    @State private var failureHeight: CGFloat = 0
 
     var body: some View {
         if state == .loading {
             ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search")
         } else if case .failed(let text) = state {
+            // The accessibility audit found the text of this row below the results, also with accessibilityHidden or
+            // hidden(). The row stays in the list and keeps its height, so the list does not move. Without the VStack,
+            // the list makes a second row and keeps the cell of the first one.
             VStack(alignment: .leading, spacing: 0) {
-                Text(text).foregroundStyle(.secondary)
-                if let retry {
-                    Button("Try Again", action: retry)
-                        .buttonStyle(.borderless)
-                        .frame(minHeight: 44)
+                if isShown {
+                    failure(text)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { failureHeight = $0 }
+                } else {
+                    Color.clear.frame(height: failureHeight)
                 }
+            }
+        }
+    }
+
+    private func failure(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(text).foregroundStyle(.secondary)
+            if let retry {
+                Button("Try Again", action: retry)
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
             }
         }
     }
@@ -312,9 +329,9 @@ private struct ArtistBrowseListView: View {
                         if listed.hasEarlier, !listed.rows.isEmpty {
                             Group {
                                 if case .failed = listed.earlierState {
-                                    BrowseLoadState(state: listed.earlierState, retry: { send(.open) })
+                                    BrowseLoadState(state: listed.earlierState, isShown: isShown, retry: { send(.open) })
                                 }
-                                else { BrowseLoadState(state: .loading) }
+                                else { BrowseLoadState(state: .loading, isShown: isShown) }
                             }
                             .accessibilityHidden(!isShown)
                         }
@@ -330,7 +347,7 @@ private struct ArtistBrowseListView: View {
                             }
                         }
                         // The crate sends each failed request of the list again at `open`.
-                        BrowseLoadState(state: listed.state, retry: { send(.open) }).accessibilityHidden(!isShown)
+                        BrowseLoadState(state: listed.state, isShown: isShown, retry: { send(.open) }).accessibilityHidden(!isShown)
                     }
                 }
                 // Without headings, the first row has the same space above it as in Releases.

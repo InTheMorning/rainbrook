@@ -79,10 +79,6 @@ enum AccessibilityAuditBaseline {
         .init(screen: "podcast-show", type: "textClipped", element: "48 '' 'Rainbrook'"),
         .init(screen: "podcast-episode", type: "contrast", element: "48 '' 'Rainbrook'"),
         .init(screen: "podcast-episode", type: "textClipped", element: "48 '' 'Rainbrook'"),
-        // The browse list below the results keeps its failed index read on the .invalid host in the hierarchy. Its
-        // error text has a contrast below the limit.
-        .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'musicindex is not available'"),
-        .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'musicindex is not available'"),
         // The secondary line of a result row and the section header nearly pass the contrast limit. The audit reports
         // the episode title, the show title and one element with no label as clipped, but the screenshots show the
         // complete text. The cause is not known. The show row has Add since df4a84b, and the first UI run after that

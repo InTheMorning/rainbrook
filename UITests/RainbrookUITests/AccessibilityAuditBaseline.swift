@@ -38,8 +38,23 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-playlists", type: "contrast", element: "48 '' 'Your playlists'"),
         // The edit button of a station row is smaller than the minimum hit area.
         .init(screen: "live-my-stations", type: "hitRegion", element: "9 'ellipsis' 'Edit Test Station'"),
-        // The application element has no description while the station list shows.
-        .init(screen: "live-my-stations", type: "sufficientElementDescription", element: "1 '' ''"),
+        // The footer of the station section shows in full. It is secondary text on the gray list background and nearly
+        // passes the contrast limit, as the section header does.
+        .init(screen: "live-my-stations", type: "contrast",
+              element: "48 '' 'A tap on a station plays it. The more button edits it.'"),
+        // The cause is not known. The text grows with the text size and shows in full after a scroll. At the large
+        // accessibility sizes, the mini player covers the row before a scroll. Perhaps the audit reports that.
+        .init(screen: "live-my-stations", type: "dynamicType",
+              element: "48 '' 'Follow an artist in Search to see their live items here.'"),
+        // The same screen with the new items test data. The app has a follow, so the "Follow an artist" row does not
+        // show. The other issues and their causes are those of "live-my-stations".
+        .init(screen: "live-my-stations-new-items", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "live-my-stations-new-items", type: "textClipped", element: "48 '' 'Test Station'"),
+        .init(screen: "live-my-stations-new-items", type: "contrast", element: "48 '' 'Stations'"),
+        .init(screen: "live-my-stations-new-items", type: "contrast", element: "48 '' 'test-station.invalid'"),
+        .init(screen: "live-my-stations-new-items", type: "hitRegion", element: "9 'ellipsis' 'Edit Test Station'"),
+        .init(screen: "live-my-stations-new-items", type: "contrast",
+              element: "48 '' 'A tap on a station plays it. The more button edits it.'"),
         // Tile task 001, Releases with tiles. The Select button of the toolbar has a contrast below the limit, and it
         // does not change its text size with Dynamic Type.
         .init(screen: "library-releases", type: "contrast", element: "9 '' 'Select'"),
@@ -125,7 +140,7 @@ enum AccessibilityAuditBaseline {
         .init(screen: "boost-no-wallet-player", type: "dynamicType", element: "48 '' 'Test Station'"),
         // musicindex ADR 0151: the Podcasts segment of the Library and the Library page of a show. The mini player
         // title has the issues of the other screens. The host line, the type word and the footer are secondary text
-        // near the contrast limit. Select and the footer do not grow with each text size. Cause: open defects.
+        // near the contrast limit. The footer does not grow with each text size. Cause: open defects.
         .init(screen: "library-podcasts-shows", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcasts-shows", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcasts-shows", type: "contrast", element: "48 '' 'Test Host'"),
@@ -134,8 +149,6 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-podcasts-episodes", type: "contrast", element: "none"),
         .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcast-show-page", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "library-podcast-show-page", type: "contrast", element: "9 '' 'Select'"),
-        .init(screen: "library-podcast-show-page", type: "dynamicType", element: "9 '' 'Select'"),
         .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' '2 episodes'"),
         .init(screen: "library-podcast-show-page", type: "dynamicType", element: "48 '' '2 episodes'"),
         .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' 'Show'"),

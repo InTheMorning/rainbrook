@@ -78,7 +78,7 @@ final class LibraryNewUITests: XCTestCase {
         myStations.tap()
         XCTAssertTrue(app.staticTexts["Test Station"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["New from your artists"].exists)
-        try auditAccessibility(of: app, screen: "live-my-stations")
+        try auditAccessibility(of: app, screen: "live-my-stations-new-items")
     }
 
     private func hasBlueDot(in image: UIImage, appFrame: CGRect, rowFrame: CGRect) -> Bool {

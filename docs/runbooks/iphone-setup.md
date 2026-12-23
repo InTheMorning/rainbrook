@@ -539,7 +539,7 @@ Complete these checks before normal use of the automation.
 | Look at the labels of **Tracks** in Search at the largest text size. | You can read each label. |
 | Open the public playlist `8a9e6834-f8cc-4b85-ac85-2cc718f6d04f` in Light and in Dark. | Each row with a track that the index does not have is gray, and its text is in the muted color. |
 | Compare the covers in the lists and the grids with the original images. | No loss of quality is visible. |
-| Open a release with an animated cover. | The cover moves in the row, in the page header and in the player. |
+| Open a release with an animated cover. | The cover moves in the row, in the page header and in the player. A heavy cover with a still copy moves only in the player (ADR 0055 item 15). |
 | Block the image cache host, but not the hosts of the original images, then open a list. | The covers load from the original hosts. |
 | Scroll down a long list and back. Then restart the app and open the same list. | No cover goes away. After the restart, the covers show with no visible delay. |
 

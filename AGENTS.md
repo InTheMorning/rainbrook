@@ -140,8 +140,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   200 MB, but not the relay images. A cover with the source index loads as a small copy from the image cache of the
   node, else as the original (musicindex ADR 0161 R-COVER-11, ADR 0049 §The copies). The human visual checks of ADR 0049 are open.
 - A view shows a cover from the memory cache in its first frame. An animated cover moves in the player, the page
-  header and the visible rows, but not with Reduce Motion or Low Power Mode (ADR 0055). The human visual checks of
-  ADR 0055 are open.
+  header and the visible rows, but not with Reduce Motion or Low Power Mode. A heavy animated cover with a still
+  copy moves only in the player (ADR 0055 item 15). The human visual checks of ADR 0055 are open.
 - The index base comes from the node address of Settings (musicindex ADR 0157, ADR 0056). No source file in
   `Rainbrook/` holds a fixed service host; `scripts/check.sh` has the guard. The default node comes from
   `default_node()` of musicindex-lib. The human visual checks of ADR 0056 are open.

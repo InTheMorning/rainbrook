@@ -8,6 +8,9 @@
 - Operator choices, 2026-12-20 (through the orchestrator session): an animated cover moves in the large player, the
   page header and the visible list rows and grid cells. Send step 1 of the cover display plan to the app now.
 - Revised: 2026-12-21. Items 2 and 7 give the format and the delay of a copy (musicindex ADR 0161 R-COVER-11 item 7).
+- Revised: 2026-12-23. Item 15 permits a still copy of a heavy animated cover in the page header, the rows and the
+  grid cells (operator choice of 2026-12-23, through the orchestrator session, musicindex ADR 0161 R-COVER-11
+  item 8).
 - Class: situational. Supersede this record when the artwork source, the image formats, the memory cache or the
   display of an animation changes.
 - Source: `research_notes/performance/cover-display-app-brief.md` of `../musicindex-research`, at commit `d980e2d`.
@@ -80,6 +83,9 @@ many downloads, and the next view of the same row started each download again.
 ### The display
 
 15. An animated cover moves in the large player, the page header, and each list row and grid cell that is visible.
+    When the copy of a heavy animated cover is still (musicindex ADR 0161 R-COVER-2 item 6), the page header, the row
+    and the grid cell show the still copy. The app does not load the original there to show the animation. The large
+    player still loads the original, so the cover moves there.
 16. The animated view plays the frames with `animationImages`. It never puts an animated `UIImage` in `image`.
     With an animated `image`, a layout change from the keyboard made UIKit stop the app on 2026-10-07
     (`-[UIImageView _setImageViewContentsForAnimatedImage:]`, a nil frame).
@@ -127,6 +133,7 @@ Visual. A person must examine these items on an iPhone. Each item stays open unt
 
 - Scroll down a long list and back. No cover goes away.
 - Start the app again and open the same list. The covers show with no visible delay.
-- A release with an animated GIF moves in the row, the header and the player.
+- A release with an animated GIF moves in the row, the header and the player. A heavy GIF with a still copy moves
+  only in the player.
 - The lock screen shows the first frame of a GIF track.
 - With Reduce Motion or Low Power Mode on, the GIF shows its first frame and does not move.

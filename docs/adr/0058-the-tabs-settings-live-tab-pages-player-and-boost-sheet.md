@@ -325,7 +325,11 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 
 39. The player screen shows only these items:
     - The artwork: the track image, else the station image, else the placeholder (ADR 0028 item 5).
-    - The title: the track title, else the station title, else "Rainbrook" (ADR 0028 item 4, ADR 0029).
+    - The title: the track title, else the title of the station identity (ADR 0028 item 3), else the station name.
+      It is "Rainbrook" only when no name is known, as in item 40. The station name tells the listener what plays
+      (operator choice, 2026-12-23). A live item with no track, or with a value that ended, shows its title, its feed
+      title and its cover. A track of a live item with no title gets the title of the live item (orchestrator choice,
+      2026-12-23).
     - The artist, if there is one.
     - The album and the date line of ADR 0031 §The date line.
     - The live line of ADR 0035 §The HLS window and the auto-boost heart of ADR 0047 §The signals.
@@ -353,7 +357,8 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
       snapshot at once.
     - It selects the relay track or the ICY title, and loads the artwork.
     - It gives the title, the artist and the artwork to `RadioPlayer` for Now Playing.
-46. Without a track, Now Playing shows the station title, else "Rainbrook", and "Live radio" (ADR 0028 item 4).
+46. Without a track, Now Playing shows the title of item 39. The artist is "Live radio" for a station. For a live
+    item, it is the feed title, else "Live radio".
 47. `RadioPlayer` makes the `MPMediaItemArtwork` in a `nonisolated static` function. MediaPlayer calls the artwork
     handler on a thread that is not the main thread. A handler from a `@MainActor` context stops the app with a
     Swift 6 runtime check.

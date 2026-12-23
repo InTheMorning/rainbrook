@@ -9,6 +9,8 @@
   line, so the log of one jingle shows the cause of a wrong display.
 - Revised: 2026-11-25, before the first push. Rule 13 delays the value end on a stream with ICY. On HLS the station
   lines showed 10 s or more before the jingle played (operator report, publisher station log step 44).
+- Revised: 2026-12-23. Rules 4 and 6 use the station name, and not the app name, when the station identity has no
+  title (operator choice, 2026-12-23). ADR 0058 item 39 owns the title sequence.
 - Bar: crosses repositories. Publisher ADR 0029 sends the station title and the station image in the dead block
   payload. This record sets how the app shows them.
 - Changes: [ADR 0008](0008-relay-display-metadata.md) §Display data item 4, and §Player screen and Now Playing items
@@ -67,16 +69,16 @@
 
 ### The display
 
-4. The default lines take the station title in place of "CitizenRadio". The default lines are the lines with no relay
-   track and no ICY track. Now Playing gets the same title, and "Live radio" as the artist.
+4. The default lines take the station title, or else the station name (ADR 0058 item 39). The default lines are the
+   lines with no relay track and no ICY track. Now Playing gets the same title, and "Live radio" as the artist.
 5. The screen and Now Playing show the track image, or else the station image, or else the placeholder. So the station
    image shows when the lines have no artwork, while a track image loads with no earlier image, and after its
    retries end.
 6. The value block of a key ends when `IcySync` gets a state with no value block after a state of the same key with
    a value block. A new state of that key with a value block clears the condition. A different ICY text clears the
    condition for each key. While the selected track has no
-   value block and its value block ended, the lines are the station lines: the station title, or "CitizenRadio" when
-   the station has no title, with no artist and no artwork. Without a station identity, the lines do not change.
+   value block and its value block ended, the lines are the station lines: the station title, or the station name
+   when the identity has no title, with no artist and no artwork. Without a station identity, the lines do not change.
 7. The **Boost** button is gray (`BoostModel` has no manual target) while the value block of the selected track ended,
    and while the newest live value payload is the dead block. `BoostPairing.manualPayload(for:valueEnded:)` holds the
    rule. The dead block payload can arrive before the display state with no value block, or with no such state. The
@@ -135,7 +137,7 @@
   while the dead block payload is the newest.
 - Between songs on Icecast, the ICY lines can show for about 1 s with no artwork. The station image now shows in
   that time.
-- A station with no dead block title and no dead block image shows the default display, as before.
+- A station with no dead block title and no dead block image shows its name and the placeholder.
 - The playback log can now show if a missing artwork is a download failure, a slow download or a decode failure.
 
 ## Invariants

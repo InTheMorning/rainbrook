@@ -2,6 +2,7 @@
 import Combine
 import Foundation
 import MusicIndexFFI
+import Observation
 import UIKit
 import RainbrookCore
 
@@ -13,7 +14,8 @@ import RainbrookCore
 /// ADR 0012 owns the rules for the live value client and the inputs of `boost`.
 @MainActor
 final class TrackInfoModel: ObservableObject {
-    @Published private(set) var lines = trackLinesSelect(relay: nil, icy: nil)
+    @Published private(set) var lines = StationLines(liveItem: nil, stationName: nil)
+        .select(track: nil, identity: nil, valueEnded: false)
     /// ADR 0028: the shown image. It is the track image, or else the station image.
     @Published private(set) var image: UIImage?
     @Published private(set) var relayStatus: RelayStatus?
@@ -56,6 +58,8 @@ final class TrackInfoModel: ObservableObject {
 
     private var displaySource: TransportSource = .icecastStation
     private var liveItem: LiveTabRow?
+    /// The name of the selected station.
+    private var stationName: String?
     private var liveItemImage: UIImage?
     private var liveItemImageTask: Task<Void, Never>?
     /// ADR 0032 §The live value of a live item: the event of the live item. Nil while the app reads the document.
@@ -255,6 +259,7 @@ final class TrackInfoModel: ObservableObject {
                 self?.alternateStreamStarted()
             }
             .store(in: &subscriptions)
+        observeStationName()
     }
 
     deinit {
@@ -577,7 +582,7 @@ final class TrackInfoModel: ObservableObject {
             PlaybackDiagnostics.record("Live value source: \(selection == .socketIo ? "Socket.IO" : "relay")")
             // ADR 0038 rule 5: a Socket.IO source gives song keys to the boost trigger, not ICY texts.
             if selection == .relay, let text = self.icyTextBeforeSource {
-                self.boost.icyText(text, track: self.session.view().relayTrack)
+                self.boost.icyText(text, track: self.sessionView.relayTrack)
             }
             self.icyTextBeforeSource = nil
             guard self.playbackActive else { return }
@@ -626,7 +631,7 @@ final class TrackInfoModel: ObservableObject {
                 let track = try decodeTrackDisplay(body: data)
                 prefetchArtwork(track)
                 // A valid snapshot before ICY cancels the session waits.
-                if !session.view().hasIcy { waits.removeAll() }
+                if !sessionView.hasIcy { waits.removeAll() }
             } catch {
                 // The binding ignores an invalid display body.
             }
@@ -648,7 +653,7 @@ final class TrackInfoModel: ObservableObject {
                 waits.removeAll()
                 // ADR 0012: no relay tracks are available, so the boost session ends.
                 endsSession = true
-            case .waiting where !session.view().hasIcy:
+            case .waiting where !sessionView.hasIcy:
                 waits.removeAll()
             default:
                 break
@@ -967,7 +972,7 @@ final class TrackInfoModel: ObservableObject {
         if let line = icyLogLine.line(for: icyText) {
             PlaybackDiagnostics.record(line)
         }
-        if !session.view().hasIcy {
+        if !sessionView.hasIcy {
             waits.removeAll()
         }
         lastIcyText = text
@@ -979,7 +984,7 @@ final class TrackInfoModel: ObservableObject {
                 icyTextBeforeSource = text
             } else {
                 // ADR 0047 §The switch back: give the selected relay track to the trigger.
-                boost.icyText(text, track: session.view().relayTrack)
+                boost.icyText(text, track: sessionView.relayTrack)
             }
         }
         applySessionResult(result)
@@ -1007,8 +1012,31 @@ final class TrackInfoModel: ObservableObject {
         return UUID(uuidString: play.playId)
     }
 
+    /// The names of the source that plays, for the lines with no track.
+    private var stationLines: StationLines {
+        StationLines(liveItem: liveItem, stationName: stationName)
+    }
+
+    private var sessionView: DisplayView {
+        session.view(fallbackTitle: stationLines.fallbackTitle)
+    }
+
+    /// Updates the lines when the name of the selected station changes, also while the station plays.
+    private func observeStationName() {
+        let name = withObservationTracking {
+            StationsModel.shared.selected?.name
+        } onChange: { [weak self] in
+            // The call comes before the change. The task reads the new name.
+            Task { @MainActor [weak self] in self?.observeStationName() }
+        }
+        guard name != stationName else { return }
+        stationName = name
+        if !displaySource.isOnDemand { updateLines() }
+    }
+
     private func updateLines() {
         updateInfoFeed()
+        let names = stationLines
         if displaySource.isOnDemand, let item = queueItem {
             // ADR 0047 §Manual boost: the trigger gets no station track, and the play of the queue track is the target.
             boost.selectedTrack(nil, valueEnded: false)
@@ -1031,8 +1059,10 @@ final class TrackInfoModel: ObservableObject {
             queueArtworkID = nil
             artworkTask?.cancel()
             trackImage = nil
-            lines = trackLinesSelect(relay: nil, icy: nil)
+            lines = names.select(track: nil, identity: station, valueEnded: false)
             showImage()
+            // The guard below sends nothing when the station has no track, so remove the queue item here.
+            updateNowPlaying()
         }
         // ADR 0047 §The trigger: give each change of the selected relay track to the boost model.
         // Before the first ICY text, that is the relay track of the screen, so the Boost button has a target.
@@ -1040,8 +1070,7 @@ final class TrackInfoModel: ObservableObject {
         // ADR 0032 rule 9: a Socket.IO source holds no state for ICY.
         // ADR 0032 rule 11: a Socket.IO state with no value identity gives the boost model no track,
         // so the title pairing of ADR 0026 cannot select an older block.
-        let view = session.view()
-        let relayTrack = isSocketSource ? socketTrack : view.relayTrack
+        let view = sessionView
         let icyTrack = view.hasIcy ? lastIcyText.flatMap { icyTitleParse(text: $0) } : nil
         let selected = isSocketSource
             ? socketTrack.flatMap { $0.value == nil ? nil : $0 }
@@ -1051,23 +1080,11 @@ final class TrackInfoModel: ObservableObject {
         let valueEnded = view.valueEnded
         boost.selectedTrack(selected, valueEnded: valueEnded)
         recordRelayTrack(selected, valueEnded: valueEnded)
-        let baseLines: TrackLines
-        if isSocketSource {
-            // ADR 0032 rule 9: before the first state, the ICY title shows.
-            baseLines = trackLinesSelect(relay: socketTrack, icy: icyTrack)
-        } else {
-            baseLines = view.lines ?? trackLinesSelect(relay: nil, icy: nil)
-        }
-        let newLines: TrackLines
-        if let liveItem {
-            if valueEnded || (relayTrack == nil && icyTrack == nil) {
-                newLines = TrackLines(title: liveItem.title, artist: liveItem.feedTitle, artwork: nil, album: nil, date: nil)
-            } else {
-                newLines = baseLines
-            }
-        } else {
-            newLines = trackLinesWithStation(lines: baseLines, station: station, valueEnded: valueEnded)
-        }
+        // ADR 0032 rule 9: before the first state of a Socket.IO source, the ICY title shows.
+        let trackLines = isSocketSource
+            ? trackLinesSelect(relay: socketTrack, icy: icyTrack, fallbackTitle: names.fallbackTitle)
+            : view.lines
+        let newLines = names.select(track: trackLines, identity: station, valueEnded: valueEnded)
         guard newLines != lines else { return }
         let artworkChanged = newLines.artwork != lines.artwork
         lines = newLines

@@ -196,7 +196,7 @@ final class RadioPlayer: ObservableObject {
     // Audio session activation can block, so it never runs on the main thread.
     private let sessionQueue = DispatchQueue(label: "org.musicindex.rainbrook.audio-session")
     private var sessionActive = false
-    private var nowPlayingTitle = trackLinesDefaultTitle()
+    private var nowPlayingTitle = StationLines.unknownTitle
     private var nowPlayingArtist = trackLinesDefaultNowPlayingArtist()
     /// ADR 0019: the album for Now Playing, or nil when the track has no album.
     private var nowPlayingAlbum: String?

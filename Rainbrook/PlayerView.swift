@@ -42,7 +42,7 @@ struct PlayerView: View {
         MusicIndexFFI.sourceName(
             liveItem: player.liveItem,
             queueContextTitle: player.transport.isOnDemand ? player.queueView.contextTitle : nil,
-            stationName: selectedStation?.name, appName: "Rainbrook"
+            stationName: selectedStation?.name, appName: StationLines.unknownTitle
         )
     }
 

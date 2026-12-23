@@ -20,18 +20,18 @@ enum AccessibilityAuditBaseline {
     /// 001). Cause: open defects. No fix exists yet.
     static let entries: Set<AuditBaselineEntry> = [
         // The title of the mini player on the translucent bar has a contrast below the limit, and its text is clipped.
-        .init(screen: "launch", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "launch", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "launch", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "launch", type: "textClipped", element: "48 '' 'Test Station'"),
         // The Music segment of the launch screen reads the live items since the scene phase correction of the Live
         // tab. The primary test has no answer for them, so the error line shows. The line is secondary text that
         // almost passes the contrast limit.
         .init(screen: "launch", type: "contrast", element: "48 '' 'musicindex is not available'"),
-        .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "live-my-stations", type: "textClipped", element: "48 '' 'Rainbrook'"),
-        .init(screen: "library-playlists", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "library-playlists", type: "textClipped", element: "48 '' 'Rainbrook'"),
-        .init(screen: "library-releases", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "library-releases", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "live-my-stations", type: "textClipped", element: "48 '' 'Test Station'"),
+        .init(screen: "library-playlists", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "library-playlists", type: "textClipped", element: "48 '' 'Test Station'"),
+        .init(screen: "library-releases", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "library-releases", type: "textClipped", element: "48 '' 'Test Station'"),
         // The section header and the host line of a station row nearly pass the contrast limit.
         .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'Stations'"),
         .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'test-station.invalid'"),
@@ -60,25 +60,25 @@ enum AccessibilityAuditBaseline {
         // ADR 0050 item 9, the Releases browse tab of Search with the View menu. The mini player title has the issues
         // of the other screens. The index read of the browse tab fails on the .invalid host, and its error text nearly
         // passes the contrast limit.
-        .init(screen: "search-releases", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "search-releases", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-releases", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "search-releases", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'musicindex is not available'"),
         // The page of a release of the browse tab Releases, opened from tiles (operator report of
         // 2026-12-20, Back). The mini player title has the issues of the other screens. The application element has
         // no description while the page shows.
-        .init(screen: "search-browse-release-tiles", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "search-browse-release-tiles", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-browse-release-tiles", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "search-browse-release-tiles", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "search-browse-release-tiles", type: "sufficientElementDescription", element: "1 '' ''"),
         // musicindex ADR 0149, the Podcasts results of Search ("search-all-podcasts" and "search-podcasts") and the
         // pages of the test show and the test episode. The mini player title has the issues of the other screens.
-        .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Rainbrook'"),
-        .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Rainbrook'"),
-        .init(screen: "podcast-show", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "podcast-show", type: "textClipped", element: "48 '' 'Rainbrook'"),
-        .init(screen: "podcast-episode", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "podcast-episode", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Test Station'"),
+        .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Test Station'"),
+        .init(screen: "podcast-show", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "podcast-show", type: "textClipped", element: "48 '' 'Test Station'"),
+        .init(screen: "podcast-episode", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "podcast-episode", type: "textClipped", element: "48 '' 'Test Station'"),
         // The secondary line of a result row and the section header nearly pass the contrast limit. The audit reports
         // the episode title, the show title and one element with no label as clipped, but the screenshots show the
         // complete text. The cause is not known. The show row has Add since df4a84b, and the first UI run after that
@@ -126,14 +126,14 @@ enum AccessibilityAuditBaseline {
         // musicindex ADR 0151: the Podcasts segment of the Library and the Library page of a show. The mini player
         // title has the issues of the other screens. The host line, the type word and the footer are secondary text
         // near the contrast limit. Select and the footer do not grow with each text size. Cause: open defects.
-        .init(screen: "library-podcasts-shows", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "library-podcasts-shows", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-podcasts-shows", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "library-podcasts-shows", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcasts-shows", type: "contrast", element: "48 '' 'Test Host'"),
-        .init(screen: "library-podcasts-episodes", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "library-podcasts-episodes", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-podcasts-episodes", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "library-podcasts-episodes", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcasts-episodes", type: "contrast", element: "none"),
-        .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "library-podcast-show-page", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "library-podcast-show-page", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcast-show-page", type: "contrast", element: "9 '' 'Select'"),
         .init(screen: "library-podcast-show-page", type: "dynamicType", element: "9 '' 'Select'"),
         .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' '2 episodes'"),
@@ -143,8 +143,8 @@ enum AccessibilityAuditBaseline {
         // musicindex ADR 0152: the page of the test playlist after Undo of a remove. The mini player title has the
         // issues of the other screens. The type word, the footer and the secondary text of the rows are near the
         // contrast limit. Cause: open defects.
-        .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "playlist-row-slide-undo", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "playlist-row-slide-undo", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' 'Playlist'"),
         .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' '3 tracks, 3 min'"),
         .init(screen: "playlist-row-slide-undo", type: "contrast", element: "none"),
@@ -153,51 +153,51 @@ enum AccessibilityAuditBaseline {
         // The mini player title and Select have the issues of the other screens. The secondary line of a row, the
         // help text, the header line and the section header "Releases" are secondary text below or near the contrast
         // limit. Cause: open defects.
-        .init(screen: "library-artists-downloads", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "library-artists-downloads", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-artists-downloads", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "library-artists-downloads", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-artists-downloads", type: "contrast", element: "9 '' 'Select'"),
         .init(screen: "library-artists-downloads", type: "dynamicType", element: "9 '' 'Select'"),
         .init(screen: "library-artists-downloads", type: "contrast", element: "48 '' 'Artist name · 2 releases'"),
         .init(screen: "library-artists-downloads", type: "contrast",
               element: "48 '' 'The artists of the items in your Library and the artists that you follow.'"),
-        .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Rainbrook'"),
-        .init(screen: "artist-downloads", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "artist-downloads", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Releases'"),
         .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Artist · 2 releases'"),
         // The New segment (musicindex ADR 0155) and the release page that a New track row opens. The mini player
         // title has the issues of the other screens. The subtitle of a New row, the section heading and the
         // secondary text of the release page are secondary text below or near the contrast limit. A long subtitle
         // is clipped to one line. Cause: open defects.
-        .init(screen: "library-new-after-undo", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new-after-undo", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-new-after-undo", type: "contrast", element: "48 '' 'Today'"),
         .init(screen: "library-new-after-undo", type: "contrast", element: "48 '' 'Test Artist · Album · 3 tracks'"),
         .init(screen: "library-new-after-undo", type: "contrast", element: "48 '' 'Test Artist · New track in Test Release With New Track'"),
-        .init(screen: "library-new-after-undo", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new-after-undo", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-new-after-undo", type: "textClipped", element: "48 '' 'Test Artist · Album · 3 tracks'"),
         .init(screen: "library-new-after-undo", type: "textClipped", element: "48 '' 'Test Artist · New track in Test Release With New Track'"),
-        .init(screen: "library-new", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-new", type: "contrast", element: "48 '' 'Today'"),
         .init(screen: "library-new", type: "contrast", element: "48 '' 'Test Artist · Album · 3 tracks'"),
         .init(screen: "library-new", type: "contrast", element: "48 '' 'Test Artist · New track in Test Release With New Track'"),
         .init(screen: "library-new", type: "textClipped", element: "48 '' 'Test Artist · New track in Test Release With New Track'"),
-        .init(screen: "library-new", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-new", type: "textClipped", element: "48 '' 'Test Artist · Album · 3 tracks'"),
-        .init(screen: "library-new-release-track", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new-release-track", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-new-release-track", type: "contrast", element: "48 '' 'Album'"),
         .init(screen: "library-new-release-track", type: "contrast", element: "48 '' '1 track, 4 min'"),
         .init(screen: "library-new-release-track", type: "contrast", element: "48 '' '1'"),
         .init(screen: "library-new-release-track", type: "contrast", element: "48 '' '3 minutes 45 seconds'"),
         .init(screen: "library-new-release-track", type: "dynamicType", element: "48 '' '1 track, 4 min'"),
-        .init(screen: "library-new-release-track", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "library-new-release-track", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-new-release-track", type: "textClipped", element: "48 '' '3 minutes 45 seconds'"),
         // The release header, track and mini player have contrast and text issues.
         .init(screen: "animated-cover-release", type: "contrast", element: "48 '' '1 track, 4 min'"),
         .init(screen: "animated-cover-release", type: "contrast", element: "48 '' '1'"),
         .init(screen: "animated-cover-release", type: "contrast", element: "48 '' '3 minutes 45 seconds'"),
         .init(screen: "animated-cover-release", type: "contrast", element: "48 '' 'Album'"),
-        .init(screen: "animated-cover-release", type: "contrast", element: "48 '' 'Rainbrook'"),
+        .init(screen: "animated-cover-release", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "animated-cover-release", type: "dynamicType", element: "48 '' '1 track, 4 min'"),
         .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' '3 minutes 45 seconds'"),
-        .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' 'Rainbrook'"),
+        .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' 'Test Station'"),
     ]
 }

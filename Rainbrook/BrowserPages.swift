@@ -42,9 +42,7 @@ struct BrowserFollowButton: View {
                 Button { follows.toggle(follow) } label: {
                     Image(systemName: FollowControl.symbolName(isFollowing: selected)).frame(width: 44, height: 44)
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-                .roundButtonPlate()
+                .buttonStyle(.round)
             } else {
                 Button { follows.toggle(follow) } label: {
                     ZStack {
@@ -850,9 +848,7 @@ struct ReleaseLibraryAction: View {
             LibraryStatePicture(state: state).accessibilityHidden(true)
                 .frame(width: 44, height: 44)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
-        .roundButtonPlate()
+        .buttonStyle(.round)
         .accessibilityLabel(libraryItemWord(state: state))
         .accessibilityHint(libraryItemTap(state: state).hint)
         .disabled(state == .notInLibrary && !canAdd)

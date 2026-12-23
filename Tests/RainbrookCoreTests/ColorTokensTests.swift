@@ -176,26 +176,60 @@ final class ColorTokensTests: XCTestCase {
         XCTAssertEqual(uses, ["BrowserPages.swift"], fix)
     }
 
-    /// musicindex ADR 0130 §Terms: an icon needs 3:1. The gray Library icon had 2.99:1 in a light header with a red
-    /// glow (agent screenshot, 2026-12-23).
-    func testEachRoundBorderedButtonHasThePlateOfItsSurface() throws {
+    /// musicindex ADR 0130 §Terms: an icon needs 3:1. With the system bordered style, the gray Library icon had 2.99:1
+    /// above a red glow and 2.29:1 during a press in the light theme (agent screenshots, 2026-12-23).
+    func testEachRoundButtonUsesTheRoundStyle() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let shape = ".buttonBorderShape(.circle)"
-        for (name, count) in [("PageHeaderView.swift", 1), ("BrowserPages.swift", 2)] {
-            let source = try String(contentsOf: root.appendingPathComponent("Rainbrook/\(name)"), encoding: .utf8)
-            let lines = source.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-            let places = lines.indices.filter { lines[$0] == shape }
-            XCTAssertEqual(places.count, count, "Rainbrook/\(name): correct the count of round buttons in this test.")
-            for place in places {
-                XCTAssertEqual(lines[place + 1], ".roundButtonPlate()",
-                    "musicindex ADR 0130 §Terms: the icon of a round button needs 3:1 above a glow or a pressed row. "
-                    + "Put .roundButtonPlate() after \(shape) in Rainbrook/\(name).")
+        let folder = root.appendingPathComponent("Rainbrook")
+        var uses: [String: Int] = [:]
+        for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            where file.pathExtension == "swift" {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            XCTAssertFalse(source.contains(".buttonBorderShape(.circle)"),
+                "musicindex ADR 0130 §Terms: the system style dims a round icon during a press. "
+                + "Use .buttonStyle(.round) in Rainbrook/\(file.lastPathComponent).")
+            let count = source.components(separatedBy: ".buttonStyle(.round)").count - 1
+            if count > 0 { uses[file.lastPathComponent] = count }
+        }
+        XCTAssertEqual(uses, ["PageHeaderView.swift": 1, "BrowserPages.swift": 2],
+            "musicindex ADR 0130 §Terms: Shuffle, Follow and Library use .buttonStyle(.round).")
+        let style = try String(contentsOf: folder.appendingPathComponent("TokenColor.swift"), encoding: .utf8)
+        XCTAssertTrue(style.contains("if let plate = look.plate { Circle().fill(plate.color) }"),
+            "musicindex ADR 0130 §Terms: RoundButtonStyle draws the plate of its look. Change Rainbrook/TokenColor.swift.")
+    }
+
+    /// The icon colors of `RoundButtonStyle`: the gray and warning colors of the Library states, and the accent.
+    func testRoundButtonIconHasIconContrastInEachStateOnEachPlate() throws {
+        // `secondaryLabel` of iOS. It is translucent, so the fill also changes the color of the icon.
+        let gray = ColorTokens.Pair(dark: "rgba(235, 235, 245, .6)", light: "rgba(60, 60, 67, .6)")
+        let look = ColorTokens.TintedButtonLook.glowHeader
+        for theme in ["dark", "light"] {
+            func parts(_ pair: ColorTokens.Pair) throws -> ColorTokens.Components {
+                try XCTUnwrap(ColorTokens.components(theme == "dark" ? pair.dark : pair.light))
+            }
+            func over(_ top: ColorTokens.Components, _ alpha: Double,
+                      _ below: (Double, Double, Double)) -> (Double, Double, Double) {
+                (top.red * alpha + below.0 * (1 - alpha), top.green * alpha + below.1 * (1 - alpha),
+                 top.blue * alpha + below.2 * (1 - alpha))
+            }
+            let tint = try parts(ColorTokens.accentTint)
+            for plate in ColorTokens.TintedButtonLook.Plate.allCases {
+                let surface = try parts(plate.colors)
+                for pressed in [false, true] {
+                    let fill = over(tint, look.tintAlpha(base: tint.alpha, pressed: pressed),
+                                    (surface.red, surface.green, surface.blue))
+                    for (name, pair) in [("gray", gray), ("accent", ColorTokens.accent), ("warning", ColorTokens.warning)] {
+                        let icon = try parts(pair)
+                        let opacity = icon.alpha * look.labelOpacity(enabled: true, pressed: pressed)
+                        let ratio = Self.ratio(over(icon, opacity, fill), fill)
+                        XCTAssertGreaterThanOrEqual(ratio, 3,
+                            "musicindex ADR 0130 §Terms: the \(name) icon on the \(theme) round button, plate \(plate), "
+                            + "pressed \(pressed), has \(ratio):1. Change the tint of RoundButtonStyle.")
+                    }
+                }
             }
         }
-        let style = try String(contentsOf: root.appendingPathComponent("Rainbrook/TokenColor.swift"), encoding: .utf8)
-        XCTAssertTrue(style.contains("if let plate = look.plate { Circle().fill(plate.color) }"),
-            "musicindex ADR 0130 §Terms: RoundButtonPlate draws the plate of its look. Change Rainbrook/TokenColor.swift.")
     }
 
     func testBackgroundMatchesTokenCopy() throws {

@@ -73,24 +73,40 @@ struct TintedButtonStyle: ButtonStyle {
     }
 }
 
-/// The plate of `tintedButtonLook` in a circle below a round `.bordered` button. The system fill is translucent, and
-/// the gray Library icon had 2.99:1 on it above a red glow (agent screenshot, 2026-12-23). An icon needs 3:1
-/// (musicindex ADR 0130 §Terms).
-private struct RoundButtonPlate: ViewModifier {
+/// A round icon button: Shuffle, Follow and Library. The icon keeps its color and its opacity during a press, and the
+/// fill shows the press. The system bordered style dims the icon, and the gray Library icon then had 2.29:1 in the
+/// light theme (agent screenshot, 2026-12-23). An icon needs 3:1 (musicindex ADR 0130 §Terms). The plate of
+/// `tintedButtonLook` is below the tint, because a glow or a highlighted row below it also changes the contrast.
+/// A disabled button has the gray colors of the system bordered style.
+struct RoundButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.tintedButtonLook) private var look
 
-    func body(content: Content) -> some View {
-        content.background {
-            if let plate = look.plate { Circle().fill(plate.color) }
-        }
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        configuration.label
+            .foregroundStyle(isEnabled ? Color(token: ColorTokens.accent) : Color.primary.opacity(0.25))
+            .opacity(isEnabled ? look.labelOpacity(enabled: true, pressed: pressed) : 0.75)
+            // The icon has a frame of 44 points. The circle of the system bordered style had 58 points.
+            .padding(7)
+            .background {
+                ZStack {
+                    if let plate = look.plate { Circle().fill(plate.color) }
+                    Circle().fill(isEnabled
+                        ? Color(token: ColorTokens.accentTint,
+                                alphaStep: pressed ? ColorTokens.TintedButtonLook.stateAlphaStep : 0)
+                        : Color(uiColor: .secondarySystemFill))
+                }
+            }
+            .contentShape(Circle())
     }
-}
-
-extension View {
-    func roundButtonPlate() -> some View { modifier(RoundButtonPlate()) }
 }
 
 extension ButtonStyle where Self == TintedButtonStyle {
     static var tinted: TintedButtonStyle { TintedButtonStyle() }
+}
+
+extension ButtonStyle where Self == RoundButtonStyle {
+    static var round: RoundButtonStyle { RoundButtonStyle() }
 }
 #endif

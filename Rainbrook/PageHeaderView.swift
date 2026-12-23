@@ -97,9 +97,7 @@ struct PageActionRow<Right: View>: View {
                 Button(action: shuffle) {
                     Image(systemName: "shuffle").frame(width: 44, height: 44)
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-                .roundButtonPlate()
+                .buttonStyle(.round)
                 .accessibilityLabel("Shuffle")
                 .disabled(playState != .available || loading)
                 .frame(width: 64)

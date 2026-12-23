@@ -22,8 +22,8 @@ final class SearchFieldsTests: XCTestCase {
         let text = "é 🖖 artist:Be"
         var fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
         let rows = [ArtistNameListRow(id: "name:bea", name: "Béa Two", feedGuid: nil, imageUrl: nil)]
-        fields.setNames(rows)
-        XCTAssertEqual(fields.rows.last, .name("Béa Two"))
+        fields.setNames(library: [], node: rows)
+        XCTAssertEqual(fields.rows.last, .name(SearchNameRow(id: "name:bea", name: "Béa Two", source: .node)))
         let row = try XCTUnwrap(fields.rows.last)
         XCTAssertEqual(row.choice, .name(name: "Béa Two"))
         let edit = try XCTUnwrap(applyFieldRow(
@@ -32,7 +32,7 @@ final class SearchFieldsTests: XCTestCase {
         XCTAssertEqual(edit.text, "é 🖖 artist:\"Béa Two\" ")
         XCTAssertEqual(edit.cursor, UInt32(edit.text.utf16.count))
         XCTAssertNotEqual(Int(edit.cursor), edit.text.count)
-        fields.setNames([])
+        fields.setNames(library: [], node: [])
         XCTAssertFalse(fields.rows.contains { if case .name = $0 { true } else { false } })
     }
 

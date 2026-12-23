@@ -16,6 +16,16 @@ public enum SearchNameList: Equatable, Sendable {
     /// R-QUERY-20 item 2: without the capability of the node, there are no host rows.
     public func isAvailable(_ options: NodeOptions) -> Bool { self != .hosts || options.hostList }
 
+    /// The Library gives names only after `artist:` and `release:` (musicindex ADR 0118 R-QUERY-7 item 2 and ADR 0112
+    /// R-QUERY-19 item 3).
+    public var libraryField: LibraryNameField? {
+        switch self {
+        case .artists: .artist
+        case .releases: .release
+        case .hosts: nil
+        }
+    }
+
     public func list(baseUrl: String) -> ArtistNamesList {
         switch self {
         case .artists: ArtistNamesList(baseUrl: baseUrl)
@@ -31,4 +41,30 @@ extension SearchFields {
         guard error == nil, let names = list.names else { return nil }
         return SearchNameList(token: names.token)
     }
+
+    /// The Library names of the field at the cursor. The crate applies the saved filter of the Library model.
+    public func libraryNames(in library: MusicIndexFFI.LibraryModel) -> [LibraryNameRow] {
+        guard let field = nameList?.libraryField, let names = list.names else { return [] }
+        return library.fieldNames(field: field, prefix: names.prefix)
+    }
+}
+
+/// One name of the field panel with its source.
+public struct SearchNameRow: Equatable, Sendable {
+    public enum Source: Equatable, Sendable {
+        case library, node
+
+        /// The source in words (musicindex ADR 0118 R-QUERY-7 item 2).
+        public var text: String {
+            switch self {
+            case .library: "Library"
+            case .node: "Music Index"
+            }
+        }
+    }
+
+    /// The ID of the crate row. An ID of a Library row is different from each ID of a node row.
+    public let id: String
+    public let name: String
+    public let source: Source
 }

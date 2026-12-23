@@ -471,9 +471,12 @@ extension ListRunner where List == FeedPage {
 
 extension QueueItem {
     public init?(_ item: FeedPageItem) {
-        guard URL(string: item.audioUrl) != nil else { return nil }
+        guard Self.accepts(item) else { return nil }
         self = queueItem(item: item, id: UUID().uuidString)
     }
+
+    /// The player needs a URL, and Swift can refuse an audio URL that the crate accepts.
+    static func accepts(_ item: FeedPageItem) -> Bool { URL(string: item.audioUrl) != nil }
 
     public var feedPageItem: FeedPageItem {
         FeedPageItem(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
@@ -488,20 +491,20 @@ extension QueueItem {
 }
 
 extension FeedPageView {
-    /// The playable queue items, and the queue position of each row ID. Swift can refuse an audio URL that the model
-    /// accepts. Such a row has no position, and the positions of the subsequent rows stay correct.
-    public var queue: (items: [QueueItem], positions: [UInt64: Int]) {
-        var items: [QueueItem] = []
-        var positions: [UInt64: Int] = [:]
-        for row in rows {
-            guard let item = row.item.flatMap(QueueItem.init) else { continue }
-            positions[row.id] = items.count
-            items.append(item)
+    /// The queue of the page from the crate, which starts at the row or at the first playable row. A row with an item
+    /// that the player refuses goes to the crate with no item, so the start position stays correct. Nil when no row
+    /// can play, or when the selected row cannot play.
+    public func queue(startingAt rowID: UInt64? = nil) -> (items: [QueueItem], start: Int)? {
+        let playable = rows.map { row in
+            var row = row
+            if let item = row.item, !QueueItem.accepts(item) { row.item = nil }
+            return row
         }
-        return (items, positions)
+        guard let queue = pageQueue(rows: playable, rowId: rowID) else { return nil }
+        return (queue.items.compactMap(QueueItem.init), Int(queue.start))
     }
 
-    public var items: [QueueItem] { queue.items }
+    public var items: [QueueItem] { queue()?.items ?? [] }
 }
 
 extension FeedPageRow {

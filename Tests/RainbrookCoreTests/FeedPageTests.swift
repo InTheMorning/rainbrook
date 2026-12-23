@@ -41,18 +41,36 @@ final class FeedPageTests: XCTestCase {
     }
 
 
-    func testQueuePositionsSkipAnItemThatSwiftCannotRead() {
-        let urls = ["", "https://example.org/b.mp3", "https://example.org/c.mp3"]
+    func testQueueSkipsARefusedItemBeforeTheSelectedRow() throws {
+        let view = page(urls: ["", "https://example.org/b.mp3", "https://example.org/c.mp3"])
+        let selected = try XCTUnwrap(view.queue(startingAt: 2))
+        XCTAssertEqual(selected.items.map(\.trackGuid), ["t1", "t2"])
+        XCTAssertEqual(selected.start, 1)
+        XCTAssertNil(view.queue(startingAt: 0))
+        XCTAssertEqual(try XCTUnwrap(view.queue()).start, 0)
+        XCTAssertEqual(view.items.map(\.trackGuid), ["t1", "t2"])
+    }
+
+    func testAPageWithNoPlayableItemHasNoQueue() {
+        for view in [page(urls: []), page(urls: [nil, nil]), page(urls: ["", nil])] {
+            XCTAssertNil(view.queue())
+            XCTAssertNil(view.queue(startingAt: 0))
+            XCTAssertTrue(view.items.isEmpty)
+        }
+    }
+
+    /// A nil URL gives a row with no item. The player refuses an empty URL.
+    private func page(urls: [String?]) -> FeedPageView {
         let rows = urls.enumerated().map { index, url in
-            let item = FeedPageItem(group: .music, feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", artist: nil,
-                                    imageUrl: nil, audioUrl: url, candidates: TrackSources.candidates(audioURL: url),
-                                    durationSecs: nil)
-            return FeedPageRow(id: UInt64(index), title: item.title, titleIsFallback: false, artist: nil, artistIsFallback: false,
+            let item = url.map {
+                FeedPageItem(group: .music, feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", artist: nil,
+                             imageUrl: nil, audioUrl: $0, candidates: TrackSources.candidates(audioURL: $0),
+                             durationSecs: nil)
+            }
+            return FeedPageRow(id: UInt64(index), title: "T\(index)", titleIsFallback: false, artist: nil, artistIsFallback: false,
                                durationSecs: nil, imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))
         }
-        let view = FeedPageView(group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: nil, rows: rows, canPlay: true)
-        XCTAssertEqual(view.queue.items.map(\.trackGuid), ["t1", "t2"])
-        XCTAssertEqual(view.queue.positions, [1: 0, 2: 1])
+        return FeedPageView(group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: nil, rows: rows, canPlay: true)
     }
 
     func testFallbackTextHasTheMutedStyle() {

@@ -24,7 +24,8 @@
 - Revised: 2026-12-18. Items 5 and 8 add the scope **Podcasts**, the scope row that scrolls sideways and its edge fade
   of musicindex ADR 0149 R-PODSEARCH-1. The operator chose the row that scrolls on 2026-12-18, and the orchestrator session relayed
   this choice.
-- Revised: 2026-12-22. Item 11 adds the release titles after `release:` and the hosts after `host:`.
+- Revised: 2026-12-22. Item 11 adds the release titles after `release:` and the hosts after `host:`. It also adds the
+  Library names after `artist:` and `release:` (musicindex ADR 0118 R-QUERY-7 item 2).
 - Uses:
   - musicindex ADR 0049 R-QUERY-1 to R-QUERY-6.
   - musicindex ADR 0118 R-QUERY-7 to R-QUERY-9 and R-QUERY-21.
@@ -87,7 +88,9 @@
 
 11. The field list follows musicindex ADR 0118 R-QUERY-7 items 1 to 3. The crate gives the rows.
     The node gives the name rows after `artist:`, `release:` and `host:`. Without the capability `host_list`, there
-    are no rows after `host:` (musicindex ADR 0112 R-QUERY-19 and R-QUERY-20).
+    are no rows after `host:` (musicindex ADR 0112 R-QUERY-19 and R-QUERY-20). The Library also gives name rows after
+    `artist:` and `release:`, before the rows of the node. Each name row states its source, **Library** or
+    **Music Index**.
 12. A phone has no Tab key and no arrow keys. So R-QUERY-7 item 4 changes for Rainbrook:
    - The list is a set of rows above the keyboard.
    - A tap on a row puts it into the text.

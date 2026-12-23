@@ -6,13 +6,13 @@ public struct SearchFields: Sendable {
     public enum Row: Equatable, Sendable {
         case field(SearchField)
         case value(token: String, value: SearchFixedValue)
-        case name(String)
+        case name(SearchNameRow)
 
         public var choice: SearchFieldChoice {
             switch self {
             case let .field(field): .row(row: .field(field: field))
             case let .value(token, value): .row(row: .value(token: token, value: value))
-            case let .name(name): .name(name: name)
+            case let .name(row): .name(name: row.name)
             }
         }
     }
@@ -67,9 +67,12 @@ public struct SearchFields: Sendable {
             .map { Edit(text: $0.text, selection: nil) }
     }
 
-    public mutating func setNames(_ names: [ArtistNameListRow]) {
+    /// The Library names come first. A Library name and an equal node name stay two rows, because each row states its
+    /// source (musicindex ADR 0112 R-QUERY-19 item 2).
+    public mutating func setNames(library: [LibraryNameRow], node: [ArtistNameListRow]) {
         rows = rows.filter { if case .name = $0 { false } else { true } }
-        rows += names.map { .name($0.name) }
+        rows += library.map { .name(SearchNameRow(id: $0.id, name: $0.name, source: .library)) }
+        rows += node.map { .name(SearchNameRow(id: $0.id, name: $0.name, source: .node)) }
     }
 
     public static func examples(options: SearchPlanOptions) -> [String] {

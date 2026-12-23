@@ -230,8 +230,8 @@ private struct BrowserPage: View {
                     play: { track in
                         clear()
                         if selection.isActive { selection.toggle(track.id, selectable: selectable) }
-                        else if let index = page.queue.positions[track.row.id] {
-                            player.playContext(page.queue.items, at: index, title: title)
+                        else if let queue = page.queue(startingAt: track.row.id) {
+                            player.playContext(queue.items, at: queue.start, title: page.header?.title ?? title)
                         }
                     },
                     perform: { action, track in act(action, rows: [track], anchorID: track.id) }
@@ -496,7 +496,7 @@ private struct BrowserPage: View {
             let ordered = shuffled
                 ? shuffleOrder(count: UInt32(items.count), seed: UInt64.random(in: .min ... .max)).map { items[Int($0)] }
                 : items
-            player.playContext(ordered, at: 0, title: title)
+            player.playContext(ordered, at: 0, title: page?.header?.title ?? title)
         }
         if headerKind == .artist { loadArtistItems(perform: start) }
         else { start(page?.items ?? []) }

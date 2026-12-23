@@ -10,6 +10,7 @@ struct SearchFieldPanel: View {
     let client: MusicIndexClient
     let apply: (SearchFields.Edit) -> Void
     let submit: (String) -> Void
+    @EnvironmentObject private var library: LibraryModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var runner: ListRunner<ArtistNamesList>?
     /// The names list of `runner`.
@@ -30,7 +31,8 @@ struct SearchFieldPanel: View {
     private var request: Request { Request(text: text, options: options) }
     private var fields: SearchFields {
         var result = SearchFields(text: text, cursor: text.utf16.count, options: options)
-        if namedRequest == request, let namesView { result.setNames(namesView.rows) }
+        result.setNames(library: library.fieldNames(for: result),
+                        node: namedRequest == request ? namesView?.rows ?? [] : [])
         return result
     }
 
@@ -39,11 +41,12 @@ struct SearchFieldPanel: View {
     }
 
     var body: some View {
+        let current = fields
         let namesLine = FilterStateText.artistNamesLine(
-            namesView?.filter, isCurrentRequest: namedRequest == request, fields: fields
+            namesView?.filter, isCurrentRequest: namedRequest == request, fields: current
         )
         // The view stays when it has no content, because its tasks get the artist names.
-        let hasContent = fields.panelHasContent(text: text, namesLine: namesLine, options: options)
+        let hasContent = current.panelHasContent(text: text, namesLine: namesLine, options: options)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let line = namesLine {
@@ -52,7 +55,6 @@ struct SearchFieldPanel: View {
                 if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     SearchExamples(examples: SearchFields.examples(options: options), submit: submit)
                 } else {
-                    let current = fields
                     ForEach(current.rows.map(SearchFieldPanelRow.init)) { item in
                         Button {
                             if let edit = current.edit(for: item.row, text: text, cursor: text.utf16.count) { apply(edit) }
@@ -168,10 +170,10 @@ private struct SearchFieldPanelRow: Identifiable {
             values = ""
             detail = value.description
         case .name(let name):
-            id = "name:\(name)"
-            title = name
+            id = "name:\(name.id)"
+            title = name.name
             values = ""
-            detail = ""
+            detail = name.source.text
         }
     }
 }

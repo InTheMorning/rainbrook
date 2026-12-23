@@ -32,6 +32,7 @@ Boost button -> BoostSheet -> BoostModel.sendManualBoost -> BoostPayerRunner -> 
 api.musicindex.org -> MusicIndexClient -> FollowsModel (Follows) -> PlaylistsView
 LiveView -> FollowsModel -> LiveTabModel -> ListRunner -> LiveTabList (musicindex-api) -> MusicIndexHTTP of MusicIndexClient
 SearchView and SearchFieldPanel -> ListRunner -> SearchList and ArtistNamesList (musicindex-api)
+SearchFieldPanel -> LibraryModel -> fieldNames (musicindex-api)
 SearchBrowseView -> ListRunner -> RecentFeedsList, ArtistBrowseList and RecentTracksList (musicindex-api)
 BrowserPages (artist name) -> ListRunner -> RecentFeedsList (musicindex-api)
 BrowserPages -> BrowserContext -> RadioPlayer.playContext -> PlaybackQueue

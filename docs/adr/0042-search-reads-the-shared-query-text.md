@@ -96,6 +96,7 @@
 12. The typed text opens the list as R-QUERY-7 item 4 gives. An empty field and a term with no letters show no field
     row. A phone has no Tab key and no arrow keys, so the keys of that item change for Rainbrook:
    - The list is a set of rows above the keyboard.
+   - The list is as high as its content, with a maximum of 220 pt (orchestrator choice, 2026-12-23). More rows scroll.
    - A tap on a row puts it into the text.
    - The Search key of the keyboard runs the search and closes the list.
    - The list closes when the field loses focus.

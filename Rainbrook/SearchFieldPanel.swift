@@ -16,6 +16,7 @@ struct SearchFieldPanel: View {
     @State private var runnerList: SearchNameList?
     @State private var namesView: ArtistNamesView?
     @State private var namedRequest: Request?
+    @State private var contentHeight: CGFloat = 0
 
     private struct NameRequest: Equatable {
         let request: Request
@@ -66,8 +67,9 @@ struct SearchFieldPanel: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
-        .frame(maxWidth: .infinity, maxHeight: hasContent ? 220 : 0)
+        .frame(maxWidth: .infinity, maxHeight: hasContent ? min(contentHeight, 220) : 0)
         // The scroll view also draws its rows in the safe area below the panel, on top of the results.
         .clipped()
         .background { if hasContent { Rectangle().fill(.regularMaterial) } }

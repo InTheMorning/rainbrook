@@ -24,9 +24,11 @@ public struct SearchFields: Sendable {
         list = fieldListRows(
             text: text, cursor: UInt32(clamping: cursor), library: .absent, options: options
         )
-        rows = list.rows.map {
+        // musicindex ADR 0118 R-QUERY-7 item 4: a term with no letters gives no field row. The crate gives each field for it.
+        let hasEmptyTerm = list.edit.map { $0.start == $0.end } ?? false
+        rows = list.rows.compactMap {
             switch $0 {
-            case let .field(field): .field(field)
+            case let .field(field): hasEmptyTerm ? nil : .field(field)
             case let .value(token, value): .value(token: token, value: value)
             }
         }
@@ -79,12 +81,9 @@ public struct SearchFields: Sendable {
         exampleQueries(options: options)
     }
 
-    /// The field panel shows only when it has examples, a names line, a row or an error. A panel with no content
-    /// drew a narrow strip of material above the keyboard.
-    public func panelHasContent(text: String, namesLine: String?, options: SearchPlanOptions) -> Bool {
-        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return !Self.examples(options: options).isEmpty
-        }
-        return namesLine != nil || !rows.isEmpty || error != nil
+    /// The field panel shows only when it has a names line, a row or an error (musicindex ADR 0118 R-QUERY-7 item 4).
+    /// A panel with no content drew a narrow strip of material above the keyboard.
+    public func panelHasContent(namesLine: String?) -> Bool {
+        namesLine != nil || !rows.isEmpty || error != nil
     }
 }

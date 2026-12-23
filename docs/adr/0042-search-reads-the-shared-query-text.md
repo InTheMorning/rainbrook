@@ -26,6 +26,8 @@
   this choice.
 - Revised: 2026-12-22. Item 11 adds the release titles after `release:` and the hosts after `host:`. It also adds the
   Library names after `artist:` and `release:` (musicindex ADR 0118 R-QUERY-7 item 2).
+- Revised: 2026-12-23. Items 12, 13 and 15 apply the operator choice of 2026-12-22 in musicindex ADR 0118 R-QUERY-7
+  items 4 and 7. An empty field shows no list, and each row is one line.
 - Uses:
   - musicindex ADR 0049 R-QUERY-1 to R-QUERY-6.
   - musicindex ADR 0118 R-QUERY-7 to R-QUERY-9 and R-QUERY-21.
@@ -91,19 +93,21 @@
     are no rows after `host:` (musicindex ADR 0112 R-QUERY-19 and R-QUERY-20). The Library also gives name rows after
     `artist:` and `release:`, before the rows of the node. Each name row states its source, **Library** or
     **Music Index**.
-12. A phone has no Tab key and no arrow keys. So R-QUERY-7 item 4 changes for Rainbrook:
+12. The typed text opens the list as R-QUERY-7 item 4 gives. An empty field and a term with no letters show no field
+    row. A phone has no Tab key and no arrow keys, so the keys of that item change for Rainbrook:
    - The list is a set of rows above the keyboard.
    - A tap on a row puts it into the text.
    - The Search key of the keyboard runs the search and closes the list.
    - The list closes when the field loses focus.
-13. Each row is a button for VoiceOver, with the text of the row as its name.
+13. Each row is one line (R-QUERY-7 item 7) and a button for VoiceOver. Its name is the text of the row. The name of a
+    field row also has the description of the field, which the row does not show.
 
 ### The notes and the example queries
 
 14. A text that sends no request shows the note of the crate (musicindex ADR 0118 R-QUERY-8). The app adds no words,
     except one sentence that names its own controls, as R-QUERY-8 item 2 permits.
-15. The list of example queries follows musicindex ADR 0118 R-QUERY-21. It shows in the field list when the field
-    is empty, and on a result page with no rows. The crate gives the list. A tap on an example query runs it. The
+15. The list of example queries follows musicindex ADR 0118 R-QUERY-21. It shows on a result page with no
+    rows, and not in the field list. The crate gives the list. A tap on an example query runs it. The
     app shows no help "How to Search".
 
 ### The binding
@@ -122,6 +126,8 @@ Mechanical:
   (musicindex ADR 0125 R-VIEW-1 item 5).
 - A Core test gives the count text of a scope: "20", "20+" and no number for a count that did not load
   (`SearchListRunnerTests.testScopeCountTextAndVoiceOverName`).
+- Core tests give no panel for an empty text, a space and `foo `, and a panel for `art`, `kind:` and a field error
+  (`SearchFieldsTests`).
 - A Core test gives `Library::Absent` and no row of `is:`, `playlist:`, `has:` or `in:`.
 - A search of `Rainbrook/` for `sortKey` gives no Swift copy of the order key.
 - A Core test gives no live row in a search result for a text that matches the title of a live item.
@@ -133,7 +139,8 @@ Visual, for the operator:
 - Type `is:downloaded`. The note of musicindex ADR 0049 R-QUERY-2 shows.
 - Before a query, the start page of Search shows the browse tabs of ADR 0050, with **Releases** selected and no
   **Live now**.
-- Clear the field. The list of example queries shows, and a tap on an example query runs it.
+- Clear the field. No list shows above the keyboard. Type `art`. The row `artist:` shows on one line.
+- Search for `zzqxjv`. The list of example queries shows below "No results", and a tap on an example query runs it.
 - These checks need a Mac and an iPhone or a simulator. Until that run, the gate is open.
 
 ## Open Points

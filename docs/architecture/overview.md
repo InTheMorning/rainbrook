@@ -93,7 +93,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `PlaylistSheets.swift` | PlaylistSheets shows playlist creation and selection sheets. |
 | `PlaylistsView.swift` | PlaylistsView shows public and personal playlists. |
 | `ReorderRow.swift` | ReorderRow shows a reorderable track row. |
-| `SearchFieldPanel.swift` | SearchFieldPanel shows search fields and example queries. |
+| `SearchFieldPanel.swift` | SearchFieldPanel shows the field list. SearchExamples shows the example queries. |
 | `SegmentedControl.swift` | SegmentedControl shows a segmented control. |
 | `SelectionBar.swift` | SelectionBar shows actions for selected items. |
 | `StationsSection.swift` | StationsSection shows stations and their actions in Live. |

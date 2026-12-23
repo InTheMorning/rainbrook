@@ -427,7 +427,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         field.tap()
         // An empty query shows the browse tabs again.
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20))
-        // The examples and the keyboard cover the list while the field has focus. Done closes them (ADR 0043).
+        // The keyboard covers the list while the field has focus. Done closes it (ADR 0043).
         let done = app.buttons["Done"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5))
         done.tap()

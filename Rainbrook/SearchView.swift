@@ -168,7 +168,7 @@ struct SearchView: View {
                     fieldFocused = true
                     cursorSelection = edit.selection
                     cursorRevision += 1
-                }, submit: submit)
+                })
             }
         }
         .libraryRowActions(player: player)

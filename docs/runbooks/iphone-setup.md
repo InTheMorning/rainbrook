@@ -332,7 +332,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 011, visual item 6: Tap **More** on the page, then **Delete Playlist**. | The page closes, and **Personal** shows `Deleted "Night".` Tap **Undo**. The page opens again with its tracks. |
 | Mockup task 011, visual item 7: Tap **Select** on the page. | The red icon of the bar reads **Remove from Playlist**. |
 | Mockup task 013, visual item 1: Open Search. | The browse tabs **Releases**, **Artists** and **Tracks** show, and **Releases** shows the newest releases. No **Live now** shows. Then do the visual checks of [ADR 0050](../adr/0050-the-browse-tabs-of-search.md). |
-| Mockup task 013, visual item 2: Tap the field. | The example queries show above the keyboard. Tap one. It runs, and the keyboard closes. |
+| Mockup task 013, visual item 2: Tap the field, then type `art`. | The tap shows no rows above the keyboard. The text `art` shows the row `artist:` on one line. Then search for `zzqxjv`. The example queries show below "No results". Tap one. It runs. |
 | Mockup task 013, visual item 3: Type `artist:` and select a name from the list. | Type ` kind:` and select `single`. Tap Search. Compare the scopes, the counts and the rows with musicindex.org for the same text. |
 | Mockup task 013, visual item 4: Type `is:downloaded`. | The note of musicindex ADR 0049 R-QUERY-2 shows. |
 | Mockup task 013, visual item 5: Turn on VoiceOver and run a search. | A scope reads its count, for example "Releases, 20 or more results". |

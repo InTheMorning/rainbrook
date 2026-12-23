@@ -9,7 +9,6 @@ struct SearchFieldPanel: View {
     let options: SearchPlanOptions
     let client: MusicIndexClient
     let apply: (SearchFields.Edit) -> Void
-    let submit: (String) -> Void
     @EnvironmentObject private var library: LibraryModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var runner: ListRunner<ArtistNamesList>?
@@ -46,40 +45,31 @@ struct SearchFieldPanel: View {
             namesView?.filter, isCurrentRequest: namedRequest == request, fields: current
         )
         // The view stays when it has no content, because its tasks get the artist names.
-        let hasContent = current.panelHasContent(text: text, namesLine: namesLine, options: options)
+        let hasContent = current.panelHasContent(namesLine: namesLine)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let line = namesLine {
                     Text(line).font(.subheadline).foregroundStyle(.secondary)
                 }
-                if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    SearchExamples(examples: SearchFields.examples(options: options), submit: submit)
-                } else {
-                    ForEach(current.rows.map(SearchFieldPanelRow.init)) { item in
-                        Button {
-                            if let edit = current.edit(for: item.row, text: text, cursor: text.utf16.count) { apply(edit) }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(item.title).font(.subheadline.weight(.semibold))
-                                if !item.values.isEmpty { item.valuesLine.font(.caption) }
-                                if !item.detail.isEmpty { Text(item.detail).font(.caption).foregroundStyle(.secondary) }
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .padding(.vertical, 4)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(item.accessibilityName)
+                ForEach(current.rows.map(SearchFieldPanelRow.init)) { item in
+                    Button {
+                        if let edit = current.edit(for: item.row, text: text, cursor: text.utf16.count) { apply(edit) }
+                    } label: {
+                        SearchFieldPanelLabel(item: item)
                     }
-                    if let error = current.error {
-                        Text(error).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 8)
-                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(item.accessibilityName)
+                }
+                if let error = current.error {
+                    Text(error).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 8)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal)
         }
         .frame(maxWidth: .infinity, maxHeight: hasContent ? 220 : 0)
+        // The scroll view also draws its rows in the safe area below the panel, on top of the results.
+        .clipped()
         .background { if hasContent { Rectangle().fill(.regularMaterial) } }
         .accessibilityHidden(!hasContent)
         .task(id: nameList) {
@@ -133,6 +123,28 @@ struct SearchFieldPanel: View {
     }
 }
 
+/// musicindex ADR 0118 R-QUERY-7 item 7: a row is one line, and a text that does not fit ends with an ellipsis.
+private struct SearchFieldPanelLabel: View {
+    let item: SearchFieldPanelRow
+
+    var body: some View {
+        // A long name gets the ellipsis before its source, because each name row states its source (ADR 0042 item 11).
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(item.title)
+                .font(.subheadline.weight(.semibold))
+                .layoutPriority(item.isName ? 0 : 1)
+            item.secondaryText
+                .font(.caption)
+                .layoutPriority(item.isName ? 1 : 0)
+        }
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}
+
 private struct SearchFieldPanelRow: Identifiable {
     let row: SearchFields.Row
     let id: String
@@ -143,13 +155,19 @@ private struct SearchFieldPanelRow: Identifiable {
     var exampleIsPlaceholder = false
 
     /// musicindex ADR 0118 R-QUERY-11 item 2: an example with a placeholder has the muted text color.
-    var valuesLine: Text {
+    var secondaryText: Text {
+        guard case .field = row else { return Text(detail).foregroundStyle(.secondary) }
         let line = Text(values).foregroundStyle(.secondary)
         guard !example.isEmpty else { return line }
         let style = exampleIsPlaceholder ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
         return line + Text(" · ").foregroundStyle(.secondary) + Text(verbatim: example).foregroundStyle(style)
     }
 
+    var isName: Bool {
+        if case .name = row { true } else { false }
+    }
+
+    /// VoiceOver also reads the description of a field, which the row does not show.
     var accessibilityName: String {
         [title, values, example, detail].filter { !$0.isEmpty }.joined(separator: ", ")
     }

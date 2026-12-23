@@ -9,8 +9,7 @@ final class SearchFieldsTests: XCTestCase {
     )
 
     func testAbsentLibraryAndExamples() {
-        let fields = SearchFields(text: "", cursor: 0, options: options)
-        let tokens = fields.rows.compactMap { row -> String? in
+        let tokens = SearchFields(text: "", cursor: 0, options: options).list.rows.compactMap { row -> String? in
             if case let .field(field) = row { field.token } else { nil }
         }
         XCTAssertFalse(tokens.isEmpty)
@@ -41,17 +40,47 @@ final class SearchFieldsTests: XCTestCase {
         let fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
         XCTAssertTrue(fields.rows.isEmpty)
         XCTAssertNil(fields.error)
-        XCTAssertFalse(fields.panelHasContent(text: text, namesLine: nil, options: options))
-        XCTAssertTrue(fields.panelHasContent(text: text, namesLine: "A line", options: options))
+        XCTAssertFalse(fields.panelHasContent(namesLine: nil))
+        XCTAssertTrue(fields.panelHasContent(namesLine: "A line"))
     }
 
-    func testPanelHasContentForAnEmptyTextAndForRows() {
-        let empty = SearchFields(text: " ", cursor: 1, options: options)
-        XCTAssertTrue(empty.panelHasContent(text: " ", namesLine: nil, options: options))
-        let text = "dur"
+    /// musicindex ADR 0118 R-QUERY-7 item 4: a term with no letters gives no row and no panel.
+    func testATermWithNoLettersGivesNoPanel() {
+        for text in ["", " ", "foo ", "artist:abba "] {
+            let fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
+            XCTAssertTrue(fields.rows.isEmpty, "The text '\(text)' gives rows.")
+            XCTAssertFalse(fields.panelHasContent(namesLine: nil), "The text '\(text)' opens the panel.")
+        }
+    }
+
+    func testTheStartOfAFieldNameGivesItsRow() {
+        for text in ["art", "foo art"] {
+            let fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
+            let tokens = fields.rows.map { if case let .field(field) = $0 { field.token } else { "" } }
+            XCTAssertEqual(tokens, ["artist:"])
+            XCTAssertTrue(fields.panelHasContent(namesLine: nil))
+        }
+    }
+
+    func testAFieldWithNoTypedValueKeepsItsValueRowsAndNameRows() {
+        let kind = SearchFields(text: "kind:", cursor: 5, options: options)
+        let words = kind.rows.map { if case let .value(_, value) = $0 { value.word } else { "" } }
+        XCTAssertTrue(words.contains("single"))
+        XCTAssertFalse(words.contains(""))
+        XCTAssertTrue(kind.panelHasContent(namesLine: nil))
+
+        var artist = SearchFields(text: "artist:", cursor: 7, options: options)
+        artist.setNames(library: [], node: [ArtistNameListRow(id: "name:bea", name: "Béa", feedGuid: nil, imageUrl: nil)])
+        XCTAssertEqual(artist.rows, [.name(SearchNameRow(id: "name:bea", name: "Béa", source: .node))])
+        XCTAssertTrue(artist.panelHasContent(namesLine: nil))
+    }
+
+    func testAFieldErrorShowsThePanel() {
+        let text = "after:zzz"
         let fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
-        XCTAssertFalse(fields.rows.isEmpty)
-        XCTAssertTrue(fields.panelHasContent(text: text, namesLine: nil, options: options))
+        XCTAssertTrue(fields.rows.isEmpty)
+        XCTAssertNotNil(fields.error)
+        XCTAssertTrue(fields.panelHasContent(namesLine: nil))
     }
 
     /// musicindex ADR 0049 R-QUERY-1: the iOS keyboard writes curved quotes, and the parser reads only straight quotes.

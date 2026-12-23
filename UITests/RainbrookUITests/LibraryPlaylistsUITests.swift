@@ -315,16 +315,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
     /// and can load the second page, but a release of the third page must not load.
     func testTheBrowseTilesLoadNoPageWithNoScroll() throws {
         guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
-        app.tabBars.buttons["Search"].firstMatch.tap()
-        let viewMenu = app.buttons["View"].firstMatch
-        XCTAssertTrue(viewMenu.waitForExistence(timeout: 10), "ADR 0050 item 9: the Releases browse tab has no View menu.")
-        if viewMenu.value as? String != "Tiles" {
-            viewMenu.tap()
-            let item = app.buttons["Tiles"].firstMatch
-            XCTAssertTrue(item.waitForExistence(timeout: 5))
-            item.tap()
-        }
-        XCTAssertEqual(viewMenu.value as? String, "Tiles")
+        openBrowseReleases(app, view: "Tiles")
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Browse Release A,")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10), "The browse tab Releases has no test release.")
         let thirdPage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Browse Release 41,")).firstMatch
@@ -332,6 +323,31 @@ final class LibraryPlaylistsUITests: XCTestCase {
                        "The tiles loaded the third page with no scroll. Put each pair of tiles in its own List row "
                        + "(TilePair in Rainbrook/ListControls.swift), not a grid in one List row.")
         attach(app, "search-browse-releases-no-scroll")
+    }
+
+    /// Defect of 2026-12-23: with the list at its end, a tap in the search field and then Done moved the last row
+    /// 151 pt down, behind the mini player. The test data gives 200 releases, and the rows view has the shortest list.
+    func testTheEndOfAListKeepsItsPositionWhenTheKeyboardCloses() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
+        openBrowseReleases(app, view: "Rows")
+        let last = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Browse Release 200,")).firstMatch
+        for _ in 0..<60 where !(last.exists && last.isHittable) { app.swipeUp(velocity: .fast) }
+        // One more swipe, because the last row can show before the list is at its end.
+        app.swipeUp()
+        XCTAssertTrue(last.exists && last.isHittable, "The list did not scroll to its last release.")
+        let before = last.frame
+        attach(app, "search-browse-end")
+        app.textFields["Search"].firstMatch.tap()
+        let done = app.buttons["Done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "ADR 0043 item 5: the keyboard has no Done button.")
+        done.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "Done did not close the keyboard.")
+        // The layout changes also after the keyboard closed.
+        Thread.sleep(forTimeInterval: 2)
+        attach(app, "search-browse-end-after-done")
+        XCTAssertEqual(last.frame.minY, before.minY, accuracy: 1,
+                       "The keyboard closed and the end of the list moved. Correct ScrollPositionKeeper in "
+                       + "Rainbrook/KeyboardDismissal.swift.")
     }
 
     /// Commit 03cb4c4 put each pair of tiles in its own List row (TileRows). The test data gives 25 releases, so the
@@ -383,10 +399,9 @@ final class LibraryPlaylistsUITests: XCTestCase {
                                  "The last of 25 tiles must be in the left column, with an empty right half.")
     }
 
-    /// Taps the first release of the browse tab Releases, then Back. The list must show again with the release at
-    /// the same position, and the stack must have no page.
-    private func checkBackFromRelease(view: String, audits: Bool = true) throws {
-        guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
+    /// Opens the browse tab Releases with the view "Tiles" or "Rows" and gives the View menu.
+    @discardableResult
+    private func openBrowseReleases(_ app: XCUIApplication, view: String) -> XCUIElement {
         app.tabBars.buttons["Search"].firstMatch.tap()
         let viewMenu = app.buttons["View"].firstMatch
         XCTAssertTrue(viewMenu.waitForExistence(timeout: 10), "ADR 0050 item 9: the Releases browse tab has no View menu.")
@@ -397,6 +412,14 @@ final class LibraryPlaylistsUITests: XCTestCase {
             item.tap()
         }
         XCTAssertEqual(viewMenu.value as? String, view)
+        return viewMenu
+    }
+
+    /// Taps the first release of the browse tab Releases, then Back. The list must show again with the release at
+    /// the same position, and the stack must have no page.
+    private func checkBackFromRelease(view: String, audits: Bool = true) throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
+        let viewMenu = openBrowseReleases(app, view: view)
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Browse Release A,")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10), "The browse tab Releases has no test release in \(view).")
         let frame = first.frame

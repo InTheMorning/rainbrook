@@ -501,6 +501,47 @@ Complete these checks before normal use of the automation.
 | With **Auto-boost** on and **Songs** on, play the curiohoster station through one full song and into the next song. | The history shows one auto-boost for the full song. No auto-boost occurs for the song that played when you tapped **Play** (ADR 0038 rule 6). |
 | Turn **Show** on, and play the curiohoster station through talk between songs. | The talk block gets one auto-boost after the minimum play time (ADR 0038 rule 9). |
 | Add a station with a relay address of the form `/event?event_id=ID`, and play. | The relay display shows as before. The playback log shows "Live value source: relay" (ADR 0032 rule 3). |
+| On the Auto-boost screen, turn **Stations and live items** off and play a V4V station track from its start to its end. | The **Live show blocks** rows are gray, and the footer says why. No auto-boost occurs. |
+| With **Once per song each day** on, play one song two times in one day. Restart the app between the two plays. | The history shows one auto-boost for the song. |
+| Turn **Auto-boost** off and play a V4V track of a station with a relay address. | **Boost** becomes active. The playback log shows "Value client: live". |
+| Play a V4V track on a stream with no ICY text and with a relay address. | **Boost** becomes active. It is gray during a jingle. |
+| On the HLS station with a relay address, play a track with an album for 1 minute. | The relay lines with the album stay. The playback log shows "ICY:" lines with the artist and the title. |
+| On the HLS station, play the show "Behind The Sch3m3s" during the song "Malachi - Working Man". | The relay lines show. **Boost** is active when that track is payable. |
+| On an HLS live item, play for some minutes and open **Settings › Playback log**. | An ICY line shows only when the text or the segment changes. |
+| On HLS, set **Stream quality** to **Medium**. Turn flight mode on for 15 seconds, then off. | The audio does not jump. The server log shows only `aac_mid` requests. |
+| Play a live item whose stream sends an empty title after a song. | The title of the live item and the title of the feed show, not "Rainbrook". |
+| Open **Boost history** with entries from an earlier version of the app. | Each entry shows with its result line. |
+| Set the amount in the boost sheet to 1,000 sats or more. | The routes bar, the rows and "Routing fees are extra:" show above **Send**. The count has a group comma. |
+| Save a wallet connection in the xtool build, then restart the app. | The wallet stays connected. |
+| Copy a text that is not a wallet connection, then tap **Paste**. | An error shows, and the app saves nothing. |
+| Tap **Scan QR Code** and scan a QR code that is not a wallet connection. | "This QR code is not a wallet connection." shows, and the scan continues. |
+| Refuse the camera access, then tap **Scan QR Code**. | The message tells you to allow camera access in Settings. |
+| Enter an address that is not correct in **Live value address** and tap **Save**. | The error shows, the editor stays open, and the app saves nothing. |
+| Play a station, close the app in the app switcher and open it. Do the same with a live item that is live. | The mini player shows the station, then the live item. No playback starts before a tap on **Play**. |
+| Put tracks in **Up Next**, install a new build and open the app. | **Up Next** has the same tracks. |
+| Examine the button row of the player while the song changes. | AirPlay, the info button, the state icon and **Boost** show in that sequence. The row does not move. |
+| Compare the state icon of the player with the track row of the same song, for a queue track and for a relay song. | The two icons show the same state. |
+| Tap the info button during a song with a song identity, then tap **Open Release**. | The release page opens. |
+| Open **Settings › Playback**. | Each row shows its explanation below its name. No footer shows. |
+| Do an action with **Undo** in Light, in Dark, at the largest text size and with VoiceOver. | You can read the full pill. VoiceOver reads its text and **Undo**. |
+| Tap **Follow** on an artist page, a label page and a curator page. | Each page shows the followed state after the tap. |
+| Unfollow an artist with rows on **Live**. | The rows of that artist leave at once. |
+| Look at **Public playlists** with a playlist whose curator link has no confirmation. | The curator rows show, with the note "unverified link". |
+| Add a private feed, then refresh it. | The release stays in the Library with the mark "Private". |
+| Play a track of a private release with a value block, then open the boost sheet. | The sheet shows the split of the feed. |
+| Open the Library **Artists** tiles with an artist that has a name only and two or more releases with covers. | The tile shows the mosaic of the covers in the logo shape. |
+| Search for a word with many results and scroll to the end of a scope. | More rows load with no jump of the list. |
+| Select **A to Z** for results with accents and with small and capital letters. | The sequence ignores the accents and the letter case. |
+| Search for a release with no artist name. | The row shows "Unknown artist" in the muted color. |
+| Remove the text of the saved filter, then open Search and the Library. | No list shows a filter note. |
+| Look at the rows and the tiles of **Releases** and **Podcasts** in Search. | Each shows the dot with the type word. |
+| In Search, scroll **Tracks** past its first page. | More rows load. |
+| Look at the labels of **Tracks** in Search at the largest text size. | You can read each label. |
+| Open the public playlist `8a9e6834-f8cc-4b85-ac85-2cc718f6d04f` in Light and in Dark. | Each row with a track that the index does not have is gray, and its text is in the muted color. |
+| Compare the covers in the lists and the grids with the original images. | No loss of quality is visible. |
+| Open a release with an animated cover. | The cover moves in the row, in the page header and in the player. |
+| Block the image cache host, but not the hosts of the original images, then open a list. | The covers load from the original hosts. |
+| Scroll down a long list and back. Then restart the app and open the same list. | No cover goes away. After the restart, the covers show with no visible delay. |
 
 Also test the locked automation after you restart and unlock the iPhone.
 Record the actual behavior after force-quitting the app, because iOS can prevent background launches.

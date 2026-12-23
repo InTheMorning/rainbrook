@@ -79,4 +79,24 @@ extension SavedCatalogFilterTests {
             XCTAssertNil(FilterStateText.artistNamesLine(state, isCurrentRequest: true, fields: fields))
         }
     }
+
+    /// ADR 0042 item 12: the panel shows the failure of the current name request, and only that failure.
+    func testNamesFailureRequiresTheCurrentFailedRequest() {
+        let options = SearchPlanOptions(sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: true)
+        let failed = ListState.failed(text: "A crate text")
+        let text = "Names from Music Index did not load. The next change of the text tries again."
+        let release = SearchFields(text: "release:zz", cursor: 10, options: options)
+        XCTAssertEqual(FilterStateText.namesFailureLine(failed, isCurrentRequest: true, fields: release), text)
+        XCTAssertNil(FilterStateText.namesFailureLine(failed, isCurrentRequest: false, fields: release))
+        for state in [nil, .idle, .loading, .paused(untilMs: 1)] as [ListState?] {
+            XCTAssertNil(FilterStateText.namesFailureLine(state, isCurrentRequest: true, fields: release))
+        }
+        let title = SearchFields(text: "title:a", cursor: 7, options: options)
+        XCTAssertNil(FilterStateText.namesFailureLine(failed, isCurrentRequest: true, fields: title))
+        // With no row and no error, the message alone gives the panel its content.
+        XCTAssertTrue(release.rows.isEmpty)
+        XCTAssertNil(release.error)
+        XCTAssertFalse(release.panelHasContent(namesLine: nil))
+        XCTAssertTrue(release.panelHasContent(namesLine: nil, namesFailure: text))
+    }
 }

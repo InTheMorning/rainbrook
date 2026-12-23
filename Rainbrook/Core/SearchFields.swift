@@ -81,9 +81,10 @@ public struct SearchFields: Sendable {
         exampleQueries(options: options)
     }
 
-    /// The field panel shows only when it has a names line, a row or an error (musicindex ADR 0118 R-QUERY-7 item 4).
+    /// The field panel shows only when it has a names line, a row, a names failure or an error
+    /// (musicindex ADR 0118 R-QUERY-7 item 4, ADR 0042 item 12).
     /// A panel with no content drew a narrow strip of material above the keyboard.
-    public func panelHasContent(namesLine: String?) -> Bool {
-        namesLine != nil || !rows.isEmpty || error != nil
+    public func panelHasContent(namesLine: String?, namesFailure: String? = nil) -> Bool {
+        namesLine != nil || !rows.isEmpty || namesFailure != nil || error != nil
     }
 }

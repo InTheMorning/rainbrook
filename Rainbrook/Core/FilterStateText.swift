@@ -16,6 +16,14 @@ public enum FilterStateText {
         return line(state)
     }
 
+    /// The text for a failed name request (ADR 0042 item 12). It shows only for the request of the current text.
+    public static func namesFailureLine(
+        _ state: ListState?, isCurrentRequest: Bool, fields: SearchFields
+    ) -> String? {
+        guard isCurrentRequest, fields.nameList != nil, case .failed = state else { return nil }
+        return "Names from Music Index did not load. The next change of the text tries again."
+    }
+
     public static func libraryLine(_ missing: [String]) -> String? {
         missing.isEmpty ? nil : "This list does not apply \(missing.joined(separator: ", ")) of the saved filter"
     }

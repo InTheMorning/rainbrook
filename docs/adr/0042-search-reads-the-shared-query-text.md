@@ -97,6 +97,8 @@
     row. A phone has no Tab key and no arrow keys, so the keys of that item change for Rainbrook:
    - The list is a set of rows above the keyboard.
    - The list is as high as its content, with a maximum of 220 pt (orchestrator choice, 2026-12-23). More rows scroll.
+   - When the current name request fails, the panel shows below the rows: "Names from Music Index did not load. The next
+     change of the text tries again." (orchestrator choice, 2026-12-23).
    - A tap on a row puts it into the text.
    - The Search key of the keyboard runs the search and closes the list.
    - The list closes when the field loses focus.

@@ -45,8 +45,11 @@ struct SearchFieldPanel: View {
         let namesLine = FilterStateText.artistNamesLine(
             namesView?.filter, isCurrentRequest: namedRequest == request, fields: current
         )
+        let namesFailure = FilterStateText.namesFailureLine(
+            namesView?.state, isCurrentRequest: namedRequest == request, fields: current
+        )
         // The view stays when it has no content, because its tasks get the artist names.
-        let hasContent = current.panelHasContent(namesLine: namesLine)
+        let hasContent = current.panelHasContent(namesLine: namesLine, namesFailure: namesFailure)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let line = namesLine {
@@ -60,6 +63,9 @@ struct SearchFieldPanel: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item.accessibilityName)
+                }
+                if let namesFailure {
+                    Text(namesFailure).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 8)
                 }
                 if let error = current.error {
                     Text(error).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 8)

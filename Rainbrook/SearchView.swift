@@ -601,7 +601,7 @@ private struct BrowserResultRow: View {
     let row: SearchListRow
 
     var body: some View {
-        FollowableRow(follow: row.target.route.follow) {
+        FollowableRow(follow: row.target.route.follow, surface: .groupedRow) {
             RowLink(route: row.target.route, hasStateIcon: addTarget != nil) { label }
                 .buttonStyle(.plain)
                 .accessibilityHint(row.linkState.map { linkStateView(state: $0).helpText } ?? "")

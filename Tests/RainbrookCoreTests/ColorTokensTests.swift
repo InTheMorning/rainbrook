@@ -109,8 +109,15 @@ final class ColorTokensTests: XCTestCase {
                 XCTAssertEqual(look.labelOpacity(enabled: true, pressed: pressed), 1,
                     "musicindex ADR 0131 R-ACT-14 item 2: a state does not change the opacity of the label. "
                     + "Change ColorTokens.TintedButtonLook.labelOpacity.")
-                for surface in ["background", "sidebar", "surface", "surface-raised"] {
-                    let below = try XCTUnwrap(ColorTokens.components(try XCTUnwrap(colors[surface] as? String)))
+                var surfaces = try ["background", "sidebar", "surface", "surface-raised"].map { name in
+                    (name, try XCTUnwrap(colors[name] as? String))
+                }
+                // Mechanical item 3: the test also uses each tint plate.
+                surfaces += ColorTokens.TintedButtonLook.Plate.allCases.map { plate in
+                    ("the plate \(plate)", theme == "dark" ? plate.colors.dark : plate.colors.light)
+                }
+                for (surface, value) in surfaces {
+                    let below = try XCTUnwrap(ColorTokens.components(value))
                     func blend(_ top: Double, _ bottom: Double) -> Double { top * alpha + bottom * (1 - alpha) }
                     let fill = (blend(tint.red, below.red), blend(tint.green, below.green),
                                 blend(tint.blue, below.blue))
@@ -125,11 +132,11 @@ final class ColorTokensTests: XCTestCase {
     }
 
     /// musicindex ADR 0131 How This Decision Is Checked, mechanical item 2.
-    func testTintedButtonHasTintPlateOnlyInGlowHeader() throws {
-        XCTAssertTrue(ColorTokens.TintedButtonLook.glowHeader.plate,
+    func testTintedButtonHasTintPlateInGlowHeader() throws {
+        XCTAssertEqual(ColorTokens.TintedButtonLook.glowHeader.plate, .header,
             "musicindex ADR 0131 R-ACT-14 item 1: a tinted button in a page header with a glow has a tint plate.")
-        XCTAssertFalse(ColorTokens.TintedButtonLook.plain.plate,
-            "musicindex ADR 0131 R-ACT-14 item 4: a tinted button outside a glow header has no tint plate.")
+        XCTAssertNil(ColorTokens.TintedButtonLook.plain.plate,
+            "musicindex ADR 0131 R-ACT-14 item 6: a tinted button outside a glow header and a row has no tint plate.")
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let header = try String(contentsOf: root.appendingPathComponent("Rainbrook/PageHeaderView.swift"),
@@ -138,9 +145,36 @@ final class ColorTokensTests: XCTestCase {
             "musicindex ADR 0131 R-ACT-14 item 1: the actions of PageHeaderView use the glowHeader look. "
             + "Set .environment(\\.tintedButtonLook, .glowHeader) on the actions in Rainbrook/PageHeaderView.swift.")
         let style = try String(contentsOf: root.appendingPathComponent("Rainbrook/TokenColor.swift"), encoding: .utf8)
-        XCTAssertTrue(style.contains("look.plate { Capsule().fill(Color(token: ColorTokens.background)) }"),
-            "musicindex ADR 0131 R-ACT-14 item 1: TintedButtonStyle draws a plate of ColorTokens.background when "
-            + "look.plate is true. Change Rainbrook/TokenColor.swift.")
+        XCTAssertTrue(style.contains("if let plate = look.plate { Capsule().fill(plate.color) }"),
+            "musicindex ADR 0131 R-ACT-14 item 1: TintedButtonStyle draws the plate of "
+            + "its look below the tint. Change Rainbrook/TokenColor.swift.")
+    }
+
+    /// musicindex ADR 0131 How This Decision Is Checked, mechanical item 3. The system highlights a List row during a
+    /// press, and a highlight below the tint gave the Follow label 3.73:1 (agent screenshot, 2026-12-23).
+    func testTintedButtonInARowHasTintPlateOfTheRowSurface() throws {
+        for plate in [ColorTokens.TintedButtonLook.Plate.groupedRow, .plainRow] {
+            XCTAssertEqual(ColorTokens.TintedButtonLook.row(plate).plate, plate)
+            for value in [plate.colors.dark, plate.colors.light] {
+                XCTAssertEqual(ColorTokens.components(value)?.alpha, 1,
+                    "musicindex ADR 0131 R-ACT-14 item 4: the tint plate of a row is opaque.")
+            }
+        }
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let fix = "musicindex ADR 0131 R-ACT-14 item 4: a tinted button in a List row has a tint plate in the color of "
+            + "the row surface. Put the button in FollowableRow of Rainbrook/BrowserPages.swift, with its surface."
+        let pages = try String(contentsOf: root.appendingPathComponent("Rainbrook/BrowserPages.swift"), encoding: .utf8)
+        XCTAssertTrue(pages.contains(".environment(\\.tintedButtonLook, .row(surface))"), fix)
+        XCTAssertTrue(pages.contains("circular: true).background(surface.color, in: Circle())"), fix)
+        // Each other tinted button needs a check of its surface, so the test counts the uses of the style.
+        let folder = root.appendingPathComponent("Rainbrook")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" }
+        let uses = try files.filter {
+            try String(contentsOf: $0, encoding: .utf8).contains(".buttonStyle(.tinted)")
+        }.map(\.lastPathComponent)
+        XCTAssertEqual(uses, ["BrowserPages.swift"], fix)
     }
 
     func testBackgroundMatchesTokenCopy() throws {

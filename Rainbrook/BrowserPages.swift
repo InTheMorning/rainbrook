@@ -66,9 +66,12 @@ struct BrowserFollowButton: View {
 
 /// ADR 0044 item 51: a row link with its **Follow** control. At a default text size, the control is the symbol in a
 /// circle at the right. At an accessibility text size, the control has its word and is below the link.
+/// The control has a tint plate, because a press on the link highlights the row (musicindex ADR 0131 R-ACT-14 item 4).
 @MainActor
 struct FollowableRow<Link: View>: View {
     let follow: Follow?
+    /// The surface of the List that holds the row.
+    let surface: ColorTokens.TintedButtonLook.Plate
     @ViewBuilder let link: Link
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -88,10 +91,11 @@ struct FollowableRow<Link: View>: View {
                     .labelStyle(.titleAndIcon)
                     .lineLimit(1)
                 } else {
-                    BrowserFollowButton(follow: follow, circular: true)
+                    BrowserFollowButton(follow: follow, circular: true).background(surface.color, in: Circle())
                 }
             }
         }
+        .environment(\.tintedButtonLook, .row(surface))
         // The list selects the separator edge from the button text. The stacked row keeps it at the row text.
         .alignmentGuide(.listRowSeparatorLeading) { stacks ? ItemRow.textInset : $0[.listRowSeparatorLeading] }
     }
@@ -239,7 +243,7 @@ private struct BrowserPage: View {
             } else {
                 Section(headerKind == .curator ? "Playlists" : "Releases") {
                     ForEach(links) { link in
-                        FollowableRow(follow: link.route.follow) {
+                        FollowableRow(follow: link.route.follow, surface: .plainRow) {
                             NavigationLink(value: link.route) {
                                 ReleaseRowLabel(route: link.route, title: link.title, subtitle: "",
                                                 cover: Cover(link.imageAddress, source: .index),
@@ -735,7 +739,7 @@ private struct PageWorkRow: View {
 
     var body: some View {
         let state = linkStateView(state: work.state)
-        FollowableRow(follow: work.target.route.follow) {
+        FollowableRow(follow: work.target.route.follow, surface: .plainRow) {
             NavigationLink(value: work.target.route) {
                 ReleaseRowLabel(route: work.target.route, title: work.title,
                                 subtitle: work.rowText,

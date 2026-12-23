@@ -149,15 +149,39 @@ public enum ColorTokens {
         /// The alpha that a state tint adds to `accentTint` (R-ACT-14 item 2: .03 or less).
         public static let stateAlphaStep = 0.03
 
-        /// A tinted button outside a page header with a glow: no tint plate (R-ACT-14 item 4).
-        public static let plain = TintedButtonLook(plate: false)
+        /// The opaque area below the tint.
+        public enum Plate: Equatable, Sendable, CaseIterable {
+            /// `background`, in a page header with a glow (R-ACT-14 item 1).
+            case header
+            /// The surface of a row in a grouped List (R-ACT-14 item 4).
+            case groupedRow
+            /// The surface of a row in a plain List (R-ACT-14 item 4).
+            case plainRow
+
+            /// The color of the plate. A row plate has the values of the system color that the app draws:
+            /// `secondarySystemGroupedBackground` or `systemBackground`.
+            public var colors: Pair {
+                switch self {
+                case .header: ColorTokens.background
+                case .groupedRow: Pair(dark: "#1c1c1e", light: "#ffffff")
+                case .plainRow: Pair(dark: "#000000", light: "#ffffff")
+                }
+            }
+        }
+
+        /// A tinted button that is not in a page header with a glow and not in a row: no tint plate (R-ACT-14 item 6).
+        public static let plain = TintedButtonLook(plate: nil)
 
         /// A tinted button in a page header with a glow (musicindex ADR 0021 R-ART-5): a tint plate of
         /// `background` below the tint (R-ACT-14 item 1).
-        public static let glowHeader = TintedButtonLook(plate: true)
+        public static let glowHeader = TintedButtonLook(plate: .header)
 
-        /// True when an opaque plate of `background` is below the tint.
-        public let plate: Bool
+        /// A tinted button in a List row. The system highlights the row during a press, so the plate is always there
+        /// (R-ACT-14 items 4 and 5).
+        public static func row(_ plate: Plate) -> TintedButtonLook { TintedButtonLook(plate: plate) }
+
+        /// The plate below the tint, or nil for no plate.
+        public let plate: Plate?
 
         /// The alpha of the tint fill: the `accentTint` alpha at rest, plus `stateAlphaStep` when pressed.
         public func tintAlpha(base: Double, pressed: Bool) -> Double {

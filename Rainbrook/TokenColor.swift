@@ -29,8 +29,20 @@ extension Color {
     static let warning = Color(token: ColorTokens.warning)
 }
 
+extension ColorTokens.TintedButtonLook.Plate {
+    /// The system color of a row follows also the higher contrast setting, so the plate does not show at rest.
+    var color: Color {
+        switch self {
+        case .header: Color(token: ColorTokens.background)
+        case .groupedRow: Color(uiColor: .secondarySystemGroupedBackground)
+        case .plainRow: Color(uiColor: .systemBackground)
+        }
+    }
+}
+
 extension EnvironmentValues {
-    /// The look of each tinted button in this view. `PageHeaderView` sets `.glowHeader` for its actions.
+    /// The look of each tinted button in this view. `PageHeaderView` sets `.glowHeader` for its actions, and
+    /// `FollowableRow` sets the look of its row.
     @Entry var tintedButtonLook = ColorTokens.TintedButtonLook.plain
 }
 
@@ -51,7 +63,7 @@ struct TintedButtonStyle: ButtonStyle {
             .padding(.vertical, 6)
             .background {
                 ZStack {
-                    if look.plate { Capsule().fill(Color(token: ColorTokens.background)) }
+                    if let plate = look.plate { Capsule().fill(plate.color) }
                     Capsule().fill(Color(token: ColorTokens.accentTint,
                                          alphaStep: pressed ? ColorTokens.TintedButtonLook.stateAlphaStep : 0))
                 }

@@ -86,7 +86,8 @@ https://developer.apple.com/account#MembershipDetailsCard
 4. Wait for the green check mark. If a step fails, give the run number to the agent.
 5. Open App Store Connect, click **Rainbrook**, then **TestFlight**. Apple processes the build before it shows as
    ready.
-6. Answer the export compliance questions with [the encryption runbook](encryption.md).
+6. Answer the export compliance questions for each build with [the encryption runbook](encryption.md). Add no tester
+   in France while France is not in the countries of the app.
 7. Read the email messages of Apple. Give each `ITMS` code to the agent.
 
 ## The Check That Proves The Signature
@@ -115,7 +116,7 @@ error (plan item C31, operator item R3).
 | Make the archive | The app does not compile with the Xcode of the runner, or the runner has no such Xcode version. | An agent reads the log and corrects the code or `DEVELOPER_DIR`. |
 | Sign and export the app | The key, its role, an open agreement or the team ID is incorrect. | Examine the agreements in the **Business** section of App Store Connect, the role **Admin** and the four values. |
 | Check the signature | The export did not give an App Store signature. | An agent reads the message. Do not upload the build by another path. |
-| Upload to App Store Connect, with "Invalid Export Compliance Code" | The plist says that the app uses encryption, and App Store Connect has no encryption record of the app. | Do the open steps of [the encryption runbook](encryption.md), §Decision D5: France. |
+| Upload to App Store Connect, with "Invalid Export Compliance Code" | The plist has `ITSAppUsesNonExemptEncryption` with `YES`, and it has no key value of Apple or an incorrect one. | An agent compares the plists with [the encryption runbook](encryption.md), §The Answers In App Store Connect. |
 | Upload to App Store Connect | The app record is missing, or Apple refuses the binary. | Examine the app record. Give the `ITMS` code to the agent. |
 
 ## If The Key Is Lost Or Public

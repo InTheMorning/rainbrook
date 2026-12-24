@@ -65,14 +65,24 @@ standards body published them. They combine the published algorithms of the tabl
 
 ## The Answers In App Store Connect
 
+Operator choice, 2026-12-24: the two plists have no `ITSAppUsesNonExemptEncryption` key while Apple examines the
+statement of ANSSI. With the value `YES` and no key value of Apple, the upload failed. Without the key, App Store Connect
+asks the encryption questions for each build ([Apple documentation][apple-encryption]). No upload without the key has
+passed yet, so the next TestFlight run is the test.
+
+The operator answers the questions with the table below for each build. While France is not in the countries of the app,
+the answer for France is No, and no tester is in France.
+
+[apple-encryption]: https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations
+
 Apple does not publish the exact text of these questions. The question words below come from posts of other
 developers, so the page can show different words.
 
 | Question | Answer | Reason |
 | --- | --- | --- |
-| Does the app use encryption? | Yes | `ITSAppUsesNonExemptEncryption` is `YES` in both plists. The app encrypts the wallet messages with its own code. |
+| Does the app use encryption? | Yes | The app encrypts the wallet messages with its own code. |
 | What type of encryption algorithms does the app implement? | Standard encryption algorithms instead of, or in addition to, the encryption in the operating system of Apple | Each algorithm in the table is published. The app contains no secret or new algorithm. |
-| Is the app available in France? | No, for the first release | Decision D5 below. |
+| Is the app available in France? | No, while France is not in the countries of the app | Decision D5 below. |
 
 Inference: NIP-44 and NIP-04 are not "proprietary" encryption. They are public protocols on published algorithms, and
 the US rule about "non-standard cryptography" excludes published protocols. Apple writes "not accepted by
@@ -97,13 +107,15 @@ article 5).
 - The declared algorithms are ECDH on secp256k1, Schnorr BIP-340, ChaCha20, HMAC-SHA-256, HKDF-SHA-256, AES-256-CBC and
   SHA-256. The declaration also names the TLS of iOS.
 
+The operator uploaded the statement to App Store Connect on 2026-12-24. The record in Apps > Rainbrook > App
+Information > App Encryption Documentation shows Processing, with no key value.
+
 Open steps:
 
-1. The operator opens Apps > Rainbrook > App Information > App Encryption Documentation in App Store Connect.
-2. The operator adds the statement of ANSSI. Apple examines it.
-3. If Apple gives a key value, an agent puts it in `ITSEncryptionExportComplianceCode`. The key goes into
-   `Rainbrook/Info.plist` and `Configuration/xtool-info.plist`.
-4. The operator adds France to the countries of the app.
+1. Apple examines the statement and gives a key value.
+2. An agent adds two keys to `Rainbrook/Info.plist` and `Configuration/xtool-info.plist`:
+   `ITSAppUsesNonExemptEncryption` with `YES`, and `ITSEncryptionExportComplianceCode` with the key value.
+3. The operator adds France to the countries of the app.
 
 ## Stop: A Change Of The Cryptography
 

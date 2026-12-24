@@ -56,3 +56,42 @@ final class WalletStoreTests: XCTestCase {
         XCTAssertNil(read)
     }
 }
+
+/// ADR 0007 §Storage: only a new installation deletes the wallet connection of an earlier installation.
+final class WalletCleanupTests: XCTestCase {
+    private var suite = ""
+    private var defaults = UserDefaults.standard
+    private var folder = URL(fileURLWithPath: "/")
+
+    override func setUpWithError() throws {
+        suite = "WalletCleanupTests-\(UUID().uuidString)"
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private var cleanup: WalletCleanup { WalletCleanup(defaults: defaults, dataFolder: folder) }
+
+    func testANewInstallationIsDueUntilTheDeletionIsComplete() {
+        XCTAssertTrue(cleanup.isDue())
+        defaults.set(true, forKey: "rainbrook.chimeWhileConnecting")
+        XCTAssertTrue(cleanup.isDue(), "After a deletion that failed, the next start must try again.")
+        cleanup.finish()
+        XCTAssertFalse(cleanup.isDue())
+    }
+
+    func testAnUpdateWithSettingsKeepsTheWallet() {
+        defaults.set(1000, forKey: "rainbrook.dailyLimitSats")
+        XCTAssertFalse(cleanup.isDue(), "ADR 0007 §Storage: an update must not delete the wallet connection.")
+        XCTAssertFalse(cleanup.isDue())
+    }
+
+    func testAnUpdateWithFilesKeepsTheWallet() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        XCTAssertFalse(cleanup.isDue(), "ADR 0007 §Storage: an update must not delete the wallet connection.")
+    }
+}

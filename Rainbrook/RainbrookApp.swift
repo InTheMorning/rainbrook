@@ -38,6 +38,8 @@ struct RainbrookApp: App {
             Task { try? await WalletStore(secrets: KeychainSecretStore()).remove() }
         }
         #endif
+        // ADR 0007 §Storage: this must run before each model reads or writes its stored data.
+        KeychainSecretStore().deleteAtNewInstallation()
         let follows = FollowsModel()
         self.follows = follows
         StationsModel.shared.configure(client: follows.client)

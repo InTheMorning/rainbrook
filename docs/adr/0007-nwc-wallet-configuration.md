@@ -7,6 +7,8 @@
 - Revised: 2026-12-07. musicindex ADR 0123 moved the URI parse, the events, the signatures and the ciphers to
   musicindex-lib. §Validation, §Encryption and signatures, §Module boundaries, the Consequences, the Invariants and
   the mechanical criteria changed in this record.
+- Operator choice, orchestrator default of 2026-12-24, the operator can change it: at the first start of a new
+  installation, the app deletes the wallet connection of the earlier installation. §Storage has the rule.
 - Class: situational. Supersede this record when the wallet connection method or its storage changes.
 - Related: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) puts all configuration in the settings sheet. [ADR 0006](0006-audio-session-off-main-thread.md) keeps blocking calls off the main thread.
 
@@ -84,6 +86,10 @@ The error message does not contain the URI or the secret.
   - The app plays while the phone is locked, so payments must read the secret after the first unlock.
   - `ThisDeviceOnly` keeps the secret out of backups and other devices.
 - The item is not synchronizable through iCloud Keychain.
+- iOS can keep the item after the user deletes the app. Thus the app deletes the item at the first start of a new
+  installation, before it reads the wallet. If the deletion fails, the next start tries again.
+- An update is not a new installation. If the app has settings or files, the item stays. `WalletCleanup` finds this
+  difference.
 - Keychain calls run on a background queue, as ADR 0006 requires for blocking calls.
 - The URI and the secret do not go into UserDefaults, logs, Now Playing information, crash reports or error messages.
 
@@ -173,6 +179,9 @@ tests the URI rules, the signatures and the ciphers.
 - The default daily limit is 1000 sats.
 - A `get_info` request event has kind 23194 and the wallet `p` tag.
 - `NWCClient` ignores a forged info event and a forged response event.
+- `WalletCleanup` tells the app to delete the item at a new installation, and not at an update.
+  An agent also examined this in the simulator on 2026-12-24, with an app that had a local signature. Before the
+  correction, the wallet stayed connected after the app was deleted and installed again.
 - `scripts/check.sh` passes.
 
 ### Visual

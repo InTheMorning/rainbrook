@@ -14,7 +14,8 @@ final class KeychainSecretStore: SecretStore {
 
     private let service: String
     private let account: String
-    private let queue = DispatchQueue(label: "org.musicindex.rainbrook.keychain")
+    /// One queue for all instances, so the deletion at a new installation runs before each read.
+    private static let queue = DispatchQueue(label: "org.musicindex.rainbrook.keychain")
 
     init(service: String = "org.musicindex.rainbrook.nwc", account: String = "default") {
         self.service = service
@@ -28,20 +29,30 @@ final class KeychainSecretStore: SecretStore {
 
     func write(_ value: String) async throws {
         let data = Data(value.utf8)
-        let result = try await updateItem(with: data)
-        guard result == .notFound else { return }
-        try await addItem(with: data)
+        if try await updateItem(with: data) == .notFound { try await addItem(with: data) }
+        WalletCleanup.standard.finish()
     }
 
     func delete() async throws {
         try await deleteItem()
     }
 
+    /// ADR 0007 §Storage: deletes the wallet connection that an earlier installation left.
+    /// Call it at the start, before a model reads the wallet. The caller does not wait.
+    func deleteAtNewInstallation() {
+        guard WalletCleanup.standard.isDue() else { return }
+        let query = searchQuery()
+        Self.queue.async {
+            let status = SecItemDelete(query as CFDictionary)
+            if status == errSecSuccess || status == errSecItemNotFound { WalletCleanup.standard.finish() }
+        }
+    }
+
     // MARK: - Keychain calls, each in its own dispatch queue block
 
     private func copyData() async throws -> Data? {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data?, Error>) in
-            queue.async {
+            Self.queue.async {
                 var item: CFTypeRef?
                 let status = SecItemCopyMatching(self.searchQuery(returningData: true) as CFDictionary, &item)
                 switch status {
@@ -55,7 +66,7 @@ final class KeychainSecretStore: SecretStore {
 
     private func updateItem(with data: Data) async throws -> UpdateResult {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<UpdateResult, Error>) in
-            queue.async {
+            Self.queue.async {
                 let status = SecItemUpdate(self.searchQuery() as CFDictionary, [kSecValueData as String: data] as CFDictionary)
                 switch status {
                 case errSecSuccess: continuation.resume(returning: .updated)
@@ -68,7 +79,7 @@ final class KeychainSecretStore: SecretStore {
 
     private func addItem(with data: Data) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            queue.async {
+            Self.queue.async {
                 var query = self.searchQuery()
                 query[kSecValueData as String] = data
                 query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -83,7 +94,7 @@ final class KeychainSecretStore: SecretStore {
 
     private func deleteItem() async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            queue.async {
+            Self.queue.async {
                 let status = SecItemDelete(self.searchQuery() as CFDictionary)
                 switch status {
                 case errSecSuccess, errSecItemNotFound: continuation.resume()

@@ -290,6 +290,8 @@ final class CoverStoreTests: XCTestCase {
         early.cancel()
         let stopped = await early.value
         XCTAssertNil(stopped)
+        // The store stops the request in a separate task.
+        while await http.canceled.isEmpty { await Task.yield() }
         let canceled = await http.canceled
         XCTAssertEqual(canceled, [0])
         await http.complete(1, .init(status: 200, body: image))

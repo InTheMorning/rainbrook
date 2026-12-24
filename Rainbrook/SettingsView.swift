@@ -99,6 +99,8 @@ struct SettingsView<MiniPlayerView: View>: View {
                             .accessibilityIdentifier(row.accessibilityID)
                         }
                     } footer: {
+                        // musicindex ADR 0164 R-EXPLICIT-7: the toggle is the last row of its group.
+                        if rows.last?.kind == .explicitContent { Text(liveStatement(language: appLanguage)) }
                         if rows.first?.kind == groups.last?.first?.kind { Text("Each change applies at once.") }
                     }
                 }

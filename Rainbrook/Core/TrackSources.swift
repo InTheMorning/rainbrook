@@ -78,6 +78,8 @@ public struct PlayerSources {
     private var trackMedia: (playID: String, media: TrackMedia)?
     public private(set) var currentURL: String?
     public private(set) var versionPosition: Double?
+    /// The position of the main recording while a version plays (musicindex ADR 0165 R-SELECT-3 item 2).
+    private var keptPosition: Double?
     /// The entry that the listener selected. It is nil after a failure gives a different candidate.
     private var selected: SourceEntry?
     public var hasSelection: Bool { selected != nil }
@@ -90,6 +92,7 @@ public struct PlayerSources {
         self.versions = versions
         currentURL = nil
         versionPosition = nil
+        keptPosition = nil
         selected = nil
     }
 
@@ -97,6 +100,7 @@ public struct PlayerSources {
         item = nil
         currentURL = nil
         versionPosition = nil
+        keptPosition = nil
         selected = nil
     }
 
@@ -136,10 +140,11 @@ public struct PlayerSources {
     ) -> (trial: SourceTrial, first: TrialSource, start: Double?)? {
         guard let item, item != .typedStation, !entry.isCurrent else { return nil }
         guard let (trial, first) = trial(of: entry, playID: playID) else { return nil }
-        let start = selectionStart(item: item, group: entry.group, position: position)
-        versionPosition = entry.group == .version ? start : nil
+        let next = selectionStart(item: item, group: entry.group, position: position, keptPosition: keptPosition)
+        keptPosition = next.keptPosition
+        versionPosition = entry.group == .version ? next.start : nil
         selected = entry
-        return (trial, first, start)
+        return (trial, first, next.start)
     }
 
     /// A new trial of the selected entry, for a play that continues after its item is lost.
@@ -156,6 +161,7 @@ public struct PlayerSources {
         currentURL = source?.urlText
         if let source, source.candidateIndex > 0 {
             versionPosition = nil
+            keptPosition = nil
             selected = nil
         }
     }

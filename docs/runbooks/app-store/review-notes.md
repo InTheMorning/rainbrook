@@ -2,7 +2,7 @@
 
 - Status: draft. The operator fills each field in angle brackets, then pastes the block below into App Store
   Connect, field "Notes" of App Review Information.
-- Limit: 4000 bytes. The block below has 3409 bytes before the operator fills the fields.
+- Limit: 4000 bytes. The block below has 3607 bytes before the operator fills the fields.
 - Examined on 2026-12-24: Rainbrook `6cc6fe3`.
 - Owner: [the submission plan](../../plans/app-store-submission-plan.md) §The review notes and R6.
 
@@ -13,7 +13,8 @@ Before each submission:
 3. Do not submit a build without the functions of item 6 (musicindex ADR 0164): the toggle, the mark and the report.
    The app has them from commit `7ee1e65`. The live node must also give the explicit flag for each list (R-EXPLICIT-4
    item 7), and on 2026-12-24 it does not. Compare each word of item 6 with the build. A live item in the lists of the
-   Live tab has no ⋯ menu, so a person cannot report it there.
+   Live tab has no ⋯ menu, so a person cannot report it there. The
+   row **Report a Content Concern** in About is the contact for it (R-EXPLICIT-8).
 4. Record a video of one manual boost, from the player to the paid result. Attach it as an App Review attachment.
 
 The block (plain text, one paragraph on each line):
@@ -42,7 +43,7 @@ Its budget is <N> sats. Then play "<TEST FEED TRACK>" and tap the heart. The att
 
 5. Content: the app has no built-in station or feed. The publishers supply the streams and feeds for playback in any player. <STATION PERMISSIONS>. Downloads come only from the audio files that a feed publishes. The app does not record streams.
 
-6. Explicit content: items that their publisher marks as explicit are hidden by default in Search, Live and the public lists. The listener can show them with Settings > Show explicit content, which is off after installation. Items that the listener saved stay in the Library. Each explicit item that shows has the mark "E". To report an item of the index, open its menu (...) and tap Report This Content, the last item. It opens an email to privacy@musicindex.org with the item and an empty line for the reason. The listener sends the email.
+6. Explicit content: items that their publisher marks as explicit are hidden by default in Search, Live and the public lists. The listener can show them with Settings > Show explicit content, which is off after installation. Items that the listener saved stay in the Library. Each explicit item that shows has the mark "E". To report an item of the index, open its menu (...) and tap Report This Content, the last item. It opens an email to privacy@musicindex.org with the item and an empty line for the reason. The listener sends the email. Live shows are not reviewed. A show can have content that its feed does not mark as explicit. For each other concern, Settings > About > Report a Content Concern opens an email to the same address.
 
 7. Background audio is for playback. The camera only scans the QR code of a wallet. Local network access is for a server on the listener's network. NSAllowsArbitraryLoadsForMedia is set because some publishers serve radio streams and audio files only over HTTP. It applies only to media playback.
 

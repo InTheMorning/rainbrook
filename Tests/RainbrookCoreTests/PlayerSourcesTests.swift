@@ -48,6 +48,10 @@ final class PlayerSourcesTests: XCTestCase {
         XCTAssertEqual(sources.select(video, playID: nil, position: 23)?.start, 23)
         let alternate = try entry(version, in: sources)
         XCTAssertEqual(sources.select(alternate, playID: nil, position: 23)?.start, 0)
+        let other = try entry(otherVersion, in: sources)
+        XCTAssertEqual(sources.select(other, playID: nil, position: 7)?.start, 0)
+        XCTAssertEqual(sources.select(video, playID: nil, position: 9)?.start, 23)
+        XCTAssertEqual(sources.select(video, playID: nil, position: 30)?.start, 30)
 
         var live = makeSources(item: .liveItem)
         let liveVersion = try entry(version, in: live)

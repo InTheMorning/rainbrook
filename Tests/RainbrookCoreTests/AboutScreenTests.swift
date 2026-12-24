@@ -5,14 +5,18 @@ import XCTest
 
 /// musicindex ADR 0145 R-ABOUT-1 to R-ABOUT-3.
 final class AboutScreenTests: XCTestCase {
-    /// R-ABOUT-1 item 4 and R-ABOUT-2: the four rows, in sequence, with their addresses.
+    /// R-ABOUT-1 item 4 and R-ABOUT-2: the five rows, in sequence, with their addresses.
     func testAboutRowsAndAddresses() {
         XCTAssertEqual(AboutScreen.title, "About")
-        XCTAssertEqual(AboutScreen.rows.map(\.kind), [.privacyPolicy, .support, .sourceCode, .licenses])
-        XCTAssertEqual(AboutScreen.rows.map(\.title), ["Privacy Policy", "Support", "Source Code", "Licenses"])
+        XCTAssertEqual(AboutScreen.rows.map(\.kind), [.privacyPolicy, .support, .contentConcern, .sourceCode, .licenses])
+        XCTAssertEqual(AboutScreen.rows.map(\.title), [
+            "Privacy Policy", "Support", "Report a Content Concern", "Source Code", "Licenses"
+        ])
+        XCTAssertEqual(AboutScreen.rows.map(\.value), [nil, nil, "privacy@musicindex.org", nil, nil])
         XCTAssertEqual(AboutScreen.rows.map(\.url?.absoluteString), [
             "https://musicindex.org/rainbrook/privacy",
             "https://musicindex.org/rainbrook/support",
+            "mailto:privacy@musicindex.org",
             "https://github.com/InTheMorning/rainbrook",
             nil
         ])

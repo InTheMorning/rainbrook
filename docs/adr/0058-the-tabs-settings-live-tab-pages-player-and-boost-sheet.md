@@ -20,6 +20,8 @@
   (musicindex ADR 0165 R-VIDEO-2 items 5 to 7).
 - Revised: 2026-12-24, the new items 111 to 116. The player screen has the source line and its menu (musicindex ADR 0165
   R-SELECT-1 to R-SELECT-5).
+- Revised: 2026-12-24, the new item 117 and item 114. The Settings root has the statement for live shows (musicindex ADR
+  0164 R-EXPLICIT-7), and musicindex ADR 0165 R-SELECT-3 item 2 now owns the position after a version.
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -49,7 +51,7 @@
     musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100 and item 110. R-SELECT-1 to R-SELECT-5: items 111
     to 116.
   - musicindex ADR 0164 (`docs/adr/0164-the-phone-apps-hide-explicit-items-by-default.md` in musicindex),
-    R-EXPLICIT-2 to R-EXPLICIT-6: items 101 to 109.
+    R-EXPLICIT-2 to R-EXPLICIT-7: items 101 to 109 and item 117.
   - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item and of a
     station from a feed).
 - Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
@@ -427,12 +429,12 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
      selection also stays after a pause. It ends with a different item, a Stop or an interruption, for example a phone
      call. Then the usual sequence starts.
 114. A version starts at zero, and the app does not store its position. After a version, a format starts at the position
-     of the main recording.
+     of the main recording (musicindex ADR 0165 R-SELECT-3 item 2). The crate gives the two positions.
 115. While a downloaded file plays, the line shows **Downloaded** and no entry has a check mark. A selection plays from
      the network, and the file stays.
 116. When the track read does not contain the address that plays, the line does not show.
 
-Items 112 to 116 are choices of this session, open for the operator (musicindex ADR 0165 open point 7 for item 115).
+Items 112, 113, 115 and 116 are choices of this session, open for the operator (musicindex ADR 0165 open point 7 for item 115).
 
 ### The info menu
 
@@ -561,6 +563,8 @@ the parts of Rainbrook.
 
 101. The toggle **Show explicit content** of the Settings root starts with off (musicindex ADR 0164 R-EXPLICIT-2).
      The app keeps the value in the key `rainbrook.showExplicit`.
+117. Below this toggle, the footer of its group shows the statement of the crate for live shows, with each value of the
+     toggle (R-EXPLICIT-7).
 102. `SavedCatalogFilter` holds one `ListFilter` with the saved text and the value of the toggle. The crate hides the
      items (R-EXPLICIT-4). A change of the toggle starts each open list and page again.
 103. When the crate hides a track or a release of a page, the page shows the text of the crate, "Explicit content is
@@ -833,6 +837,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - With the toggle of item 101 off, a release with an explicit track shows the text of item 103 below its rows. With the
   toggle on, the track shows and the text does not.
 - The mark of item 106 is easy to see and does not cut the title, also with a large text size.
+- The statement of item 117 shows below the toggle. In **About**, **Report a Content Concern** shows the address and
+  opens an empty message to it.
 - The report of item 107 opens a message with the correct item in the email app.
 - The page shows an error for the text `rain`, and a warning for the text `-host:wavlake`.
 - After a save of `-host:wavlake.com` on a node that cannot apply the field, Search shows the note of

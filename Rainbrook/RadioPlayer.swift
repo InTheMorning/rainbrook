@@ -1603,9 +1603,10 @@ final class RadioPlayer: ObservableObject {
         guard request.wantsPlayback, let current = sourceMenu?.entries.first(where: {
             $0.group == entry.group && $0.candidate == entry.candidate
         }), !current.isCurrent else { return }
+        // The stored position stays the position of the main recording while a version plays.
+        let position = currentTrackPosition
         keepTrackPosition()
-        // A version is a different recording. A format after a version starts at the position of the main recording.
-        guard let selection = playerSources.select(current, playID: currentTrackPlayID, position: queueView.resumeSeconds)
+        guard let selection = playerSources.select(current, playID: currentTrackPlayID, position: position)
         else { return }
         sourceTrial = selection.trial
         if paused {

@@ -11,9 +11,14 @@ struct AboutView: View {
                     if let url = row.url {
                         Link(destination: url) {
                             HStack {
-                                Text(row.title).foregroundStyle(.primary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(row.title).foregroundStyle(.primary)
+                                    if let value = row.value {
+                                        Text(value).font(.footnote).foregroundStyle(Color.secondary)
+                                    }
+                                }
                                 Spacer()
-                                Image(systemName: "arrow.up.forward")
+                                Image(systemName: row.kind == .contentConcern ? "envelope" : "arrow.up.forward")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                                     .accessibilityHidden(true)

@@ -7,8 +7,8 @@
 - The text calls a boost an optional gift. It promises no earnings and no rewards (Guideline 3.1.5(v)).
 
 App Store Connect has two French languages, and each one has its own text here: French, and French (Canada). They differ
-in the words for a podcast and a playlist. The screens of the app have the two languages, but the labels that
-musicindex-lib gives stay in English until its language task 002. The French text does not say that the app is in French.
+in the words for a podcast and a playlist. The app and the labels that musicindex-lib gives have the two languages. No
+French reader examined them, so the French text does not say that the app is in French.
 
 The keywords of French (Canada) have the word `podcast`, because the subtitle has the word "balados" (recommended value).
 

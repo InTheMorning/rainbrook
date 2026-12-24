@@ -526,7 +526,7 @@ Complete these checks before normal use of the automation.
 | Do an action with **Undo** in Light, in Dark, at the largest text size and with VoiceOver. | You can read the full pill. VoiceOver reads its text and **Undo**. |
 | Tap **Follow** on an artist page, a label page and a curator page. | Each page shows the followed state after the tap. |
 | Unfollow an artist with rows on **Live**. | The rows of that artist leave at once. |
-| Look at **Public playlists** with a playlist whose curator link has no confirmation. | The curator rows show, with the note "unverified link". |
+| Look at **Public playlists** with a playlist whose curator link has no confirmation. | The curator rows show, with the note "claim". |
 | Add a private feed, then refresh it. | The release stays in the Library with the mark "Private". |
 | Play a track of a private release with a value block, then open the boost sheet. | The sheet shows the split of the feed. |
 | Open the Library **Artists** tiles with an artist that has a name only and two or more releases with covers. | The tile shows the mosaic of the covers in the logo shape. |

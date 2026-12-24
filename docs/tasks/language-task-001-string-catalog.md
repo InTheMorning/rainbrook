@@ -85,5 +85,5 @@ Visual (a person):
 
 ## Known limits
 
-- The French files of musicindex-lib have no messages, so its texts stay in English.
+- The French texts of musicindex-lib (from `c481ec8`) are a draft that no French reader examined.
 - A queue that an earlier version saved keeps its title in the language of its start.

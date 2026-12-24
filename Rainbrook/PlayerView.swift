@@ -18,8 +18,6 @@ struct PlayerView: View {
     @State private var showingFullScreen = false
     /// Stays true until the full screen is closed, so the cover square takes the picture only after it.
     @State private var fullScreenHasPicture = false
-    /// ADR 0035 §The HLS window item 6: the bar position during a drag. The seek occurs when the listener releases the bar.
-    @State private var seekDraft: Double?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,18 +25,6 @@ struct PlayerView: View {
     init(player: RadioPlayer, trackInfo: TrackInfoModel) {
         self.player = player
         self.trackInfo = trackInfo
-    }
-
-    private var model: PlayerScreenView {
-        playerScreen(input: PlayerScreenInput(
-            state: player.state,
-            hasSavedStream: selectedStation != nil || player.liveItem != nil,
-            waitingForNetwork: player.waitingForNetwork,
-            source: player.transport,
-            window: player.window,
-            position: player.position,
-            durationSeconds: player.trackDuration
-        ), language: appLanguage)
     }
 
     private var sourceName: SourceName {
@@ -119,7 +105,7 @@ struct PlayerView: View {
                 QueueView(player: player)
             }
             .fullScreenCover(isPresented: $showingFullScreen, onDismiss: { fullScreenHasPicture = false }) {
-                FullScreenVideo(player: player.videoPlayer)
+                FullScreenVideo(player: player)
             }
             .onChange(of: player.hasPicture) { _, hasPicture in
                 if !hasPicture { showingFullScreen = false }
@@ -153,7 +139,8 @@ struct PlayerView: View {
 
     // The title and the artist show on one line, so the artwork keeps its height (operator choice 2026-12-06).
     private var controls: some View {
-        VStack(spacing: 16) {
+        let model = player.playerScreenModel
+        return VStack(spacing: 16) {
             VStack(spacing: 6) {
                 Text(trackInfo.lines.title)
                     .font(.title2.bold())
@@ -207,9 +194,9 @@ struct PlayerView: View {
             // ADR 0035 §The player screen item 4: an HLS station keeps the row of the window while it is stopped.
             // A source with no window has no row, and the main control stays at the bottom of the text space.
             if transportSeekRange(source: player.transport) == .item {
-                trackSeekRow(model.seekRow)
+                TrackSeekRow(player: player, row: model.seekRow)
             } else if transportHasWindow(source: player.transport) {
-                windowRow(model.windowRow)
+                WindowSeekRow(player: player, row: model.windowRow)
             }
 
             HStack(spacing: 32) {
@@ -217,24 +204,7 @@ struct PlayerView: View {
                 // and no other control moves into its position.
                 sideButton(player.transport.leadingControl(hasWindow: model.windowRow != nil), identifier: "backButton")
 
-                Button {
-                    switch model.control {
-                    case .play: player.playFromControls()
-                    case .pause: player.pause()
-                    case .stop: player.stop()
-                    }
-                } label: {
-                    Image(systemName: Self.controlSymbol(model.control))
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 80, height: 80)
-                        // ADR 0014 §Player screen: an opacity pulse while the app connects. The pulse moves no item.
-                        .symbolEffect(.pulse, options: .repeating, isActive: model.isConnecting)
-                }
-                .disabled(!model.isControlEnabled)
-                .accessibilityLabel(Self.controlLabel(model.control))
-                .accessibilityValue(model.isConnecting ? "Connecting" : "")
-                .accessibilityIdentifier("playbackButton")
+                MainPlaybackButton(player: player, model: model, size: 80)
 
                 // ADR 0035 §The HLS window item 8: **Go live** shows only behind the threshold.
                 sideButton(player.transport.trailingControl(showsGoLive: model.windowRow?.showsGoLive == true),
@@ -334,112 +304,6 @@ struct PlayerView: View {
             return [.init(target: .release(feedGuid: item.feedGuid), name: trackInfo.lines.album ?? item.title)]
         }
         return targets
-    }
-
-    private func trackSeekRow(_ row: SeekRow?) -> some View {
-        VStack(spacing: 4) {
-            if let row, let duration = player.trackDuration {
-                Slider(
-                    value: Binding(
-                        get: {
-                            playerSeekRow(position: seekDraft ?? row.fraction * duration, durationSeconds: duration, language: appLanguage).fraction * duration
-                        },
-                        set: { seekDraft = $0 }
-                    ),
-                    in: 0...duration
-                ) { editing in
-                    if !editing, let draft = seekDraft {
-                        player.seekTrack(to: draft)
-                        seekDraft = nil
-                    }
-                }
-                .frame(minHeight: 44)
-                .accessibilityLabel("Position")
-                .accessibilityValue(row.spokenValue)
-                .accessibilityAdjustableAction { direction in
-                    let position = row.fraction * duration
-                    switch direction {
-                    case .increment: player.seekTrack(to: position + 15)
-                    case .decrement: player.seekTrack(to: position - 15)
-                    @unknown default: break
-                    }
-                }
-                .accessibilityIdentifier("trackSeekBar")
-                .id(player.queueView.current?.id)
-                .onDisappear { seekDraft = nil }
-            } else {
-                Color.clear.frame(height: 44)
-            }
-            HStack {
-                Text(row?.elapsed ?? " ")
-                Spacer()
-                Text(row?.remaining ?? " ")
-            }
-            .font(.footnote.monospacedDigit())
-            .foregroundStyle(.secondary)
-            .accessibilityHidden(true)
-        }
-    }
-
-    private static func controlSymbol(_ control: MainControl) -> String {
-        switch control {
-        case .play: return "play.fill"
-        case .pause: return "pause.fill"
-        case .stop: return "stop.fill"
-        }
-    }
-
-    private static func controlLabel(_ control: MainControl) -> String {
-        switch control {
-        case .play: return appText("Play")
-        case .pause: return appText("Pause")
-        case .stop: return appText("Stop")
-        }
-    }
-
-    /// ADR 0035 §The HLS window: the seek bar and the distance line. With no row, the space stays and shows nothing.
-    private func windowRow(_ row: WindowRow?) -> some View {
-        VStack(spacing: 4) {
-            if let row, row.latestPosition > row.start {
-                Slider(
-                    value: Binding(
-                        // The window moves during a drag, so the draft stays in the window.
-                        get: { player.window?.clamp(position: seekDraft ?? row.barPosition) ?? row.barPosition },
-                        set: { seekDraft = $0 }
-                    ),
-                    in: row.start...row.latestPosition
-                ) { editing in
-                    // Item 6: the seek occurs when the listener releases the bar.
-                    if !editing, let draft = seekDraft {
-                        player.seek(to: draft)
-                        seekDraft = nil
-                    }
-                }
-                .frame(minHeight: 44)
-                .accessibilityLabel("Position")
-                .accessibilityValue(
-                    player.window.map { appText("%@ behind live", playTimeSpoken(seconds: $0.distanceBehind(position: row.position), language: appLanguage)) } ?? ""
-                )
-                .accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: player.seek(to: row.position + hlsWindowBackSeconds())
-                    case .decrement: player.goBack()
-                    @unknown default: break
-                    }
-                }
-                .accessibilityIdentifier("seekBar")
-                // A new item removes the bar. A draft of the item before it must not move the new item.
-                .onDisappear { seekDraft = nil }
-            } else {
-                Color.clear.frame(height: 44)
-            }
-            Text(row?.behindLive ?? " ")
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(row?.spokenBehindLive ?? "")
-                .accessibilityHidden(row?.behindLive == nil)
-                .accessibilityIdentifier("behindLive")
-        }
     }
 }
 

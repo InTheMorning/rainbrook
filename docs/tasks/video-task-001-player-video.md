@@ -23,7 +23,7 @@ The player screen shows the picture of a source with video, in the cover square 
 - Each item is a choice of the Rainbrook session, open for the operator.
 - The app does not use `AVPlayerViewController`. Its controls pause the player without `RadioPlayer`, and the app then
   starts the recovery of a drop.
-- The full screen has only **Close**. The play controls stay on the player screen and in Control Center.
+- [Video task 002](video-task-002-full-screen-controls.md) adds the playback controls to the full screen.
 
 ## Acceptance criteria
 

@@ -1,7 +1,9 @@
 #if os(iOS)
 import AVFoundation
 import Combine
+import MusicIndexFFI
 import SwiftUI
+import RainbrookCore
 
 /// ADR 0058 items 97 to 100: the picture of the source that plays, in the cover square of the player.
 struct CoverVideo<Cover: View>: View {
@@ -36,29 +38,114 @@ struct CoverVideo<Cover: View>: View {
 
 /// ADR 0058 item 99: the picture on the full screen. The interface turns with the phone.
 struct FullScreenVideo: View {
-    let player: AVPlayer?
+    @ObservedObject var player: RadioPlayer
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isReady = false
+    @State private var controls = VideoControls()
+
+    private var assistiveControlIsOn: Bool {
+        UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+    }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        ZStack {
             Color.black.ignoresSafeArea()
-            VideoLayer(player: player, isReady: $isReady)
+            VideoLayer(player: player.videoPlayer, isReady: $isReady)
                 .ignoresSafeArea()
+            Color.clear
+                .contentShape(Rectangle())
+                .ignoresSafeArea()
+                .onTapGesture { handle(.tap) }
+                .accessibilityHidden(true)
+
+            transportControls
+                .opacity(controls.isVisible ? 1 : 0)
+                .allowsHitTesting(controls.isVisible)
+                .accessibilityHidden(!controls.isVisible)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: controls.isVisible)
+        }
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        .accessibilityAction(.escape) { dismiss() }
+        .onAppear {
+            handle(.open(isPlaying: player.state == .playing, assistiveControlIsOn: assistiveControlIsOn))
+        }
+        .onChange(of: player.state == .playing) { _, isPlaying in
+            handle(.playbackChanged(isPlaying: isPlaying))
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIAccessibility.voiceOverStatusDidChangeNotification)
+            .merge(with: NotificationCenter.default.publisher(for: UIAccessibility.switchControlStatusDidChangeNotification))) { _ in
+            handle(.assistiveControlChanged(isOn: assistiveControlIsOn))
+        }
+        .task(id: controls.deadline) { [deadline = controls.deadline] in
+            guard let deadline else { return }
+            do { try await Task.sleep(until: deadline, clock: .continuous) }
+            catch { return }
+            guard !Task.isCancelled, controls.deadline == deadline else { return }
+            handle(.time)
+        }
+    }
+
+    private var transportControls: some View {
+        let model = player.playerScreenModel
+        return ZStack {
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
                     .font(.body.bold())
-                    .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
                     .background(.black.opacity(0.5), in: Circle())
             }
             .accessibilityLabel("Close")
             .accessibilityIdentifier("closeFullScreen")
             .padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            MainPlaybackButton(player: player, model: model, size: 64) { handle(.useControl) }
+                .padding(12)
+                .background {
+                    Circle().fill(.black.opacity(0.65)).allowsHitTesting(false)
+                }
+
+            seekControls(model)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
-        .statusBarHidden()
-        .persistentSystemOverlays(.hidden)
-        .accessibilityAction(.escape) { dismiss() }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .tint(.white)
+        .environment(\.colorScheme, .dark)
+    }
+
+    @ViewBuilder
+    private func seekControls(_ model: PlayerScreenView) -> some View {
+        if transportSeekRange(source: player.transport) == .item, let row = model.seekRow {
+            TrackSeekRow(player: player, row: row, timeStyle: AnyShapeStyle(.white),
+                         onUse: { handle(.useControl) }, onDragChanged: { handle(.dragChanged($0)) })
+                .modifier(VideoSeekBackdrop())
+        } else if transportHasWindow(source: player.transport), let row = model.windowRow,
+                  row.latestPosition > row.start {
+            WindowSeekRow(player: player, row: row, timeStyle: AnyShapeStyle(.white),
+                          onUse: { handle(.useControl) }, onDragChanged: { handle(.dragChanged($0)) })
+                .modifier(VideoSeekBackdrop())
+        }
+    }
+
+    private func handle(_ event: VideoControls.Event) {
+        controls.handle(event, at: .now)
+    }
+}
+
+private struct VideoSeekBackdrop: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 8)
+            .background {
+                LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea(edges: [.horizontal, .bottom])
+                    .allowsHitTesting(false)
+            }
     }
 }
 

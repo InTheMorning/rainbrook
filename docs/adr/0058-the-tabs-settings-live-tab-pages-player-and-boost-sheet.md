@@ -16,6 +16,8 @@
   and the lists and pages hide explicit items (musicindex ADR 0164 R-EXPLICIT-2 to R-EXPLICIT-4).
 - Revised: 2026-12-24, the new items 106 to 109. An explicit item that shows has a mark, and the ⋯ menus have
   **Report This Content** (musicindex ADR 0164 R-EXPLICIT-5 and R-EXPLICIT-6).
+- Revised: 2026-12-24, item 99 and the new item 110. A touch shows the playback controls of the full screen video
+  (musicindex ADR 0165 R-VIDEO-2 items 5 to 7).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -42,7 +44,7 @@
     musicindex ADR 0125 R-VIEW-1 (the step function and the time event).
   - musicindex ADR 0139 R-NOTICE-2 (the pill of a removal).
   - musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
-    musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100.
+    musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100 and item 110.
   - musicindex ADR 0164 (`docs/adr/0164-the-phone-apps-hide-explicit-items-by-default.md` in musicindex),
     R-EXPLICIT-2 to R-EXPLICIT-6: items 101 to 109.
   - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item and of a
@@ -401,10 +403,14 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 98. The artwork shows until the first picture is ready, and for a source with no picture. The mini player and Now
     Playing always show the artwork. A tap on the artwork has no action.
 99. A tap on the video opens the full screen, with the spoken name **Full Screen** (R-VIDEO-2). The full screen has
-    the picture and one button, **Close**. It turns with the phone, and the playback continues. It closes when the
+    the picture and the controls of item 110. It turns with the phone, and the playback continues. It closes when the
     playback stops or when the next source has no picture. During a drop it stays open.
 100. In the background, the picture layer has no player, and `audiovisualBackgroundPlaybackPolicy` is
      `continuesIfPossible`. Thus the sound continues. The layer gets the player again when the app opens (R-VIDEO-3).
+110. The controls of the full screen are **Close**, the main control and the seek row of the player screen. They show
+     when the full screen opens, and a tap on the picture hides or shows them. They hide 3 seconds after the last use,
+     but only while the item plays. They stay during a drag of the seek bar, and while VoiceOver or Switch Control is
+     on. Apple gives no public value for the time, so the 3 seconds are a choice of this app, open for the operator.
 
 ### The info menu
 
@@ -721,6 +727,7 @@ Settings. The two apps keep one place.
 - `FeedPageTests`: a withheld page, its full page when the item is saved or the toggle is on, and a release with one
   explicit track (items 103 and 104).
 - `LibraryAddTargetTests`: the add of one explicit track with the toggle off gives the track (item 105).
+- `VideoControlsTests`: the times and the states of item 110.
 - `ContentReportTests`: the address of a message gives the same subject and text after the decode. Each kind of item gives
   its GUIDs, and the local items and a curator page give no report (items 107 to 109).
 - A Core test: for **Boost amount**, the text "250" gives the value 250. The text "0" and the text "abc" give the
@@ -782,6 +789,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - **Play Next** on a track. The short pill `Plays next` shows for approximately 3 seconds, with no **Undo**.
 - Play an item with a 16:9 video. The full picture shows in the square of the artwork, with a bar above it and a bar
   below it. Tap it, and turn the phone. The full screen turns to landscape. After **Close**, the sound continues.
+- On the full screen, wait until the controls hide. Touch the picture. The controls show, and pause, play and the seek
+  bar operate. They hide again after 3 seconds. With VoiceOver on, they stay.
 - Lock the phone while a video plays. The sound continues, and the lock screen shows the artwork. Open the app again.
   The picture shows at the play position.
 - The player screen has no **Settings** button. The info button opens the menu of item 49.

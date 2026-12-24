@@ -137,8 +137,7 @@ private struct SearchFieldPanelLabel: View {
     var body: some View {
         // A long name gets the ellipsis before its source, because each name row states its source (ADR 0042 item 11).
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(item.title)
-                .font(.subheadline.weight(.semibold))
+            ExplicitTitle(title: Text(item.title).font(.subheadline.weight(.semibold)), isExplicit: item.isExplicit)
                 .layoutPriority(item.isName ? 0 : 1)
             item.secondaryText
                 .font(.caption)
@@ -170,13 +169,17 @@ private struct SearchFieldPanelRow: Identifiable {
         return line + Text(" · ").foregroundStyle(.secondary) + Text(verbatim: example).foregroundStyle(style)
     }
 
+    var isExplicit: Bool {
+        if case .name(let name) = row { name.isExplicit } else { false }
+    }
+
     var isName: Bool {
         if case .name = row { true } else { false }
     }
 
     /// VoiceOver also reads the description of a field, which the row does not show.
     var accessibilityName: String {
-        [title, values, example, detail].filter { !$0.isEmpty }.joined(separator: ", ")
+        [title, isExplicit ? appText("Explicit") : "", values, example, detail].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     init(_ row: SearchFields.Row) {

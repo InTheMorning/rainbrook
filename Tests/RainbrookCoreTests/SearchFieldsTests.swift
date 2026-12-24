@@ -23,9 +23,9 @@ final class SearchFieldsTests: XCTestCase {
     func testNameChoiceUsesBindingEditAndUTF16Cursor() throws {
         let text = "é 🖖 artist:Be"
         var fields = SearchFields(text: text, cursor: text.utf16.count, options: options)
-        let rows = [ArtistNameListRow(isExplicit: false, id: "name:bea", name: "Béa Two", feedGuid: nil, imageUrl: nil)]
+        let rows = [ArtistNameListRow(isExplicit: true, id: "name:bea", name: "Béa Two", feedGuid: nil, imageUrl: nil)]
         fields.setNames(library: [], node: rows)
-        XCTAssertEqual(fields.rows.last, .name(SearchNameRow(id: "name:bea", name: "Béa Two", source: .node)))
+        XCTAssertEqual(fields.rows.last, .name(SearchNameRow(id: "name:bea", name: "Béa Two", source: .node, isExplicit: true)))
         let row = try XCTUnwrap(fields.rows.last)
         XCTAssertEqual(row.choice, .name(name: "Béa Two"))
         let edit = try XCTUnwrap(applyFieldRow(
@@ -74,7 +74,7 @@ final class SearchFieldsTests: XCTestCase {
 
         var artist = SearchFields(text: "artist:", cursor: 7, options: options)
         artist.setNames(library: [], node: [ArtistNameListRow(isExplicit: false, id: "name:bea", name: "Béa", feedGuid: nil, imageUrl: nil)])
-        XCTAssertEqual(artist.rows, [.name(SearchNameRow(id: "name:bea", name: "Béa", source: .node))])
+        XCTAssertEqual(artist.rows, [.name(SearchNameRow(id: "name:bea", name: "Béa", source: .node, isExplicit: false))])
         XCTAssertTrue(artist.panelHasContent(namesLine: nil))
     }
 

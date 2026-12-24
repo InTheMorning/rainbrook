@@ -67,4 +67,6 @@ public struct SearchNameRow: Equatable, Sendable {
     public let id: String
     public let name: String
     public let source: Source
+    /// musicindex ADR 0164 R-EXPLICIT-5 item 3: the crate gives the state of the mark.
+    public let isExplicit: Bool
 }

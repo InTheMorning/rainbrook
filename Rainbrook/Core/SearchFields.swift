@@ -71,8 +71,8 @@ public struct SearchFields: Sendable {
     /// source (musicindex ADR 0112 R-QUERY-19 item 2).
     public mutating func setNames(library: [LibraryNameRow], node: [ArtistNameListRow]) {
         rows = rows.filter { if case .name = $0 { false } else { true } }
-        rows += library.map { .name(SearchNameRow(id: $0.id, name: $0.name, source: .library)) }
-        rows += node.map { .name(SearchNameRow(id: $0.id, name: $0.name, source: .node)) }
+        rows += library.map { .name(SearchNameRow(id: $0.id, name: $0.name, source: .library, isExplicit: $0.isExplicit)) }
+        rows += node.map { .name(SearchNameRow(id: $0.id, name: $0.name, source: .node, isExplicit: $0.isExplicit)) }
     }
 
     public static func examples(options: SearchPlanOptions) -> [String] {

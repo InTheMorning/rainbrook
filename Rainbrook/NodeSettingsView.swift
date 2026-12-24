@@ -17,13 +17,13 @@ struct NodeSettingsView: View {
     var body: some View {
         Form {
             Section {
-                addressField("Node address", text: $draft.address, placeholder: defaultNode(), id: "node-address")
+                addressField(appText("Node address"), text: $draft.address, placeholder: defaultNode(), id: "node-address")
             } footer: {
                 Text("The node gives the addresses of the index and the image cache.")
             }
             Section {
-                addressField("Index", text: $draft.index, placeholder: model.advertised.index, id: "node-index")
-                addressField("Image cache", text: $draft.imageCache, placeholder: model.advertised.imageCache ?? "None",
+                addressField(appText("Index"), text: $draft.index, placeholder: model.advertised.index, id: "node-index")
+                addressField(appText("Image cache"), text: $draft.imageCache, placeholder: model.advertised.imageCache ?? appText("None"),
                              id: "node-image-cache")
             } header: {
                 Text("Overrides")

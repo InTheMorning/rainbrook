@@ -278,6 +278,13 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   toolchain 1.99.1 with the targets `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
 - The gate runs `check_adr_links.py` of the `project-baseline` skill with `--bar-from 0024`. Each new ADR has a
   `- Bar:` line. A new ADR also gets a row in `docs/adr/README.md`.
+- Each app text comes from `Rainbrook/Localizable.xcstrings`, in English, in French and in Quebec French
+  (`fr-CA`, musicindex ADR 0162). A SwiftUI literal is a key. Each other app text uses `appText` (`Rainbrook/Core/AppText.swift`). After a new or changed
+  text, do these steps. The gate fails without them.
+  1. Run `scripts/check-strings.py --update` and add the `fr` text, with the words of
+     `../../musicindex/docs/glossary.md`. If the `fr-CA` text is different, add it to `Configuration/fr-CA.json`.
+     Then run `--update` again. It makes `fr-CA` in the catalogs, and a person does not edit that part.
+  2. Run `scripts/build-strings.sh` and commit `Configuration/Localization/`. A person does not edit that folder.
 - After a change to `Rainbrook/RadioIntents.swift`, run `scripts/generate-app-intents-metadata.sh` and commit the
   result (ADR 0003). On Linux, set `XCODEBUILD` to a command that runs `/etc/aiwrap-x86sim tool xcodebuild`, and
   set `APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING=NO`.

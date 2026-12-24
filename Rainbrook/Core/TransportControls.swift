@@ -16,11 +16,11 @@ public enum TransportSideControl: Equatable, Sendable {
 
     public var label: String {
         switch self {
-        case .previous: "Previous"
-        case .next: "Next"
-        case .back: "Back 15 seconds"
-        case .forward: "Forward 30 seconds"
-        case .goLive: "Go live"
+        case .previous: appText("Previous")
+        case .next: appText("Next")
+        case .back: appText("Back 15 seconds")
+        case .forward: appText("Forward 30 seconds")
+        case .goLive: appText("Go live")
         }
     }
 }

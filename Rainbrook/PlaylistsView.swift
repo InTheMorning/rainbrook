@@ -122,14 +122,14 @@ private struct PersonalPlaylistsContent: View {
 
     private var sections: LibraryListSections<PersonalListRow, some View> {
         LibraryListSections(rows: rows.map { PersonalListRow(playlist: $0) }, sort: sort, view: view,
-                            heading: playlistsSectionTitle(section: .yours), headingActionTitle: "+ New",
-                            headingAction: create, emptyText: "Make a playlist with + New.", rowsAreSorted: true,
+                            heading: playlistsSectionTitle(section: .yours), headingActionTitle: appText("+ New"),
+                            headingAction: create, emptyText: appText("Make a playlist with + New."), rowsAreSorted: true,
                             earlySection: "personal", artwork: { EntityArtworkInput.personalPlaylist($0.playlist).resolve() }) { row in
             LibraryRouteLink(route: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name), view: view) {
                 LibraryItemLabel(title: row.playlist.name,
-                                 subtitle: ActionMessageText.count(row.playlist.entries.count, unit: .track) + " · on this iPhone",
+                                 subtitle: ActionMessageText.count(row.playlist.entries.count, unit: .track) + " · " + appText("on this iPhone"),
                                  cover: nil,
-                                 typeWord: "Your playlist · on this iPhone", color: ColorTokens.playlist,
+                                 typeWord: appText("Your playlist · on this iPhone"), color: ColorTokens.playlist,
                                  date: Date(timeIntervalSince1970: Double(row.playlist.created)), view: view, subtitleSymbol: "lock.fill",
                                  entityArtwork: EntityArtworkInput.personalPlaylist(row.playlist).resolve())
             }

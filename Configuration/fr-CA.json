@@ -1,0 +1,27 @@
+{
+  "Localizable.xcstrings": {
+    "Add to Playlist…": "Ajouter à la liste de lecture…",
+    "Allow camera access in Settings to scan a QR code.": "Autorisez l’accès à l’appareil photo dans Réglages pour balayer un code QR.",
+    "Copy the connection text from your wallet, then tap Paste. Or scan its connection QR code.": "Copiez le texte de connexion de votre portefeuille, puis touchez Coller. Vous pouvez aussi balayer son code QR de connexion.",
+    "Delete Playlist": "Supprimer la liste de lecture",
+    "Make a playlist with + New.": "Créez une liste de lecture avec + Nouvelle.",
+    "New Playlist": "Nouvelle liste de lecture",
+    "No new music yet. Follow an artist, a release or a playlist, and new items show here.": "Aucune nouveauté musicale pour le moment. Suivez un artiste, une sortie ou une liste de lecture, et les nouveautés s’affichent ici.",
+    "Playlist": "Liste de lecture",
+    "Playlists": "Listes de lecture",
+    "Podcasts": "Balados",
+    "Remove from Playlist": "Retirer de la liste de lecture",
+    "Scan QR Code": "Balayer le code QR",
+    "Scan the connection QR code of your wallet.": "Balayez le code QR de connexion de votre portefeuille.",
+    "The artists and podcasters that receive a boost also receive the boost message and your name.": "Les artistes et les baladodiffuseurs qui reçoivent un boost reçoivent aussi le message du boost et votre nom.",
+    "The artists and podcasters that receive this boost also receive the message.": "Les artistes et les baladodiffuseurs qui reçoivent ce boost reçoivent aussi le message.",
+    "The playlists could not be saved. Try again.": "Impossible d’enregistrer les listes de lecture. Réessayez.",
+    "This playlist was deleted.": "Cette liste de lecture a été supprimée.",
+    "Your playlist · on this iPhone": "Votre liste de lecture · sur cet iPhone",
+    "Your playlists stay on this iPhone. A public playlist is a feed. You follow it, and you cannot change it here.": "Vos listes de lecture restent sur cet iPhone. Une liste de lecture publique est un flux. Vous la suivez, et vous ne pouvez pas la modifier ici."
+  },
+  "InfoPlist.xcstrings": {
+    "NSCameraUsageDescription": "Rainbrook utilise l’appareil photo uniquement pour balayer le code QR de connexion de votre portefeuille."
+  },
+  "AppShortcuts.xcstrings": {}
+}

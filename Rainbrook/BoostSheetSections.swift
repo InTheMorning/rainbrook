@@ -151,7 +151,7 @@ private struct BoostPaymentRow: View {
                     }
                     .frame(width: BoostRouteSize.meterWidth, height: BoostRouteSize.meterHeight)
                     .accessibilityHidden(true)
-                    Text(row.percentageText + (row.fee ? " fee" : ""))
+                    Text(row.fee ? appText("%@ fee", row.percentageText) : row.percentageText)
                         .monospacedDigit()
                         .frame(width: 90, alignment: .trailing)
                 }

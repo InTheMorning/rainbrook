@@ -10,13 +10,13 @@ public struct NWCConnection: Equatable, Sendable, CustomStringConvertible, Custo
         public var errorDescription: String? {
             switch self {
             case .scheme:
-                return "This is not a Nostr Wallet Connect link."
+                return appText("This is not a Nostr Wallet Connect link.")
             case .publicKey:
-                return "The wallet key in the link is not correct."
+                return appText("The wallet key in the link is not correct.")
             case .relay:
-                return "The link must contain a secure relay address (wss)."
+                return appText("The link must contain a secure relay address (wss).")
             case .secret:
-                return "The secret in the link is not correct."
+                return appText("The secret in the link is not correct.")
             }
         }
     }

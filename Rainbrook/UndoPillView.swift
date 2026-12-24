@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import RainbrookCore
 import UIKit
 import MusicIndexFFI
 
@@ -14,7 +15,7 @@ struct UndoPillView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let number = pill.undo {
-                Button(pill.undoWord ?? "Undo") { undo(number) }
+                Button(pill.undoWord ?? appText("Undo")) { undo(number) }
                     .buttonStyle(.borderless)
                     .fixedSize(horizontal: true, vertical: true)
                     .frame(minWidth: 44, minHeight: 44)

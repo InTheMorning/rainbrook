@@ -5,7 +5,7 @@ public enum FilterStateText {
         switch state {
         case .off, .full: nil
         case .partial(_, let note), .tooManyExclusions(let note): note
-        case .noRow: "No result. The saved filter removes each row."
+        case .noRow: appText("No result. The saved filter removes each row.")
         }
     }
 
@@ -21,10 +21,10 @@ public enum FilterStateText {
         _ state: ListState?, isCurrentRequest: Bool, fields: SearchFields
     ) -> String? {
         guard isCurrentRequest, fields.nameList != nil, case .failed = state else { return nil }
-        return "Names from Music Index did not load. The next change of the text tries again."
+        return appText("Names from Music Index did not load. The next change of the text tries again.")
     }
 
     public static func libraryLine(_ missing: [String]) -> String? {
-        missing.isEmpty ? nil : "This list does not apply \(missing.joined(separator: ", ")) of the saved filter"
+        missing.isEmpty ? nil : appText("This list does not apply %@ of the saved filter", missing.joined(separator: ", "))
     }
 }

@@ -32,7 +32,7 @@ extension LibraryArtistRow: Identifiable {
     public var cover: Cover? { Cover(artworkUrl, source: .index) }
     public var canSelect: Bool { !feedGuids.isEmpty }
     public var detail: String {
-        feedGuids.isEmpty ? "Following" : ActionMessageText.count(feedGuids.count, unit: .release)
+        feedGuids.isEmpty ? appText("Following") : ActionMessageText.count(feedGuids.count, unit: .release)
     }
     public var browserRoute: BrowserRoute? {
         switch route {
@@ -71,15 +71,15 @@ extension LibraryFollowRow: Identifiable {
         default: return ColorTokens.feed
         }
     }
-    public func detail(timeZone: TimeZone = .current) -> String {
-        guard let curator else { return note ?? "Following" }
+    public func detail(locale: Locale = appLocale, timeZone: TimeZone = .current) -> String {
+        guard let curator else { return note ?? appText("Following") }
         var parts = [curator.label]
         if let count = curator.countText { parts.append(count) }
         if let seconds = curator.newestPlaylistAt {
             let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.locale = locale
             formatter.timeZone = timeZone
-            formatter.dateFormat = "d MMM yyyy"
+            formatter.setLocalizedDateFormatFromTemplate("dMMMyyyy")
             parts.append(formatter.string(from: Date(timeIntervalSince1970: Double(seconds))))
         }
         return parts.joined(separator: " · ")

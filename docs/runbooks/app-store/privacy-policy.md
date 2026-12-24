@@ -49,7 +49,7 @@ internet request.
 ### Camera and local network
 
 Rainbrook uses the camera only to scan the QR code of a wallet connection. It stores no image. It uses the local
-network only to play a stream from a server on your network.
+network only to connect to a stream server or a node on your network.
 
 ### Children
 

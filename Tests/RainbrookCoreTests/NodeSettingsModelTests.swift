@@ -100,12 +100,14 @@ final class NodeSettingsModelTests: XCTestCase {
             var invalid = draft
             invalid.address = "http://public.example"
             await model.save(invalid)
-            XCTAssertEqual(model.result, .invalidAddress("Use a private IP address with http."))
+            XCTAssertEqual(model.result, .invalidAddress(.NotPrivate))
+            XCTAssertEqual(model.result?.text, "The address is not valid: Use a private IP address with http.")
 
             invalid = draft
             invalid.imageCache = "ftp://images.example"
             await model.save(invalid)
-            XCTAssertEqual(model.result, .invalidAddress("Use the https or http scheme."))
+            XCTAssertEqual(model.result, .invalidAddress(.Scheme))
+            XCTAssertEqual(model.result?.text, "The address is not valid: Use the https or http scheme.")
             let requests = await http.requests
             XCTAssertTrue(requests.isEmpty)
             XCTAssertEqual(model.settings, NodeSettingsDraft())

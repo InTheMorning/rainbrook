@@ -17,9 +17,12 @@ let package = Package(
             dependencies: ["RainbrookCore", "RainbrookBuildValues"],
             path: "Rainbrook",
             exclude: [
+                "AppShortcuts.xcstrings",
                 "Assets.xcassets",
                 "Core",
                 "Info.plist",
+                "InfoPlist.xcstrings",
+                "Localizable.xcstrings",
                 "PrivacyInfo.xcprivacy",
                 "chime.wav"
             ]

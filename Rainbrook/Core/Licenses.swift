@@ -26,7 +26,7 @@ public struct LicenseEntry: Equatable, Sendable, Identifiable {
 /// musicindex-lib revision (R-ABOUT-4), so no person writes this list.
 public enum Licenses {
     /// Item P6.
-    public static let title = "Licenses"
+    public static let title = appText("Licenses")
     /// The license expression of the app and of musicindex-lib (musicindex ADR 0116 R-APPLICENSE-1).
     public static let appLicense = "AGPL-3.0-only with LICENSE-EXCEPTION"
 
@@ -35,8 +35,8 @@ public enum Licenses {
         notices: ThirdPartyNotices.rustNotices, crates: ThirdPartyNotices.iosCrates
     )
 
-    /// The name of the row for the Rust standard library.
-    public static let rustStandardLibrary = "Rust standard library"
+    /// The title of the Rust standard library section in the notices. The parser finds the section with it.
+    public static let rustStandardLibrary = "Rust standard library" // Log text
 
     /// R-ABOUT-3 item 3: the app, then musicindex-lib. Item 5: then the crates and the Rust standard library,
     /// sorted by name.
@@ -46,7 +46,7 @@ public enum Licenses {
             let words = crate.split(separator: " ", maxSplits: 1).map(String.init)
             guard words.count == 2 else { return nil }
             let entry = parsed.crates[crate]
-            let license = entry?.license ?? "Unknown"
+            let license = entry?.license ?? appText("Unknown")
             return LicenseEntry(
                 name: words[0], version: words[1], license: license,
                 sourceAddress: license.contains("MPL-2.0") ? entry?.source : nil,
@@ -92,7 +92,7 @@ public enum Licenses {
                 .map { String(body[$0].dropFirst("rustc ".count)) }
             // The text says that the library is "dual-licensed under Apache 2.0 and MIT terms".
             parsed.standardLibrary = LicenseEntry(
-                name: rustStandardLibrary, version: version, license: "MIT OR Apache-2.0", sourceAddress: nil,
+                name: appText("Rust standard library"), version: version, license: "MIT OR Apache-2.0", sourceAddress: nil,
                 texts: [LicenseText(title: "COPYRIGHT-library", body: body)]
             )
         }
@@ -109,7 +109,7 @@ public enum Licenses {
         // The build removes the last newline of the file, so the last separator has no newline after it.
         for block in (parts[1] + "\n").components(separatedBy: separator) {
             let blockLines = block.trimmingCharacters(in: .newlines).components(separatedBy: "\n")
-            guard blockLines.first == "This text applies to:" else { continue }
+            guard blockLines.first == "This text applies to:" else { continue } // Log text
             var users: [(crate: String, file: String)] = []
             var index = 1
             while index < blockLines.count, blockLines[index].hasPrefix("  ") {

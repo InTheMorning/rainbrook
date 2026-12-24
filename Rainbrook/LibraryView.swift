@@ -51,7 +51,7 @@ struct LibraryView: View {
         case .releases: ListID.releases.title
         case .tracks: ListID.tracks.title
         case .playlists: ListID.playlists.title
-        case .podcasts: "Podcasts"
+        case .podcasts: appText("Podcasts")
         }
     }
 
@@ -87,22 +87,22 @@ private struct LibraryPodcastsList: View {
                     ForEach(podcasts.shows, id: \.feedGuid) { show in
                         LibraryRouteLink(route: .libraryShow(show), view: .rows) {
                             LibraryItemLabel(title: show.title, subtitle: show.artist, cover: show.cover,
-                                             typeWord: "Show", color: ColorTokens.feed, date: nil, view: .rows)
+                                             typeWord: appText("Show", context: "podcast"), color: ColorTokens.feed, date: nil, view: .rows)
                         }
                         .buttonStyle(.plain)
                         .earlyCoverRow(show.feedGuid, section: "shows")
                     }
-                    if podcasts.showsEmpty { LibraryEmptyState("Add a show or an episode with More.") }
+                    if podcasts.showsEmpty { LibraryEmptyState(appText("Add a show or an episode with More.")) }
                 case .episodes:
                     let episodes = podcasts.episodes
                     ForEach(episodes) { episode in
                         LibraryTrackRow(track: episode, tracks: episodes, player: player, view: .rows,
                                         selecting: false, selected: false, toggle: {},
-                                        perform: { act($0, episode: episode) }, contextTitle: "Episodes")
+                                        perform: { act($0, episode: episode) }, contextTitle: appText("Episodes"))
                             .earlyCoverRow(episode.id, section: "episodes")
                     }
                     .durationColumn(for: episodes.map { $0.durationSeconds.map(Int.init) })
-                    if podcasts.episodesEmpty { LibraryEmptyState("Add an episode with More.") }
+                    if podcasts.episodesEmpty { LibraryEmptyState(appText("Add an episode with More.")) }
                 }
             }
             .earlyCoverList(podcasts.view == .shows
@@ -117,8 +117,8 @@ private struct LibraryPodcastsList: View {
 
     private func title(of view: PodcastView) -> String {
         switch view {
-        case .shows: "Shows"
-        case .episodes: "Episodes"
+        case .shows: appText("Shows")
+        case .episodes: appText("Episodes")
         }
     }
 
@@ -134,9 +134,9 @@ private struct LibraryPodcastsList: View {
 }
 
 private struct LibraryEmptyState: View {
-    let message: LocalizedStringKey
+    let message: String
 
-    init(_ message: LocalizedStringKey) { self.message = message }
+    init(_ message: String) { self.message = message }
 
     var body: some View { Text(message).foregroundStyle(.secondary) }
 }
@@ -190,9 +190,9 @@ private struct LibraryItemsView: View {
 
     private var footer: String {
         switch list {
-        case .artists: "The artists of the items in your Library and the artists that you follow."
-        case .releases: "The releases that you added. A release streams. The icon shows a release that you downloaded for offline play."
-        default: "The tracks that you added, alone or with their release. A tap plays the track. A gray track cannot play."
+        case .artists: appText("The artists of the items in your Library and the artists that you follow.")
+        case .releases: appText("The releases that you added. A release streams. The icon shows a release that you downloaded for offline play.")
+        default: appText("The tracks that you added, alone or with their release. A tap plays the track. A gray track cannot play.")
         }
     }
 
@@ -240,7 +240,7 @@ private struct LibraryItemsView: View {
                         .frame(minHeight: 44)
                 } else if (list == .artists && artists.isEmpty) || (list == .releases && releases.isEmpty)
                     || (list == .tracks && tracks.isEmpty) {
-                    LibraryEmptyState("Add a release or a track with More or Select.")
+                    LibraryEmptyState(appText("Add a release or a track with More or Select."))
                 }
                 if list == .releases && !selection.isActive && releases.isEmpty {
                     Button(PrivateFeedText.addRow, action: addFeed)
@@ -268,7 +268,7 @@ private struct LibraryItemsView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 0) {
-                    Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : "Select") {
+                    Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : appText("Select")) {
                         if selection.isActive { selection.toggleAll(selectable: selectable) }
                         else { selection.start() }
                     }
@@ -446,7 +446,7 @@ struct LibraryReleaseRow: View {
     private var secondLine: String {
         let text = (try? privateReleaseRow(release: release).secondLine) ?? ""
         guard let matchedTrack else { return text }
-        return "\(text) · track \"\(matchedTrack)\""
+        return appText("%1$@ · track \"%2$@\"", text, matchedTrack)
     }
 }
 
@@ -465,7 +465,7 @@ struct LibraryTrackRow: View {
     let selected: Bool
     let toggle: () -> Void
     let perform: (MoreAction) -> Void
-    var contextTitle = "Tracks"
+    var contextTitle = appText("Tracks")
     @State private var showingMore = false
 
     var body: some View {
@@ -484,7 +484,7 @@ struct LibraryTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     LibraryItemLabel(title: track.title, subtitle: (try? privateTrackRow(track: track).secondLine) ?? "",
-                                     cover: track.cover, typeWord: track.isPrivate && !trackTile ? track.typeWord : "Track",
+                                     cover: track.cover, typeWord: track.isPrivate && !trackTile ? track.typeWord : appText("Track"),
                                      color: ColorTokens.track,
                                      date: track.date, view: view, duration: track.durationSeconds.map(Int.init),
                                      state: state,

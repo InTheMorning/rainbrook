@@ -66,7 +66,7 @@ final class PersonalPlaylistsModel: ObservableObject {
     private func failed() {
         _ = try? model.update(event: .load(json: store.readBytes()))
         contents = model.view()
-        error = "The playlists could not be saved. Try again."
+        error = appText("The playlists could not be saved. Try again.")
     }
 }
 #endif

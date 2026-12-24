@@ -216,12 +216,12 @@ private struct BrowserPage: View {
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
             if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
-                LiveItemsSection(title: "Live", rows: follows.liveRows(for: follow), player: player)
+                LiveItemsSection(title: appText("Live"), rows: follows.liveRows(for: follow), player: player)
             }
             if let works = page?.works {
-                PageWorksSection(title: headerKind == .curator ? "Playlists" : "Releases", works: works.listed)
+                PageWorksSection(title: headerKind == .curator ? appText("Playlists") : appText("Releases"), works: works.listed)
                 if !works.claims.isEmpty {
-                    PageWorksSection(title: "Claims", works: works.claims, earlySection: "claims",
+                    PageWorksSection(title: appText("Claims"), works: works.claims, earlySection: "claims",
                                      note: linkStateView(state: .claim).helpText)
                 }
             } else if let page {
@@ -461,9 +461,9 @@ private struct BrowserPage: View {
     }
     private var overrideTitle: String {
         switch overrideChoice {
-        case .amount(let sats): "Auto-boost: \(boostCountText(count: Int64(sats), singular: "sat", plural: "sats"))"
-        case .never: "Auto-boost: Off"
-        case nil: "Auto-boost"
+        case .amount(let sats): appText("Auto-boost: %@", boostCountText(count: Int64(sats), singular: "sat", plural: "sats"))
+        case .never: appText("Auto-boost: Off")
+        case nil: appText("Auto-boost")
         }
     }
 
@@ -667,7 +667,7 @@ private struct BrowserPage: View {
                                                library: library, downloads: downloads, undoCenter: undoCenter,
                                                removedItem: removedItem)
             } catch {
-                if !Task.isCancelled { failure = "musicindex is not available" }
+                if !Task.isCancelled { failure = appText("musicindex is not available") }
             }
         }
     }

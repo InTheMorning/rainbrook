@@ -172,7 +172,7 @@ final class LibraryRowActions: ObservableObject {
                                        downloads: downloads, undoCenter: undoCenter, download: download)
             } catch {
                 if !Task.isCancelled {
-                    failure = Failure(anchorID: anchorID, text: library.error ?? "musicindex is not available")
+                    failure = Failure(anchorID: anchorID, text: library.error ?? appText("musicindex is not available"))
                 }
             }
         }

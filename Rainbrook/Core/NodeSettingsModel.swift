@@ -63,18 +63,20 @@ struct NodeSettingsStore {
 public final class NodeSettingsModel {
     public enum Result: Equatable {
         case saved
-        case invalidAddress(String)
+        case invalidAddress(NodeAddressError)
         case invalidList
         case connectionFailed
         case indexStatus(Int)
 
         public var text: String {
             switch self {
-            case .saved: "Saved."
-            case .invalidAddress(let cause): "The address is not valid: \(cause)"
-            case .invalidList: "The node gave a list that is not valid."
-            case .connectionFailed: "Rainbrook cannot connect to the node."
-            case .indexStatus(let status): "The index answered with status \(status)."
+            case .saved: appText("Saved.")
+            case .invalidAddress(.Scheme): appText("The address is not valid: Use the https or http scheme.")
+            case .invalidAddress(.Form): appText("The address is not valid: The base has an invalid form.")
+            case .invalidAddress(.NotPrivate): appText("The address is not valid: Use a private IP address with http.")
+            case .invalidList: appText("The node gave a list that is not valid.")
+            case .connectionFailed: appText("Rainbrook cannot connect to the node.")
+            case .indexStatus(let status): appText("The index answered with status %@.", String(status))
             }
         }
     }
@@ -165,12 +167,12 @@ public final class NodeSettingsModel {
             await keep(draft, services: bases.services, advertised: bases.advertised, readAt: readAt)
             result = .saved
         } catch let error as NodeAddressError {
-            result = .invalidAddress(Self.addressErrorText(error))
+            result = .invalidAddress(error)
         } catch let error as ServicesError {
             switch error {
             case .List: result = .invalidList
             case .Request: result = .connectionFailed
-            case .Node(let cause), .Override(_, let cause): result = .invalidAddress(Self.addressErrorText(cause))
+            case .Node(let cause), .Override(_, let cause): result = .invalidAddress(cause)
             }
         } catch {
             result = .connectionFailed
@@ -222,14 +224,6 @@ public final class NodeSettingsModel {
         }
         pendingApplication = task
         await task.value
-    }
-
-    private static func addressErrorText(_ error: NodeAddressError) -> String {
-        switch error {
-        case .Scheme: "Use the https or http scheme."
-        case .Form: "The base has an invalid form."
-        case .NotPrivate: "Use a private IP address with http."
-        }
     }
 
     private static func fallback(_ address: String, overrides: Overrides) -> Services {

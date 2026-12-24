@@ -7,6 +7,19 @@ public struct SettingsRootRow: Equatable, Sendable {
     public let title: String
     public let value: String?
 
+    public var accessibilityID: String {
+        switch kind {
+        case .library: "settingsRow-Library"
+        case .playback: "settingsRow-Playback"
+        case .savedFilter: "settingsRow-Saved filter"
+        case .wallet: "settingsRow-Wallet"
+        case .boosts: "settingsRow-Boosts"
+        case .node: "settingsRow-Node"
+        case .diagnostics: "settingsRow-Diagnostics"
+        case .about: "settingsRow-About"
+        }
+    }
+
     /// The SF Symbol of the icon tile. It is a plain glyph (musicindex ADR 0154 R-GLYPH-1).
     public var symbol: String {
         switch kind {
@@ -44,17 +57,17 @@ public enum SettingsRoot {
     ) -> [[SettingsRootRow]] {
         [
             [
-                .init(kind: .library, title: "Library", value: downloadWhatYouAdd ? "Auto-download on" : "Auto-download off"),
-                .init(kind: .playback, title: "Playback", value: streamQuality.label),
-                .init(kind: .savedFilter, title: "Saved filter", value: savedFilterValue(savedFilterText))
+                .init(kind: .library, title: appText("Library"), value: downloadWhatYouAdd ? appText("Auto-download on") : appText("Auto-download off")),
+                .init(kind: .playback, title: appText("Playback"), value: streamQuality.label),
+                .init(kind: .savedFilter, title: appText("Saved filter"), value: savedFilterValue(savedFilterText))
             ],
             [
-                .init(kind: .wallet, title: "Wallet", value: walletConnected ? "Connected" : "Not connected"),
-                .init(kind: .boosts, title: "Boosts", value: autoBoostOn ? "Auto-boost on" : "Auto-boost off")
+                .init(kind: .wallet, title: appText("Wallet"), value: walletConnected ? appText("Connected") : appText("Not connected")),
+                .init(kind: .boosts, title: appText("Boosts"), value: autoBoostOn ? appText("Auto-boost on") : appText("Auto-boost off"))
             ],
             [
-                .init(kind: .node, title: "Node", value: nodeHost),
-                .init(kind: .diagnostics, title: "Diagnostics", value: nil)
+                .init(kind: .node, title: appText("Node"), value: nodeHost),
+                .init(kind: .diagnostics, title: appText("Diagnostics"), value: nil)
             ],
             [.init(kind: .about, title: AboutScreen.title, value: nil)]
         ]
@@ -63,6 +76,6 @@ public enum SettingsRoot {
     /// ADR 0058 item 66: the saved text with no spaces at the ends, or "Off" when no text is saved.
     public static func savedFilterValue(_ text: String) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Off" : trimmed
+        return trimmed.isEmpty ? appText("Off") : trimmed
     }
 }

@@ -124,7 +124,7 @@ struct PageActionRow<Right: View>: View {
 
 struct PageHeaderMenu: View {
     let actions: PageActions
-    var overrideTitle = "Auto-boost"
+    var overrideTitle = appText("Auto-boost")
     /// nil for a page with no Reverse: a short list and a personal playlist (musicindex ADR 0054 R-LIST-14).
     var reverse: PageReverseItem?
     var following: Bool? = nil
@@ -149,17 +149,17 @@ struct PageHeaderMenu: View {
 
     private func title(_ item: PageMenuItem) -> String? {
         switch item {
-        case .playNext: "Play Next"
-        case .addToQueue: "Add to Queue"
+        case .playNext: appText("Play Next")
+        case .addToQueue: appText("Add to Queue")
         case .download: actions.downloadWord
         case .removeDownloads: actions.removeDownloadsWord
-        case .addToPlaylist: "Add to Playlist…"
+        case .addToPlaylist: appText("Add to Playlist…")
         case .autoBoost: overrideTitle
-        case .supportLinks: "Support links"
-        case .select: "Select"
-        case .reverseOrder: reverse?.title ?? "Reverse"
+        case .supportLinks: appText("Support links")
+        case .select: appText("Select")
+        case .reverseOrder: reverse?.title ?? appText("Reverse")
         case .follow: pageFollowWord(following: following ?? false)
-        case .share: "Share"
+        case .share: appText("Share")
         }
     }
 }

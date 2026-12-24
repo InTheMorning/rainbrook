@@ -322,7 +322,7 @@ final class RadioPlayer: ObservableObject {
         }
         await stationRequestTask?.value
         try Task.checkCancellation()
-        if state == .stopped { throw PlaybackError(message: "Playback stopped before the stream started.") }
+        if state == .stopped { throw PlaybackError(message: appText("Playback stopped before the stream started.")) }
         // ADR 0054 §The source sequence: a change of source changes sessionID, so wait on playbackID.
         let expectedID = playbackID
         while playbackID == expectedID {
@@ -336,7 +336,7 @@ final class RadioPlayer: ObservableObject {
             }
         }
         if let message = state.errorMessage { throw PlaybackError(message: message) }
-        throw PlaybackError(message: "Playback stopped before the stream started.")
+        throw PlaybackError(message: appText("Playback stopped before the stream started."))
     }
 
     func stop() {
@@ -560,7 +560,7 @@ final class RadioPlayer: ObservableObject {
             trackDuration = validDuration(current.durationSeconds)
             nowPlayingImage = nil
             stop(keepingTrackPosition: false)
-            state = .failed(message: "Rainbrook has no audio that it can play for this item.")
+            state = .failed(message: appText("Rainbrook has no audio that it can play for this item."))
             return
         }
         request.stop()
@@ -943,7 +943,7 @@ final class RadioPlayer: ObservableObject {
     private func play(liveRow: LiveTabRow? = nil, station: StationPlay? = nil) throws {
         if liveRow == nil, station == nil {
             guard StationsModel.shared.selected != nil else {
-                throw PlaybackError(message: "Open Rainbrook and add a station first.")
+                throw PlaybackError(message: appText("Open Rainbrook and add a station first."))
             }
             stationRequestTask?.cancel()
             stationRequestTask = Task { await StationsModel.shared.playSelected() }
@@ -953,7 +953,7 @@ final class RadioPlayer: ObservableObject {
         // R-SOURCEORDER-3 item 5: the app keeps only the candidates that it can play.
         let candidates = TrackSources.playable(liveRow?.candidates ?? station?.candidates ?? [])
         guard let primaryURL = candidates.firstSource.flatMap(URL.init(string:)) else {
-            throw PlaybackError(message: "Open Rainbrook and add a station first.")
+            throw PlaybackError(message: appText("Open Rainbrook and add a station first."))
         }
         if lastSource == .track {
             stationRequestTask = nil
@@ -996,7 +996,7 @@ final class RadioPlayer: ObservableObject {
         // musicindex ADR 0150 R-SOURCEORDER-2: the crate gives the first source and each next source.
         let trial = SourceTrial(candidates: candidates)
         guard let firstSource = TrackSources.start(trial) else {
-            throw PlaybackError(message: "Open Rainbrook and add a station first.")
+            throw PlaybackError(message: appText("Open Rainbrook and add a station first."))
         }
         sourceTrial = trial
         noAudioSeconds = firstSource.noAudioSeconds
@@ -1277,7 +1277,7 @@ final class RadioPlayer: ObservableObject {
                 startDrop(newItem: true)
             } else {
                 streamFailed(
-                    "The stream could not play. Check the URL, network connection, and stream format.",
+                    appText("The stream could not play. Check the URL, network connection, and stream format."),
                     failure: Self.sourceFailure(error)
                 )
             }
@@ -1333,7 +1333,8 @@ final class RadioPlayer: ObservableObject {
             guard let self, self.sessionID == expectedID,
                   self.request.wantsPlayback, !self.hasPlayed, self.state != .playing else { return }
             self.streamFailed(
-                "The stream did not respond within \(seconds) seconds. Check your connection, then tap Play.",
+                appText("The stream did not respond within %lld seconds. Check your connection, then tap Play.",
+                        count: seconds),
                 failure: .noAudio
             )
         }
@@ -1358,7 +1359,7 @@ final class RadioPlayer: ObservableObject {
                         self.startDrop(newItem: true)
                         return
                     }
-                    self.streamFailed("The live stream ended. Tap Play to connect again.", failure: Self.sourceFailure(error))
+                    self.streamFailed(appText("The live stream ended. Tap Play to connect again."), failure: Self.sourceFailure(error))
                 }
                 .store(in: &itemSubscriptions)
         }
@@ -1441,7 +1442,7 @@ final class RadioPlayer: ObservableObject {
             .sink { [weak self] _ in
                 guard let self else { return }
                 if self.state.canStop {
-                    self.fail("The audio service restarted. Tap Play to connect again.")
+                    self.fail(appText("The audio service restarted. Tap Play to connect again."))
                 }
                 self.updateOutput()
             }

@@ -88,7 +88,7 @@ private struct BoostHistoryRow: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(entry.title).font(.headline)
             if let artist = entry.artist { Text(artist).foregroundStyle(.secondary) }
-            Text(Date(timeIntervalSince1970: TimeInterval(entry.dateSeconds)), format: .dateTime).foregroundStyle(.secondary)
+            Text(Date(timeIntervalSince1970: TimeInterval(entry.dateSeconds)), format: .dateTime.locale(appLocale)).foregroundStyle(.secondary)
             HStack {
                 Text(entry.kind == .auto ? "Auto" : "Manual")
                 Spacer()
@@ -113,7 +113,7 @@ private struct BoostHistoryPayments: View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(entry.parts.enumerated()), id: \.offset) { _, part in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(part.name ?? "Recipient").font(.headline)
+                    Text(part.name ?? appText("Recipient")).font(.headline)
                     Text(boostSatsLabel(msat: part.msat))
                     HStack(spacing: 4) {
                         Text(boostHistoryPartMark(result: part.result)).foregroundStyle(Color.boostResult(part.result))
@@ -124,7 +124,7 @@ private struct BoostHistoryPayments: View {
                         Text(reason).foregroundStyle(.secondary)
                     }
                     if part.attempts > 1 {
-                        Text("\(part.attempts) attempts").foregroundStyle(.secondary)
+                        Text(appText("%lld attempts", count: Int(part.attempts))).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -143,9 +143,9 @@ private struct BoostHistoryPayments: View {
     }
 
     private func kindText(for part: BoostPartResult) -> String {
-        guard part.kind == .lightningAddress else { return "Keysend" }
-        guard let path = boostHistoryPathText(part: part) else { return "Lightning address" }
-        return "Lightning address, \(path.lowercased())"
+        guard part.kind == .lightningAddress else { return appText("Keysend") }
+        guard let path = boostHistoryPathText(part: part) else { return appText("Lightning address") }
+        return appText("Lightning address, %@", path.lowercased())
     }
 }
 #endif

@@ -20,12 +20,12 @@ struct AboutView: View {
                             }
                             .frame(minHeight: 44)
                         }
-                        .accessibilityIdentifier("aboutRow-\(row.title)")
+                        .accessibilityIdentifier(row.accessibilityID)
                     } else {
                         NavigationLink(value: SettingsRoute.licenses) {
                             Text(row.title).frame(minHeight: 44)
                         }
-                        .accessibilityIdentifier("aboutRow-\(row.title)")
+                        .accessibilityIdentifier(row.accessibilityID)
                     }
                 }
             } footer: {

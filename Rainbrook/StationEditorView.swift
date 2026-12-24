@@ -54,7 +54,7 @@ struct StationEditorView: View {
                     }
 
                     Section {
-                        urlField("Stream", text: $streamText, prompt: "https://radio.example.org/live", focus: .stream)
+                        urlField(appText("Stream"), text: $streamText, prompt: "https://radio.example.org/live", focus: .stream)
                             .submitLabel(.next)
                             .onSubmit { focusedField = .alternateStream }
                             .accessibilityIdentifier("stationStream")
@@ -63,7 +63,7 @@ struct StationEditorView: View {
                     }
 
                     Section {
-                        urlField("Alternate stream", text: $alternateStreamText, prompt: "Optional", focus: .alternateStream)
+                        urlField(appText("Alternate stream"), text: $alternateStreamText, prompt: appText("Optional"), focus: .alternateStream)
                             .submitLabel(.next)
                             .onSubmit { focusedField = .trackInfo }
                             .accessibilityIdentifier("stationAlternateStream")
@@ -74,7 +74,7 @@ struct StationEditorView: View {
                     }
 
                     Section {
-                        urlField("Live value address", text: $trackInfoText, prompt: "Optional", focus: .trackInfo)
+                        urlField(appText("Live value address"), text: $trackInfoText, prompt: appText("Optional"), focus: .trackInfo)
                             .submitLabel(.done)
                             .onSubmit { focusedField = nil }
                             .accessibilityIdentifier("stationTrackInfo")

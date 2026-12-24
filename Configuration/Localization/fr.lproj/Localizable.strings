@@ -1,0 +1,632 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%1$@ of %2$@</key>
+	<string>%1$@ sur %2$@</string>
+	<key>%1$@ · track "%2$@"</key>
+	<string>%1$@ · piste « %2$@ »</string>
+	<key>%@ behind live</key>
+	<string>%@ de retard sur le direct</string>
+	<key>%@ fee</key>
+	<string>%@ de frais</string>
+	<key>+ New</key>
+	<string>+ Nouvelle</string>
+	<key>A different amount</key>
+	<string>Un autre montant</string>
+	<key>A gray track cannot play.</key>
+	<string>Une piste grisée ne peut pas être lue.</string>
+	<key>A larger buffer survives a longer network gap, but you hear the stream later. Applies at the next Play.</key>
+	<string>Une mémoire tampon plus grande résiste à une coupure réseau plus longue, mais vous entendez le flux audio plus tard. S’applique à la prochaine lecture.</string>
+	<key>A tap on a station plays it. The more button edits it.</key>
+	<string>Touchez une station pour la lire. Le bouton Plus permet de la modifier.</string>
+	<key>A to Z</key>
+	<string>De A à Z</string>
+	<key>About</key>
+	<string>À propos</string>
+	<key>Add</key>
+	<string>Ajouter</string>
+	<key>Add Feed by URL</key>
+	<string>Ajouter un flux par URL</string>
+	<key>Add Private Feed…</key>
+	<string>Ajouter un flux privé…</string>
+	<key>Add Station</key>
+	<string>Ajouter une station</string>
+	<key>Add a release or a track with More or Select.</key>
+	<string>Ajoutez une sortie ou une piste avec Plus ou Sélectionner.</string>
+	<key>Add a show or an episode with More.</key>
+	<string>Ajoutez une émission ou un épisode avec Plus.</string>
+	<key>Add a station to play.</key>
+	<string>Ajoutez une station à écouter.</string>
+	<key>Add an episode with More.</key>
+	<string>Ajoutez un épisode avec Plus.</string>
+	<key>Add to Library</key>
+	<string>Ajouter à la bibliothèque</string>
+	<key>Add to Playlist…</key>
+	<string>Ajouter à la playlist…</string>
+	<key>Add to Queue</key>
+	<string>Ajouter à la file d’attente</string>
+	<key>Added</key>
+	<string>Ajoutée</string>
+	<key>Address</key>
+	<string>Adresse</string>
+	<key>Adds to the Library</key>
+	<string>Ajoute à la bibliothèque</string>
+	<key>All</key>
+	<string>Tout</string>
+	<key>All releases</key>
+	<string>Toutes les sorties</string>
+	<key>Allow camera access in Settings to scan a QR code.</key>
+	<string>Autorisez l’accès à l’appareil photo dans Réglages pour scanner un code QR.</string>
+	<key>Alternate stream</key>
+	<string>Autre flux audio</string>
+	<key>Amount</key>
+	<string>Montant</string>
+	<key>Animated artwork</key>
+	<string>Illustration animée</string>
+	<key>Artist</key>
+	<string>Artiste</string>
+	<key>Artists</key>
+	<string>Artistes</string>
+	<key>Artists and labels</key>
+	<string>Artistes et labels</string>
+	<key>At end of queue</key>
+	<string>À la fin de la file d’attente</string>
+	<key>Audio output</key>
+	<string>Sortie audio</string>
+	<key>Auto</key>
+	<string>Automatique</string>
+	<key>Auto-boost</key>
+	<string>Boost automatique</string>
+	<key>Auto-boost off</key>
+	<string>Boost automatique désactivé</string>
+	<key>Auto-boost on</key>
+	<string>Boost automatique activé</string>
+	<key>Auto-boost pays your boost amount of %@, unless an override applies.</key>
+	<string>Le boost automatique paie le montant de votre boost, %@, sauf si une exception s’applique.</string>
+	<key>Auto-boost settings</key>
+	<string>Réglages du boost automatique</string>
+	<key>Auto-boost: %@</key>
+	<string>Boost automatique : %@</string>
+	<key>Auto-boost: Off</key>
+	<string>Boost automatique : désactivé</string>
+	<key>Auto-download</key>
+	<string>Téléchargement automatique</string>
+	<key>Auto-download off</key>
+	<string>Téléchargement automatique désactivé</string>
+	<key>Auto-download on</key>
+	<string>Téléchargement automatique activé</string>
+	<key>Back 15 seconds</key>
+	<string>Reculer de 15 secondes</string>
+	<key>Boost</key>
+	<string>Boost</string>
+	<key>Boost amount</key>
+	<string>Montant du boost</string>
+	<key>Boost history</key>
+	<string>Historique des boosts</string>
+	<key>Boost message</key>
+	<string>Message du boost</string>
+	<key>Boosts</key>
+	<string>Boosts</string>
+	<key>Boosts need a wallet.</key>
+	<string>Les boosts nécessitent un portefeuille.</string>
+	<key>Cancel</key>
+	<string>Annuler</string>
+	<key>Chapters</key>
+	<string>Chapitres</string>
+	<key>Checking…</key>
+	<string>Vérification…</string>
+	<key>Chime while connecting</key>
+	<string>Son pendant la connexion</string>
+	<key>Claims</key>
+	<string>Revendications</string>
+	<key>Clear</key>
+	<string>Effacer</string>
+	<key>Clear#selection</key>
+	<string>Tout désélectionner</string>
+	<key>Close</key>
+	<string>Fermer</string>
+	<key>Close the player</key>
+	<string>Fermer le lecteur</string>
+	<key>Collapsed</key>
+	<string>Réduit</string>
+	<key>Connect a Wallet</key>
+	<string>Connecter un portefeuille</string>
+	<key>Connected</key>
+	<string>Connecté</string>
+	<key>Connecting</key>
+	<string>Connexion en cours</string>
+	<key>Copied</key>
+	<string>Copié</string>
+	<key>Copy</key>
+	<string>Copier</string>
+	<key>Copy RSS URL</key>
+	<string>Copier l’URL RSS</string>
+	<key>Copy address</key>
+	<string>Copier l’adresse</string>
+	<key>Copy the connection text from your wallet, then tap Paste. Or scan its connection QR code.</key>
+	<string>Copiez le texte de connexion de votre portefeuille, puis touchez Coller. Vous pouvez aussi scanner son code QR de connexion.</string>
+	<key>Create</key>
+	<string>Créer</string>
+	<key>Curator</key>
+	<string>Curateur</string>
+	<key>Custom</key>
+	<string>Personnalisée</string>
+	<key>Custom key</key>
+	<string>Clé personnalisée</string>
+	<key>Custom value</key>
+	<string>Valeur personnalisée</string>
+	<key>Daily limit</key>
+	<string>Limite quotidienne</string>
+	<key>Delete Playlist</key>
+	<string>Supprimer la playlist</string>
+	<key>Delete Station</key>
+	<string>Supprimer la station</string>
+	<key>Diagnostics</key>
+	<string>Diagnostic</string>
+	<key>Disconnect</key>
+	<string>Déconnecter</string>
+	<key>Disconnect the wallet?</key>
+	<string>Déconnecter le portefeuille ?</string>
+	<key>Done</key>
+	<string>Terminé</string>
+	<key>Download</key>
+	<string>Télécharger</string>
+	<key>Downloaded only</key>
+	<string>Téléchargées uniquement</string>
+	<key>Downloads each release and track that you add to the Library.</key>
+	<string>Télécharge chaque sortie et chaque piste que vous ajoutez à la bibliothèque.</string>
+	<key>Each boost</key>
+	<string>Chaque boost</string>
+	<key>Each change applies at once.</key>
+	<string>Chaque modification s’applique immédiatement.</string>
+	<key>Edit %@</key>
+	<string>Modifier %@</string>
+	<key>Edit Station</key>
+	<string>Modifier la station</string>
+	<key>Episodes</key>
+	<string>Épisodes</string>
+	<key>Episodes without songs</key>
+	<string>Épisodes sans morceaux</string>
+	<key>Examples</key>
+	<string>Exemples</string>
+	<key>Expanded</key>
+	<string>Développé</string>
+	<key>Feed URL</key>
+	<string>URL du flux</string>
+	<key>Follow</key>
+	<string>Suivre</string>
+	<key>Follow an artist in Search to see their live items here.</key>
+	<string>Suivez un artiste dans Rechercher pour voir ses éléments en direct ici.</string>
+	<key>Following</key>
+	<string>Suivi</string>
+	<key>Forward 30 seconds</key>
+	<string>Avancer de 30 secondes</string>
+	<key>Go live</key>
+	<string>Revenir au direct</string>
+	<key>HLS buffer</key>
+	<string>Mémoire tampon HLS</string>
+	<key>High</key>
+	<string>Haute</string>
+	<key>History</key>
+	<string>Historique</string>
+	<key>Image cache</key>
+	<string>Cache d’images</string>
+	<key>In your Library</key>
+	<string>Dans votre bibliothèque</string>
+	<key>Index</key>
+	<string>Index</string>
+	<key>Info</key>
+	<string>Infos</string>
+	<key>Keysend</key>
+	<string>Keysend</string>
+	<key>Last boost</key>
+	<string>Dernier boost</string>
+	<key>Leave a field empty to use the address from the node.</key>
+	<string>Laissez un champ vide pour utiliser l’adresse donnée par le nœud.</string>
+	<key>Letter</key>
+	<string>Lettre</string>
+	<key>Library</key>
+	<string>Bibliothèque</string>
+	<key>Licenses</key>
+	<string>Licences</string>
+	<key>Lightning address</key>
+	<string>Adresse Lightning</string>
+	<key>Lightning address, %@</key>
+	<string>Adresse Lightning, %@</string>
+	<key>Limit</key>
+	<string>Limite</string>
+	<key>Links of %@</key>
+	<string>Liens de %@</string>
+	<key>Live</key>
+	<string>Direct</string>
+	<key>Live now</key>
+	<string>En direct</string>
+	<key>Live show blocks</key>
+	<string>Blocs de l’émission en direct</string>
+	<key>Live value address</key>
+	<string>Adresse de la valeur en direct</string>
+	<key>Loading</key>
+	<string>Chargement</string>
+	<key>Low</key>
+	<string>Basse</string>
+	<key>MORE</key>
+	<string>PLUS</string>
+	<key>Make a playlist with + New.</key>
+	<string>Créez une playlist avec + Nouvelle.</string>
+	<key>Manual</key>
+	<string>Manuel</string>
+	<key>Medium</key>
+	<string>Moyenne</string>
+	<key>Message</key>
+	<string>Message</string>
+	<key>Minimum play time</key>
+	<string>Durée minimale de lecture</string>
+	<key>More</key>
+	<string>Plus</string>
+	<key>Move Down</key>
+	<string>Descendre</string>
+	<key>Move Up</key>
+	<string>Monter</string>
+	<key>Music</key>
+	<string>Musique</string>
+	<key>Music Index</key>
+	<string>Music Index</string>
+	<key>My Stations</key>
+	<string>Mes stations</string>
+	<key>Name</key>
+	<string>Nom</string>
+	<key>Names from Music Index did not load. The next change of the text tries again.</key>
+	<string>Les noms de Music Index n’ont pas pu être chargés. La prochaine modification du texte relancera la demande.</string>
+	<key>Never auto-boost</key>
+	<string>Jamais de boost automatique</string>
+	<key>New</key>
+	<string>Nouveautés</string>
+	<key>New %@</key>
+	<string>Nouveautés %@</string>
+	<key>New Playlist</key>
+	<string>Nouvelle playlist</string>
+	<key>New#item</key>
+	<string>Nouvelle</string>
+	<key>Newest</key>
+	<string>Plus récents</string>
+	<key>Next</key>
+	<string>Suivant</string>
+	<key>No boost. No V4V track plays.</key>
+	<string>Aucun boost. Aucune piste V4V n’est en cours de lecture.</string>
+	<key>No boosts yet.</key>
+	<string>Aucun boost pour le moment.</string>
+	<key>No events yet.</key>
+	<string>Aucun événement pour le moment.</string>
+	<key>No limit</key>
+	<string>Aucune limite</string>
+	<key>No new music yet. Follow an artist, a release or a playlist, and new items show here.</key>
+	<string>Aucune nouveauté musicale pour le moment. Suivez un artiste, une sortie ou une playlist, et les nouveautés s’affichent ici.</string>
+	<key>No release matches this filter.</key>
+	<string>Aucune sortie ne correspond à ce filtre.</string>
+	<key>No result. The saved filter removes each row.</key>
+	<string>Aucun résultat. Le filtre enregistré retire chaque ligne.</string>
+	<key>No results for %@.</key>
+	<string>Aucun résultat pour %@.</string>
+	<key>Node</key>
+	<string>Nœud</string>
+	<key>Node address</key>
+	<string>Adresse du nœud</string>
+	<key>None</key>
+	<string>Aucun</string>
+	<key>Not connected</key>
+	<string>Non connecté</string>
+	<key>Nothing is live or starting soon.</key>
+	<string>Rien n’est en direct ou sur le point de commencer.</string>
+	<key>Now playing</key>
+	<string>En cours de lecture</string>
+	<key>Number or symbol</key>
+	<string>Chiffre ou symbole</string>
+	<key>OK</key>
+	<string>OK</string>
+	<key>Off</key>
+	<string>Désactivé</string>
+	<key>Off air</key>
+	<string>Hors antenne</string>
+	<key>Oldest</key>
+	<string>Plus anciens</string>
+	<key>On</key>
+	<string>Activé</string>
+	<key>Once per song each day</key>
+	<string>Une fois par morceau et par jour</string>
+	<key>Open Rainbrook and add a station first.</key>
+	<string>Ouvrez Rainbrook et ajoutez d’abord une station.</string>
+	<key>Open the player</key>
+	<string>Ouvrir le lecteur</string>
+	<key>Opens More</key>
+	<string>Ouvre Plus</string>
+	<key>Optional</key>
+	<string>Facultatif</string>
+	<key>Other blocks</key>
+	<string>Autres blocs</string>
+	<key>Overrides</key>
+	<string>Exceptions</string>
+	<key>Paste the live value address from the stream producer. Leave it empty to use the stream title only.</key>
+	<string>Collez l’adresse de la valeur en direct donnée par le producteur du flux audio. Laissez le champ vide pour utiliser seulement le titre du flux audio.</string>
+	<key>Pause</key>
+	<string>Pause</string>
+	<key>Payments</key>
+	<string>Paiements</string>
+	<key>Play</key>
+	<string>Lire</string>
+	<key>Play Next</key>
+	<string>Lire ensuite</string>
+	<key>Play Next and Add to Queue put a track here.</key>
+	<string>Lire ensuite et Ajouter à la file d’attente placent une piste ici.</string>
+	<key>Play Rainbrook</key>
+	<string>Écouter Rainbrook</string>
+	<key>Play the stream saved in Rainbrook.</key>
+	<string>Lit le flux audio enregistré dans Rainbrook.</string>
+	<key>Playback</key>
+	<string>Lecture</string>
+	<key>Playback log</key>
+	<string>Journal de lecture</string>
+	<key>Playback stopped before the stream started.</key>
+	<string>La lecture s’est arrêtée avant le début du flux audio.</string>
+	<key>Playing from</key>
+	<string>Lecture depuis</string>
+	<key>Playing#animation</key>
+	<string>En mouvement</string>
+	<key>Playlist</key>
+	<string>Playlist</string>
+	<key>Playlists</key>
+	<string>Playlists</string>
+	<key>Plays a sound until the stream starts.</key>
+	<string>Joue un son jusqu’au début du flux audio.</string>
+	<key>Podcasts</key>
+	<string>Podcasts</string>
+	<key>Position</key>
+	<string>Position</string>
+	<key>Previous</key>
+	<string>Précédent</string>
+	<key>Privacy Policy</key>
+	<string>Politique de confidentialité</string>
+	<key>Private feeds only</key>
+	<string>Flux privés uniquement</string>
+	<key>Publication date, %@</key>
+	<string>Date de publication, %@</string>
+	<key>Rainbrook cannot access the wallet connection in the Keychain.</key>
+	<string>Rainbrook ne peut pas accéder à la connexion du portefeuille dans le trousseau.</string>
+	<key>Rainbrook cannot connect to the node.</key>
+	<string>Rainbrook ne peut pas se connecter au nœud.</string>
+	<key>Rainbrook cannot connect to the relay.</key>
+	<string>Rainbrook ne peut pas se connecter au relais.</string>
+	<key>Rainbrook cannot read the response of the wallet.</key>
+	<string>Rainbrook ne peut pas lire la réponse du portefeuille.</string>
+	<key>Rainbrook has no audio that it can play for this item.</key>
+	<string>Rainbrook n’a pas d’audio qu’il peut lire pour cet élément.</string>
+	<key>Rainbrook is free software under the GNU AGPL 3.0.</key>
+	<string>Rainbrook est un logiciel libre sous licence GNU AGPL 3.0.</string>
+	<key>Recently live</key>
+	<string>Récemment en direct</string>
+	<key>Recipient</key>
+	<string>Destinataire</string>
+	<key>Relay</key>
+	<string>Relais</string>
+	<key>Releases</key>
+	<string>Sorties</string>
+	<key>Relevance</key>
+	<string>Pertinence</string>
+	<key>Remove Download</key>
+	<string>Supprimer le téléchargement</string>
+	<key>Remove from Library</key>
+	<string>Retirer de la bibliothèque</string>
+	<key>Remove from Playlist</key>
+	<string>Retirer de la playlist</string>
+	<key>Reorder</key>
+	<string>Réorganiser</string>
+	<key>Reset to musicindex.org</key>
+	<string>Rétablir musicindex.org</string>
+	<key>Retry</key>
+	<string>Renvoyer</string>
+	<key>Reverse</key>
+	<string>Inverser</string>
+	<key>Rows</key>
+	<string>Liste</string>
+	<key>Rust standard library</key>
+	<string>Bibliothèque standard Rust</string>
+	<key>Sats each day</key>
+	<string>Sats par jour</string>
+	<key>Sats sent today</key>
+	<string>Sats envoyés aujourd’hui</string>
+	<key>Save</key>
+	<string>Enregistrer</string>
+	<key>Saved filter</key>
+	<string>Filtre enregistré</string>
+	<key>Saved.</key>
+	<string>Enregistré.</string>
+	<key>Scan QR Code</key>
+	<string>Scanner le code QR</string>
+	<key>Scan the connection QR code of your wallet.</key>
+	<string>Scannez le code QR de connexion de votre portefeuille.</string>
+	<key>Search</key>
+	<string>Rechercher</string>
+	<key>Search and Library hide each result that this filter removes. Use a minus sign before each term. Example: -host:wavlake.com hides the releases from wavlake.com. Clear the field to show all results.</key>
+	<string>Rechercher et Bibliothèque masquent chaque résultat que ce filtre retire. Mettez un signe moins devant chaque terme. Exemple : -host:wavlake.com masque les sorties de wavlake.com. Effacez le champ pour afficher tous les résultats.</string>
+	<key>Select</key>
+	<string>Sélectionner</string>
+	<key>Select all</key>
+	<string>Tout sélectionner</string>
+	<key>Set up a wallet to boost.</key>
+	<string>Configurer un portefeuille pour envoyer un boost.</string>
+	<key>Sets one fixed bitrate for HLS streams. Applies at the next Play.</key>
+	<string>Définit un débit fixe pour les flux HLS. S’applique à la prochaine lecture.</string>
+	<key>Settings</key>
+	<string>Réglages</string>
+	<key>Share</key>
+	<string>Partager</string>
+	<key>Show</key>
+	<string>Afficher</string>
+	<key>Show All Releases</key>
+	<string>Afficher toutes les sorties</string>
+	<key>Show all %@</key>
+	<string>Tout afficher (%@)</string>
+	<key>Show#podcast</key>
+	<string>Émission</string>
+	<key>Shows</key>
+	<string>Émissions</string>
+	<key>Shuffle</key>
+	<string>Aléatoire</string>
+	<key>Songs</key>
+	<string>Morceaux</string>
+	<key>Sort</key>
+	<string>Tri</string>
+	<key>Sort and View</key>
+	<string>Tri et affichage</string>
+	<key>Source</key>
+	<string>Source</string>
+	<key>Source Code</key>
+	<string>Code source</string>
+	<key>Starting soon</key>
+	<string>Bientôt en direct</string>
+	<key>Starts the download again</key>
+	<string>Relance le téléchargement</string>
+	<key>Station name</key>
+	<string>Nom de la station</string>
+	<key>Stations</key>
+	<string>Stations</string>
+	<key>Stations and live items</key>
+	<string>Stations et éléments en direct</string>
+	<key>Still#animation</key>
+	<string>Fixe</string>
+	<key>Stop</key>
+	<string>Arrêter</string>
+	<key>Stop Rainbrook</key>
+	<string>Arrêter Rainbrook</string>
+	<key>Stop Rainbrook playback.</key>
+	<string>Arrête la lecture de Rainbrook.</string>
+	<key>Stops the download</key>
+	<string>Arrête le téléchargement</string>
+	<key>Stream</key>
+	<string>Flux audio</string>
+	<key>Stream quality</key>
+	<string>Qualité du flux audio</string>
+	<key>Support</key>
+	<string>Assistance</string>
+	<key>Support links</key>
+	<string>Liens de soutien</string>
+	<key>Test Connection</key>
+	<string>Tester la connexion</string>
+	<key>The Library could not be saved. Try again.</key>
+	<string>Impossible d’enregistrer la bibliothèque. Réessayez.</string>
+	<key>The address is not valid: The base has an invalid form.</key>
+	<string>L’adresse n’est pas valide : sa forme est incorrecte.</string>
+	<key>The address is not valid: Use a private IP address with http.</key>
+	<string>L’adresse n’est pas valide : avec http, utilisez une adresse IP privée.</string>
+	<key>The address is not valid: Use the https or http scheme.</key>
+	<string>L’adresse n’est pas valide : elle doit commencer par https ou http.</string>
+	<key>The app plays this stream when the stream fails.</key>
+	<string>L’app lit ce flux audio quand le flux audio principal ne fonctionne pas.</string>
+	<key>The artists and podcasters that receive a boost also receive the boost message and your name.</key>
+	<string>Les artistes et les podcasteurs qui reçoivent un boost reçoivent aussi le message du boost et votre nom.</string>
+	<key>The artists and podcasters that receive this boost also receive the message.</key>
+	<string>Les artistes et les podcasteurs qui reçoivent ce boost reçoivent aussi le message.</string>
+	<key>The artists of the items in your Library and the artists that you follow.</key>
+	<string>Les artistes des éléments de votre bibliothèque et les artistes que vous suivez.</string>
+	<key>The audio service restarted. Tap Play to connect again.</key>
+	<string>Le service audio a redémarré. Touchez Lire pour vous reconnecter.</string>
+	<key>The boost settings are on the Boosts screen.</key>
+	<string>Les réglages des boosts sont sur l’écran Boosts.</string>
+	<key>The daily limit stops auto-boost, not a manual boost.</key>
+	<string>La limite quotidienne arrête le boost automatique, mais pas un boost manuel.</string>
+	<key>The index answered with status %@.</key>
+	<string>L’index a répondu avec l’état %@.</string>
+	<key>The link must contain a secure relay address (wss).</key>
+	<string>Le lien doit contenir une adresse de relais sécurisée (wss).</string>
+	<key>The live stream ended. Tap Play to connect again.</key>
+	<string>Le flux en direct est terminé. Touchez Lire pour vous reconnecter.</string>
+	<key>The node gave a list that is not valid.</key>
+	<string>Le nœud a donné une liste qui n’est pas valide.</string>
+	<key>The node gives the addresses of the index and the image cache.</key>
+	<string>Le nœud donne les adresses de l’index et du cache d’images.</string>
+	<key>The override was not saved. Tap Save to try again.</key>
+	<string>L’exception n’a pas été enregistrée. Touchez Enregistrer pour réessayer.</string>
+	<key>The playlists could not be saved. Try again.</key>
+	<string>Impossible d’enregistrer les playlists. Réessayez.</string>
+	<key>The relay did not accept the request.</key>
+	<string>Le relais n’a pas accepté la demande.</string>
+	<key>The relay does not know this event. Examine the live value address.</key>
+	<string>Le relais ne connaît pas cet événement. Vérifiez l’adresse de la valeur en direct.</string>
+	<key>The relay event is not reserved. Ask the stream producer to reserve it.</key>
+	<string>L’événement du relais n’est pas réservé. Demandez au producteur du flux audio de le réserver.</string>
+	<key>The relay is not available. Rainbrook tries again.</key>
+	<string>Le relais n’est pas disponible. Rainbrook réessaie.</string>
+	<key>The releases that you added. A release streams. The icon shows a release that you downloaded for offline play.</key>
+	<string>Les sorties que vous avez ajoutées. Une sortie est lue en streaming. L’icône signale une sortie téléchargée pour l’écoute hors connexion.</string>
+	<key>The secret in the link is not correct.</key>
+	<string>Le secret dans le lien n’est pas correct.</string>
+	<key>The stream could not play. Check the URL, network connection, and stream format.</key>
+	<string>Impossible de lire le flux audio. Vérifiez l’URL, la connexion réseau et le format du flux audio.</string>
+	<key>The tracks that you added, alone or with their release. A tap plays the track. A gray track cannot play.</key>
+	<string>Les pistes que vous avez ajoutées, seules ou avec leur sortie. Touchez une piste pour la lire. Une piste grisée ne peut pas être lue.</string>
+	<key>The wallet did not answer in 10 seconds.</key>
+	<string>Le portefeuille n’a pas répondu en 10 secondes.</string>
+	<key>The wallet did not publish its information. Examine the connection in your wallet.</key>
+	<string>Le portefeuille n’a pas publié ses informations. Vérifiez la connexion dans votre portefeuille.</string>
+	<key>The wallet key in the link is not correct.</key>
+	<string>La clé du portefeuille dans le lien n’est pas correcte.</string>
+	<key>The wallet returned the error %@.</key>
+	<string>Le portefeuille a renvoyé l’erreur %@.</string>
+	<key>The wallet uses an encryption that Rainbrook does not support.</key>
+	<string>Le portefeuille utilise un chiffrement que Rainbrook ne prend pas en charge.</string>
+	<key>This QR code is not a wallet connection.</key>
+	<string>Ce code QR n’est pas une connexion de portefeuille.</string>
+	<key>This is not a Nostr Wallet Connect link.</key>
+	<string>Ce n’est pas un lien Nostr Wallet Connect.</string>
+	<key>This list does not apply %@ of the saved filter</key>
+	<string>Cette liste n’applique pas %@ du filtre enregistré</string>
+	<key>This playlist was deleted.</key>
+	<string>Cette playlist a été supprimée.</string>
+	<key>This wallet does not support keysend. Streaming payments need keysend.</key>
+	<string>Ce portefeuille ne prend pas en charge keysend. Les paiements en streaming nécessitent keysend.</string>
+	<key>Tiles</key>
+	<string>Grille</string>
+	<key>Track</key>
+	<string>Piste</string>
+	<key>Tracks</key>
+	<string>Pistes</string>
+	<key>Try Again</key>
+	<string>Réessayer</string>
+	<key>Turn on Stations and live items to use these.</key>
+	<string>Activez Stations et éléments en direct pour utiliser ces réglages.</string>
+	<key>Type</key>
+	<string>Type</string>
+	<key>Undo</key>
+	<string>Annuler</string>
+	<key>Unknown</key>
+	<string>Inconnue</string>
+	<key>Up Next</key>
+	<string>À suivre</string>
+	<key>Use the default</key>
+	<string>Utiliser la valeur par défaut</string>
+	<key>View</key>
+	<string>Affichage</string>
+	<key>Wallet</key>
+	<string>Portefeuille</string>
+	<key>What plays after the last track of the queue.</key>
+	<string>Ce qui est lu après la dernière piste de la file d’attente.</string>
+	<key>Where it applies</key>
+	<string>Où il s’applique</string>
+	<key>Your name</key>
+	<string>Votre nom</string>
+	<key>Your playlist · on this iPhone</key>
+	<string>Votre playlist · sur cet iPhone</string>
+	<key>Your playlists stay on this iPhone. A public playlist is a feed. You follow it, and you cannot change it here.</key>
+	<string>Vos playlists restent sur cet iPhone. Une playlist publique est un flux. Vous la suivez, et vous ne pouvez pas la modifier ici.</string>
+	<key>Z to A</key>
+	<string>De Z à A</string>
+	<key>musicindex is not available</key>
+	<string>musicindex n’est pas disponible</string>
+	<key>on this iPhone</key>
+	<string>sur cet iPhone</string>
+	<key>sats</key>
+	<string>sats</string>
+	<key>seconds</key>
+	<string>secondes</string>
+</dict>
+</plist>

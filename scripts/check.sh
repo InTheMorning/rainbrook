@@ -65,6 +65,13 @@ PY
 $circle_variants
 Use the plain glyph."
 
+echo "==> App text (musicindex ADR 0162 R-LANG-8)"
+# xtool does not compile a String Catalog, so Configuration/Localization has the compiled folders. The catalogs in
+# Rainbrook/ are the only source. A person does not edit the compiled folders.
+python3 scripts/check-strings.py || fail "musicindex ADR 0162: correct the texts that the lines above name."
+scripts/build-strings.sh --check || fail "musicindex ADR 0162 R-LANG-8: run scripts/build-strings.sh, then commit \
+Configuration/Localization."
+
 echo "==> musicindex-ffi binding (musicindex ADR 0117 R-CORE-7)"
 # The value case file runs in musicindex-lib through the binding (musicindex ADR 0117 R-CORE-8).
 scripts/build-musicindex-ffi.sh || fail "musicindex ADR 0117 R-CORE-7: the binding of musicindex-lib did not build. \

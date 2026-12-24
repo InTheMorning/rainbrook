@@ -49,7 +49,8 @@ struct AutoBoostSettingsView: View {
             } header: {
                 Text("Auto-boost")
             } footer: {
-                Text("Auto-boost pays your boost amount of \(boostCountText(count: Int64(BoostSettings().amountSats), singular: "sat", plural: "sats")), unless an override applies.")
+                Text(appText("Auto-boost pays your boost amount of %@, unless an override applies.",
+                             boostCountText(count: Int64(BoostSettings().amountSats), singular: "sat", plural: "sats")))
             }
 
             Section {
@@ -74,7 +75,7 @@ struct AutoBoostSettingsView: View {
                 Toggle("Chapters", isOn: $liveBlocks.chapter)
                     .disabled(!stationsAndLiveItems)
                     .accessibilityIdentifier("liveBlocksChapterToggle")
-                Toggle("Show", isOn: $liveBlocks.podcast)
+                Toggle(appText("Show", context: "podcast"), isOn: $liveBlocks.podcast)
                     .disabled(!stationsAndLiveItems)
                     .accessibilityIdentifier("liveBlocksPodcastToggle")
                 Toggle("Other blocks", isOn: $liveBlocks.other)

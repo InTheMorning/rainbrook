@@ -4,7 +4,7 @@ import MusicIndexFFI
 /// musicindex ADR 0142: the date text and the navigation title of a page.
 public enum PageHeaderText {
     /// Formats the date in the language and the time zone of the reader.
-    public static func date(unixSecs: Int64, part: PageDatePart?, locale: Locale = .current,
+    public static func date(unixSecs: Int64, part: PageDatePart?, locale: Locale = appLocale,
                             timeZone: TimeZone = .current) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
@@ -21,7 +21,7 @@ public enum PageHeaderText {
     }
 
     /// The crate gives the words around the date of the metadata line.
-    public static func metadata(_ line: PageMetadataLine, locale: Locale = .current,
+    public static func metadata(_ line: PageMetadataLine, locale: Locale = appLocale,
                                 timeZone: TimeZone = .current) -> String {
         let text = line.date.map { date(unixSecs: $0.unixSecs, part: $0.part, locale: locale, timeZone: timeZone) }
         return pageMetadataText(line: line, dateText: text)

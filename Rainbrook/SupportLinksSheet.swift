@@ -34,7 +34,7 @@ struct SupportLinksSheet: View {
                     }
                 }
             }
-            .navigationTitle("Links of \(title)")
+            .navigationTitle(appText("Links of %@", title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

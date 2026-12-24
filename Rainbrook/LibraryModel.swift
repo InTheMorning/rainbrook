@@ -115,7 +115,7 @@ final class LibraryModel: ObservableObject {
         } catch {
             _ = try? model.update(event: .load(library: libraryStore.readBytes(), follows: followStore.readBytes()))
             contents = model.view()
-            self.error = "The Library could not be saved. Try again."
+            self.error = appText("The Library could not be saved. Try again.")
             return false
         }
     }

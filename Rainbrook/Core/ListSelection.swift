@@ -24,7 +24,7 @@ public struct ListSelection: Equatable, Sendable {
     }
 
     public func toggleAllTitle(selectable: Set<String>) -> String {
-        allSelected(selectable) ? "Clear" : "Select all"
+        allSelected(selectable) ? appText("Clear", context: "selection") : appText("Select all")
     }
 
     public mutating func toggleAll(selectable: Set<String>) {

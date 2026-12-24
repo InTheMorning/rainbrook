@@ -214,7 +214,7 @@ actor ArtworkLoader {
         // The decode runs off this actor, so a large animated image does not hold the next load.
         let image = await Self.decodeCover(data, side: ArtworkFrames.stillMaximumSide)
         if image == nil && !Task.isCancelled, let stored { await store.remove(stored.file, for: stored.url) }
-        let origin = cameFromDisk ? "Artwork from the phone" : "Artwork download"
+        let origin = cameFromDisk ? "Artwork from the phone" : "Artwork download" // Log text
         let transfer = cameFromDisk ? "" : " in \(Self.seconds(downloaded - start))"
         await PlaybackDiagnostics.record(
             "\(origin): \(Self.kilobytes(data.count))\(transfer), "

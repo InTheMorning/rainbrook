@@ -17,10 +17,10 @@ extension ListSort: RawRepresentable, CaseIterable {
     }
     public var title: String {
         switch self {
-        case .newest: "Newest"
-        case .oldest: "Oldest"
-        case .aToZ: "A to Z"
-        case .zToA: "Z to A"
+        case .newest: appText("Newest")
+        case .oldest: appText("Oldest")
+        case .aToZ: appText("A to Z")
+        case .zToA: appText("Z to A")
         }
     }
 }
@@ -37,7 +37,14 @@ public enum ListID: String, CaseIterable, Sendable {
         libraryListSorts(list: libraryList)
     }
 
-    public var title: String { rawValue.capitalized }
+    public var title: String {
+        switch self {
+        case .artists: appText("Artists")
+        case .releases: appText("Releases")
+        case .tracks: appText("Tracks")
+        case .playlists: appText("Playlists")
+        }
+    }
     public var libraryList: MusicIndexFFI.LibraryList {
         switch self {
         case .artists: .artists

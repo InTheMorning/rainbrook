@@ -547,7 +547,7 @@ final class BoostModel: ObservableObject {
         switch decision {
         case .skip(let reason):
             Self.log.notice("Manual boost skipped: \(Self.reasonName(reason), privacy: .public)")
-            return ManualBoostOutcome(text: boostSkipText(reason: reason) ?? "No boost. No V4V track plays.", entryID: nil)
+            return ManualBoostOutcome(text: boostSkipText(reason: reason) ?? appText("No boost. No V4V track plays."), entryID: nil)
         case .pay(let payload, let parts):
             let sender = BoostSettings().sender(message: message)
             // An auto-boost at the same time counts this amount in its limit check.

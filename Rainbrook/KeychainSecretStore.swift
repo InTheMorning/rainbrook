@@ -126,7 +126,7 @@ struct KeychainError: Error, LocalizedError {
     let status: OSStatus
 
     var errorDescription: String? {
-        "The Keychain returned status \(status)."
+        "The Keychain returned status \(status)." // Log text
     }
 }
 #endif

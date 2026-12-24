@@ -180,7 +180,7 @@ public struct ArtistRowDemand: Sendable {
 /// The selected letter of the rail. The crate owns the letters and their positions.
 public struct LetterRail: Sendable {
     public static func spoken(_ letter: String) -> String {
-        letter == "#" ? "Number or symbol" : letter
+        letter == "#" ? appText("Number or symbol") : letter
     }
 
     public private(set) var chosen: String?

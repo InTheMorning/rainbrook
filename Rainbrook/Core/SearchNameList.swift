@@ -57,8 +57,8 @@ public struct SearchNameRow: Equatable, Sendable {
         /// The source in words (musicindex ADR 0118 R-QUERY-7 item 2).
         public var text: String {
             switch self {
-            case .library: "Library"
-            case .node: "Music Index"
+            case .library: appText("Library")
+            case .node: appText("Music Index")
             }
         }
     }

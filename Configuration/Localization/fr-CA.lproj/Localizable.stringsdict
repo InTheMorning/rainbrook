@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%2$@, %1$lld or more results</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%2$@, %1$lld résultats ou plus</string>
+			<key>one</key>
+			<string>%2$@, %1$lld résultat ou plus</string>
+			<key>other</key>
+			<string>%2$@, %1$lld résultats ou plus</string>
+		</dict>
+	</dict>
+	<key>%2$@, %1$lld results</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%2$@, %1$lld résultats</string>
+			<key>one</key>
+			<string>%2$@, %1$lld résultat</string>
+			<key>other</key>
+			<string>%2$@, %1$lld résultats</string>
+		</dict>
+	</dict>
+	<key>%lld attempts</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld tentatives</string>
+			<key>one</key>
+			<string>%lld tentative</string>
+			<key>other</key>
+			<string>%lld tentatives</string>
+		</dict>
+	</dict>
+	<key>%lld episodes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld épisodes</string>
+			<key>one</key>
+			<string>%lld épisode</string>
+			<key>other</key>
+			<string>%lld épisodes</string>
+		</dict>
+	</dict>
+	<key>%lld seconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld secondes</string>
+			<key>one</key>
+			<string>%lld seconde</string>
+			<key>other</key>
+			<string>%lld secondes</string>
+		</dict>
+	</dict>
+	<key>Connected to %2$@. %1$lld methods available.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Connecté à %2$@. %1$lld méthodes disponibles.</string>
+			<key>one</key>
+			<string>Connecté à %2$@. %1$lld méthode disponible.</string>
+			<key>other</key>
+			<string>Connecté à %2$@. %1$lld méthodes disponibles.</string>
+		</dict>
+	</dict>
+	<key>Connected to the wallet. %lld methods available.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Connecté au portefeuille. %lld méthodes disponibles.</string>
+			<key>one</key>
+			<string>Connecté au portefeuille. %lld méthode disponible.</string>
+			<key>other</key>
+			<string>Connecté au portefeuille. %lld méthodes disponibles.</string>
+		</dict>
+	</dict>
+	<key>The stream did not respond within %lld seconds. Check your connection, then tap Play.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Le flux audio n’a pas répondu en %lld secondes. Vérifiez votre connexion, puis touchez Lire.</string>
+			<key>one</key>
+			<string>Le flux audio n’a pas répondu en %lld seconde. Vérifiez votre connexion, puis touchez Lire.</string>
+			<key>other</key>
+			<string>Le flux audio n’a pas répondu en %lld secondes. Vérifiez votre connexion, puis touchez Lire.</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

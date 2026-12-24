@@ -78,9 +78,9 @@ struct LiveView: View {
 
     private func segmentTitle(_ segment: LiveSegment) -> String {
         switch segment {
-        case .myStations: "My Stations"
-        case .music: "Music"
-        case .podcasts: "Podcasts"
+        case .myStations: appText("My Stations")
+        case .music: appText("Music")
+        case .podcasts: appText("Podcasts")
         }
     }
 
@@ -95,9 +95,9 @@ struct LiveView: View {
             if case .failed(let text) = follows.liveTab.state {
                 Text(text).foregroundStyle(.secondary)
             }
-            LiveItemsSection(title: "Live now", rows: follows.liveTab.liveNow, player: player)
-            LiveItemsSection(title: "Starting soon", rows: follows.liveTab.startingSoon, player: player, earlySection: "soon")
-            LiveItemsSection(title: "Recently live", rows: follows.liveTab.recentlyLive, player: player, earlySection: "recent")
+            LiveItemsSection(title: appText("Live now"), rows: follows.liveTab.liveNow, player: player)
+            LiveItemsSection(title: appText("Starting soon"), rows: follows.liveTab.startingSoon, player: player, earlySection: "soon")
+            LiveItemsSection(title: appText("Recently live"), rows: follows.liveTab.recentlyLive, player: player, earlySection: "recent")
         }
     }
 }
@@ -118,8 +118,8 @@ private struct LiveCatalogSections: View {
         if let note = view.note {
             Text(note).foregroundStyle(.secondary)
         } else {
-            LiveItemsSection(title: "Live now", rows: view.liveNow, player: player, showsAdd: true)
-            LiveItemsSection(title: "Starting soon", rows: view.startingSoon, player: player, showsAdd: true, earlySection: "soon")
+            LiveItemsSection(title: appText("Live now"), rows: view.liveNow, player: player, showsAdd: true)
+            LiveItemsSection(title: appText("Starting soon"), rows: view.startingSoon, player: player, showsAdd: true, earlySection: "soon")
             if LiveTabModel.showsEmptyText(view) {
                 Text("Nothing is live or starting soon.").foregroundStyle(.secondary)
             }
@@ -129,7 +129,7 @@ private struct LiveCatalogSections: View {
 
 @MainActor
 struct LiveItemsSection: View {
-    let title: LocalizedStringKey
+    let title: String
     let rows: [LiveTabRow]
     let player: RadioPlayer
     var showsAdd = false

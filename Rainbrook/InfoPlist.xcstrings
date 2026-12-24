@@ -1,0 +1,50 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbrook uses the camera only to scan the QR code of your wallet connection."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbrook utilise l’appareil photo uniquement pour scanner le code QR de connexion de votre portefeuille."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbrook utilise l’appareil photo uniquement pour balayer le code QR de connexion de votre portefeuille."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbrook connects to your stream or your node when its server is on your local network."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbrook se connecte à votre flux audio ou à votre nœud quand son serveur est sur votre réseau local."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbrook se connecte à votre flux audio ou à votre nœud quand son serveur est sur votre réseau local."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -23,7 +23,7 @@ public enum FollowControl: Equatable, Sendable {
     }
 
     /// The word of the control and its accessibility label. The symbol-only control keeps this label.
-    public static func label(isFollowing: Bool) -> String { isFollowing ? "Following" : "Follow" }
+    public static func label(isFollowing: Bool) -> String { isFollowing ? appText("Following") : appText("Follow") }
 
     /// The SF Symbol of the control.
     public static func symbolName(isFollowing: Bool) -> String { isFollowing ? "checkmark" : "plus" }

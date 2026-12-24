@@ -32,7 +32,7 @@ public struct TrackSection: Equatable, Sendable {
     }
 
     private var trackCount: UInt32 { UInt32(clamping: count) }
-    public var showAllTitle: String? { count > 25 ? "Show all \(count)" : nil }
+    public var showAllTitle: String? { count > 25 ? appText("Show all %@", count.formatted(.number.locale(appLocale))) : nil }
 
     /// musicindex ADR 0110 R-ROWS-2: the reversed sequence precedes the limit.
     public func indexes(showsAll: Bool, reversed: Bool) -> [Int] {
@@ -46,6 +46,6 @@ public struct TrackSection: Equatable, Sendable {
     }
 
     public static func footer(hasGrayTrack: Bool) -> String? {
-        hasGrayTrack ? "A gray track cannot play." : nil
+        hasGrayTrack ? appText("A gray track cannot play.") : nil
     }
 }

@@ -27,9 +27,9 @@ public enum StreamQuality: String, CaseIterable, Equatable, Sendable {
     /// The text in Settings: "High", "Medium", "Low".
     public var label: String {
         switch self {
-        case .high: return "High"
-        case .medium: return "Medium"
-        case .low: return "Low"
+        case .high: return appText("High")
+        case .medium: return appText("Medium")
+        case .low: return appText("Low")
         }
     }
 }
@@ -64,7 +64,7 @@ public enum HLSBuffer: Int, CaseIterable, Equatable, Sendable {
     public var seconds: Int { rawValue }
 
     /// The text in Settings, for example "30 seconds".
-    public var label: String { "\(rawValue) seconds" }
+    public var label: String { appText("%lld seconds", count: rawValue) }
 }
 
 /// ADR 0020 §The HLS live offset: the saved choice, in `UserDefaults`.

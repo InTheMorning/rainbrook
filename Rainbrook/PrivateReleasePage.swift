@@ -49,7 +49,7 @@ struct LibraryReleasePage: View {
             if show != nil {
                 let episodes = tracks
                 ForEach(episodes) { track in trackRow(track, in: episodes).earlyCoverRow(track.id) }
-                Text(episodes.count == 1 ? "1 episode" : "\(episodes.count) episodes")
+                Text(appText("%lld episodes", count: episodes.count))
                     .font(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden)
             } else {
                 let rows = shownTracks
@@ -113,7 +113,7 @@ struct LibraryReleasePage: View {
         let cover = show?.cover ?? release?.cover
         let subtitle = show.map { PageSubtitle(text: $0.artist, isFallback: false, link: nil) }
         return PageHeaderView(kind: .release, title: pageTitle, subtitle: subtitle, cover: cover,
-                              covers: [cover].compactMap { $0 }, metadata: show == nil ? release?.typeWord : "Show",
+                              covers: [cover].compactMap { $0 }, metadata: show == nil ? release?.typeWord : appText("Show", context: "podcast"),
                               titleVisible: $headerTitleVisible) {
             PageActionRow(playState: tracks.isEmpty ? .notAvailable : .available,
                           play: { player.playContext(tracks.map(\.queueItem), at: 0, title: pageTitle) },

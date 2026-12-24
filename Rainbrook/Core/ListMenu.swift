@@ -4,9 +4,9 @@ public enum ReleaseShow: String, Codable, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .all: "All releases"
-        case .downloadedOnly: "Downloaded only"
-        case .privateOnly: "Private feeds only"
+        case .all: appText("All releases")
+        case .downloadedOnly: appText("Downloaded only")
+        case .privateOnly: appText("Private feeds only")
         }
     }
 }
@@ -22,8 +22,8 @@ public struct ListMenu: Sendable {
             switch self {
             case .sort(let sort): sort.title
             case .show(let show): show.title
-            case .view(.rows): "Rows"
-            case .view(.tiles): "Tiles"
+            case .view(.rows): appText("Rows")
+            case .view(.tiles): appText("Tiles")
             }
         }
 
@@ -38,12 +38,20 @@ public struct ListMenu: Sendable {
 
     public enum Group: String, Sendable {
         case sort = "Sort", show = "Show", view = "View"
+
+        public var title: String {
+            switch self {
+            case .sort: appText("Sort")
+            case .show: appText("Show")
+            case .view: appText("View")
+            }
+        }
     }
 
     public struct Section: Identifiable, Sendable {
         public var id: Group { group }
         public let group: Group
-        public var title: String { group.rawValue }
+        public var title: String { group.title }
         public let entries: [Entry]
     }
 

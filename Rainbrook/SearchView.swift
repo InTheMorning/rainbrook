@@ -104,11 +104,11 @@ struct SearchView: View {
             if !query.isEmpty {
                 SegmentedControl(
                     selection: $scope,
-                    segments: [(value: nil, title: "All")] + (search?.scopes ?? []).map { value in
+                    segments: [(value: nil, title: appText("All"))] + (search?.scopes ?? []).map { value in
                         (value: Optional(value.scope), title: value.countText.map { "\(value.scope.title) \($0)" } ?? value.scope.title)
                     },
                     accessibilityName: { value in
-                        search?.scopes.first { $0.scope == value }?.countLabel ?? value?.title ?? "All"
+                        search?.scopes.first { $0.scope == value }?.countLabel ?? value?.title ?? appText("All")
                     },
                     scrolls: true
                 )
@@ -373,7 +373,7 @@ struct SearchView: View {
 
 private func searchSortTitle(_ value: SearchListSort) -> String {
     switch value {
-    case .relevance: "Relevance"
+    case .relevance: appText("Relevance")
     case .aToZ: ListSort.aToZ.title
     case .zToA: ListSort.zToA.title
     case .newest: ListSort.newest.title
@@ -462,13 +462,13 @@ private struct SearchResults: View {
                         }
                 }
             } else {
-                SearchResultSection(title: "Releases", key: "releases", rows: search?.all.releases ?? [])
-                SearchResultSection(title: "Tracks", key: "tracks", rows: search?.all.tracks ?? [])
-                SearchResultSection(title: "Artists and labels", key: "publishers", rows: search?.all.publishers ?? [])
-                SearchResultSection(title: "Podcasts", key: "podcasts", rows: search?.all.podcasts ?? [])
+                SearchResultSection(title: appText("Releases"), key: "releases", rows: search?.all.releases ?? [])
+                SearchResultSection(title: appText("Tracks"), key: "tracks", rows: search?.all.tracks ?? [])
+                SearchResultSection(title: appText("Artists and labels"), key: "publishers", rows: search?.all.publishers ?? [])
+                SearchResultSection(title: appText("Podcasts"), key: "podcasts", rows: search?.all.podcasts ?? [])
             }
             if !typingDelay && isCompleted && states.allSatisfy({ $0 == .idle }) && isEmpty && libraryRows.isEmpty && note == nil {
-                Text("No results for \(query).").foregroundStyle(.secondary)
+                Text(appText("No results for %@.", query)).foregroundStyle(.secondary)
                 SearchExamples(examples: examples, submit: submit)
             }
         }
@@ -526,7 +526,7 @@ private struct SearchResults: View {
                         case .track(_, let track):
                             LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
                                             selecting: false, selected: false, toggle: {},
-                                            perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) }, contextTitle: "In your Library")
+                                            perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) }, contextTitle: appText("In your Library"))
                         }
                     }
                     .earlyCoverRow(row.id, section: "library")

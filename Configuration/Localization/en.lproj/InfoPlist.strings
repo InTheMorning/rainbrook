@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Rainbrook uses the camera only to scan the QR code of your wallet connection.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Rainbrook connects to your stream or your node when its server is on your local network.</string>
+</dict>
+</plist>

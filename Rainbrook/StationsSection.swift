@@ -94,7 +94,7 @@ struct StationsSection: View {
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             if station.kind == .typed {
                 Button { openEditor(station) } label: {
-                    Label("Edit \(station.name)", systemImage: "ellipsis")
+                    Label(appText("Edit %@", station.name), systemImage: "ellipsis")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.borderless)

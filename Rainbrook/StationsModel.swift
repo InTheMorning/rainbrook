@@ -83,7 +83,7 @@ final class StationsModel {
             switch row.state {
             case .offAir:
                 playRequest.finish()
-                RadioPlayer.shared.stationUnavailable("Off air")
+                RadioPlayer.shared.stationUnavailable(appText("Off air"))
             case .failed(let text):
                 playRequest.finish()
                 RadioPlayer.shared.stationUnavailable(text)

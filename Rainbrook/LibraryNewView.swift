@@ -117,11 +117,11 @@ extension View {
         } else if #available(iOS 18, *) {
             accessibilityLabel { label in
                 label
-                Text("New")
+                Text(appText("New", context: "item"))
             }
         } else {
             let time = duration.map { playTimeSpoken(seconds: Double($0)) } ?? ""
-            accessibilityLabel([title, subtitle, time, "New"].filter { !$0.isEmpty }.joined(separator: ", "))
+            accessibilityLabel([title, subtitle, time, appText("New", context: "item")].filter { !$0.isEmpty }.joined(separator: ", "))
         }
     }
 }

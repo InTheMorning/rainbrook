@@ -370,9 +370,9 @@ struct PlayerView: View {
 
     private static func controlLabel(_ control: MainControl) -> String {
         switch control {
-        case .play: return "Play"
-        case .pause: return "Pause"
-        case .stop: return "Stop"
+        case .play: return appText("Play")
+        case .pause: return appText("Pause")
+        case .stop: return appText("Stop")
         }
     }
 
@@ -397,7 +397,7 @@ struct PlayerView: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel("Position")
                 .accessibilityValue(
-                    player.window.map { playTimeSpoken(seconds: $0.distanceBehind(position: row.position)) + " behind live" } ?? ""
+                    player.window.map { appText("%@ behind live", playTimeSpoken(seconds: $0.distanceBehind(position: row.position))) } ?? ""
                 )
                 .accessibilityAdjustableAction { direction in
                     switch direction {
@@ -447,7 +447,7 @@ private struct PlayerBoostHeart: View {
                 }
             }
             // The amount line keeps its space with no amount, so the controls do not move when it shows.
-            Text(heart.amount ?? 0, format: .number)
+            Text(heart.amount ?? 0, format: .number.locale(appLocale))
                 .font(.caption)
                 .monospacedDigit()
                 .opacity(heart.amount == nil ? 0 : 1)

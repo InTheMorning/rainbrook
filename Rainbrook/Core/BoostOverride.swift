@@ -97,7 +97,7 @@ private struct StoredBoostOverride: Codable {
         switch value.target {
         case .release(let guid): target = .release(feedGuid: guid)
         case .station(let id): 
-            guard let uuid = UUID(uuidString: id) else { throw EncodingError.invalidValue(id, .init(codingPath: [], debugDescription: "Invalid station UUID")) }
+            guard let uuid = UUID(uuidString: id) else { throw EncodingError.invalidValue(id, .init(codingPath: [], debugDescription: "Invalid station UUID")) } // Log text
             target = .station(id: uuid)
         }
         name = value.name

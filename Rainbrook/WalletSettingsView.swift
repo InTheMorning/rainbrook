@@ -129,7 +129,7 @@ struct WalletSettingsView: View {
             QRScannerView(onText: handleScannedText)
                 .ignoresSafeArea()
                 .safeAreaInset(edge: .bottom) {
-                    Text(scanMessage ?? "Scan the connection QR code of your wallet.")
+                    Text(scanMessage ?? appText("Scan the connection QR code of your wallet."))
                         .multilineTextAlignment(.center)
                         .padding()
                         .frame(maxWidth: .infinity)
@@ -165,7 +165,7 @@ struct WalletSettingsView: View {
             scanMessage = nil
             isShowingScanner = true
         } else {
-            cameraAccessMessage = "Allow camera access in Settings to scan a QR code."
+            cameraAccessMessage = appText("Allow camera access in Settings to scan a QR code.")
         }
     }
 
@@ -173,7 +173,7 @@ struct WalletSettingsView: View {
     /// The closure answers yes when the text is a wallet connection. The text does not go into a log.
     private func handleScannedText(_ text: String) -> Bool {
         guard (try? NWCConnection(uri: text)) != nil else {
-            scanMessage = "This QR code is not a wallet connection."
+            scanMessage = appText("This QR code is not a wallet connection.")
             return false
         }
         isShowingScanner = false

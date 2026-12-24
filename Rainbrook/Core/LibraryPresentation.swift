@@ -3,7 +3,7 @@ import MusicIndexFFI
 
 public enum LibraryPresentation {
     public static func newSegmentTitle(count: UInt32) -> String {
-        count == 0 ? "New" : "New \(count)"
+        count == 0 ? appText("New") : appText("New %@", count.formatted(.number.locale(appLocale)))
     }
 
     /// ADR 0046 item 13: filters releases without changing their sequence.

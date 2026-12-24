@@ -36,7 +36,7 @@ private struct SettingsRootRowLink: View {
                     .accessibilityHidden(true)
             }
         }
-        .accessibilityIdentifier("settingsRow-\(row.title)")
+        .accessibilityIdentifier(row.accessibilityID)
     }
 }
 
@@ -90,7 +90,7 @@ struct SettingsView<MiniPlayerView: View>: View {
                     Section {
                         ForEach(rows, id: \.kind) { SettingsRootRowLink(row: $0) }
                     } footer: {
-                        if rows == groups.last { Text("Each change applies at once.") }
+                        if rows.first?.kind == groups.last?.first?.kind { Text("Each change applies at once.") }
                     }
                 }
                 versionSection
@@ -213,10 +213,7 @@ private struct SavedFilterSettingsView: View {
                         .accessibilityIdentifier("savedFilterWarning")
                 }
             } footer: {
-                Text("Search and Library hide each result that this filter removes. "
-                     + "Use a minus sign before each term. "
-                     + "Example: -host:wavlake.com hides the releases from wavlake.com. "
-                     + "Clear the field to show all results.")
+                Text("Search and Library hide each result that this filter removes. Use a minus sign before each term. Example: -host:wavlake.com hides the releases from wavlake.com. Clear the field to show all results.")
             }
         }
         .keyboardDismissal()

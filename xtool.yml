@@ -7,3 +7,6 @@ resources:
   - Rainbrook/PrivacyInfo.xcprivacy
   - Rainbrook/chime.wav
   - Configuration/AppIntents/Metadata.appintents
+  - Configuration/Localization/en.lproj
+  - Configuration/Localization/fr.lproj
+  - Configuration/Localization/fr-CA.lproj

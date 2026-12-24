@@ -196,7 +196,7 @@ struct AnimatedArtwork: UIViewRepresentable {
         if Self.exposesTestIdentifier {
             view.isAccessibilityElement = true
             view.accessibilityTraits = .image
-            view.accessibilityLabel = "Animated artwork"
+            view.accessibilityLabel = appText("Animated artwork")
         }
         return view
     }
@@ -228,7 +228,7 @@ struct AnimatedArtwork: UIViewRepresentable {
         uiView.animationRepeatCount = 0
         if animates { uiView.startAnimating() }
         if Self.exposesTestIdentifier {
-            uiView.accessibilityValue = uiView.isAnimating ? "Playing" : "Still"
+            uiView.accessibilityValue = uiView.isAnimating ? appText("Playing", context: "animation") : appText("Still", context: "animation")
         }
     }
 

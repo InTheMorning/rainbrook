@@ -56,7 +56,7 @@ struct ViewMenu: View {
 
     var body: some View {
         Menu {
-            Section(ListMenu.Group.view.rawValue) {
+            Section(ListMenu.Group.view.title) {
                 ForEach(ListView.allCases, id: \.self) { value in
                     let entry = ListMenu.Entry.view(value)
                     Toggle(isOn: Binding { view == value } set: { if $0 { view = value } }) {
@@ -67,7 +67,7 @@ struct ViewMenu: View {
         } label: {
             Image(systemName: ListMenu.Entry.view(view).symbol ?? "list.bullet").frame(width: 44, height: 44)
         }
-        .accessibilityLabel(ListMenu.Group.view.rawValue)
+        .accessibilityLabel(ListMenu.Group.view.title)
         .accessibilityValue(ListMenu.Entry.view(view).title)
     }
 }
@@ -273,7 +273,7 @@ struct LibraryItemLabel: View {
                         stateIcons
                     }
                     .font(.caption)
-                    if let date { Text(date, format: .dateTime.year().month().day()).font(.caption).foregroundStyle(.secondary) }
+                    if let date { Text(date, format: .dateTime.year().month().day().locale(appLocale)).font(.caption).foregroundStyle(.secondary) }
                     durationText
                 }
             }
@@ -346,7 +346,7 @@ struct LibraryItemLabel: View {
             if isPlaying && layout == .oneRelease {
                 NowPlayingBars().foregroundStyle(Color(token: ColorTokens.accent))
             } else {
-                Text("\(number)").monospacedDigit().foregroundStyle(.secondary)
+                Text(number, format: .number.grouping(.never).locale(appLocale)).monospacedDigit().foregroundStyle(.secondary)
             }
         }
     }
@@ -460,7 +460,7 @@ struct TrackRowLabel: View {
     var layout: TrackRowLayout?
     var pending = false
     var color = ColorTokens.track
-    var typeWord = "Track"
+    var typeWord = appText("Track")
     var showsTypeDotInRows = false
     var marker: LinkMarker = .filled
     var showsTypeWordInRows = false
@@ -736,7 +736,9 @@ struct LibraryStatePicture: View {
 
 extension LibraryItemState {
     var countText: String? {
-        if case .partly(let count, let total) = self { "\(count) of \(total)" } else { nil }
+        guard case .partly(let count, let total) = self else { return nil }
+        let format = IntegerFormatStyle<UInt32>.number.locale(appLocale)
+        return appText("%1$@ of %2$@", format.format(count), format.format(total))
     }
 
     var color: Color {
@@ -752,10 +754,10 @@ extension DownloadTap {
     /// The VoiceOver hint of the tap of a state icon.
     var hint: String {
         switch self {
-        case .addToLibrary: "Adds to the Library"
-        case .more: "Opens More"
-        case .stopDownload: "Stops the download"
-        case .retryDownload: "Starts the download again"
+        case .addToLibrary: appText("Adds to the Library")
+        case .more: appText("Opens More")
+        case .stopDownload: appText("Stops the download")
+        case .retryDownload: appText("Starts the download again")
         }
     }
 }
@@ -786,7 +788,7 @@ struct FollowListRow: View {
         LibraryRouteLink(route: row.browserRoute, view: view) {
             LibraryItemLabel(
                 title: row.title, subtitle: row.detail(), cover: Cover(row.artworkUrl, source: .index),
-                typeWord: row.curator?.label ?? (row.follow.kind == .curator ? "Curator" : row.follow.kind == .playlist ? "Playlist" : "Artist"),
+                typeWord: row.curator?.label ?? (row.follow.kind == .curator ? appText("Curator") : row.follow.kind == .playlist ? appText("Playlist") : appText("Artist")),
                 color: row.entityColor,
                 date: nil, view: view, showsTypeDotInRows: row.curator != nil,
                 marker: row.curator != nil && row.curator?.role == nil ? .hollow : .filled

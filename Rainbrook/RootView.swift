@@ -33,12 +33,12 @@ struct RootView: View {
             get: { tabs.selected },
             set: { select($0) }
         )) {
-            BrowserTabRoot(title: "Live", tab: .live, request: routeRequest, resetID: liveRootReset, player: player, trackInfo: trackInfo,
+            BrowserTabRoot(title: appText("Live"), tab: .live, request: routeRequest, resetID: liveRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
                 .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(BrowserTabs.Tab.live)
 
-            BrowserTabRoot(title: "Library", tab: .library, request: routeRequest, resetID: libraryRootReset, player: player, trackInfo: trackInfo,
+            BrowserTabRoot(title: appText("Library"), tab: .library, request: routeRequest, resetID: libraryRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
                 .tabItem {
                     Label("Library", systemImage: "square.stack")
@@ -53,7 +53,7 @@ struct RootView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(BrowserTabs.Tab.settings)
 
-            BrowserTabRoot(title: "Search", tab: .search, request: routeRequest, resetID: searchRootReset, player: player, trackInfo: trackInfo,
+            BrowserTabRoot(title: appText("Search"), tab: .search, request: routeRequest, resetID: searchRootReset, player: player, trackInfo: trackInfo,
                            miniPlayer: miniPlayer)
                 .id(follows.indexBase)
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
@@ -156,8 +156,8 @@ private struct BrowserTabRoot<MiniPlayerView: View>: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if title == "Search" { SearchView(player: player) }
-                else if title == "Live" { LiveView(player: player, trackInfo: trackInfo) }
+                if tab == .search { SearchView(player: player) }
+                else if tab == .live { LiveView(player: player, trackInfo: trackInfo) }
                 else { LibraryView(player: player) }
             }
                 .miniPlayerInset(miniPlayer)
@@ -300,9 +300,9 @@ private struct MiniPlayer: View {
 
     private static func controlLabel(_ control: MainControl) -> String {
         switch control {
-        case .play: "Play"
-        case .pause: "Pause"
-        case .stop: "Stop"
+        case .play: appText("Play")
+        case .pause: appText("Pause")
+        case .stop: appText("Stop")
         }
     }
 }

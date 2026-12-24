@@ -8,11 +8,11 @@ public enum RelayStatusText {
     public static func message(for status: RelayStatus?) -> String? {
         switch status {
         case .stopped(value: .notFound):
-            return "The relay does not know this event. Examine the live value address."
+            return appText("The relay does not know this event. Examine the live value address.")
         case .stopped(value: .notReserved):
-            return "The relay event is not reserved. Ask the stream producer to reserve it."
+            return appText("The relay event is not reserved. Ask the stream producer to reserve it.")
         case .waiting:
-            return "The relay is not available. Rainbrook tries again."
+            return appText("The relay is not available. Rainbrook tries again.")
         case .connecting, .live, .stopped(value: .requested), nil:
             return nil
         }

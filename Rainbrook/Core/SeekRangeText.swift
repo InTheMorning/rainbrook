@@ -21,6 +21,6 @@ public enum SeekRangeText {
         let shown = showsBar(window) ? "shown" : "none"
         let target = targetDuration.map { String(format: "%.1f s", $0) } ?? "unknown"
         let latest = window.map { String(format: "%.1f s", $0.latestPosition()) } ?? "none"
-        return "Seek bar \(shown): \(range(start: start, end: end)), target duration \(target), latest position \(latest)"
+        return "Seek bar \(shown): \(range(start: start, end: end)), target duration \(target), latest position \(latest)" // Log text
     }
 }

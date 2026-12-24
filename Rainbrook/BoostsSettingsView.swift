@@ -25,7 +25,7 @@ struct BoostsSettingsView: View {
             }
             Section {
                 NavigationLink(value: SettingsRoute.autoBoost) {
-                    LabeledContent("Auto-boost", value: autoBoostOn ? "On" : "Off")
+                    LabeledContent("Auto-boost", value: autoBoostOn ? appText("On") : appText("Off"))
                 }
             }
             .disabled(!walletConnected)

@@ -225,6 +225,12 @@ Do not add files to an app that xtool signed, and do not install a signed app ag
 xtool signs again and adds a second `XTL-<team>.` prefix to the bundle ID.
 See [ADR 0003](../adr/0003-committed-app-intents-metadata.md).
 
+xtool also does not compile a String Catalog.
+`Configuration/Localization/` has the compiled text of the three catalogs in `Rainbrook/`.
+`scripts/build-strings.sh` makes it, and the gate compares it with a new compile (musicindex ADR 0162).
+iOS does not read `fr` when `fr-CA` has no text for a key. It shows the key.
+`scripts/check-strings.py --update` thus writes a complete `fr-CA` from `fr` and `Configuration/fr-CA.json`.
+
 As a fallback, Shortcuts can use **Open URLs** with `rainbrook://play` or `rainbrook://stop`.
 These actions open the app and can require device unlocking.
 They do not provide the background launch behavior of `AudioPlaybackIntent`.
@@ -285,7 +291,7 @@ HTTPS is preferred.
 The media-only ATS exception permits HTTP streams loaded through AVFoundation.
 It does not disable ATS for URLSession.
 See [NSAllowsArbitraryLoadsForMedia](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowsarbitraryloadsformedia).
-The local network usage description covers stream servers on the user's network.
+The local network usage description covers stream servers and a node on the user's network.
 
 ## Validation limits
 

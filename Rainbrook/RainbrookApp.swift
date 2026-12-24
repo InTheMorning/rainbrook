@@ -59,6 +59,9 @@ struct RainbrookApp: App {
                 .environmentObject(undoCenter)
                 // Operator choice, 2026-12-05: the accent of musicindex-assets tokens.json is the tint of the app.
                 .tint(Color(token: ColorTokens.accent))
+                // Each date and each number that SwiftUI formats has the language of the labels (musicindex ADR 0162
+                // R-LANG-5 item 5).
+                .environment(\.locale, appLocale)
                 .onAppear { Self.reportUITestState() }
                 .onOpenURL { url in
                     switch RadioURLAction(url) {

@@ -51,8 +51,8 @@ struct BoostOverrideSheet: View {
                     Text(current.name).frame(minHeight: 44)
                 }
                 Section {
-                    choiceRow("Use the default", value: .useDefault)
-                    choiceRow("A different amount", value: .amount)
+                    choiceRow(appText("Use the default"), value: .useDefault)
+                    choiceRow(appText("A different amount"), value: .amount)
                     if choice == .amount {
                         HStack {
                             TextField("Boost amount", text: $amountText)
@@ -64,7 +64,7 @@ struct BoostOverrideSheet: View {
                             Text(error)
                         }
                     }
-                    choiceRow("Never auto-boost", value: .never)
+                    choiceRow(appText("Never auto-boost"), value: .never)
                 }
                 if saveFailed { Text("The override was not saved. Tap Save to try again.") }
                 Button { save() } label: {
@@ -91,7 +91,7 @@ struct BoostOverrideSheet: View {
         }
     }
 
-    private func choiceRow(_ title: LocalizedStringKey, value: Choice) -> some View {
+    private func choiceRow(_ title: String, value: Choice) -> some View {
         Button { choice = value } label: {
             HStack {
                 Text(title).foregroundStyle(.primary)

@@ -12,7 +12,8 @@ final class LibraryPresentationTests: XCTestCase {
                                    title: "Artist", sortName: "Artist", sortDate: nil, curator: curator,
                                    note: nil, artworkUrl: nil, isFollowed: true,
                                    route: LibraryFollowRoute(kind: .curator, key: "c", name: "Artist"))
-        XCTAssertEqual(row.detail(timeZone: TimeZone(secondsFromGMT: 0)!), "Artist · 2 playlists · 1 Jan 1970")
+        XCTAssertEqual(row.detail(locale: Locale(identifier: "en_US"), timeZone: TimeZone(secondsFromGMT: 0)!),
+                       "Artist · 2 playlists · Jan 1, 1970")
         XCTAssertEqual(row.entityColor, ColorTokens.artist)
         XCTAssertEqual(row.browserRoute, .curator(feedGuid: "c", name: "Artist"))
     }

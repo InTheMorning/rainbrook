@@ -382,7 +382,8 @@ extension SearchListView {
 extension SearchListScopeView {
     public var countText: String? {
         guard !rows.isEmpty || !hasMore else { return nil }
-        return "\(rows.count)\(hasMore ? "+" : "")"
+        let count = rows.count.formatted(.number.locale(appLocale))
+        return hasMore ? "\(count)+" : count
     }
 
     public var countLabel: String {
@@ -390,11 +391,12 @@ extension SearchListScopeView {
         return Self.countLabel(title: scope.title, count: rows.count, hasMore: hasMore)
     }
 
-    /// The VoiceOver name of a scope tab. The English plural rule: "1 result", and "results" for each other count
-    /// and for "N or more".
+    /// The VoiceOver name of a scope tab.
     public static func countLabel(title: String, count: Int, hasMore: Bool) -> String {
-        let word = count == 1 && !hasMore ? "result" : "results"
-        return "\(title), \(count)\(hasMore ? " or more" : "") \(word)"
+        if hasMore {
+            return appText("%2$@, %1$lld or more results", count: count, title)
+        }
+        return appText("%2$@, %1$lld results", count: count, title)
     }
 }
 

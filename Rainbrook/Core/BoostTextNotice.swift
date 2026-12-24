@@ -6,10 +6,10 @@ public enum EachBoostField: CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .amount: "Boost amount"
-        case .message: "Boost message"
+        case .amount: appText("Boost amount")
+        case .message: appText("Boost message")
         // Orchestrator choice of 2026-12-16: the title and the prompt give the same word, as on Android.
-        case .from: "Your name"
+        case .from: appText("Your name")
         }
     }
 }
@@ -19,7 +19,7 @@ public enum BoostTextNotice {
     /// Item P4: the footer of the group **Each boost**. Operator decision of 2026-12-16: "your name", because the
     /// field shows "Your name".
     public static let eachBoostFooter =
-        "The artists and podcasters that receive a boost also receive the boost message and your name."
+        appText("The artists and podcasters that receive a boost also receive the boost message and your name.")
     /// Item P5: the line below **Message** in the send group of the boost sheet.
-    public static let sendMessageFooter = "The artists and podcasters that receive this boost also receive the message."
+    public static let sendMessageFooter = appText("The artists and podcasters that receive this boost also receive the message.")
 }

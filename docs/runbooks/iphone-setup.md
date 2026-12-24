@@ -334,6 +334,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 013, visual item 1: Open Search. | The browse tabs **Releases**, **Artists** and **Tracks** show, and **Releases** shows the newest releases. No **Live now** shows. Then do the visual checks of [ADR 0050](../adr/0050-the-browse-tabs-of-search.md). |
 | Mockup task 013, visual item 2: Tap the field, then type `art`. | The tap shows no rows above the keyboard. The text `art` shows the row `artist:` on one line. Then search for `zzqxjv`. The example queries show below "No results". Tap one. It runs. |
 | Mockup task 013, visual item 3: Type `artist:` and select a name from the list. | Type ` kind:` and select `single`. Tap Search. Compare the scopes, the counts and the rows with musicindex.org for the same text. |
+| ADR 0042 item 11: Type `artist:` and the first letters of an artist in the Library. Then type `release:` and the first letters of a Library release. | The Library names show first, with **Library** after each name on the same line. The names of the node show after a pause, with **Music Index** after each name. A name in the two sources shows two times. |
 | Mockup task 013, visual item 4: Type `is:downloaded`. | The note of musicindex ADR 0049 R-QUERY-2 shows. |
 | Mockup task 013, visual item 5: Turn on VoiceOver and run a search. | A scope reads its count, for example "Releases, 20 or more results". |
 | Mockup task 013, visual item 6: Select **A to Z** in the sort menu. | The rows of the scope sort by name. |

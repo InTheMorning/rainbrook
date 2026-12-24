@@ -58,9 +58,10 @@
 
 1. Search reads the query text of musicindex ADR 0049 R-QUERY-1. The app gets the terms, the scope and the requests
    from `musicindex-search` through `musicindex-ffi`. Swift writes no parser and no request rule.
-2. The app gives `Library::Absent` to the crate. Search reads only the index, not the Library of ADR 0044. Thus
-   `is:`, `playlist:`, `has:` and `in:` have no row in the field list. A typed Library field gives the note of
-   musicindex ADR 0049 R-QUERY-2.
+2. The app gives `Library::Absent` to the crate. The requests of Search read the index. **All** also shows the Library
+   matches (ADR 0046 item 24), and the field list shows Library names (item 11). With `Library::Absent`, `is:`,
+   `playlist:`, `has:` and `in:` have no row in the field list (ADR 0046 item 28). A typed Library field gives the note
+   of musicindex ADR 0049 R-QUERY-2.
 3. The app sends each request with its own HTTP code (`MusicIndexClient`). The crate does no I/O (musicindex
    ADR 0049 R-QUERY-4 item 2).
 4. The order key of the artist names comes from the crate. The app deletes `BrowserSearch.sortKey` in the same

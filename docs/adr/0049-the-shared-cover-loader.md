@@ -112,17 +112,22 @@ musicindex ADR 0161 R-COVER-11 item 11 owns the rules. These items give their fo
 26. An **early load** gets the copy of a cover before its row is visible. It is a project term. Each list and each
     tile grid with index covers gives the loader its rows in order. A row of a grid has two tiles.
 27. The next 10 rows come after the last visible row in the scroll direction. The direction is down until the list
-    scrolls up. A list that does not show loads nothing early.
+    scrolls up. The direction stays when no row shows for a short time. A list that does not show loads nothing early.
 28. An early load uses the side of the row: 192 pixels for a row, and the side of the tile for a tile. It puts the file
-    in the disk cache and the decoded image in the memory cache of item 7.
+    in the disk cache and the decoded image in the memory cache of item 7. This applies also to a copy that arrives
+    after the 2 seconds of item 22.
 29. In the limit of 6, a visible row goes first, then an early load, then a check of item 10. A visible row that needs
     the copy of a waiting early load moves that copy to the visible rows.
-30. When a row is not in the next 10 rows, its early load stops. Item 16 gives the effect on a download that started.
+30. When a row is not visible and not in the next 10 rows, its early load stops. A load that waits then sends no
+    request. A download that started also stops, and its place in the limit of 6 becomes free. When a view or the
+    player asked for that cover, item 16 or item 17 applies and the download continues.
 31. A failed early load asks for no original. After a 404 of an early load, the wait of one hour applies. A connection
-    error of an early load does not count for the pause of five minutes. The cause is that item 5 of R-COVER-11 applies
-    only to a visible row.
+    error of an early load does not count for the pause of five minutes. This includes the check of item 10 that an
+    early load starts, until a visible row uses that copy. The cause is that item 5 of R-COVER-11 applies only to a
+    visible row.
 32. The app starts an early load only after the system reports a network path without Low Data Mode. A change to Low
-    Data Mode stops the early loads that wait.
+    Data Mode stops the early loads as in item 30. The report can come late, so a request that only early loads need does
+    not permit a network in Low Data Mode. When a visible row waits for a refused request, the app sends it again.
 
 ## Alternatives Considered
 
@@ -147,8 +152,10 @@ Mechanical:
 - `CoverTests` proves rules 1 to 4: the source of each item, the selected side and the decoded dimensions.
 - `CoverStoreTests` proves items 19 and 21 to 24, and `CoverTests` proves the exact text of item 1.
 - A UI test in x86sim proves that an animated copy moves in a row, the page header and the player.
-- `CoverStoreTests` proves items 29 and 31, and that an early load of an original sends no request. `EarlyCoversTests`
-  proves items 27, 30 and 32, the maximum of 10 rows and the source rule of R-COVER-11 item 11.
+- `CoverStoreTests` proves items 29 to 32 at the network and the late copy of item 28. It also proves that an early
+  load of an original sends no request.
+- `EarlyCoversTests` proves items 26 to 28, 30 and 32 at the list. It also proves the maximum of 10 rows and the
+  source rule of R-COVER-11 item 11.
 - `CoverTests` also finds an `AsyncImage` in the app. Use `BrowserArtwork` for a cover.
 - `scripts/check.sh` passes.
 

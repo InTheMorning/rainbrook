@@ -16,9 +16,20 @@ struct URLSessionCoverHTTP: CoverHTTP {
         session = URLSession(configuration: configuration)
     }
 
-    func get(_ url: URL, headers: [String: String], maximumBytes: Int) async throws -> CoverHTTPResponse {
+    func get(_ url: URL, headers: [String: String], maximumBytes: Int, allowsConstrained: Bool) async throws
+        -> CoverHTTPResponse {
+        do {
+            return try await response(url, headers: headers, maximumBytes: maximumBytes, allowsConstrained: allowsConstrained)
+        } catch let error as URLError where error.networkUnavailableReason == .constrained {
+            throw CoverHTTPConstrainedError()
+        }
+    }
+
+    private func response(_ url: URL, headers: [String: String], maximumBytes: Int, allowsConstrained: Bool) async throws
+        -> CoverHTTPResponse {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.allHTTPHeaderFields = headers
+        request.allowsConstrainedNetworkAccess = allowsConstrained
         let (bytes, response) = try await session.bytes(for: request)
         let dataTask = bytes.task
         defer { dataTask.cancel() }
@@ -38,6 +49,8 @@ struct URLSessionCoverHTTP: CoverHTTP {
                 body = Data()
             }
             try Task.checkCancellation()
+        } catch let error as URLError where error.networkUnavailableReason == .constrained {
+            throw error
         } catch {
             throw CoverHTTPBodyError(status: response.statusCode)
         }

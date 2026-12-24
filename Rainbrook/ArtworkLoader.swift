@@ -193,7 +193,8 @@ actor ArtworkLoader {
             cameFromDisk = file.cameFromDisk
         case .relay:
             stored = nil
-            guard let response = try? await http.get(url, headers: [:], maximumBytes: ArtworkPolicy.maximumBytes(for: artwork)),
+            guard let response = try? await http.get(url, headers: [:], maximumBytes: ArtworkPolicy.maximumBytes(for: artwork),
+                                               allowsConstrained: true),
                   response.status == 200 else {
                 await PlaybackDiagnostics.record("Artwork download: failed after \(Self.seconds(clock.now - start))")
                 return nil

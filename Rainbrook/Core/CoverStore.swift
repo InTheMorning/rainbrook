@@ -1,8 +1,14 @@
 import Foundation
 
 public protocol CoverHTTP: Sendable {
-    /// Throws when the response body exceeds maximumBytes.
-    func get(_ url: URL, headers: [String: String], maximumBytes: Int) async throws -> CoverHTTPResponse
+    /// Throws when the response body exceeds maximumBytes. With allowsConstrained false, the request does not use a
+    /// network in Low Data Mode and throws CoverHTTPConstrainedError.
+    func get(_ url: URL, headers: [String: String], maximumBytes: Int, allowsConstrained: Bool) async throws
+        -> CoverHTTPResponse
+}
+
+public struct CoverHTTPConstrainedError: Error {
+    public init() {}
 }
 
 public struct CoverHTTPBodyError: Error {
@@ -58,6 +64,22 @@ public actor CoverStore {
         var pausedUntil = Date.distantPast
     }
 
+    /// Shows a cancellation at once. The cancellation of the shared load comes later, in its own task.
+    private final class EarlyCaller: @unchecked Sendable {
+        private let lock = NSLock()
+        private var canceled = false
+
+        var isCanceled: Bool { lock.withLock { canceled } }
+        func cancel() { lock.withLock { canceled = true } }
+    }
+
+    private struct Transfer {
+        let id: UInt64
+        let task: Task<CoverFile?, Never>
+        /// True after a view or the player asked for the cover. The request then runs to its end.
+        var isWanted: Bool
+    }
+
     private struct Waiting {
         let id: UInt64
         let resource: Resource
@@ -78,7 +100,11 @@ public actor CoverStore {
     private var downloads: [Resource: Task<CoverFile?, Never>] = [:]
     private var viewCallers: [Resource: (count: Int, order: UInt64)] = [:]
     private var playbackCallers: [Resource: Int] = [:]
-    private var checking: Set<Resource> = []
+    private var earlyCallers: [Resource: [EarlyCaller]] = [:]
+    /// The requests that run. A copy can arrive after the timeout of its load.
+    private var transfers: [Resource: Transfer] = [:]
+    /// The value is false while only early loads asked for the check.
+    private var checking: [Resource: Bool] = [:]
     private var retryAfter: [Resource: Date] = [:]
     private var missingCopies: [URL: Date] = [:]
     private var connections: [String: ConnectionState] = [:]
@@ -125,23 +151,35 @@ public actor CoverStore {
         guard use == .playback || !Task.isCancelled else { return nil }
         if let hit = cached(resource) {
             let time = now()
-            if time.timeIntervalSince(hit.entry.checkedAt) >= 7 * 24 * 60 * 60,
-               !checking.contains(resource), time >= (retryAfter[resource] ?? .distantPast), canRequest(resource) {
-                checking.insert(resource)
+            if checking[resource] != nil {
+                if use != .early { checking[resource] = true }
+            } else if time.timeIntervalSince(hit.entry.checkedAt) >= 7 * 24 * 60 * 60,
+                      time >= (retryAfter[resource] ?? .distantPast), canRequest(resource) {
+                checking[resource] = use != .early
                 Task { await self.check(resource, hit: hit) }
             }
             return CoverFile(data: hit.data, cameFromDisk: true, version: hit.version, kind: resource.kind)
         }
         guard canRequest(resource) else { return nil }
+        let early = use == .early ? EarlyCaller() : nil
         if use == .playback {
             playbackCallers[resource, default: 0] += 1
             promote(resource)
         } else if use == .view {
             serial += 1
             viewCallers[resource, default: (0, serial)].count += 1
+        } else if let early {
+            earlyCallers[resource, default: []].append(early)
         }
-        let result = await loads.value(for: resource, keepsRunning: use == .playback) {
-            await self.download(resource)
+        if use != .early { transfers[resource]?.isWanted = true }
+        // The new caller can need a load that waits only because its early callers stopped.
+        startWaiting()
+        var result = await withTaskCancellationHandler {
+            await loads.value(for: resource, keepsRunning: use == .playback) {
+                await self.download(resource)
+            }
+        } onCancel: {
+            early?.cancel()
         }
         if use == .playback {
             playbackCallers[resource, default: 0] -= 1
@@ -149,8 +187,42 @@ public actor CoverStore {
         } else if use == .view {
             viewCallers[resource]?.count -= 1
             if viewCallers[resource]?.count == 0 { viewCallers[resource] = nil }
+        } else if let early {
+            // ADR 0049 item 28: a visible row uses the original after the timeout, but an early load waits for the copy.
+            if result == nil, !Task.isCancelled {
+                if let transfer = transfers[resource] {
+                    result = await withTaskCancellationHandler {
+                        await transfer.task.value
+                    } onCancel: {
+                        early.cancel()
+                        Task { await self.remove(early, for: resource) }
+                    }
+                } else {
+                    result = storedFile(resource)
+                }
+            }
+            remove(early, for: resource)
         }
         return use != .playback && Task.isCancelled ? nil : result
+    }
+
+    /// ADR 0049 item 30: the last early caller stops a request that no view and no player asked for. Call this after the
+    /// caller left `loads`. A view that comes later then starts a new request and does not join the stopped one.
+    private func remove(_ early: EarlyCaller, for resource: Resource) {
+        earlyCallers[resource]?.removeAll { $0 === early }
+        guard earlyCallers[resource]?.isEmpty != false else { return }
+        earlyCallers[resource] = nil
+        guard let transfer = transfers[resource], !transfer.isWanted else { return }
+        transfers[resource] = nil
+        downloads[resource] = nil
+        transfer.task.cancel()
+        release(transfer.id)
+    }
+
+    private func storedFile(_ resource: Resource) -> CoverFile? {
+        cached(resource).map {
+            CoverFile(data: $0.data, cameFromDisk: true, version: $0.version, kind: resource.kind)
+        }
     }
 
     private func cached(_ resource: Resource) -> CoverDiskCache.Hit? {
@@ -176,7 +248,11 @@ public actor CoverStore {
         if let task = downloads[resource] { return await task.value }
         serial += 1
         let id = serial
-        guard await acquire(resource, id: id, isCheck: false) else { return nil }
+        repeat {
+            guard await acquire(resource, id: id, isCheck: false) else { return nil }
+            if hasCaller(for: resource) { break }
+            release(id)
+        } while true
         guard !Task.isCancelled else {
             release(id)
             return nil
@@ -186,9 +262,9 @@ public actor CoverStore {
             return await task.value
         }
         // A load that ended during the wait can have stored this cover.
-        if let hit = cached(resource) {
+        if let file = storedFile(resource) {
             release(id)
-            return CoverFile(data: hit.data, cameFromDisk: true, version: hit.version, kind: resource.kind)
+            return file
         }
         guard canRequest(resource) else {
             release(id)
@@ -202,13 +278,13 @@ public actor CoverStore {
         }
         downloads[resource] = task
         // The download can store a copy after the caller receives nil.
-        Task {
+        let transfer = Task {
             let timeout = startCopyTimeout(resource, id: id) {
                 result.yield(nil)
                 result.finish()
             }
             let file: CoverFile?
-            if let response = await fetch(resource, countsConnectionErrors: hasDemand(for: resource)),
+            if let response = await fetch(resource, isCheck: false),
                accepts(response, for: resource) {
                 let version = store(response, for: resource)
                 file = CoverFile(data: response.body, cameFromDisk: false, version: version, kind: resource.kind)
@@ -216,11 +292,17 @@ public actor CoverStore {
                 file = nil
             }
             timeout?.cancel()
-            downloads[resource] = nil
+            // A new request for this cover can run after a stop of this one.
+            if transfers[resource]?.id == id {
+                downloads[resource] = nil
+                transfers[resource] = nil
+            }
             release(id)
             result.yield(file)
             result.finish()
+            return file
         }
+        transfers[resource] = Transfer(id: id, task: transfer, isWanted: hasDemand(for: resource))
         return await task.value
     }
 
@@ -241,12 +323,12 @@ public actor CoverStore {
         serial += 1
         let id = serial
         guard await acquire(resource, id: id, isCheck: true) else {
-            checking.remove(resource)
+            checking[resource] = nil
             return
         }
         defer {
             release(id)
-            checking.remove(resource)
+            checking[resource] = nil
         }
         guard canRequest(resource) else { return }
         let url = resource.url
@@ -255,7 +337,7 @@ public actor CoverStore {
         else if let modified = hit.entry.lastModified { headers["If-Modified-Since"] = modified }
         let timeout = startCopyTimeout(resource, id: id)
         defer { timeout?.cancel() }
-        guard let response = await fetch(resource, headers: headers) else {
+        guard let response = await fetch(resource, headers: headers, isCheck: true) else {
             if resource.imageCache == nil { retryAfter[resource] = now().addingTimeInterval(3600) }
             return
         }
@@ -292,17 +374,31 @@ public actor CoverStore {
         viewCallers[resource] != nil || playbackCallers[resource] != nil
     }
 
-    private func fetch(_ resource: Resource, headers: [String: String] = [:],
-                       countsConnectionErrors: Bool = true) async -> CoverHTTPResponse? {
-        guard canRequest(resource) else { return nil }
+    private func hasCaller(for resource: Resource) -> Bool {
+        hasDemand(for: resource) || earlyCallers[resource]?.contains { !$0.isCanceled } == true
+    }
+
+    /// False while only early loads need the request. ADR 0049 items 31 and 32 apply to such a request.
+    private func isWanted(_ resource: Resource, isCheck: Bool) -> Bool {
+        isCheck ? checking[resource] == true : hasDemand(for: resource)
+    }
+
+    private func fetch(_ resource: Resource, headers: [String: String] = [:], isCheck: Bool) async -> CoverHTTPResponse? {
+        guard !Task.isCancelled, canRequest(resource) else { return nil }
+        let wanted = isWanted(resource, isCheck: isCheck)
         do {
-            let response = try await http.get(resource.url, headers: headers, maximumBytes: ArtworkPolicy.urlMaximumBytes)
+            let response = try await http.get(resource.url, headers: headers, maximumBytes: ArtworkPolicy.urlMaximumBytes,
+                                              allowsConstrained: wanted)
             receivedStatus(response.status, for: resource)
             return response
+        } catch is CoverHTTPConstrainedError {
+            // A visible row can join an early request that Low Data Mode does not permit.
+            guard !Task.isCancelled, !wanted, isWanted(resource, isCheck: isCheck) else { return nil }
+            return await fetch(resource, headers: headers, isCheck: isCheck)
         } catch let error as CoverHTTPBodyError {
             receivedStatus(error.status, for: resource)
         } catch {
-            if countsConnectionErrors || hasDemand(for: resource),
+            if !Task.isCancelled, wanted || isWanted(resource, isCheck: isCheck),
                let base = resource.imageCache, !(error is CancellationError),
                (error as? URLError)?.code != .cancelled, (error as? URLError)?.code != .dataLengthExceedsMaximum {
                 let time = now()
@@ -355,7 +451,7 @@ public actor CoverStore {
     private func acquire(_ resource: Resource, id: UInt64, isCheck: Bool) async -> Bool {
         if Task.isCancelled { return false }
         if !isCheck && playbackCallers[resource, default: 0] > 0 { return true }
-        if occupied.count < maximumLoads && (!isCheck || occupiedByChecks.count < Self.maximumChecks) {
+        if occupied.count < maximumLoads && (isCheck ? occupiedByChecks.count < Self.maximumChecks : hasCaller(for: resource)) {
             occupy(id, isCheck: isCheck)
             return true
         }
@@ -394,6 +490,10 @@ public actor CoverStore {
     /// ADR 0049 item 22: a slow copy leaves the limit of 6. A slow check stays in the limit of 2 until its request ends.
     private func leaveLimit(_ id: UInt64) {
         occupied.remove(id)
+        startWaiting()
+    }
+
+    private func startWaiting() {
         while occupied.count < maximumLoads, let index = nextWaiting() {
             let next = waiting.remove(at: index)
             occupy(next.id, isCheck: next.isCheck)
@@ -407,11 +507,11 @@ public actor CoverStore {
         for (index, load) in waiting.enumerated() where !load.isCheck {
             if let order = viewCallers[load.resource]?.order {
                 if order < (firstView?.order ?? .max) { firstView = (index, order) }
-            } else if firstEarly == nil {
+            } else if firstEarly == nil, hasCaller(for: load.resource) {
                 firstEarly = index
             }
         }
         if let ready = firstView?.index ?? firstEarly { return ready }
-        return occupiedByChecks.count < Self.maximumChecks ? waiting.indices.first : nil
+        return occupiedByChecks.count < Self.maximumChecks ? waiting.firstIndex { $0.isCheck } : nil
     }
 }

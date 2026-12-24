@@ -159,6 +159,225 @@ final class CoverStoreTests: XCTestCase {
         XCTAssertEqual(count, 1)
     }
 
+    /// ADR 0049 item 30: a place becomes free after the cancel and before the shared load stops.
+    func testEarlyCanceledAsAPlaceBecomesFreeSendsNoRequest() async throws {
+        for _ in 0..<100 {
+            let http = CoverTestHTTP()
+            let toCancel = CanceledTask()
+            // The store calls isImage and gives the place free with no other work between them.
+            let store = CoverStore(disk: CoverDiskCache(folder: try folder()), http: http, maximumLoads: 1,
+                                   isImage: { _ in toCancel.cancel(); return true })
+            store.setImageCache(imageCache)
+            let request = self.request
+            let busyURL = url.appendingPathComponent("busy")
+            let busy = Task { await store.file(for: busyURL, use: .view) }
+            await http.waitForRequests(1)
+            let early = Task { await store.copy(for: request, use: .early) }
+            toCancel.set(early)
+            while await store.waitingLoads != 1 { await Task.yield() }
+            await http.complete(0, .init(status: 200, body: image))
+            _ = await busy.value
+            _ = await early.value
+            while await store.waitingLoads != 0 { await Task.yield() }
+            let count = await http.count
+            XCTAssertEqual(count, 1)
+        }
+    }
+
+    /// ADR 0049 item 30: the place of a stopped early load becomes free at once, and a later view starts a new request.
+    func testCanceledStartedEarlyStopsItsRequestAndFreesThePlace() async throws {
+        let http = CoverTestHTTP()
+        let store = copyStore(try folder(), http)
+        store.setImageCache(imageCache)
+        let request = self.request
+        let otherURL = url.appendingPathComponent("other")
+        let early = Task { await store.copy(for: request, use: .early) }
+        let second = Task { await store.copy(for: request, use: .early) }
+        await http.waitForRequests(1)
+        while await store.sharedRequests == 0 { await Task.yield() }
+        let other = Task { await store.file(for: otherURL, use: .view) }
+        while await store.waitingLoads != 1 { await Task.yield() }
+        early.cancel()
+        let stopped = await early.value
+        XCTAssertNil(stopped)
+        let before = await http.count
+        XCTAssertEqual(before, 1)
+        second.cancel()
+        _ = await second.value
+        let view = Task { await store.copy(for: request, use: .view) }
+        await http.waitForRequests(2)
+        let started = await http.requests[1].url
+        XCTAssertEqual(started, otherURL)
+        await http.complete(1, .init(status: 200, body: image))
+        await http.waitForRequests(3)
+        await http.complete(2, .init(status: 200, body: UITestLaunchData.animatedWebP))
+        let shown = await view.value
+        XCTAssertEqual(shown?.data, UITestLaunchData.animatedWebP)
+        _ = await other.value
+        let canceled = await http.canceled
+        XCTAssertEqual(canceled, [0])
+    }
+
+    /// ADR 0049 item 30: a view that comes at the time of the stop gets the copy, from the old or from a new request.
+    func testAViewAtTheTimeOfAnEarlyStopGetsTheCopy() async throws {
+        for _ in 0..<100 {
+            let http = CoverTestHTTP()
+            let store = copyStore(try folder(), http)
+            store.setImageCache(imageCache)
+            let request = self.request
+            let early = Task { await store.copy(for: request, use: .early) }
+            let second = Task { await store.copy(for: request, use: .early) }
+            await http.waitForRequests(1)
+            while await store.sharedRequests == 0 { await Task.yield() }
+            early.cancel()
+            second.cancel()
+            let view = Task { await store.copy(for: request, use: .view) }
+            _ = await early.value
+            _ = await second.value
+            // The view joined request 0, or it starts request 1.
+            let answers = Task {
+                while !Task.isCancelled {
+                    for index in 0..<(await http.count) {
+                        await http.complete(index, .init(status: 200, body: UITestLaunchData.animatedWebP))
+                    }
+                    await Task.yield()
+                }
+            }
+            let shown = await view.value
+            answers.cancel()
+            XCTAssertEqual(shown?.data, UITestLaunchData.animatedWebP)
+        }
+    }
+
+    /// ADR 0049 items 16 and 30: a view that asked for the cover keeps the request, also when the view goes away.
+    func testAViewKeepsTheRequestOfACanceledEarlyLoad() async throws {
+        let http = CoverTestHTTP()
+        let store = copyStore(try folder(), http)
+        store.setImageCache(imageCache)
+        let request = self.request
+        let early = Task { await store.copy(for: request, use: .early) }
+        await http.waitForRequests(1)
+        let view = Task { await store.copy(for: request, use: .view) }
+        while await store.sharedRequests == 0 { await Task.yield() }
+        view.cancel()
+        _ = await view.value
+        early.cancel()
+        _ = await early.value
+        await http.complete(0, .init(status: 200, body: UITestLaunchData.animatedWebP))
+        let next = await store.copy(for: request, use: .view)
+        XCTAssertEqual(next?.data, UITestLaunchData.animatedWebP)
+        let count = await http.count
+        XCTAssertEqual(count, 1)
+        let canceled = await http.canceled
+        XCTAssertTrue(canceled.isEmpty)
+    }
+
+    /// ADR 0049 item 30 also applies after the timeout of item 22.
+    func testCanceledEarlyLoadStopsItsRequestAfterTheTimeout() async throws {
+        let http = CoverTestHTTP()
+        let timer = CopyTestTimer()
+        let store = copyStore(try folder(), http, wait: timer.wait)
+        store.setImageCache(imageCache)
+        let request = self.request
+        let otherURL = url.appendingPathComponent("other")
+        let early = Task { await store.copy(for: request, use: .early) }
+        await http.waitForRequests(1)
+        let other = Task { await store.file(for: otherURL, use: .view) }
+        while await store.waitingLoads != 1 { await Task.yield() }
+        _ = await timer.expire()
+        // The timeout gives the place to the other cover.
+        await http.waitForRequests(2)
+        early.cancel()
+        let stopped = await early.value
+        XCTAssertNil(stopped)
+        let canceled = await http.canceled
+        XCTAssertEqual(canceled, [0])
+        await http.complete(1, .init(status: 200, body: image))
+        _ = await other.value
+    }
+
+    /// ADR 0049 item 31 also applies to the check of an old copy that only an early load found.
+    func testEarlyChecksCountNoConnectionErrorsButAVisibleRowDoes() async throws {
+        let http = CoverTestHTTP()
+        let folder = try folder()
+        let request = self.request
+        let address = try XCTUnwrap(request.copy?.downloadURL(imageCache: imageCache))
+        var disk = CoverDiskCache(folder: folder)
+        disk.write(UITestLaunchData.animatedWebP, for: address, etag: nil, lastModified: nil,
+                   checkedAt: epoch.addingTimeInterval(-8 * 24 * 3600), kind: .copy)
+        let store = copyStore(folder, http, now: { [epoch] in epoch })
+        store.setImageCache(imageCache)
+        // The visible row comes during the checks 4 to 6. The three errors then start the pause.
+        for index in 0..<6 {
+            _ = await store.copy(for: request, use: .early)
+            await http.waitForRequests(index + 1)
+            let allowed = await http.requests[index].allowsConstrained
+            XCTAssertFalse(allowed)
+            if index >= 3 { _ = await store.copy(for: request, use: .view) }
+            await http.fail(index)
+            while await store.activeChecks > 0 { await Task.yield() }
+        }
+        _ = await store.copy(for: request, use: .view)
+        let checks = await store.activeChecks
+        XCTAssertEqual(checks, 0)
+        let count = await http.count
+        XCTAssertEqual(count, 6)
+    }
+
+    /// ADR 0049 item 32: the network refuses an early request in Low Data Mode, but not the request of a visible row.
+    func testLowDataModeRefusesOnlyRequestsOfEarlyLoads() async throws {
+        let http = CoverTestHTTP()
+        let store = copyStore(try folder(), http)
+        store.setImageCache(imageCache)
+        let request = self.request
+        for index in 0..<4 {
+            let early = Task { await store.copy(for: request, use: .early) }
+            await http.waitForRequests(index + 1)
+            let allowed = await http.requests[index].allowsConstrained
+            XCTAssertFalse(allowed)
+            if index < 3 {
+                await http.fail(index, CoverHTTPConstrainedError())
+                let refused = await early.value
+                XCTAssertNil(refused)
+            } else {
+                let view = Task { await store.copy(for: request, use: .view) }
+                while await store.sharedRequests == 0 { await Task.yield() }
+                await http.fail(index, CoverHTTPConstrainedError())
+                await http.waitForRequests(5)
+                let second = await http.requests[4]
+                XCTAssertTrue(second.allowsConstrained)
+                await http.complete(4, .init(status: 200, body: UITestLaunchData.animatedWebP))
+                let shown = await view.value
+                XCTAssertEqual(shown?.data, UITestLaunchData.animatedWebP)
+                _ = await early.value
+            }
+        }
+    }
+
+    /// ADR 0049 item 28: the early load gives a late copy to the memory cache.
+    func testEarlyLoadWaitsForACopyAfterTheTimeout() async throws {
+        let http = CoverTestHTTP()
+        let timer = CopyTestTimer()
+        let store = copyStore(try folder(), http, wait: timer.wait)
+        store.setImageCache(imageCache)
+        let request = self.request
+        let early = Task { await store.copy(for: request, use: .early) }
+        await http.waitForRequests(1)
+        let view = Task { await store.copy(for: request, use: .view) }
+        while await store.sharedRequests == 0 { await Task.yield() }
+        _ = await timer.expire()
+        let shown = await view.value
+        XCTAssertNil(shown)
+        let joined = Task { await store.copy(for: request, use: .early) }
+        await http.complete(0, .init(status: 200, body: UITestLaunchData.animatedWebP))
+        for load in [early, joined] {
+            let result = await load.value
+            XCTAssertEqual(result?.data, UITestLaunchData.animatedWebP)
+        }
+        let count = await http.count
+        XCTAssertEqual(count, 1)
+    }
+
     private func earlyRequest(_ name: String) -> CoverRequest {
         CoverRequest(cover: Cover(url.appendingPathComponent(name).absoluteString, source: .index)!, side: 192)
     }
@@ -904,11 +1123,20 @@ final class CoverStoreTests: XCTestCase {
     }
 }
 
+private final class CanceledTask: @unchecked Sendable {
+    private let lock = NSLock()
+    private var task: Task<CoverFile?, Never>?
+
+    func set(_ task: Task<CoverFile?, Never>) { lock.withLock { self.task = task } }
+    func cancel() { lock.withLock { task }?.cancel() }
+}
+
 private actor CoverTestHTTP: CoverHTTP {
     struct Request: Sendable {
         let url: URL
         let headers: [String: String]
         let maximumBytes: Int
+        let allowsConstrained: Bool
     }
     private(set) var requests: [Request] = []
     private(set) var canceled: Set<Int> = []
@@ -917,9 +1145,11 @@ private actor CoverTestHTTP: CoverHTTP {
     private var requestWaiters: [(Int, CheckedContinuation<Void, Never>)] = []
     var count: Int { requests.count }
 
-    func get(_ url: URL, headers: [String: String], maximumBytes: Int) async throws -> CoverHTTPResponse {
+    func get(_ url: URL, headers: [String: String], maximumBytes: Int, allowsConstrained: Bool) async throws
+        -> CoverHTTPResponse {
         let index = requests.count
-        requests.append(Request(url: url, headers: headers, maximumBytes: maximumBytes))
+        requests.append(Request(url: url, headers: headers, maximumBytes: maximumBytes,
+                                allowsConstrained: allowsConstrained))
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 pending[index] = continuation

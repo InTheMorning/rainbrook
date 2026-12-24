@@ -72,30 +72,10 @@ struct ViewMenu: View {
     }
 }
 
-/// The two columns of each tile grid. A grid item puts its cell at the vertical center of the row by default, so a
-/// tile with a one-line title went lower than a tile with a two-line title. `.top` puts each tile at the top of its row
-/// (operator finding of 2026-12-19). The UI test `checkTilesAlignAtTheTop` is the guard.
-/// Two tiles in one List row. The List makes only the rows that show, so a tile, its cover and its onAppear start
-/// only when the tile comes near the screen. A grid in one List row makes each tile at once: a browse list then loads
-/// page after page with no scroll, and a large Library loads each cover (operator report of 2026-12-20).
-struct TilePair<Row: Identifiable>: Identifiable {
-    let rows: [Row]
-    var id: Row.ID { rows[0].id }
-
-    func earlyCoverRow(section: String, artwork: @escaping (Row, CGFloat, CGFloat) -> [CoverRequest]) -> EarlyCoverRow {
-        EarlyCoverRow(id: EarlyCoverID(id, section: section)) { width, scale in
-            guard width > 0 else { return [] }
-            return rows.flatMap { artwork($0, width, scale) }
-        }
-    }
-
-    static func pairs(_ rows: [Row]) -> [TilePair] {
-        stride(from: 0, to: rows.count, by: 2).map { TilePair(rows: Array(rows[$0..<min($0 + 2, rows.count)])) }
-    }
-}
-
-/// The tiles of a list in two columns of the same width, one `TilePair` for each List row. The tiles of a row align
-/// at the top.
+/// The tiles of a list in two columns of the same width, one `TilePair` for each List row. The default alignment is
+/// the vertical center of the row, so a tile with a one-line title went lower than a tile with a two-line title.
+/// `.top` puts each tile at the top of its row (operator finding of 2026-12-19). The UI test
+/// `checkTilesAlignAtTheTop` is the guard.
 struct TileRows<Row: Identifiable, Tile: View>: View {
     let rows: [Row]
     var earlySection = ""

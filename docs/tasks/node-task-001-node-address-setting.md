@@ -23,7 +23,7 @@ the address check and the service bases. The app has no address check of its own
 
 1. Set `lib_revision=1e3209f` in `scripts/build-musicindex-ffi.sh`.
 2. In `Rainbrook/Core/`, add a node settings store and a view model (`NodeSettingsModel`, `@MainActor`, testable
-   on Linux). Keep in `UserDefaults`: the node address, the three overrides, the last good `Services`, and the time
+   on Linux). Keep in `UserDefaults`: the node address, the two overrides, the last good `Services`, and the time
    of the last good list read. The default node is `default_node()` of the lib. Do not write the host in Swift.
 3. The change flow (R-NODE-6 items 1 and 2), for Save:
    - Check the node address and each nonempty override with `check_node_address`.
@@ -48,8 +48,8 @@ the address check and the service bases. The app has no address check of its own
 8. Settings root: a row "Node" after "Saved filter" and before "Diagnostics". Its value is the host of the node
    address. It opens the page "Node". The labels are agreed with Rainbrook for Android. Use them exactly:
    - Field "Node address", placeholder "https://musicindex.org" (from `default_node()`). Footer: "The node gives the
-     addresses of the index, the image cache and the lyrics."
-   - Section "Overrides": the fields "Index", "Image cache" and "Lyrics". Each placeholder shows the base that the
+     addresses of the index and the image cache."
+   - Section "Overrides": the fields "Index" and "Image cache". Each placeholder shows the base that the
      node gives, or "None". Footer: "Leave a field empty to use the address from the node."
    - Button "Save". While it runs, it shows "Checking…", and the fields and buttons are disabled.
    - Button "Reset to musicindex.org".

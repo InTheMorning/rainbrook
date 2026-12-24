@@ -6,22 +6,22 @@ public struct NodeSettingsDraft: Codable, Equatable, Sendable {
     public var address = defaultNode()
     public var index = ""
     public var imageCache = ""
-    public var lyrics = ""
 
     public init() {}
 
     fileprivate var overrides: Overrides {
         Overrides(index: index.isEmpty ? nil : index,
                   imageCache: imageCache.isEmpty ? nil : imageCache,
-                  lyrics: lyrics.isEmpty ? nil : lyrics, relay: nil)
+                  lyrics: nil, relay: nil)
     }
 }
 
 struct NodeSettingsStore {
+    /// The lyrics base is not kept (musicindex ADR 0157 R-NODE-4 item 5). A snapshot from an earlier build can have
+    /// one, and the decoder ignores it.
     struct Bases: Codable {
         let index: String
         let imageCache: String?
-        let lyrics: String?
         /// A snapshot from before musicindex ADR 0157 R-NODE-8 has no relay base. Then the relay base is the index base
         /// (R-NODE-8 item 2).
         let relay: String?
@@ -29,12 +29,11 @@ struct NodeSettingsStore {
         init(_ services: Services) {
             index = services.index
             imageCache = services.imageCache
-            lyrics = services.lyrics
             relay = services.relay
         }
 
         var services: Services {
-            Services(index: index, imageCache: imageCache, lyrics: lyrics, relay: relay ?? index)
+            Services(index: index, imageCache: imageCache, lyrics: nil, relay: relay ?? index)
         }
     }
 
@@ -150,7 +149,7 @@ public final class NodeSettingsModel {
         }
         do {
             _ = try checkNodeAddress(text: draft.address)
-            for base in [draft.overrides.index, draft.overrides.imageCache, draft.overrides.lyrics].compactMap({ $0 }) {
+            for base in [draft.overrides.index, draft.overrides.imageCache].compactMap({ $0 }) {
                 _ = try checkNodeAddress(text: base)
             }
             let bases = try await readServices(draft)
@@ -203,10 +202,12 @@ public final class NodeSettingsModel {
 
     private func keep(_ settings: NodeSettingsDraft, services: Services, advertised: Services, readAt: Date?) async {
         let previousBase = indexBase
-        snapshot = .init(settings: settings, services: .init(services), advertised: .init(advertised), lastGoodRead: readAt)
+        let kept = NodeSettingsStore.Bases(services)
+        let keptAdvertised = NodeSettingsStore.Bases(advertised)
+        snapshot = .init(settings: settings, services: kept, advertised: keptAdvertised, lastGoodRead: readAt)
         store.write(snapshot)
-        self.services = services
-        self.advertised = advertised
+        self.services = kept.services
+        self.advertised = keptAdvertised.services
         applyImageCache(services.imageCache)
         let base = indexBase
         guard base != previousBase else {

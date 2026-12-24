@@ -9,6 +9,8 @@
 - Uses: musicindex ADR 0157 R-NODE-1 to R-NODE-7. That record owns the node address, the service list, the
   overrides, the change flow and the address check. This record gives only the Rainbrook parts.
 - Source: `docs/tasks/node-task-001-node-address-setting.md`.
+- Revised: 2026-12-24, items 2 and 7. Operator choice, 2026-12-24, as the orchestrator session relayed: the page has
+  no lyrics override.
 
 ## Context
 
@@ -22,10 +24,10 @@ address, and musicindex-lib commit `1e3209f` gives its check and the service bas
 
 1. The Settings root has the row **Node** after **Saved filter** and before **Diagnostics**. Its value is the host of
    the node address. The row opens the page **Node** (musicindex ADR 0157 R-NODE-7 item 1).
-2. The page has, from the top: the field **Node address**, the section **Overrides** with **Index**, **Image cache**
-   and **Lyrics**, the button **Save**, the button **Reset to musicindex.org**, and one result line. Node task 001
-   step 8 gives the text of each label and cause. Rainbrook for Android uses the same text. Thus a change of a label
-   is a change in the two apps.
+2. The page has, from the top: the field **Node address**, the section **Overrides** with **Index** and
+   **Image cache**, the button **Save**, the button **Reset to musicindex.org**, and one result line. The page has no
+   lyrics override (musicindex ADR 0157 R-NODE-4 items 1 and 5). Node task 001 step 8 gives the text of each label
+   and cause. Rainbrook for Android uses the same text. Thus a change of a label is a change in the two apps.
 3. The page keeps **Save**. It is the one exception to the rule that each setting applies at once
    ([ADR 0058](0058-the-tabs-settings-live-tab-pages-player-and-boost-sheet.md) item 14). The cause: musicindex ADR
    0157 R-NODE-6 does not let an address apply before the app checks it. Rainbrook for Android has the same button.
@@ -39,8 +41,9 @@ address, and musicindex-lib commit `1e3209f` gives its check and the service bas
    last good read is more than 24 hours old (musicindex ADR 0157 R-NODE-6 item 4).
 6. In a debug build, the launch argument `-rainbrook.musicIndexAPIBase` gives the index base, and the app reads no
    service list. The UI tests use it.
-7. Rainbrook keeps the image cache base and the lyrics base. On 2026-12-21 no Rainbrook code uses them. Rainbrook
-   loads each original cover (musicindex ADR 0137 R-COVER-11 item 4).
+7. Rainbrook keeps the image cache base, and [ADR 0049](0049-the-shared-cover-loader.md) §The copies uses it.
+   Rainbrook accepts the field `lyrics` of the service list, but it does not keep or use that base (musicindex ADR
+   0157 R-NODE-4 item 5). It ignores a lyrics value that an earlier build stored.
 
 ### The guard
 

@@ -46,7 +46,7 @@ final class NodeSettingsModelTests: XCTestCase {
 
             let restored = NodeSettingsModel(http: http, defaults: defaults)
             XCTAssertEqual(restored.settings, draft)
-            XCTAssertEqual(restored.services, Services(index: index, imageCache: imageCache, lyrics: lyrics, relay: index))
+            XCTAssertEqual(restored.services, Services(index: index, imageCache: imageCache, lyrics: nil, relay: index))
         }
     }
 
@@ -103,7 +103,7 @@ final class NodeSettingsModelTests: XCTestCase {
             XCTAssertEqual(model.result, .invalidAddress("Use a private IP address with http."))
 
             invalid = draft
-            invalid.lyrics = "ftp://lyrics.example"
+            invalid.imageCache = "ftp://images.example"
             await model.save(invalid)
             XCTAssertEqual(model.result, .invalidAddress("Use the https or http scheme."))
             let requests = await http.requests
@@ -119,7 +119,6 @@ final class NodeSettingsModelTests: XCTestCase {
             var custom = draft
             custom.index = index
             custom.imageCache = imageCache
-            custom.lyrics = lyrics
             await model.save(custom)
 
             await model.reset()
@@ -198,7 +197,7 @@ final class NodeSettingsModelTests: XCTestCase {
             await model.save(custom)
 
             XCTAssertEqual(model.services,
-                           Services(index: index, imageCache: "https://override.example/art", lyrics: lyrics, relay: index))
+                           Services(index: index, imageCache: "https://override.example/art", lyrics: nil, relay: index))
             XCTAssertEqual(model.advertised.imageCache, imageCache)
         }
     }
@@ -232,7 +231,7 @@ final class NodeSettingsModelTests: XCTestCase {
     private func stored(relay: String?) -> Data {
         let relayField = relay.map { #","relay":"\#($0)""# } ?? ""
         return Data(#"""
-            {"settings":{"address":"\#(address)","index":"","imageCache":"","lyrics":""},
+            {"settings":{"address":"\#(address)","index":"","imageCache":"","lyrics":"\#(lyrics)"},
              "services":{"index":"\#(index)","imageCache":"\#(imageCache)","lyrics":"\#(lyrics)"\#(relayField)},
              "advertised":{"index":"\#(index)"\#(relayField)}}
             """#.utf8)
@@ -245,7 +244,7 @@ final class NodeSettingsModelTests: XCTestCase {
             defaults.set(stored(relay: nil), forKey: "rainbrook.nodeSettings")
             let model = NodeSettingsModel(http: NodeHTTP([]), defaults: defaults)
             XCTAssertEqual(model.settings.address, address)
-            XCTAssertEqual(model.services, Services(index: index, imageCache: imageCache, lyrics: lyrics, relay: index))
+            XCTAssertEqual(model.services, Services(index: index, imageCache: imageCache, lyrics: nil, relay: index))
             XCTAssertEqual(model.advertised, Services(index: index, imageCache: nil, lyrics: nil, relay: index))
         }
     }
@@ -255,8 +254,27 @@ final class NodeSettingsModelTests: XCTestCase {
             let relay = "https://relay.example/live"
             defaults.set(stored(relay: relay), forKey: "rainbrook.nodeSettings")
             let model = NodeSettingsModel(http: NodeHTTP([]), defaults: defaults)
-            XCTAssertEqual(model.services, Services(index: index, imageCache: imageCache, lyrics: lyrics, relay: relay))
+            XCTAssertEqual(model.services, Services(index: index, imageCache: imageCache, lyrics: nil, relay: relay))
             XCTAssertEqual(model.advertised.relay, relay)
+        }
+    }
+
+    /// musicindex ADR 0157 R-NODE-4 item 5 and Check 2.
+    func testTheSettingsHaveNoLyricsOverrideAndIgnoreAStoredOne() async throws {
+        XCTAssertEqual(Mirror(reflecting: NodeSettingsDraft()).children.compactMap(\.label),
+                       ["address", "index", "imageCache"],
+                       "musicindex ADR 0157 R-NODE-4 item 5: the node settings have no lyrics override. Remove the field.")
+        try await withDefaults { defaults in
+            defaults.set(stored(relay: nil), forKey: "rainbrook.nodeSettings")
+            let model = NodeSettingsModel(http: NodeHTTP([list, .status(200)]), defaults: defaults)
+            XCTAssertEqual(model.settings, draft)
+
+            await model.save(model.settings)
+
+            XCTAssertEqual(model.result, .saved)
+            XCTAssertNil(model.services.lyrics)
+            let bytes = try XCTUnwrap(defaults.data(forKey: "rainbrook.nodeSettings"))
+            XCTAssertFalse(String(decoding: bytes, as: UTF8.self).contains("lyrics"))
         }
     }
 

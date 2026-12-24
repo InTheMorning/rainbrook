@@ -19,13 +19,12 @@ struct NodeSettingsView: View {
             Section {
                 addressField("Node address", text: $draft.address, placeholder: defaultNode(), id: "node-address")
             } footer: {
-                Text("The node gives the addresses of the index, the image cache and the lyrics.")
+                Text("The node gives the addresses of the index and the image cache.")
             }
             Section {
                 addressField("Index", text: $draft.index, placeholder: model.advertised.index, id: "node-index")
                 addressField("Image cache", text: $draft.imageCache, placeholder: model.advertised.imageCache ?? "None",
                              id: "node-image-cache")
-                addressField("Lyrics", text: $draft.lyrics, placeholder: model.advertised.lyrics ?? "None", id: "node-lyrics")
             } header: {
                 Text("Overrides")
             } footer: {

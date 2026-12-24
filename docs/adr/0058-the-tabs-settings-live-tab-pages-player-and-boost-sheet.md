@@ -8,6 +8,8 @@
 - Revised: 2026-12-22, item 79. The empty text shows only after a read ended with no item.
 - Revised: 2026-12-24, item 96. The page **Saved filter** has the toggle **Apply to public playlists** (musicindex
   ADR 0128 R-QUERY-25 item 8).
+- Revised: 2026-12-24, items 39 and 51. In each state, the state icon of the player opens a menu (musicindex
+  ADR 0126 R-LIBRARY-6).
 - Revised: 2026-12-24, item 39 and the new items 97 to 100. The player screen shows the video of a source with a
   picture (musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-3).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
@@ -100,7 +102,7 @@
   no stream, the row shows **Off air**. This is also true when a different live item of the feed has a stream.
 - Operator choice, 2026-12-12, relayed by the orchestrator session, with no mockup: the **Support links** button
   leaves the player button row, and its links become the group **Support links** of the info menu. Its place in the
-  row gets the Library state icon of the song that plays, with the states and the taps of a track row. The info
+  row gets the Library state icon of the song that plays, with the states of a track row. The info
   menu gets the first group **Song: TITLE** with **Open Release**. Items 39, 49, 50 and 51 give the rules.
 - Operator choice, 2026-12-20: the Settings root starts with the row **Library**, and its screen holds **Download
   what you add** (items 12 and 22). The cause: the listener did not find the download setting in the row
@@ -357,7 +359,7 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
       show while the app is stopped with a selected station, because **Play** shows that state.
     - The controls of ADR 0035 §The sources and §The player screen.
     - The button row: the AirPlay route button, the info button, the Library state icon of the song that plays
-      (item 51) and **Boost**. **Boost** opens the boost sheet.
+      with its menu (item 51) and **Boost**. **Boost** opens the boost sheet.
     - In the navigation bar: the button that closes the player, the name of the source, and **Up Next** of ADR 0034
       while a queue track plays.
 40. The name of the source in the navigation bar is the station name, the show name with the episode name below
@@ -413,10 +415,11 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
     (musicindex ADR 0026 R-NOTICE-1 item 1). The info button is not active when no group has an entry.
 51. The Library state icon of the button row shows the song that plays. The song identity is the feed GUID and
     the item GUID of the live song (the payload that pairs with the relay track, or the Socket.IO payload), or of
-    the queue track. The icon has the image, the states and the taps of a track row (`LibraryItemState`,
-    musicindex ADR 0126). A tap adds the song to the Library, stops or retries a download, or else opens the menu
-    with **Remove from Library** and **Download** or **Remove Download**. With no song identity, for example with
-    an ICY text only, the icon is not active.
+    the queue track. The icon has the image and the states of a track row (`LibraryItemState`, musicindex
+    ADR 0126). In each state, a tap opens a menu, and the tap alone changes nothing (musicindex ADR 0126
+    R-LIBRARY-6). The crate gives the items of the menu. For a song that the phone does not keep, **Add to
+    Playlist…** reads the song from the node first. A failure shows below the text of the player. With no song
+    identity, for example with an ICY text only, the icon is not active.
 
 ### The boost sheet
 

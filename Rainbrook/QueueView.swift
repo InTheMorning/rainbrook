@@ -219,9 +219,7 @@ private struct UpNextTrackRow: View {
             return
         }
         guard let mapped = MoreAction(action) else { return }
-        let track = library.contents.allTracks.first { $0.trackGuid == item.trackGuid }
-            ?? playlists.contents.playlists.lazy.flatMap(\.entries).map(\.track).first { $0.trackGuid == item.trackGuid }
-        if let track {
+        if let track = keptTrack(item.trackGuid, library: library, playlists: playlists) {
             libraryActions?.perform(mapped, item: LibraryMoreItem(track: track, anchorID: item.id),
                                     library: library, downloads: downloads, undoCenter: undoCenter)
         } else if action == .download {

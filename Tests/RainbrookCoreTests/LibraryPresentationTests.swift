@@ -8,7 +8,7 @@ final class LibraryPresentationTests: XCTestCase {
         let curator = LibraryCuratorData(roles: ["artist"], feedGuid: "c", title: "Artist",
                                          label: "Artist", role: "artist", count: 2, countText: "2 playlists",
                                          newestPlaylistAt: 0)
-        let row = LibraryFollowRow(id: "curator:c", follow: Follow(kind: .curator, key: "c", name: "Artist"),
+        let row = LibraryFollowRow(isExplicit: false, id: "curator:c", follow: Follow(kind: .curator, key: "c", name: "Artist"),
                                    title: "Artist", sortName: "Artist", sortDate: nil, curator: curator,
                                    note: nil, artworkUrl: nil, isFollowed: true,
                                    route: LibraryFollowRoute(kind: .curator, key: "c", name: "Artist"))
@@ -23,7 +23,7 @@ final class LibraryPresentationTests: XCTestCase {
         let curator = LibraryCuratorData(roles: ["studio"], feedGuid: "c", title: "Studio One",
                                          label: "Studio", role: "neutral", count: 1, countText: "1 playlist",
                                          newestPlaylistAt: 0)
-        let row = LibraryFollowRow(id: "curator:c", follow: Follow(kind: .curator, key: "c", name: "Studio One"),
+        let row = LibraryFollowRow(isExplicit: false, id: "curator:c", follow: Follow(kind: .curator, key: "c", name: "Studio One"),
                                    title: "Studio One", sortName: "Studio One", sortDate: nil, curator: curator,
                                    note: nil, artworkUrl: nil, isFollowed: true,
                                    route: LibraryFollowRoute(kind: .curator, key: "c", name: "Studio One"))

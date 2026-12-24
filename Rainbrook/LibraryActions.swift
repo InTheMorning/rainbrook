@@ -80,6 +80,13 @@ func performLibraryTrackRowAction(
     }
 }
 
+/// The track that the Library or a personal playlist keeps.
+@MainActor
+func keptTrack(_ trackGuid: String, library: LibraryModel, playlists: PersonalPlaylistsModel) -> LibraryTrack? {
+    library.contents.allTracks.first { $0.trackGuid == trackGuid }
+        ?? playlists.contents.playlists.lazy.flatMap(\.entries).map(\.track).first { $0.trackGuid == trackGuid }
+}
+
 /// The release or the track of a row for its **More** sheet (ADR 0044 items 15 and 45).
 struct LibraryMoreItem: Identifiable {
     let anchorID: String
@@ -105,6 +112,20 @@ struct LibraryMoreItem: Identifiable {
         title = track.title
         release = nil
         tracks = [track]
+    }
+
+    init(items: LibraryAddItems, anchorID: String) {
+        self.anchorID = anchorID
+        switch items {
+        case .release(let value):
+            title = value.title
+            release = value
+            tracks = value.tracks
+        case .tracks(let values):
+            title = values.first?.title ?? ""
+            release = nil
+            tracks = values
+        }
     }
 }
 
@@ -162,17 +183,31 @@ final class LibraryRowActions: ObservableObject {
 
     func add(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
              library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter, download: Bool = false) {
+        start(anchorID: anchorID, undoCenter: undoCenter, message: { library.error }) {
+            try await addToLibrary(target: target, client: client, library: library,
+                                   downloads: downloads, undoCenter: undoCenter, download: download)
+        }
+    }
+
+    /// Opens the playlist sheet for an item that the phone does not keep. It reads the tracks first.
+    func addToPlaylist(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient, undoCenter: UndoCenter) {
+        start(anchorID: anchorID, undoCenter: undoCenter, message: { nil }) { [weak self] in
+            let items = try await client.libraryItems(for: target)
+            try Task.checkCancellation()
+            self?.playlistItem = LibraryMoreItem(items: items, anchorID: anchorID)
+        }
+    }
+
+    private func start(anchorID: String, undoCenter: UndoCenter, message: @escaping @MainActor () -> String?,
+                       operation: @escaping @MainActor () async throws -> Void) {
         guard operations[anchorID] == nil else { return }
         failure = nil
         undoCenter.action()
         operations[anchorID] = Task { @MainActor in
             defer { operations.removeValue(forKey: anchorID) }
-            do {
-                try await addToLibrary(target: target, client: client, library: library,
-                                       downloads: downloads, undoCenter: undoCenter, download: download)
-            } catch {
+            do { try await operation() } catch {
                 if !Task.isCancelled {
-                    failure = Failure(anchorID: anchorID, text: library.error ?? appText("musicindex is not available"))
+                    failure = Failure(anchorID: anchorID, text: message() ?? appText("musicindex is not available"))
                 }
             }
         }

@@ -37,7 +37,7 @@ final class SearchNameListTests: XCTestCase {
         let before = library.view(language: "en").lists
         XCTAssertFalse(before.releases.isEmpty)
         XCTAssertFalse(before.search.isEmpty)
-        let filter = ListFilter(text: "-artist:\"Ava Lark\" role:artist", fields: FilterFields(search: [:], lists: [:]))
+        let filter = ListFilter(showExplicit: true, text: "-artist:\"Ava Lark\" role:artist", fields: FilterFields(search: [:], lists: [:]))
         _ = try io.apply(.filter(filter: filter))
         XCTAssertEqual(library.view(language: "en").lists, before)
         XCTAssertEqual(fields("artist:av").libraryNames(in: library).map(\.name), ["Ava Lark"])
@@ -48,7 +48,7 @@ final class SearchNameListTests: XCTestCase {
     func testAnEqualLibraryNameAndNodeNameStayTwoRows() throws {
         var fields = fields("artist:av")
         fields.setNames(library: fields.libraryNames(in: try libraryModel()),
-                        node: [ArtistNameListRow(id: "ava lark", name: "Ava Lark", feedGuid: nil, imageUrl: nil)])
+                        node: [ArtistNameListRow(isExplicit: false, id: "ava lark", name: "Ava Lark", feedGuid: nil, imageUrl: nil)])
         let names = fields.rows.compactMap { row -> SearchNameRow? in if case .name(let name) = row { name } else { nil } }
         XCTAssertEqual(names.map(\.name), ["Ava Lark", "Ava Lark"])
         XCTAssertEqual(names.map(\.source.text), ["Library", "Music Index"])

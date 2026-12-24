@@ -493,7 +493,7 @@ struct TrackRowLabel: View {
     }
 }
 
-/// Track rows and the player use the same state, tap handler and sheet.
+/// Each track row uses the same state, tap handler and sheet. The player has `PlayerStateMenu`.
 @MainActor
 struct TrackStateControl<Content: View>: View {
     @EnvironmentObject private var library: LibraryModel

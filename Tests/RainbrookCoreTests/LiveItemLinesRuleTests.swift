@@ -22,7 +22,7 @@ final class LiveItemLinesRuleTests: XCTestCase {
 
     private let names = StationLines(
         liveItem: LiveTabRow(
-            group: .music, status: "live", added: false, id: "item", section: .liveNow, feedGuid: "feed",
+            isExplicit: false, group: .music, status: "live", added: false, id: "item", section: .liveNow, feedGuid: "feed",
             title: "Live Show", feedTitle: "Show Feed", imageUrl: nil, scheduledStart: nil, scheduledEnd: nil,
             streamUrl: nil, candidates: [], liveValues: [], showsLiveDot: true, canPlay: true
         ),

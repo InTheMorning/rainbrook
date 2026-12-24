@@ -45,7 +45,7 @@ final class SavedCatalogFilterTests: XCTestCase {
         let fields = FilterFields(search: [:], lists: [:])
         for text in ["", "  ", "\n\t"] { XCTAssertNil(SavedCatalogFilter.listFilter(text: text, fields: fields)) }
         XCTAssertEqual(SavedCatalogFilter.listFilter(text: "-host:wavlake.com", fields: fields),
-                       ListFilter(text: "-host:wavlake.com", fields: fields))
+                       ListFilter(showExplicit: true, text: "-host:wavlake.com", fields: fields))
         XCTAssertNil(FilterStateText.line(.off))
         XCTAssertNil(FilterStateText.line(.full))
         XCTAssertEqual(FilterStateText.line(.partial(missing: ["host:"], note: "Partial note")), "Partial note")

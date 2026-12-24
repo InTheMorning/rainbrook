@@ -56,7 +56,9 @@ public final class SavedCatalogFilter {
     }
 
     public nonisolated static func listFilter(text: String, fields: FilterFields) -> ListFilter? {
-        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : ListFilter(text: text, fields: fields)
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil
+            // The app does not hide explicit items yet, so each list shows them.
+            : ListFilter(showExplicit: true, text: text, fields: fields)
     }
 
     public func setFields(_ fields: FilterFields) {

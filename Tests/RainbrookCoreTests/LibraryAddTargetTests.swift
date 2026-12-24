@@ -161,7 +161,7 @@ final class LibraryAddTargetTests: XCTestCase {
     }
 
     private func searchRow(_ entity: SearchRowEntity, id: String, target: SearchListRowTarget) -> SearchListRow {
-        SearchListRow(id: id, entity: entity, entityId: id, feedGuid: "r", feedTitle: nil, title: "Title", typeWord: nil,
+        SearchListRow(isExplicit: false, id: id, entity: entity, entityId: id, feedGuid: "r", feedTitle: nil, title: "Title", typeWord: nil,
                       dot: .track, hollow: false, linkState: nil, subtitle: nil, subtitleIsFallback: false, imageUrl: nil,
                       pubDate: nil, durationSecs: nil, target: target)
     }

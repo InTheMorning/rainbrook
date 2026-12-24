@@ -45,7 +45,7 @@ final class SearchBrowseTests: XCTestCase {
     }
 
     private func row(_ id: String, heading: String?) -> ArtistBrowseRow {
-        ArtistBrowseRow(id: id, name: id, imageUrl: nil, dot: .artist, hollow: false, linkState: .name,
+        ArtistBrowseRow(isExplicit: false, id: id, name: id, imageUrl: nil, dot: .artist, hollow: false, linkState: .name,
                         subtitle: "Artist", heading: heading, target: .artistName(artistKey: id, name: id))
     }
 

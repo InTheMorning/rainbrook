@@ -199,6 +199,7 @@ struct PlayerView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("alternateStream")
                 }
+                if let guid = trackInfo.song?.itemGuid { LibraryRowFailureLine(anchorID: guid) }
             }
             // The text fills the space above the buttons, so a change in its line count moves no button.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -250,14 +251,10 @@ struct PlayerView: View {
                     editStation: { editedStation = StationEditorTarget(station: playingStation) }
                 )
                 .equatable()
-                TrackStateControl(
-                    trackGuid: trackInfo.song?.itemGuid, title: trackInfo.song?.title ?? "",
+                PlayerStateMenu(
+                    trackGuid: trackInfo.song?.itemGuid,
                     addTarget: trackInfo.song.map { LibraryAddTarget.track(feedGuid: $0.feedGuid, trackGuid: $0.itemGuid, group: $0.group) }
-                ) { state, tap in
-                    LibraryStateIcon(state: state ?? .notInLibrary, tap: tap, hasColumn: true)
-                        .frame(width: 44, height: 44)
-                        .accessibilityIdentifier("songStateButton")
-                }
+                )
                 // ADR 0047 §The signals item 1: the play time of a station candidate grows with no published change,
                 // so the heart reads it again each second.
                 TimelineView(.periodic(from: .now, by: 1)) { _ in

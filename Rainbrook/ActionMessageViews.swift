@@ -34,6 +34,18 @@ private struct LibraryRowFailure: ViewModifier {
     }
 }
 
+/// The failure of a Library action on a screen with no row. It shows no view when there is no failure.
+struct LibraryRowFailureLine: View {
+    @Environment(\.libraryRowActions) private var actions
+    let anchorID: String
+    var body: some View {
+        if let actions {
+            LibraryRowFailureContent(actions: actions, anchorID: anchorID, content: EmptyView())
+                .multilineTextAlignment(.center)
+        }
+    }
+}
+
 private struct LibraryRowFailureContent<Content: View>: View {
     @ObservedObject var actions: LibraryRowActions
     let anchorID: String

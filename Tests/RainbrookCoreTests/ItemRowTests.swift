@@ -204,13 +204,37 @@ final class ItemRowTests: XCTestCase {
         XCTAssertEqual(DurationColumn.widestText([36_000]), "00:00:00")
     }
 
+    /// On 2026-12-24, a tap on the state icon of the player added the song or stopped its download at once.
+    func testStateIconOfThePlayerOpensAMenuInEachState() throws {
+        let add: [TrackRowAction] = [.addToLibrary, .addToPlaylist, .download]
+        let kept: [TrackRowAction] = [.removeFromLibrary, .addToPlaylist, .download]
+        let downloaded: [TrackRowAction] = [.removeFromLibrary, .addToPlaylist, .removeDownload]
+        let expected: [(LibraryItemState, [TrackRowAction])] = [
+            (.notInLibrary, add), (.inLibrary, kept), (.failed, kept),
+            (.queued, downloaded), (.downloading(fraction: 0.5), downloaded), (.downloaded, downloaded)
+        ]
+        for (state, actions) in expected {
+            let menu = trackRowActions(input: TrackRowInput(
+                place: .player, state: state, selecting: false, playable: true, privateFeed: false
+            ), language: "en").menu
+            XCTAssertEqual(menu.map(\.action), actions, "musicindex ADR 0126 R-LIBRARY-6: \(state)")
+            XCTAssertEqual(playerItemTap(state: state), .more)
+        }
+        let files = try sources()
+        let menu = try XCTUnwrap(files.first { $0.name == "PlayerStateMenu.swift" }).text
+        XCTAssertTrue(menu.contains("place: .player") && !menu.contains("libraryItemTap"),
+                      "ADR 0058 item 51: the state icon of the player opens the menu of the crate in each state.")
+        let player = try XCTUnwrap(files.first { $0.name == "PlayerView.swift" }).text
+        XCTAssertFalse(player.contains("TrackStateControl("), "ADR 0058 item 51: use PlayerStateMenu in the player.")
+    }
+
     func testNoSecondRowViewDrawsTheRowParts() throws {
         // PageHeaderView shows page artwork. Live items and stations have their own rows. Artwork.swift holds
         // EntityArtworkView, which draws one cover or the placeholder with BrowserArtwork.
         let allowed: [String: Set<String>] = ["BrowserArtwork(": ["Artwork.swift", "PageHeaderView.swift", "LiveView.swift",
                                                                  "StationsSection.swift"],
                                              "LibraryStatePicture(": ["BrowserPages.swift"],
-                                             "LibraryStateIcon(": ["PlayerView.swift"]]
+                                             "LibraryStateIcon(": ["PlayerStateMenu.swift"]]
         for part in ["BrowserArtwork(", "LibraryStateIcon(", "LibraryStatePicture(", "playTimeText("] {
             for source in try sources() where source.name != "ListControls.swift" {
                 XCTAssertFalse(

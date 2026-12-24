@@ -72,6 +72,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `LiveTabModel.swift` | LiveTabModel opens the Live tab and keeps its view (musicindex ADR 0140 R-LIVETAB-1). |
 | `PageHeader.swift` | PageHeader selects the page header content. |
 | `PersonalPlaylists.swift` | PersonalPlaylists stores personal playlists and their tracks. |
+| `QueueContextTitle.swift` | QueueContextTitle gives the name that the saved queue keeps for a Library list, and its text. |
 | `SearchFields.swift` | SearchFields gives the search field list. |
 | `SearchListRunner.swift` | ListRunner runs the effects of each crate list and gives its view (musicindex ADR 0125). |
 | `SettingsRoot.swift` | SettingsRoot selects the groups, rows and icon tiles of the Settings root. |

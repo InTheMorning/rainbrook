@@ -43,6 +43,8 @@ Each text that the app owns comes from `Rainbrook/Localizable.xcstrings`. French
 5. One message has the full text. Do not join parts of a sentence with `+`, an interpolation or a separator.
    A list of independent facts with " · " between them can stay, for example an artist, a year and a count.
 6. An English text with two meanings has a context: `appText("Show", context: "podcast")`.
+   The unit after a number field is `unitWord(appText("%lld|sats", count: n))`. The code shows the word after `|`,
+   because the string compiler refuses a plural form with no number.
 7. Code never compares a displayed text, and an identifier never contains one. Use an enum or a stable word.
    Each existing `accessibilityIdentifier` keeps its present value, because the UI tests read it.
 8. Do not translate log lines, diagnostics report text, text from a server or a feed, query field names, launch test
@@ -69,12 +71,19 @@ Visual (a person):
 1. The simulator showed the labels of English, `fr` and `fr-CA`. The camera and local network prompts and the App
    Intents in French were not shown. The built app has their texts in `InfoPlist.strings` and `AppShortcuts.strings`.
 2. The two visual criteria above. A reader from Quebec examines `fr-CA`.
-3. In the Settings root, "Téléchargement automatique désactivé" and "Boost automatique désactivé" do not fit in their
-   rows. The end of the text, which gives the state, does not show.
+3. Operator check: in the Settings root, the French values of "Auto-download on" and "Auto-boost on" are only
+   "Activé", and the "off" values are only "Désactivé". The full texts did not fit in their rows. The orchestrator
+   selected the short values on 2026-12-24.
+
+## The Texts Of musicindex-lib
+
+- The binding is musicindex-lib `d4f48c3`. Each boost text function gets `appLanguage`, the full tag of the labels.
+- `CountUnit` of the binding replaces `ActionUnit`. The app words for the payment path are deleted, because
+  `boostHistoryPathText` gives the full text.
+- The saved queue keeps a name for the lists of the Library and of Search (`Rainbrook/Core/QueueContextTitle.swift`).
+  The app shows the text in the language of the labels. The title of a release or of a playlist is data.
 
 ## Known limits
 
-- Labels and counts from musicindex-lib stay in English until its language task 002.
-- The saved queue keeps the title "Playing from" in the language of its start. The change to musicindex-lib `c2784c9`
-  examines it.
-- The units "seconds" and "sats" after a number field keep the plural for the value 1.
+- The French files of musicindex-lib have no messages, so its texts stay in English.
+- A queue that an earlier version saved keeps its title in the language of its start.

@@ -92,6 +92,42 @@
 			<string>%lld secondes</string>
 		</dict>
 	</dict>
+	<key>%lld|sats</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld|sats</string>
+			<key>one</key>
+			<string>%lld|sat</string>
+			<key>other</key>
+			<string>%lld|sats</string>
+		</dict>
+	</dict>
+	<key>%lld|seconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld|secondes</string>
+			<key>one</key>
+			<string>%lld|seconde</string>
+			<key>other</key>
+			<string>%lld|secondes</string>
+		</dict>
+	</dict>
 	<key>Connected to %2$@. %1$lld methods available.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

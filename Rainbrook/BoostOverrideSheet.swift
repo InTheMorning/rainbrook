@@ -30,7 +30,7 @@ struct BoostOverrideSheet: View {
     private var amountEdit: BoostNumberEdit {
         var stored = Int64(BoostSettings().amountSats)
         if let current, case .amount(let sats) = BoostOverrides().choice(for: current.target) { stored = sats }
-        return boostEditAmount(text: amountText, stored: stored)
+        return boostEditAmount(text: amountText, stored: stored, language: appLanguage)
     }
 
     private var amount: Int64? {
@@ -57,7 +57,7 @@ struct BoostOverrideSheet: View {
                         HStack {
                             TextField("Boost amount", text: $amountText)
                                 .keyboardType(.numberPad)
-                            Text("sats").foregroundStyle(.secondary)
+                            Text(unitWord(appText("%lld|sats", count: Int(amountText) ?? 0))).foregroundStyle(.secondary)
                         }
                         .frame(minHeight: 44)
                         if case .invalid(let error) = amountEdit {

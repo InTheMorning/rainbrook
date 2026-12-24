@@ -461,7 +461,7 @@ private struct BrowserPage: View {
     }
     private var overrideTitle: String {
         switch overrideChoice {
-        case .amount(let sats): appText("Auto-boost: %@", boostCountText(count: Int64(sats), singular: "sat", plural: "sats"))
+        case .amount(let sats): appText("Auto-boost: %@", boostCountText(count: Int64(sats), unit: .sat, language: appLanguage))
         case .never: appText("Auto-boost: Off")
         case nil: appText("Auto-boost")
         }

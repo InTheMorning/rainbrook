@@ -6,6 +6,8 @@
 	<string>%1$@ sur %2$@</string>
 	<key>%1$@ · track "%2$@"</key>
 	<string>%1$@ · piste « %2$@ »</string>
+	<key>%1$@. %2$@</key>
+	<string>%1$@. %2$@</string>
 	<key>%@ behind live</key>
 	<string>%@ de retard sur le direct</string>
 	<key>%@ fee</key>
@@ -79,9 +81,9 @@
 	<key>Auto-boost</key>
 	<string>Boost automatique</string>
 	<key>Auto-boost off</key>
-	<string>Boost automatique désactivé</string>
+	<string>Désactivé</string>
 	<key>Auto-boost on</key>
-	<string>Boost automatique activé</string>
+	<string>Activé</string>
 	<key>Auto-boost pays your boost amount of %@, unless an override applies.</key>
 	<string>Le boost automatique paie le montant de votre boost, %@, sauf si une exception s’applique.</string>
 	<key>Auto-boost settings</key>
@@ -93,9 +95,9 @@
 	<key>Auto-download</key>
 	<string>Téléchargement automatique</string>
 	<key>Auto-download off</key>
-	<string>Téléchargement automatique désactivé</string>
+	<string>Désactivé</string>
 	<key>Auto-download on</key>
-	<string>Téléchargement automatique activé</string>
+	<string>Activé</string>
 	<key>Back 15 seconds</key>
 	<string>Reculer de 15 secondes</string>
 	<key>Boost</key>
@@ -218,8 +220,6 @@
 	<string>Index</string>
 	<key>Info</key>
 	<string>Infos</string>
-	<key>Keysend</key>
-	<string>Keysend</string>
 	<key>Last boost</key>
 	<string>Dernier boost</string>
 	<key>Leave a field empty to use the address from the node.</key>
@@ -230,10 +230,6 @@
 	<string>Bibliothèque</string>
 	<key>Licenses</key>
 	<string>Licences</string>
-	<key>Lightning address</key>
-	<string>Adresse Lightning</string>
-	<key>Lightning address, %@</key>
-	<string>Adresse Lightning, %@</string>
 	<key>Limit</key>
 	<string>Limite</string>
 	<key>Links of %@</key>
@@ -624,9 +620,5 @@
 	<string>musicindex n’est pas disponible</string>
 	<key>on this iPhone</key>
 	<string>sur cet iPhone</string>
-	<key>sats</key>
-	<string>sats</string>
-	<key>seconds</key>
-	<string>secondes</string>
 </dict>
 </plist>

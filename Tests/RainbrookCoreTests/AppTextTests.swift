@@ -27,4 +27,24 @@ final class AppTextTests: XCTestCase {
         XCTAssertEqual(quebec.region?.identifier, "CA", "ADR 0162 R-LANG-3 item 6: the locale keeps the region.")
         XCTAssertEqual(textLocale(language: "en", system: Locale(identifier: "en_GB")).identifier, "en_GB")
     }
+
+    /// ADR 0162: the saved queue keeps a name, and the title of a release or of a playlist does not change.
+    func testTheSavedQueueKeepsANameAndNotAText() {
+        XCTAssertEqual(QueueContextTitle.allCases.map { QueueContextTitle.shown($0.rawValue) },
+                       ["Tracks", "Episodes", "In your Library"])
+        XCTAssertEqual(QueueContextTitle.shown("Tracks"), "Tracks")
+        XCTAssertEqual(QueueContextTitle.shown("My mix"), "My mix")
+        XCTAssertNil(QueueContextTitle.shown(nil))
+    }
+
+    /// ADR 0162 R-LANG-4: musicindex-lib gives the plural and the group sign.
+    func testACountComesFromTheSharedText() {
+        XCTAssertEqual(ActionMessageText.count(1, unit: .release), "1 release")
+        XCTAssertEqual(ActionMessageText.count(5000, unit: .track), "5,000 tracks")
+    }
+
+    func testTheUnitOfAFieldHasNoNumber() {
+        XCTAssertEqual(unitWord(appText("%lld|sats", count: 21)), "sats")
+        XCTAssertEqual(unitWord("sat"), "sat")
+    }
 }

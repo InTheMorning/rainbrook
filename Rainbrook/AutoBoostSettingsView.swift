@@ -37,7 +37,7 @@ struct AutoBoostSettingsView: View {
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                             .accessibilityIdentifier("boostMinimumPlaySecondsField")
-                        Text("seconds")
+                        Text(unitWord(appText("%lld|seconds", count: Int(boostMinimumPlaySecondsText) ?? 0)))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -50,12 +50,12 @@ struct AutoBoostSettingsView: View {
                 Text("Auto-boost")
             } footer: {
                 Text(appText("Auto-boost pays your boost amount of %@, unless an override applies.",
-                             boostCountText(count: Int64(BoostSettings().amountSats), singular: "sat", plural: "sats")))
+                             boostCountText(count: Int64(BoostSettings().amountSats), unit: .sat, language: appLanguage)))
             }
 
             Section {
                 DailyLimitPicker(dailyLimit: $dailyLimit, pickerIdentifier: "autoBoostDailyLimitPicker")
-                LabeledContent("Sats sent today", value: boostCountText(count: Int64(satsSentToday), singular: "sat", plural: "sats"))
+                LabeledContent("Sats sent today", value: boostCountText(count: Int64(satsSentToday), unit: .sat, language: appLanguage))
             } header: {
                 Text("Limit")
             } footer: {
@@ -100,7 +100,7 @@ struct AutoBoostSettingsView: View {
                                 Spacer()
                                 switch override.choice {
                                 case .never: Text("Off").foregroundStyle(.secondary)
-                                case .amount(let sats): Text(boostCountText(count: Int64(sats), singular: "sat", plural: "sats")).foregroundStyle(.secondary)
+                                case .amount(let sats): Text(boostCountText(count: Int64(sats), unit: .sat, language: appLanguage)).foregroundStyle(.secondary)
                                 }
                             }
                             .frame(minHeight: 44)
@@ -117,7 +117,7 @@ struct AutoBoostSettingsView: View {
         .onChange(of: oncePerSongEachDay) { _, value in BoostSettings().oncePerSongEachDay = value }
         .onChange(of: liveBlocks) { _, value in BoostSettings().liveBlocks = value }
         .onChange(of: boostMinimumPlaySecondsText) { _, text in
-            switch boostEditMinimumPlaySeconds(text: text, stored: Int64(BoostSettings().minimumPlaySeconds)) {
+            switch boostEditMinimumPlaySeconds(text: text, stored: Int64(BoostSettings().minimumPlaySeconds), language: appLanguage) {
             case .valid(let value):
                 BoostSettings().minimumPlaySeconds = Int(value)
                 minimumPlayError = nil

@@ -159,7 +159,7 @@ private struct BoostPaymentRow: View {
                     Text(row.shortAddress).font(.callout.monospaced()).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.tail).help(row.fullAddress)
                     Spacer(minLength: 8)
-                    Text(boostSatsLabel(msat: row.share.msat)).font(.callout)
+                    Text(boostSatsLabel(msat: row.share.msat, language: appLanguage)).font(.callout)
                 }
             }
             .frame(minHeight: 44)
@@ -241,8 +241,8 @@ struct BoostAutoBoostSection: View {
             ForEach(targets) { target in
                 Button { sheet = .override(target) } label: {
                     LabeledContent(
-                        boostOverrideTitle(target: target.target),
-                        value: boostOverrideValue(choice: overrides.first { $0.target == target.target }?.choice)
+                        boostOverrideTitle(target: target.target, language: appLanguage),
+                        value: boostOverrideValue(choice: overrides.first { $0.target == target.target }?.choice, language: appLanguage)
                     )
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -258,7 +258,7 @@ struct BoostAutoBoostSection: View {
         } header: {
             Text("Auto-boost")
         } footer: {
-            Text(boostAutoBoostFooter())
+            Text(boostAutoBoostFooter(language: appLanguage))
         }
     }
 }

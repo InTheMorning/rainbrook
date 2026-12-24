@@ -8,7 +8,7 @@ import RainbrookCore
 @MainActor
 func performLibraryAction(
     _ action: MoreAction, release: LibraryRelease?, tracks: [LibraryTrack], titles: [String],
-    unit: ActionUnit, library: LibraryModel, downloads: DownloadModel,
+    unit: CountUnit, library: LibraryModel, downloads: DownloadModel,
     undoCenter: UndoCenter, artistFeedGuids: Set<String> = [], removedItem: RemovedItem = .download
 ) {
     let before = library.contents

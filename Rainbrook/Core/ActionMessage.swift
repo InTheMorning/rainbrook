@@ -1,18 +1,10 @@
 import Foundation
 import MusicIndexFFI
 
-/// The unit of a selection count (ADR 0044 item 48).
-public enum ActionUnit: Sendable { case track, release, artist }
-
 public enum ActionMessageText {
-    public static func count(_ count: Int, unit: ActionUnit) -> String {
-        let word: String
-        switch unit {
-        case .track: word = "track"
-        case .release: word = "release"
-        case .artist: word = "artist"
-        }
-        return boostCountText(count: Int64(count), singular: word, plural: word + "s")
+    /// The count of a selection or of a list (ADR 0044 item 48).
+    public static func count(_ count: Int, unit: CountUnit) -> String {
+        boostCountText(count: Int64(count), unit: unit, language: appLanguage)
     }
 }
 

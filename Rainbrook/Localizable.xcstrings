@@ -33,6 +33,22 @@
         }
       }
     },
+    "%1$@. %2$@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. %2$@"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. %2$@"
+          }
+        }
+      }
+    },
     "%2$@, %1$lld or more results": {
       "localizations": {
         "en": {
@@ -408,6 +424,146 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld secondes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld|sats": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|sat"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|sats"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|sat"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|sats"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|sats"
+                }
+              }
+            }
+          }
+        },
+        "fr-CA": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|sat"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|sats"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|sats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld|seconds": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|second"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|seconds"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|seconde"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|secondes"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|secondes"
+                }
+              }
+            }
+          }
+        },
+        "fr-CA": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|seconde"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|secondes"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld|secondes"
                 }
               }
             }
@@ -964,13 +1120,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boost automatique désactivé"
+            "value": "Désactivé"
           }
         },
         "fr-CA": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boost automatique désactivé"
+            "value": "Désactivé"
           }
         }
       }
@@ -980,13 +1136,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boost automatique activé"
+            "value": "Activé"
           }
         },
         "fr-CA": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boost automatique activé"
+            "value": "Activé"
           }
         }
       }
@@ -1076,13 +1232,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement automatique désactivé"
+            "value": "Désactivé"
           }
         },
         "fr-CA": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement automatique désactivé"
+            "value": "Désactivé"
           }
         }
       }
@@ -1092,13 +1248,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement automatique activé"
+            "value": "Activé"
           }
         },
         "fr-CA": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement automatique activé"
+            "value": "Activé"
           }
         }
       }
@@ -2225,22 +2381,6 @@
         }
       }
     },
-    "Keysend": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keysend"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keysend"
-          }
-        }
-      }
-    },
     "Last boost": {
       "localizations": {
         "fr": {
@@ -2317,38 +2457,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Licences"
-          }
-        }
-      }
-    },
-    "Lightning address": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adresse Lightning"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adresse Lightning"
-          }
-        }
-      }
-    },
-    "Lightning address, %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adresse Lightning, %@"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adresse Lightning, %@"
           }
         }
       }
@@ -5563,38 +5671,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "sur cet iPhone"
-          }
-        }
-      }
-    },
-    "sats": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sats"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sats"
-          }
-        }
-      }
-    },
-    "seconds": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "secondes"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "secondes"
           }
         }
       }

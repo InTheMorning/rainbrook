@@ -210,6 +210,7 @@ Settings root.
     - **Playback**: the stream quality.
     - **Wallet**: "Connected" or "Not connected".
     - **Boosts**: "Auto-boost on" or "Auto-boost off".
+    - In French, the values of **Library** and **Boosts** are only "Activé" or "Désactivé" (open for the operator).
     - **Saved filter**: the saved text, or "Off" (item 66).
     - **Node**: the host of the node address. ADR 0056 gives the page **Node** (musicindex ADR 0157 R-NODE-7).
     - **Diagnostics**: no value.

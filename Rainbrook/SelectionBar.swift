@@ -5,7 +5,7 @@ import RainbrookCore
 struct SelectionBar: View {
     @EnvironmentObject private var undoCenter: UndoCenter
     let count: Int
-    let unit: ActionUnit
+    let unit: CountUnit
     var isLibrary = false
     var removesFromPlaylist = false
     let canAdd: Bool

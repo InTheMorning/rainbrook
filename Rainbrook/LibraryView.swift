@@ -98,7 +98,7 @@ private struct LibraryPodcastsList: View {
                     ForEach(episodes) { episode in
                         LibraryTrackRow(track: episode, tracks: episodes, player: player, view: .rows,
                                         selecting: false, selected: false, toggle: {},
-                                        perform: { act($0, episode: episode) }, contextTitle: appText("Episodes"))
+                                        perform: { act($0, episode: episode) }, contextTitle: QueueContextTitle.episodes.rawValue)
                             .earlyCoverRow(episode.id, section: "episodes")
                     }
                     .durationColumn(for: episodes.map { $0.durationSeconds.map(Int.init) })
@@ -182,7 +182,7 @@ private struct LibraryItemsView: View {
 
         return library.contents.lists.sections[index]
     }
-    private var actionUnit: ActionUnit { list == .artists ? .artist : list == .releases ? .release : .track }
+    private var actionUnit: CountUnit { list == .artists ? .artist : list == .releases ? .release : .track }
     private var selectable: Set<String> {
         if list == .artists { return Set(artists.filter(\.canSelect).map(\.id)) }
         return list == .releases ? Set(releases.filter { !$0.tracks.isEmpty }.map(\.id)) : Set(tracks.map(\.id))
@@ -465,7 +465,7 @@ struct LibraryTrackRow: View {
     let selected: Bool
     let toggle: () -> Void
     let perform: (MoreAction) -> Void
-    var contextTitle = appText("Tracks")
+    var contextTitle = QueueContextTitle.tracks.rawValue
     @State private var showingMore = false
 
     var body: some View {

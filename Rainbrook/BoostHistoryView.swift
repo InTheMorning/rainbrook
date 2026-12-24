@@ -28,7 +28,7 @@ struct BoostHistoryList: View {
         } header: {
             if !closedRow { Text("Boost history") }
         } footer: {
-            Text(boostHistoryFooter())
+            Text(boostHistoryFooter(language: appLanguage))
         }
         .onChange(of: openedEntryID, initial: true) { _, id in
             guard let id else { return }
@@ -92,11 +92,11 @@ private struct BoostHistoryRow: View {
             HStack {
                 Text(entry.kind == .auto ? "Auto" : "Manual")
                 Spacer()
-                Text(boostCountText(count: entry.amountSats, singular: "sat", plural: "sats"))
+                Text(boostCountText(count: entry.amountSats, unit: .sat, language: appLanguage))
             }
             HStack(spacing: 4) {
                 Text(boostHistoryEntryMark(result: boostEntryResult(entry: entry))).foregroundStyle(Color.boostResult(boostEntryResult(entry: entry)))
-                Text(boostHistoryResultWords(entry: entry))
+                Text(boostHistoryResultWords(entry: entry, language: appLanguage))
             }
         }
         .font(.subheadline)
@@ -114,13 +114,13 @@ private struct BoostHistoryPayments: View {
             ForEach(Array(entry.parts.enumerated()), id: \.offset) { _, part in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(part.name ?? appText("Recipient")).font(.headline)
-                    Text(boostSatsLabel(msat: part.msat))
+                    Text(boostSatsLabel(msat: part.msat, language: appLanguage))
                     HStack(spacing: 4) {
                         Text(boostHistoryPartMark(result: part.result)).foregroundStyle(Color.boostResult(part.result))
-                        Text(boostHistoryPartLabel(result: part.result))
+                        Text(boostHistoryPartLabel(result: part.result, language: appLanguage))
                     }
-                    Text(kindText(for: part)).foregroundStyle(.secondary)
-                    if let reason = boostHistoryReasonText(part: part) {
+                    Text(boostHistoryPathText(part: part, language: appLanguage)).foregroundStyle(.secondary)
+                    if let reason = boostHistoryReasonText(part: part, language: appLanguage) {
                         Text(reason).foregroundStyle(.secondary)
                     }
                     if part.attempts > 1 {
@@ -140,12 +140,6 @@ private struct BoostHistoryPayments: View {
         }
         .font(.subheadline)
         .padding(.vertical, 8)
-    }
-
-    private func kindText(for part: BoostPartResult) -> String {
-        guard part.kind == .lightningAddress else { return appText("Keysend") }
-        guard let path = boostHistoryPathText(part: part) else { return appText("Lightning address") }
-        return appText("Lightning address, %@", path.lowercased())
     }
 }
 #endif

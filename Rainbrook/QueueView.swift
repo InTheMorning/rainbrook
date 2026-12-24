@@ -54,7 +54,7 @@ struct QueueList: View {
             } header: {
                 VStack(alignment: .leading) {
                     Text("Playing from")
-                    if let title = player.queueView.contextTitle {
+                    if let title = QueueContextTitle.shown(player.queueView.contextTitle) {
                         Text(title)
                     }
                 }

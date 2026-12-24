@@ -82,7 +82,7 @@ private struct EachBoostSettingsSection: View {
                 TextField(EachBoostField.amount.title, text: $amount)
                     .keyboardType(.numberPad)
                     .accessibilityIdentifier("boostAmountField")
-                Text("sats").foregroundStyle(.secondary)
+                Text(unitWord(appText("%lld|sats", count: Int(amount) ?? 0))).foregroundStyle(.secondary)
             }
             if let amountError { Text(amountError).foregroundStyle(Color.danger) }
             // A vertical text field gave VoiceOver no label, and it stayed active in the disabled section (ADR 0058
@@ -104,7 +104,7 @@ private struct EachBoostSettingsSection: View {
         }
         .keyboardDismissal(.part)
         .onChange(of: amount) { _, text in
-            switch boostEditAmount(text: text, stored: Int64(BoostSettings().amountSats)) {
+            switch boostEditAmount(text: text, stored: Int64(BoostSettings().amountSats), language: appLanguage) {
             case .valid(let value):
                 BoostSettings().amountSats = Int(value)
                 amountError = nil
@@ -112,7 +112,7 @@ private struct EachBoostSettingsSection: View {
             }
         }
         .onChange(of: message) { _, text in
-            switch boostEditMessage(text: text) {
+            switch boostEditMessage(text: text, language: appLanguage) {
             case .valid(let value):
                 BoostSettings().message = value
                 messageError = nil
@@ -120,7 +120,7 @@ private struct EachBoostSettingsSection: View {
             }
         }
         .onChange(of: senderName) { _, text in
-            switch boostEditSenderName(text: text) {
+            switch boostEditSenderName(text: text, language: appLanguage) {
             case .valid(let value):
                 BoostSettings().senderName = value
                 senderError = nil

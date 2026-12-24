@@ -52,8 +52,8 @@ struct BoostSheet: View {
                 )
                 if !preview.shares.isEmpty {
                     BoostPaymentsSection(
-                        routes: boostRoutes(shares: preview.shares),
-                        footer: target.map { boostPaymentsFooter(target: $0, amountSats: Int64(amount ?? 0)) } ?? ""
+                        routes: boostRoutes(shares: preview.shares, language: appLanguage),
+                        footer: target.map { boostPaymentsFooter(target: $0, amountSats: Int64(amount ?? 0), language: appLanguage) } ?? ""
                     )
                 }
                 BoostHistoryList(openedEntryID: entryID, closedRow: true)
@@ -88,7 +88,7 @@ struct BoostSheet: View {
 
     private static func storedAutoBoostValue() -> String {
         let settings = BoostSettings()
-        return boostAutoBoostSettingsValue(enabled: settings.isEnabled, amountSats: Int64(settings.amountSats))
+        return boostAutoBoostSettingsValue(enabled: settings.isEnabled, amountSats: Int64(settings.amountSats), language: appLanguage)
     }
 
     private func send() {
@@ -122,11 +122,11 @@ private struct BoostSendSection: View {
                 HStack {
                     TextField("Amount", text: $amountText).keyboardType(.numberPad)
                         .accessibilityIdentifier("manualBoostAmountField")
-                    Text("sats").foregroundStyle(.secondary)
+                    Text(unitWord(appText("%lld|sats", count: Int(amountText) ?? 0))).foregroundStyle(.secondary)
                 }
                 .frame(minHeight: 44)
                 if boostParseAmount(text: amountText).map(Int.init) == nil {
-                    Text(boostAmountRangeText()).foregroundStyle(Color.danger)
+                    Text(boostAmountRangeText(language: appLanguage)).foregroundStyle(Color.danger)
                 }
                 TextField("Message", text: $message, axis: .vertical)
                     .frame(minHeight: 44)
@@ -139,13 +139,13 @@ private struct BoostSendSection: View {
                 Text(BoostTextNotice.sendMessageFooter)
                     .font(.footnote).foregroundStyle(.secondary)
                     .accessibilityIdentifier("manualBoostMessageNotice")
-                Text(boostRoutingFeeEstimate(preview: preview))
+                Text(boostRoutingFeeEstimate(preview: preview, language: appLanguage))
                     .font(.footnote).foregroundStyle(.secondary)
                     .accessibilityIdentifier("manualBoostRoutingFee")
                 Button(action: send) {
                     HStack {
                         if isSending { ProgressView() }
-                        Text(boostSendButton(amountSats: boostParseAmount(text: amountText) ?? 0))
+                        Text(boostSendButton(amountSats: boostParseAmount(text: amountText) ?? 0, language: appLanguage))
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }

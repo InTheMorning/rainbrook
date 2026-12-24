@@ -526,7 +526,7 @@ private struct SearchResults: View {
                         case .track(_, let track):
                             LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
                                             selecting: false, selected: false, toggle: {},
-                                            perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) }, contextTitle: appText("In your Library"))
+                                            perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) }, contextTitle: QueueContextTitle.library.rawValue)
                         }
                     }
                     .earlyCoverRow(row.id, section: "library")

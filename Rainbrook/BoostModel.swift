@@ -283,10 +283,10 @@ final class BoostModel: ObservableObject {
         case .amount(let value): amountSats = value
         // ADR 0047 §The limits: the disabled check comes first, so an override gives no text while auto-boost is off.
         case .never(let target):
-            if settings.isEnabled { status = boostSkipText(reason: .never(target: target)) }
+            if settings.isEnabled { status = boostSkipText(reason: .never(target: target), language: appLanguage) }
             return
         case .notPermitted:
-            if settings.isEnabled { status = boostSkipText(reason: .outOfScope) }
+            if settings.isEnabled { status = boostSkipText(reason: .outOfScope, language: appLanguage) }
             return
         }
         let day = SpendingLimit.dayKey(for: Date())
@@ -403,12 +403,12 @@ final class BoostModel: ObservableObject {
             hasValue: playValues.hasValue(playId: playID.uuidString), playedSeconds: play.playedSeconds,
             thresholdSeconds: boostThresholdSeconds(
                 durationSeconds: play.durationSeconds, minimumPlaySeconds: Int64(settings.minimumPlaySeconds)
-            )
+            ), language: appLanguage
         )
     }
 
     func autoBoostHeart(for play: CurrentPlay?, item: QueueItem?, reduceMotion: Bool) -> AutoBoostHeart {
-        guard let play, let playID = UUID(uuidString: play.playId) else { return MusicIndexFFI.autoBoostHeart(enabled: false, amount: .notPermitted, hasValue: nil, playedSeconds: 0, thresholdSeconds: 0, reduceMotion: reduceMotion) }
+        guard let play, let playID = UUID(uuidString: play.playId) else { return MusicIndexFFI.autoBoostHeart(enabled: false, amount: .notPermitted, hasValue: nil, playedSeconds: 0, thresholdSeconds: 0, reduceMotion: reduceMotion, language: appLanguage) }
         let settings = BoostSettings()
         let value = playValues.value(playId: playID.uuidString)
         return MusicIndexFFI.autoBoostHeart(
@@ -417,7 +417,7 @@ final class BoostModel: ObservableObject {
             thresholdSeconds: boostThresholdSeconds(
                 durationSeconds: play.durationSeconds, minimumPlaySeconds: Int64(settings.minimumPlaySeconds)
             ),
-            reduceMotion: reduceMotion
+            reduceMotion: reduceMotion, language: appLanguage
         )
     }
 
@@ -425,7 +425,7 @@ final class BoostModel: ObservableObject {
     /// The threshold is **Minimum play time**. No candidate gives the empty heart: the first text of a session, an
     /// empty text, and the empty song key of a block type that is off (ADR 0047 §The trigger item 9).
     func stationAutoBoostHeart(reduceMotion: Bool) -> AutoBoostHeart {
-        guard let running = trigger.running() else { return MusicIndexFFI.autoBoostHeart(enabled: false, amount: .notPermitted, hasValue: nil, playedSeconds: 0, thresholdSeconds: 0, reduceMotion: reduceMotion) }
+        guard let running = trigger.running() else { return MusicIndexFFI.autoBoostHeart(enabled: false, amount: .notPermitted, hasValue: nil, playedSeconds: 0, thresholdSeconds: 0, reduceMotion: reduceMotion, language: appLanguage) }
         let settings = BoostSettings()
         return MusicIndexFFI.autoBoostHeart(
             enabled: settings.isEnabled,
@@ -433,7 +433,7 @@ final class BoostModel: ObservableObject {
             hasValue: running.track.map { pairing.payload(track: $0) != nil } ?? false,
             playedSeconds: boostRunningPlayedSeconds(running: running, time: audioTime()),
             thresholdSeconds: Double(settings.minimumPlaySeconds),
-            reduceMotion: reduceMotion
+            reduceMotion: reduceMotion, language: appLanguage
         )
     }
 
@@ -447,9 +447,9 @@ final class BoostModel: ObservableObject {
             Self.log.notice("Boost skipped: \(Self.reasonName(reason), privacy: .public)")
             // ADR 0047 §The minimum play time: a tooShort skip adds no block to the records.
             // So a later full play of the same block can still boost.
-            if let text = boostSkipText(reason: reason) {
+            if let text = boostSkipText(reason: reason, language: appLanguage) {
                 status = text
-                if onDemand, let title { autoBoostResultLine = title + ". " + text }
+                if onDemand, let title { autoBoostResultLine = appText("%1$@. %2$@", title, text) }
             }
         case .pay(let payload, let parts):
             // Hold the keys before the wallet read, so a second completed track cannot pay them again.
@@ -493,13 +493,13 @@ final class BoostModel: ObservableObject {
         ) else {
             // ADR 0047 §The limits: a boost with no wallet did not start, so it adds no record.
             records.cancel(recordID)
-            status = boostNoWalletText()
+            status = boostNoWalletText(language: appLanguage)
             objectWillChange.send()
             heartMark.record(failed: true, boostedPlayId: boostedPlayID, currentPlayId: heartPlayID(onDemand: onDemand))
-            if onDemand, let title { autoBoostResultLine = title + ". " + boostNoWalletText() }
+            if onDemand, let title { autoBoostResultLine = appText("%1$@. %2$@", title, boostNoWalletText(language: appLanguage)) }
             return
         }
-        status = boostStatusText(result: result.counts)
+        status = boostStatusText(result: result.counts, language: appLanguage)
         objectWillChange.send()
         heartMark.record(
             failed: boostResultFailed(result: result.counts), boostedPlayId: boostedPlayID,
@@ -507,7 +507,7 @@ final class BoostModel: ObservableObject {
         )
         if onDemand, let title {
             autoBoostResultLine = autoBoostLineAfter(
-                title: title, amountSats: Int64(amountSats), recipients: payload.destinations.compactMap(\.name), result: result.counts
+                title: title, amountSats: Int64(amountSats), recipients: payload.destinations.compactMap(\.name), result: result.counts, language: appLanguage
             )
         }
         if let title {
@@ -547,7 +547,7 @@ final class BoostModel: ObservableObject {
         switch decision {
         case .skip(let reason):
             Self.log.notice("Manual boost skipped: \(Self.reasonName(reason), privacy: .public)")
-            return ManualBoostOutcome(text: boostSkipText(reason: reason) ?? appText("No boost. No V4V track plays."), entryID: nil)
+            return ManualBoostOutcome(text: boostSkipText(reason: reason, language: appLanguage) ?? appText("No boost. No V4V track plays."), entryID: nil)
         case .pay(let payload, let parts):
             let sender = BoostSettings().sender(message: message)
             // An auto-boost at the same time counts this amount in its limit check.
@@ -557,10 +557,10 @@ final class BoostModel: ObservableObject {
             guard let result = await pay(
                 parts: parts, payload: payload, amountSats: amountSats, sender: sender, context: context
             ) else {
-                status = boostNoWalletText()
-                return ManualBoostOutcome(text: boostNoWalletText(), entryID: nil)
+                status = boostNoWalletText(language: appLanguage)
+                return ManualBoostOutcome(text: boostNoWalletText(language: appLanguage), entryID: nil)
             }
-            let text = boostStatusText(result: result.counts)
+            let text = boostStatusText(result: result.counts, language: appLanguage)
             status = text
             var entryID: String?
             if let target {
@@ -726,7 +726,7 @@ final class BoostModel: ObservableObject {
             // ADR 0039 item 3: with no limit, the retry does not stop.
             if !spendingLimitPermits(limit: limit, amount: Int64(amountSats), day: day), let remainingSats = spendingLimitRemaining(limit: limit, day: day) {
                 Self.log.notice("Boost retry stopped: \(attemptText, privacy: .public), over the daily limit")
-                status = boostSkipText(reason: .overDailyLimit(remainingSats: remainingSats))
+                status = boostSkipText(reason: .overDailyLimit(remainingSats: remainingSats), language: appLanguage)
                 return false
             }
         }
@@ -743,7 +743,7 @@ final class BoostModel: ObservableObject {
         }
         guard let connection else {
             Self.log.notice("Boost retry not sent: \(attemptText, privacy: .public), no wallet")
-            status = boostNoWalletText()
+            status = boostNoWalletText(language: appLanguage)
             return false
         }
         let retryCount = boostEntryRetryableCount(entry: entry)
@@ -773,7 +773,7 @@ final class BoostModel: ObservableObject {
         Self.log.notice(
             "Boost retry done: \(attemptText, privacy: .public), \(result.paidParts, privacy: .public) of \(result.totalParts, privacy: .public) parts paid, \(result.unknownParts, privacy: .public) unknown, \(spent, privacy: .public) sats recorded"
         )
-        status = boostRetryText(result: result.counts)
+        status = boostRetryText(result: result.counts, language: appLanguage)
         // ADR 0047 §The signals item 5: the result of a retry is the next result of the mark.
         if entry.kind == .auto {
             objectWillChange.send()

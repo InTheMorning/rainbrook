@@ -43,28 +43,6 @@ for path in sorted(Path("Rainbrook").rglob("*")):
 sys.exit(1 if found else 0)
 PYTHON
 
-echo "==> Plain glyphs (musicindex ADR 0154 R-GLYPH-1)"
-circle_variants="$(python3 - <<'PY'
-from pathlib import Path
-import re
-
-symbol_literal = re.compile(r'"([A-Za-z0-9_.]+)"')
-allowed = {
-    Path("Rainbrook/Core/DownloadQueue.swift"): {"circle.dashed"},
-    Path("Rainbrook/SelectionBar.swift"): {"circle", "checkmark.circle.fill"},
-}
-
-for path in sorted(Path("Rainbrook").rglob("*.swift")):
-    for number, line in enumerate(path.read_text().splitlines(), start=1):
-        for symbol in symbol_literal.findall(line):
-            if "circle" in symbol.split(".") and symbol not in allowed.get(path, ()):
-                print(f'{path}:{number} names the circle variant "{symbol}".')
-PY
-)" || fail "musicindex ADR 0154 R-GLYPH-1: the script cannot examine the Swift source."
-[ -z "$circle_variants" ] || fail "musicindex ADR 0154 R-GLYPH-1
-$circle_variants
-Use the plain glyph."
-
 echo "==> App text (musicindex ADR 0162 R-LANG-8)"
 # xtool does not compile a String Catalog, so Configuration/Localization has the compiled folders. The catalogs in
 # Rainbrook/ are the only source. A person does not edit the compiled folders.

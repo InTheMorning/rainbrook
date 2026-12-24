@@ -89,7 +89,7 @@ struct SearchView: View {
                         cursorSelection = nil
                         cursorRevision += 1
                     } label: {
-                        Image(systemName: "xmark").frame(width: 44, height: 44)
+                        Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
                     }
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("Clear")

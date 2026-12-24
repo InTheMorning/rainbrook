@@ -20,7 +20,7 @@ public struct SettingsRootRow: Equatable, Sendable {
         }
     }
 
-    /// The SF Symbol of the icon tile. It is a plain glyph (musicindex ADR 0154 R-GLYPH-1).
+    /// The SF Symbol of the icon tile. It has no circle, because the tile is its shape.
     public var symbol: String {
         switch kind {
         case .library: "books.vertical"

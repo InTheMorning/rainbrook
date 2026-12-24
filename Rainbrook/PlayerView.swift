@@ -441,7 +441,7 @@ private struct PlayerBoostHeart: View {
             .frame(width: 60, height: 60)
             .overlay(alignment: .topTrailing) {
                 if showsMark {
-                    Image(systemName: "exclamationmark")
+                    Image(systemName: "exclamationmark.circle.fill")
                         .font(.caption)
                         .foregroundStyle(Color.danger)
                 }
@@ -516,7 +516,7 @@ private struct PlayerInfoMenu: View, Equatable {
                 }
             }
         } label: {
-            Label("Info", systemImage: "info")
+            Label("Info", systemImage: "info.circle")
                 .labelStyle(.iconOnly)
                 .font(.title2)
                 .frame(width: 44, height: 44)

@@ -201,7 +201,7 @@ struct PlayerView: View {
                 // and no other control moves into its position.
                 sideButton(player.transport.leadingControl(hasWindow: model.windowRow != nil), identifier: "backButton")
 
-                MainPlaybackButton(player: player, model: model, size: 80)
+                MainPlaybackButton(player: player, model: model, symbol: model.control.symbol, size: 80)
 
                 // ADR 0035 §The HLS window item 8: **Go live** shows only behind the threshold.
                 sideButton(player.transport.trailingControl(showsGoLive: model.windowRow?.showsGoLive == true),

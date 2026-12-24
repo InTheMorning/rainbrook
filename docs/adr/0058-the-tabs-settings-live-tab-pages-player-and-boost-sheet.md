@@ -22,6 +22,8 @@
   R-SELECT-1 to R-SELECT-5).
 - Revised: 2026-12-24, the new item 117 and item 114. The Settings root has the statement for live shows (musicindex ADR
   0164 R-EXPLICIT-7), and musicindex ADR 0165 R-SELECT-3 item 2 now owns the position after a version.
+- Revised: 2026-12-24, item 39. The main control of the player screen and of the mini player is a filled circle again
+  (musicindex ADR 0154 R-GLYPH-1 item 8).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -41,7 +43,8 @@
   - musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md` in
     musicindex), items 12, 27 and 53: the row **About**, no **App name** field, and the two boost text footers.
   - musicindex ADR 0154 (`docs/adr/0154-the-phone-apps-use-plain-glyphs-and-icon-only-slide-buttons.md` in
-    musicindex), R-GLYPH-1: the edit button of a station row shows three dots with no circle (`ellipsis`).
+    musicindex), R-GLYPH-1: the edit button of a station row shows three dots with no circle (`ellipsis`). Item 8 of
+    that rule gives the main control of item 39.
   - musicindex ADR 0155 R-NEW-9: the Live tab has no section **New from your artists**.
   - [ADR 0056](0056-the-node-address-setting.md) and musicindex ADR 0157: the row **Node** and its page.
   - musicindex ADR 0117 R-CORE-1 (the crates own the client logic), musicindex ADR 0121 R-IO-1 and R-IO-2, and
@@ -371,7 +374,10 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
     - One status line. It shows while the app waits for the network, is interrupted or fails, and when no station
       is selected. It does not show while the stream plays, because the main control shows that state. It does not
       show while the app is stopped with a selected station, because **Play** shows that state.
-    - The controls of ADR 0035 §The sources and §The player screen.
+    - The controls of ADR 0035 §The sources and §The player screen. The main control is a filled circle with the
+      symbol cut out, for example `play.circle.fill`. It has 80 points here. In the mini player, it has a font size of
+      36 points in a frame of 52 points. On the full screen video, it keeps the plain symbol (item 110,
+      musicindex ADR 0154 open point 3).
     - The button row: the AirPlay route button, the info button, the Library state icon of the song that plays
       with its menu (item 51) and **Boost**. **Boost** opens the boost sheet.
     - In the navigation bar: the button that closes the player, the name of the source, and **Up Next** of ADR 0034
@@ -742,6 +748,7 @@ Settings. The two apps keep one place.
 - A Core test: the tab model gives **Live**, **Library**, **Settings** and **Search**, in that sequence.
 - A Core test: the Live tab model gives the sections of item 5 in that sequence, and hides each empty section except
   **Stations**.
+- `MainControlSymbolTests`: the main control of the player and the mini player has the filled circle symbols (item 39).
 - `SettingsRootTests`: the Settings root model gives the four groups of item 12, in that sequence. Each row has a plain
   glyph and a tile color with 3:1 or more. The **Saved filter** value is "Off" for an empty text and for a text with only
   spaces, and the trimmed text for other text (items 12 and 66).

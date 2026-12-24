@@ -258,7 +258,7 @@ private struct MiniPlayer: View {
                 case .stop: player.stop()
                 }
             } label: {
-                Image(systemName: Self.controlSymbol(model.control))
+                Image(systemName: model.control.symbol)
                     .font(.system(size: 36))
                     .frame(width: 52, height: 52)
                     .contentShape(Rectangle())
@@ -288,14 +288,6 @@ private struct MiniPlayer: View {
         }
         .artCorners()
         .accessibilityHidden(true)
-    }
-
-    private static func controlSymbol(_ control: MainControl) -> String {
-        switch control {
-        case .play: "play.fill"
-        case .pause: "pause.fill"
-        case .stop: "stop.fill"
-        }
     }
 
     private static func controlLabel(_ control: MainControl) -> String {

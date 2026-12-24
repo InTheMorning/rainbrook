@@ -20,6 +20,7 @@ extension RadioPlayer {
 struct MainPlaybackButton: View {
     let player: RadioPlayer
     let model: PlayerScreenView
+    let symbol: String
     let size: CGFloat
     var onUse: () -> Void = {}
 
@@ -43,14 +44,6 @@ struct MainPlaybackButton: View {
         .accessibilityLabel(label)
         .accessibilityValue(model.isConnecting ? "Connecting" : "")
         .accessibilityIdentifier("playbackButton")
-    }
-
-    private var symbol: String {
-        switch model.control {
-        case .play: return "play.fill"
-        case .pause: return "pause.fill"
-        case .stop: return "stop.fill"
-        }
     }
 
     private var label: String {

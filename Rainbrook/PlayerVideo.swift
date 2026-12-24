@@ -101,7 +101,7 @@ struct FullScreenVideo: View {
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-            MainPlaybackButton(player: player, model: model, size: 64) { handle(.useControl) }
+            MainPlaybackButton(player: player, model: model, symbol: model.control.plainSymbol, size: 64) { handle(.useControl) }
                 .padding(12)
                 .background {
                     Circle().fill(.black.opacity(0.65)).allowsHitTesting(false)

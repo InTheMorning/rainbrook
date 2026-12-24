@@ -8,6 +8,8 @@
 - Revised: 2026-12-22, item 79. The empty text shows only after a read ended with no item.
 - Revised: 2026-12-24, item 96. The page **Saved filter** has the toggle **Apply to public playlists** (musicindex
   ADR 0128 R-QUERY-25 item 8).
+- Revised: 2026-12-24, item 39 and the new items 97 to 100. The player screen shows the video of a source with a
+  picture (musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-3).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -33,6 +35,8 @@
   - musicindex ADR 0117 R-CORE-1 (the crates own the client logic), musicindex ADR 0121 R-IO-1 and R-IO-2, and
     musicindex ADR 0125 R-VIEW-1 (the step function and the time event).
   - musicindex ADR 0139 R-NOTICE-2 (the pill of a removal).
+  - musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
+    musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100.
   - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item and of a
     station from a feed).
 - Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
@@ -339,6 +343,7 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 
 39. The player screen shows only these items:
     - The artwork: the track image, else the station image, else the placeholder (ADR 0028 item 5).
+      The video of items 97 to 100 shows in its position.
     - The title: the track title, else the title of the station identity (ADR 0028 item 3), else the station name.
       It is "Rainbrook" only when no name is known, as in item 40. The station name tells the listener what plays
       (operator choice, 2026-12-23). A live item with no track, or with a value that ended, shows its title, its feed
@@ -379,6 +384,18 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 48. `RainbrookCore` holds the display and chime logic: `PlayerScreenModel` (the status text and the main control),
     `ChimeSetting`, `LoadedAudio`, `TrackLines` and `RelayStatusText`. The SwiftUI views and `RadioPlayer` read these
     values and contain no other display or chime rules.
+
+### The video
+
+97. When the player item gives a picture size (`presentationSize`), the video shows in the square of the artwork. The
+    app does not use the media type for this. The full picture shows with black bars (musicindex ADR 0165 R-VIDEO-1).
+98. The artwork shows until the first picture is ready, and for a source with no picture. The mini player and Now
+    Playing always show the artwork. A tap on the artwork has no action.
+99. A tap on the video opens the full screen, with the spoken name **Full Screen** (R-VIDEO-2). The full screen has
+    the picture and one button, **Close**. It turns with the phone, and the playback continues. It closes when the
+    playback stops or when the next source has no picture. During a drop it stays open.
+100. In the background, the picture layer has no player, and `audiovisualBackgroundPlaybackPolicy` is
+     `continuesIfPossible`. Thus the sound continues. The layer gets the player again when the app opens (R-VIDEO-3).
 
 ### The info menu
 
@@ -724,6 +741,10 @@ A person must examine these items on an iPhone. Report each item as open until a
 - Remove a track from a personal playlist. The row leaves, and the pill floats above the mini player. The list does
   not move for it. The pill leaves after approximately 10 seconds. A shake then offers the same undo.
 - **Play Next** on a track. The short pill `Plays next` shows for approximately 3 seconds, with no **Undo**.
+- Play an item with a 16:9 video. The full picture shows in the square of the artwork, with a bar above it and a bar
+  below it. Tap it, and turn the phone. The full screen turns to landscape. After **Close**, the sound continues.
+- Lock the phone while a video plays. The sound continues, and the lock screen shows the artwork. Open the app again.
+  The picture shows at the play position.
 - The player screen has no **Settings** button. The info button opens the menu of item 49.
 - The boost sheet shows the four sections. A tap on a split row shows the full address. After **Send**, the result
   shows and the new entry is open in **Boost history**.

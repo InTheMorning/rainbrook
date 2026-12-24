@@ -71,6 +71,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   The crate `musicindex-api` holds the segments and the station rules. Swift keeps only the storage, the player and
   the words. The Live tab shows the three segments, **Add** and the stations from a feed. The words **Added** and **Off air** and the
   orchestrator choices of musicindex ADR 0140 are open for the operator.
+- The player shows the video of a source with a picture, in the cover square and in full screen (ADR 0058 items 97 to
+  100, musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-3). The visual checks on an iPhone are open. The source line and the
+  source menu of musicindex ADR 0165 wait for musicindex-lib.
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The player screen shows the heart of an on-demand play
   ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). The heart of a station

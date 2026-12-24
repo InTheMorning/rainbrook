@@ -15,6 +15,9 @@ struct PlayerView: View {
     @State private var editedStation: StationEditorTarget?
     @State private var showingBoost = false
     @State private var showingWallet = false
+    @State private var showingFullScreen = false
+    /// Stays true until the full screen is closed, so the cover square takes the picture only after it.
+    @State private var fullScreenHasPicture = false
     /// ADR 0035 §The HLS window item 6: the bar position during a drag. The seek occurs when the listener releases the bar.
     @State private var seekDraft: Double?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -64,13 +67,13 @@ struct PlayerView: View {
             Group {
                 if verticalSizeClass == .compact {
                     HStack(spacing: 32) {
-                        Artwork(image: trackInfo.image)
+                        cover
                             .layoutPriority(1)
                         controls
                     }
                 } else {
                     VStack(spacing: 20) {
-                        Artwork(image: trackInfo.image)
+                        cover
                             .layoutPriority(1)
                         controls
                     }
@@ -115,6 +118,12 @@ struct PlayerView: View {
             .sheet(isPresented: $showingQueue) {
                 QueueView(player: player)
             }
+            .fullScreenCover(isPresented: $showingFullScreen, onDismiss: { fullScreenHasPicture = false }) {
+                FullScreenVideo(player: player.videoPlayer)
+            }
+            .onChange(of: player.hasPicture) { _, hasPicture in
+                if !hasPicture { showingFullScreen = false }
+            }
             .sheet(item: $editedStation, onDismiss: {
                 trackInfo.reloadSettings()
             }) { target in
@@ -125,6 +134,21 @@ struct PlayerView: View {
                 }
             }
         }
+    }
+
+    /// ADR 0058 items 97 and 98: the picture shows in the cover square, in the position of the cover.
+    private var cover: some View {
+        Artwork(image: trackInfo.image)
+            .overlay {
+                if player.hasPicture, let videoPlayer = player.videoPlayer {
+                    CoverVideo(player: videoPlayer, isAttached: !fullScreenHasPicture) {
+                        fullScreenHasPicture = true
+                        showingFullScreen = true
+                    } cover: {
+                        Artwork(image: trackInfo.image)
+                    }
+                }
+            }
     }
 
     // The title and the artist show on one line, so the artwork keeps its height (operator choice 2026-12-06).

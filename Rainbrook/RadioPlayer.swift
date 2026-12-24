@@ -150,6 +150,11 @@ final class RadioPlayer: ObservableObject {
 
     private let audioSession = AVAudioSession.sharedInstance()
     private var player: AVPlayer?
+    /// The player for the picture layer of the player screen (ADR 0058 item 97). A view does not control it.
+    var videoPlayer: AVPlayer? { player }
+    /// The source that plays has a picture track. A drop and a change of the item keep the value until the new item
+    /// is ready, so the full screen stays open.
+    @Published private(set) var hasPicture = false
     /// The Library gives the medium of a private item, which sets the controls.
     weak var library: LibraryModel? {
         didSet {
@@ -353,6 +358,7 @@ final class RadioPlayer: ObservableObject {
         interruptedOutputIDs.removeAll()
         releasePlayer()
         usingAlternateStream = false
+        if hasPicture { hasPicture = false }
         state = .stopped
         if lastSource == .track {
             position = queueView.resumeSeconds
@@ -1167,7 +1173,11 @@ final class RadioPlayer: ObservableObject {
         // ADR 0035 §The HLS window item 10: the item reads the live playlist during a pause, so the window
         // and the distance stay current, and Play can find a position that left the window.
         item.canUseNetworkResourcesForLiveStreamingWhilePaused = stream.isHLS
-        if player == nil { player = AVPlayer() }
+        if player == nil {
+            player = AVPlayer()
+            // ADR 0058 item 100: the sound of a video continues in the background.
+            player?.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
+        }
         guard let newPlayer = player else { return }
         newPlayer.replaceCurrentItem(with: item)
         newPlayer.automaticallyWaitsToMinimizeStalling = true
@@ -1340,7 +1350,24 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
+    /// The player tells if the item has a picture. The media type does not decide it, because an HLS stream can have
+    /// only sound (musicindex ADR 0165 R-VIDEO-1 item 3).
+    private func updatePicture(_ item: AVPlayerItem) {
+        let size = item.presentationSize
+        let shown = size.width > 0 && size.height > 0
+        guard shown != hasPicture, shown || item.status == .readyToPlay else { return }
+        hasPicture = shown
+    }
+
     private func observeItem(_ item: AVPlayerItem, expectedID: UUID) {
+        item.publisher(for: \.presentationSize).map { _ in () }
+            .merge(with: item.publisher(for: \.status).map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak item] in
+                guard let self, let item, self.sessionID == expectedID else { return }
+                self.updatePicture(item)
+            }
+            .store(in: &itemSubscriptions)
         for name in [AVPlayerItem.failedToPlayToEndTimeNotification, AVPlayerItem.didPlayToEndTimeNotification] {
             NotificationCenter.default.publisher(for: name, object: item)
                 .receive(on: DispatchQueue.main)
@@ -1713,6 +1740,7 @@ final class RadioPlayer: ObservableObject {
         StationsModel.shared.cancelPlay()
         keepTrackPosition()
         releaseItem()
+        if hasPicture { hasPicture = false }
         if lastSource == .track { position = queueView.resumeSeconds }
         state = .released
         deactivateSession()

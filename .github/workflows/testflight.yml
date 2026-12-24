@@ -68,12 +68,18 @@ jobs:
       # The archive has no signature. The export signs the app, so no development certificate and no registered iPhone
       # is necessary. The API key is not on the runner during this step.
       - name: Make the archive
+        # An annotation is public, and an agent can read it with no GitHub login. GitHub keeps 10 for each step.
         run: |
+          set -o pipefail
           xcodebuild -version
+          log="$RUNNER_TEMP/archive.log"
           xcodebuild archive -project Rainbrook.xcodeproj -scheme Rainbrook -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Rainbrook.xcarchive" \
             -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" 2>&1 | tee "$log" || {
+            grep -E '(^|[ :])error: ' "$log" | sort -u | head -n 10 | sed 's/^/::error::/' || true
+            exit 65
+          }
 
       - name: Write the API key file
         env:

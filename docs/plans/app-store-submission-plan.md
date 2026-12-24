@@ -331,7 +331,7 @@ iOS 27.2. The audit also did a check at the largest text size on the Boosts scre
 | --- | --- | --- | --- |
 | C29 | Screenshots of the real app for the 6.9-inch iPhone. Show the podcast and music features, not only the radio (R3). | Agent, operator | open |
 | C30 | Description, keywords, category (Music), copyright, support URL (draft: `docs/runbooks/app-store/support-page.md`), review contact. | Operator | draft: `docs/runbooks/app-store/store-text.md` |
-| C31 | Upload to TestFlight first. The workflow `.github/workflows/testflight.yml` makes the build (ADR 0059, operator choice of 2026-12-24). The operator does the steps of `docs/runbooks/app-store/release-signing.md` and starts the first run. Read each upload warning, for example `ITMS-91053` for a missing API reason (memory), and correct it before review. | Agent, operator | workflow done, first run open |
+| C31 | Upload to TestFlight first. The workflow `.github/workflows/testflight.yml` makes the build (ADR 0059, operator choice of 2026-12-24). The operator does the steps of `docs/runbooks/app-store/release-signing.md` and starts the first run. Read each upload warning, for example `ITMS-91053` for a missing API reason (memory), and correct it before review. | Agent, operator | workflow done. Run 51588102508 failed at the archive, and the next run is open |
 
 ## Next Steps
 

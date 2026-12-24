@@ -1,6 +1,6 @@
 # ADR 0059: GitHub Actions makes the TestFlight build
 
-- Status: accepted. The workflow exists. The first run is open.
+- Status: accepted. The workflow exists. No run has passed yet.
 - Date: 2026-12-24
 - Owner: the operator (choice of 2026-12-24, relayed by the orchestrator session).
 - Bar: opposite choice by mistake. `xtool` makes each other build of the app, and an agent can use it for a release.
@@ -45,6 +45,11 @@ Xcode. No source confirms that Xcode reads a `staticLibrary` artifact bundle for
 9. On macOS, `scripts/build-musicindex-ffi.sh` makes an XCFramework from the same two iOS libraries, header and module
    map. `Package.swift` selects it on macOS. On Linux, the artifact bundle does not change.
 10. The workflow names one Xcode version and one commit of each action. A person or an agent changes them in the file.
+11. The app target of `Rainbrook.xcodeproj` does not compile `Rainbrook/Core`, because the package product
+    `RainbrookCore` compiles it. The setting `EXCLUDED_SOURCE_FILE_NAMES` excludes the files. A folder name in
+    `membershipExceptions` does not exclude its files in Xcode.
+12. When the archive fails, the workflow writes its error lines as annotations. An agent can read them with no GitHub
+    login.
 
 ## Consequences
 
@@ -55,6 +60,7 @@ Xcode. No source confirms that Xcode reads a `staticLibrary` artifact bundle for
 ## How This Decision Is Checked
 
 - Mechanical: `scripts/check-release-signature.py` stops a run whose IPA does not have the correct signature.
+- Mechanical: `scripts/check.sh` stops when a configuration of the app target does not have the setting of item 11.
 - Manual: the review of a change to the workflow examines items 2 to 7. No incident exists, so no test reads the
   workflow file.
 - Manual, by the operator: the first run gives a build that App Store Connect accepts

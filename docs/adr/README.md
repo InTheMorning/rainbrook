@@ -51,4 +51,4 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0056](0056-the-node-address-setting.md) | The node address setting | accepted. It applies musicindex ADR 0157. Node task 001 gives the code. The visual criteria are open. |
 | [ADR 0057](0057-the-musicindex-browser.md) | The musicindex browser | accepted. It supersedes ADR 0037. The code exists. The visual criteria are open. |
 | [ADR 0058](0058-the-tabs-settings-live-tab-pages-player-and-boost-sheet.md) | The tabs, Settings, the Live tab, the pages, the player and the boost sheet | accepted. It supersedes ADR 0048 and ADR 0051. The code exists. The visual criteria are open. |
-| [ADR 0059](0059-github-actions-makes-the-testflight-build.md) | GitHub Actions makes the TestFlight build | accepted. The workflow exists. The first run is open. |
+| [ADR 0059](0059-github-actions-makes-the-testflight-build.md) | GitHub Actions makes the TestFlight build | accepted. The workflow exists. No run has passed yet. |

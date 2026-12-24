@@ -14,7 +14,6 @@
 		000000000000000000000101 /* Exceptions for "Rainbrook" folder in "Rainbrook" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Core,
 				Info.plist,
 			);
 			target = 000000000000000000000002 /* Rainbrook */;
@@ -203,6 +202,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				EXCLUDED_SOURCE_FILE_NAMES = "Rainbrook/Core/*";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Rainbrook/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -225,6 +225,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				EXCLUDED_SOURCE_FILE_NAMES = "Rainbrook/Core/*";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Rainbrook/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

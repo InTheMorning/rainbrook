@@ -115,6 +115,26 @@ for path in missing:
 sys.exit(1 if missing else 0)
 PY
 
+echo "==> Xcode project sources (ADR 0059)"
+# The package product RainbrookCore compiles Rainbrook/Core. Xcode ignores a folder name in membershipExceptions, so it
+# compiled these files again in the app target (TestFlight run 51588102508, 2026-12-24).
+python3 - <<'PY' || fail "ADR 0059 item 11: the app target of Rainbrook.xcodeproj must not compile Rainbrook/Core. Correct \
+the lines above."
+from pathlib import Path
+import re
+import sys
+
+project = Path("Rainbrook.xcodeproj/project.pbxproj").read_text()
+problems = []
+for settings in re.findall(r"buildSettings = \{(.*?)\n\t\t\t\};", project, re.DOTALL):
+    if "PRODUCT_BUNDLE_IDENTIFIER" in settings and 'EXCLUDED_SOURCE_FILE_NAMES = "Rainbrook/Core/*";' not in settings:
+        problems.append('A configuration of the app target has no EXCLUDED_SOURCE_FILE_NAMES = "Rainbrook/Core/*".')
+for path in sorted(Path("Rainbrook/Core").glob("*/**/*.swift")):
+    problems.append(f"{path} is in a subfolder, and the pattern Rainbrook/Core/* does not match it. Move it up.")
+print("\n".join(problems), file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+
 echo "==> Core tests (Linux)"
 swift test
 

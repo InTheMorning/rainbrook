@@ -1,7 +1,7 @@
 # Release Signing And Upload To TestFlight
 
 - Status: active. [ADR 0059](../../adr/0059-github-actions-makes-the-testflight-build.md) selects the path. The
-  workflow exists, and its first run is open.
+  workflow exists, and no run has passed yet.
 - Owner of the upload step: [the submission plan](../../plans/app-store-submission-plan.md) item C31.
 - Operator items A1, A2, A3 and R3: `research_notes/client-apps/store-compliance-operator-actions.md` in
   `~/build/musicindex-research`.

@@ -258,7 +258,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   the script makes an XCFramework, and `Package.swift` selects it (ADR 0059). `Rainbrook.xcodeproj` links the binding
   through the package.
 - `.github/workflows/testflight.yml` makes the TestFlight build with Xcode on a runner of GitHub Actions (ADR 0059).
-  Only the operator starts it ([runbook](docs/runbooks/app-store/release-signing.md)). Its first run is open. `xtool`
+  Only the operator starts it ([runbook](docs/runbooks/app-store/release-signing.md)). No run has passed yet. `xtool`
   makes each other build.
 - musicindex ADR 0101 R-FEED-5 applies to this app and to each client app that starts from it:
   - Items 2 to 4 do not apply yet, because the crate reads each private feed (ADR 0045) and the app reads no suite

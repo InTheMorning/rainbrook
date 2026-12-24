@@ -50,8 +50,7 @@ Xcode. No source confirms that Xcode reads a `staticLibrary` artifact bundle for
 
 - The repository has a second build system for the app. The gate on Linux does not run it.
 - A push of `main` and of the pinned musicindex-lib commit must come before a run.
-- musicindex ADR 0117 R-CORE-7 item 1 names only the artifact bundle. The website session owns that rule. The addition
-  of item 9 to that rule is open.
+- musicindex ADR 0117 R-CORE-7 item 1 owns the two link methods of item 9 (musicindex `980421d`).
 
 ## How This Decision Is Checked
 

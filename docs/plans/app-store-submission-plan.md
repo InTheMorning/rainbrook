@@ -252,6 +252,8 @@ The reviewer cannot test a boost with no wallet. The notes (maximum 4000 bytes) 
   routes, and the label is "Data Not Collected". The label is correct only after the operator deploys that change and
   deletes the old log files. [The label draft](../runbooks/app-store/privacy-label.md) has the condition.
 - D5. **France.** File the French encryption declaration, or remove France from the countries of the app (B3).
+  Operator choice, 2026-12-24: the first release leaves out France. The operator adds it after the declaration is in
+  App Store Connect. [The encryption runbook](../runbooks/app-store/encryption.md) has the state.
 
 ## Compliance Checklist
 
@@ -266,7 +268,7 @@ person or a decision. "Verified" means that this session examined the evidence o
 | C1 | Developer account type (D1). For an organization, get the D-U-N-S number. | Operator | open |
 | C2 | Accept the current Apple Developer Program License Agreement in the developer account. A free app needs no Paid Apps agreement (memory). | Operator | open |
 | C3 | EU trader status (D3). | Operator | open |
-| C4 | Export compliance: `ITSAppUsesNonExemptEncryption` is `YES` in both plists. France (D5). Ask counsel about the annual BIS report. | Agent, operator | draft: `docs/runbooks/app-store/encryption.md` |
+| C4 | Export compliance: `ITSAppUsesNonExemptEncryption` is `YES` in both plists. France (D5). Ask counsel about the annual BIS report. | Agent, operator | ANSSI recorded the declaration on 2026-12-24 (36327001). Open: the operator uploads the statement in App Store Connect. Steps: `docs/runbooks/app-store/encryption.md` |
 | C5 | AGPL permission of `stophammer-parser` (B4). It waits for operator action P1. | Operator, orchestrator | blocked |
 | C6 | Corresponding Source: `LICENSE-EXCEPTION` requires the source at no charge. Verified: `rainbrook`, `musicindex-lib` and `stophammer-parser` are public on GitHub. Push the exact commit of each build before its release, and give the source URL in the app (C11) and in the review notes. | Operator | open |
 | C7 | Third-party notices: MIT, Apache-2.0, BSD, ISC, Zlib and Unicode-3.0 require their license text with a binary copy. MPL-2.0 requires a statement of where its source is. The app has no notices screen. musicindex-lib makes the notices file. musicindex ADR 0145 gives the screen for both apps. Rainbrook shows the notices file of the pinned lib revision on the Licenses screen. It also has one row for the Rust standard library (lib `1e8c505`). | Lib, website, agent | done in the app |
@@ -331,7 +333,7 @@ iOS 27.2. The audit also did a check at the largest text size on the Boosts scre
 | --- | --- | --- | --- |
 | C29 | Screenshots of the real app for the 6.9-inch iPhone. Show the podcast and music features, not only the radio (R3). | Agent, operator | open |
 | C30 | Description, keywords, category (Music), copyright, support URL (draft: `docs/runbooks/app-store/support-page.md`), review contact. | Operator | draft: `docs/runbooks/app-store/store-text.md` |
-| C31 | Upload to TestFlight first. The workflow `.github/workflows/testflight.yml` makes the build (ADR 0059, operator choice of 2026-12-24). The operator does the steps of `docs/runbooks/app-store/release-signing.md` and starts the first run. Read each upload warning, for example `ITMS-91053` for a missing API reason (memory), and correct it before review. | Agent, operator | workflow done. Run 51588102508 failed at the archive, and the next run is open |
+| C31 | Upload to TestFlight first. The workflow `.github/workflows/testflight.yml` makes the build (ADR 0059, operator choice of 2026-12-24). The operator does the steps of `docs/runbooks/app-store/release-signing.md` and starts the first run. Read each upload warning, for example `ITMS-91053` for a missing API reason (memory), and correct it before review. | Agent, operator | workflow done. Run 51588102508 failed at the archive. Run 51658012730 of 2026-12-24 (`603609f`) passed the archive, the export and the signature check. It failed at the upload with "Invalid Export Compliance Code". The cause: the plist says `YES`, and the app had no encryption record in App Store Connect. The next run is open, after the encryption steps of C4 |
 
 ## Next Steps
 

@@ -1,10 +1,12 @@
-# Draft: Encryption In Rainbrook (C4, D5, L1)
+# Encryption In Rainbrook (C4, D5, L1)
 
-- Status: draft. The operator approves the answers and pastes them into App Store Connect. It is not legal advice.
+- Status: active. The operator approves the answers and pastes them into App Store Connect. It is not legal advice.
 - Owner: [the submission plan](../../plans/app-store-submission-plan.md) §B3, item C4 and decision D5.
 - Examined on 2026-12-24: Rainbrook `6cc6fe3` with musicindex-lib `2034e2d`. The list comes from `cargo tree` for the
   target `aarch64-apple-ios` and from the symbols of the app binary.
-- Do this examination again when the lib pin changes the version of a crate below.
+- Examined again on 2026-12-24 with the lib pin `525217c`: the crates and the versions of the table are the same.
+- The declaration to ANSSI has the number 36327001. A change of the cryptography is a stop
+  (§Stop: A Change Of The Cryptography).
 
 ## What The App Encrypts
 
@@ -70,7 +72,7 @@ developers, so the page can show different words.
 | --- | --- | --- |
 | Does the app use encryption? | Yes | `ITSAppUsesNonExemptEncryption` is `YES` in both plists. The app encrypts the wallet messages with its own code. |
 | What type of encryption algorithms does the app implement? | Standard encryption algorithms instead of, or in addition to, the encryption in the operating system of Apple | Each algorithm in the table is published. The app contains no secret or new algorithm. |
-| Is the app available in France? | Decision D5 | See below. |
+| Is the app available in France? | No, for the first release | Decision D5 below. |
 
 Inference: NIP-44 and NIP-04 are not "proprietary" encryption. They are public protocols on published algorithms, and
 the US rule about "non-standard cryptography" excludes published protocols. Apple writes "not accepted by
@@ -81,40 +83,43 @@ international standard bodies" for its proprietary category. Counsel can confirm
 Apple's table gives this step for a standard algorithm that iOS does not supply: "Upload your French
 encryption declaration in App Store Connect." A note limits the step to apps in the French store.
 
-| Option | Good | Bad |
-| --- | --- | --- |
-| Remove France first, and add it after the declaration (recommended) | The first release does not wait for ANSSI. | People with a French store account cannot get the app at first. |
-| File the declaration before the first release | The app is in France from the first day. | The release waits. The French decree gives one month for the declaration, and Apple then examines the document. |
+Operator choice, 2026-12-24: the first release leaves out France. The operator adds France after the declaration is in
+App Store Connect. French as a language of the app does not depend on this decision.
 
-French as a language of the app does not depend on this decision. Canada, Belgium and Switzerland stay available.
+The operator sent the declaration on 2026-12-24. ANSSI, the French agency for computer security, recorded it on the
+same day with the number 36327001. ANSSI also gave the statement "Attestation de déclaration" (decree 2007-663,
+article 5).
 
-The declaration goes to ANSSI, the French agency for computer security. The online form is here:
+- The statement, the two brochures and the signed form are in `research_notes/client-apps/anssi-declaration/` of
+  `~/build/musicindex-research`. They contain the answers and the text of the declaration.
+- The record of the declaration is item D5 of `research_notes/client-apps/store-compliance-operator-actions.md` in the
+  same repository.
+- The declared algorithms are ECDH on secp256k1, Schnorr BIP-340, ChaCha20, HMAC-SHA-256, HKDF-SHA-256, AES-256-CBC and
+  SHA-256. The declaration also names the TLS of iOS.
 
-```text
-https://demarche.numerique.gouv.fr/commencer/declaration-relative-a-un-moyen-de-cryptologie
-```
+Open steps:
 
-The ANSSI site refuses automated reading. This session did not read the form, so its fields are not in this draft. The
-text below is for the fields that ask for a description of the product and of its cryptography.
+1. The operator opens Apps > Rainbrook > App Information > App Encryption Documentation in App Store Connect.
+2. The operator adds the statement of ANSSI. Apple examines it.
+3. If Apple gives a key value, an agent puts it in `ITSEncryptionExportComplianceCode`. The key goes into
+   `Rainbrook/Info.plist` and `Configuration/xtool-info.plist`.
+4. The operator adds France to the countries of the app.
 
-```text
-Produit : Rainbrook, application gratuite pour iPhone, distribuée sur l’App Store d’Apple. Version : <VERSION>.
+## Stop: A Change Of The Cryptography
 
-Fonction principale : lecture de stations de radio sur Internet et de flux RSS de musique et de podcasts. La cryptologie n’est pas la fonction principale du produit.
+The statement of ANSSI applies to a subsequent version only while the cryptography of the app does not change. The
+operator signed that they tell ANSSI about each change without delay.
 
-Usage de la cryptologie : l’application chiffre et signe les messages qu’elle échange avec le portefeuille Lightning de l’utilisateur (protocole public Nostr Wallet Connect, NIP-47). Ces messages demandent au portefeuille de payer un don facultatif à un artiste ou à un podcasteur. L’application ne chiffre ni la musique, ni les fichiers de l’utilisateur, ni des conversations.
+Do this check each time the lib pin moves, and for each change of the app that adds cryptography:
 
-Algorithmes : échange de clés ECDH sur la courbe secp256k1 (256 bits) ; signature de Schnorr BIP-340 sur secp256k1 (256 bits) ; chiffrement ChaCha20 (clé de 256 bits) avec HMAC-SHA-256 et HKDF-SHA-256 (protocole NIP-44, version 2) ; chiffrement AES-256 en mode CBC (protocole NIP-04, pour les portefeuilles qui ne prennent pas en charge NIP-44).
+1. Compare `Cargo.lock` and the folder `nwc/` of the old and the new lib commit.
+2. Compare the result with the table in §Algorithms That The App Uses.
+3. Find each encryption algorithm or key length that the change adds, removes or changes.
+4. If you find one, stop. Report it to the orchestrator session before the release. The operator then tells ANSSI.
+5. If only the version of a crate changes, correct the table. The declaration also names the crate versions, so report
+   the new version too.
 
-Gestion des clés : la clé privée provient de la chaîne de connexion créée par le portefeuille de l’utilisateur. L’application la garde dans le trousseau (Keychain) d’iOS, sur l’appareil uniquement. L’éditeur ne reçoit aucune clé.
-
-Autres fonctions : les connexions HTTPS et WSS utilisent le protocole TLS fourni par iOS.
-
-Code source public : https://github.com/InTheMorning/rainbrook et https://github.com/InTheMorning/musicindex-lib
-```
-
-After the declaration, open Apps > Rainbrook > App Information > App Encryption Documentation and add the document of
-ANSSI. Apple examines it and gives a key value. An agent then puts that value in `ITSEncryptionExportComplianceCode`.
+No test makes this check, because a list of crates does not show a different key length. No incident exists.
 
 ## The Annual US Report (L1)
 

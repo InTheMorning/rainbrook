@@ -268,6 +268,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). On macOS
   the script makes an XCFramework, and `Package.swift` selects it (ADR 0059). `Rainbrook.xcodeproj` links the binding
   through the package.
+- When the lib pin moves, examine the cryptography. A new, removed or changed encryption algorithm or key length is a
+  stop before the release ([runbook](docs/runbooks/app-store/encryption.md), §Stop: A Change Of The Cryptography).
 - `.github/workflows/testflight.yml` makes the TestFlight build with Xcode on a runner of GitHub Actions (ADR 0059).
   Only the operator starts it ([runbook](docs/runbooks/app-store/release-signing.md)). No run has passed yet. `xtool`
   makes each other build.

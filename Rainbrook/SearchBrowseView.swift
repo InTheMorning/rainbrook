@@ -34,6 +34,7 @@ struct SearchBrowseView: View {
             NewestBrowseList(filter: recent?.filter, rows: recent?.rows ?? [], state: recent?.state,
                              isShown: tab == .releases, view: releasesView,
                              reachedEnd: { if let recent { reachedEnd(recent) } }, retry: retryReleases,
+                             cover: { Cover($0.imageUrl, source: .index) },
                              label: { RecentSearchReleaseRow(row: $0, view: releasesView) })
                 .opacity(tab == .releases ? 1 : 0)
                 .allowsHitTesting(tab == .releases)
@@ -44,13 +45,14 @@ struct SearchBrowseView: View {
             NewestBrowseList(filter: tracks?.filter, rows: tracks?.rows ?? [], state: tracks?.state,
                              isShown: tab == .tracks, view: .rows,
                              reachedEnd: { if let tracks { reachedTracksEnd(tracks) } }, retry: retryTracks,
-                             label: RecentTrackRowView.init)
+                             cover: { Cover($0.imageUrl, source: .index) }, label: RecentTrackRowView.init)
                 .durationColumn(for: (tracks?.rows ?? []).map { $0.durationSecs.map { Int(clamping: $0) } })
                 .opacity(tab == .tracks ? 1 : 0)
                 .allowsHitTesting(tab == .tracks)
             NewestBrowseList(filter: podcasts?.filter, rows: podcasts?.rows ?? [], state: podcasts?.state,
                              note: podcasts?.note, isShown: tab == .podcasts, view: releasesView,
                              reachedEnd: { if let podcasts { reachedPodcastsEnd(podcasts) } }, retry: retryPodcasts,
+                             cover: { Cover($0.imageUrl, source: .index) },
                              label: { RecentSearchReleaseRow(row: $0, view: releasesView, group: .podcast) })
                 .opacity(tab == .podcasts ? 1 : 0)
                 .allowsHitTesting(tab == .podcasts)
@@ -73,6 +75,7 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
     let view: ListView
     let reachedEnd: () -> Void
     let retry: () -> Void
+    let cover: (Row) -> Cover?
     let label: (Row) -> Label
 
     var body: some View {
@@ -95,10 +98,23 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
             }
         }
         .contentMargins(.top, 12, for: .scrollContent)
+        .earlyCoverList(earlyRows, isShown: isShown)
+    }
+
+    private var earlyRows: [EarlyCoverRow] {
+        guard note == nil, filter != nil, state != nil else { return [] }
+        if view == .tiles {
+            return TilePair.pairs(rows).map { pair in
+                pair.earlyCoverRow(section: "") { row, width, scale in
+                    EarlyCoverRow.artwork(EntityCoverArtwork(cover: cover(row)), width: width, scale: scale)
+                }
+            }
+        }
+        return EarlyCoverRow.rows(rows, id: \.id, cover: cover)
     }
 
     private var items: some View {
-        ForEach(rows) { row in item(row) }
+        ForEach(rows) { row in item(row).earlyCoverRow(row.id) }
     }
 
     /// A list that does not show loads no page: the ZStack of SearchBrowseView keeps each list.
@@ -350,6 +366,9 @@ private struct ArtistBrowseListView: View {
                         BrowseLoadState(state: listed.state, isShown: isShown, retry: { send(.open) }).accessibilityHidden(!isShown)
                     }
                 }
+                .earlyCoverList(EarlyCoverRow.rows(listed?.rows ?? [], id: \.id) {
+                    Cover($0.imageUrl, source: .index)
+                }, isShown: isShown)
                 // Without headings, the first row has the same space above it as in Releases.
                 .contentMargins(.top, listed?.sort == .newest ? 12 : nil, for: .scrollContent)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
@@ -403,6 +422,7 @@ private struct ArtistBrowseListView: View {
     private func rows(_ rows: ArraySlice<ArtistBrowseRow>, of listed: ArtistBrowseView) -> some View {
         ForEach(rows, id: \.id) { row in
             ArtistBrowseRowView(row: row)
+                .earlyCoverRow(row.id)
                 .id(row.id)
                 .background {
                     GeometryReader { geometry in

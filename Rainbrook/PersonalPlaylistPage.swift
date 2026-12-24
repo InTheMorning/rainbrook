@@ -59,6 +59,7 @@ struct PersonalPlaylistPage: View {
                 Text("This playlist was deleted.").foregroundStyle(.secondary)
             }
         }
+        .earlyCoverList(EarlyCoverRow.rows(shownRows, id: \.id, width: 48) { $0.entry.track.cover })
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Color(uiColor: .systemBackground))
@@ -94,6 +95,7 @@ struct PersonalPlaylistPage: View {
                                      if selection.isActive { selection.toggle(row.id, selectable: selectable) }
                                      else if let index = rows.firstIndex(where: { $0.id == row.id }) { play(at: index) }
                                  }, perform: { act($0, on: [row]) }, move: move)
+                    .earlyCoverRow(row.id)
                     .moveDisabled(playlist.entries.count < 2)
             }
             .onMove(perform: move)

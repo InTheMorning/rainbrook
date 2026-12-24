@@ -69,12 +69,16 @@ struct AddToPlaylistSheet: View {
                         }
                         // Board P4: the title has the primary color, not the tint of the button.
                         .foregroundStyle(.primary)
+                        .earlyCoverRow(playlist.id)
                     }
                     if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                     Section {} footer: {
                         Text("Your playlists stay on this iPhone. A public playlist is a feed. You follow it, and you cannot change it here.")
                     }
                 }
+                .earlyCoverList(EarlyCoverRow.rows(playlists.contents.playlists, id: \.id) {
+                    $0.entries.first?.track.cover
+                })
                 .navigationTitle("Add to Playlist…")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

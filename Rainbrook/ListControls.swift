@@ -82,6 +82,13 @@ struct TilePair<Row: Identifiable>: Identifiable {
     let rows: [Row]
     var id: Row.ID { rows[0].id }
 
+    func earlyCoverRow(section: String, artwork: @escaping (Row, CGFloat, CGFloat) -> [CoverRequest]) -> EarlyCoverRow {
+        EarlyCoverRow(id: EarlyCoverID(id, section: section)) { width, scale in
+            guard width > 0 else { return [] }
+            return rows.flatMap { artwork($0, width, scale) }
+        }
+    }
+
     static func pairs(_ rows: [Row]) -> [TilePair] {
         stride(from: 0, to: rows.count, by: 2).map { TilePair(rows: Array(rows[$0..<min($0 + 2, rows.count)])) }
     }
@@ -91,15 +98,20 @@ struct TilePair<Row: Identifiable>: Identifiable {
 /// at the top.
 struct TileRows<Row: Identifiable, Tile: View>: View {
     let rows: [Row]
+    var earlySection = ""
     @ViewBuilder let tile: (Row) -> Tile
 
     var body: some View {
         ForEach(TilePair.pairs(rows)) { pair in
             HStack(alignment: .top, spacing: 16) {
-                ForEach(pair.rows) { row in tile(row).frame(maxWidth: .infinity, alignment: .leading) }
+                ForEach(pair.rows) { row in
+                    tile(row).frame(maxWidth: .infinity, alignment: .leading)
+                        .earlyCoverTileWidth()
+                }
                 if pair.rows.count == 1 { Color.clear.frame(maxWidth: .infinity) }
             }
             .listRowSeparator(.hidden)
+            .earlyCoverRow(pair.id, section: earlySection)
         }
     }
 }
@@ -119,16 +131,45 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
     /// ADR 0046 item 9: an accent row at the end of the last section, such as **Add Private Feed…**.
     var lastRowTitle: String?
     var lastRowAction: (() -> Void)?
+    var earlySection = ""
+    var artwork: ((Row) -> EntityCoverArtwork)? = nil
     @ViewBuilder let content: (Row) -> Content
 
+    var earlyRows: [EarlyCoverRow] {
+        guard let artwork else { return [] }
+        func requests(_ row: Row, _ width: CGFloat, _ scale: CGFloat) -> [CoverRequest] {
+            EarlyCoverRow.artwork(artwork(row), width: width, scale: scale)
+        }
+        return sections.flatMap { section in
+            let sectionID = earlySection + section.key
+            if view == .tiles {
+                return TilePair.pairs(section.rows).map { $0.earlyCoverRow(section: sectionID, artwork: requests) }
+            }
+            return section.rows.map { row in
+                EarlyCoverRow(id: EarlyCoverID(row.id, section: sectionID)) { _, scale in requests(row, 44, scale) }
+            }
+        }
+    }
+
     var body: some View {
-        ForEach(sections, id: \.key) { section in
+        if earlySection.isEmpty, artwork != nil {
+            sectionViews.earlyCoverList(earlyRows)
+        } else {
+            sectionViews
+        }
+    }
+
+    private var sectionViews: some View {
+        let sections = sections
+        return ForEach(sections, id: \.key) { section in
             Section {
                 if section.rows.isEmpty, let emptyText { Text(emptyText) }
                 if view == .tiles {
-                    TileRows(rows: section.rows, tile: content)
+                    TileRows(rows: section.rows, earlySection: earlySection + section.key, tile: content)
                 } else {
-                    ForEach(section.rows) { row in content(row) }
+                    ForEach(section.rows) { row in
+                        content(row).earlyCoverRow(row.id, section: earlySection + section.key)
+                    }
                 }
                 if section.key == sections.last?.key, let lastRowTitle, let lastRowAction {
                     Button(lastRowTitle, action: lastRowAction)

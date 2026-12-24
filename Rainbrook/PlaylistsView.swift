@@ -23,30 +23,35 @@ struct PlaylistsView: View {
 
     var body: some View {
         let model = playlistsSections(playlists: playlists.snapshot(), library: library.contents, sort: sort)
-        List {
+        let personal = PersonalPlaylistsContent(rows: model.personal, sort: sort, view: view,
+                                                create: { creating = true })
+        let curators = followedSections(model.curators, section: .curators, key: "curators")
+        let publicLists = followedSections(model.publicRows, section: .publicList, key: "public")
+        return List {
             ForEach(model.sections, id: \.self) { section in
                 switch section {
                 case .yours:
-                    PersonalPlaylistsContent(rows: model.personal, sort: sort, view: view,
-                                             create: { creating = true })
+                    personal
                 case .curators:
                     if let line = FilterStateText.line(library.contents.curatorFilter) {
                         Text(line).foregroundStyle(.secondary)
                     }
-                    LibraryListSections(rows: model.curators, sort: sort, view: view, heading: playlistsSectionTitle(section: section),
-                                        keepsOrder: true) { row in
-                        FollowListRow(row: row, view: view)
-                    }
+                    curators
                 case .publicList:
                     if let line = FilterStateText.line(library.contents.publicFilter) {
                         Text(line).foregroundStyle(.secondary)
                     }
-                    LibraryListSections(rows: model.publicRows, sort: sort, view: view, heading: playlistsSectionTitle(section: section), keepsOrder: true) { row in
-                        FollowListRow(row: row, view: view)
-                    }
+                    publicLists
                 }
             }
         }
+        .earlyCoverList(model.sections.flatMap { section in
+            switch section {
+            case .yours: personal.earlyRows
+            case .curators: curators.earlyRows
+            case .publicList: publicLists.earlyRows
+            }
+        })
         .task(id: Request(follows: follows.list, filter: SavedCatalogFilter.shared.text, fields: SavedCatalogFilter.shared.fields)) {
             await follows.load()
             guard !Task.isCancelled else { return }
@@ -80,6 +85,15 @@ struct PlaylistsView: View {
         }
     }
 
+    private func followedSections(_ rows: [LibraryFollowRow], section: PlaylistsSection, key: String)
+        -> LibraryListSections<LibraryFollowRow, FollowListRow> {
+        LibraryListSections(rows: rows, sort: sort, view: view, heading: playlistsSectionTitle(section: section),
+                            keepsOrder: true, earlySection: key,
+                            artwork: { EntityCoverArtwork(cover: Cover($0.artworkUrl, source: .index)) }) { row in
+            FollowListRow(row: row, view: view)
+        }
+    }
+
     private func readPublicData() async {
         let options = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
         guard !Task.isCancelled else { return }
@@ -99,11 +113,18 @@ private struct PersonalPlaylistsContent: View {
     let create: () -> Void
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
 
+    var earlyRows: [EarlyCoverRow] { sections.earlyRows }
+
     var body: some View {
         if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
+        sections
+    }
+
+    private var sections: LibraryListSections<PersonalListRow, some View> {
         LibraryListSections(rows: rows.map { PersonalListRow(playlist: $0) }, sort: sort, view: view,
                             heading: playlistsSectionTitle(section: .yours), headingActionTitle: "+ New",
-                            headingAction: create, emptyText: "Make a playlist with + New.", rowsAreSorted: true) { row in
+                            headingAction: create, emptyText: "Make a playlist with + New.", rowsAreSorted: true,
+                            earlySection: "personal", artwork: { EntityArtworkInput.personalPlaylist($0.playlist).resolve() }) { row in
             LibraryRouteLink(route: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name), view: view) {
                 LibraryItemLabel(title: row.playlist.name,
                                  subtitle: ActionMessageText.count(row.playlist.entries.count, unit: .track) + " · on this iPhone",

@@ -456,15 +456,16 @@ private struct SearchResults: View {
             if let selected {
                 ForEach(selected.rows, id: \.id) { row in
                     BrowserResultRow(row: row)
+                        .earlyCoverRow(row.id, section: "scope")
                         .onAppear {
                             if row.id == selected.rows.last?.id { reachedEnd(selected) }
                         }
                 }
             } else {
-                SearchResultSection(title: "Releases", rows: search?.all.releases ?? [])
-                SearchResultSection(title: "Tracks", rows: search?.all.tracks ?? [])
-                SearchResultSection(title: "Artists and labels", rows: search?.all.publishers ?? [])
-                SearchResultSection(title: "Podcasts", rows: search?.all.podcasts ?? [])
+                SearchResultSection(title: "Releases", key: "releases", rows: search?.all.releases ?? [])
+                SearchResultSection(title: "Tracks", key: "tracks", rows: search?.all.tracks ?? [])
+                SearchResultSection(title: "Artists and labels", key: "publishers", rows: search?.all.publishers ?? [])
+                SearchResultSection(title: "Podcasts", key: "podcasts", rows: search?.all.podcasts ?? [])
             }
             if !typingDelay && isCompleted && states.allSatisfy({ $0 == .idle }) && isEmpty && libraryRows.isEmpty && note == nil {
                 Text("No results for \(query).").foregroundStyle(.secondary)
@@ -473,6 +474,23 @@ private struct SearchResults: View {
         }
         .durationColumn(for: durations)
         .moreColumn(hasLibraryTrack)
+        .earlyCoverList(earlyRows)
+    }
+
+    private var earlyRows: [EarlyCoverRow] {
+        func indexRows(_ rows: [SearchListRow], section: String) -> [EarlyCoverRow] {
+            EarlyCoverRow.rows(rows, id: \.id, section: section) { Cover($0.imageUrl, source: .index) }
+        }
+        if let selected { return indexRows(selected.rows, section: "scope") }
+        let saved = scope == nil ? EarlyCoverRow.rows(libraryRows, id: \.id, section: "library") { row in
+            switch row {
+            case .release(_, let release, _): release.cover
+            case .track(_, let track): track.cover
+            }
+        } : []
+        guard let all = search?.all else { return saved }
+        return saved + indexRows(all.releases, section: "releases") + indexRows(all.tracks, section: "tracks")
+            + indexRows(all.publishers, section: "publishers") + indexRows(all.podcasts ?? [], section: "podcasts")
     }
 
     private var hasLibraryTrack: Bool {
@@ -499,16 +517,19 @@ private struct SearchResults: View {
                 if let line = FilterStateText.libraryLine(libraryMissing) { Text(line).foregroundStyle(.secondary) }
                 if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 ForEach(rows) { row in
-                    switch row {
-                    case .release(_, let release, let matchedTrack):
-                        LibraryReleaseRow(release: release, view: .rows, selecting: false, selected: false,
-                                          toggle: {}, perform: { act($0, item: LibraryMoreItem(release: release, anchorID: row.id)) },
-                                          matchedTrack: matchedTrack)
-                    case .track(_, let track):
-                        LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
-                                        selecting: false, selected: false, toggle: {},
-                                        perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) }, contextTitle: "In your Library")
+                    Group {
+                        switch row {
+                        case .release(_, let release, let matchedTrack):
+                            LibraryReleaseRow(release: release, view: .rows, selecting: false, selected: false,
+                                              toggle: {}, perform: { act($0, item: LibraryMoreItem(release: release, anchorID: row.id)) },
+                                              matchedTrack: matchedTrack)
+                        case .track(_, let track):
+                            LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
+                                            selecting: false, selected: false, toggle: {},
+                                            perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) }, contextTitle: "In your Library")
+                        }
                     }
+                    .earlyCoverRow(row.id, section: "library")
                 }
             }
         }
@@ -525,11 +546,16 @@ private struct SearchResults: View {
 
 private struct SearchResultSection: View {
     let title: String
+    let key: String
     let rows: [SearchListRow]
 
     var body: some View {
         if !rows.isEmpty {
-            Section(title) { ForEach(rows, id: \.id) { row in BrowserResultRow(row: row) } }
+            Section(title) {
+                ForEach(rows, id: \.id) { row in
+                    BrowserResultRow(row: row).earlyCoverRow(row.id, section: key)
+                }
+            }
         }
     }
 }

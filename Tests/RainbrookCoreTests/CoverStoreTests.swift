@@ -60,6 +60,109 @@ final class CoverStoreTests: XCTestCase {
         }
     }
 
+    func testEarlyFailuresRequestOnlyTheCopyAndDoNotPauseCopies() async throws {
+        let http = CoverTestHTTP()
+        let store = copyStore(try folder(), http)
+        store.setImageCache(imageCache)
+        let request = self.request
+        let original = await store.file(for: url, use: .early)
+        XCTAssertNil(original)
+
+        for index in 0..<5 {
+            let target = index == 4 ? self.earlyRequest("missing") : request
+            let load = Task { await store.copy(for: target, use: .early) }
+            await http.waitForRequests(index + 1)
+            let address = await http.requests[index].url
+            XCTAssertEqual(address, target.copy?.downloadURL(imageCache: imageCache))
+            switch index {
+            case 0..<3: await http.fail(index)
+            case 3: await http.complete(index, .init(status: 200, body: image))
+            default: await http.complete(index, .init(status: 404))
+            }
+            let result = await load.value
+            XCTAssertNil(result)
+        }
+
+        let missing = earlyRequest("missing")
+        let suppressed = await store.copy(for: missing, use: .view)
+        XCTAssertNil(suppressed)
+        let fallback = Task { await store.file(for: missing.cover.url, use: .view) }
+        await http.waitForRequests(6)
+        let address = await http.requests[5].url
+        XCTAssertEqual(address, missing.cover.url)
+        await http.complete(5, .init(status: 200, body: image))
+        let result = await fallback.value
+        XCTAssertEqual(result?.data, image)
+    }
+
+    func testWaitingViewThenEarlyThenCheckWithOnePlace() async throws {
+        let directory = try folder()
+        var disk = CoverDiskCache(folder: directory)
+        disk.write(image, for: url, etag: nil, lastModified: nil, checkedAt: epoch)
+        let time = epoch.addingTimeInterval(7 * 86400)
+        let http = CoverTestHTTP()
+        let store = copyStore(directory, http, now: { time })
+        store.setImageCache(imageCache)
+        let busyURL = url.appendingPathComponent("busy")
+        let busy = Task { await store.file(for: busyURL, use: .view) }
+        await http.waitForRequests(1)
+        _ = await store.file(for: url, use: .view)
+        while await store.waitingLoads != 1 { await Task.yield() }
+
+        let early = earlyRequest("early")
+        let promoted = earlyRequest("promoted")
+        let first = Task { await store.copy(for: early, use: .early) }
+        while await store.waitingLoads != 2 { await Task.yield() }
+        let second = Task { await store.copy(for: promoted, use: .early) }
+        while await store.waitingLoads != 3 { await Task.yield() }
+        let viewURL = url.appendingPathComponent("view")
+        let view = Task { await store.file(for: viewURL, use: .view) }
+        while await store.waitingLoads != 4 { await Task.yield() }
+        let joined = Task { await store.copy(for: promoted, use: .view) }
+        while await store.sharedRequests == 0 { await Task.yield() }
+
+        await http.complete(0, .init(status: 200, body: image))
+        for (offset, address) in [viewURL, promoted.copy?.downloadURL(imageCache: imageCache),
+                                  early.copy?.downloadURL(imageCache: imageCache), url].enumerated() {
+            let index = offset + 1
+            await http.waitForRequests(index + 1)
+            let actual = await http.requests[index].url
+            XCTAssertEqual(actual, address)
+            await http.complete(index, .init(status: index == 4 ? 304 : 200, body: UITestLaunchData.animatedWebP))
+        }
+        let secondResult = await second.value
+        let shared = await joined.value
+        XCTAssertEqual(secondResult?.data, UITestLaunchData.animatedWebP)
+        XCTAssertEqual(shared?.data, secondResult?.data)
+        _ = await busy.value
+        _ = await view.value
+        _ = await first.value
+    }
+
+    func testCanceledWaitingEarlySendsNoRequest() async throws {
+        let http = CoverTestHTTP()
+        let store = copyStore(try folder(), http)
+        store.setImageCache(imageCache)
+        let request = self.request
+        let busyURL = url.appendingPathComponent("busy")
+        let busy = Task { await store.file(for: busyURL, use: .view) }
+        await http.waitForRequests(1)
+        let early = Task { await store.copy(for: request, use: .early) }
+        while await store.waitingLoads != 1 { await Task.yield() }
+        early.cancel()
+        let canceled = await early.value
+        XCTAssertNil(canceled)
+        while await store.waitingLoads != 0 { await Task.yield() }
+        await http.complete(0, .init(status: 200, body: image))
+        _ = await busy.value
+        let count = await http.count
+        XCTAssertEqual(count, 1)
+    }
+
+    private func earlyRequest(_ name: String) -> CoverRequest {
+        CoverRequest(cover: Cover(url.appendingPathComponent(name).absoluteString, source: .index)!, side: 192)
+    }
+
     func testMissingCopyWaitsOneHourBeforeRetry() async throws {
         let http = CoverTestHTTP()
         let clock = CoverTestClock(epoch)

@@ -1,6 +1,7 @@
 #if os(iOS)
 import Foundation
 import Network
+import Observation
 import RainbrookCore
 
 /// Watches the network path with `NWPathMonitor`.
@@ -20,7 +21,8 @@ final class NetworkPathMonitor: Sendable {
             continuation.yield(
                 NetworkPathSummary(
                     isSatisfied: path.status == .satisfied,
-                    interfaces: path.availableInterfaces.map(\.name)
+                    interfaces: path.availableInterfaces.map(\.name),
+                    isConstrained: path.isConstrained
                 )
             )
         }
@@ -29,6 +31,23 @@ final class NetworkPathMonitor: Sendable {
         }
         monitor.start(queue: DispatchQueue(label: "org.musicindex.rainbrook.network-path-monitor"))
         return stream
+    }
+}
+
+/// The network path for the early load of covers (ADR 0049 item 32).
+@MainActor
+@Observable
+final class CoverNetworkPath {
+    static let shared = CoverNetworkPath()
+
+    private(set) var isConstrained: Bool?
+
+    private init() {
+        Task {
+            for await path in NetworkPathMonitor().summaries() {
+                isConstrained = path.isConstrained
+            }
+        }
     }
 }
 #endif

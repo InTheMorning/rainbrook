@@ -221,7 +221,7 @@ private struct BrowserPage: View {
             if let works = page?.works {
                 PageWorksSection(title: headerKind == .curator ? "Playlists" : "Releases", works: works.listed)
                 if !works.claims.isEmpty {
-                    PageWorksSection(title: "Claims", works: works.claims,
+                    PageWorksSection(title: "Claims", works: works.claims, earlySection: "claims",
                                      note: linkStateView(state: .claim).helpText)
                 }
             } else if let page {
@@ -255,6 +255,7 @@ private struct BrowserPage: View {
                             .buttonStyle(.plain)
                         }
                         .libraryRowFailure(anchorID: link.id)
+                        .earlyCoverRow(link.id, section: "links")
                         .onAppear {
                             if let view = artistView, let runner = artistRunner,
                                view.rows.suffix(10).contains(where: { $0.id == link.id }) {
@@ -265,6 +266,7 @@ private struct BrowserPage: View {
                 }
             }
         }
+        .earlyCoverList(earlyRows)
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Color(uiColor: .systemBackground))
@@ -352,6 +354,25 @@ private struct BrowserPage: View {
             default: await load()
             }
         }
+    }
+
+    private var earlyRows: [EarlyCoverRow] {
+        let live = if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
+            LiveItemsSection.earlyRows(follows.liveRows(for: follow), section: "live")
+        } else { [EarlyCoverRow]() }
+        if let works = page?.works {
+            return live + EarlyCoverRow.rows(works.listed, id: \.feedGuid, section: "works") {
+                Cover($0.imageUrl, source: .index)
+            } + EarlyCoverRow.rows(works.claims, id: \.feedGuid, section: "claims") {
+                Cover($0.imageUrl, source: .index)
+            }
+        }
+        if let page {
+            return live + EarlyCoverRow.rows(shownRows, id: \.id, section: "tracks", width: page.kind == nil || page.kind == .release ? 44 : 48) {
+                Cover($0.row.imageUrl, source: .index)
+            }
+        }
+        return live + EarlyCoverRow.rows(links, id: \.id, section: "links") { Cover($0.imageAddress, source: .index) }
     }
 
     private var headerKind: PageKind {
@@ -718,12 +739,14 @@ private struct BrowserPage: View {
 private struct PageWorksSection: View {
     let title: String
     let works: [PageWork]
+    var earlySection = "works"
     var note: String? = nil
 
     var body: some View {
         Section {
             ForEach(works, id: \.feedGuid) { work in
                 PageWorkRow(work: work)
+                    .earlyCoverRow(work.feedGuid, section: earlySection)
             }
         } header: {
             Text(title)
@@ -793,6 +816,7 @@ private struct PageTracksSection: View {
                                 selecting: selection.isActive, selected: selection.selected.contains(track.id),
                                 play: { play(track) },
                                 perform: { perform($0, track) })
+                    .earlyCoverRow(track.id, section: "tracks")
             }
             .numberColumn(for: kind == .release ? rows.map { Int($0.row.id) + 1 } : [])
             if !showsAll, let title = section.showAllTitle {

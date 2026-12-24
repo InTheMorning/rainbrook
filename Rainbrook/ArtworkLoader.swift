@@ -79,6 +79,17 @@ actor ArtworkLoader {
         return await viewImage(for: ViewKey(request: request, imageCache: nil))
     }
 
+    func earlyCover(_ request: CoverRequest) async {
+        guard !Task.isCancelled, let key = copyKey(for: request),
+              viewLoads.cachedValue(for: key) == nil,
+              let url = key.request.downloadURL(imageCache: key.imageCache),
+              let file = await store.copy(for: key.request, use: .early, matching: url),
+              !Task.isCancelled else { return }
+        _ = await viewLoads.value(for: key) { [store] in
+            await Self.decodeViewFile(file, key: key, url: url, store: store)
+        }
+    }
+
     private nonisolated func copyKey(for request: CoverRequest) -> ViewKey? {
         guard let copy = request.copy, let base = store.imageCache else { return nil }
         return ViewKey(request: copy, imageCache: base)
@@ -94,10 +105,14 @@ actor ArtworkLoader {
                 await store.file(for: url, use: .view)
             }
             guard let file else { return nil }
-            let image = await Self.decodeCover(file.data, side: request.side)
-            if image == nil && !Task.isCancelled { await store.remove(file, for: url) }
-            return image
+            return await Self.decodeViewFile(file, key: key, url: url, store: store)
         }
+    }
+
+    private static func decodeViewFile(_ file: CoverFile, key: ViewKey, url: URL, store: CoverStore) async -> UIImage? {
+        let image = await decodeCover(file.data, side: key.request.side)
+        if image == nil && !Task.isCancelled { await store.remove(file, for: url) }
+        return image
     }
 
     func playbackCopy(for cover: Cover) async -> UIImage? {

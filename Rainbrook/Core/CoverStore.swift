@@ -37,7 +37,7 @@ public struct CoverFile: Sendable {
 }
 
 public actor CoverStore {
-    public enum Use: Sendable { case view, playback }
+    public enum Use: Sendable { case view, early, playback }
 
     private final class ImageCacheSetting: @unchecked Sendable {
         private let lock = NSLock()
@@ -76,6 +76,7 @@ public actor CoverStore {
     private let loads = CachedLoads<Resource, CoverFile>(capacity: 0, costLimit: 0,
                                                         stopsWithLastCaller: true, cost: { _ in 0 })
     private var downloads: [Resource: Task<CoverFile?, Never>] = [:]
+    private var viewCallers: [Resource: (count: Int, order: UInt64)] = [:]
     private var playbackCallers: [Resource: Int] = [:]
     private var checking: Set<Resource> = []
     private var retryAfter: [Resource: Date] = [:]
@@ -120,7 +121,8 @@ public actor CoverStore {
     }
 
     private func file(for resource: Resource, use: Use) async -> CoverFile? {
-        if use == .view && Task.isCancelled { return nil }
+        guard use != .early || resource.kind == .copy else { return nil }
+        guard use == .playback || !Task.isCancelled else { return nil }
         if let hit = cached(resource) {
             let time = now()
             if time.timeIntervalSince(hit.entry.checkedAt) >= 7 * 24 * 60 * 60,
@@ -134,6 +136,9 @@ public actor CoverStore {
         if use == .playback {
             playbackCallers[resource, default: 0] += 1
             promote(resource)
+        } else if use == .view {
+            serial += 1
+            viewCallers[resource, default: (0, serial)].count += 1
         }
         let result = await loads.value(for: resource, keepsRunning: use == .playback) {
             await self.download(resource)
@@ -141,8 +146,11 @@ public actor CoverStore {
         if use == .playback {
             playbackCallers[resource, default: 0] -= 1
             if playbackCallers[resource] == 0 { playbackCallers[resource] = nil }
+        } else if use == .view {
+            viewCallers[resource]?.count -= 1
+            if viewCallers[resource]?.count == 0 { viewCallers[resource] = nil }
         }
-        return use == .view && Task.isCancelled ? nil : result
+        return use != .playback && Task.isCancelled ? nil : result
     }
 
     private func cached(_ resource: Resource) -> CoverDiskCache.Hit? {
@@ -200,7 +208,8 @@ public actor CoverStore {
                 result.finish()
             }
             let file: CoverFile?
-            if let response = await fetch(resource), accepts(response, for: resource) {
+            if let response = await fetch(resource, countsConnectionErrors: hasDemand(for: resource)),
+               accepts(response, for: resource) {
                 let version = store(response, for: resource)
                 file = CoverFile(data: response.body, cameFromDisk: false, version: version, kind: resource.kind)
             } else {
@@ -279,7 +288,12 @@ public actor CoverStore {
             && time >= (connections[base]?.pausedUntil ?? .distantPast)
     }
 
-    private func fetch(_ resource: Resource, headers: [String: String] = [:]) async -> CoverHTTPResponse? {
+    private func hasDemand(for resource: Resource) -> Bool {
+        viewCallers[resource] != nil || playbackCallers[resource] != nil
+    }
+
+    private func fetch(_ resource: Resource, headers: [String: String] = [:],
+                       countsConnectionErrors: Bool = true) async -> CoverHTTPResponse? {
         guard canRequest(resource) else { return nil }
         do {
             let response = try await http.get(resource.url, headers: headers, maximumBytes: ArtworkPolicy.urlMaximumBytes)
@@ -288,7 +302,8 @@ public actor CoverStore {
         } catch let error as CoverHTTPBodyError {
             receivedStatus(error.status, for: resource)
         } catch {
-            if let base = resource.imageCache, !(error is CancellationError),
+            if countsConnectionErrors || hasDemand(for: resource),
+               let base = resource.imageCache, !(error is CancellationError),
                (error as? URLError)?.code != .cancelled, (error as? URLError)?.code != .dataLengthExceedsMaximum {
                 let time = now()
                 var state = connections[base, default: ConnectionState()]
@@ -386,9 +401,17 @@ public actor CoverStore {
         }
     }
 
-    /// The downloads of views go before the checks.
     private func nextWaiting() -> Int? {
-        if let index = waiting.firstIndex(where: { !$0.isCheck }) { return index }
+        var firstView: (index: Int, order: UInt64)?
+        var firstEarly: Int?
+        for (index, load) in waiting.enumerated() where !load.isCheck {
+            if let order = viewCallers[load.resource]?.order {
+                if order < (firstView?.order ?? .max) { firstView = (index, order) }
+            } else if firstEarly == nil {
+                firstEarly = index
+            }
+        }
+        if let ready = firstView?.index ?? firstEarly { return ready }
         return occupiedByChecks.count < Self.maximumChecks ? waiting.indices.first : nil
     }
 }

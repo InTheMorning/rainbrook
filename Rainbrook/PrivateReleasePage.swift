@@ -48,7 +48,7 @@ struct LibraryReleasePage: View {
             if release != nil || show != nil { header(tracks: tracks) }
             if show != nil {
                 let episodes = tracks
-                ForEach(episodes) { track in trackRow(track, in: episodes) }
+                ForEach(episodes) { track in trackRow(track, in: episodes).earlyCoverRow(track.id) }
                 Text(episodes.count == 1 ? "1 episode" : "\(episodes.count) episodes")
                     .font(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden)
             } else {
@@ -61,6 +61,7 @@ struct LibraryReleasePage: View {
                 }
             }
         }
+        .earlyCoverList(show == nil ? [] : EarlyCoverRow.rows(tracks, id: \.id, cover: \.cover))
         .listStyle(.plain)
         .libraryRowActions(player: player)
         .durationColumn(for: tracks.map { $0.durationSeconds.map(Int.init) })

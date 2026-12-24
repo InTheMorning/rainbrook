@@ -4,11 +4,13 @@ import Foundation
 /// ADR 0008 §Transport: a path change starts a reconnect at once.
 public struct NetworkPathSummary: Equatable, Sendable {
     public let isSatisfied: Bool
+    public let isConstrained: Bool?
     /// The interface names, in the order that the system gives.
     public let interfaces: [String]
 
-    public init(isSatisfied: Bool, interfaces: [String]) {
+    public init(isSatisfied: Bool, interfaces: [String], isConstrained: Bool? = nil) {
         self.isSatisfied = isSatisfied
+        self.isConstrained = isConstrained
         self.interfaces = interfaces
     }
 

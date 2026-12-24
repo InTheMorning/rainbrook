@@ -18,10 +18,16 @@ struct LibraryNewView: View {
                 Section(section.headingText) {
                     ForEach(section.rows, id: \.id) { row in
                         LibraryNewRow(row: row)
+                            .earlyCoverRow(row.id, section: String(describing: section.heading))
                     }
                 }
             }
         }
+        .earlyCoverList(view.sections.flatMap { section in
+            EarlyCoverRow.rows(section.rows, id: \.id, section: String(describing: section.heading)) {
+                Cover($0.imageUrl, source: .index)
+            }
+        })
     }
 }
 

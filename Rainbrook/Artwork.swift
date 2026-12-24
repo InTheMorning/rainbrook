@@ -83,6 +83,17 @@ private struct ArtworkBox: View {
     }
 }
 
+extension EntityCoverArtwork {
+    init(cover: Cover?) {
+        self = cover.map(Self.image) ?? .placeholder
+    }
+}
+
+func coverRequest(_ cover: Cover?, width: CGFloat, scale: CGFloat) -> CoverRequest? {
+    guard let cover, width > 0 else { return nil }
+    return CoverRequest(cover: cover, side: CoverSide.side(forPixels: Double(width * scale)))
+}
+
 private struct ArtworkImage<Placeholder: View>: ViewModifier {
     let cover: Cover?
     let width: CGFloat?
@@ -93,9 +104,7 @@ private struct ArtworkImage<Placeholder: View>: ViewModifier {
     @State private var loadedCover: Cover?
 
     private var request: CoverRequest? {
-        let width = width ?? measuredWidth
-        guard let cover, width > 0 else { return nil }
-        return CoverRequest(cover: cover, side: CoverSide.side(forPixels: Double(width * displayScale)))
+        coverRequest(cover, width: width ?? measuredWidth, scale: displayScale)
     }
 
     func body(content: Content) -> some View {

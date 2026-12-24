@@ -29,6 +29,7 @@ struct StationsSection: View {
             }
             ForEach(stations.view.rows, id: \.id) { station in
                 stationRow(station)
+                    .earlyCoverRow(station.id, section: "stations")
                     .swipeActions {
                         Button("Delete Station", role: .destructive) { delete(station) }
                     }

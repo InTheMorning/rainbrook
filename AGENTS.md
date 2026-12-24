@@ -138,7 +138,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - `ArtworkLoader` gives each cover of the lists, the pages, the glow and the player (ADR 0049). Each item gives a
   `Cover` with its source: index, private feed or relay. `CoverStore` keeps the downloaded covers in a disk cache of
   200 MB, but not the relay images. A cover with the source index loads as a small copy from the image cache of the
-  node, else as the original (musicindex ADR 0161 R-COVER-11, ADR 0049 §The copies). The human visual checks of ADR 0049 are open.
+  node, else as the original (musicindex ADR 0161 R-COVER-11, ADR 0049 §The copies). A list or a grid loads the copies
+  of its next 10 rows early (ADR 0049 §The early load). The human visual checks of ADR 0049 are open.
 - A view shows a cover from the memory cache in its first frame. An animated cover moves in the player, the page
   header and the visible rows, but not with Reduce Motion or Low Power Mode. A heavy animated cover with a still
   copy moves only in the player (ADR 0055 item 15). The human visual checks of ADR 0055 are open.

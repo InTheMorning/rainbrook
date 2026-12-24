@@ -90,6 +90,7 @@ private struct LibraryPodcastsList: View {
                                              typeWord: "Show", color: ColorTokens.feed, date: nil, view: .rows)
                         }
                         .buttonStyle(.plain)
+                        .earlyCoverRow(show.feedGuid, section: "shows")
                     }
                     if podcasts.showsEmpty { LibraryEmptyState("Add a show or an episode with More.") }
                 case .episodes:
@@ -98,11 +99,15 @@ private struct LibraryPodcastsList: View {
                         LibraryTrackRow(track: episode, tracks: episodes, player: player, view: .rows,
                                         selecting: false, selected: false, toggle: {},
                                         perform: { act($0, episode: episode) }, contextTitle: "Episodes")
+                            .earlyCoverRow(episode.id, section: "episodes")
                     }
                     .durationColumn(for: episodes.map { $0.durationSeconds.map(Int.init) })
                     if podcasts.episodesEmpty { LibraryEmptyState("Add an episode with More.") }
                 }
             }
+            .earlyCoverList(podcasts.view == .shows
+                ? EarlyCoverRow.rows(podcasts.shows, id: \.feedGuid, section: "shows", cover: \.cover)
+                : EarlyCoverRow.rows(podcasts.episodes, id: \.id, section: "episodes", cover: \.cover))
         }
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $playlistItem) { item in
@@ -201,7 +206,9 @@ private struct LibraryItemsView: View {
                 let releasesByID = Dictionary(library.contents.releases.filter { $0.group == .music }.map {
                     ($0.id, $0)
                 }, uniquingKeysWith: { first, _ in first })
-                LibraryListSections(rows: artists, sort: sort, view: view, librarySections: sections, trailingIDs: ["noArtist"]) { row in
+                LibraryListSections(rows: artists, sort: sort, view: view, librarySections: sections, trailingIDs: ["noArtist"], artwork: { row in
+                    EntityArtworkInput.libraryArtist(row, releasesByID: releasesByID).resolve()
+                }) { row in
                     LibraryArtistRowView(row: row, releasesByID: releasesByID, view: view,
                                          selecting: selection.isActive, selected: selection.selected.contains(row.id)) {
                         selection.toggle(row.id, selectable: selectable)
@@ -210,14 +217,15 @@ private struct LibraryItemsView: View {
             } else if list == .releases {
                 LibraryListSections(rows: releases, sort: sort, view: view, librarySections: sections,
                                     lastRowTitle: selection.isActive ? nil : PrivateFeedText.addRow,
-                                    lastRowAction: addFeed) { release in
+                                    lastRowAction: addFeed, artwork: { EntityCoverArtwork(cover: $0.cover) }) { release in
                     LibraryReleaseRow(release: release, view: view, selecting: selection.isActive,
                                       selected: selection.selected.contains(release.id),
                                       toggle: { selection.toggle(release.id, selectable: selectable) },
                                       perform: { act($0, item: LibraryMoreItem(release: release, anchorID: release.id)) })
                 }
             } else {
-                LibraryListSections(rows: tracks, sort: sort, view: view, librarySections: sections) { track in
+                LibraryListSections(rows: tracks, sort: sort, view: view, librarySections: sections,
+                                    artwork: { EntityCoverArtwork(cover: $0.cover) }) { track in
                     LibraryTrackRow(track: track, tracks: tracks, player: player, view: view,
                                     selecting: selection.isActive, selected: selection.selected.contains(track.id),
                                     toggle: { selection.toggle(track.id, selectable: selectable) },

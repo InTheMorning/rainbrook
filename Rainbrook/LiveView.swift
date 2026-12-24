@@ -32,6 +32,7 @@ struct LiveView: View {
                     LiveCatalogSections(view: follows.liveTab.podcasts, player: player)
                 }
             }
+            .earlyCoverList(earlyRows)
         }
         .libraryRowActions(player: player)
         .stationEditorSheet(
@@ -56,6 +57,25 @@ struct LiveView: View {
         }
     }
 
+    private var earlyRows: [EarlyCoverRow] {
+        let live = follows.liveTab
+        switch live.segment {
+        case .myStations:
+            let stations = EarlyCoverRow.rows(StationsModel.shared.view.rows, id: \.id, section: "stations") {
+                $0.kind == .typed ? nil : Cover($0.imageUrl, source: .index)
+            }
+            guard !LiveTab.needsFollow(follows.list) else { return stations }
+            return stations + LiveItemsSection.earlyRows(live.liveNow, section: "live")
+                + LiveItemsSection.earlyRows(live.startingSoon, section: "soon")
+                + LiveItemsSection.earlyRows(live.recentlyLive, section: "recent")
+        case .music, .podcasts:
+            let catalog = live.segment == .music ? live.music : live.podcasts
+            guard catalog.note == nil else { return [] }
+            return LiveItemsSection.earlyRows(catalog.liveNow, section: "live")
+                + LiveItemsSection.earlyRows(catalog.startingSoon, section: "soon")
+        }
+    }
+
     private func segmentTitle(_ segment: LiveSegment) -> String {
         switch segment {
         case .myStations: "My Stations"
@@ -76,8 +96,8 @@ struct LiveView: View {
                 Text(text).foregroundStyle(.secondary)
             }
             LiveItemsSection(title: "Live now", rows: follows.liveTab.liveNow, player: player)
-            LiveItemsSection(title: "Starting soon", rows: follows.liveTab.startingSoon, player: player)
-            LiveItemsSection(title: "Recently live", rows: follows.liveTab.recentlyLive, player: player)
+            LiveItemsSection(title: "Starting soon", rows: follows.liveTab.startingSoon, player: player, earlySection: "soon")
+            LiveItemsSection(title: "Recently live", rows: follows.liveTab.recentlyLive, player: player, earlySection: "recent")
         }
     }
 }
@@ -99,7 +119,7 @@ private struct LiveCatalogSections: View {
             Text(note).foregroundStyle(.secondary)
         } else {
             LiveItemsSection(title: "Live now", rows: view.liveNow, player: player, showsAdd: true)
-            LiveItemsSection(title: "Starting soon", rows: view.startingSoon, player: player, showsAdd: true)
+            LiveItemsSection(title: "Starting soon", rows: view.startingSoon, player: player, showsAdd: true, earlySection: "soon")
             if LiveTabModel.showsEmptyText(view) {
                 Text("Nothing is live or starting soon.").foregroundStyle(.secondary)
             }
@@ -113,16 +133,24 @@ struct LiveItemsSection: View {
     let rows: [LiveTabRow]
     let player: RadioPlayer
     var showsAdd = false
+    var earlySection = "live"
+
+    static func earlyRows(_ rows: [LiveTabRow], section: String) -> [EarlyCoverRow] {
+        EarlyCoverRow.rows(rows, id: \.id, section: section) { Cover($0.imageUrl, source: .index) }
+    }
 
     var body: some View {
         if !rows.isEmpty {
             Section(title) {
                 ForEach(rows) { row in
-                    if showsAdd {
-                        LiveStationAddRow(row: row, player: player)
-                    } else {
-                        LiveItemPlaybackRow(row: row, player: player)
+                    Group {
+                        if showsAdd {
+                            LiveStationAddRow(row: row, player: player)
+                        } else {
+                            LiveItemPlaybackRow(row: row, player: player)
+                        }
                     }
+                    .earlyCoverRow(row.id, section: earlySection)
                 }
             }
         }

@@ -12,6 +12,8 @@
 - Changed by: [ADR 0055](0055-covers-from-memory-and-animated-covers.md) items 5, 7 and 16
 - Revised: 2026-12-21. Items 1, 2 and 6 and §The copies apply musicindex ADR 0161 R-COVER-11. The operator approved
   this work on 2026-12-21 (through the orchestrator session).
+- Revised: 2026-12-24. §The early load applies musicindex ADR 0161 R-COVER-11 item 11 (operator direction, through
+  the orchestrator session).
 - Class: situational. Supersede this record when the app gets its covers from a different source.
 - Source: `research_notes/performance/cover-images-phase-1-brief.md` of `../musicindex-research`, at commit
   `f6526f3`, and the measurements in the same folder.
@@ -103,6 +105,25 @@ musicindex ADR 0161 R-COVER-11 owns the rules of the clients. These items give t
     cache, and also no check of item 10.
 25. The memory cache and the disk cache keep a copy and an original as different entries.
 
+### The early load
+
+musicindex ADR 0161 R-COVER-11 item 11 owns the rules. These items give their form in this app.
+
+26. An **early load** gets the copy of a cover before its row is visible. It is a project term. Each list and each
+    tile grid with index covers gives the loader its rows in order. A row of a grid has two tiles.
+27. The next 10 rows come after the last visible row in the scroll direction. The direction is down until the list
+    scrolls up. A list that does not show loads nothing early.
+28. An early load uses the side of the row: 192 pixels for a row, and the side of the tile for a tile. It puts the file
+    in the disk cache and the decoded image in the memory cache of item 7.
+29. In the limit of 6, a visible row goes first, then an early load, then a check of item 10. A visible row that needs
+    the copy of a waiting early load moves that copy to the visible rows.
+30. When a row is not in the next 10 rows, its early load stops. Item 16 gives the effect on a download that started.
+31. A failed early load asks for no original. After a 404 of an early load, the wait of one hour applies. A connection
+    error of an early load does not count for the pause of five minutes. The cause is that item 5 of R-COVER-11 applies
+    only to a visible row.
+32. The app starts an early load only after the system reports a network path without Low Data Mode. A change to Low
+    Data Mode stops the early loads that wait.
+
 ## Alternatives Considered
 
 - **The cache of `URLSession`.** It obeys the headers of the host. The largest host sends none, so the result is a
@@ -126,13 +147,16 @@ Mechanical:
 - `CoverTests` proves rules 1 to 4: the source of each item, the selected side and the decoded dimensions.
 - `CoverStoreTests` proves items 19 and 21 to 24, and `CoverTests` proves the exact text of item 1.
 - A UI test in x86sim proves that an animated copy moves in a row, the page header and the player.
+- `CoverStoreTests` proves items 29 and 31, and that an early load of an original sends no request. `EarlyCoversTests`
+  proves items 27, 30 and 32, the maximum of 10 rows and the source rule of R-COVER-11 item 11.
 - `CoverTests` also finds an `AsyncImage` in the app. Use `BrowserArtwork` for a cover.
 - `scripts/check.sh` passes.
 
-Manual check, because a Linux test cannot use UIKit: examine `ArtworkLoader` for rules 5 to 8, 20 and 25.
+Manual check, because a Linux test cannot use UIKit: examine `ArtworkLoader` for items 5 to 8, 20, 25 and 28.
 
 Visual. A person must do these checks. Until then, they are open:
 
 - The search list, a release page and the player look as before.
 - A fast scroll through a long list is smooth on an iPhone.
 - An animated cover moves in the large player as before.
+- A usual scroll through a long list on an iPhone shows each cover with no logo shape before it.

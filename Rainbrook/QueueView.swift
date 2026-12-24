@@ -37,17 +37,19 @@ struct QueueList: View {
     }
 
     var body: some View {
-        List {
+        let queue = player.queueView
+        let remaining = queue.context.dropFirst(queue.contextPosition.map { Int($0) + 1 } ?? 0)
+        let history = QueueHistorySection(items: queue.history)
+        return List {
             Section {
-                if let current = player.queueView.current {
-                    QueueItemRow(item: current)
+                if let current = queue.current {
+                    QueueItemRow(item: current).earlyCoverRow(current.id, section: "current")
                 }
             }
             UpNextSection(player: player)
             Section {
-                let remaining = player.queueView.context.dropFirst(player.queueView.contextPosition.map { Int($0) + 1 } ?? 0)
                 ForEach(remaining) { item in
-                    QueueItemRow(item: item)
+                    QueueItemRow(item: item).earlyCoverRow(item.id, section: "context")
                 }
             } header: {
                 VStack(alignment: .leading) {
@@ -58,8 +60,14 @@ struct QueueList: View {
                 }
                 .textCase(nil)
             }
-            QueueHistorySection(items: player.queueView.history)
+            history
         }
+        .earlyCoverList(
+            EarlyCoverRow.rows([queue.current].compactMap { $0 }, id: \.id, section: "current", cover: \.cover)
+            + EarlyCoverRow.rows(queue.upNext, id: \.id, section: "upNext", cover: \.cover)
+            + EarlyCoverRow.rows(remaining, id: \.id, section: "context", cover: \.cover)
+            + history.earlyRows
+        )
         .durationColumn(for: durations)
         .libraryRowActions(player: player)
     }
@@ -86,10 +94,14 @@ private struct QueueHistorySection: View {
         }.reversed()
     }
 
+    var earlyRows: [EarlyCoverRow] {
+        EarlyCoverRow.rows(entries, id: \.id, section: "history") { $0.item.cover }
+    }
+
     var body: some View {
         Section {
             ForEach(entries) { entry in
-                QueueItemRow(item: entry.item)
+                QueueItemRow(item: entry.item).earlyCoverRow(entry.id, section: "history")
             }
         } header: {
             Text("History").textCase(nil)
@@ -151,6 +163,7 @@ private struct UpNextSection: View {
                         @unknown default: break
                         }
                     }
+                    .earlyCoverRow(item.id, section: "upNext")
                 }
                 .onMove(perform: player.moveUpNext)
             }

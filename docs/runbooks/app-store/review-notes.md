@@ -11,8 +11,9 @@ Before each submission:
 1. Make sure that the test station plays and that the test wallet has a balance.
 2. Add each new boost control or other new feature of the build to item 3 (Guideline 2.3.1).
 3. Do not submit a build without the functions of item 6 (musicindex ADR 0164): the toggle, the mark and the report.
-   On 2026-12-24 the app does not have them. The live node must also give the explicit flag for each list (R-EXPLICIT-4
-   item 7). Compare each word of item 6 with the build.
+   The app has them from commit `7ee1e65`. The live node must also give the explicit flag for each list (R-EXPLICIT-4
+   item 7), and on 2026-12-24 it does not. Compare each word of item 6 with the build. A live item in the lists of the
+   Live tab has no ⋯ menu, so a person cannot report it there.
 4. Record a video of one manual boost, from the player to the paid result. Attach it as an App Review attachment.
 
 The block (plain text, one paragraph on each line):

@@ -22,7 +22,7 @@ The keywords of French (Canada) have the word `podcast`, because the subtitle ha
 | Privacy policy URL | `https://musicindex.org/rainbrook/privacy` (not published yet) |
 | Marketing URL | Empty (optional) |
 | Price | Free |
-| Content rights | The app shows content of other publishers. Answer that you have the rights only after the answers in [the station requests](station-permission.md). This question comes from general knowledge. |
+| Content rights | **Yes** (operator answer, 2026-12-24). The app shows content of other publishers. It has no default station, so the answer does not depend on [the station requests](station-permission.md). |
 | Copyright | `2026 <PUBLISHER NAME>`. Use the year of the first release. App Store Connect adds the symbol. |
 
 ## English

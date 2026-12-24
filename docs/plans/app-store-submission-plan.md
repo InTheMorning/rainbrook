@@ -198,7 +198,7 @@ argument `-rainbrook.musicIndexAPIBase` works only in a Debug build (commit `2f7
 | Privacy policy URL | B2 | open |
 | Support URL | A page with contact information. Apple requires this field. | open |
 | Copyright | Holder name and year | open |
-| Age rating | The 2025 questionnaire. Third-party streams can carry adult words. Answer honestly (2.3.6). | open |
+| Age rating | The 2025 questionnaire. Third-party streams can carry adult words. Answer honestly (2.3.6). | closed: 13+ on 2026-12-24 |
 | App privacy label | §The privacy label | open |
 | Export compliance | B3 | open |
 | EU trader status | Required also with no EU sales (D3) | open |
@@ -299,7 +299,7 @@ person or a decision. "Verified" means that this session examined the evidence o
 | --- | --- | --- | --- |
 | C20 | Written permission of each station of a default feed (R3). | Operator | draft: `docs/runbooks/app-store/station-permission.md` |
 | C21 | Downloads come only from feed enclosures, and no stream is recorded (R4). Verified in `DownloadModel.enqueue`. | Agent | done |
-| C22 | Age rating questionnaire of 2025. Streams and feeds of third parties can contain adult words. | Operator | draft: `docs/runbooks/app-store/age-rating.md` |
+| C22 | Age rating questionnaire of 2025. Streams and feeds of third parties can contain adult words. | Operator | answers saved on 2026-12-24, result 13+: `docs/runbooks/app-store/age-rating.md` |
 
 ### Technical Review
 

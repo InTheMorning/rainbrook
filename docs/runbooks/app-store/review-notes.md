@@ -2,7 +2,7 @@
 
 - Status: draft. The operator fills each field in angle brackets, then pastes the block below into App Store
   Connect, field "Notes" of App Review Information.
-- Limit: 4000 bytes. The block below has 2867 bytes before the operator fills the fields.
+- Limit: 4000 bytes. The block below has 3409 bytes before the operator fills the fields.
 - Examined on 2026-12-24: Rainbrook `6cc6fe3`.
 - Owner: [the submission plan](../../plans/app-store-submission-plan.md) §The review notes and R6.
 
@@ -10,7 +10,10 @@ Before each submission:
 
 1. Make sure that the test station plays and that the test wallet has a balance.
 2. Add each new boost control or other new feature of the build to item 3 (Guideline 2.3.1).
-3. Record a video of one manual boost, from the player to the paid result. Attach it as an App Review attachment.
+3. Do not submit a build without the functions of item 6 (musicindex ADR 0164): the toggle, the mark and the report.
+   On 2026-12-24 the app does not have them. The live node must also give the explicit flag for each list (R-EXPLICIT-4
+   item 7). Compare each word of item 6 with the build.
+4. Record a video of one manual boost, from the player to the paid result. Attach it as an App Review attachment.
 
 The block (plain text, one paragraph on each line):
 
@@ -38,11 +41,13 @@ Its budget is <N> sats. Then play "<TEST FEED TRACK>" and tap the heart. The att
 
 5. Content: the app has no built-in station or feed. The publishers supply the streams and feeds for playback in any player. <STATION PERMISSIONS>. Downloads come only from the audio files that a feed publishes. The app does not record streams.
 
-6. Background audio is for playback. The camera only scans the QR code of a wallet. Local network access is for a server on the listener's network. NSAllowsArbitraryLoadsForMedia is set because some publishers serve radio streams and audio files only over HTTP. It applies only to media playback.
+6. Explicit content: items that their publisher marks as explicit are hidden by default in Search, Live and the public lists. The listener can show them with Settings > Show explicit content, which is off after installation. Items that the listener saved stay in the Library. Each explicit item that shows has the mark "E". To report an item of the index, open its menu (...) and tap Report This Content, the last item. It opens an email to privacy@musicindex.org with the item and an empty line for the reason. The listener sends the email.
 
-7. Links in a feed, such as support pages, open in the browser. Settings > Node can select another index server. Settings > Diagnostics > Playback log stays on the phone unless the listener shares it.
+7. Background audio is for playback. The camera only scans the QR code of a wallet. Local network access is for a server on the listener's network. NSAllowsArbitraryLoadsForMedia is set because some publishers serve radio streams and audio files only over HTTP. It applies only to media playback.
 
-8. Source code (AGPL-3.0 with an app store permission): https://github.com/InTheMorning/rainbrook
+8. Links in a feed, such as support pages, open in the browser. Settings > Node can select another index server. Settings > Diagnostics > Playback log stays on the phone unless the listener shares it.
+
+9. Source code (AGPL-3.0 with an app store permission): https://github.com/InTheMorning/rainbrook
 
 Contact: <NAME>, <EMAIL>, <PHONE>.
 ```

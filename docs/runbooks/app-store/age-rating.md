@@ -1,13 +1,14 @@
-# Draft: Age Rating Answers (C22)
+# Age Rating Answers (C22)
 
-- Status: draft. The operator approves each answer, then enters it in App Store Connect > App Information > Age Ratings.
+- Status: the operator saved these answers in App Store Connect > App Information > Age Ratings on 2026-12-24.
 - Owner: [the submission plan](../../plans/app-store-submission-plan.md), item C22.
 - Examined on 2026-12-24: Rainbrook `6cc6fe3` and the age rating pages of the App Store Connect help.
-- Expected result: **13+**. App Store Connect calculates the real value, and other values can apply in some countries.
+- Result: **13+**. Other values can apply in some countries.
 
 The app has no adult content of its own. It plays feeds and streams of other publishers, and nobody examines them
-first. Some feeds have the explicit mark, for example Homegrown Hits. The iPhone app shows no explicit mark and has no
-filter for it. Thus the answers below describe the content that a person can find with the app.
+first. Some feeds have the explicit mark, for example Homegrown Hits. The answers describe the content that a person can
+find with the app, also when the app shows explicit content. Musicindex ADR 0164 hides this content by default. The app
+does not have that function yet, and the answers do not depend on it.
 
 ## In-App Controls And Capabilities
 
@@ -28,18 +29,18 @@ filter for it. Thus the answers below describe the content that a person can fin
 | Question | Answer | Reason |
 | --- | --- | --- |
 | Profanity or Crude Humor | Frequent | Songs and podcasts can contain strong words. |
-| Horror or Fear Themes | None | The app and its live shows do not have this theme. |
+| Horror or Fear Themes | Infrequent | Operator answer. Songs and podcasts can have this theme. |
 | Alcohol, Tobacco, or Drug Use or References | Infrequent | Lyrics and shows can speak about these subjects. |
 | Dating | No | The app has no dating function. |
 | Medical or Treatment Information | None | The app gives none. |
 | Health or Wellness Topics | No | The app does not have this subject. |
 | Mature or Suggestive Themes | Infrequent | Lyrics can have these themes. |
-| Sexual Content or Nudity | Infrequent | Judgment for the operator: lyrics and cover images can have such content. |
+| Sexual Content or Nudity | Infrequent | Lyrics and cover images can have such content. |
 | Graphic Sexual Content and Nudity | None | "Yes" would make the app Unrated, and Apple does not publish an Unrated app. |
 | Cartoon or Fantasy Violence | None | The app shows no such content. |
-| Realistic Violence | None | The app shows no such content. |
+| Realistic Violence | Infrequent | Operator answer. Lyrics and shows can speak about violence. |
 | Prolonged Graphic or Sadistic Violence | None | The app shows no such content. |
-| Guns or Other Weapons | None | The app shows no such content. |
+| Guns or Other Weapons | Infrequent | Operator answer. Lyrics and shows can speak about weapons. |
 | Gambling | No | A boost is a gift. It has no prize. |
 | Simulated Gambling | None | The app has none. |
 | Contests | None | The app has none. |
@@ -50,8 +51,5 @@ filter for it. Thus the answers below describe the content that a person can fin
 | Question | Answer | Reason |
 | --- | --- | --- |
 | Made for Kids | No (Not Applicable) | The privacy policy says that the app is not for children under 13. |
-| Override to a higher age rating | No | Option for the operator: 16+ or 18+ is a more careful value for an app with no explicit filter. |
+| Override to a higher age rating | No | The calculated value applies. |
 | Age Suitability URL | Empty | This field is optional. |
-
-The two judgments for the operator are **Sexual Content or Nudity** and the override. The recommendation is the table
-as it is. An 18+ value keeps the app from many listeners, and similar podcast apps do not need it (inference).

@@ -198,9 +198,6 @@ private struct LibraryItemsView: View {
 
     var body: some View {
         List {
-            if list != .artists, let line = FilterStateText.libraryLine(library.contents.lists.missing) {
-                Text(line).foregroundStyle(.secondary)
-            }
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if list == .artists {
                 let releasesByID = Dictionary(library.contents.releases.filter { $0.group == .music }.map {

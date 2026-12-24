@@ -79,6 +79,8 @@ final class LibraryModel: ObservableObject {
         observeRunner()
         let source = SavedCatalogFilter.shared
         effects = Task { [weak self] in
+            // The filter is for the catalog requests: the followed feeds of the Live tab and the public playlists.
+            // It does not change the saved rows (musicindex ADR 0128 R-QUERY-25 item 7).
             let (filter, updates) = source.subscription()
             self?.send(.filter(filter: filter))
             for await filter in updates {

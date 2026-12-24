@@ -561,9 +561,6 @@ public struct LibraryIO: CrateList {
         var libraryBytes: Data?
         var followBytes: Data?
         for event in events {
-            if case .filter(let filter) = event {
-                _ = try model.update(event: .savedFilter(text: filter?.text ?? ""))
-            }
             for effect in try model.update(event: event) {
                 switch effect {
                 case .send(let request, let url): transport.append(.send(request: request, url: url, body: nil))

@@ -213,7 +213,7 @@ private struct SavedFilterSettingsView: View {
                         .accessibilityIdentifier("savedFilterWarning")
                 }
             } footer: {
-                Text("Search and Library hide each result that this filter removes. Use a minus sign before each term. Example: -host:wavlake.com hides the releases from wavlake.com. Clear the field to show all results.")
+                Text("Search and Live hide each result that this filter removes. Library shows each saved item. Use a minus sign before each term. Example: -host:wavlake.com hides the releases from wavlake.com. Clear the field to show all results.")
             }
         }
         .keyboardDismissal()

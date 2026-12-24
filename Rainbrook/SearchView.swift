@@ -53,7 +53,6 @@ struct SearchView: View {
         let query: String
         let scope: SearchListScope?
         let contents: MusicIndexFFI.LibraryView
-        let savedText: String
         let hasPlaceholder: Bool
     }
 
@@ -69,7 +68,7 @@ struct SearchView: View {
     /// The browse tab on the screen, or nil while a search text shows the results.
     private var shownTab: BrowseTab? { query.isEmpty ? browse.tab : nil }
     private var request: Request { Request(text: query, hasRunner: runner != nil, submission: submission) }
-    private var libraryRequest: LibraryRequest { LibraryRequest(query: query, scope: scope, contents: library.contents, savedText: SavedCatalogFilter.shared.text,
+    private var libraryRequest: LibraryRequest { LibraryRequest(query: query, scope: scope, contents: library.contents,
                                                                 hasPlaceholder: hasPlaceholder) }
 
     var body: some View {
@@ -141,8 +140,7 @@ struct SearchView: View {
                             typingDelay: typingDelay, isCompleted: openedText == query,
                             examples: options.map { SearchFields.examples(options: $0.plan) } ?? [], submit: submit,
                             reachedEnd: { view in Task { await runner?.reachedEnd(of: view) } },
-                            libraryRows: libraryRows, libraryMissing: library.contents.lists.searchMissing,
-                            playlistItem: $playlistItem
+                            libraryRows: libraryRows, playlistItem: $playlistItem
                         )
                     }
                 }
@@ -155,7 +153,6 @@ struct SearchView: View {
             }
             .task(id: libraryRequest) {
                 let current = libraryRequest
-                library.send(.savedFilter(text: current.savedText))
                 guard !current.hasPlaceholder else { return }
                 library.send(.search(text: current.scope == nil ? current.query : ""))
             }
@@ -416,7 +413,6 @@ private struct SearchResults: View {
     let submit: (String) -> Void
     let reachedEnd: (SearchListScopeView) -> Void
     let libraryRows: [LibrarySearchRow]
-    let libraryMissing: [String]
     @Binding var playlistItem: LibraryMoreItem?
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
@@ -514,7 +510,6 @@ private struct SearchResults: View {
         // ADR 0046 item 27: with no match, the section does not show, also with an error.
         if scope == nil && !rows.isEmpty {
             Section("In your Library") {
-                if let line = FilterStateText.libraryLine(libraryMissing) { Text(line).foregroundStyle(.secondary) }
                 if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 ForEach(rows) { row in
                     Group {

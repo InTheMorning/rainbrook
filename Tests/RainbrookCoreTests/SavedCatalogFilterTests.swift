@@ -35,9 +35,6 @@ final class SavedCatalogFilterTests: XCTestCase {
         XCTAssertEqual(FilterStateText.line(.partial(missing: ["host:"], note: "Partial note")), "Partial note")
         XCTAssertEqual(FilterStateText.line(.tooManyExclusions(note: "Exclusions note")), "Exclusions note")
         XCTAssertEqual(FilterStateText.line(.noRow), "No result. The saved filter removes each row.")
-        XCTAssertNil(FilterStateText.libraryLine([]))
-        XCTAssertEqual(FilterStateText.libraryLine(["role:", "-role:"]),
-                       "This list does not apply role:, -role: of the saved filter")
     }
 
     @MainActor

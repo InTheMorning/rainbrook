@@ -42,7 +42,7 @@ extension SearchFields {
         return SearchNameList(token: names.token)
     }
 
-    /// The Library names of the field at the cursor. The crate applies the saved filter of the Library model.
+    /// The Library names of the field at the cursor. The saved filter does not apply (musicindex ADR 0128 R-QUERY-25 item 7).
     public func libraryNames(in library: MusicIndexFFI.LibraryModel) -> [LibraryNameRow] {
         guard let field = nameList?.libraryField, let names = list.names else { return [] }
         return library.fieldNames(field: field, prefix: names.prefix)

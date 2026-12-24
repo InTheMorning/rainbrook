@@ -23,8 +23,4 @@ public enum FilterStateText {
         guard isCurrentRequest, fields.nameList != nil, case .failed = state else { return nil }
         return appText("Names from Music Index did not load. The next change of the text tries again.")
     }
-
-    public static func libraryLine(_ missing: [String]) -> String? {
-        missing.isEmpty ? nil : appText("This list does not apply %@ of the saved filter", missing.joined(separator: ", "))
-    }
 }

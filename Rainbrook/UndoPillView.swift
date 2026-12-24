@@ -77,6 +77,8 @@ final class UndoResponderView: UIView {
     var pendingNumber: UInt64?
     private var attemptedNumber: UInt64?
 
+    private let noKeyboard = UIView(frame: .zero)
+
     init(manager: UndoManager) {
         self.manager = manager
         super.init(frame: .zero)
@@ -86,6 +88,9 @@ final class UndoResponderView: UIView {
 
     override var canBecomeFirstResponder: Bool { true }
     override var undoManager: UndoManager? { manager }
+    /// This view stays first responder for the shake undo (ADR 0058 item 63). Without an input view, iOS opened the
+    /// keyboard with the next menu.
+    override var inputView: UIView? { noKeyboard }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()

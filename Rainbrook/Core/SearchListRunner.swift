@@ -499,7 +499,7 @@ extension QueueItem {
 
     public var feedPageItem: FeedPageItem {
         FeedPageItem(isExplicit: isExplicit, group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
-                     imageUrl: imageUrl, audioUrl: audioUrl, candidates: candidates,
+                     imageUrl: imageUrl, audioUrl: audioUrl, candidates: candidates, versions: versions,
                      durationSecs: durationSeconds.map(Int64.init))
     }
 

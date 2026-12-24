@@ -17,24 +17,24 @@ extension QueueItem: Identifiable {
     public init(
         id: String = UUID().uuidString, group: MediumGroup, feedGuid: String, trackGuid: String, title: String,
         artist: String? = nil, imageURL: URL? = nil, audioURL: URL, candidates: [MediaCandidate] = [],
-        durationSeconds: Double? = nil, isExplicit: Bool = false
+        versions: [MediaCandidate] = [], durationSeconds: Double? = nil, isExplicit: Bool = false
     ) {
         self.init(id: id, group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
                   imageAddress: imageURL?.absoluteString, audioURL: audioURL, candidates: candidates,
-                  durationSeconds: durationSeconds, isExplicit: isExplicit)
+                  versions: versions, durationSeconds: durationSeconds, isExplicit: isExplicit)
     }
 
     init(
         id: String = UUID().uuidString, group: MediumGroup, feedGuid: String, trackGuid: String, title: String,
         artist: String? = nil, imageAddress: String?, audioURL: URL, candidates: [MediaCandidate] = [],
-        durationSeconds: Double? = nil, isExplicit: Bool = false
+        versions: [MediaCandidate] = [], durationSeconds: Double? = nil, isExplicit: Bool = false
     ) {
         // musicindex ADR 0150 R-SOURCEORDER-3 item 4: the record keeps the candidates of its source. A caller with only
         // a URL gets one candidate from that URL.
         self.init(isExplicit: isExplicit, group: group, id: id, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
                   imageUrl: imageAddress, audioUrl: audioURL.absoluteString,
                   candidates: candidates.isEmpty ? TrackSources.candidates(audioURL: audioURL.absoluteString) : candidates,
-                  durationSeconds: durationSeconds)
+                  versions: versions, durationSeconds: durationSeconds)
     }
 
     /// Gives the Up Next copy a new UUID (ADR 0034).

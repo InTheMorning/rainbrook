@@ -145,6 +145,9 @@ final class TrackInfoModel: ObservableObject {
         // ADR 0054 §The station: the live value address of the selected station gives the event.
         self.event = StationsModel.shared.selected?.trackInfo.flatMap { try? parseRelayEvent(uri: $0) }
         self.session = DisplaySession(event: event)
+        boost.onTrackMedia = { [weak player] media, playID in
+            player?.receiveTrackMedia(media, playID: playID)
+        }
         // The clock sends only changes, so the counts start from the current clock.
         self.audioJumpCount = player.audioClock.jumpCount
         self.audioLostCount = player.audioClock.lostCount
@@ -253,11 +256,8 @@ final class TrackInfoModel: ObservableObject {
                 self?.audioClockChanged(clock)
             }
             .store(in: &subscriptions)
-        player.$usingAlternateStream
-            .sink { [weak self] usingAlternate in
-                guard usingAlternate else { return }
-                self?.alternateStreamStarted()
-            }
+        player.liveSourceChanges
+            .sink { [weak self] in self?.alternateStreamStarted() }
             .store(in: &subscriptions)
         observeStationName()
     }

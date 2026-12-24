@@ -9,7 +9,7 @@ final class InfoMenuTests: XCTestCase {
     private func station(kind: StationKind, sources: [String]) -> StationRow {
         StationRow(id: "s", kind: kind, name: "Radio", imageUrl: nil, state: .unread,
                    candidates: sources.isEmpty ? [] : [MediaCandidate(kind: .enclosure, mimeType: nil, sources: sources)],
-                   liveValues: [], trackInfo: nil, canPlay: true, showsLiveDot: false)
+                   versions: [], liveValues: [], trackInfo: nil, canPlay: true, showsLiveDot: false)
     }
 
     func testThePlayerGivesTheStationNameKindAndFirstStreamSource() {

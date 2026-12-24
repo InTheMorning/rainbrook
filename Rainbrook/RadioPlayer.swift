@@ -39,8 +39,8 @@ final class RadioPlayer: ObservableObject {
     }
     /// The raw ICY text from the stream, with the ID3 title alone (ADR 0027). Nil means no ICY text in this session.
     @Published private(set) var icyText: IcyText?
-    /// ADR 0054 §The source sequence item 17: true while a source after the first plays. Stop and each new Play set it to false.
-    @Published private(set) var usingAlternateStream = false
+    @Published private(set) var sourceMenu: SourceSelection?
+    let liveSourceChanges = PassthroughSubject<Void, Never>()
     /// ADR 0021 §The status: true during a drop while the network path is not satisfied.
     @Published private(set) var waitingForNetwork = false
     /// ADR 0035 §The sources: the source of the stream that plays. It sets the main control and the lock screen.
@@ -192,6 +192,7 @@ final class RadioPlayer: ObservableObject {
     /// musicindex ADR 0150 R-SOURCEORDER-2: the trial of the sources of the track, the station or the live item, and the
     /// time limit for the first audio of the current source. Both are nil for a file.
     private var sourceTrial: SourceTrial?
+    private var playerSources = PlayerSources()
     private var noAudioSeconds: Int?
     private var currentOutputIDs = Set<String>()
     private var interruptedOutputIDs = Set<String>()
@@ -354,10 +355,12 @@ final class RadioPlayer: ObservableObject {
         StationsModel.shared.cancelPlay()
         pauseTrackPlay()
         if keepingTrackPosition { keepTrackPosition() }
+        if playerSources.versionPosition != nil {
+            trackDuration = validDuration(queueView.current?.durationSeconds)
+        }
         request.stop()
         interruptedOutputIDs.removeAll()
         releasePlayer()
-        usingAlternateStream = false
         if hasPicture { hasPicture = false }
         state = .stopped
         if lastSource == .track {
@@ -447,7 +450,8 @@ final class RadioPlayer: ObservableObject {
             queueEnded = true
             playStationFromControls()
         case .endOfQueue:
-            let end = trackDuration ?? position ?? queueView.resumeSeconds
+            let end = playerSources.versionPosition == nil
+                ? trackDuration ?? position ?? queueView.resumeSeconds : queueView.resumeSeconds
             stop()
             queueEnded = true
             updateQueue(.setResumeSeconds(seconds: end))
@@ -467,7 +471,7 @@ final class RadioPlayer: ObservableObject {
             seekItem(to: target)
         } else {
             position = target
-            updateQueue(.setResumeSeconds(seconds: target))
+            storeTrackPosition(target)
             updateNowPlaying()
         }
     }
@@ -529,11 +533,23 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0034 §A station and a live item item 2 and §Persistence: keeps the track position.
     private func keepTrackPosition() {
         guard lastSource == .track, queueView.current != nil else { return }
-        updateQueue(.setResumeSeconds(seconds: currentTrackPosition))
+        storeTrackPosition(currentTrackPosition)
+    }
+
+    private func storeTrackPosition(_ seconds: Double) {
+        if playerSources.versionPosition != nil {
+            playerSources.keepVersionPosition(seconds)
+        } else {
+            updateQueue(.setResumeSeconds(seconds: seconds))
+        }
+    }
+
+    private var trackResumePosition: Double {
+        playerSources.resumePosition(storedPosition: queueView.resumeSeconds)
     }
 
     private var currentTrackPosition: Double {
-        let current = [seekTarget, player?.currentItem?.currentTime().seconds, position, queueView.resumeSeconds]
+        let current = [seekTarget, player?.currentItem?.currentTime().seconds, position, trackResumePosition]
             .compactMap { $0 }.first { $0.isFinite }
         return max(0, current ?? 0)
     }
@@ -542,18 +558,19 @@ final class RadioPlayer: ObservableObject {
         guard let current = queueView.current else { return }
         let source = playbackSource(item: current, downloaded:
             DownloadModel.shared.playsFromFile(current.trackGuid) ? [current.trackGuid] : [])
+        var sources = playerSources
+        sources.begin(item: .track, candidates: current.candidates, versions: current.versions)
         let audioURL: URL?
         var trial: SourceTrial?
-        var noAudioSeconds: Int?
+        var first: TrialSource?
         switch source {
         case .file(let guid): audioURL = DownloadStore.standard.file(trackGuid: guid)
-        case .stream(let candidates):
+        case .stream:
             // musicindex ADR 0150 R-SOURCEORDER-2: the crate gives the first source and each next source.
-            let sources = SourceTrial(candidates: TrackSources.playable(candidates))
-            let first = TrackSources.start(sources)
-            trial = sources
+            let normal = sources.usualTrial()
+            first = TrackSources.start(normal)
+            trial = normal
             audioURL = first?.url
-            noAudioSeconds = first?.noAudioSeconds
         }
         guard let audioURL else {
             // The previous item stops, so that it does not play with the controls and the position of this item.
@@ -571,8 +588,9 @@ final class RadioPlayer: ObservableObject {
         }
         request.stop()
         releasePlayer()
+        playerSources = sources
         sourceTrial = trial
-        self.noAudioSeconds = noAudioSeconds
+        noAudioSeconds = first?.noAudioSeconds
         queueEnded = false
         stationRequestTask?.cancel()
         stationRequestTask = nil
@@ -589,13 +607,14 @@ final class RadioPlayer: ObservableObject {
         transport = onDemandTransport
         currentStream = PlaybackStream.plain(audioURL)
         request.play()
-        usingAlternateStream = false
         state = .connecting
         updateNowPlaying()
         startConnectionTimeout()
         let expectedID = sessionID
         activateSessionThen { [weak self] in
             guard let self, self.sessionID == expectedID, let stream = self.currentStream else { return }
+            self.playerSources.started(first)
+            self.updateSourceMenu()
             self.startPlayer(stream: stream, expectedID: expectedID)
         }
     }
@@ -630,7 +649,8 @@ final class RadioPlayer: ObservableObject {
         // ADR 0053 §The pause limit item 7: a deadline in the past applies before Play.
         limits.beforePlay()
         if lastSource == .track {
-            if paused, player?.currentItem != nil {
+            // After the pause limit, a selected source has no item, and resume() makes a new one.
+            if paused, player?.currentItem != nil || playerSources.hasSelection {
                 resume()
             } else if player?.currentItem == nil, queueView.current != nil,
                       !request.wantsPlayback || state == .interrupted || state == .released {
@@ -734,6 +754,11 @@ final class RadioPlayer: ObservableObject {
     private func newItemAfterPause() {
         if lastSource == .track {
             keepTrackPosition()
+            if let selected = playerSources.selectedTrial(playID: currentTrackPlayID) {
+                sourceTrial = selected.trial
+                startNextSource(selected.first)
+                return
+            }
             startTrack()
             return
         }
@@ -750,6 +775,7 @@ final class RadioPlayer: ObservableObject {
         state = .connecting
         updateNowPlaying()
         startConnectionTimeout()
+        updateSourceMenu()
         let expectedID = sessionID
         activateSessionThen { [weak self] in
             guard let self, self.sessionID == expectedID, let stream = self.currentStream else { return }
@@ -818,7 +844,7 @@ final class RadioPlayer: ObservableObject {
             }
         }
         position = clamped
-        if lastSource == .track { updateQueue(.setResumeSeconds(seconds: clamped)) }
+        if lastSource == .track { storeTrackPosition(clamped) }
         updateNowPlaying()
     }
 
@@ -871,7 +897,7 @@ final class RadioPlayer: ObservableObject {
             if let item = player?.currentItem {
                 let times = TrackTimes(duration: trackDuration, position: position).reading(
                     itemDuration: item.duration.seconds,
-                    queueDuration: queueView.current?.durationSeconds,
+                    queueDuration: playerSources.versionPosition == nil ? queueView.current?.durationSeconds : nil,
                     currentTime: seekTarget ?? item.currentTime().seconds
                 )
                 if trackDuration != times.duration { trackDuration = times.duration }
@@ -998,9 +1024,12 @@ final class RadioPlayer: ObservableObject {
         // ADR 0020 §Stream quality: no stream plays until the read of the master playlists is complete.
         currentStream = nil
         resolvedStreams = [:]
-        usingAlternateStream = false
+        let kind: SelectionItem = station.flatMap { play in
+            StationsModel.shared.view.rows.first { $0.id == play.id }?.kind
+        } == .typed ? .typedStation : .liveItem
+        playerSources.begin(item: kind, candidates: candidates, versions: liveRow?.versions ?? station?.versions ?? [])
         // musicindex ADR 0150 R-SOURCEORDER-2: the crate gives the first source and each next source.
-        let trial = SourceTrial(candidates: candidates)
+        let trial = playerSources.usualTrial()
         guard let firstSource = TrackSources.start(trial) else {
             throw PlaybackError(message: appText("Open Rainbrook and add a station first."))
         }
@@ -1041,6 +1070,8 @@ final class RadioPlayer: ObservableObject {
             self.transport = self.lastSource
             self.sessionActive = true
             self.updateChime()
+            self.playerSources.started(firstSource)
+            self.updateSourceMenu()
             self.startPlayer(stream: first, expectedID: expectedID)
         }
     }
@@ -1138,17 +1169,16 @@ final class RadioPlayer: ObservableObject {
 
     private func startPlayer(stream: PlaybackStream, expectedID: UUID) {
         let item = AVPlayerItem(url: stream.url)
-        if lastSource == .track, queueView.resumeSeconds > 0,
-           validDuration(queueView.current?.durationSeconds) == nil {
+        if lastSource == .track, trackResumePosition > 0, trackDuration == nil {
             // The player reads the audio length before it seeks to the stored position.
             resumeDurationTask = Task { @MainActor [weak self] in
                 let duration = try? await item.asset.load(.duration).seconds
                 guard let self, self.sessionID == expectedID, !Task.isCancelled else { return }
                 self.resumeDurationTask = nil
-                let storedPosition = self.queueView.resumeSeconds
+                let storedPosition = self.trackResumePosition
                 let resumePosition = TrackTimes.resumePosition(storedPosition, duration: duration)
                 if resumePosition != storedPosition {
-                    self.updateQueue(.setResumeSeconds(seconds: resumePosition))
+                    self.storeTrackPosition(resumePosition)
                     self.position = resumePosition
                 }
                 self.installPlayerItem(item, stream: stream, expectedID: expectedID)
@@ -1181,8 +1211,8 @@ final class RadioPlayer: ObservableObject {
         guard let newPlayer = player else { return }
         newPlayer.replaceCurrentItem(with: item)
         newPlayer.automaticallyWaitsToMinimizeStalling = true
-        if lastSource == .track, queueView.resumeSeconds > 0 {
-            seekItem(to: queueView.resumeSeconds)
+        if lastSource == .track, trackResumePosition > 0 {
+            seekItem(to: trackResumePosition)
         }
 
         let reader = IcyMetadataReader { [weak self] text in
@@ -1209,7 +1239,7 @@ final class RadioPlayer: ObservableObject {
         observeItemLogs(item, expectedID: expectedID)
         updateOutput()
         updateNowPlaying()
-        PlaybackDiagnostics.record("New item: alternate \(usingAlternateStream), played \(hasPlayed), drop \(dropSeconds ?? -1) s")
+        PlaybackDiagnostics.record("New item: played \(hasPlayed), drop \(dropSeconds ?? -1) s")
         windowTask?.cancel()
         windowTask = nil
         loggedSeekBar = nil
@@ -1297,6 +1327,7 @@ final class RadioPlayer: ObservableObject {
             startTrackPlayTime()
             if lastSource == .track, let current = queueView.current {
                 if plays.current == nil || state != .playing || trackPlayPaused {
+                    let priorPlayID = currentTrackPlayID
                     let oldItem = playItem
                     let result = updatePlays(.start(
                         itemId: current.id, playId: UUID().uuidString, durationSeconds: trackDuration, position: currentTrackPosition
@@ -1304,6 +1335,7 @@ final class RadioPlayer: ObservableObject {
                     if case .left(let moment) = result, let oldItem { boostMoments.send((moment, oldItem)) }
                     playItem = current
                     trackPlayPaused = false
+                    if currentTrackPlayID != priorPlayID { updateSourceMenu() }
                 }
             }
             // ADR 0035 §Pause and Stop: the clock stays stopped from the pause until the audio plays again.
@@ -1549,27 +1581,90 @@ final class RadioPlayer: ObservableObject {
         startNextSource(next)
     }
 
+    private var currentTrackPlayID: String? {
+        guard lastSource == .track, let play = plays.current, play.itemId == queueView.current?.id else { return nil }
+        return play.playId
+    }
+
+    func receiveTrackMedia(_ media: TrackMedia, playID: String) {
+        if playerSources.receive(media, playID: playID, currentPlayID: currentTrackPlayID) {
+            updateSourceMenu()
+        }
+    }
+
+    private func updateSourceMenu() {
+        let selection = playerSources.selection(playID: currentTrackPlayID, language: appLanguage)
+        let menu = state != .released && selection?.showsControl == true &&
+            (selection?.currentLabel != nil || currentStream?.url.isFileURL == true) ? selection : nil
+        if sourceMenu != menu { sourceMenu = menu }
+    }
+
+    func selectSource(_ entry: SourceEntry) {
+        guard request.wantsPlayback, let current = sourceMenu?.entries.first(where: {
+            $0.group == entry.group && $0.candidate == entry.candidate
+        }), !current.isCurrent else { return }
+        keepTrackPosition()
+        // A version is a different recording. A format after a version starts at the position of the main recording.
+        guard let selection = playerSources.select(current, playID: currentTrackPlayID, position: queueView.resumeSeconds)
+        else { return }
+        sourceTrial = selection.trial
+        if paused {
+            paused = false
+            resumeID = UUID()
+            limits.send(LimitsEvent.play)
+        }
+        startNextSource(selection.first)
+    }
+
     /// Starts the next source of the trial. It keeps the active audio session and the playback request.
     private func startNextSource(_ next: TrialSource) {
         PlaybackDiagnostics.record("Next source")
-        let stream = resolvedStreams[next.url] ?? PlaybackStream.plain(next.url)
-        currentStream = stream
         noAudioSeconds = next.noAudioSeconds
         // ADR 0021 §Two phases: a next source starts a new start phase.
         endDrop()
+        hasPlayed = false
+        releaseItem()
+        if hasPicture { hasPicture = false }
+        playerSources.started(next)
+        if lastSource == .track {
+            trackDuration = nil
+            position = trackResumePosition
+        }
+        state = .connecting
+        updateNowPlaying()
+        startConnectionTimeout()
+        let expectedID = sessionID
+        if lastSource != .track, resolvedStreams[next.url] == nil {
+            let quality = StreamQualitySetting().quality
+            Task { @MainActor [weak self] in
+                let resolved = await Self.resolveStreams([next.url], quality: quality)
+                guard let self, self.sessionID == expectedID, self.request.wantsPlayback else { return }
+                let stream = resolved.first ?? PlaybackStream.plain(next.url)
+                self.resolvedStreams[next.url] = stream
+                self.startChangedSource(stream, expectedID: expectedID)
+            }
+        } else {
+            startChangedSource(resolvedStreams[next.url] ?? PlaybackStream.plain(next.url), expectedID: expectedID)
+        }
+    }
+
+    private func startChangedSource(_ stream: PlaybackStream, expectedID: UUID) {
+        currentStream = stream
         if lastSource != .track {
             lastSource = stream.isHLS ? .hlsStation : .icecastStation
             transport = lastSource
             limits.send(LimitsEvent.sourceChange)
-            usingAlternateStream = !next.isFirst
+            liveSourceChanges.send(())
         }
-        hasPlayed = false
-        // releaseItem() sets a new session identifier. Then the callbacks of the previous item do nothing.
-        releaseItem()
-        state = .connecting
-        updateNowPlaying()
-        startConnectionTimeout()
-        startPlayer(stream: stream, expectedID: sessionID)
+        updateSourceMenu()
+        if sessionActive {
+            startPlayer(stream: stream, expectedID: expectedID)
+        } else {
+            activateSessionThen { [weak self] in
+                guard let self, self.sessionID == expectedID else { return }
+                self.startPlayer(stream: stream, expectedID: expectedID)
+            }
+        }
     }
 
     /// Ends the playback request and removes the item and the active station.
@@ -1590,6 +1685,8 @@ final class RadioPlayer: ObservableObject {
         resolvedStreams = [:]
         sourceTrial = nil
         noAudioSeconds = nil
+        playerSources.end()
+        if sourceMenu != nil { sourceMenu = nil }
     }
 
     /// musicindex ADR 0150 R-SOURCEORDER-2 item 2: the failure kind of a player error. The kind goes to the trial. A
@@ -1740,8 +1837,9 @@ final class RadioPlayer: ObservableObject {
         StationsModel.shared.cancelPlay()
         keepTrackPosition()
         releaseItem()
+        if sourceMenu != nil { sourceMenu = nil }
         if hasPicture { hasPicture = false }
-        if lastSource == .track { position = queueView.resumeSeconds }
+        if lastSource == .track { position = trackResumePosition }
         state = .released
         deactivateSession()
         updateNowPlaying()

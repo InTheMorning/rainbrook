@@ -15,7 +15,7 @@ extension LibraryTrack: Identifiable {
     public var queueItem: QueueItem {
         QueueItem(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title,
                   artist: artist.isEmpty ? nil : artist, imageAddress: artworkUrl, audioURL: audioURL, candidates: candidates,
-                  durationSeconds: durationSeconds.map(Double.init), isExplicit: isExplicit)
+                  versions: versions, durationSeconds: durationSeconds.map(Double.init), isExplicit: isExplicit)
     }
 }
 extension LibraryRelease: Identifiable {
@@ -110,7 +110,8 @@ extension LibraryTrack {
                   releaseDate: releaseDate.map { Int64($0.timeIntervalSince1970) },
                   artworkUrl: artworkURL?.absoluteString,
                   durationSeconds: durationSeconds.map(Int64.init), audioUrl: audioURL.absoluteString,
-                  candidates: TrackSources.candidates(audioURL: audioURL.absoluteString), match: nil, itemGuid: nil, channelValueBlocks: nil)
+                  candidates: TrackSources.candidates(audioURL: audioURL.absoluteString), versions: [],
+                  match: nil, itemGuid: nil, channelValueBlocks: nil)
     }
     public var librarySource: LibrarySource? {
         LibraryJSON.read(source)

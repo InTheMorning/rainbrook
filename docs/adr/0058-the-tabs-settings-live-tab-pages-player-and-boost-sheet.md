@@ -18,6 +18,8 @@
   **Report This Content** (musicindex ADR 0164 R-EXPLICIT-5 and R-EXPLICIT-6).
 - Revised: 2026-12-24, item 99 and the new item 110. A touch shows the playback controls of the full screen video
   (musicindex ADR 0165 R-VIDEO-2 items 5 to 7).
+- Revised: 2026-12-24, the new items 111 to 116. The player screen has the source line and its menu (musicindex ADR 0165
+  R-SELECT-1 to R-SELECT-5).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -44,7 +46,8 @@
     musicindex ADR 0125 R-VIEW-1 (the step function and the time event).
   - musicindex ADR 0139 R-NOTICE-2 (the pill of a removal).
   - musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
-    musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100 and item 110.
+    musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100 and item 110. R-SELECT-1 to R-SELECT-5: items 111
+    to 116.
   - musicindex ADR 0164 (`docs/adr/0164-the-phone-apps-hide-explicit-items-by-default.md` in musicindex),
     R-EXPLICIT-2 to R-EXPLICIT-6: items 101 to 109.
   - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item and of a
@@ -412,6 +415,25 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
      but only while the item plays. They stay during a drag of the seek bar, and while VoiceOver or Switch Control is
      on. Apple gives no public value for the time, so the 3 seconds are a choice of this app, open for the operator.
 
+### The source line
+
+111. Below the artist, the player screen shows the source line when the crate gives two or more entries. The line has the
+     label of the entry that plays and the symbol `chevron.up.chevron.down`. A tap opens the menu with **Formats** and
+     **Versions** (musicindex ADR 0165 R-SELECT-1 and R-SELECT-5). The menu keeps this order when it opens upward.
+112. The list comes from the queue item. For a track of the index, the track read of the boost value gives it again with
+     all alternates. The app sends no second request, and the playback does not wait. The line can thus show a moment
+     after the sound starts.
+113. A selection starts a new trial with the selected entry first and then the other formats. The play ID stays. The
+     selection also stays after a pause. It ends with a different item, a Stop or an interruption, for example a phone
+     call. Then the usual sequence starts.
+114. A version starts at zero, and the app does not store its position. After a version, a format starts at the position
+     of the main recording.
+115. While a downloaded file plays, the line shows **Downloaded** and no entry has a check mark. A selection plays from
+     the network, and the file stays.
+116. When the track read does not contain the address that plays, the line does not show.
+
+Items 112 to 116 are choices of this session, open for the operator (musicindex ADR 0165 open point 7 for item 115).
+
 ### The info menu
 
 49. The info button opens a menu with these groups, in this sequence:
@@ -758,6 +780,8 @@ Settings. The two apps keep one place.
   event (item 76).
 - A Core test: **Add** on a row gives a station from a feed in the station list, and the row then has `added` true
   (items 82 and 83).
+- Core tests in `PlayerSourcesTests` and `MusicIndexAPITests`: the list, the entry that plays, the selection, the start
+  position and the sequence after a failure (items 111 to 115).
 - A search for the Swift station rules gives no line: `git grep -nE "struct StreamAddress|maximumCount = 20" Rainbrook`
   (item 94).
 - The case files of `musicindex-api` check the 15 mechanical checks of musicindex ADR 0140.
@@ -791,6 +815,10 @@ A person must examine these items on an iPhone. Report each item as open until a
   below it. Tap it, and turn the phone. The full screen turns to landscape. After **Close**, the sound continues.
 - On the full screen, wait until the controls hide. Touch the picture. The controls show, and pause, play and the seek
   bar operate. They hide again after 3 seconds. With VoiceOver on, they stay.
+- Play an item with an audio file, a video file and an instrumental. The source line names the entry that plays. Select
+  the video. It starts at the same position. Select the instrumental. It starts at zero. Play the item again from its
+  row. It starts with the first source. An item with one source has no line.
+- Play a downloaded item with two sources. The line shows **Downloaded**.
 - Lock the phone while a video plays. The sound continues, and the lock screen shows the artwork. Open the app again.
   The picture shows at the play position.
 - The player screen has no **Settings** button. The info button opens the menu of item 49.

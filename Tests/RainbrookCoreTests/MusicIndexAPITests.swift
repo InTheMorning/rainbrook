@@ -21,8 +21,10 @@ final class MusicIndexAPITests: XCTestCase {
         // The lib gives no track value URL for a local key (ADR 0045 item 7).
         let privateFeed = await client.trackValue(feedGuid: "private:feed", trackGuid: "track", group: .music, playID: "p", now: 0)
         let privateTrack = await client.trackValue(feedGuid: "feed", trackGuid: "private:track", group: .music, playID: "p", now: 0)
-        XCTAssertNil(privateFeed)
-        XCTAssertNil(privateTrack)
+        XCTAssertNil(privateFeed.value)
+        XCTAssertNil(privateFeed.media)
+        XCTAssertNil(privateTrack.value)
+        XCTAssertNil(privateTrack.media)
         let calls = await http.callCount()
         XCTAssertEqual(calls, 0)
     }
@@ -114,13 +116,16 @@ extension MusicIndexAPITests {
         let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
         let client = MusicIndexClient(http: http)
 
-        let value = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "play-1", now: 0)
+        let (value, media) = await client.trackValue(
+            feedGuid: "feed", trackGuid: "track", group: .music, playID: "play-1", now: 0
+        )
 
         let requested = await http.requestedURLs()
         XCTAssertEqual(requested.map(\.absoluteString),
-                       ["\(defaultNode())/v1/feeds/feed/tracks/track?include=payment_routes"])
+                       ["\(defaultNode())/v1/feeds/feed/tracks/track?include=payment_routes%2Csource_enclosures"])
         let read = try XCTUnwrap(value)
         XCTAssertEqual(read, boostReadTrackValue(bytes: body, playId: "play-1"))
+        XCTAssertNotNil(media?.candidates.firstSource)
         XCTAssertTrue(read.hasValue)
         XCTAssertEqual(read.play.playId, "play-1")
         XCTAssertEqual(read.play.destinations.count, 1)
@@ -132,13 +137,54 @@ extension MusicIndexAPITests {
             .init(status: 429, retryAfter: "12", body: Data())
         ]))
         let failed = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
-        XCTAssertNil(failed)
+        XCTAssertNil(failed.value)
+        XCTAssertNil(failed.media)
         let stopped = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
-        XCTAssertNil(stopped)
+        XCTAssertNil(stopped.value)
+        XCTAssertNil(stopped.media)
         do {
             _ = try await client.playFeed(guid: "f", group: .music, now: 1)
             XCTFail("The 429 answer stops each read")
         } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 12)) }
+    }
+
+    func testOneTrackReadDecodesValueAndMediaIndependently() async throws {
+        let url = "https://media.example.org/instrumental.mp3"
+        let source: [String: Any] = [
+            "entity_id": "track", "entity_type": "track", "extraction_path": "alternate",
+            "is_primary": false, "observed_at": 0, "position": 1, "source": "feed",
+            "mime_type": "audio/mpeg", "rel": "instrumental", "url": url,
+        ]
+        let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture("track-payment-routes")) as? [String: Any])
+        var data = try XCTUnwrap(fixture["data"] as? [String: Any])
+        data["source_enclosures"] = [source]
+        let withValue = try JSONSerialization.data(withJSONObject: ["data": data])
+        data.removeValue(forKey: "payment_routes")
+        let withoutValue = try JSONSerialization.data(withJSONObject: ["data": data])
+        data.removeValue(forKey: "title")
+        let unreadableValue = try JSONSerialization.data(withJSONObject: ["data": data])
+        data = try XCTUnwrap(fixture["data"] as? [String: Any])
+        data["source_enclosures"] = "invalid"
+        let unreadableMedia = try JSONSerialization.data(withJSONObject: ["data": data])
+
+        let http = FakeMusicIndexHTTP([withValue, withoutValue, unreadableValue, unreadableMedia].map {
+            .init(status: 200, retryAfter: nil, body: $0)
+        })
+        let client = MusicIndexClient(http: http)
+        let both = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
+        XCTAssertEqual(both.value?.hasValue, true)
+        XCTAssertEqual(both.media?.versions.firstSource, url)
+        let noValue = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
+        XCTAssertEqual(noValue.value?.hasValue, false)
+        XCTAssertEqual(noValue.media, both.media)
+        let invalidValue = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
+        XCTAssertNil(invalidValue.value)
+        XCTAssertEqual(invalidValue.media, both.media)
+        let invalidMedia = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
+        XCTAssertEqual(invalidMedia.value, both.value)
+        XCTAssertNil(invalidMedia.media)
+        let calls = await http.callCount()
+        XCTAssertEqual(calls, 4)
     }
 }
 

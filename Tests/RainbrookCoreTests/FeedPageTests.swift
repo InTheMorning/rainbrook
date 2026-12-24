@@ -65,7 +65,7 @@ final class FeedPageTests: XCTestCase {
             let item = url.map {
                 FeedPageItem(isExplicit: false, group: .music, feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", artist: nil,
                              imageUrl: nil, audioUrl: $0, candidates: TrackSources.candidates(audioURL: $0),
-                             durationSecs: nil)
+                             versions: [], durationSecs: nil)
             }
             return FeedPageRow(isExplicit: false, id: UInt64(index), title: "T\(index)", titleIsFallback: false, artist: nil, artistIsFallback: false,
                                durationSecs: nil, imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))

@@ -80,7 +80,7 @@ The Stations section shows a status message in these cases:
 - The event is not reserved.
 - The relay client waits to connect again.
 
-With a second stream, the app plays it if the first stream fails (ADR 0054). The player screen shows "Alternate stream" while it plays.
+With a second stream, the app plays it if the first stream fails (ADR 0054).
 
 ## Configure playback
 
@@ -472,7 +472,7 @@ Complete these checks before normal use of the automation.
 | Tap **Retry** in a history entry. | The app sends the failed parts again. |
 | Open the app after the update, with an old stream saved. | The old stream and the live value address show as one selected station. |
 | Tap a station in the list. | The station plays. Its artwork and its title show. |
-| Give a station a primary stream that does not work. | The station plays the alternate stream after a maximum of 20 seconds. The player screen shows "Alternate stream". |
+| Give a station a primary stream that does not work. | The station plays the alternate stream after a maximum of 20 seconds. |
 | Play a station with an HLS stream. | The title and the artwork of the track show. |
 | Say "Play Rainbrook" with more than one station saved. | The selected station plays. |
 | Tap **Play** on a V4V track. | **Boost** is active for the first track (ADR 0018). |

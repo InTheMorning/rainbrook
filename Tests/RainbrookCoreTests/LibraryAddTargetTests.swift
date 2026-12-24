@@ -27,7 +27,7 @@ final class LibraryAddTargetTests: XCTestCase {
                                       releaseKind: nil, trackCount: 1, typeWord: nil, releaseArtist: nil,
                                       releaseArtistSource: nil, publishers: [])
         let item = FeedPageItem(isExplicit: false, group: .music, feedGuid: "r", trackGuid: "t", title: "Track", artist: nil,
-                                imageUrl: nil, audioUrl: "relative.mp3", candidates: [], durationSecs: nil)
+                                imageUrl: nil, audioUrl: "relative.mp3", candidates: [], versions: [], durationSecs: nil)
         let row = FeedPageRow(isExplicit: false, id: 0, title: "Track", titleIsFallback: false, artist: nil,
                              artistIsFallback: false, durationSecs: nil, imageUrl: nil,
                              pending: false, item: item, queueIndex: 0)
@@ -46,7 +46,7 @@ final class LibraryAddTargetTests: XCTestCase {
                                       releaseKind: nil, trackCount: 1, typeWord: nil, releaseArtist: nil,
                                       releaseArtistSource: nil, publishers: [])
         let selected = FeedPageItem(isExplicit: false, group: .music, feedGuid: "r", trackGuid: "t", title: "Track", artist: nil,
-                                    imageUrl: nil, audioUrl: "relative.mp3", candidates: [], durationSecs: nil)
+                                    imageUrl: nil, audioUrl: "relative.mp3", candidates: [], versions: [], durationSecs: nil)
         var current = selected
         current.audioUrl = "https://example.org/t.mp3"
         current.candidates = [MediaCandidate(kind: .enclosure, mimeType: nil, sources: ["https://example.org/t.mp3"])]

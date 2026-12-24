@@ -24,7 +24,7 @@ final class LiveItemLinesRuleTests: XCTestCase {
         liveItem: LiveTabRow(
             isExplicit: false, group: .music, status: "live", added: false, id: "item", section: .liveNow, feedGuid: "feed",
             title: "Live Show", feedTitle: "Show Feed", imageUrl: nil, scheduledStart: nil, scheduledEnd: nil,
-            streamUrl: nil, candidates: [], liveValues: [], showsLiveDot: true, canPlay: true
+            streamUrl: nil, candidates: [], versions: [], liveValues: [], showsLiveDot: true, canPlay: true
         ),
         stationName: "Radio Test"
     )

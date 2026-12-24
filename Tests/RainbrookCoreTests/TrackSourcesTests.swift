@@ -38,7 +38,10 @@ final class TrackSourcesTests: XCTestCase {
         var track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
                                  releaseTitle: "Release", typeWord: "Track", audioURL: URL(string: first)!)
         track.candidates = candidates
+        track.versions = [MediaCandidate(kind: .alternate, mimeType: "audio/mpeg",
+                                         sources: ["https://media.example.org/instrumental.mp3"], rel: "instrumental")]
         XCTAssertEqual(track.queueItem.candidates, candidates)
+        XCTAssertEqual(track.queueItem.versions, track.versions)
     }
 
     /// R-SOURCEORDER-2 item 3: the load error comes only after the last source fails.
@@ -88,5 +91,12 @@ final class TrackSourcesTests: XCTestCase {
         let mp3 = MediaCandidate(kind: .alternate, mimeType: "audio/MPEG; charset=binary", sources: [second])
         let hls = MediaCandidate(kind: .alternate, mimeType: "application/vnd.apple.mpegurl", sources: [second])
         XCTAssertEqual(TrackSources.playable([ogg, untyped, mp3, hls]), [untyped, mp3, hls])
+    }
+}
+
+extension MediaCandidate {
+    init(kind: MediaCandidateKind, mimeType: String?, sources: [String], rel: String? = nil) {
+        self.init(kind: kind, mimeType: mimeType, sources: sources, title: nil,
+                  bitrate: nil, height: nil, lang: nil, codecs: nil, rel: rel)
     }
 }

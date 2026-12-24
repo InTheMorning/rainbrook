@@ -3,7 +3,7 @@
 - Decision: musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-3. [ADR 0058](../adr/0058-the-tabs-settings-live-tab-pages-player-and-boost-sheet.md)
   items 97 to 100 give the form in this app.
 - Status: the code exists. The visual check for the operator is open.
-- The source line and the source menu (R-SELECT-1 to R-SELECT-5) are not in this task. They wait for musicindex-lib.
+- The source line and the source menu (R-SELECT-1 to R-SELECT-5) are not in this task. The owner is `source-task-001-line-and-menu.md`.
 
 ## Goal
 

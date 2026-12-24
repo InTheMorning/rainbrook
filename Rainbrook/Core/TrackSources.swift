@@ -4,6 +4,8 @@ import MusicIndexFFI
 /// One source of a trial for the player.
 public struct TrialSource: Equatable, Sendable {
     public let url: URL
+    public let urlText: String
+    public let candidateIndex: UInt32
     /// The time limit for the first audio in seconds.
     public let noAudioSeconds: Int
     /// The source is the first source of the first candidate.
@@ -58,13 +60,112 @@ public enum TrackSources {
     /// Gives the source of a `Try` action. A URL that Foundation cannot read is a failed source.
     private static func next(_ action: SourceAction, in trial: SourceTrial) -> TrialSource? {
         var action = action
-        while case .`try`(let candidate, let source, let text, _, let seconds) = action {
+        while case .`try`(let candidate, let source, let text, _, let seconds, _) = action {
             if let url = URL(string: text) {
-                return TrialSource(url: url, noAudioSeconds: Int(seconds), isFirst: candidate == 0 && source == 0)
+                return TrialSource(url: url, urlText: text, candidateIndex: candidate,
+                                   noAudioSeconds: Int(seconds), isFirst: candidate == 0 && source == 0)
             }
             action = trial.step(input: .failed(failure: .transport))
         }
         return nil
+    }
+}
+
+public struct PlayerSources {
+    private var item: SelectionItem?
+    private var candidates: [MediaCandidate] = []
+    private var versions: [MediaCandidate] = []
+    private var trackMedia: (playID: String, media: TrackMedia)?
+    public private(set) var currentURL: String?
+    public private(set) var versionPosition: Double?
+    /// The entry that the listener selected. It is nil after a failure gives a different candidate.
+    private var selected: SourceEntry?
+    public var hasSelection: Bool { selected != nil }
+
+    public init() {}
+
+    public mutating func begin(item: SelectionItem, candidates: [MediaCandidate], versions: [MediaCandidate]) {
+        self.item = item
+        self.candidates = TrackSources.playable(candidates)
+        self.versions = versions
+        currentURL = nil
+        versionPosition = nil
+        selected = nil
+    }
+
+    public mutating func end() {
+        item = nil
+        currentURL = nil
+        versionPosition = nil
+        selected = nil
+    }
+
+    @discardableResult
+    public mutating func receive(_ media: TrackMedia, playID: String, currentPlayID: String?) -> Bool {
+        guard playID == currentPlayID else { return false }
+        trackMedia = (playID, media)
+        return true
+    }
+
+    public func selection(playID: String?, language: String) -> SourceSelection? {
+        guard let item else { return nil }
+        let media = media(playID: playID)
+        let hasMedia = media.map { !$0.candidates.isEmpty || !$0.versions.isEmpty } ?? false
+        return sourceSelection(
+            item: item, candidates: formats(playID: playID),
+            versions: hasMedia ? media?.versions ?? [] : versions,
+            playableTypes: TrackSources.playableTypes, currentUrl: currentURL, language: language
+        )
+    }
+
+    private func media(playID: String?) -> TrackMedia? {
+        item == .track && trackMedia?.playID == playID ? trackMedia?.media : nil
+    }
+
+    /// The candidates of the track read, or else the candidates of the stored item.
+    private func formats(playID: String?) -> [MediaCandidate] {
+        media(playID: playID).flatMap { $0.candidates.isEmpty ? nil : TrackSources.playable($0.candidates) } ?? candidates
+    }
+
+    public func usualTrial() -> SourceTrial {
+        SourceTrial(candidates: candidates)
+    }
+
+    public mutating func select(
+        _ entry: SourceEntry, playID: String?, position: Double
+    ) -> (trial: SourceTrial, first: TrialSource, start: Double?)? {
+        guard let item, item != .typedStation, !entry.isCurrent else { return nil }
+        guard let (trial, first) = trial(of: entry, playID: playID) else { return nil }
+        let start = selectionStart(item: item, group: entry.group, position: position)
+        versionPosition = entry.group == .version ? start : nil
+        selected = entry
+        return (trial, first, start)
+    }
+
+    /// A new trial of the selected entry, for a play that continues after its item is lost.
+    public func selectedTrial(playID: String?) -> (trial: SourceTrial, first: TrialSource)? {
+        selected.flatMap { trial(of: $0, playID: playID) }
+    }
+
+    private func trial(of entry: SourceEntry, playID: String?) -> (trial: SourceTrial, first: TrialSource)? {
+        let trial = SourceTrial(candidates: selectedCandidates(candidates: formats(playID: playID), selected: entry.candidate))
+        return TrackSources.start(trial).map { (trial, $0) }
+    }
+
+    public mutating func started(_ source: TrialSource?) {
+        currentURL = source?.urlText
+        if let source, source.candidateIndex > 0 {
+            versionPosition = nil
+            selected = nil
+        }
+    }
+
+    public mutating func keepVersionPosition(_ position: Double) {
+        if versionPosition != nil { versionPosition = position }
+    }
+
+    public func resumePosition(storedPosition: Double) -> Double {
+        versionPosition ?? storedPosition
     }
 }
 

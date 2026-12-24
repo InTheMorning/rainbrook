@@ -16,7 +16,7 @@ final class PlayerFileTests: XCTestCase {
             isExplicit: false, group: .music, id: String(format: "00000000-0000-0000-0000-%012d", number),
             feedGuid: "fixture-feed", trackGuid: "track-\(number)", title: "Track \(number)", artist: "Artist",
             imageUrl: "https://example.com/art.jpg", audioUrl: "https://example.com/\(number).mp3",
-            candidates: TrackSources.candidates(audioURL: "https://example.com/\(number).mp3"), durationSeconds: 123.25
+            candidates: TrackSources.candidates(audioURL: "https://example.com/\(number).mp3"), versions: [], durationSeconds: 123.25
         )
     }
 

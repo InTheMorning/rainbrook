@@ -151,6 +151,10 @@ struct PlayerView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+                if let selection = player.sourceMenu {
+                    PlayerSourceMenu(selection: selection, select: player.selectSource)
+                        .equatable()
+                }
                 // ADR 0019: show the album below the artist. No line when there is no album.
                 if let album = trackInfo.lines.album {
                     Text(album)
@@ -178,13 +182,6 @@ struct PlayerView: View {
                         .foregroundStyle(player.state.errorMessage == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.danger))
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("playbackStatus")
-                }
-                // ADR 0054 §The source sequence item 17: show when a source after the first plays.
-                if player.usingAlternateStream {
-                    Text("Alternate stream")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("alternateStream")
                 }
                 if let guid = trackInfo.song?.itemGuid { LibraryRowFailureLine(anchorID: guid) }
             }
@@ -423,6 +420,55 @@ private struct PlayerInfoMenu: View, Equatable {
             do { try await Task.sleep(for: .seconds(2)) }
             catch { return }
             copyID = nil
+        }
+    }
+}
+
+@MainActor
+private struct PlayerSourceMenu: View, Equatable {
+    let selection: SourceSelection
+    let select: (SourceEntry) -> Void
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.selection == rhs.selection
+    }
+
+    var body: some View {
+        let label = selection.currentLabel ?? libraryItemWord(state: .downloaded, language: appLanguage)
+        Menu {
+            section(.format, title: selection.formatsTitle)
+            section(.version, title: selection.versionsTitle)
+        } label: {
+            HStack(spacing: 4) {
+                Text(label)
+                Image(systemName: "chevron.up.chevron.down")
+                    .accessibilityHidden(true)
+            }
+            .font(.footnote)
+            // The hierarchical style gives the tint color in a menu label.
+            .foregroundStyle(Color.secondary)
+            .lineLimit(1)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        // A menu that opens upward reverses its order without this.
+        .menuOrder(.fixed)
+        .menuActionDismissBehavior(.enabled)
+        .accessibilityIdentifier("sourceLine")
+    }
+
+    @ViewBuilder
+    private func section(_ group: SourceGroup, title: String) -> some View {
+        let entries = selection.entries.filter { $0.group == group }
+        if !entries.isEmpty {
+            Section(title) {
+                ForEach(entries, id: \.candidate) { entry in
+                    Toggle(entry.label, isOn: Binding(
+                        get: { entry.isCurrent },
+                        set: { if $0 { select(entry) } }
+                    ))
+                }
+            }
         }
     }
 }

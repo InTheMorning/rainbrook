@@ -3,6 +3,8 @@
 - Status: accepted on 2026-12-19. The orchestrator session relayed the operator choice to consolidate the station
   decision. The visual acceptance criteria are open.
 - Date: 2026-12-19
+- Revised: 2026-12-24, item 17. The source line of the player replaces the text "Alternate stream" (musicindex ADR 0165
+  R-SELECT-5 item 3).
 - Supersedes: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md), Stations with an alternate stream.
   This record restates each live rule of ADR 0017. It includes the changes of [ADR 0029](0029-the-app-name-is-rainbrook.md)
   Decision 5, [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) items 6 to 10,
@@ -74,7 +76,8 @@ ADR 0017 had three "Changed by" lines, so this record restates its live rules in
 15. After the last source, playback stops with the load error.
 16. The player does not go back to an earlier source in the same playback session. The next **Play** starts with
     the first source again.
-17. The player screen shows "Alternate stream" while a source after the first plays.
+17. The player screen shows no text for a source after the first of a typed station. For a station from a feed, the
+    source line names the entry that plays (ADR 0058 items 111 and 112).
 18. For the ICY sync and the boost trigger, a change of source is a new session:
     - The ICY sync has no ICY text until the first text of the new source. Its list of display states stays,
       because those states arrive before the audio.
@@ -128,6 +131,6 @@ A person must examine these items on an iPhone. Report each item as open until a
 
 - A tap on a station plays it. The artwork and the title of that station show.
 - Give a station a first stream that does not play. The station plays the second stream after a maximum of 15
-  seconds, and the player screen shows "Alternate stream".
+  seconds.
 - The HLS stream shows the title and the artwork of the track.
 - Siri and the Shortcuts **Play** action play the selected station.

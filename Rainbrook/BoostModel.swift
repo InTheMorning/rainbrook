@@ -96,6 +96,7 @@ final class BoostModel: ObservableObject {
     private var currentValueEnded = false
     /// The play of the queue track that plays, or nil. A station track clears it (ADR 0047 §Manual boost).
     private var currentPlay: (id: UUID, title: String, artist: String?)?
+    var onTrackMedia: ((TrackMedia, String) -> Void)?
 
     init(
         walletStore: WalletStore = WalletStore(secrets: KeychainSecretStore()),
@@ -336,8 +337,9 @@ final class BoostModel: ObservableObject {
                 feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group, playID: key,
                 now: ProcessInfo.processInfo.systemUptime
             )
+            let (value, media) = await track
+            if let media { self?.onTrackMedia?(media, play.playId) }
             let feed = await feedRead.value
-            let value = await track
             guard let self else { return }
             self.objectWillChange.send()
             self.playSongs[playID] = (nil, value?.hasSongs)

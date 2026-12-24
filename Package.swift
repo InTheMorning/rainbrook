@@ -1,6 +1,14 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
+// scripts/build-musicindex-ffi.sh writes the binary target of the binding (musicindex ADR 0117 R-CORE-7).
+#if os(macOS)
+// Xcode documents an XCFramework for a binary target. The TestFlight build uses it (ADR 0059).
+let bindingPath = "Vendor/musicindex-ffi/musicindex_ffiFFI.xcframework"
+#else
+let bindingPath = "Vendor/musicindex-ffi/musicindex_ffiFFI.artifactbundle"
+#endif
+
 let package = Package(
     name: "Rainbrook",
     platforms: [.iOS(.v17)],
@@ -35,7 +43,7 @@ let package = Package(
         // musicindex ADR 0117 R-CORE-7: the binding of musicindex-lib. scripts/build-musicindex-ffi.sh writes Vendor/.
         .binaryTarget(
             name: "musicindex_ffiFFI",
-            path: "Vendor/musicindex-ffi/musicindex_ffiFFI.artifactbundle"
+            path: bindingPath
         ),
         .target(
             name: "MusicIndexFFI",

@@ -254,8 +254,12 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   Live tab and the note of a node with no podcasts (musicindex ADR 0149, musicindex ADR 0140 R-LIVETAB-1).
 - `scripts/build-musicindex-ffi.sh` builds the binding and writes `Vendor/musicindex-ffi/`, which git ignores. It
   sets the musicindex-lib revision in one line. SwiftPM links the static library through a binary target with an
-  artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). The Xcode
-  project has no target for the binding, so an Xcode build fails until a Mac session adds it.
+  artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). On macOS
+  the script makes an XCFramework, and `Package.swift` selects it (ADR 0059). `Rainbrook.xcodeproj` links the binding
+  through the package.
+- `.github/workflows/testflight.yml` makes the TestFlight build with Xcode on a runner of GitHub Actions (ADR 0059).
+  Only the operator starts it ([runbook](docs/runbooks/app-store/release-signing.md)). Its first run is open. `xtool`
+  makes each other build.
 - musicindex ADR 0101 R-FEED-5 applies to this app and to each client app that starts from it:
   - Items 2 to 4 do not apply yet, because the crate reads each private feed (ADR 0045) and the app reads no suite
     frames. The app reads only the standard ID3 artist and title of an HLS stream (ADR 0025).

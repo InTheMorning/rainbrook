@@ -55,14 +55,15 @@ The script runs with Xcode on a Mac, or with the xcodebuild of x86sim on Linux.
 
 ## Install with Xcode
 
-1. Open `Rainbrook.xcodeproj` in Xcode on a Mac.
-2. Select the **Rainbrook** target.
-3. Select your development team in **Signing & Capabilities**.
-4. Change the bundle identifier to a unique identifier for your account.
-5. Select your iPhone as the run destination.
-6. Build and run the app.
-7. Tap **Settings**, tap **Add Station**, and enter a name and a direct MP3 or AAC stream URL.
-8. Tap **Save**, then tap the new station to start playback.
+1. Run `scripts/build-musicindex-ffi.sh`. On a Mac it needs the `llvm-tools` component of the Rust toolchain on `PATH`.
+2. Open `Rainbrook.xcodeproj` in Xcode on a Mac.
+3. Select the **Rainbrook** target.
+4. Select your development team in **Signing & Capabilities**.
+5. Change the bundle identifier to a unique identifier for your account.
+6. Select your iPhone as the run destination.
+7. Build and run the app.
+8. Tap **Settings**, tap **Add Station**, and enter a name and a direct MP3 or AAC stream URL.
+9. Tap **Save**, then tap the new station to start playback.
 
 Use Xcode 15 or a subsequent version that supports your iPhone's installed iOS version.
 The Xcode build includes the named **Play Rainbrook** and **Stop Rainbrook** App Intents.

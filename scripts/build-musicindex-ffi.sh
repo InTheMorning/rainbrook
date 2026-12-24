@@ -4,14 +4,16 @@
 #
 # The script reads the revision below from the musicindex-lib checkout with `git archive`. A change in the checkout
 # does not change the build. The script writes Vendor/musicindex-ffi/, which .gitignore excludes:
-# - musicindex_ffiFFI.artifactbundle: the static libraries for Linux and iOS, the header and a module map.
+# - On Linux, musicindex_ffiFFI.artifactbundle: the static libraries for Linux and iOS, the header and a module map.
+# - On macOS, musicindex_ffiFFI.xcframework: the static libraries for iOS, the same header and module map (ADR 0059).
 # - MusicIndexFFI/MusicIndexFFI.swift: the Swift file that UniFFI generates.
 # - MusicIndexFFI/ThirdPartyNotices.swift: the notices of the Licenses screen (musicindex ADR 0145 R-ABOUT-3 and
 #   R-ABOUT-4). It holds the Rust notices file of the pinned revision, the license texts of the app and of the lib,
 #   and the crates that `cargo tree` gives for the iOS targets.
 #
 # It needs a musicindex-lib checkout at ../../musicindex-lib (or in MUSICINDEX_LIB), the Rust toolchain 1.99.1 with
-# the targets aarch64-apple-ios and aarch64-apple-ios-sim, and the iPhone SDKs of xtool.
+# the targets aarch64-apple-ios and aarch64-apple-ios-sim. On Linux it needs the iPhone SDKs of xtool. On macOS it
+# needs Xcode, and the llvm-tools component of the Rust toolchain on PATH. macOS has bash 3.2, so use no newer syntax.
 set -euo pipefail
 
 # The musicindex-lib revision of the binding. Change it only in this line.
@@ -22,6 +24,7 @@ lib="${MUSICINDEX_LIB:-$root/../../musicindex-lib}"
 out="$root/Vendor/musicindex-ffi"
 work="$root/.build/musicindex-ffi"
 toolchain=1.99.1
+system="$(uname -s)"
 sdk="$HOME/.swiftpm/swift-sdks/darwin.artifactbundle"
 ios_sdk="$sdk/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk"
 sim_sdk="$sdk/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk"
@@ -36,6 +39,12 @@ fail() {
 xcode folder, or set MUSICINDEX_LIB to its folder, then run this script again."
 commit="$(git -C "$lib" rev-parse --verify "$lib_revision^{commit}" 2>/dev/null)" || fail "musicindex ADR 0117 \
 R-CORE-7: musicindex-lib has no commit $lib_revision. Run git fetch in $lib, then run this script again."
+if [ "$system" = Darwin ]; then
+    ios_sdk="$(xcrun --sdk iphoneos --show-sdk-path)" || fail "ADR 0059: Xcode has no iPhone SDK. Select an Xcode \
+with xcode-select or DEVELOPER_DIR, then run this script again."
+    sim_sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)" || fail "ADR 0059: Xcode has no iPhone simulator SDK."
+    runtime="$(xcrun clang --print-resource-dir)/lib/darwin"
+fi
 [ -d "$ios_sdk" ] || fail "musicindex ADR 0117 R-CORE-7: $ios_sdk is missing. Install the Darwin SDK of xtool, then \
 run this script again."
 [ -d "$sim_sdk" ] || fail "musicindex ADR 0117 R-CORE-7: $sim_sdk is missing. Install the Darwin SDK of xtool."
@@ -66,7 +75,7 @@ $notices_version. Ask the lib session to make the notices file with rustc $rustc
 change toolchain= in this script to $notices_version."
 
 stamp="$out/revision"
-layout="$commit layout-3 $(cat "$0" "$root/LICENSE" "$root/LICENSE-EXCEPTION" | sha256sum | cut -d ' ' -f 1)"
+layout="$commit layout-4 $system $(cat "$0" "$root/LICENSE" "$root/LICENSE-EXCEPTION" | git hash-object --stdin)"
 if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$layout" ]; then
     echo "musicindex-ffi at $commit is already built."
     exit 0
@@ -80,17 +89,22 @@ mkdir -p "$src"
 git -C "$lib" archive "$commit" | tar -x -m -C "$src"
 export CARGO_TARGET_DIR="$work/target"
 
-# Linux: the host static library. Only --crate-type staticlib, so no cdylib link occurs.
+# The host static library. Only --crate-type staticlib, so no cdylib link occurs.
 (cd "$src" && cargo "+$toolchain" rustc --locked --release -p musicindex-ffi --lib --crate-type staticlib)
 # iOS: ld64.lld cannot link the cdylib, so build only the static library.
-(cd "$src" && SDKROOT="$ios_sdk" IPHONEOS_DEPLOYMENT_TARGET=17.0 \
-    CARGO_TARGET_AARCH64_APPLE_IOS_LINKER="$sdk/toolset/bin/ld64.lld" \
-    cargo "+$toolchain" rustc --locked --release -p musicindex-ffi --lib --crate-type staticlib \
-    --target aarch64-apple-ios)
-(cd "$src" && SDKROOT="$sim_sdk" IPHONEOS_DEPLOYMENT_TARGET=17.0 \
-    CARGO_TARGET_AARCH64_APPLE_IOS_SIM_LINKER="$sdk/toolset/bin/ld64.lld" \
-    cargo "+$toolchain" rustc --locked --release -p musicindex-ffi --lib --crate-type staticlib \
-    --target aarch64-apple-ios-sim)
+build_ios() {
+    (cd "$src" && IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo "+$toolchain" rustc --locked --release -p musicindex-ffi --lib \
+        --crate-type staticlib --target "$1")
+}
+if [ "$system" = Darwin ]; then
+    # SDKROOT of iOS would also apply to the build scripts, which run on macOS. The compiler finds each SDK with xcrun.
+    build_ios aarch64-apple-ios
+    build_ios aarch64-apple-ios-sim
+else
+    SDKROOT="$ios_sdk" CARGO_TARGET_AARCH64_APPLE_IOS_LINKER="$sdk/toolset/bin/ld64.lld" build_ios aarch64-apple-ios
+    SDKROOT="$sim_sdk" CARGO_TARGET_AARCH64_APPLE_IOS_SIM_LINKER="$sdk/toolset/bin/ld64.lld" \
+        build_ios aarch64-apple-ios-sim
+fi
 (cd "$src" && cargo "+$toolchain" build --locked --release -p musicindex-ffi --features bindgen --bin uniffi-bindgen)
 
 host_lib="$CARGO_TARGET_DIR/release/libmusicindex_ffi.a"
@@ -103,8 +117,12 @@ rm -rf "$gen"
 
 rm -rf "$out"
 bundle="$out/musicindex_ffiFFI.artifactbundle"
-mkdir -p "$bundle/include" "$bundle/x86_64-unknown-linux-gnu" "$bundle/aarch64-apple-ios" \
-    "$bundle/aarch64-apple-ios-simulator" "$out/MusicIndexFFI"
+if [ "$system" = Darwin ]; then
+    # xcodebuild copies the files of this folder into the XCFramework.
+    bundle="$work/xcframework-input"
+    rm -rf "$bundle"
+fi
+mkdir -p "$bundle/include" "$bundle/aarch64-apple-ios" "$bundle/aarch64-apple-ios-simulator" "$out/MusicIndexFFI"
 cp "$gen/musicindex_ffiFFI.h" "$bundle/include/"
 # musicindex ADR 0117 R-CORE-7 item 2: the generated module map uses "Darwin", and Linux has no such module.
 cat > "$bundle/include/module.modulemap" <<'MAP'
@@ -113,7 +131,6 @@ module musicindex_ffiFFI {
     export *
 }
 MAP
-cp "$host_lib" "$bundle/x86_64-unknown-linux-gnu/"
 cp "$ios_lib" "$bundle/aarch64-apple-ios/"
 cp "$sim_lib" "$bundle/aarch64-apple-ios-simulator/"
 # Remove only members whose global definitions all occur in the platform's clang runtime.
@@ -154,7 +171,15 @@ for platform, name in [("aarch64-apple-ios", "ios"), ("aarch64-apple-ios-simulat
     subprocess.run(["llvm-ar", "d", str(library), *removed], check=True)
     print(f"Removed {len(removed)} compiler builtins members from {library}.")
 PY
-cat > "$bundle/info.json" <<'JSON'
+if [ "$system" = Darwin ]; then
+    xcodebuild -create-xcframework \
+        -library "$bundle/aarch64-apple-ios/libmusicindex_ffi.a" -headers "$bundle/include" \
+        -library "$bundle/aarch64-apple-ios-simulator/libmusicindex_ffi.a" -headers "$bundle/include" \
+        -output "$out/musicindex_ffiFFI.xcframework"
+else
+    mkdir -p "$bundle/x86_64-unknown-linux-gnu"
+    cp "$host_lib" "$bundle/x86_64-unknown-linux-gnu/"
+    cat > "$bundle/info.json" <<'JSON'
 {
   "schemaVersion": "1.0",
   "artifacts": {
@@ -182,6 +207,7 @@ cat > "$bundle/info.json" <<'JSON'
   }
 }
 JSON
+fi
 cp "$gen/musicindex_ffi.swift" "$out/MusicIndexFFI/MusicIndexFFI.swift"
 
 # musicindex ADR 0145 R-ABOUT-4 item 3: copy the Rust notices file of the pinned revision. The crate list of the

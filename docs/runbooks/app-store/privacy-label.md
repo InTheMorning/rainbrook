@@ -1,6 +1,8 @@
 # Draft: App Privacy Label (C13)
 
-- Status: draft. The operator selects option A or option B, then enters the answers in App Store Connect > App Privacy.
+- Status: draft. The operator selected "Data Not Collected". The condition in §The Decision is open.
+- Operator choice, 2026-12-24, relayed by the orchestrator session: the server stops the request log for the API
+  routes, so the label is "Data Not Collected".
 - Owner: [the submission plan](../../plans/app-store-submission-plan.md) §The privacy label.
 - Examined on 2026-12-24: Rainbrook `6cc6fe3`, musicindex-lib `2034e2d`, and the server log change of 2026-12-16 (D4).
 - When the code changes what leaves the phone, change this file in the same commit.
@@ -9,21 +11,24 @@ Apple's definition: "'Collect' refers to transmitting data off the device in a w
 third-party partners to access it for a period longer than what is necessary to service the transmitted request in real
 time."
 
-## The One Decision
+## The Decision
 
-The web server of Music Index keeps the path and the time of each request for approx. 5 weeks. A path can name the
-release that a person opened. The line has no IP address, no search words and no device name, so nobody can connect it
-to a person.
+The answer in App Store Connect > App Privacy is "No, we do not collect data from this app". The store page then shows
+"Data Not Collected". `NSPrivacyCollectedDataTypes` in `Rainbrook/PrivacyInfo.xcprivacy` is empty, which agrees.
 
-| Option | Answer | Good | Bad |
-| --- | --- | --- | --- |
-| A (recommended) | "Yes, we collect data". One type: **Usage Data > Product Interaction**. Purpose: App Functionality. Linked to the user: No. Tracking: No. | It agrees with the literal definition, because the server keeps the line longer than the request. | The store page shows "Data Not Linked to You". |
-| B | "No, we do not collect data from this app". | The store page shows "Data Not Collected". | It is correct only if the server does not keep the path. An agent of `website` must first remove the path from the log. |
+**Condition:** this answer is correct only after the operator does these two steps:
 
-Inference: Apple gives no example for a log with no person in it. Option A is the careful reading.
+1. Deploy the `website` change that stops the request log.
+2. Delete the old log files on the server.
 
-Option A also needs one entry in `NSPrivacyCollectedDataTypes` of `Rainbrook/PrivacyInfo.xcprivacy`. The list is empty
-now. An agent makes that change after the decision.
+The change must include each path of the server that the app requests and that can name a release or a cover:
+
+- The API on `api.musicindex.org`, and its relay.
+- The covers in `musicindex.org/art`. The path contains a part of the SHA-256 value of the cover address.
+
+Do not enter the answer before the two steps are complete. If the server keeps such a path again, the answer changes to
+**Usage Data > Product Interaction**, for App Functionality, not linked to the user, with no tracking. The privacy
+manifest then needs the same entry.
 
 ## The Answer For Each Data Type
 
@@ -42,7 +47,7 @@ now. An agent makes that change after the decision.
 | Search History | No | Search words go to the index to get the results. The server log does not keep them. |
 | Identifiers | No | The app makes no user ID and reads no advertising ID. Each boost has a new random ID. |
 | Purchases | No | The app has no purchase. |
-| Usage Data | Product Interaction in option A, No in option B | The path in the server log. The app has no analytics code. |
+| Usage Data | No, with the condition in §The Decision | The server keeps no path of a request. The app has no analytics code. |
 | Diagnostics | No | The playback log stays on the phone. A person can copy or share it (`PlaybackLogView.swift:42`). |
 | Surroundings, Body | No | The app uses no such sensor. The camera reads only the QR code of a wallet, and the app stores no image. |
 | Other Data | No | No other request exists (see the next section). |

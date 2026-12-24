@@ -248,6 +248,9 @@ The reviewer cannot test a boost with no wallet. The notes (maximum 4000 bytes) 
   decision.
 - D4. **Server logs.** Do `api.musicindex.org` and the relay keep requests or IP addresses? The privacy label and
   the privacy policy depend on the answer.
+  Operator choice, 2026-12-24, relayed by the orchestrator session: the server stops the request log for the API
+  routes, and the label is "Data Not Collected". The label is correct only after the operator deploys that change and
+  deletes the old log files. [The label draft](../runbooks/app-store/privacy-label.md) has the condition.
 - D5. **France.** File the French encryption declaration, or remove France from the countries of the app (B3).
 
 ## Compliance Checklist

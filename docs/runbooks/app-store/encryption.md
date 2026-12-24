@@ -67,8 +67,9 @@ standards body published them. They combine the published algorithms of the tabl
 
 Operator choice, 2026-12-24: the two plists have no `ITSAppUsesNonExemptEncryption` key while Apple examines the
 statement of ANSSI. With the value `YES` and no key value of Apple, the upload failed. Without the key, App Store Connect
-asks the encryption questions for each build ([Apple documentation][apple-encryption]). No upload without the key has
-passed yet, so the next TestFlight run is the test.
+asks the encryption questions for each build ([Apple documentation][apple-encryption]). On 2026-12-24, the upload from
+`2fff811` without the key passed. Build 4.2 showed Missing Compliance. After the operator gave the answers for standard
+algorithms and No for France, the state was Ready to Submit.
 
 The operator answers the questions with the table below for each build. While France is not in the countries of the app,
 the answer for France is No, and no tester is in France.

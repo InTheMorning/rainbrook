@@ -271,8 +271,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - When the lib pin moves, examine the cryptography. A new, removed or changed encryption algorithm or key length is a
   stop before the release ([runbook](docs/runbooks/app-store/encryption.md), §Stop: A Change Of The Cryptography).
 - `.github/workflows/testflight.yml` makes the TestFlight build with Xcode on a runner of GitHub Actions (ADR 0059).
-  Only the operator starts it ([runbook](docs/runbooks/app-store/release-signing.md)). No run has passed yet. `xtool`
-  makes each other build.
+  Only the operator starts it ([runbook](docs/runbooks/app-store/release-signing.md)). `xtool` makes each other build.
 - musicindex ADR 0101 R-FEED-5 applies to this app and to each client app that starts from it:
   - Items 2 to 4 do not apply yet, because the crate reads each private feed (ADR 0045) and the app reads no suite
     frames. The app reads only the standard ID3 artist and title of an HLS stream (ADR 0025).

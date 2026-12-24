@@ -1,6 +1,6 @@
 # ADR 0059: GitHub Actions makes the TestFlight build
 
-- Status: accepted. The workflow exists. No run has passed yet.
+- Status: accepted. The workflow made the first TestFlight build on 2026-12-24.
 - Date: 2026-12-24
 - Owner: the operator (choice of 2026-12-24, relayed by the orchestrator session).
 - Bar: opposite choice by mistake. `xtool` makes each other build of the app, and an agent can use it for a release.
@@ -64,4 +64,5 @@ Xcode. No source confirms that Xcode reads a `staticLibrary` artifact bundle for
 - Manual: the review of a change to the workflow examines items 2 to 7. No incident exists, so no test reads the
   workflow file.
 - Manual, by the operator: the first run gives a build that App Store Connect accepts
-  ([the runbook](../runbooks/app-store/release-signing.md), plan item C31). This check is open.
+  ([the runbook](../runbooks/app-store/release-signing.md), plan item C31). Done on 2026-12-24: App
+  Store Connect accepted build 4.2 of `2fff811`.

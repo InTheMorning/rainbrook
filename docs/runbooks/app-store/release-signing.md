@@ -86,8 +86,9 @@ https://developer.apple.com/account#MembershipDetailsCard
 4. Wait for the green check mark. If a step fails, give the run number to the agent.
 5. Open App Store Connect, click **Rainbrook**, then **TestFlight**. Apple processes the build before it shows as
    ready.
-6. Answer the export compliance questions for each build with [the encryption runbook](encryption.md). Add no tester
-   in France while France is not in the countries of the app.
+6. The build shows **Missing Compliance**. Answer the export compliance questions for each build with
+   [the encryption runbook](encryption.md). Then the build shows **Ready to Submit**. Add no tester in France while
+   France is not in the countries of the app.
 7. Read the email messages of Apple. Give each `ITMS` code to the agent.
 
 ## The Check That Proves The Signature

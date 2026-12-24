@@ -24,11 +24,9 @@ public struct SearchFields: Sendable {
         list = fieldListRows(
             text: text, cursor: UInt32(clamping: cursor), library: .absent, options: options
         )
-        // musicindex ADR 0118 R-QUERY-7 item 4: a term with no letters gives no field row. The crate gives each field for it.
-        let hasEmptyTerm = list.edit.map { $0.start == $0.end } ?? false
-        rows = list.rows.compactMap {
+        rows = list.rows.map {
             switch $0 {
-            case let .field(field): hasEmptyTerm ? nil : .field(field)
+            case let .field(field): .field(field)
             case let .value(token, value): .value(token: token, value: value)
             }
         }

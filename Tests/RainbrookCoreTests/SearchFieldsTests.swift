@@ -9,8 +9,11 @@ final class SearchFieldsTests: XCTestCase {
     )
 
     func testAbsentLibraryAndExamples() {
-        let tokens = SearchFields(text: "", cursor: 0, options: options).list.rows.compactMap { row -> String? in
-            if case let .field(field) = row { field.token } else { nil }
+        // An empty term gives no row (musicindex ADR 0118 R-QUERY-7 item 4), so each first letter gives its fields.
+        let tokens = "abcdefghijklmnopqrstuvwxyz".flatMap { letter in
+            SearchFields(text: String(letter), cursor: 1, options: options).rows.compactMap { row -> String? in
+                if case let .field(field) = row { field.token } else { nil }
+            }
         }
         XCTAssertFalse(tokens.isEmpty)
         XCTAssertTrue(Set(tokens).isDisjoint(with: ["is:", "playlist:", "has:", "in:"]))

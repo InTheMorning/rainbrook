@@ -196,7 +196,7 @@ private struct MiniPlayer: View {
             window: player.window,
             position: player.position,
             durationSeconds: player.trackDuration
-        ))
+        ), language: appLanguage)
     }
 
     var body: some View {

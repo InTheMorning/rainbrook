@@ -42,7 +42,7 @@ public struct TrackSection: Equatable, Sendable {
 
     /// The Reverse toggle, or nil for a page with no Reverse (musicindex ADR 0054 R-LIST-14).
     public func reverseItem(reversed: Bool) -> PageReverseItem? {
-        pageReverseItem(kind: kind, trackCount: trackCount, reversed: reversed)
+        pageReverseItem(kind: kind, trackCount: trackCount, reversed: reversed, language: appLanguage)
     }
 
     public static func footer(hasGrayTrack: Bool) -> String? {

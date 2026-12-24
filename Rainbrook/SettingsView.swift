@@ -184,9 +184,11 @@ struct SettingsView<MiniPlayerView: View>: View {
 /// the page closes. It has no Save button.
 private struct SavedFilterSettingsView: View {
     @State private var editor: SavedFilterEditor
+    @Bindable private var store: SavedCatalogFilter
     @FocusState private var isFocused: Bool
 
     init(store: SavedCatalogFilter) {
+        self.store = store
         _editor = State(initialValue: SavedFilterEditor(store: store))
     }
 
@@ -214,6 +216,12 @@ private struct SavedFilterSettingsView: View {
                 }
             } footer: {
                 Text("Search and Live hide each result that this filter removes. Library shows each saved item. Use a minus sign before each term. Example: -host:wavlake.com hides the releases from wavlake.com. Clear the field to show all results.")
+            }
+            if store.showsPublicPlaylistsToggle {
+                Section {
+                    Toggle("Apply to public playlists", isOn: $store.appliesToPublicPlaylists)
+                        .accessibilityIdentifier("savedFilterPublicPlaylists")
+                }
             }
         }
         .keyboardDismissal()

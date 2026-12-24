@@ -19,10 +19,10 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(rows.first?["stream"] as? String, "https://stream.example/live")
         XCTAssertEqual(rows.first?["alternateStream"] as? String, "https://stream.example/alt")
         XCTAssertEqual(defaults.string(forKey: "rainbrook.selectedStationID"), "a")
-        XCTAssertEqual(store.read(baseURL: base).view(), model.view())
+        XCTAssertEqual(store.read(baseURL: base).view(language: "en"), model.view(language: "en"))
         let removed = try XCTUnwrap(model.update(event: .delete(id: "a")).deletion)
         _ = io.update(event: .restore(deletion: removed))
-        XCTAssertEqual(store.read(baseURL: base).view().selected, "a")
+        XCTAssertEqual(store.read(baseURL: base).view(language: "en").selected, "a")
     }
 
     func testRefusedStoredTextReportsErrorAndGivesEmptyList() {
@@ -33,7 +33,7 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
             var reported = false
             let list = store.read(baseURL: base) { _ in reported = true }
             XCTAssertTrue(reported)
-            XCTAssertTrue(list.view().rows.isEmpty)
+            XCTAssertTrue(list.view(language: "en").rows.isEmpty)
         }
     }
 
@@ -74,7 +74,7 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(finished.stations.rows.first?.showsLiveDot, true)
         let requests = await http.urls
         XCTAssertEqual(requests, Array(repeating: "https://node.example/podcast/v1/feeds/feed%2Fa", count: 2))
-        XCTAssertEqual(store.read(baseURL: base).view().rows.first?.candidates, [])
+        XCTAssertEqual(store.read(baseURL: base).view(language: "en").rows.first?.candidates, [])
     }
 
     func testStationRunnerDeliversNetworkFailure() async throws {

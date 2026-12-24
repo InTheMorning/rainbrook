@@ -624,7 +624,7 @@ private struct BrowserResultRow: View {
         FollowableRow(follow: row.target.route.follow, surface: .groupedRow) {
             RowLink(route: row.target.route, hasStateIcon: addTarget != nil) { label }
                 .buttonStyle(.plain)
-                .accessibilityHint(row.linkState.map { linkStateView(state: $0).helpText } ?? "")
+                .accessibilityHint(row.linkState.map { linkStateView(state: $0, language: appLanguage).helpText } ?? "")
         }
         .libraryRowFailure(anchorID: row.id)
     }

@@ -19,13 +19,13 @@ final class StationsModel {
     private let store = StationStore()
 
     private init() {
-        view = StationList(baseUrl: defaultNode()).view()
+        view = StationList(baseUrl: defaultNode()).view(language: appLanguage)
     }
 
     func configure(client: MusicIndexClient) {
         guard runner == nil else { return }
         let list = store.read(baseURL: client.base, failed: Self.readFailed)
-        view = list.view()
+        view = list.view(language: appLanguage)
         let runner = ListRunner(list: StationIO(model: list, store: store), http: client.http)
         self.runner = runner
         observation = Task { [weak self] in

@@ -33,7 +33,7 @@ final class LibraryModel: ObservableObject {
         let io = Self.makeIO(base: client.base, store: store, follows: follows)
         self.io = io
         model = io.model
-        contents = model.view()
+        contents = model.view(language: appLanguage)
         runner = ListRunner(list: io, http: client.http)
     }
 
@@ -56,7 +56,7 @@ final class LibraryModel: ObservableObject {
         self.io = io
         model = io.model
         runner = ListRunner(list: io, http: client.http)
-        contents = model.view()
+        contents = model.view(language: appLanguage)
         if loaded {
             send(.filter(filter: SavedCatalogFilter.shared.filter))
             observeRunner()
@@ -68,7 +68,7 @@ final class LibraryModel: ObservableObject {
         observation = Task { [weak self] in
             for await _ in await runner.views {
                 guard !Task.isCancelled, let self, self.runner === runner else { break }
-                self.contents = self.model.view()
+                self.contents = self.model.view(language: appLanguage)
             }
         }
     }
@@ -80,7 +80,8 @@ final class LibraryModel: ObservableObject {
         let source = SavedCatalogFilter.shared
         effects = Task { [weak self] in
             // The filter is for the catalog requests: the followed feeds of the Live tab and the public playlists.
-            // It does not change the saved rows (musicindex ADR 0128 R-QUERY-25 item 7).
+            // It does not change the saved rows (musicindex ADR 0128 R-QUERY-25 item 7). PlaylistsView sends the toggle
+            // of the public playlists.
             let (filter, updates) = source.subscription()
             self?.send(.filter(filter: filter))
             for await filter in updates {
@@ -105,7 +106,7 @@ final class LibraryModel: ObservableObject {
     private func send(_ events: [LibraryEvent]) -> Bool {
         do {
             let work = try io.apply(events)
-            contents = model.view()
+            contents = model.view(language: appLanguage)
             error = nil
             let previous = transport
             let runner = runner
@@ -116,7 +117,7 @@ final class LibraryModel: ObservableObject {
             return true
         } catch {
             _ = try? model.update(event: .load(library: libraryStore.readBytes(), follows: followStore.readBytes()))
-            contents = model.view()
+            contents = model.view(language: appLanguage)
             self.error = appText("The Library could not be saved. Try again.")
             return false
         }

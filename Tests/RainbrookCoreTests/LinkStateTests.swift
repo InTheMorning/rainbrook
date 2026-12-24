@@ -23,9 +23,9 @@ final class LinkStateTests: XCTestCase {
             let subtitle = PageSubtitle(text: "Band", isFallback: false, state: state, link: .search(query: "Band"))
             let values = HeaderLinkText(subtitle: subtitle)
             XCTAssertEqual(values.name, "Band")
-            XCTAssertEqual(values.helpText, state.map { linkStateView(state: $0).helpText } ?? "")
+            XCTAssertEqual(values.helpText, state.map { linkStateView(state: $0, language: "en").helpText } ?? "")
             if state == .roleFromRelease || state == .claim {
-                XCTAssertEqual(values.name + values.stateText, linkRowText(state: state!, roleWord: "Band"))
+                XCTAssertEqual(values.name + values.stateText, linkRowText(state: state!, roleWord: "Band", language: "en"))
             } else {
                 XCTAssertEqual(values.stateText, "")
             }

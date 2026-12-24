@@ -36,19 +36,19 @@ final class PlaylistMigrationFixtureTests: XCTestCase {
         let bytes = try fixture("library")
         let model = MusicIndexFFI.LibraryModel()
         _ = try model.update(event: .load(library: bytes, follows: nil))
-        let release = try XCTUnwrap(model.view().releases.first)
+        let release = try XCTUnwrap(model.view(language: "en").releases.first)
         XCTAssertEqual(release.title, "Private Album")
         guard case .privateFeed(let storedSource) = release.librarySource else {
             return XCTFail("Missing stored feed URL")
         }
-        XCTAssertEqual(storedSource.url, model.view().privateFeeds.first?.source.url)
+        XCTAssertEqual(storedSource.url, model.view(language: "en").privateFeeds.first?.source.url)
         guard case .privateFeed(let trackSource) = release.tracks.first?.librarySource else {
             return XCTFail("Missing stored track feed URL")
         }
         XCTAssertEqual(trackSource.url, storedSource.url)
-        XCTAssertEqual(model.view().privateFeeds.first?.source.url, "https://example.com/private/music.xml?token=secret")
-        XCTAssertEqual(model.view().privateFeeds.first?.source.etag, "example-tag")
-        XCTAssertEqual(model.view().privateFeeds.first?.source.lastFetch, -978_307_100)
+        XCTAssertEqual(model.view(language: "en").privateFeeds.first?.source.url, "https://example.com/private/music.xml?token=secret")
+        XCTAssertEqual(model.view(language: "en").privateFeeds.first?.source.etag, "example-tag")
+        XCTAssertEqual(model.view(language: "en").privateFeeds.first?.source.lastFetch, -978_307_100)
         let blocks = try XCTUnwrap(release.valueBlocks)
         let values = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(blocks.utf8)) as? [[String: Any]])
         XCTAssertEqual(values.first?["valueType"] as? String, "lightning")

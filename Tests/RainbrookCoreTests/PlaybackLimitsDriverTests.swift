@@ -13,8 +13,8 @@ final class PlaybackLimitsDriverTests: XCTestCase {
         driver.onAction = { [unowned self] action in
             switch action {
             case .releaseAtPauseLimit: self.log.append("release")
-            case .stopAtDropLimit(let message): self.log.append("stop: \(message)")
-            case .failAtStallBudget(let message): self.log.append("fail: \(message)")
+            case .stopAtDropLimit: self.log.append("stop")
+            case .failAtStallBudget: self.log.append("fail")
             case .startChime, .stopChime: self.log.append("chime action")
             }
         }
@@ -82,7 +82,7 @@ final class PlaybackLimitsDriverTests: XCTestCase {
         XCTAssertEqual(driver.view.phase, LimitsPhase.none)
     }
 
-    /// The chime of a drop stops 30 s after it starts, and the drop limit stops at 300 s with the lib message.
+    /// The chime of a drop stops 30 s after it starts, and the drop limit stops at 300 s. The lib gives the text of that state.
     func testDropChimeAndDropLimit() {
         let driver = makeDriver()
         driver.send(LimitsEvent.dropStart)
@@ -93,8 +93,11 @@ final class PlaybackLimitsDriverTests: XCTestCase {
         XCTAssertFalse(driver.view.chimeAllowed)
         clock = 300
         driver.time()
-        XCTAssertEqual(log, ["chime true", "chime false",
-                             "stop: The network did not come back within 5 minutes. Tap Play to continue."])
+        XCTAssertEqual(log, ["chime true", "chime false", "stop"])
+        XCTAssertEqual(PlaybackState.failedAtDropLimit.errorMessage,
+                       "The network did not come back within 5 minutes. Tap Play to continue.")
+        XCTAssertNotNil(PlaybackState.failedAtStallBudget.errorMessage)
+        XCTAssertFalse(RelaySessionRule.keepsRelaySession(.failedAtDropLimit))
     }
 
     func testClockGivesSeconds() {

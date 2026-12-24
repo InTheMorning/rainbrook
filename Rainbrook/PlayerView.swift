@@ -35,7 +35,7 @@ struct PlayerView: View {
             window: player.window,
             position: player.position,
             durationSeconds: player.trackDuration
-        ))
+        ), language: appLanguage)
     }
 
     private var sourceName: SourceName {
@@ -321,7 +321,7 @@ struct PlayerView: View {
                 Slider(
                     value: Binding(
                         get: {
-                            playerSeekRow(position: seekDraft ?? row.fraction * duration, durationSeconds: duration).fraction * duration
+                            playerSeekRow(position: seekDraft ?? row.fraction * duration, durationSeconds: duration, language: appLanguage).fraction * duration
                         },
                         set: { seekDraft = $0 }
                     ),
@@ -397,7 +397,7 @@ struct PlayerView: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel("Position")
                 .accessibilityValue(
-                    player.window.map { appText("%@ behind live", playTimeSpoken(seconds: $0.distanceBehind(position: row.position))) } ?? ""
+                    player.window.map { appText("%@ behind live", playTimeSpoken(seconds: $0.distanceBehind(position: row.position), language: appLanguage)) } ?? ""
                 )
                 .accessibilityAdjustableAction { direction in
                     switch direction {
@@ -497,7 +497,7 @@ private struct PlayerInfoMenu: View, Equatable {
     }
 
     var body: some View {
-        let state = infoMenuState(input: input)
+        let state = infoMenuState(input: input, language: appLanguage)
         Menu {
             ForEach(state.groups, id: \.title) { group in
                 Section(group.title) {

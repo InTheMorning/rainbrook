@@ -3,7 +3,7 @@ import MusicIndexFFI
 
 extension BrowseTab {
     /// The crate gives the word of each tab (musicindex ADR 0158 R-AGREED-3 item 7).
-    public var title: String { browseTabTitle(tab: self) }
+    public var title: String { browseTabTitle(tab: self, language: appLanguage) }
 }
 
 public struct SearchBrowse: Sendable {
@@ -43,7 +43,7 @@ extension SearchListView {
     /// The view before the node options arrive. It has each scope of the crate, so the scope row is complete from the
     /// first search text. Rainbrook for Android starts with the same view.
     public static func first(baseUrl: String) -> SearchListView {
-        SearchList(baseUrl: baseUrl, options: nodeOptions(status: 0, body: Data()).list).view()
+        SearchList(baseUrl: baseUrl, options: nodeOptions(status: 0, body: Data()).list).view(language: appLanguage)
     }
 }
 

@@ -66,6 +66,8 @@
 	<string>Montant</string>
 	<key>Animated artwork</key>
 	<string>Illustration animée</string>
+	<key>Apply to public playlists</key>
+	<string>Appliquer aux listes de lecture publiques</string>
 	<key>Artist</key>
 	<string>Artiste</string>
 	<key>Artists</key>

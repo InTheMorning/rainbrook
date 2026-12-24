@@ -12,8 +12,8 @@ final class StationMigrationTests: XCTestCase {
         let selected = try XCTUnwrap(vector["selected"])
         XCTAssertTrue(json.contains("\\/"))
         let list = try MusicIndexFFI.StationList.read(
-            baseUrl: "https://api.example.org", json: json, selected: selected)
-        let view = list.view()
+            baseUrl: "https://api.example.org", json: json, selected: selected, language: "en")
+        let view = list.view(language: "en")
         XCTAssertEqual(view.selected, selected)
         XCTAssertEqual(view.rows.map(\.id), [
             "11111111-1111-4111-8111-111111111111",

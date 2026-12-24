@@ -15,7 +15,7 @@ public final class LiveTabModel {
     public init(client: MusicIndexClient, http: any MusicIndexHTTP, base: URL, filter: SavedCatalogFilter = .shared,
                 preferences: ListPreferences = ListPreferences(), scene: SceneActivity = .shared) {
         let list = LiveTabList(baseUrl: base.absoluteString)
-        view = list.view()
+        view = list.view(language: appLanguage)
         runner = ListRunner(list: list, http: http)
         self.client = client
         self.filter = filter

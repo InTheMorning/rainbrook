@@ -6,7 +6,7 @@ func libraryFixture(releases: [LibraryRelease] = [], singleTracks: [LibraryTrack
     for release in releases { _ = try! model.update(event: .addRelease(release: release)) }
     for track in singleTracks { _ = try! model.update(event: .addTrack(track: track)) }
     for follow in follows { _ = try! model.update(event: .follow(follow: follow)) }
-    return model.view()
+    return model.view(language: "en")
 }
 
 /// musicindex ADR 0150 R-SOURCEORDER-3 item 4: a stored record with no candidates reads with one candidate with no

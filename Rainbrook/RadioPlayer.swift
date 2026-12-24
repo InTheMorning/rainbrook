@@ -197,7 +197,7 @@ final class RadioPlayer: ObservableObject {
     private let sessionQueue = DispatchQueue(label: "org.musicindex.rainbrook.audio-session")
     private var sessionActive = false
     private var nowPlayingTitle = StationLines.unknownTitle
-    private var nowPlayingArtist = trackLinesDefaultNowPlayingArtist()
+    private var nowPlayingArtist = trackLinesDefaultNowPlayingArtist(language: appLanguage)
     /// ADR 0019: the album for Now Playing, or nil when the track has no album.
     private var nowPlayingAlbum: String?
     private var nowPlayingImage: UIImage? {
@@ -1509,12 +1509,12 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0054 §The source sequence item 14: the stall budget or the drop limit ended with no playback.
     ///
     /// musicindex ADR 0150 R-SOURCEORDER-2 item 4: the trial gives the next source. After the last source, the player
-    /// shows the load error with `message`.
-    private func recoveryEnded(_ message: String) {
+    /// shows the error of `failure`.
+    private func recoveryEnded(_ failure: PlaybackState) {
         PlaybackDiagnostics.record("Recovery ended")
         guard let trial = sourceTrial, sessionActive, request.wantsPlayback,
               let next = TrackSources.recoveryEnded(in: trial) else {
-            fail(message)
+            fail(failure)
             return
         }
         // The track played, so the next source starts at the same position (startPlayer seeks to it).
@@ -1608,9 +1608,11 @@ final class RadioPlayer: ObservableObject {
         icyText = nil
     }
 
-    private func fail(_ message: String) {
+    private func fail(_ message: String) { fail(.failed(message: message)) }
+
+    private func fail(_ failure: PlaybackState) {
         stop()
-        state = .failed(message: message)
+        state = failure
     }
 
     private func deactivateSession() {
@@ -1685,17 +1687,17 @@ final class RadioPlayer: ObservableObject {
         switch action {
         case .releaseAtPauseLimit:
             releaseAtPauseLimit()
-        case .stopAtDropLimit(let message):
+        case .stopAtDropLimit:
             // ADR 0053 §The offline drop limit and ADR 0054 §The source sequence item 14: the next source plays. After
             // the last source, Stop keeps the track position, and a station starts again from its offset at the next
             // Play.
             PlaybackDiagnostics.record("Drop limit")
             endDrop()
-            recoveryEnded(message)
-        case .failAtStallBudget(let message):
+            recoveryEnded(.failedAtDropLimit)
+        case .failAtStallBudget:
             // ADR 0021 §The stall budget and ADR 0054 §The source sequence item 14: the next source plays.
             endDrop()
-            recoveryEnded(message)
+            recoveryEnded(.failedAtStallBudget)
         case .startChime, .stopChime:
             break
         }

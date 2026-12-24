@@ -222,7 +222,7 @@ private struct BrowserPage: View {
                 PageWorksSection(title: headerKind == .curator ? appText("Playlists") : appText("Releases"), works: works.listed)
                 if !works.claims.isEmpty {
                     PageWorksSection(title: appText("Claims"), works: works.claims, earlySection: "claims",
-                                     note: linkStateView(state: .claim).helpText)
+                                     note: linkStateView(state: .claim, language: appLanguage).helpText)
                 }
             } else if let page {
                 PageTracksSection(
@@ -400,7 +400,7 @@ private struct BrowserPage: View {
             let summary = artistDownloads
             return pageActions(kind: .artist, canPlay: page?.canPlay ?? !links.isEmpty,
                                hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: summary.trackCount),
-                               downloads: summary.downloads)
+                               downloads: summary.downloads, language: appLanguage)
         }
         if let page, let header = page.header {
             guard header.kind == .release || header.kind == .publicPlaylist else { return header.actions }
@@ -410,10 +410,10 @@ private struct BrowserPage: View {
                 downloads.state(trackGuid: $0, library: library)
             }
             return pageActions(kind: header.kind, canPlay: page.canPlay, hasFunding: !header.fundingLinks.isEmpty,
-                               trackCount: UInt32(clamping: trackCount), downloads: states)
+                               trackCount: UInt32(clamping: trackCount), downloads: states, language: appLanguage)
         }
         return pageActions(kind: headerKind, canPlay: false,
-                           hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: pageRows.count))
+                           hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: pageRows.count), language: appLanguage)
     }
 
     private var artistDownloads: (trackCount: Int, downloads: PageDownloads) {
@@ -424,7 +424,7 @@ private struct BrowserPage: View {
 
     private var headerMetadata: String? {
         if case .artistName = route {
-            return PageHeaderText.metadata(artistMetadataLine(releases: artistView?.hasMore == false ? Int64(links.count) : nil))
+            return PageHeaderText.metadata(artistMetadataLine(releases: artistView?.hasMore == false ? Int64(links.count) : nil, language: appLanguage))
         }
         return page?.header?.metadataLine.map { PageHeaderText.metadata($0) }
     }
@@ -760,7 +760,7 @@ private struct PageWorkRow: View {
     let work: PageWork
 
     var body: some View {
-        let state = linkStateView(state: work.state)
+        let state = linkStateView(state: work.state, language: appLanguage)
         FollowableRow(follow: work.target.route.follow, surface: .plainRow) {
             NavigationLink(value: work.target.route) {
                 ReleaseRowLabel(route: work.target.route, title: work.title,
@@ -873,7 +873,7 @@ struct ReleaseLibraryAction: View {
                 .frame(width: 44, height: 44)
         }
         .buttonStyle(.round)
-        .accessibilityLabel(libraryItemWord(state: state))
+        .accessibilityLabel(libraryItemWord(state: state, language: appLanguage))
         .accessibilityHint(libraryItemTap(state: state).hint)
         .disabled(state == .notInLibrary && !canAdd)
     }
@@ -903,7 +903,7 @@ private struct BrowserTrackRow: View {
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
             place: .list, state: state, selecting: selecting,
             playable: row.item.flatMap(QueueItem.init) != nil, privateFeed: track?.isPrivate == true
-        ))
+        ), language: appLanguage)
         HStack {
             Button(action: play) {
                 HStack {

@@ -52,7 +52,7 @@ final class LibraryRunnerTests: XCTestCase {
         let followBytes = await follows.load()
         let restored = MusicIndexFFI.LibraryModel()
         _ = try restored.update(event: .load(library: libraryBytes, follows: followBytes))
-        XCTAssertEqual(restored.view().singleTracks, [track])
+        XCTAssertEqual(restored.view(language: "en").singleTracks, [track])
         XCTAssertTrue(restored.isFollowed(kind: .playlist, key: "p"))
     }
 

@@ -86,7 +86,7 @@ public enum RelaySessionRule {
     public static func keepsRelaySession(_ state: PlaybackState) -> Bool {
         switch state {
         case .connecting, .playing, .paused: true
-        case .stopped, .released, .interrupted, .failed: false
+        case .stopped, .released, .interrupted, .failed, .failedAtDropLimit, .failedAtStallBudget: false
         }
     }
 }

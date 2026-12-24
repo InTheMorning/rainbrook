@@ -28,9 +28,9 @@ final class PageHeaderTextTests: XCTestCase {
         let us = Locale(identifier: "en_US")
         XCTAssertEqual(PageHeaderText.metadata(releaseMetadataLine(typeWord: "Album", releaseDate: time)!,
                                                locale: us, timeZone: utc), "Album · 2025")
-        XCTAssertEqual(PageHeaderText.metadata(playlistMetadataLine(updated: time),
+        XCTAssertEqual(PageHeaderText.metadata(playlistMetadataLine(updated: time, language: "en"),
                                                locale: us, timeZone: utc), "Playlist · updated Dec 2025")
-        XCTAssertEqual(PageHeaderText.metadata(playlistMetadataLine(updated: nil),
+        XCTAssertEqual(PageHeaderText.metadata(playlistMetadataLine(updated: nil, language: "en"),
                                                locale: us, timeZone: utc), "Playlist")
     }
 

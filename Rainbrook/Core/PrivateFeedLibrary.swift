@@ -12,9 +12,9 @@ public struct StoredPrivateFeedSource: Decodable, Hashable, Sendable {
 }
 
 extension LibraryTrack {
-    public var isPrivate: Bool { (try? privateTrackRow(track: self).isPrivate) == true }
+    public var isPrivate: Bool { (try? privateTrackRow(track: self, language: appLanguage).isPrivate) == true }
 }
 
 extension LibraryRelease {
-    public var isPrivate: Bool { (try? privateReleaseRow(release: self).isPrivate) == true }
+    public var isPrivate: Bool { (try? privateReleaseRow(release: self, language: appLanguage).isPrivate) == true }
 }

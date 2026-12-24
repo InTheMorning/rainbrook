@@ -8,7 +8,7 @@ extension LibraryTrack: Identifiable {
     public var date: Date? { releaseDate.map { Date(timeIntervalSince1970: Double($0)) } }
     /// The credit line of a track row (musicindex ADR 0122 R-CLIENT-3 items 1 and 3).
     public var creditLine: RowCreditLine? {
-        trackCreditLine(medium: group == .podcast ? "podcast" : medium, trackArtist: artist.isEmpty ? nil : artist)
+        trackCreditLine(medium: group == .podcast ? "podcast" : medium, trackArtist: artist.isEmpty ? nil : artist, language: appLanguage)
     }
     /// The text of the credit line when it is a fallback. The app shows it in its muted color.
     public var fallbackCredit: String? { creditLine.flatMap { $0.fallback ? $0.text : nil } }

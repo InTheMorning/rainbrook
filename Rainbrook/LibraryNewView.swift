@@ -93,7 +93,7 @@ private struct LibraryNewRow: View {
             return MusicIndexFFI.trackRowActions(input: TrackRowInput(
                 place: .new, state: downloads.state(trackGuid: track.trackGuid, library: library),
                 selecting: false, playable: true, privateFeed: track.isPrivate
-            ))
+            ), language: appLanguage)
         }
         return TrackRowActions(menu: row.menu, leading: [], leadingFull: nil,
                                trailing: row.menu, trailingFull: row.menu.first?.action)
@@ -120,7 +120,7 @@ extension View {
                 Text(appText("New", context: "item"))
             }
         } else {
-            let time = duration.map { playTimeSpoken(seconds: Double($0)) } ?? ""
+            let time = duration.map { playTimeSpoken(seconds: Double($0), language: appLanguage) } ?? ""
             accessibilityLabel([title, subtitle, time, appText("New", context: "item")].filter { !$0.isEmpty }.joined(separator: ", "))
         }
     }

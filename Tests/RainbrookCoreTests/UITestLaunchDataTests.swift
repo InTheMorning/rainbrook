@@ -42,7 +42,7 @@ final class UITestLaunchDataTests: XCTestCase {
         let model = MusicIndexFFI.LibraryModel()
         _ = try model.update(event: .load(library: Data(contentsOf: libraryFile),
                                          follows: Data(contentsOf: folder.appendingPathComponent("follows.json"))))
-        let view = model.view()
+        let view = model.view(language: "en")
         XCTAssertEqual(view.follows.count, 1)
         let rows = view.lists.new.sections.flatMap(\.rows)
         XCTAssertEqual(view.lists.new.count, 2)
@@ -98,7 +98,7 @@ final class UITestLaunchDataTests: XCTestCase {
 
         XCTAssertNil(defaults.object(forKey: "rainbrook.someSetting"))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
-        let view = store.read(baseURL: URL(string: defaultNode())!).view()
+        let view = store.read(baseURL: URL(string: defaultNode())!).view(language: "en")
         XCTAssertEqual(view.rows.map(\.name), ["Test Station"])
         XCTAssertEqual(view.selected, UITestLaunchData.stationID)
         XCTAssertTrue(UITestLaunchData.stationStream.contains(".invalid/"), "The test station must not be a live station.")
@@ -130,7 +130,7 @@ final class UITestLaunchDataTests: XCTestCase {
         // ADR 0058 item 35: the private release has 8 tracks, so its page has Reverse.
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: UITestLaunchData.indexBase)
         _ = try model.update(event: .load(library: try Data(contentsOf: libraryFile), follows: nil))
-        let stored = try XCTUnwrap(model.view().releases.first { $0.title == UITestLaunchData.privateReleaseTitle })
+        let stored = try XCTUnwrap(model.view(language: "en").releases.first { $0.title == UITestLaunchData.privateReleaseTitle })
         XCTAssertTrue(stored.isPrivate)
         let feed = LibrarySource.privateFeed(StoredPrivateFeedSource(url: "https://private.invalid/feed.xml"))
         XCTAssertEqual(stored.librarySource, feed,
@@ -171,7 +171,7 @@ final class UITestLaunchDataTests: XCTestCase {
 
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: UITestLaunchData.indexBase)
         _ = try model.update(event: .load(library: try Data(contentsOf: libraryFile), follows: nil))
-        let view = model.view()
+        let view = model.view(language: "en")
         let shows = view.lists.podcasts.shows
         XCTAssertEqual(shows.map(\.title), ["Alpha Test Show", "Beta Test Show"])
         XCTAssertEqual(shows.map(\.isSavedShow), [true, false])
@@ -201,7 +201,7 @@ final class UITestLaunchDataTests: XCTestCase {
 
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: base)
         _ = try model.update(event: .load(library: Data(contentsOf: libraryFile), follows: nil))
-        let library = model.view()
+        let library = model.view(language: "en")
         let artist = try XCTUnwrap(library.lists.artists.first { $0.title == "Test Artist" })
         guard case .artistName(let key, _)? = artist.browserRoute else {
             return XCTFail("The Library has no route to the test artist.")
@@ -218,9 +218,9 @@ final class UITestLaunchDataTests: XCTestCase {
             _ = list.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
                                              body: answer.body, nowMs: 0))
         }
-        XCTAssertEqual(list.view().rows.map(\.title), ["Wide Cover", "Tall Cover"])
+        XCTAssertEqual(list.view(language: "en").rows.map(\.title), ["Wide Cover", "Tall Cover"])
         let stored = store.downloadedTrackGuids()
-        let page = artistPageDownloads(releaseGuids: list.view().rows.map(\.feedGuid), releases: library.releases) {
+        let page = artistPageDownloads(releaseGuids: list.view(language: "en").rows.map(\.feedGuid), releases: library.releases) {
             stored.contains($0) ? .downloaded : .inLibrary
         }
         XCTAssertEqual(page.trackCount, 2)

@@ -7,7 +7,12 @@ import MusicIndexFFI
 public final class SavedCatalogFilter {
     public static let shared = SavedCatalogFilter()
     public static let key = "rainbrook.catalogFilter.text"
+    public static let publicPlaylistsKey = "rainbrook.catalogFilter.publicPlaylists"
     public private(set) var text: String
+    /// The toggle **Apply to public playlists** (musicindex ADR 0128 R-QUERY-25 item 8). It starts with on.
+    public var appliesToPublicPlaylists: Bool {
+        didSet { defaults.set(appliesToPublicPlaylists, forKey: Self.publicPlaylistsKey) }
+    }
     public private(set) var fields = FilterFields(search: [:], lists: [:])
     private let defaults: UserDefaults
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
@@ -16,6 +21,8 @@ public final class SavedCatalogFilter {
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         text = Self.storedText(in: defaults)
+        appliesToPublicPlaylists = defaults.object(forKey: Self.publicPlaylistsKey) == nil
+            || defaults.bool(forKey: Self.publicPlaylistsKey)
         observer = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: nil
         ) { [weak self] _ in
@@ -33,11 +40,14 @@ public final class SavedCatalogFilter {
         SearchFields.straightQuotes(defaults.string(forKey: key) ?? "")
     }
 
+    /// The toggle shows only when a saved filter exists.
+    public var showsPublicPlaylistsToggle: Bool { filter != nil }
+
     public var filter: ListFilter? { Self.listFilter(text: text, fields: fields) }
 
     @discardableResult
     public func save(_ text: String) -> SavedFilterCheck {
-        let check = savedFilterCheck(text: text)
+        let check = savedFilterCheck(text: text, language: appLanguage)
         if check.errors.isEmpty {
             defaults.set(text, forKey: Self.key)
             reload()

@@ -31,7 +31,7 @@ final class SavedFilterEditorTests: XCTestCase {
         let editor = SavedFilterEditor(store: store)
         editor.edit("rain")
         editor.save()
-        XCTAssertEqual(editor.errors, savedFilterCheck(text: "rain").errors)
+        XCTAssertEqual(editor.errors, savedFilterCheck(text: "rain", language: "en").errors)
         XCTAssertEqual(editor.errors, ["The saved filter cannot use \"rain\". Put - before it to hide it."],
                        "musicindex-lib 367b723 gives this text. scripts/build-musicindex-ffi.sh sets the pin.")
         XCTAssertEqual(editor.text, "rain", "The field keeps the text with the error.")
@@ -48,7 +48,7 @@ final class SavedFilterEditorTests: XCTestCase {
         editor.save()
         XCTAssertTrue(editor.errors.isEmpty)
         XCTAssertFalse(editor.warnings.isEmpty)
-        XCTAssertEqual(editor.warnings, savedFilterCheck(text: "-host:wavlake").warnings)
+        XCTAssertEqual(editor.warnings, savedFilterCheck(text: "-host:wavlake", language: "en").warnings)
         XCTAssertEqual(defaults.string(forKey: SavedCatalogFilter.key), "-host:wavlake")
     }
 

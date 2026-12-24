@@ -15,7 +15,7 @@ public struct StationStore: @unchecked Sendable {
             let data = defaults.data(forKey: Self.stationsKey) ?? Data("[]".utf8)
             guard let json = String(data: data, encoding: .utf8) else { throw CocoaError(.fileReadInapplicableStringEncoding) }
             return try .read(baseUrl: baseURL.absoluteString, json: json,
-                             selected: defaults.string(forKey: Self.selectedIDKey))
+                             selected: defaults.string(forKey: Self.selectedIDKey), language: appLanguage)
         } catch {
             failed(error)
             return MusicIndexFFI.StationList(baseUrl: baseURL.absoluteString)
@@ -24,6 +24,6 @@ public struct StationStore: @unchecked Sendable {
 
     public func save(_ list: MusicIndexFFI.StationList) {
         defaults.set(Data(list.toJson().utf8), forKey: Self.stationsKey)
-        defaults.set(list.view().selected, forKey: Self.selectedIDKey)
+        defaults.set(list.view(language: appLanguage).selected, forKey: Self.selectedIDKey)
     }
 }

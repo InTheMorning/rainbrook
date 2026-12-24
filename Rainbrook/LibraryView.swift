@@ -381,7 +381,7 @@ private struct LibraryArtistRowView: View {
         .frame(minHeight: 44)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([row.title, row.typeWord, row.detail].compactMap { $0 }.joined(separator: ", "))
-        .accessibilityHint(row.linkState.map { linkStateView(state: $0).helpText } ?? "")
+        .accessibilityHint(row.linkState.map { linkStateView(state: $0, language: appLanguage).helpText } ?? "")
     }
 
     private var label: some View {
@@ -427,7 +427,7 @@ struct LibraryReleaseRow: View {
 
     private var label: some View {
         LibraryItemLabel(title: release.title, subtitle: secondLine,
-                         cover: release.cover, typeWord: release.typeWord, color: ColorTokens.feed,
+                         cover: release.cover, typeWord: storedTypeWordText(typeWord: release.typeWord, language: appLanguage), color: ColorTokens.feed,
                          date: release.date, view: view,
                          state: downloads.state(release: release, library: library),
                          stateTap: selecting ? nil : { tap in
@@ -441,7 +441,7 @@ struct LibraryReleaseRow: View {
     }
 
     private var secondLine: String {
-        let text = (try? privateReleaseRow(release: release).secondLine) ?? ""
+        let text = (try? privateReleaseRow(release: release, language: appLanguage).secondLine) ?? ""
         guard let matchedTrack else { return text }
         return appText("%1$@ · track \"%2$@\"", text, matchedTrack)
     }
@@ -470,7 +470,7 @@ struct LibraryTrackRow: View {
         let state = downloads.state(trackGuid: track.trackGuid, library: library)
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
             place: .list, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate
-        ))
+        ), language: appLanguage)
         HStack {
             Button {
                 if selecting { toggle() }
@@ -480,8 +480,10 @@ struct LibraryTrackRow: View {
             } label: {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    LibraryItemLabel(title: track.title, subtitle: (try? privateTrackRow(track: track).secondLine) ?? "",
-                                     cover: track.cover, typeWord: track.isPrivate && !trackTile ? track.typeWord : appText("Track"),
+                    LibraryItemLabel(title: track.title, subtitle: (try? privateTrackRow(track: track, language: appLanguage).secondLine) ?? "",
+                                     cover: track.cover,
+                                     typeWord: track.isPrivate && !trackTile
+                                        ? storedTypeWordText(typeWord: track.typeWord, language: appLanguage) : appText("Track"),
                                      color: ColorTokens.track,
                                      date: track.date, view: view, duration: track.durationSeconds.map(Int.init),
                                      state: state,

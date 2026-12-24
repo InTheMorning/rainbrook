@@ -22,7 +22,7 @@ public struct SearchFields: Sendable {
 
     public init(text: String, cursor: Int, options: SearchPlanOptions) {
         list = fieldListRows(
-            text: text, cursor: UInt32(clamping: cursor), library: .absent, options: options
+            text: text, cursor: UInt32(clamping: cursor), library: .absent, options: options, language: appLanguage
         )
         rows = list.rows.map {
             switch $0 {

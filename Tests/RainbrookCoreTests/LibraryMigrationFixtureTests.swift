@@ -47,7 +47,7 @@ final class LibraryMigrationFixtureTests: XCTestCase {
         _ = try model.update(event: .load(
             library: Data(contentsOf: folder.appendingPathComponent("library-swift.json")),
             follows: Data(contentsOf: folder.appendingPathComponent("follows-swift.json"))))
-        let saved = model.view()
+        let saved = model.view(language: "en")
         XCTAssertEqual(saved.releases.count, releases.count)
         for (actual, expected) in zip(saved.releases, releases) {
             assertSourceEqual(actual.source, expected.source)

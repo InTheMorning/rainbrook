@@ -11,7 +11,7 @@ final class StationLinesTests: XCTestCase {
         let lines = StationLines(liveItem: nil, stationName: "Radio Test")
             .select(track: nil, identity: nil, valueEnded: false)
         XCTAssertEqual(lines, titleOnly("Radio Test"))
-        XCTAssertEqual(trackLinesNowPlayingArtist(lines: lines), "Live radio")
+        XCTAssertEqual(trackLinesNowPlayingArtist(lines: lines, language: "en"), "Live radio")
     }
 
     func testTheIdentityTitleWinsOverTheStationName() {

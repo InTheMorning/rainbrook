@@ -34,12 +34,12 @@ final class SearchNameListTests: XCTestCase {
         let library = try libraryModel()
         let io = LibraryIO(model: library, save: { _ in })
         _ = try io.apply(.search(text: "av"))
-        let before = library.view().lists
+        let before = library.view(language: "en").lists
         XCTAssertFalse(before.releases.isEmpty)
         XCTAssertFalse(before.search.isEmpty)
         let filter = ListFilter(text: "-artist:\"Ava Lark\" role:artist", fields: FilterFields(search: [:], lists: [:]))
         _ = try io.apply(.filter(filter: filter))
-        XCTAssertEqual(library.view().lists, before)
+        XCTAssertEqual(library.view(language: "en").lists, before)
         XCTAssertEqual(fields("artist:av").libraryNames(in: library).map(\.name), ["Ava Lark"])
         XCTAssertEqual(fields("release:av").libraryNames(in: library).map(\.name), ["Avenue"])
     }

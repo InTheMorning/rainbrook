@@ -24,7 +24,7 @@ public enum PageHeaderText {
     public static func metadata(_ line: PageMetadataLine, locale: Locale = appLocale,
                                 timeZone: TimeZone = .current) -> String {
         let text = line.date.map { date(unixSecs: $0.unixSecs, part: $0.part, locale: locale, timeZone: timeZone) }
-        return pageMetadataText(line: line, dateText: text)
+        return pageMetadataText(line: line, dateText: text, language: appLanguage)
     }
 
     /// The bar shows the title only after the header title goes out of view.

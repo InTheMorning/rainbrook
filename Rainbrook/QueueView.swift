@@ -199,7 +199,7 @@ private struct UpNextTrackRow: View {
             place: .upNext, state: state, selecting: false, playable: true,
             // The crate gives no Copy RSS URL in Up Next, so this value has no effect.
             privateFeed: false
-        ))
+        ), language: appLanguage)
         ReorderRow {
             TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.creditLine?.text ?? "",
                           cover: item.cover, duration: item.durationSeconds.map(Int.init),

@@ -2,6 +2,7 @@
   "Localizable.xcstrings": {
     "Add to Playlist…": "Ajouter à la liste de lecture…",
     "Allow camera access in Settings to scan a QR code.": "Autorisez l’accès à l’appareil photo dans Réglages pour balayer un code QR.",
+    "Apply to public playlists": "Appliquer aux listes de lecture publiques",
     "Copy the connection text from your wallet, then tap Paste. Or scan its connection QR code.": "Copiez le texte de connexion de votre portefeuille, puis touchez Coller. Vous pouvez aussi balayer son code QR de connexion.",
     "Delete Playlist": "Supprimer la liste de lecture",
     "Make a playlist with + New.": "Créez une liste de lecture avec + Nouvelle.",

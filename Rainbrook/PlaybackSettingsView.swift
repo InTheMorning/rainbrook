@@ -20,7 +20,7 @@ struct PlaybackSettingsView: View {
                 .accessibilityIdentifier("chimeToggle")
                 Picker(selection: $endAction) {
                     ForEach([QueueEndAction.stop, .playStation, .repeatContext], id: \.self) { action in
-                        Text(queueEndActionLabel(action: action)).tag(action)
+                        Text(queueEndActionLabel(action: action, language: appLanguage)).tag(action)
                     }
                 } label: {
                     Text("At end of queue")

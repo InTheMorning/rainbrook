@@ -19,7 +19,7 @@ public struct UndoPills {
     private var announced: UInt64 = 0
 
     public init() {}
-    public var view: PillView { model.view() }
+    public var view: PillView { model.view(language: appLanguage) }
     public func removal(number: UInt64) -> Removal? { data[number]?.removal }
 
     public mutating func removed(_ removal: Removal, undo: ActionMessage.Undo,

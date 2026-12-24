@@ -138,7 +138,7 @@ struct PageHeaderMenu: View {
                     Toggle(reverse.title, isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) }))
                         .accessibilityLabel(reverse.accessibleName)
                 } else if item == .follow, let following {
-                    Toggle(pageFollowWord(following: following), isOn: Binding(get: { following }, set: { _ in perform(item) }))
+                    Toggle(pageFollowWord(following: following, language: appLanguage), isOn: Binding(get: { following }, set: { _ in perform(item) }))
                 } else if let title = title(item) {
                     Button(title) { perform(item) }
                 }
@@ -158,7 +158,7 @@ struct PageHeaderMenu: View {
         case .supportLinks: appText("Support links")
         case .select: appText("Select")
         case .reverseOrder: reverse?.title ?? appText("Reverse")
-        case .follow: pageFollowWord(following: following ?? false)
+        case .follow: pageFollowWord(following: following ?? false, language: appLanguage)
         case .share: appText("Share")
         }
     }

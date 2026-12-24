@@ -4,7 +4,7 @@ import MusicIndexFFI
 extension QueueItem {
     /// The credit line of a queue row (musicindex ADR 0122 R-CLIENT-3 items 1 and 3).
     public var creditLine: RowCreditLine? {
-        trackCreditLine(medium: group == .podcast ? "podcast" : "music", trackArtist: artist)
+        trackCreditLine(medium: group == .podcast ? "podcast" : "music", trackArtist: artist, language: appLanguage)
     }
 }
 
@@ -53,9 +53,9 @@ extension IndexedQueueItem {
 }
 
 extension PlaybackState {
-    public var statusText: String? { playbackStatusText(state: self) }
+    public var statusText: String? { playbackStatusText(state: self, language: appLanguage) }
     public var canStop: Bool { playbackCanStop(state: self) }
-    public var errorMessage: String? { playbackErrorMessage(state: self) }
+    public var errorMessage: String? { playbackErrorMessage(state: self, language: appLanguage) }
 }
 
 /// Stores the binding bytes in a file (ADR 0034).

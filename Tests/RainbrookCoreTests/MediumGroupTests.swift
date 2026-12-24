@@ -31,7 +31,7 @@ final class MediumGroupTests: XCTestCase {
         let song = trackSongSelect(queue: episode, title: "Episode", payload: nil)
         XCTAssertEqual(song?.group, .podcast, "The player song takes the group of its queue item.")
         let open = infoMenuState(input: .player(song: song, trackTitle: "Episode", feedGuid: nil, feed: nil,
-                                                supportLinks: [], station: nil)).groups.first?.entries.first?.action
+                                                supportLinks: [], station: nil), language: "en").groups.first?.entries.first?.action
         XCTAssertEqual(open?.browserRoute, .podcast(target: .show(feedGuid: "s1", title: "Episode")))
 
         let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
@@ -69,7 +69,7 @@ final class MediumGroupTests: XCTestCase {
         let model = MusicIndexFFI.LibraryModel()
         _ = try? model.update(event: .load(library: nil, follows: nil))
         _ = try? model.update(event: .addRelease(release: show))
-        let group = model.view().group(feedGuid: "s1")
+        let group = model.view(language: "en").group(feedGuid: "s1")
         XCTAssertEqual(group, .podcast, "The artist read of a Library show uses the group of the release.")
         let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
         _ = try? await MusicIndexClient(http: http).libraryPage(feedGuid: "s1", group: try XCTUnwrap(group))
@@ -106,6 +106,6 @@ final class MediumGroupTests: XCTestCase {
         let item = QueueItem(group: .music, feedGuid: "r1", trackGuid: "t1", title: "Track",
                              audioURL: URL(string: "https://example.org/t1.mp3")!)
         XCTAssertEqual(item.libraryAdd, .track(feedGuid: "r1", trackGuid: "t1", group: .music))
-        XCTAssertEqual(MusicIndexFFI.LibraryModel().view().group(feedGuid: "r1"), nil)
+        XCTAssertEqual(MusicIndexFFI.LibraryModel().view(language: "en").group(feedGuid: "r1"), nil)
     }
 }

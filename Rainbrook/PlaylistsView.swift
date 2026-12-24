@@ -19,6 +19,7 @@ struct PlaylistsView: View {
         let follows: [Follow]
         let filter: String
         let fields: MusicIndexFFI.FilterFields
+        let appliesToPublicPlaylists: Bool
     }
 
     var body: some View {
@@ -33,9 +34,6 @@ struct PlaylistsView: View {
                 case .yours:
                     personal
                 case .curators:
-                    if let line = FilterStateText.line(library.contents.curatorFilter) {
-                        Text(line).foregroundStyle(.secondary)
-                    }
                     curators
                 case .publicList:
                     if let line = FilterStateText.line(library.contents.publicFilter) {
@@ -52,7 +50,8 @@ struct PlaylistsView: View {
             case .publicList: publicLists.earlyRows
             }
         })
-        .task(id: Request(follows: follows.list, filter: SavedCatalogFilter.shared.text, fields: SavedCatalogFilter.shared.fields)) {
+        .task(id: Request(follows: follows.list, filter: SavedCatalogFilter.shared.text, fields: SavedCatalogFilter.shared.fields,
+                          appliesToPublicPlaylists: SavedCatalogFilter.shared.appliesToPublicPlaylists)) {
             await follows.load()
             guard !Task.isCancelled else { return }
             await readPublicData()
@@ -87,7 +86,7 @@ struct PlaylistsView: View {
 
     private func followedSections(_ rows: [LibraryFollowRow], section: PlaylistsSection, key: String)
         -> LibraryListSections<LibraryFollowRow, FollowListRow> {
-        LibraryListSections(rows: rows, sort: sort, view: view, heading: playlistsSectionTitle(section: section),
+        LibraryListSections(rows: rows, sort: sort, view: view, heading: playlistsSectionTitle(section: section, language: appLanguage),
                             keepsOrder: true, earlySection: key,
                             artwork: { EntityCoverArtwork(cover: Cover($0.artworkUrl, source: .index)) }) { row in
             FollowListRow(row: row, view: view)
@@ -98,6 +97,8 @@ struct PlaylistsView: View {
         let options = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
         guard !Task.isCancelled else { return }
         library.send(.nodeOptions(options: options))
+        // This function starts each request of the public playlists, so each new model gets the toggle here.
+        library.send(.publicPlaylistsFilter(on: SavedCatalogFilter.shared.appliesToPublicPlaylists))
         library.send(.readPublicData(nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)))
     }
 
@@ -122,7 +123,7 @@ private struct PersonalPlaylistsContent: View {
 
     private var sections: LibraryListSections<PersonalListRow, some View> {
         LibraryListSections(rows: rows.map { PersonalListRow(playlist: $0) }, sort: sort, view: view,
-                            heading: playlistsSectionTitle(section: .yours), headingActionTitle: appText("+ New"),
+                            heading: playlistsSectionTitle(section: .yours, language: appLanguage), headingActionTitle: appText("+ New"),
                             headingAction: create, emptyText: appText("Make a playlist with + New."), rowsAreSorted: true,
                             earlySection: "personal", artwork: { EntityArtworkInput.personalPlaylist($0.playlist).resolve() }) { row in
             LibraryRouteLink(route: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name), view: view) {

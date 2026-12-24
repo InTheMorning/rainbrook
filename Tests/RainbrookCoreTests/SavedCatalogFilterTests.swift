@@ -13,7 +13,7 @@ final class SavedCatalogFilterTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: SavedCatalogFilter.key), "-host:wavlake.com")
         let warning = model.save("-host:wavlake")
         XCTAssertTrue(warning.errors.isEmpty)
-        XCTAssertEqual(warning.warnings, savedFilterCheck(text: "-host:wavlake").warnings)
+        XCTAssertEqual(warning.warnings, savedFilterCheck(text: "-host:wavlake", language: "en").warnings)
         XCTAssertFalse(warning.warnings.isEmpty)
         for text in ["kind:playlist", "dataman"] {
             XCTAssertFalse(model.save(text).errors.isEmpty)
@@ -23,6 +23,22 @@ final class SavedCatalogFilterTests: XCTestCase {
         XCTAssertTrue(model.save("").errors.isEmpty)
         XCTAssertEqual(defaults.string(forKey: SavedCatalogFilter.key), "")
         XCTAssertNil(model.filter)
+    }
+
+    /// musicindex ADR 0128 R-QUERY-25 item 8.
+    @MainActor
+    func testThePublicPlaylistsToggleStartsWithOnAndShowsOnlyWithAFilter() {
+        let defaults = UserDefaults(suiteName: "saved-filter-\(UUID())")!
+        let model = SavedCatalogFilter(defaults: defaults)
+        XCTAssertTrue(model.appliesToPublicPlaylists)
+        XCTAssertFalse(model.showsPublicPlaylistsToggle)
+        model.save("-host:wavlake.com")
+        XCTAssertTrue(model.showsPublicPlaylistsToggle)
+        model.appliesToPublicPlaylists = false
+        XCTAssertFalse(SavedCatalogFilter(defaults: defaults).appliesToPublicPlaylists)
+        model.save("")
+        XCTAssertFalse(model.showsPublicPlaylistsToggle)
+        XCTAssertFalse(model.appliesToPublicPlaylists, "The value stays for the next filter.")
     }
 
     func testListFilterAndStateText() {

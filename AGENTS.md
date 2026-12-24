@@ -205,7 +205,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - The Settings root starts with the row **Library**, which holds **Auto-download** (ADR 0058 items 12
   and 22, [task](docs/tasks/settings-task-001-library-row.md)). The visual check is open.
 - The Settings root has the row **Saved filter** below **Playback**. The row opens the page with the field of
-  the saved filter of musicindex ADR 0128 (ADR 0058 §The saved filter,
+  the saved filter of musicindex ADR 0128 and the toggle **Apply to public playlists** (ADR 0058 §The saved filter,
   [task](docs/tasks/saved-filter-task-002-settings-adr.md)). The human visual checks are open.
 - The Settings root ends with the row **About** after **Diagnostics** (musicindex ADR 0145 R-ABOUT-1). It opens
   **Privacy Policy**, **Support**, **Source Code** and **Licenses**. `scripts/build-musicindex-ffi.sh` writes the

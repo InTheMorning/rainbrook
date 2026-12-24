@@ -508,7 +508,7 @@ private struct ArtistBrowseRowView: View {
                             showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow))
         }
         .buttonStyle(.plain)
-        .accessibilityHint(row.linkState.map { linkStateView(state: $0).helpText } ?? "")
+        .accessibilityHint(row.linkState.map { linkStateView(state: $0, language: appLanguage).helpText } ?? "")
     }
 }
 #endif

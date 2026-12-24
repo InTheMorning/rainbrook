@@ -1227,7 +1227,7 @@ final class TrackInfoModel: ObservableObject {
         // ADR 0019: Now Playing gets the album of the lines, or nil when there is no album.
         player.setNowPlayingTrack(
             title: lines.title,
-            artist: displaySource.isOnDemand ? (lines.artist ?? "") : trackLinesNowPlayingArtist(lines: lines),
+            artist: displaySource.isOnDemand ? (lines.artist ?? "") : trackLinesNowPlayingArtist(lines: lines, language: appLanguage),
             album: lines.album,
             image: image?.images?.first ?? image
         )

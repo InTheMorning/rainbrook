@@ -33,7 +33,7 @@ struct PersonalPlaylistPage: View {
             downloads.state(trackGuid: $0, library: library)
         }
         return pageActions(kind: .personalPlaylist, canPlay: !tracks.isEmpty, hasFunding: false,
-                           trackCount: UInt32(clamping: tracks.count), downloads: states)
+                           trackCount: UInt32(clamping: tracks.count), downloads: states, language: appLanguage)
     }
 
     var body: some View {
@@ -43,7 +43,7 @@ struct PersonalPlaylistPage: View {
                 PageHeaderView(kind: .personalPlaylist, title: playlist.name, subtitle: nil,
                                cover: nil, entityArtwork: EntityArtworkInput.personalPlaylist(playlist).resolve(),
                                covers: rows.compactMap { $0.entry.track.cover },
-                               metadata: PageHeaderText.metadata(playlistMetadataLine(updated: nil)),
+                               metadata: PageHeaderText.metadata(playlistMetadataLine(updated: nil, language: appLanguage)),
                                titleVisible: $headerTitleVisible) {
                     PageActionRow(playState: actions.play, play: { play(at: 0) }, shuffle: {
                         let items = rows.map { $0.entry.track.queueItem }
@@ -103,7 +103,7 @@ struct PersonalPlaylistPage: View {
                 Button(title) { showsAll = true }.frame(minHeight: 44)
             }
         } footer: {
-            if let total = pageTotalText(durations: rows.map { $0.entry.track.durationSeconds }) {
+            if let total = pageTotalText(durations: rows.map { $0.entry.track.durationSeconds }, language: appLanguage) {
                 Text(total).foregroundStyle(.secondary)
             }
         }
@@ -190,7 +190,7 @@ private struct PersonalTrackRow: View {
         let state = downloads.state(trackGuid: track.trackGuid, library: library)
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
             place: .playlist, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate
-        ))
+        ), language: appLanguage)
         Group {
             if entries.count >= 2 {
                 ReorderRow { label(showsMore: !actions.menu.isEmpty) }
@@ -214,7 +214,7 @@ private struct PersonalTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
-                                  subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track).secondLine) ?? "" : row.entry.track.creditLine?.text ?? "", cover: row.entry.track.cover,
+                                  subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track, language: appLanguage).secondLine) ?? "" : row.entry.track.creditLine?.text ?? "", cover: row.entry.track.cover,
                                   duration: row.entry.track.durationSeconds.map(Int.init), layout: .manyReleases,
                                   subtitleIsMuted: !row.entry.track.isPrivate && row.entry.track.creditLine?.fallback == true,
                                   isPrivate: row.entry.track.isPrivate,

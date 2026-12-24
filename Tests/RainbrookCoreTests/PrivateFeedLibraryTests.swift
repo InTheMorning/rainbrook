@@ -60,7 +60,7 @@ extension LibraryRelease {
         let model = MusicIndexFFI.LibraryModel()
         _ = try! model.update(event: .addPrivateFeed(feed: feed, source: source, releaseId: makeKey().uuidString,
                                                     trackIds: feed.items.map { _ in makeKey().uuidString }))
-        self = model.view().releases[0]
+        self = model.view(language: "en").releases[0]
     }
 }
 

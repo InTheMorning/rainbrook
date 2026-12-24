@@ -60,7 +60,7 @@ final class SearchPodcastsTests: XCTestCase {
     func testThePodcastsScopeFollowsTheMusicScopesAndFillsItsSection() {
         let (list, requests) = openList()
         answer(list, requests, podcastStatus: 200)
-        let view = list.view()
+        let view = list.view(language: "en")
         XCTAssertEqual(view.scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Backstage", "Podcasts"])
         let shown = try? XCTUnwrap(view.scopes.first { $0.scope == .podcasts })
         XCTAssertEqual(shown?.countLabel, "Podcasts, 2 results")
@@ -72,7 +72,7 @@ final class SearchPodcastsTests: XCTestCase {
     func testAPodcastFailureShowsInThePodcastsScopeOnly() {
         let (list, requests) = openList()
         answer(list, requests, podcastStatus: 500)
-        let view = list.view()
+        let view = list.view(language: "en")
         let shown = view.scopes.first { $0.scope == .podcasts }
         guard case .failed = shown?.state else { return XCTFail("The scope Podcasts gives the list error.") }
         XCTAssertEqual(view.allStates, Array(repeating: .idle, count: 4),
@@ -84,9 +84,9 @@ final class SearchPodcastsTests: XCTestCase {
     /// rows, and All has no section Podcasts.
     func testANodeWithNoPodcastGroupKeepsThePodcastsScopeWithTheNote() {
         let (list, requests) = openList()
-        XCTAssertEqual(list.view().scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Backstage", "Podcasts"])
+        XCTAssertEqual(list.view(language: "en").scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Backstage", "Podcasts"])
         answer(list, requests, podcastStatus: 404)
-        let view = list.view()
+        let view = list.view(language: "en")
         XCTAssertEqual(view.scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Backstage", "Podcasts"])
         let shown = view.scopes.first { $0.scope == .podcasts }
         XCTAssertEqual(shown?.state, .idle)
@@ -110,7 +110,7 @@ final class UITestIndexHTTPTests: XCTestCase {
             } ?? .networkFailed(request: request)
             _ = list.update(event: event)
         }
-        return list.view()
+        return list.view(language: "en")
     }
 
     func testTheTestQueryFindsOneShowAndOneEpisode() async throws {
@@ -134,7 +134,7 @@ final class UITestIndexHTTPTests: XCTestCase {
             _ = list.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
                                              body: answer.body, nowMs: 0))
         }
-        return list.view()
+        return list.view(language: "en")
     }
 
     /// ADR 0050 items 31 and 32: the browse tab Podcasts lists the test show, and a node with no group podcast gives the note.
@@ -182,7 +182,7 @@ final class UITestIndexHTTPTests: XCTestCase {
     /// fixed 404 gives the note of the segment Podcasts.
     func testTheLiveSegmentPodcastsGivesTheNoteForANodeWithNoPodcasts() async throws {
         let list = LiveTabList(baseUrl: base.absoluteString)
-        XCTAssertEqual(list.view().segments, [.myStations, .music, .podcasts])
+        XCTAssertEqual(list.view(language: "en").segments, [.myStations, .music, .podcasts])
         let runner = ListRunner(list: list, http: UITestIndexHTTP(noPodcasts: true))
         await runner.send(.segment(segment: .podcasts, nowMs: 100, unixSecs: 1_710_299_000))
         await runner.send(.open(feeds: [], nowMs: 100, unixSecs: 1_710_299_000))
@@ -254,7 +254,7 @@ final class UITestIndexHTTPTests: XCTestCase {
                 pending += page.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
                                                         body: answer.body, nowMs: 0))
             }
-            let view = page.view()
+            let view = page.view(language: "en")
             XCTAssertEqual(view.state, .idle)
             XCTAssertEqual(view.header?.title, UITestIndexHTTP.showTitle)
             XCTAssertEqual(view.header?.typeWord, "Show")

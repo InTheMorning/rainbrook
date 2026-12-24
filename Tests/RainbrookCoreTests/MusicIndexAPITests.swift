@@ -213,7 +213,7 @@ extension MusicIndexAPITests {
         let client = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: feedBody)]))
         let feed = try await client.playFeed(guid: "f", group: .music, now: 0)
         let state = infoMenuState(input: .player(song: nil, trackTitle: "Track", feedGuid: "f", feed: feed,
-                                                 supportLinks: [], station: nil))
+                                                 supportLinks: [], station: nil), language: "en")
         let group = try XCTUnwrap(state.groups.first)
         XCTAssertEqual(group.title, "Now playing: Track")
         let actions = group.entries.map(\.action)
@@ -224,7 +224,7 @@ extension MusicIndexAPITests {
         let missing = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: feedBody)]))
         let missingFeed = try? await missing.playFeed(guid: "f", group: .music, now: 0)
         let none = infoMenuState(input: .player(song: nil, trackTitle: "Track", feedGuid: "f", feed: missingFeed ?? nil,
-                                                supportLinks: [], station: nil))
+                                                supportLinks: [], station: nil), language: "en")
         XCTAssertEqual(none.groups.map(\.title), ["Now playing: Track"])
         XCTAssertEqual(none.groups.first?.entries.map(\.label), ["Listing on musicindex.org"])
     }

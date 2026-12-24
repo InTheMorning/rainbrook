@@ -84,7 +84,7 @@ final class SearchListRunnerTests: XCTestCase {
         let defaults = UserDefaults(suiteName: "live-segment-\(UUID())")!
         let preferences = ListPreferences(defaults: defaults)
         XCTAssertNil(preferences.liveSegmentEvent(nowMs: 100, unixSecs: 200))
-        XCTAssertEqual(LiveTabList(baseUrl: base.absoluteString).view().segment, .music)
+        XCTAssertEqual(LiveTabList(baseUrl: base.absoluteString).view(language: "en").segment, .music)
         for segment in [LiveSegment.myStations, .music, .podcasts] {
             preferences.setLiveSegment(segment)
             let restored = ListPreferences(defaults: defaults)
@@ -92,7 +92,7 @@ final class SearchListRunnerTests: XCTestCase {
             XCTAssertEqual(event, .segment(segment: segment, nowMs: 100, unixSecs: 200))
             let list = LiveTabList(baseUrl: base.absoluteString)
             XCTAssertTrue(list.update(event: event).isEmpty)
-            XCTAssertEqual(list.view().segment, segment)
+            XCTAssertEqual(list.view(language: "en").segment, segment)
         }
         defaults.set("unknown", forKey: "rainbrook.live.segment")
         XCTAssertNil(preferences.liveSegmentEvent(nowMs: 100, unixSecs: 200))
@@ -124,13 +124,13 @@ final class SearchListRunnerTests: XCTestCase {
             ))
             XCTAssertTrue(result.changed)
             XCTAssertNil(result.error)
-            let station = try XCTUnwrap(stations.view().rows.first)
+            let station = try XCTUnwrap(stations.view(language: "en").rows.first)
             XCTAssertEqual(station.kind, .feed(group: row.group, feedGuid: row.feedGuid))
             XCTAssertEqual(station.name, row.title)
             XCTAssertEqual(station.imageUrl, row.imageUrl)
             XCTAssertTrue(station.candidates.isEmpty)
             XCTAssertTrue(stations.toJson().contains(row.id))
-            await runner.send(.stations(feedGuids: stations.view().feedGuids))
+            await runner.send(.stations(feedGuids: stations.view(language: "en").feedGuids))
             let added = try await Self.listView(runner) {
                 let catalog = segment == .music ? $0.music : $0.podcasts
                 return catalog.liveNow.first?.added == true
@@ -138,7 +138,7 @@ final class SearchListRunnerTests: XCTestCase {
             let addedCatalog = segment == .music ? added.music : added.podcasts
             XCTAssertTrue(addedCatalog.startingSoon.allSatisfy(\.added))
             _ = stations.update(event: .delete(id: "station"))
-            await runner.send(.stations(feedGuids: stations.view().feedGuids))
+            await runner.send(.stations(feedGuids: stations.view(language: "en").feedGuids))
             _ = try await Self.listView(runner) {
                 let catalog = segment == .music ? $0.music : $0.podcasts
                 return catalog.liveNow.first?.added == false
@@ -461,13 +461,13 @@ extension SearchListRunnerTests {
         await runner.send(.filter(filter: ListFilter(text: "-host:wavlake.com", fields: options.filterFields)))
         await runner.send(.appPaused)
         await runner.send(.open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)))
-        guard case .partial(let missing, let note) = list.view().filter else {
+        guard case .partial(let missing, let note) = list.view(language: "en").filter else {
             return XCTFail("Expected the partial filter state")
         }
         XCTAssertEqual(missing, ["-host:"])
         XCTAssertFalse(note.isEmpty)
         await runner.send(.filter(filter: nil))
-        XCTAssertEqual(list.view().filter, .off)
+        XCTAssertEqual(list.view(language: "en").filter, .off)
         await runner.send(.closed)
     }
 
@@ -480,15 +480,15 @@ extension SearchListRunnerTests {
         await runner.bindFilter(model)
         await runner.send(.appPaused)
         await runner.send(.open(query: RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)))
-        guard case .partial = list.view().filter else { return XCTFail("Expected a partial filter") }
+        guard case .partial = list.view(language: "en").filter else { return XCTFail("Expected a partial filter") }
         let stream = await runner.views
         model.setFields(FilterFields(search: [:], lists: ["feeds/recent": ["feed": ["not_host"]]]))
         for await view in stream where view.filter == .full { break }
-        XCTAssertEqual(list.view().filter, .full)
+        XCTAssertEqual(list.view(language: "en").filter, .full)
         model.save("")
         let next = await runner.views
         for await view in next where view.filter == .off { break }
-        XCTAssertEqual(list.view().filter, .off)
+        XCTAssertEqual(list.view(language: "en").filter, .off)
         await runner.send(.closed)
     }
 }
@@ -1098,7 +1098,7 @@ extension SearchListRunnerTests {
             _ = list.update(event: .response(request: request, status: fails ? 500 : 200, retryAfter: nil,
                                              body: fails ? Data() : empty, nowMs: 0))
         }
-        let view = list.view()
+        let view = list.view(language: "en")
         for shown in view.scopes where shown.scope != .backstage && shown.scope != .podcasts {
             XCTAssertEqual(shown.state, .idle, "\(shown.scope.title)")
         }

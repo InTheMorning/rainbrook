@@ -1003,6 +1003,22 @@
         }
       }
     },
+    "Apply to public playlists": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appliquer aux playlists publiques"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appliquer aux listes de lecture publiques"
+          }
+        }
+      }
+    },
     "Artist": {
       "localizations": {
         "fr": {

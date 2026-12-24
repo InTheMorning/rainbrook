@@ -43,7 +43,7 @@ struct LibraryReleasePage: View {
             downloads.state(trackGuid: $0, library: library)
         }
         let actions = pageActions(kind: .release, canPlay: !tracks.isEmpty, hasFunding: false,
-                                  trackCount: UInt32(clamping: tracks.count), downloads: states)
+                                  trackCount: UInt32(clamping: tracks.count), downloads: states, language: appLanguage)
         List {
             if release != nil || show != nil { header(tracks: tracks) }
             if show != nil {
@@ -56,7 +56,7 @@ struct LibraryReleasePage: View {
                 LibraryListSections(rows: rows, sort: .aToZ, view: .rows, keepsOrder: true) { track in
                     trackRow(track, in: rows)
                 }
-                if let total = pageTotalText(durations: tracks.map { $0.durationSeconds }) {
+                if let total = pageTotalText(durations: tracks.map { $0.durationSeconds }, language: appLanguage) {
                     Text(total).font(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden)
                 }
             }
@@ -113,7 +113,9 @@ struct LibraryReleasePage: View {
         let cover = show?.cover ?? release?.cover
         let subtitle = show.map { PageSubtitle(text: $0.artist, isFallback: false, link: nil) }
         return PageHeaderView(kind: .release, title: pageTitle, subtitle: subtitle, cover: cover,
-                              covers: [cover].compactMap { $0 }, metadata: show == nil ? release?.typeWord : appText("Show", context: "podcast"),
+                              covers: [cover].compactMap { $0 }, metadata: show == nil
+                                  ? release.map { storedTypeWordText(typeWord: $0.typeWord, language: appLanguage) }
+                                  : appText("Show", context: "podcast"),
                               titleVisible: $headerTitleVisible) {
             PageActionRow(playState: tracks.isEmpty ? .notAvailable : .available,
                           play: { player.playContext(tracks.map(\.queueItem), at: 0, title: pageTitle) },

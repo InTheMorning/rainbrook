@@ -261,7 +261,7 @@ struct LibraryItemLabel: View {
                     creditText(subtitle).font(.caption).lineLimit(1)
                     trackTileTypeLine
                 } else {
-                    if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
+                    if isPrivate { Text(privateFeedRowMark(language: appLanguage)).font(.caption).foregroundStyle(.secondary) }
                     HStack {
                         if let subtitleSymbol { Image(systemName: subtitleSymbol).accessibilityHidden(true) }
                         Text(subtitle)
@@ -286,7 +286,7 @@ struct LibraryItemLabel: View {
                     .overlay { if isPlaying && layout == .manyReleases { artworkBars } }
                 VStack(alignment: .leading, spacing: 4) {
                     titleText.lineLimit(wrapsText ? nil : TrackRowLines.titleLines(layout))
-                    if isPrivate { Text(privateFeedRowMark()).font(.caption).foregroundStyle(.secondary) }
+                    if isPrivate { Text(privateFeedRowMark(language: appLanguage)).font(.caption).foregroundStyle(.secondary) }
                     if let lines {
                         trackLine(lines).font(.caption).lineLimit(wrapsText ? nil : TrackRowLines.secondLineLimit(layout))
                     } else if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
@@ -316,8 +316,8 @@ struct LibraryItemLabel: View {
     private var trackTileTypeLine: some View {
         let seconds = duration.map(Double.init)
         let text = seconds.map { "\(typeWord) · \(playTimeText(seconds: $0))" } ?? typeWord
-        let spoken = [isPrivate ? privateFeedRowMark() : nil, typeWord,
-                      seconds.map { playTimeSpoken(seconds: $0) }].compactMap { $0 }.joined(separator: ", ")
+        let spoken = [isPrivate ? privateFeedRowMark(language: appLanguage) : nil, typeWord,
+                      seconds.map { playTimeSpoken(seconds: $0, language: appLanguage) }].compactMap { $0 }.joined(separator: ", ")
         return HStack(spacing: 6) {
             typeDot
             if isPrivate {
@@ -368,7 +368,7 @@ struct LibraryItemLabel: View {
             let part = Text(duration).monospacedDigit().foregroundStyle(.secondary)
             text = text.map { $0 + Text(TrackRowLines.separator).foregroundStyle(.secondary) + part } ?? part
         }
-        let spoken = [lines.artist, pending ? nil : duration.map { playTimeSpoken(seconds: Double($0)) }]
+        let spoken = [lines.artist, pending ? nil : duration.map { playTimeSpoken(seconds: Double($0), language: appLanguage) }]
             .compactMap { $0 }.joined(separator: ", ")
         return HStack(spacing: 6) {
             if let text { text.accessibilityLabel(spoken) }
@@ -415,7 +415,7 @@ struct LibraryItemLabel: View {
         } else if let duration {
             Text(playTimeText(seconds: Double(duration)))
                 .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                .accessibilityLabel(playTimeSpoken(seconds: Double(duration)))
+                .accessibilityLabel(playTimeSpoken(seconds: Double(duration), language: appLanguage))
         }
     }
 
@@ -481,7 +481,7 @@ struct TrackRowLabel: View {
         TrackStateControl(trackGuid: trackGuid, title: title, addTarget: addTarget,
                           anchorID: anchorID, more: more, selecting: selecting) { state, tap in
             LibraryItemLabel(
-                title: title, subtitle: privateTrack.map { (try? privateTrackRow(track: $0).secondLine) ?? "" } ?? subtitle,
+                title: title, subtitle: privateTrack.map { (try? privateTrackRow(track: $0, language: appLanguage).secondLine) ?? "" } ?? subtitle,
                 cover: cover, typeWord: typeWord, color: color, date: nil,
                 view: .rows, showsTypeDotInRows: showsTypeDotInRows, marker: marker, duration: duration, pending: pending,
                 state: state, stateTap: tap, number: number, layout: layout,
@@ -687,7 +687,7 @@ struct LibraryStateIcon: View {
         }
         .foregroundStyle(state.color)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(libraryItemWord(state: state))
+        .accessibilityLabel(libraryItemWord(state: state, language: appLanguage))
     }
 
     /// The symbol is narrower than its frame, so the negative space puts the count near the ring.

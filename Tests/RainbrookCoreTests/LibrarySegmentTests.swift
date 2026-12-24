@@ -5,7 +5,7 @@ import MusicIndexFFI
 final class LibrarySegmentTests: XCTestCase {
     func testLibrarySegmentOrder() {
         let model = MusicIndexFFI.LibraryModel()
-        XCTAssertEqual(model.view().lists.segments, [.new, .artists, .releases, .tracks, .playlists, .podcasts])
+        XCTAssertEqual(model.view(language: "en").lists.segments, [.new, .artists, .releases, .tracks, .playlists, .podcasts])
     }
 
     func testNewSegmentTitle() {

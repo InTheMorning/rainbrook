@@ -6,7 +6,7 @@ public protocol CrateList: Sendable {
     associatedtype Event: Sendable
     associatedtype View: Sendable
     func update(event: Event) -> [ListEffect]
-    func view() -> View
+    func view(language: String) -> View
     static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event
     static func networkFailed(request: UInt64) -> Event
     static func clock(nowMs: UInt64, unixSecs: Int64) -> Event
@@ -39,7 +39,7 @@ public actor ListRunner<List: CrateList> {
         let (stream, continuation) = AsyncStream.makeStream(of: List.View.self)
         self.continuation?.finish()
         self.continuation = continuation
-        continuation.yield(list.view())
+        continuation.yield(list.view(language: appLanguage))
         if stopped { continuation.finish() }
         return stream
     }
@@ -103,7 +103,7 @@ public actor ListRunner<List: CrateList> {
         guard !stopped else { return }
         for effect in list.update(event: event) { run(effect) }
         continueAtEdges()
-        continuation?.yield(list.view())
+        continuation?.yield(list.view(language: appLanguage))
         if List.isClosed(event) {
             cancelOperations()
         }
@@ -122,7 +122,7 @@ public actor ListRunner<List: CrateList> {
         filterSource = nil
         position = ListPosition()
         self.list = list
-        continuation?.yield(list.view())
+        continuation?.yield(list.view(language: appLanguage))
     }
 
     private func cancelOperations() {
@@ -136,7 +136,7 @@ public actor ListRunner<List: CrateList> {
     public func perform(_ effects: [ListEffect]) {
         guard !stopped else { return }
         for effect in effects { run(effect) }
-        continuation?.yield(list.view())
+        continuation?.yield(list.view(language: appLanguage))
     }
 
     /// Continues the list before the screen gets the view, so a page with no visible row does not show as the end.
@@ -195,7 +195,7 @@ extension ListRunner where List == SearchList {
     public func show(_ scope: SearchListScope?) {
         position.scope = scope
         continueAtEdges()
-        continuation?.yield(list.view())
+        continuation?.yield(list.view(language: appLanguage))
     }
 
     /// The last row of `view` appeared. A failed page loads again only here, because the person scrolled to it.
@@ -232,7 +232,7 @@ extension ListRunner where List == ArtistBrowseList {
     /// The call can wait for the actor while the earlier rows come in. Then `view` is old, and its start is not the start
     /// that the person sees, so it starts no load.
     public func reachedStart(of view: ArtistBrowseView) {
-        guard view.rows.first?.id == list.view().rows.first?.id else { return }
+        guard view.rows.first?.id == list.view(language: appLanguage).rows.first?.id else { return }
         position.firstRow = view.rows.first?.id
         send(.loadEarlier)
     }
@@ -256,7 +256,7 @@ extension SearchList: CrateList {
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
     public func continuations(at position: inout ListPosition) -> [Event] {
-        for shown in view().scopes where shown.rows.isEmpty { position.ends[shown.scope] = nil }
+        for shown in view(language: appLanguage).scopes where shown.rows.isEmpty { position.ends[shown.scope] = nil }
         guard let scope = position.scope else { return [] }
         let end = position.ends[scope]
         return needsMore(scope: scope, lastRow: end?.lastRow, rows: end?.rows ?? 0) ? [.loadMore(scope: scope)] : []
@@ -275,7 +275,7 @@ extension RecentFeedsList: CrateList {
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
     public func continuations(at position: inout ListPosition) -> [Event] {
-        if view().rows.isEmpty { position.lastRow = nil }
+        if view(language: appLanguage).rows.isEmpty { position.lastRow = nil }
         return needsMore(lastRow: position.lastRow) ? [.loadMore] : []
     }
 }
@@ -305,7 +305,7 @@ extension ArtistBrowseList: CrateList {
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
     public func continuations(at position: inout ListPosition) -> [Event] {
-        if view().rows.isEmpty { (position.firstRow, position.lastRow) = (nil, nil) }
+        if view(language: appLanguage).rows.isEmpty { (position.firstRow, position.lastRow) = (nil, nil) }
         return (needsMore(lastRow: position.lastRow) ? [.loadMore] : [])
             + (needsEarlier(firstRow: position.firstRow) ? [.loadEarlier] : [])
     }
@@ -323,7 +323,7 @@ extension RecentTracksList: CrateList {
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
     public func continuations(at position: inout ListPosition) -> [Event] {
-        if view().rows.isEmpty { position.lastRow = nil }
+        if view(language: appLanguage).rows.isEmpty { position.lastRow = nil }
         return needsMore(lastRow: position.lastRow) ? [.loadMore] : []
     }
 }
@@ -361,7 +361,7 @@ extension SearchListRow {
 
 extension SearchListScope {
     /// The crate gives the word of each scope (musicindex ADR 0158 R-AGREED-3 item 7).
-    public var title: String { searchScopeTitle(scope: self) }
+    public var title: String { searchScopeTitle(scope: self, language: appLanguage) }
 }
 
 extension SearchListView {
@@ -578,7 +578,7 @@ public struct LibraryIO: CrateList {
         do { return try apply(event) }
         catch { failed(error); return [] }
     }
-    public func view() -> View { model.view() }
+    public func view(language: String) -> View { model.view(language: language) }
     public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
@@ -624,7 +624,7 @@ public final class StationIO: CrateList, @unchecked Sendable {
         revision &+= 1
         return result.effects
     }
-    public func view() -> View { View(stations: model.view(), revision: revision, result: result) }
+    public func view(language: String) -> View { View(stations: model.view(language: language), revision: revision, result: result) }
     public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
@@ -640,13 +640,13 @@ extension ListRunner where List == StationIO {
     public func changeStationBase(_ base: URL) -> StationIO.View {
         cancelOperations()
         list.changeBase(base)
-        let view = list.view()
+        let view = list.view(language: appLanguage)
         continuation?.yield(view)
         return view
     }
 
     public func stationSend(_ event: StationEvent) -> StationIO.View {
         send(event)
-        return list.view()
+        return list.view(language: appLanguage)
     }
 }

@@ -18,7 +18,7 @@ final class InfoMenuTests: XCTestCase {
                                          station: row)
         XCTAssertEqual(input.station, InfoMenuStation(name: "Radio", kind: .typed,
                                                       streamUrl: "https://station.example/stream"))
-        let state = infoMenuState(input: input)
+        let state = infoMenuState(input: input, language: "en")
         XCTAssertEqual(state.groups.map(\.title), ["Station: Radio"])
         XCTAssertEqual(state.groups.first?.entries.map(\.action),
                        [.copyText(text: "https://station.example/stream"), .editStation])
@@ -27,11 +27,11 @@ final class InfoMenuTests: XCTestCase {
         let noSource = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: nil, feed: nil, supportLinks: [],
                                             station: station(kind: .typed, sources: []))
         XCTAssertNil(noSource.station?.streamUrl)
-        XCTAssertFalse(infoMenuState(input: noSource).active)
+        XCTAssertFalse(infoMenuState(input: noSource, language: "en").active)
         let feedStation = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: nil, feed: nil, supportLinks: [],
                                                station: station(kind: .feed(group: .music, feedGuid: "f"),
                                                                 sources: ["https://station.example/stream"]))
-        XCTAssertEqual(infoMenuState(input: feedStation).groups, [])
+        XCTAssertEqual(infoMenuState(input: feedStation, language: "en").groups, [])
     }
 
     func testThePlayerGivesTheFeedGuidOfALocalKeyAndTheCrateGivesNoListingRow() {
@@ -39,11 +39,11 @@ final class InfoMenuTests: XCTestCase {
         let input = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: "private:feed", feed: feed,
                                          supportLinks: [], station: nil)
         XCTAssertEqual(input.feedGuid, "private:feed")
-        XCTAssertEqual(infoMenuState(input: input).groups.first?.entries.map(\.label), ["Website: artist.example"])
+        XCTAssertEqual(infoMenuState(input: input, language: "en").groups.first?.entries.map(\.label), ["Website: artist.example"])
 
         let listed = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: "feed", feed: nil, supportLinks: [],
                                           station: nil)
-        XCTAssertEqual(infoMenuState(input: listed).groups.first?.entries.map(\.action),
+        XCTAssertEqual(infoMenuState(input: listed, language: "en").groups.first?.entries.map(\.action),
                        [.openUrl(url: "https://musicindex.org/#feed=feed")])
     }
 
@@ -53,7 +53,7 @@ final class InfoMenuTests: XCTestCase {
         let song = trackSongSelect(queue: item, title: "Old title", payload: nil)
         let links = [RelaySupportLink(url: "https://artist.example/tip", label: "Tip", shownText: "Tip")]
         let state = infoMenuState(input: .player(song: song, trackTitle: "Episode", feedGuid: nil, feed: nil,
-                                                 supportLinks: links, station: nil))
+                                                 supportLinks: links, station: nil), language: "en")
         XCTAssertEqual(state.groups.map(\.title), ["Song: Episode", "Support links"])
         let open = try XCTUnwrap(state.groups.first?.entries.first?.action)
         XCTAssertEqual(open.browserRoute, .podcast(target: .show(feedGuid: "s1", title: "Episode")))
@@ -63,7 +63,7 @@ final class InfoMenuTests: XCTestCase {
 
     func testNoInputGivesNoGroupAndAnInactiveButton() {
         let state = infoMenuState(input: .player(song: nil, trackTitle: "Track", feedGuid: nil, feed: nil,
-                                                 supportLinks: [], station: nil))
+                                                 supportLinks: [], station: nil), language: "en")
         XCTAssertEqual(state.groups, [])
         XCTAssertFalse(state.active)
     }

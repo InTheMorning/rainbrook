@@ -6,6 +6,8 @@
   of the row **Library** has the name **Auto-download** (operator choices, 2026-12-24, relayed by the orchestrator
   session).
 - Revised: 2026-12-22, item 79. The empty text shows only after a read ended with no item.
+- Revised: 2026-12-24, item 96. The page **Saved filter** has the toggle **Apply to public playlists** (musicindex
+  ADR 0128 R-QUERY-25 item 8).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -495,6 +497,10 @@ the parts of Rainbrook.
 74. The app keeps the saved text in `UserDefaults.standard` with the key `rainbrook.catalogFilter.text`. A launch
     argument `-rainbrook.catalogFilter.text TEXT` sets it for a simulator check. The key does not change without a
     new record.
+96. Below the text of item 68, the page has the toggle **Apply to public playlists**. It shows only when a filter is
+    saved, and it starts with on (musicindex ADR 0128 R-QUERY-25 item 8). The app keeps the value in the key
+    `rainbrook.catalogFilter.publicPlaylists`, and gives it to the crate before each read of the public playlists. The
+    value stays when the listener clears the filter.
 
 ### The Live tab segments
 
@@ -660,6 +666,7 @@ Settings. The two apps keep one place.
 - `SavedFilterEditorTests`: the editor model stores a text with no error, keeps the previous text for a text with
   an error and shows the error, stores a text with a warning and shows the warning, removes the spaces at the ends,
   and removes the shown errors and warnings after a change of the text (items 70 to 73).
+- `SavedCatalogFilterTests`: the toggle of item 96 starts with on, shows only with a saved filter, and keeps its value.
 - A Core test: for **Boost amount**, the text "250" gives the value 250. The text "0" and the text "abc" give the
   error and no value. The same edit results for **Minimum play time** and the custom daily limit (ADR 0039 item 2).
 - A Core test: the override resolver gives no artist target. For a track with a release override and no other
@@ -724,6 +731,8 @@ A person must examine these items on an iPhone. Report each item as open until a
   shows a different color, and each mark keeps its word.
 - The **Saved filter** row shows "Off" with no saved text, and `-host:wavlake.com` after a save.
 - The page shows the field, the example and the help text.
+- The toggle of item 96 shows after a save, and does not show after the listener clears the field. With the toggle
+  off, **Public playlists** shows no filter note.
 - The page shows an error for the text `rain`, and a warning for the text `-host:wavlake`.
 - After a save of `-host:wavlake.com` on a node that cannot apply the field, Search shows the note of
   musicindex ADR 0128 R-QUERY-26 item 5. A node with no `list_filters` is such a node (R-QUERY-26 item 6). A node

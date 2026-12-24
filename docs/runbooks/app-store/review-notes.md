@@ -2,7 +2,8 @@
 
 - Status: draft. The operator fills each field in angle brackets, then pastes the block below into App Store
   Connect, field "Notes" of App Review Information.
-- Limit: 4000 bytes. The block below has about 2700 bytes before the operator fills the fields.
+- Limit: 4000 bytes. The block below has 2867 bytes before the operator fills the fields.
+- Examined on 2026-12-24: Rainbrook `6cc6fe3`.
 - Owner: [the submission plan](../../plans/app-store-submission-plan.md) §The review notes and R6.
 
 Before each submission:
@@ -14,29 +15,34 @@ Before each submission:
 The block (plain text, one paragraph on each line):
 
 ```text
-Rainbrook is a player for internet radio stations and for music and podcast RSS feeds (Podcasting 2.0). It has no account and no sign-in. It sells nothing and has no in-app purchase.
+Rainbrook plays internet radio stations and music and podcast RSS feeds (Podcasting 2.0). It has no account and no sign-in. It sells nothing and has no in-app purchase.
 
-1. What to test without a wallet: Live tab > tap the station "<TEST STATION NAME>" (or Live tab > Add Station, with the stream <TEST STREAM URL>). Library and Search: search "<TEST SEARCH WORD>", open a release, play a track, download a release (its page > Download).
+1. Test without a wallet:
+- Live > Podcasts shows live shows from the public Music Index. Live > My Stations > Add Station, with the stream <TEST STREAM URL>, adds a station.
+- Search "<TEST SEARCH WORD>", open a release, play a track, add the release to the Library and download it.
+- Library > Releases > Add Private Feed takes a feed address. The Shortcuts actions are Play Rainbrook and Stop Rainbrook.
 
-2. Boosts are optional gifts. A boost asks the listener's own Lightning wallet to pay sats directly to the artists and podcasters that the feed names in its <podcast:value> block. 100% goes to those recipients. The developer receives nothing. A boost unlocks no content and no feature. Rainbrook is not a wallet and not an exchange. It stores no funds and no keys of funds. It stores only a Nostr Wallet Connect (NIP-47) connection string in the Keychain, which lets it ask the listener's wallet to pay. The listener's wallet sets its own budget.
+2. Boosts are optional gifts. A boost asks the listener's own Lightning wallet to pay sats directly to the artists and podcasters that the feed names in its value block. The full amount goes to them. The developer receives nothing. A boost unlocks no content and no feature. Rainbrook is not a wallet and not an exchange. It holds no funds. It keeps only a Nostr Wallet Connect (NIP-47) connection string in the Keychain. The listener's wallet sets its own budget.
 
-3. Each place with a boost control:
-- Settings > Wallet (also Settings > Boosts > Connect a Wallet): paste or scan the wallet connection. Disconnect removes it.
-- Settings > Boosts: boost amount, boost message, sender name.
-- Settings > Boosts > Auto-boost: OFF by default. When the listener turns it on, the app pays the boost amount after a song plays for the set time (60 s), a maximum of once per song each day, with an optional daily limit. The screen shows the sats sent today.
-- Player: the heart button opens the boost sheet. The sheet shows the recipients and their shares before the listener confirms.
-- Release page and artist page: Auto-boost > set an amount or Off for that release or artist (an override).
-- Settings > Boosts > Boost history: the list of sent boosts.
+3. Each place with a boost or wallet control:
+- Settings > Wallet: Paste, Scan QR Code, Test Connection, Disconnect.
+- Settings > Boosts: Connect a Wallet, amount, message, Your name.
+- Settings > Boosts > Auto-boost: OFF by default. When on, it pays the boost amount after 60 s of a song, once per song each day, with a daily Limit. The screen shows the sats sent today.
+- Player and mini player: the heart opens the boost sheet, which shows the recipients before the listener sends. With no wallet, the gray heart opens Settings > Wallet.
+- Release and artist pages, and the boost sheet: an Auto-boost amount or Off for that item.
+- Settings > Boosts > Boost history, also in the boost sheet: the sent boosts. Retry sends a failed payment again.
 
-4. Test wallet: Settings > Boosts > Connect a Wallet > paste this string:
+4. Test wallet: Settings > Wallet > Paste this string:
 <NWC TEST CONNECTION STRING>
-It has a budget of <N> sats. Then open the player on "<TEST FEED TRACK>" and tap the heart. The attached video shows one boost.
+Its budget is <N> sats. Then play "<TEST FEED TRACK>" and tap the heart. The attached video shows one boost.
 
-5. Content: the station streams and the feeds are published by their owners for playback by any player. <STATION PERMISSIONS: for example "The stations of the default feed gave written permission; copies on request.">. Downloads come only from the audio files (enclosures) that a feed publishes for download. The app does not record or download radio streams.
+5. Content: the app has no built-in station or feed. The publishers supply the streams and feeds for playback in any player. <STATION PERMISSIONS>. Downloads come only from the audio files that a feed publishes. The app does not record streams.
 
-6. Background audio is for playback. The camera is used only to scan the QR code of a wallet connection. Local network access is used only for a stream server on the listener's network.
+6. Background audio is for playback. The camera only scans the QR code of a wallet. Local network access is for a server on the listener's network. NSAllowsArbitraryLoadsForMedia is set because some publishers serve radio streams and audio files only over HTTP. It applies only to media playback.
 
-7. Source code: Rainbrook is free software under AGPL-3.0 with an app store permission: <SOURCE URL>.
+7. Links in a feed, such as support pages, open in the browser. Settings > Node can select another index server. Settings > Diagnostics > Playback log stays on the phone unless the listener shares it.
+
+8. Source code (AGPL-3.0 with an app store permission): https://github.com/InTheMorning/rainbrook
 
 Contact: <NAME>, <EMAIL>, <PHONE>.
 ```

@@ -7,7 +7,9 @@
 - Operator actions of both phone apps: `musicindex-research/research_notes/client-apps/store-compliance-operator-actions.md`
   (the research repository has no remote).
 - Drafts: [review notes](../runbooks/app-store/review-notes.md), [privacy policy](../runbooks/app-store/privacy-policy.md),
-  [support page](../runbooks/app-store/support-page.md).
+  [support page](../runbooks/app-store/support-page.md), [encryption](../runbooks/app-store/encryption.md),
+  [privacy label](../runbooks/app-store/privacy-label.md), [age rating](../runbooks/app-store/age-rating.md),
+  [store text](../runbooks/app-store/store-text.md), [station permission](../runbooks/app-store/station-permission.md).
 
 ## Sources And Their Limits
 
@@ -261,7 +263,7 @@ person or a decision. "Verified" means that this session examined the evidence o
 | C1 | Developer account type (D1). For an organization, get the D-U-N-S number. | Operator | open |
 | C2 | Accept the current Apple Developer Program License Agreement in the developer account. A free app needs no Paid Apps agreement (memory). | Operator | open |
 | C3 | EU trader status (D3). | Operator | open |
-| C4 | Export compliance: `ITSAppUsesNonExemptEncryption` is `YES` in both plists. France (D5). Ask counsel about the annual BIS report. | Agent, operator | key done, rest open |
+| C4 | Export compliance: `ITSAppUsesNonExemptEncryption` is `YES` in both plists. France (D5). Ask counsel about the annual BIS report. | Agent, operator | draft: `docs/runbooks/app-store/encryption.md` |
 | C5 | AGPL permission of `stophammer-parser` (B4). It waits for operator action P1. | Operator, orchestrator | blocked |
 | C6 | Corresponding Source: `LICENSE-EXCEPTION` requires the source at no charge. Verified: `rainbrook`, `musicindex-lib` and `stophammer-parser` are public on GitHub. Push the exact commit of each build before its release, and give the source URL in the app (C11) and in the review notes. | Operator | open |
 | C7 | Third-party notices: MIT, Apache-2.0, BSD, ISC, Zlib and Unicode-3.0 require their license text with a binary copy. MPL-2.0 requires a statement of where its source is. The app has no notices screen. musicindex-lib makes the notices file. musicindex ADR 0145 gives the screen for both apps. Rainbrook shows the notices file of the pinned lib revision on the Licenses screen. It also has one row for the Rust standard library (lib `1e8c505`). | Lib, website, agent | done in the app |
@@ -275,7 +277,7 @@ person or a decision. "Verified" means that this session examined the evidence o
 | C10 | Privacy policy page (B2). Draft: `docs/runbooks/app-store/privacy-policy.md`. Publish it after D4. | Operator | draft |
 | C11 | Settings rows **Privacy Policy**, **Support**, **Source Code** and **Licenses** on one **About** screen (operator choice of 2026-12-16). musicindex ADR 0145 R-ABOUT-1 and R-ABOUT-2 own them. ADR 0048 item 12 changed. The two pages are not published (C10, C30). | Website, agent | done in the app, pages open |
 | C12 | Disclosure near the **Boost message** and **From** fields: the recipients receive this text (Guideline 5.1.2(i)). Operator choice of 2026-12-16: remove the **App name** field, so that a boost always gives the true app name. musicindex ADR 0145 R-ABOUT-5 and R-ABOUT-6 own the words. The field is removed, and ADR 0047 and ADR 0048 changed. | Website, agent | done |
-| C13 | App privacy label (§The privacy label, D4). | Operator | open |
+| C13 | App privacy label (§The privacy label, D4). | Operator | draft: `docs/runbooks/app-store/privacy-label.md` |
 | C14 | Permissions. Verified: the camera prompt comes only from the scan action (`WalletSettingsView.swift`). The local network prompt comes only for a local stream. Each Info.plist reason names its use. | Agent | done |
 
 ### Boosts And The Wallet
@@ -286,15 +288,15 @@ person or a decision. "Verified" means that this session examined the evidence o
 | C16 | Auto-boost is off by default. Verified: `DEFAULT_ENABLED: bool = false` in musicindex-lib `api/src/boost/settings.rs`. | Agent | done |
 | C17 | Review notes name each boost control, with a test wallet and a video (R6). Draft: `docs/runbooks/app-store/review-notes.md`. | Operator | draft |
 | C18 | Test wallet with a small balance and a low NWC budget. | Operator | open |
-| C19 | App Store text: describe boosts as optional gifts to creators. Promise no earnings and no rewards (Guideline 3.1.5(v)). | Operator | open |
+| C19 | App Store text: describe boosts as optional gifts to creators. Promise no earnings and no rewards (Guideline 3.1.5(v)). | Operator | draft: `docs/runbooks/app-store/store-text.md` |
 
 ### Content
 
 | ID | Item | Owner | Status |
 | --- | --- | --- | --- |
-| C20 | Written permission of each station of a default feed (R3). | Operator | open |
+| C20 | Written permission of each station of a default feed (R3). | Operator | draft: `docs/runbooks/app-store/station-permission.md` |
 | C21 | Downloads come only from feed enclosures, and no stream is recorded (R4). Verified in `DownloadModel.enqueue`. | Agent | done |
-| C22 | Age rating questionnaire of 2025. Streams and feeds of third parties can contain adult words. | Operator | open |
+| C22 | Age rating questionnaire of 2025. Streams and feeds of third parties can contain adult words. | Operator | draft: `docs/runbooks/app-store/age-rating.md` |
 
 ### Technical Review
 
@@ -304,7 +306,7 @@ person or a decision. "Verified" means that this session examined the evidence o
 | C24 | The app works on an IPv6-only network. App Review tests on one (Guideline 2.5.5, memory). Test with a NAT64 network on a Mac, or ask the operator to test. | Operator | open |
 | C25 | An iPhone app also runs on iPad in compatibility mode, and the reviewer can use an iPad (memory). Run the app on an iPad simulator on x86sim. Done on 2026-12-16 on an iPad Air 11-inch (M4) with iOS 27.2: each tab opens and the app does not crash. Open defect K1: the Wallet screen says "Rainbrook cannot access the wallet connection in the Keychain." A possible cause is the unsigned simulator build (inference). Check K1 on the first TestFlight build (C31). | Agent | done, K1 open |
 | C26 | No crash on the current iOS. The deployment target is iOS 17.0. Run the UI tests on x86sim before the upload. Done on 2026-12-16: 1 of 1 UI test passed on iOS 27.2. The UI tests cover only the Library segments. Do this check again before the upload. | Agent | done |
-| C27 | `NSAllowsArbitraryLoadsForMedia` is for HTTP radio streams. Explain it in the review notes if App Review asks. | Operator | open |
+| C27 | `NSAllowsArbitraryLoadsForMedia` is for HTTP radio streams. Explain it in the review notes if App Review asks. | Operator | draft: `docs/runbooks/app-store/review-notes.md` |
 | C28 | Accessibility: VoiceOver labels on each control. Apple added Accessibility Nutrition Labels to App Store Connect in 2025 (memory). Fill them only with tested facts. The x86sim audit of 2026-12-16 is below. | Agent, operator | partly done |
 
 #### The Accessibility Audit Of 2026-12-16 (C28)
@@ -325,7 +327,7 @@ iOS 27.2. The audit also did a check at the largest text size on the Boosts scre
 | ID | Item | Owner | Status |
 | --- | --- | --- | --- |
 | C29 | Screenshots of the real app for the 6.9-inch iPhone. Show the podcast and music features, not only the radio (R3). | Agent, operator | open |
-| C30 | Description, keywords, category (Music), copyright, support URL (draft: `docs/runbooks/app-store/support-page.md`), review contact. | Operator | open |
+| C30 | Description, keywords, category (Music), copyright, support URL (draft: `docs/runbooks/app-store/support-page.md`), review contact. | Operator | draft: `docs/runbooks/app-store/store-text.md` |
 | C31 | Upload to TestFlight first. Read each upload warning, for example `ITMS-91053` for a missing API reason (memory), and correct it before review. | Agent, operator | open |
 
 ## Next Steps

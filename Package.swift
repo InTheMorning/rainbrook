@@ -1,12 +1,17 @@
 // swift-tools-version: 6.0
+import Foundation
 import PackageDescription
 
 // scripts/build-musicindex-ffi.sh writes the binary target of the binding (musicindex ADR 0117 R-CORE-7).
+let artifactBundle = "Vendor/musicindex-ffi/musicindex_ffiFFI.artifactbundle"
 #if os(macOS)
-// Xcode documents an XCFramework for a binary target. The TestFlight build uses it (ADR 0059).
-let bindingPath = "Vendor/musicindex-ffi/musicindex_ffiFFI.xcframework"
+// Xcode documents an XCFramework for a binary target. The TestFlight build uses it (ADR 0059 item 9).
+// The xcodebuild of x86sim on Linux also reads this file as macOS. There, the script makes only the artifact bundle.
+let bindingPath = FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(artifactBundle)")
+    ? artifactBundle
+    : "Vendor/musicindex-ffi/musicindex_ffiFFI.xcframework"
 #else
-let bindingPath = "Vendor/musicindex-ffi/musicindex_ffiFFI.artifactbundle"
+let bindingPath = artifactBundle
 #endif
 
 let package = Package(

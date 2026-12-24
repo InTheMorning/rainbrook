@@ -43,7 +43,8 @@ Xcode. No source confirms that Xcode reads a `staticLibrary` artifact bundle for
 8. The build number is the run number, a period and the attempt number. App Store Connect refuses a build number that it
    has for the same version.
 9. On macOS, `scripts/build-musicindex-ffi.sh` makes an XCFramework from the same two iOS libraries, header and module
-   map. `Package.swift` selects it on macOS. On Linux, the artifact bundle does not change.
+   map. `Package.swift` selects it on macOS. On Linux, the artifact bundle does not change. The `xcodebuild` of x86sim
+   on Linux reads `Package.swift` as macOS. Thus the file selects the artifact bundle when that bundle exists.
 10. The workflow names one Xcode version and one commit of each action. A person or an agent changes them in the file.
 11. The app target of `Rainbrook.xcodeproj` does not compile `Rainbrook/Core`, because the package product
     `RainbrookCore` compiles it. The setting `EXCLUDED_SOURCE_FILE_NAMES` excludes the files. A folder name in

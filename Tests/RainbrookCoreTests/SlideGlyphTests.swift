@@ -14,7 +14,8 @@ final class SlideGlyphTests: XCTestCase {
             (.removeFromPlaylist, "trash", "#FF453A"),
             (.removeFromUpNext, "trash", "#FF453A"),
             (.addToPlaylist, "text.badge.plus", nil),
-            (.copyRssUrl, "doc.on.doc", nil)
+            (.copyRssUrl, "doc.on.doc", nil),
+            (.report, "exclamationmark.bubble", nil)
         ]
 
         for (action, symbol, hex) in cases {

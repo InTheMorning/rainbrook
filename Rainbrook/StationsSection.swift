@@ -19,6 +19,7 @@ struct StationsSection: View {
     @EnvironmentObject private var undoCenter: UndoCenter
     @Binding var editorTarget: StationEditorTarget?
     private let stations = StationsModel.shared
+    private var report = ContentReport()
     @EnvironmentObject private var follows: FollowsModel
 
     var body: some View {
@@ -48,6 +49,7 @@ struct StationsSection: View {
                 }
             }
         }
+        .contentReportSheet(report)
         .task(id: follows.indexBase) { await stations.open() }
         // ADR 0053, energy audit item D1: the feed reads of the list end when the list goes.
         .onDisappear { stations.leaveList() }
@@ -101,10 +103,14 @@ struct StationsSection: View {
             } else {
                 Menu {
                     Button("Delete Station", role: .destructive) { delete(station) }
+                    if let subject = ReportSubject.station(station) {
+                        Button { report.open(subject) } label: { ReportMenuLabel() }
+                    }
                 } label: {
                     Label("More", systemImage: "ellipsis").labelStyle(.iconOnly)
                 }
                 .buttonStyle(.borderless)
+                .menuOrder(.fixed)
             }
         }
     }

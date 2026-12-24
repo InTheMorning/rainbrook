@@ -3,12 +3,15 @@ import SwiftUI
 import MusicIndexFFI
 import RainbrookCore
 
+@MainActor
 private struct TrackRowActionsModifier: ViewModifier {
     @EnvironmentObject private var undoCenter: UndoCenter
     @State private var pendingAction: TrackRowAction?
+    var report = ContentReport()
     let actions: TrackRowActions
     let title: String
     @Binding var isPresented: Bool
+    let reportSubject: ReportSubject?
     let accessibleMenu: Bool
     let isEnabled: (TrackRowAction) -> Bool
     let perform: (TrackRowAction) -> Void
@@ -42,6 +45,7 @@ private struct TrackRowActionsModifier: ViewModifier {
                 .presentationDetents([.medium, .large])
             }
             .contextMenu { buttons(actions.menu, select: performAction) }
+            .contentReportSheet(report)
             .accessibilityActions {
                 if accessibleMenu { buttons(actions.menu, select: performAction) }
             }
@@ -55,7 +59,9 @@ private struct TrackRowActionsModifier: ViewModifier {
 
     private func performAction(_ action: TrackRowAction) {
         switch action {
-        case .report: return
+        case .report:
+            if let reportSubject { report.open(reportSubject) }
+            return
         case .markHeard, .playNext, .addToQueue, .removeFromLibrary, .removeDownload, .removeFromPlaylist, .removeFromUpNext:
             break
         case .addToPlaylist, .copyRssUrl, .addToLibrary, .download:
@@ -67,7 +73,7 @@ private struct TrackRowActionsModifier: ViewModifier {
     @ViewBuilder
     private func buttons(_ items: [TrackRowItem], slide: Bool = false,
                          select: @escaping (TrackRowAction) -> Void) -> some View {
-        ForEach(visibleMenuItems(items, report: .report, action: \.action), id: \.action) { item in
+        ForEach(items.filter { $0.action != .report || (!slide && reportSubject != nil) }, id: \.action) { item in
             let glyph = SlideGlyph.forAction(item.action)
             let button = Button(role: slide && item.destructive ? .destructive : nil) {
                 select(item.action)
@@ -87,19 +93,14 @@ private struct TrackRowActionsModifier: ViewModifier {
     }
 }
 
-// Explicit task 002 adds the report item.
-func visibleMenuItems<Item, Action: Equatable>(_ items: [Item], report: Action,
-                                               action: KeyPath<Item, Action>) -> [Item] {
-    items.filter { $0[keyPath: action] != report }
-}
-
 extension View {
-    func trackRowActions(_ actions: TrackRowActions, title: String, isPresented: Binding<Bool>,
-                         accessibleMenu: Bool = false,
+    @MainActor func trackRowActions(_ actions: TrackRowActions, title: String, isPresented: Binding<Bool>,
+                         reportSubject: ReportSubject?, accessibleMenu: Bool = false,
                          isEnabled: @escaping (TrackRowAction) -> Bool = { _ in true },
                          perform: @escaping (TrackRowAction) -> Void) -> some View {
         modifier(TrackRowActionsModifier(actions: actions, title: title, isPresented: isPresented,
-                                         accessibleMenu: accessibleMenu, isEnabled: isEnabled, perform: perform))
+                                         reportSubject: reportSubject, accessibleMenu: accessibleMenu,
+                                         isEnabled: isEnabled, perform: perform))
     }
 }
 #endif

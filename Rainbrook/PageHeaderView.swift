@@ -7,6 +7,7 @@ import RainbrookCore
 struct PageHeaderView<Actions: View>: View {
     let kind: PageKind
     let title: String
+    let isExplicit: Bool
     let subtitle: PageSubtitle?
     let cover: Cover?
     var entityArtwork: EntityCoverArtwork?
@@ -38,8 +39,9 @@ struct PageHeaderView<Actions: View>: View {
                     BrowserArtwork(cover: cover, color: entity, size: 160)
                 }
             }
-            Text(title).font(.title2.bold()).multilineTextAlignment(.center)
-                .foregroundStyle(Color(token: ColorTokens.text))
+            ExplicitTitle(title: Text(title).font(.title2.bold()).foregroundStyle(Color(token: ColorTokens.text)),
+                          isExplicit: isExplicit)
+                .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
                 .onGeometryChange(for: Bool.self) { geometry in
                     geometry.frame(in: .scrollView).maxY > 0
@@ -131,11 +133,13 @@ struct PageHeaderMenu: View {
     /// nil for a page with no Reverse: a short list and a personal playlist (musicindex ADR 0054 R-LIST-14).
     var reverse: PageReverseItem?
     var following: Bool? = nil
+    var canReport = false
     let perform: (PageMenuItem) -> Void
 
     private var items: [PageMenuItem] {
-        visibleMenuItems(actions.menu, report: .report, action: \.self).filter {
+        actions.menu.filter {
             $0 != .share && ($0 != .reverseOrder || reverse != nil) && ($0 != .follow || following != nil)
+                && ($0 != .report || canReport)
         }
     }
 
@@ -144,7 +148,9 @@ struct PageHeaderMenu: View {
         if !items.isEmpty {
             Menu {
                 ForEach(items, id: \.self) { item in
-                    if item == .reverseOrder, let reverse {
+                    if item == .report {
+                        Button { perform(item) } label: { ReportMenuLabel() }
+                    } else if item == .reverseOrder, let reverse {
                         // The toggle shows the check mark and states its value (ADR 0054 R-LIST-14 item 2).
                         Toggle(reverse.title, isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) }))
                             .accessibilityLabel(reverse.accessibleName)
@@ -156,6 +162,7 @@ struct PageHeaderMenu: View {
                 }
             } label: { Image(systemName: "ellipsis") }
             .accessibilityLabel("More")
+            .menuOrder(.fixed)
         }
     }
 

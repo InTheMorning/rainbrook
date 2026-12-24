@@ -72,7 +72,7 @@ private struct StateMenu: View, Equatable {
 
     var body: some View {
         Menu {
-            ForEach(visibleMenuItems(items, report: .report, action: \.action), id: \.action) { item in
+            ForEach(items, id: \.action) { item in
                 Button { perform(item.action) } label: {
                     Label(item.label, systemImage: SlideGlyph.forAction(item.action).symbol)
                 }

@@ -205,6 +205,7 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
 /// tap action, the selection circle and **More**.
 struct LibraryItemLabel: View {
     let title: String
+    let isExplicit: Bool
     let subtitle: String
     let cover: Cover?
     let typeWord: String
@@ -256,7 +257,7 @@ struct LibraryItemLabel: View {
         if view == .tiles {
             VStack(alignment: .leading, spacing: 6) {
                 artwork(size: nil)
-                titleText.font(.headline).lineLimit(2)
+                titleText.font(.headline).lineLimit(wrapsText ? nil : 2)
                 if trackTile {
                     creditText(subtitle).font(.caption).lineLimit(1)
                     trackTileTypeLine
@@ -376,8 +377,11 @@ struct LibraryItemLabel: View {
         }
     }
 
-    @ViewBuilder
     private var titleText: some View {
+        ExplicitTitle(title: titleLabel, isExplicit: isExplicit)
+    }
+
+    private var titleLabel: Text {
         if titleIsMuted {
             Text(title).foregroundStyle(Color(token: ColorTokens.textMuted))
         } else if isPlaying && layout == .oneRelease {
@@ -453,6 +457,7 @@ struct TrackRowLabel: View {
     @EnvironmentObject private var library: LibraryModel
     let trackGuid: String?
     let title: String
+    let isExplicit: Bool
     let subtitle: String
     let cover: Cover?
     let duration: Int?
@@ -481,7 +486,7 @@ struct TrackRowLabel: View {
         TrackStateControl(trackGuid: trackGuid, title: title, addTarget: addTarget,
                           anchorID: anchorID, more: more, selecting: selecting) { state, tap in
             LibraryItemLabel(
-                title: title, subtitle: privateTrack.map { (try? privateTrackRow(track: $0, language: appLanguage).secondLine) ?? "" } ?? subtitle,
+                title: title, isExplicit: isExplicit, subtitle: privateTrack.map { (try? privateTrackRow(track: $0, language: appLanguage).secondLine) ?? "" } ?? subtitle,
                 cover: cover, typeWord: typeWord, color: color, date: nil,
                 view: .rows, showsTypeDotInRows: showsTypeDotInRows, marker: marker, duration: duration, pending: pending,
                 state: state, stateTap: tap, number: number, layout: layout,
@@ -559,6 +564,7 @@ struct ReleaseRowLabel: View {
     @State private var showingMore = false
     let route: BrowserRoute
     let title: String
+    let isExplicit: Bool
     let subtitle: String
     let cover: Cover?
     var color = ColorTokens.feed
@@ -579,7 +585,7 @@ struct ReleaseRowLabel: View {
     var body: some View {
         let state = feedGuid.map { _ in release.map { downloads.state(release: $0, library: library) } ?? .notInLibrary }
         LibraryItemLabel(
-            title: title, subtitle: subtitle, cover: cover, typeWord: typeWord, color: color, date: nil,
+            title: title, isExplicit: isExplicit, subtitle: subtitle, cover: cover, typeWord: typeWord, color: color, date: nil,
             view: view, showsTypeDotInRows: showsTypeDotInRows, marker: marker,
             state: state, stateTap: handler(state),
             showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted
@@ -787,7 +793,7 @@ struct FollowListRow: View {
     var body: some View {
         LibraryRouteLink(route: row.browserRoute, view: view) {
             LibraryItemLabel(
-                title: row.title, subtitle: row.detail(), cover: Cover(row.artworkUrl, source: .index),
+                title: row.title, isExplicit: row.isExplicit, subtitle: row.detail(), cover: Cover(row.artworkUrl, source: .index),
                 typeWord: row.curator?.label ?? (row.follow.kind == .curator ? appText("Curator") : row.follow.kind == .playlist ? appText("Playlist") : appText("Artist")),
                 color: row.entityColor,
                 date: nil, view: view, showsTypeDotInRows: row.curator != nil,
@@ -796,7 +802,8 @@ struct FollowListRow: View {
         }
         .buttonStyle(.plain)
         .frame(minHeight: 44)
-        .accessibilityLabel(row.detail().isEmpty ? row.title : "\(row.title), \(row.detail())")
+        .accessibilityLabel([row.title, row.isExplicit ? appText("Explicit") : nil, row.detail()]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
     }
 }
 #endif

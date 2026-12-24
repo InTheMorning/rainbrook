@@ -212,8 +212,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   [task](docs/tasks/saved-filter-task-002-settings-adr.md)). The human visual checks are open.
 - The Settings root has the toggle **Show explicit content** below **Saved filter**. It starts with off, and the crate
   hides the explicit items of the lists and pages (musicindex ADR 0164, ADR 0058 §The explicit items,
-  [task](docs/tasks/explicit-task-001-setting-and-pages.md)). The marks and **Report This Content** are not done. The
-  lists of Search and Live hide an item only when the node gives its flag, and the live node does not give it yet.
+  [task](docs/tasks/explicit-task-001-setting-and-pages.md)). An explicit item that shows has a mark, and the ⋯ menus
+  have **Report This Content** ([task](docs/tasks/explicit-task-002-marks-and-report.md)). The human visual checks are
+  open. The lists of Search and Live hide or mark an item only when the node gives its flag, and the live node does not
+  give it yet.
 - The Settings root ends with the row **About** after **Diagnostics** (musicindex ADR 0145 R-ABOUT-1). It opens
   **Privacy Policy**, **Support**, **Source Code** and **Licenses**. `scripts/build-musicindex-ffi.sh` writes the
   Licenses list from the notices file of the pinned musicindex-lib and from `cargo tree` of the iOS targets. No boost

@@ -100,6 +100,14 @@ struct LibraryMoreItem: Identifiable {
         return source.url
     }
 
+    var reportSubject: ReportSubject? {
+        if let release {
+            guard !release.isPrivate else { return nil }
+            return .feed(group: release.group, title: title, feedGuid: release.feedGuid)
+        }
+        return tracks.count == 1 ? tracks.first?.reportSubject : nil
+    }
+
     init(release: LibraryRelease, anchorID: String) {
         self.anchorID = anchorID
         title = release.title

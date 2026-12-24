@@ -222,7 +222,7 @@ struct LiveItemLabel: View {
         HStack(spacing: 12) {
             BrowserArtwork(cover: Cover(row.imageUrl, source: .index), color: ColorTokens.feed)
             VStack(alignment: .leading, spacing: 4) {
-                Text(row.title).foregroundStyle(.primary)
+                ExplicitTitle(title: Text(row.title).foregroundStyle(.primary), isExplicit: row.isExplicit)
                 if let feedTitle = row.feedTitle {
                     Text(feedTitle).font(.subheadline).foregroundStyle(.secondary)
                 }

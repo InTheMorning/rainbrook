@@ -1,10 +1,13 @@
 #if os(iOS)
 import SwiftUI
 import UIKit
+import MusicIndexFFI
 import RainbrookCore
 
+@MainActor
 struct MoreSheet: ViewModifier {
     @EnvironmentObject private var undoCenter: UndoCenter
+    var report = ContentReport()
     let title: String
     @Binding var isPresented: Bool
     let canPlay: Bool
@@ -21,6 +24,8 @@ struct MoreSheet: ViewModifier {
     /// the accessible name states the current sequence (musicindex ADR 0054 R-LIST-14 item 3).
     var reverse: PageReverseItem?
     var toggleReverse: (() -> Void)?
+    /// Nil for an item that the index does not hold (musicindex ADR 0164 R-EXPLICIT-6 item 3).
+    var reportSubject: ReportSubject?
     let perform: (MoreAction) -> Void
 
     private func performAction(_ action: MoreAction) {
@@ -61,8 +66,12 @@ struct MoreSheet: ViewModifier {
             if canRemove {
                 Button("Remove from Library", role: .destructive) { performAction(.removeFromLibrary) }
             }
+            if let reportSubject {
+                Button { report.open(reportSubject) } label: { ReportMenuLabel() }
+            }
             Button("Cancel", role: .cancel) { undoCenter.action() }
         }
+        .contentReportSheet(report)
     }
 }
 
@@ -80,7 +89,8 @@ private struct LibraryItemMoreSheet: ViewModifier {
             canAdd: false, canRemove: true,
             canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
             canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
-            canAddToPlaylist: !tracks.isEmpty, copyURL: item?.copyURL, perform: perform
+            canAddToPlaylist: !tracks.isEmpty, copyURL: item?.copyURL,
+            reportSubject: item?.reportSubject, perform: perform
         ))
     }
 }

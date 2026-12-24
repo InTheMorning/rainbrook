@@ -2,6 +2,7 @@ import Foundation
 
 /// musicindex ADR 0145 R-ABOUT-2 item 4: the addresses of the About screen. They are only in this file.
 public enum AboutLinks {
+    public static let reportAddress = "privacy@musicindex.org"
     public static let privacyPolicy = URL(string: "https://musicindex.org/rainbrook/privacy")!
     public static let support = URL(string: "https://musicindex.org/rainbrook/support")!
     public static let sourceCode = URL(string: "https://github.com/InTheMorning/rainbrook")!

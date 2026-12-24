@@ -102,6 +102,7 @@ struct LibraryReleasePage: View {
                             select: tracks.isEmpty ? nil : { selection.start() },
                             reverse: show == nil ? trackSection.reverseItem(reversed: reversed) : nil,
                             toggleReverse: { reversed.toggle() },
+                            reportSubject: show.flatMap { .page(route: .libraryShow($0), title: pageTitle) },
                             perform: { act($0, tracks: tracks, wholeRelease: true) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
@@ -113,7 +114,7 @@ struct LibraryReleasePage: View {
     private func header(tracks: [LibraryTrack]) -> some View {
         let cover = show?.cover ?? release?.cover
         let subtitle = show.map { PageSubtitle(text: $0.artist, isFallback: false, link: nil) }
-        return PageHeaderView(kind: .release, title: pageTitle, subtitle: subtitle, cover: cover,
+        return PageHeaderView(kind: .release, title: pageTitle, isExplicit: show?.isExplicit ?? release?.isExplicit ?? false, subtitle: subtitle, cover: cover,
                               covers: [cover].compactMap { $0 }, metadata: show == nil
                                   ? release.map { storedTypeWordText(typeWord: $0.typeWord, language: appLanguage) }
                                   : appText("Show", context: "podcast"),

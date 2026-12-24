@@ -102,6 +102,7 @@ struct FollowableRow<Link: View>: View {
 
 @MainActor
 private struct BrowserPage: View {
+    private var report = ContentReport()
     @EnvironmentObject private var undoCenter: UndoCenter
     let route: BrowserRoute
     let player: RadioPlayer
@@ -140,6 +141,7 @@ private struct BrowserPage: View {
         let title: String
         let route: BrowserRoute
         let imageAddress: String?
+        let isExplicit: Bool
     }
 
     private var title: String {
@@ -172,6 +174,10 @@ private struct BrowserPage: View {
         }
     }
 
+    private var reportSubject: ReportSubject? {
+        .page(route: route, title: page?.header?.title ?? title)
+    }
+
     private var overrideTarget: BoostOverrideSheet.Target? {
         switch route {
         case .release(let guid, let name, _): .init(target: .release(feedGuid: guid), name: name)
@@ -191,7 +197,7 @@ private struct BrowserPage: View {
     var body: some View {
         let actions = actions
         List {
-            PageHeaderView(kind: headerKind, title: page?.header?.title ?? title,
+            PageHeaderView(kind: headerKind, title: page?.header?.title ?? title, isExplicit: page?.header?.isExplicit ?? false,
                            subtitle: page?.header?.subtitle,
                            cover: headerCover,
                            entityArtwork: artistArtwork,
@@ -236,7 +242,7 @@ private struct BrowserPage: View {
                     PageHeaderMenu(actions: actions, overrideTitle: overrideTitle,
                                    reverse: trackSection.reverseItem(reversed: reversed),
                                    following: releaseFollow.map { follows.contains($0) },
-                                   perform: menuAction)
+                                   canReport: reportSubject != nil, perform: menuAction)
                 }
             }
         }
@@ -269,7 +275,9 @@ private struct BrowserPage: View {
                                 && moreTrackGuids.contains { downloads.canDownload($0) },
                             canRemoveDownload: moreTrackGuids.contains { downloads.hasDownload($0) },
                             canAddToPlaylist: moreAllows(.addToPlaylist, anchorID: nil) && !moreTrackGuids.isEmpty,
+                            reportSubject: reportSubject,
                             perform: { act($0, rows: pageRows, anchorID: nil) }))
+        .contentReportSheet(report)
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
                 AddToPlaylistSheet(tracks: playlistTracks) {}
@@ -350,7 +358,7 @@ private struct BrowserPage: View {
                 ForEach(links) { link in
                     FollowableRow(follow: link.route.follow, surface: .plainRow) {
                         NavigationLink(value: link.route) {
-                            ReleaseRowLabel(route: link.route, title: link.title, subtitle: "",
+                            ReleaseRowLabel(route: link.route, title: link.title, isExplicit: link.isExplicit, subtitle: "",
                                             cover: Cover(link.imageAddress, source: .index),
                                             color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed,
                                             addTarget: {
@@ -521,7 +529,8 @@ private struct BrowserPage: View {
         case .select: clear(); selection.start()
         case .reverseOrder: reversed.toggle()
         case .follow: if let releaseFollow { follows.toggle(releaseFollow) }
-        case .share, .report: break
+        case .report: if let reportSubject { report.open(reportSubject) }
+        case .share: break
         }
     }
 
@@ -747,7 +756,7 @@ private struct BrowserPage: View {
                     artistView = view
                     links = view.rows.map {
                         PageLink(id: $0.id, title: $0.title, route: .release(feedGuid: $0.feedGuid, title: $0.title),
-                                 imageAddress: $0.imageUrl)
+                                 imageAddress: $0.imageUrl, isExplicit: $0.isExplicit)
                     }
                     isLoading = view.rows.isEmpty && view.state == .loading
                     if case .failed = view.state { isUnavailable = true } else { isUnavailable = false }
@@ -788,7 +797,7 @@ private struct PageWorkRow: View {
         let state = linkStateView(state: work.state, language: appLanguage)
         FollowableRow(follow: work.target.route.follow, surface: .plainRow) {
             NavigationLink(value: work.target.route) {
-                ReleaseRowLabel(route: work.target.route, title: work.title,
+                ReleaseRowLabel(route: work.target.route, title: work.title, isExplicit: work.isExplicit,
                                 subtitle: work.rowText,
                                 cover: Cover(work.imageUrl, source: .index),
                                 color: ColorTokens.entity(work.dot),
@@ -933,14 +942,14 @@ private struct BrowserTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, subtitle: text.subtitle,
+                    TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, isExplicit: row.isExplicit, subtitle: text.subtitle,
                                   cover: Cover(row.imageUrl, source: .index), duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
                                   layout: text.layout, pending: showsLoading, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: { showingMore = true }, selecting: selecting)
                 }
             }
             .buttonStyle(.plain)
-            .newTrackAccessibilityLabel(isNew: isNew, title: text.title, subtitle: text.subtitle,
+            .newTrackAccessibilityLabel(isNew: isNew, isExplicit: row.isExplicit, title: text.title, subtitle: text.subtitle,
                                         duration: row.durationSecs)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .disabled(row.item == nil)
@@ -949,7 +958,8 @@ private struct BrowserTrackRow: View {
         }
         .libraryRowFailure(anchorID: String(row.id))
         .foregroundStyle(row.item == nil ? .secondary : .primary)
-        .trackRowActions(actions, title: text.title, isPresented: $showingMore, isEnabled: { action in
+        .trackRowActions(actions, title: text.title, isPresented: $showingMore,
+                         reportSubject: row.item?.reportSubject, isEnabled: { action in
             addTarget != nil || !(action == .addToLibrary || (action == .download && state == .notInLibrary))
         }) { action in
             let anchorID = String(row.id)

@@ -196,6 +196,8 @@
 	<string>Exemples</string>
 	<key>Expanded</key>
 	<string>Développé</string>
+	<key>Explicit</key>
+	<string>Explicite</string>
 	<key>Feed URL</key>
 	<string>URL du flux</string>
 	<key>Follow</key>

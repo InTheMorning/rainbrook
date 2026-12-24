@@ -14,6 +14,8 @@
   picture (musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-3).
 - Revised: 2026-12-24, item 12 and the new items 101 to 105. The Settings root has the toggle **Show explicit content**,
   and the lists and pages hide explicit items (musicindex ADR 0164 R-EXPLICIT-2 to R-EXPLICIT-4).
+- Revised: 2026-12-24, the new items 106 to 109. An explicit item that shows has a mark, and the ⋯ menus have
+  **Report This Content** (musicindex ADR 0164 R-EXPLICIT-5 and R-EXPLICIT-6).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -42,7 +44,7 @@
   - musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
     musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100.
   - musicindex ADR 0164 (`docs/adr/0164-the-phone-apps-hide-explicit-items-by-default.md` in musicindex),
-    R-EXPLICIT-2 to R-EXPLICIT-4: items 101 to 105.
+    R-EXPLICIT-2 to R-EXPLICIT-6: items 101 to 109.
   - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item and of a
     station from a feed).
 - Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
@@ -539,6 +541,16 @@ the parts of Rainbrook.
      the item is in the Library, the full page shows (R-EXPLICIT-3 item 5).
 105. The add of one track that shows, and a read for a saved or followed item, ask the crate for all items. The add of a
      full release uses the value of the toggle.
+106. The mark is the letter "E" in a box with rounded corners, after the title of a row, a tile and a page header
+     (R-EXPLICIT-5). A long title gets shorter, and the mark stays in view. VoiceOver reads "Explicit". The crate gives
+     the state, and a row with an unknown state has no mark.
+107. **Report This Content** is the last item of a ⋯ menu, before **Cancel** (R-EXPLICIT-6). Its symbol is
+     `exclamationmark.bubble`. The crate gives the label and the message.
+108. The report opens a message in the email app of the phone. When no app opens it, a sheet shows the address and the
+     message with the button **Copy**.
+109. These menus have no report: the menu of the player state icon, a private feed, a station with a typed address, a
+     personal playlist, a curator page and a menu for more than one item. The address of a private feed is never in a
+     message.
 
 ### The Live tab segments
 
@@ -709,6 +721,8 @@ Settings. The two apps keep one place.
 - `FeedPageTests`: a withheld page, its full page when the item is saved or the toggle is on, and a release with one
   explicit track (items 103 and 104).
 - `LibraryAddTargetTests`: the add of one explicit track with the toggle off gives the track (item 105).
+- `ContentReportTests`: the address of a message gives the same subject and text after the decode. Each kind of item gives
+  its GUIDs, and the local items and a curator page give no report (items 107 to 109).
 - A Core test: for **Boost amount**, the text "250" gives the value 250. The text "0" and the text "abc" give the
   error and no value. The same edit results for **Minimum play time** and the custom daily limit (ADR 0039 item 2).
 - A Core test: the override resolver gives no artist target. For a track with a release override and no other
@@ -781,6 +795,8 @@ A person must examine these items on an iPhone. Report each item as open until a
   off, **Public playlists** shows no filter note.
 - With the toggle of item 101 off, a release with an explicit track shows the text of item 103 below its rows. With the
   toggle on, the track shows and the text does not.
+- The mark of item 106 is easy to see and does not cut the title, also with a large text size.
+- The report of item 107 opens a message with the correct item in the email app.
 - The page shows an error for the text `rain`, and a warning for the text `-host:wavlake`.
 - After a save of `-host:wavlake.com` on a node that cannot apply the field, Search shows the note of
   musicindex ADR 0128 R-QUERY-26 item 5. A node with no `list_filters` is such a node (R-QUERY-26 item 6). A node

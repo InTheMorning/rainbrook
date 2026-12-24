@@ -62,7 +62,7 @@ struct AddToPlaylistSheet: View {
                     Button("New Playlist") { creating = true }.frame(minHeight: 44)
                     ForEach(playlists.contents.playlists) { playlist in
                         Button { add(to: playlist) } label: {
-                            LibraryItemLabel(title: playlist.name,
+                            LibraryItemLabel(title: playlist.name, isExplicit: false,
                                              subtitle: ActionMessageText.count(playlist.entries.count, unit: .track),
                                              cover: playlist.entries.first?.track.cover,
                                              typeWord: "", color: ColorTokens.playlist, date: nil, view: .rows)

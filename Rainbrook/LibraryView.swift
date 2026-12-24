@@ -86,7 +86,7 @@ private struct LibraryPodcastsList: View {
                 case .shows:
                     ForEach(podcasts.shows, id: \.feedGuid) { show in
                         LibraryRouteLink(route: .libraryShow(show), view: .rows) {
-                            LibraryItemLabel(title: show.title, subtitle: show.artist, cover: show.cover,
+                            LibraryItemLabel(title: show.title, isExplicit: show.isExplicit, subtitle: show.artist, cover: show.cover,
                                              typeWord: appText("Show", context: "podcast"), color: ColorTokens.feed, date: nil, view: .rows)
                         }
                         .buttonStyle(.plain)
@@ -380,12 +380,12 @@ private struct LibraryArtistRowView: View {
         .buttonStyle(.plain)
         .frame(minHeight: 44)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([row.title, row.typeWord, row.detail].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([row.title, row.isExplicit ? appText("Explicit") : nil, row.typeWord, row.detail].compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint(row.linkState.map { linkStateView(state: $0, language: appLanguage).helpText } ?? "")
     }
 
     private var label: some View {
-        LibraryItemLabel(title: row.title, subtitle: row.detail, cover: nil,
+        LibraryItemLabel(title: row.title, isExplicit: row.isExplicit, subtitle: row.detail, cover: nil,
                          typeWord: row.typeWord ?? "", color: ColorTokens.artist, date: row.date, view: view,
                          showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
                          showsTypeWordInRows: true, entityArtwork: EntityArtworkInput.libraryArtist(row, releasesByID: releasesByID).resolve())
@@ -426,7 +426,7 @@ struct LibraryReleaseRow: View {
     }
 
     private var label: some View {
-        LibraryItemLabel(title: release.title, subtitle: secondLine,
+        LibraryItemLabel(title: release.title, isExplicit: release.isExplicit, subtitle: secondLine,
                          cover: release.cover, typeWord: storedTypeWordText(typeWord: release.typeWord, language: appLanguage), color: ColorTokens.feed,
                          date: release.date, view: view,
                          state: downloads.state(release: release, library: library),
@@ -480,7 +480,7 @@ struct LibraryTrackRow: View {
             } label: {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    LibraryItemLabel(title: track.title, subtitle: (try? privateTrackRow(track: track, language: appLanguage).secondLine) ?? "",
+                    LibraryItemLabel(title: track.title, isExplicit: track.isExplicit, subtitle: (try? privateTrackRow(track: track, language: appLanguage).secondLine) ?? "",
                                      cover: track.cover,
                                      typeWord: track.isPrivate && !trackTile
                                         ? storedTypeWordText(typeWord: track.typeWord, language: appLanguage) : appText("Track"),
@@ -502,7 +502,8 @@ struct LibraryTrackRow: View {
             if !trackTile && !actions.menu.isEmpty { MoreButton { showingMore = true } }
         }
         .libraryRowFailure(anchorID: track.id)
-        .trackRowActions(actions, title: track.title, isPresented: $showingMore, accessibleMenu: trackTile) { action in
+        .trackRowActions(actions, title: track.title, isPresented: $showingMore,
+                         reportSubject: track.reportSubject, accessibleMenu: trackTile) { action in
             performLibraryTrackRowAction(action, track: track, anchorID: track.id, actions: libraryActions,
                                          client: follows.client, library: library, downloads: downloads,
                                          undoCenter: undoCenter, perform: perform)

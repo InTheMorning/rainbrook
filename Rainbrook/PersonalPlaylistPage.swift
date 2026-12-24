@@ -40,7 +40,7 @@ struct PersonalPlaylistPage: View {
         let actions = actions
         List {
             if let playlist {
-                PageHeaderView(kind: .personalPlaylist, title: playlist.name, subtitle: nil,
+                PageHeaderView(kind: .personalPlaylist, title: playlist.name, isExplicit: false, subtitle: nil,
                                cover: nil, entityArtwork: EntityArtworkInput.personalPlaylist(playlist).resolve(),
                                covers: rows.compactMap { $0.entry.track.cover },
                                metadata: PageHeaderText.metadata(playlistMetadataLine(updated: nil, language: appLanguage)),
@@ -197,7 +197,7 @@ private struct PersonalTrackRow: View {
             } else { label(showsMore: !actions.menu.isEmpty) }
         }
         .libraryRowFailure(anchorID: row.id)
-        .trackRowActions(actions, title: track.title, isPresented: $showingMore) { action in
+        .trackRowActions(actions, title: track.title, isPresented: $showingMore, reportSubject: track.reportSubject) { action in
             if action == .copyRssUrl {
                 UIPasteboard.general.string = LibraryMoreItem(track: track, anchorID: row.id).copyURL
             } else if let mapped = MoreAction(action) {
@@ -213,7 +213,7 @@ private struct PersonalTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title,
+                    TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title, isExplicit: row.entry.track.isExplicit,
                                   subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track, language: appLanguage).secondLine) ?? "" : row.entry.track.creditLine?.text ?? "", cover: row.entry.track.cover,
                                   duration: row.entry.track.durationSeconds.map(Int.init), layout: .manyReleases,
                                   subtitleIsMuted: !row.entry.track.isPrivate && row.entry.track.creditLine?.fallback == true,

@@ -116,7 +116,7 @@ private struct QueueItemRow: View {
 
     // ADR 0044 item 51: the queue shows the shared track row.
     var body: some View {
-        TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.creditLine?.text ?? "",
+        TrackRowLabel(trackGuid: item.trackGuid, title: item.title, isExplicit: item.isExplicit, subtitle: item.creditLine?.text ?? "",
                       cover: item.cover, duration: item.durationSeconds.map { Int($0) },
                       subtitleIsMuted: item.creditLine?.fallback ?? false, addTarget: item.libraryAdd,
                       anchorID: anchorID)
@@ -197,11 +197,10 @@ private struct UpNextTrackRow: View {
         let state = downloads.state(trackGuid: item.trackGuid, library: library)
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
             place: .upNext, state: state, selecting: false, playable: true,
-            // The crate gives no Copy RSS URL in Up Next, so this value has no effect.
-            privateFeed: false
+            privateFeed: item.reportSubject == nil
         ), language: appLanguage)
         ReorderRow {
-            TrackRowLabel(trackGuid: item.trackGuid, title: item.title, subtitle: item.creditLine?.text ?? "",
+            TrackRowLabel(trackGuid: item.trackGuid, title: item.title, isExplicit: item.isExplicit, subtitle: item.creditLine?.text ?? "",
                           cover: item.cover, duration: item.durationSeconds.map(Int.init),
                           subtitleIsMuted: item.creditLine?.fallback ?? false,
                           addTarget: item.libraryAdd, anchorID: item.id, more: { showingMore = true })
@@ -210,7 +209,8 @@ private struct UpNextTrackRow: View {
             if !actions.menu.isEmpty { MoreButton { showingMore = true } }
         }
         .libraryRowFailure(anchorID: item.id)
-        .trackRowActions(actions, title: item.title, isPresented: $showingMore, perform: perform)
+        .trackRowActions(actions, title: item.title, isPresented: $showingMore,
+                         reportSubject: item.reportSubject, perform: perform)
     }
 
     private func perform(_ action: TrackRowAction) {

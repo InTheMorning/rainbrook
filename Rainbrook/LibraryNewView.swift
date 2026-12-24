@@ -56,22 +56,23 @@ private struct LibraryNewRow: View {
     var body: some View {
         let track = track
         let actions = actions(for: track)
+        let reportSubject = track == nil ? row.reportSubject : track?.reportSubject
         HStack {
             if let route = BrowserRoute(pageOpen: row.pageOpen, title: row.title) {
                 LibraryRouteLink(route: route, view: .rows) {
-                    LibraryItemLabel(title: row.title, subtitle: row.subtitle,
+                    LibraryItemLabel(title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle,
                                      cover: Cover(row.imageUrl, source: .index),
                                      typeWord: "", color: color, date: nil, view: .rows)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(row.accessibilityLabel)
+                .accessibilityLabel(row.isExplicit ? "\(row.accessibilityLabel), \(appText("Explicit"))" : row.accessibilityLabel)
                 .accessibilityIdentifier("new-row-\(row.id)")
             }
             if !actions.menu.isEmpty { MoreButton { showingMore = true } }
             LibraryNewDot()
         }
         .libraryRowFailure(anchorID: row.id)
-        .trackRowActions(actions, title: row.title, isPresented: $showingMore) { action in
+        .trackRowActions(actions, title: row.title, isPresented: $showingMore, reportSubject: reportSubject) { action in
             if action == .markHeard {
                 guard library.contents.lists.new.sections.contains(where: { $0.rows.contains { $0.id == row.id } }),
                       library.send(.markHeard(rowId: row.id)) else { return }
@@ -95,8 +96,9 @@ private struct LibraryNewRow: View {
                 selecting: false, playable: true, privateFeed: track.isPrivate
             ), language: appLanguage)
         }
+        let trailing = row.menu.filter { $0.action != .report }
         return TrackRowActions(menu: row.menu, leading: [], leadingFull: nil,
-                               trailing: row.menu, trailingFull: row.menu.first?.action)
+                               trailing: trailing, trailingFull: trailing.first?.action)
     }
 }
 
@@ -111,7 +113,7 @@ struct LibraryNewDot: View {
 
 extension View {
     @ViewBuilder
-    func newTrackAccessibilityLabel(isNew: Bool, title: String, subtitle: String, duration: Int64?) -> some View {
+    func newTrackAccessibilityLabel(isNew: Bool, isExplicit: Bool, title: String, subtitle: String, duration: Int64?) -> some View {
         if !isNew {
             self
         } else if #available(iOS 18, *) {
@@ -121,7 +123,8 @@ extension View {
             }
         } else {
             let time = duration.map { playTimeSpoken(seconds: Double($0), language: appLanguage) } ?? ""
-            accessibilityLabel([title, subtitle, time, appText("New", context: "item")].filter { !$0.isEmpty }.joined(separator: ", "))
+            accessibilityLabel([title, isExplicit ? appText("Explicit") : nil, subtitle, time, appText("New", context: "item")]
+                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
         }
     }
 }

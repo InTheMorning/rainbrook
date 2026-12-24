@@ -20,7 +20,7 @@ public struct SlideGlyph {
         case .removeFromPlaylist, .removeFromUpNext: return Self("trash", hex: "#FF453A")
         case .addToPlaylist: return Self("text.badge.plus")
         case .copyRssUrl: return Self("doc.on.doc")
-        case .report: return Self("")
+        case .report: return Self("exclamationmark.bubble")
         }
     }
 

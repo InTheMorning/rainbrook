@@ -569,7 +569,7 @@ struct RecentSearchReleaseRow: View {
         // A tile is a Button (LibraryRouteLink). With a NavigationLink, a tap on the left tile of a grid row opened the
         // right tile. The UI test of the browse tab Podcasts found this on 2026-12-19.
         LibraryRouteLink(route: route, view: view) {
-            ReleaseRowLabel(route: route, title: row.title, subtitle: row.subtitle ?? "",
+            ReleaseRowLabel(route: route, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "",
                             cover: Cover(row.imageUrl, source: .index), typeWord: row.typeWord ?? "",
                             subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: .releaseFeed(feedGuid: row.feedGuid, group: group == .podcast ? .podcast : .music),
@@ -635,13 +635,13 @@ private struct BrowserResultRow: View {
     private var label: some View {
         let color = ColorTokens.entity(row.dot)
         if row.trackGuid != nil {
-            TrackRowLabel(trackGuid: row.trackGuid, title: row.title, subtitle: row.subtitle ?? "",
+            TrackRowLabel(trackGuid: row.trackGuid, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "",
                           cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) }, color: color,
                           typeWord: row.typeWord ?? "", showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
                           showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
                           addTarget: addTarget, anchorID: row.id)
         } else {
-            ReleaseRowLabel(route: row.target.route, title: row.title, subtitle: row.subtitle ?? "", cover: Cover(row.imageUrl, source: .index),
+            ReleaseRowLabel(route: row.target.route, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "", cover: Cover(row.imageUrl, source: .index),
                             color: color, typeWord: row.typeWord ?? "", showsTypeDotInRows: true,
                             marker: rowLinkMarker(state: row.linkState, hollow: row.hollow), showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: addTarget, anchorID: row.id)

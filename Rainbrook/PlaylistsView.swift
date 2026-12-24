@@ -126,7 +126,7 @@ private struct PersonalPlaylistsContent: View {
                             headingAction: create, emptyText: appText("Make a playlist with + New."), rowsAreSorted: true,
                             earlySection: "personal", artwork: { EntityArtworkInput.personalPlaylist($0.playlist).resolve() }) { row in
             LibraryRouteLink(route: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name), view: view) {
-                LibraryItemLabel(title: row.playlist.name,
+                LibraryItemLabel(title: row.playlist.name, isExplicit: false,
                                  subtitle: ActionMessageText.count(row.playlist.entries.count, unit: .track) + " · " + appText("on this iPhone"),
                                  cover: nil,
                                  typeWord: appText("Your playlist · on this iPhone"), color: ColorTokens.playlist,

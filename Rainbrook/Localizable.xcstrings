@@ -2189,6 +2189,22 @@
         }
       }
     },
+    "Explicit": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explicite"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explicite"
+          }
+        }
+      }
+    },
     "Feed URL": {
       "localizations": {
         "fr": {

@@ -10,7 +10,7 @@ struct LibrarySettingsView: View {
         Form {
             Section {
                 Toggle(isOn: $downloadWhatYouAdd) {
-                    Text("Download what you add")
+                    Text("Auto-download")
                     Text("Downloads each release and track that you add to the Library.")
                 }
                 .accessibilityIdentifier("downloadWhatYouAddToggle")

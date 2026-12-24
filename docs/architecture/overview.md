@@ -74,7 +74,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `PersonalPlaylists.swift` | PersonalPlaylists stores personal playlists and their tracks. |
 | `SearchFields.swift` | SearchFields gives the search field list. |
 | `SearchListRunner.swift` | ListRunner runs the effects of each crate list and gives its view (musicindex ADR 0125). |
-| `SettingsRoot.swift` | SettingsRoot selects the Settings root rows. |
+| `SettingsRoot.swift` | SettingsRoot selects the groups, rows and icon tiles of the Settings root. |
 | `StationList.swift` | StationList selects station list actions. |
 | `TrackSection.swift` | TrackSection selects the visible track rows. |
 | `ActionMessageViews.swift` | ActionMessageViews shows action messages and Undo. |

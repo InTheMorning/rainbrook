@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// ADR 0044 item 32: Download what you add is off by default.
+/// ADR 0044 item 32: Auto-download is off by default.
 public struct DownloadWhatYouAddSetting {
     public static let key = downloadWhatYouAddKey()
     private let defaults: UserDefaults

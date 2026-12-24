@@ -12,6 +12,34 @@ enum SettingsRoute: Hashable {
     case license(String)
 }
 
+private struct SettingsRootRowLink: View {
+    let row: SettingsRootRow
+    @ScaledMetric private var tileSide = 30.0
+    @ScaledMetric private var glyphSize = 14.0
+
+    var body: some View {
+        NavigationLink(value: SettingsRoute.root(row.kind)) {
+            Label {
+                HStack {
+                    Text(row.title).layoutPriority(1)
+                    Spacer()
+                    if let value = row.value {
+                        Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                    }
+                }
+            } icon: {
+                Image(systemName: row.symbol)
+                    .font(.system(size: glyphSize, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: tileSide, height: tileSide)
+                    .background(Color(token: row.tile), in: .rect(cornerRadius: tileSide * 0.23))
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityIdentifier("settingsRow-\(row.title)")
+    }
+}
+
 @MainActor
 struct SettingsView<MiniPlayerView: View>: View {
     typealias Route = SettingsRoute
@@ -53,25 +81,17 @@ struct SettingsView<MiniPlayerView: View>: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                Section {
-                    ForEach(SettingsRoot.rows(
-                        downloadWhatYouAdd: downloadWhatYouAdd, streamQuality: streamQuality,
-                        walletConnected: walletConnected, autoBoostOn: autoBoostOn,
-                        savedFilterText: savedFilter.text, nodeHost: follows.nodeSettings.host
-                    ), id: \.kind) { row in
-                        NavigationLink(value: Route.root(row.kind)) {
-                            HStack {
-                                Text(row.title).layoutPriority(1)
-                                Spacer()
-                                if let value = row.value {
-                                    Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
-                                }
-                            }
-                        }
-                        .accessibilityIdentifier("settingsRow-\(row.title)")
+                let groups = SettingsRoot.groups(
+                    downloadWhatYouAdd: downloadWhatYouAdd, streamQuality: streamQuality,
+                    walletConnected: walletConnected, autoBoostOn: autoBoostOn,
+                    savedFilterText: savedFilter.text, nodeHost: follows.nodeSettings.host
+                )
+                ForEach(groups, id: \.first?.kind) { rows in
+                    Section {
+                        ForEach(rows, id: \.kind) { SettingsRootRowLink(row: $0) }
+                    } footer: {
+                        if rows == groups.last { Text("Each change applies at once.") }
                     }
-                } footer: {
-                    Text("Each change applies at once.")
                 }
                 versionSection
             }

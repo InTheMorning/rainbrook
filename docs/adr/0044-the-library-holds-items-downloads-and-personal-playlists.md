@@ -212,7 +212,7 @@
 30. After the third failed try, the track shows **Download failed**. **Download** tries again.
 31. **Remove Download** deletes the files of the items. The items stay in the Library. **Remove from Library**
     removes the items and deletes their files.
-32. **Download what you add** in Settings › Playback is off by default. When it is on, each **Add to Library** also
+32. **Auto-download** in Settings › Library is off by default. When it is on, each **Add to Library** also
     downloads the items.
 33. After a **Remove Download** or a **Remove from Library**, the app deletes the files when the undo ends
     (musicindex ADR 0139 R-NOTICE-2 item 7). The end of the pill is not the end of the undo. **Undo** before that

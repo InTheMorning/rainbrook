@@ -321,7 +321,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 009, visual item 1: On a release page, tap **Select**, then **Select all**, then **Download**. | Each row shows **Downloading**, then **Downloaded**. The page shows **Downloaded**. In flight mode, a downloaded track plays. |
 | Mockup task 009, visual item 2: Tap **More** on the page, then **Remove Download**. | The line shows `Removed the download of "TITLE". It stays in the Library.` Tap **Undo**. The tracks stay **Downloaded**. |
 | Mockup task 009, visual item 3: Do step 2 again, and tap another control. | The rows show no download state. The files are gone. |
-| Mockup task 009, visual item 4: Turn on **Download what you add**. | Add a release. The line shows `Added "TITLE" to the Library. Downloading.` |
+| Mockup task 009, visual item 4: Turn on **Auto-download**. | Add a release. The line shows `Added "TITLE" to the Library. Downloading.` |
 | Mockup task 009, visual item 5: Turn on Low Data Mode, and tap **Download**. | The rows show **Downloading**, and no download starts until Low Data Mode is off. |
 | Mockup task 009, visual item 6: Turn on VoiceOver and examine the download rows. | Each download state reads its word. |
 | Mockup task 011, visual item 1: Playlists › **Personal** › **New Playlist**. | **Create** is gray while the name is empty. Type "Night" and tap **Create**. The row shows `Created "Night".` with **Undo**. |

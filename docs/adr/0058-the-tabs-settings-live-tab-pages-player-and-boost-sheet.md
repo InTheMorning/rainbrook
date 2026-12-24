@@ -2,6 +2,9 @@
 
 - Status: accepted. The code exists. The visual acceptance criteria are open.
 - Date: 2026-12-21
+- Revised: 2026-12-24, items 12 and 13. The Settings root has four groups and an icon tile in each row. The setting
+  of the row **Library** has the name **Auto-download** (operator choices, 2026-12-24, relayed by the orchestrator
+  session).
 - Revised: 2026-12-22, item 79. The empty text shows only after a read ended with no item.
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
@@ -192,10 +195,18 @@ Settings root.
 
 ### The Settings root
 
-12. The Settings tab has a list with eight rows, in this sequence: **Library**, **Playback**, **Wallet**,
-    **Boosts**, **Saved filter**, **Node**, **Diagnostics** and **About**. Each row opens its screen in the navigation stack.
-    Each row shows a short value at its end:
-    - **Library**: "On" or "Off", the value of **Download what you add**.
+12. The Settings tab has a list with eight rows in four groups, in this sequence:
+    - **Library**, **Playback** and **Saved filter**
+    - **Wallet** and **Boosts**
+    - **Node** and **Diagnostics**
+    - **About**
+
+    Each row starts with an **icon tile**, a white plain glyph on a rounded square with a color. It is a project term.
+    `SettingsRoot.swift` gives the glyph and the color. Each color has 3:1 or more with the white glyph in the two
+    themes. VoiceOver does not read the tile, because it is decoration.
+
+    Each row opens its screen in the navigation stack. Each row shows a short value at its end:
+    - **Library**: "Auto-download on" or "Auto-download off".
     - **Playback**: the stream quality.
     - **Wallet**: "Connected" or "Not connected".
     - **Boosts**: "Auto-boost on" or "Auto-boost off".
@@ -203,7 +214,7 @@ Settings root.
     - **Node**: the host of the node address. ADR 0056 gives the page **Node** (musicindex ADR 0157 R-NODE-7).
     - **Diagnostics**: no value.
     - **About**: no value. musicindex ADR 0145 R-ABOUT-1 to R-ABOUT-3 give its screen and the Licenses screen.
-13. The footer of the root is "Each change applies at once." Below it is the version line of musicindex ADR 0083
+13. The footer below the last group is "Each change applies at once." Below it is the version line of musicindex ADR 0083
     R-VERSION-4, with **Copy**. The listener can select the text of the line.
 14. The Settings tab has no **Done**, **Cancel** or **Save**, with one exception: the page **Node** has **Save**
     and **Reset to musicindex.org** (ADR 0056 items 2 and 3). musicindex ADR 0157 R-NODE-6 does not let an address
@@ -229,7 +240,7 @@ Settings root.
 
 ### The Library and Playback screens
 
-22. The **Library** screen has one row: **Download what you add** (ADR 0044). The **Playback** screen has these
+22. The **Library** screen has one row: **Auto-download** (ADR 0044). The **Playback** screen has these
     rows, in this sequence: **Chime while connecting**, **At end of queue** (ADR 0034), **Stream quality** and
     **HLS buffer** (ADR 0020).
 23. Each row has one short line below its name. The line tells what the row does and, if it is not at once, when a
@@ -642,7 +653,8 @@ Settings. The two apps keep one place.
 - A Core test: the tab model gives **Live**, **Library**, **Settings** and **Search**, in that sequence.
 - A Core test: the Live tab model gives the sections of item 5 in that sequence, and hides each empty section except
   **Stations**.
-- `SettingsRootTests`: the Settings root model gives the eight rows of item 12, in that sequence. The **Saved filter** value is "Off" for an empty text and for a text with only
+- `SettingsRootTests`: the Settings root model gives the four groups of item 12, in that sequence. Each row has a plain
+  glyph and a tile color with 3:1 or more. The **Saved filter** value is "Off" for an empty text and for a text with only
   spaces, and the trimmed text for other text (items 12 and 66).
 - `SavedFilterEditorTests`: the editor model stores a text with no error, keeps the previous text for a text with
   an error and shows the error, stores a text with a warning and shows the warning, removes the spaces at the ends,
@@ -692,7 +704,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - A row with **Add**, and the same row with **Added** after the tap.
 - A station from a feed that is off air.
 - A typed station and a station from a feed in **My Stations**.
-- Settings shows the eight rows of item 12, each with its value, and the version line. It has no **Done**.
+- Settings shows the four groups of item 12, each row with its icon tile and its value, and the version line. It has
+  no **Done**. Examine the tiles in the two themes.
 - A change of **Stream quality** stays after the screen closes and after a restart of the app.
 - An invalid **Boost amount** shows the error. After the screen closes and opens again, the field shows the last
   valid amount.

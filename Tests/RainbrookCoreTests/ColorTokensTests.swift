@@ -238,7 +238,7 @@ final class ColorTokensTests: XCTestCase {
         XCTAssertEqual(ColorTokens.background.light, try group(tokens, "color", "light")["background"] as? String, message)
     }
 
-    private static func ratio(_ first: (Double, Double, Double), _ second: (Double, Double, Double)) -> Double {
+    static func ratio(_ first: (Double, Double, Double), _ second: (Double, Double, Double)) -> Double {
         func channel(_ value: Double) -> Double {
             value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
         }

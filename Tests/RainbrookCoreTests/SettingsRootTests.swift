@@ -7,19 +7,39 @@ final class SettingsRootTests: XCTestCase {
             for quality in StreamQuality.allCases {
                 for connected in [false, true] {
                     for enabled in [false, true] {
-                        let rows = SettingsRoot.rows(
+                        let groups = SettingsRoot.groups(
                             downloadWhatYouAdd: download, streamQuality: quality, walletConnected: connected, autoBoostOn: enabled,
                             savedFilterText: "-host:wavlake.com", nodeHost: "node.example"
                         )
-                        XCTAssertEqual(rows.map(\.kind), [.library, .playback, .wallet, .boosts, .savedFilter, .node, .diagnostics, .about])
-                        XCTAssertEqual(rows.map(\.title), ["Library", "Playback", "Wallet", "Boosts", "Saved filter", "Node", "Diagnostics",
+                        XCTAssertEqual(groups.map { $0.map(\.kind) }, [
+                            [.library, .playback, .savedFilter], [.wallet, .boosts], [.node, .diagnostics], [.about]
+                        ])
+                        let rows = groups.flatMap { $0 }
+                        XCTAssertEqual(rows.map(\.title), ["Library", "Playback", "Saved filter", "Wallet", "Boosts", "Node", "Diagnostics",
                                                          "About"])
                         XCTAssertEqual(rows.map(\.value), [
-                            download ? "On" : "Off", quality.label, connected ? "Connected" : "Not connected",
-                            enabled ? "Auto-boost on" : "Auto-boost off", "-host:wavlake.com", "node.example", nil, nil
+                            download ? "Auto-download on" : "Auto-download off", quality.label, "-host:wavlake.com",
+                            connected ? "Connected" : "Not connected", enabled ? "Auto-boost on" : "Auto-boost off",
+                            "node.example", nil, nil
                         ])
                     }
                 }
+            }
+        }
+    }
+
+    /// ADR 0058 item 12: the tile of each row.
+    func testTilesHaveAPlainGlyphAndThreeToOneWithWhite() throws {
+        let rows = SettingsRoot.groups(downloadWhatYouAdd: false, streamQuality: .high, walletConnected: false,
+                                       autoBoostOn: false, savedFilterText: "", nodeHost: "node.example").flatMap { $0 }
+        XCTAssertEqual(rows.map(\.symbol), ["books.vertical", "play", "line.3.horizontal.decrease", "creditcard", "bolt",
+                                           "globe", "stethoscope", "info"])
+        for row in rows {
+            XCTAssertFalse(row.symbol.contains("circle"), row.symbol)
+            for fill in [row.tile.dark, row.tile.light] {
+                let color = try XCTUnwrap(ColorTokens.components(fill))
+                let ratio = ColorTokensTests.ratio((1, 1, 1), (color.red, color.green, color.blue))
+                XCTAssertGreaterThanOrEqual(ratio, 3, "ADR 0058 item 12: use a darker tile for \(row.title).")
             }
         }
     }
@@ -28,8 +48,8 @@ final class SettingsRootTests: XCTestCase {
     func testSavedFilterValueIsOffForBlankTextAndTrimmedTextElse() {
         for text in ["", "  ", "\n\t "] { XCTAssertEqual(SettingsRoot.savedFilterValue(text), "Off") }
         XCTAssertEqual(SettingsRoot.savedFilterValue("  -host:wavlake.com "), "-host:wavlake.com")
-        let row = SettingsRoot.rows(downloadWhatYouAdd: false, streamQuality: .high, walletConnected: false,
-                                    autoBoostOn: false, savedFilterText: "", nodeHost: "node.example")[4]
+        let row = SettingsRoot.groups(downloadWhatYouAdd: false, streamQuality: .high, walletConnected: false,
+                                    autoBoostOn: false, savedFilterText: "", nodeHost: "node.example")[0][2]
         XCTAssertEqual(row.value, "Off")
     }
 }

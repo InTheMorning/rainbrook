@@ -22,7 +22,7 @@ address, and musicindex-lib commit `1e3209f` gives its check and the service bas
 
 ### The page
 
-1. The Settings root has the row **Node** after **Saved filter** and before **Diagnostics**. Its value is the host of
+1. The Settings root has the row **Node** directly before **Diagnostics** (ADR 0058 item 12). Its value is the host of
    the node address. The row opens the page **Node** (musicindex ADR 0157 R-NODE-7 item 1).
 2. The page has, from the top: the field **Node address**, the section **Overrides** with **Index** and
    **Image cache**, the button **Save**, the button **Reset to musicindex.org**, and one result line. The page has no

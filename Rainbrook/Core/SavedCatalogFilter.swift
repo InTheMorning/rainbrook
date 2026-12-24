@@ -8,7 +8,17 @@ public final class SavedCatalogFilter {
     public static let shared = SavedCatalogFilter()
     public static let key = "rainbrook.catalogFilter.text"
     public static let publicPlaylistsKey = "rainbrook.catalogFilter.publicPlaylists"
+    public static let showExplicitKey = "rainbrook.showExplicit"
     public private(set) var text: String
+    public var showExplicit: Bool {
+        get { filter.showExplicit }
+        set {
+            guard newValue != showExplicit else { return }
+            defaults.set(newValue, forKey: Self.showExplicitKey)
+            reload()
+        }
+    }
+    public private(set) var filter: ListFilter
     /// The toggle **Apply to public playlists** (musicindex ADR 0128 R-QUERY-25 item 8). It starts with on.
     public var appliesToPublicPlaylists: Bool {
         didSet { defaults.set(appliesToPublicPlaylists, forKey: Self.publicPlaylistsKey) }
@@ -16,11 +26,14 @@ public final class SavedCatalogFilter {
     public private(set) var fields = FilterFields(search: [:], lists: [:])
     private let defaults: UserDefaults
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
-    @ObservationIgnored private var subscribers: [UUID: AsyncStream<ListFilter?>.Continuation] = [:]
+    @ObservationIgnored private var subscribers: [UUID: AsyncStream<ListFilter>.Continuation] = [:]
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        text = Self.storedText(in: defaults)
+        let stored = Self.storedText(in: defaults)
+        text = stored
+        filter = Self.listFilter(text: stored, fields: FilterFields(search: [:], lists: [:]),
+                                 showExplicit: defaults.bool(forKey: Self.showExplicitKey))
         appliesToPublicPlaylists = defaults.object(forKey: Self.publicPlaylistsKey) == nil
             || defaults.bool(forKey: Self.publicPlaylistsKey)
         observer = NotificationCenter.default.addObserver(
@@ -41,9 +54,7 @@ public final class SavedCatalogFilter {
     }
 
     /// The toggle shows only when a saved filter exists.
-    public var showsPublicPlaylistsToggle: Bool { filter != nil }
-
-    public var filter: ListFilter? { Self.listFilter(text: text, fields: fields) }
+    public var showsPublicPlaylistsToggle: Bool { !filter.text.isEmpty }
 
     @discardableResult
     public func save(_ text: String) -> SavedFilterCheck {
@@ -55,39 +66,53 @@ public final class SavedCatalogFilter {
         return check
     }
 
-    public nonisolated static func listFilter(text: String, fields: FilterFields) -> ListFilter? {
-        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil
-            // The app does not hide explicit items yet, so each list shows them.
-            : ListFilter(showExplicit: true, text: text, fields: fields)
+    private static func listFilter(text: String, fields: FilterFields, showExplicit: Bool) -> ListFilter {
+        let isEmpty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return ListFilter(showExplicit: showExplicit, text: isEmpty ? "" : text, fields: fields)
     }
 
     public func setFields(_ fields: FilterFields) {
         guard self.fields != fields else { return }
-        let previous = filter
         self.fields = fields
-        // A list starts again after each filter event. With no saved filter, new fields must not move the list.
-        if filter != previous { publish() }
+        if filter.text.isEmpty {
+            guard !showExplicit, Self.explicitFields(fields) != Self.explicitFields(filter.fields) else { return }
+        }
+        updateFilter(showExplicit: showExplicit)
+    }
+
+    private static func explicitFields(_ fields: FilterFields) -> FilterFields {
+        func supported(_ types: [String: [String]]) -> [String: [String]] {
+            types.compactMapValues { $0.contains("not_explicit") ? ["not_explicit"] : nil }
+        }
+        return FilterFields(search: supported(fields.search), lists: fields.lists.compactMapValues { types in
+            let matches = supported(types)
+            return matches.isEmpty ? nil : matches
+        })
     }
 
     public func reload() {
         let stored = Self.storedText(in: defaults)
-        guard stored != text else { return }
+        let show = defaults.bool(forKey: Self.showExplicitKey)
+        guard stored != text || show != showExplicit else { return }
         text = stored
-        publish()
+        updateFilter(showExplicit: show)
+    }
+
+    private func updateFilter(showExplicit: Bool) {
+        let next = Self.listFilter(text: text, fields: fields, showExplicit: showExplicit)
+        guard next != filter else { return }
+        filter = next
+        for subscriber in subscribers.values { subscriber.yield(next) }
     }
 
     /// Gives the current filter and the stream of its changes.
-    public func subscription() -> (ListFilter?, AsyncStream<ListFilter?>) {
+    public func subscription() -> (ListFilter, AsyncStream<ListFilter>) {
         let id = UUID()
-        let (stream, continuation) = AsyncStream.makeStream(of: ListFilter?.self)
+        let (stream, continuation) = AsyncStream.makeStream(of: ListFilter.self)
         subscribers[id] = continuation
         continuation.onTermination = { [weak self] _ in
             Task { @MainActor [weak self] in self?.subscribers[id] = nil }
         }
         return (filter, stream)
-    }
-
-    private func publish() {
-        for subscriber in subscribers.values { subscriber.yield(filter) }
     }
 }

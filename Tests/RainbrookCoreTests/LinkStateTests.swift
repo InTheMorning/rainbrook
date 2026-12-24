@@ -44,7 +44,7 @@ final class LinkStateTests: XCTestCase {
         let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
         let runner = ListRunner(list: FeedPage(baseUrl: "https://example.org"), http: http)
         let view = try await withThrowingTaskGroup(of: FeedPageView.self) { group in
-            group.addTask { try await runner.resolved(kind: .artistPublisher, feedGuid: "pub", group: .music) }
+            group.addTask { try await runner.resolved(kind: .artistPublisher, feedGuid: "pub", group: .music, explicitItems: .showAll) }
             group.addTask {
                 try await Task.sleep(for: .seconds(3))
                 throw URLError(.timedOut)

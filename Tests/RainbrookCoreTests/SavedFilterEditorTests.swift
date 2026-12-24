@@ -76,7 +76,7 @@ final class SavedFilterEditorTests: XCTestCase {
         editor.edit("   ")
         editor.save()
         XCTAssertEqual(defaults.string(forKey: SavedCatalogFilter.key), "")
-        XCTAssertNil(store.filter)
+        XCTAssertEqual(store.filter.text, "")
         XCTAssertEqual(SettingsRoot.savedFilterValue(store.text), "Off")
     }
 

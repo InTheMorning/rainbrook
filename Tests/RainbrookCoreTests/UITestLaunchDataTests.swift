@@ -55,7 +55,7 @@ final class UITestLaunchDataTests: XCTestCase {
                        .release(feedGuid: storedTrack.feedGuid, title: track.title, trackGuid: storedTrack.trackGuid))
         let client = MusicIndexClient(http: UITestIndexHTTP(newItems: true),
                                       base: try XCTUnwrap(URL(string: UITestLaunchData.indexBase)))
-        let page = try await client.libraryPage(open: track.pageOpen)
+        let page = try await client.libraryPage(open: track.pageOpen, explicitItems: .showAll)
         XCTAssertEqual(page.rows.compactMap { $0.item?.trackGuid }, [storedTrack.trackGuid])
     }
 

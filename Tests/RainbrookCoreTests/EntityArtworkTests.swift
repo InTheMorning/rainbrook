@@ -40,7 +40,7 @@ final class EntityArtworkTests: XCTestCase {
         let ids = ["z", "m", "a"]
         for (id, url) in zip(ids, urls) { releases[id] = release(id, url: url) }
         for count in [0, 1, 3] {
-            let row = LibraryArtistRow(id: "artist", title: "Artist", artworkUrl: nil, kind: .inferred,
+            let row = LibraryArtistRow(isExplicit: false, id: "artist", title: "Artist", artworkUrl: nil, kind: .inferred,
                                        route: nil, sortDate: nil, feedGuids: ids, releaseIds: Array(ids.prefix(count)),
                                        singleTrackIds: [])
             check(EntityArtworkInput.libraryArtist(row, releasesByID: releases), count: count)
@@ -81,7 +81,7 @@ final class EntityArtworkTests: XCTestCase {
     }
 
     private func work(_ url: String, state: LinkState) -> PageWork {
-        PageWork(feedGuid: url, title: "Release", titleIsFallback: false, imageUrl: url, newestItemAt: nil,
+        PageWork(isExplicit: false, feedGuid: url, title: "Release", titleIsFallback: false, imageUrl: url, newestItemAt: nil,
                  state: state, rowText: "", dot: .feed, hollow: false, target: .release(feedGuid: url, title: "Release"))
     }
 

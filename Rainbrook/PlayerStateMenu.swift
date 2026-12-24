@@ -50,7 +50,7 @@ struct PlayerStateMenu: View {
                                 library: library, downloads: downloads, undoCenter: undoCenter)
             }
         } else if action == .addToPlaylist {
-            actions.addToPlaylist(addTarget, anchorID: trackGuid, client: follows.client, undoCenter: undoCenter)
+            actions.addToPlaylist(addTarget, anchorID: trackGuid, client: follows.client, library: library, undoCenter: undoCenter)
         } else if action == .addToLibrary || action == .download {
             actions.add(addTarget, anchorID: trackGuid, client: follows.client, library: library,
                         downloads: downloads, undoCenter: undoCenter, download: action == .download)
@@ -72,7 +72,7 @@ private struct StateMenu: View, Equatable {
 
     var body: some View {
         Menu {
-            ForEach(items, id: \.action) { item in
+            ForEach(visibleMenuItems(items, report: .report, action: \.action), id: \.action) { item in
                 Button { perform(item.action) } label: {
                     Label(item.label, systemImage: SlideGlyph.forAction(item.action).symbol)
                 }

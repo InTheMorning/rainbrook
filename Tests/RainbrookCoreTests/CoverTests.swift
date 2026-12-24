@@ -83,7 +83,7 @@ final class CoverTests: XCTestCase {
     }
 
     func testPrivateShowHasNoCopy() throws {
-        let show = LibraryShowRow(feedGuid: "private:show", title: "Show", artist: "Host",
+        let show = LibraryShowRow(isExplicit: false, feedGuid: "private:show", title: "Show", artist: "Host",
                                   artworkUrl: url.absoluteString, isSavedShow: true, episodeCount: 0)
         let cover = try XCTUnwrap(show.cover)
         XCTAssertEqual(cover.source, .privateFeed)
@@ -110,7 +110,7 @@ final class CoverTests: XCTestCase {
                                  releaseTitle: "Release", typeWord: "Album", artworkURL: url, audioURL: url)
         let release = LibraryRelease(group: .music, feedGuid: "f", title: "Release", artist: "Artist", typeWord: "Album",
                                      artworkURL: url, tracks: [track])
-        let artist = LibraryArtistRow(id: "a", title: "Artist", artworkUrl: url.absoluteString, kind: .inferred,
+        let artist = LibraryArtistRow(isExplicit: false, id: "a", title: "Artist", artworkUrl: url.absoluteString, kind: .inferred,
                                      route: nil, sortDate: nil, feedGuids: [], releaseIds: [], singleTrackIds: [])
         XCTAssertEqual(track.cover?.source, .index)
         XCTAssertEqual(release.cover?.source, .index)

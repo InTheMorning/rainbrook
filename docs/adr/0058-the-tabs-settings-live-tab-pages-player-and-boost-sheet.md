@@ -12,6 +12,8 @@
   ADR 0126 R-LIBRARY-6).
 - Revised: 2026-12-24, item 39 and the new items 97 to 100. The player screen shows the video of a source with a
   picture (musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-3).
+- Revised: 2026-12-24, item 12 and the new items 101 to 105. The Settings root has the toggle **Show explicit content**,
+  and the lists and pages hide explicit items (musicindex ADR 0164 R-EXPLICIT-2 to R-EXPLICIT-4).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -39,6 +41,8 @@
   - musicindex ADR 0139 R-NOTICE-2 (the pill of a removal).
   - musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
     musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100.
+  - musicindex ADR 0164 (`docs/adr/0164-the-phone-apps-hide-explicit-items-by-default.md` in musicindex),
+    R-EXPLICIT-2 to R-EXPLICIT-4: items 101 to 105.
   - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item and of a
     station from a feed).
 - Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
@@ -203,8 +207,8 @@ Settings root.
 
 ### The Settings root
 
-12. The Settings tab has a list with eight rows in four groups, in this sequence:
-    - **Library**, **Playback** and **Saved filter**
+12. The Settings tab has a list with nine rows in four groups, in this sequence:
+    - **Library**, **Playback**, **Saved filter** and **Show explicit content**
     - **Wallet** and **Boosts**
     - **Node** and **Diagnostics**
     - **About**
@@ -213,7 +217,8 @@ Settings root.
     `SettingsRoot.swift` gives the glyph and the color. Each color has 3:1 or more with the white glyph in the two
     themes. VoiceOver does not read the tile, because it is decoration.
 
-    Each row opens its screen in the navigation stack. Each row shows a short value at its end:
+    The row **Show explicit content** is a toggle with no page (item 101). Each other row opens its screen in the
+    navigation stack and shows a short value at its end:
     - **Library**: "Auto-download on" or "Auto-download off".
     - **Playback**: the stream quality.
     - **Wallet**: "Connected" or "Not connected".
@@ -522,6 +527,19 @@ the parts of Rainbrook.
     `rainbrook.catalogFilter.publicPlaylists`, and gives it to the crate before each read of the public playlists. The
     value stays when the listener clears the filter.
 
+### The explicit items
+
+101. The toggle **Show explicit content** of the Settings root starts with off (musicindex ADR 0164 R-EXPLICIT-2).
+     The app keeps the value in the key `rainbrook.showExplicit`.
+102. `SavedCatalogFilter` holds one `ListFilter` with the saved text and the value of the toggle. The crate hides the
+     items (R-EXPLICIT-4). A change of the toggle starts each open list and page again.
+103. When the crate hides a track or a release of a page, the page shows the text of the crate, "Explicit content is
+     hidden.", below its rows (R-EXPLICIT-3 item 4).
+104. A page that the crate withholds shows only its title and the text of item 103. It shows no cover and no rows. When
+     the item is in the Library, the full page shows (R-EXPLICIT-3 item 5).
+105. The add of one track that shows, and a read for a saved or followed item, ask the crate for all items. The add of a
+     full release uses the value of the toggle.
+
 ### The Live tab segments
 
 75. The Live tab has the segmented control of ADR 0041 with the segments of `LiveTabView.segments`, in that sequence:
@@ -636,7 +654,7 @@ Settings. The two apps keep one place.
 - A change cannot be canceled as a group. A listener who changes a value by mistake changes it back.
 - The page read of a release, a playlist and a curator gets one more include. It adds no request.
 - The boost sheet and the **Boost history** screen show one history view.
-- The Settings root has eight rows. The launch argument of the saved filter stays for the simulator checks.
+- The Settings root has nine rows. The launch argument of the saved filter stays for the simulator checks.
 - The Live tab opens on **Music** the first time. A person who follows artists selects **My Stations** to see the
   followed sections.
 - Each play of a station from a feed needs a read of the index.
@@ -687,6 +705,10 @@ Settings. The two apps keep one place.
   an error and shows the error, stores a text with a warning and shows the warning, removes the spaces at the ends,
   and removes the shown errors and warnings after a change of the text (items 70 to 73).
 - `SavedCatalogFilterTests`: the toggle of item 96 starts with on, shows only with a saved filter, and keeps its value.
+  The toggle of item 101 starts with off, keeps its value, and gives one update to each list.
+- `FeedPageTests`: a withheld page, its full page when the item is saved or the toggle is on, and a release with one
+  explicit track (items 103 and 104).
+- `LibraryAddTargetTests`: the add of one explicit track with the toggle off gives the track (item 105).
 - A Core test: for **Boost amount**, the text "250" gives the value 250. The text "0" and the text "abc" give the
   error and no value. The same edit results for **Minimum play time** and the custom daily limit (ADR 0039 item 2).
 - A Core test: the override resolver gives no artist target. For a track with a release override and no other
@@ -757,6 +779,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - The page shows the field, the example and the help text.
 - The toggle of item 96 shows after a save, and does not show after the listener clears the field. With the toggle
   off, **Public playlists** shows no filter note.
+- With the toggle of item 101 off, a release with an explicit track shows the text of item 103 below its rows. With the
+  toggle on, the track shows and the text does not.
 - The page shows an error for the text `rain`, and a warning for the text `-host:wavlake`.
 - After a save of `-host:wavlake.com` on a node that cannot apply the field, Search shows the note of
   musicindex ADR 0128 R-QUERY-26 item 5. A node with no `list_filters` is such a node (R-QUERY-26 item 6). A node

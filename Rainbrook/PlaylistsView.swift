@@ -17,8 +17,7 @@ struct PlaylistsView: View {
 
     private struct Request: Equatable {
         let follows: [Follow]
-        let filter: String
-        let fields: MusicIndexFFI.FilterFields
+        let filter: ListFilter
         let appliesToPublicPlaylists: Bool
     }
 
@@ -50,7 +49,7 @@ struct PlaylistsView: View {
             case .publicList: publicLists.earlyRows
             }
         })
-        .task(id: Request(follows: follows.list, filter: SavedCatalogFilter.shared.text, fields: SavedCatalogFilter.shared.fields,
+        .task(id: Request(follows: follows.list, filter: SavedCatalogFilter.shared.filter,
                           appliesToPublicPlaylists: SavedCatalogFilter.shared.appliesToPublicPlaylists)) {
             await follows.load()
             guard !Task.isCancelled else { return }

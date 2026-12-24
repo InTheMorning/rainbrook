@@ -131,7 +131,7 @@ private struct BrowserPage: View {
 
     /// A new value starts the load again: a changed saved filter, or a refresh before the node answered.
     private struct LoadID: Hashable {
-        let filter: ListFilter?
+        let filter: ListFilter
         let revision: Int
     }
 
@@ -184,6 +184,10 @@ private struct BrowserPage: View {
         return Follow(kind: .release, key: guid, name: page?.header?.title ?? title)
     }
 
+    private var explicitItems: PageExplicitItems {
+        PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
+    }
+
     var body: some View {
         let actions = actions
         List {
@@ -193,77 +197,27 @@ private struct BrowserPage: View {
                            entityArtwork: artistArtwork,
                            covers: pageCovers,
                            metadata: headerMetadata, description: page?.header?.description,
+                           showsArtwork: page?.isWithheld != true,
                            titleVisible: $headerTitleVisible) {
-                PageActionRow(playState: actions.play, loading: artistLoading,
-                              play: { playPage(shuffled: false) }, shuffle: { playPage(shuffled: true) }) {
-                    if actions.right == .library, let guid = route.libraryFeedGuid {
-                        ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
-                                             ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: []),
-                                             release: release, canAdd: page?.canAddRelease == true,
-                                             add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
-                                             more: { openMore() })
-                    } else if actions.right == .follow, let follow = route.follow {
-                        BrowserFollowButton(follow: follow, circular: true)
-                    } else { Color.clear }
-                }
-            }
-            if let view = artistView, let line = FilterStateText.line(view.filter) { Text(line).foregroundStyle(.secondary) }
-            if let page, case .failed(let text) = page.state {
-                Text(text).foregroundStyle(.secondary)
-            } else if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
-
-            if let failure { Text(failure).onAppear { AccessibilityNotification.Announcement(failure).post() } }
-            if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
-            if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
-            if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
-                LiveItemsSection(title: appText("Live"), rows: follows.liveRows(for: follow), player: player)
-            }
-            if let works = page?.works {
-                PageWorksSection(title: headerKind == .curator ? appText("Playlists") : appText("Releases"), works: works.listed)
-                if !works.claims.isEmpty {
-                    PageWorksSection(title: appText("Claims"), works: works.claims, earlySection: "claims",
-                                     note: linkStateView(state: .claim, language: appLanguage).helpText)
-                }
-            } else if let page {
-                PageTracksSection(
-                    rows: shownRows,
-                    releasePage: page.release == nil ? nil : page, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
-                    hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending }, footer: page.footer,
-                    selection: $selection, selectable: selectable,
-                    play: { track in
-                        clear()
-                        if selection.isActive { selection.toggle(track.id, selectable: selectable) }
-                        else if let queue = page.queue(startingAt: track.row.id) {
-                            player.playContext(queue.items, at: queue.start, title: page.header?.title ?? title)
-                        }
-                    },
-                    perform: { action, track in act(action, rows: [track], anchorID: track.id) }
-                )
-            } else {
-                Section(headerKind == .curator ? "Playlists" : "Releases") {
-                    ForEach(links) { link in
-                        FollowableRow(follow: link.route.follow, surface: .plainRow) {
-                            NavigationLink(value: link.route) {
-                                ReleaseRowLabel(route: link.route, title: link.title, subtitle: "",
-                                                cover: Cover(link.imageAddress, source: .index),
-                                                color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed,
-                                                addTarget: {
-                                                    if case .release(let guid, _, _) = link.route { return .releaseFeed(feedGuid: guid, group: .music) }
-                                                    return nil
-                                                }(), anchorID: link.id)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .libraryRowFailure(anchorID: link.id)
-                        .earlyCoverRow(link.id, section: "links")
-                        .onAppear {
-                            if let view = artistView, let runner = artistRunner,
-                               view.rows.suffix(10).contains(where: { $0.id == link.id }) {
-                                Task { await runner.reachedEnd(of: view) }
-                            }
-                        }
+                if page?.isWithheld != true {
+                    PageActionRow(playState: actions.play, loading: artistLoading,
+                                  play: { playPage(shuffled: false) }, shuffle: { playPage(shuffled: true) }) {
+                        if actions.right == .library, let guid = route.libraryFeedGuid {
+                            ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
+                                                 ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: []),
+                                                 release: release, canAdd: page?.canAddRelease == true,
+                                                 add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
+                                                 more: { openMore() })
+                        } else if actions.right == .follow, let follow = route.follow {
+                            BrowserFollowButton(follow: follow, circular: true)
+                        } else { Color.clear }
                     }
                 }
+            }
+            if let page, page.isWithheld {
+                if let note = page.explicitNote { Text(note).foregroundStyle(.secondary) }
+            } else {
+                pageContent
             }
         }
         .earlyCoverList(earlyRows)
@@ -281,7 +235,8 @@ private struct BrowserPage: View {
                 } else {
                     PageHeaderMenu(actions: actions, overrideTitle: overrideTitle,
                                    reverse: trackSection.reverseItem(reversed: reversed),
-                                   following: releaseFollow.map { follows.contains($0) }, perform: menuAction)
+                                   following: releaseFollow.map { follows.contains($0) },
+                                   perform: menuAction)
                 }
             }
         }
@@ -341,7 +296,7 @@ private struct BrowserPage: View {
                                                                 group: open.group) {
                     if case .open = event {
                         await pageRunner.openPage(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid,
-                                                  group: open.group, client: follows.client)
+                                                  group: open.group, explicitItems: explicitItems, client: follows.client)
                     } else { await pageRunner.send(event) }
                 }
                 return
@@ -356,7 +311,71 @@ private struct BrowserPage: View {
         }
     }
 
+    @ViewBuilder
+    private var pageContent: some View {
+        if let view = artistView, let line = FilterStateText.line(view.filter) { Text(line).foregroundStyle(.secondary) }
+        if let page, case .failed(let text) = page.state {
+            Text(text).foregroundStyle(.secondary)
+        } else if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
+
+        if let failure { Text(failure).onAppear { AccessibilityNotification.Announcement(failure).post() } }
+        if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
+        if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
+        if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
+            LiveItemsSection(title: appText("Live"), rows: follows.liveRows(for: follow), player: player)
+        }
+        if let works = page?.works {
+            PageWorksSection(title: headerKind == .curator ? appText("Playlists") : appText("Releases"), works: works.listed)
+            if !works.claims.isEmpty {
+                PageWorksSection(title: appText("Claims"), works: works.claims, earlySection: "claims",
+                                 note: linkStateView(state: .claim, language: appLanguage).helpText)
+            }
+        } else if let page {
+            PageTracksSection(
+                rows: shownRows,
+                releasePage: page.release == nil ? nil : page, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
+                hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending }, footer: page.footer,
+                selection: $selection, selectable: selectable,
+                play: { track in
+                    clear()
+                    if selection.isActive { selection.toggle(track.id, selectable: selectable) }
+                    else if let queue = page.queue(startingAt: track.row.id) {
+                        player.playContext(queue.items, at: queue.start, title: page.header?.title ?? title)
+                    }
+                },
+                perform: { action, track in act(action, rows: [track], anchorID: track.id) }
+            )
+        } else {
+            Section(headerKind == .curator ? "Playlists" : "Releases") {
+                ForEach(links) { link in
+                    FollowableRow(follow: link.route.follow, surface: .plainRow) {
+                        NavigationLink(value: link.route) {
+                            ReleaseRowLabel(route: link.route, title: link.title, subtitle: "",
+                                            cover: Cover(link.imageAddress, source: .index),
+                                            color: headerKind == .curator ? ColorTokens.playlist : ColorTokens.feed,
+                                            addTarget: {
+                                                if case .release(let guid, _, _) = link.route { return .releaseFeed(feedGuid: guid, group: .music) }
+                                                return nil
+                                            }(), anchorID: link.id)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .libraryRowFailure(anchorID: link.id)
+                    .earlyCoverRow(link.id, section: "links")
+                    .onAppear {
+                        if let view = artistView, let runner = artistRunner,
+                           view.rows.suffix(10).contains(where: { $0.id == link.id }) {
+                            Task { await runner.reachedEnd(of: view) }
+                        }
+                    }
+                }
+            }
+        }
+        if let note = page?.explicitNote { Text(note).foregroundStyle(.secondary) }
+    }
+
     private var earlyRows: [EarlyCoverRow] {
+        guard page?.isWithheld != true else { return [] }
         let live = if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
             LiveItemsSection.earlyRows(follows.liveRows(for: follow), section: "live")
         } else { [EarlyCoverRow]() }
@@ -396,11 +415,12 @@ private struct BrowserPage: View {
     }
 
     private var actions: PageActions {
+        if let page, page.isWithheld, let header = page.header { return header.actions }
         if headerKind == .artist {
             let summary = artistDownloads
             return pageActions(kind: .artist, canPlay: page?.canPlay ?? !links.isEmpty,
                                hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: summary.trackCount),
-                               downloads: summary.downloads, language: appLanguage)
+                               downloads: summary.downloads, privateFeed: false, language: appLanguage)
         }
         if let page, let header = page.header {
             guard header.kind == .release || header.kind == .publicPlaylist else { return header.actions }
@@ -410,10 +430,11 @@ private struct BrowserPage: View {
                 downloads.state(trackGuid: $0, library: library)
             }
             return pageActions(kind: header.kind, canPlay: page.canPlay, hasFunding: !header.fundingLinks.isEmpty,
-                               trackCount: UInt32(clamping: trackCount), downloads: states, language: appLanguage)
+                               trackCount: UInt32(clamping: trackCount), downloads: states, privateFeed: false, language: appLanguage)
         }
         return pageActions(kind: headerKind, canPlay: false,
-                           hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: pageRows.count), language: appLanguage)
+                           hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: pageRows.count),
+                           downloads: nil, privateFeed: false, language: appLanguage)
     }
 
     private var artistDownloads: (trackCount: Int, downloads: PageDownloads) {
@@ -431,7 +452,8 @@ private struct BrowserPage: View {
 
     private var supportLinks: [RelaySupportLink] { page?.header?.fundingLinks ?? [] }
     private var artistArtwork: EntityCoverArtwork? {
-        switch route {
+        guard page?.isWithheld != true else { return nil }
+        return switch route {
         case .artistPublisher:
             EntityArtworkInput.publisherArtist(ownImage: page?.header?.imageUrl, works: page?.works).resolve()
         case .artistName:
@@ -449,6 +471,7 @@ private struct BrowserPage: View {
 
     private var pageCovers: [Cover] {
         if let page {
+            guard !page.isWithheld else { return [] }
             let addresses = [page.header?.imageUrl] + page.rows.map(\.imageUrl)
                 + ((page.works?.listed ?? []) + (page.works?.claims ?? [])).map(\.imageUrl)
             return addresses.compactMap { Cover($0, source: .index) }
@@ -498,7 +521,7 @@ private struct BrowserPage: View {
         case .select: clear(); selection.start()
         case .reverseOrder: reversed.toggle()
         case .follow: if let releaseFollow { follows.toggle(releaseFollow) }
-        case .share: break
+        case .share, .report: break
         }
     }
 
@@ -532,11 +555,12 @@ private struct BrowserPage: View {
         artistLoading = true
         operation = Task { @MainActor in
             defer { artistLoading = false }
+            let explicitItems = explicitItems
             var releases: [ArtistRelease] = []
             for guid in await artistReleaseGuids() {
                 guard !Task.isCancelled else { return }
                 let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
-                if let view = try? await runner.resolved(kind: .release, feedGuid: guid, group: .music, client: follows.client) {
+                if let view = try? await runner.resolved(kind: .release, feedGuid: guid, group: .music, explicitItems: explicitItems, client: follows.client) {
                     releases.append(ArtistRelease(releaseDate: view.release?.releaseDate,
                                                   items: view.rows.compactMap(\.item)))
                 }
@@ -589,7 +613,7 @@ private struct BrowserPage: View {
     private var selectable: Set<String> { Set(pageRows.filter { $0.row.item != nil }.map(\.id)) }
     private var selectedRows: [PageTrack] { pageRows.filter { selection.selected.contains($0.id) } }
     private var release: LibraryRelease? {
-        guard let guid = route.libraryFeedGuid else { return nil }
+        guard page?.isWithheld != true, let guid = route.libraryFeedGuid else { return nil }
         return .forActions(feedGuid: guid, page: page, library: library.contents.releases)
     }
     /// The tracks that the actions of **More** use. A release in the Library has them before its page is complete.
@@ -677,16 +701,17 @@ private struct BrowserPage: View {
         selection.end()
         showsAll = false
         isLoading = artistView?.rows.isEmpty ?? true
-        defer { isLoading = false }
+        defer { if !Task.isCancelled { isLoading = false } }
         let now = ProcessInfo.processInfo.systemUptime
         do {
             if let open = pageOpen {
                 if let pageRunner { await pageRunner.send(.closed) }
+                guard !Task.isCancelled else { return }
                 let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
                 pageRunner = runner
                 let updates = await runner.views
                 await runner.openPage(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid,
-                                      group: open.group, client: follows.client)
+                                      group: open.group, explicitItems: explicitItems, client: follows.client)
                 await withTaskCancellationHandler {
                     for await view in updates {
                         guard !Task.isCancelled else { break }

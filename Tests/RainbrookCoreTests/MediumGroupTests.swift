@@ -52,7 +52,7 @@ final class MediumGroupTests: XCTestCase {
                        .open(kind: .release, feedGuid: "s1", trackGuid: "e1", group: .podcast))
 
         let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
-        _ = try? await MusicIndexClient(http: http).libraryItems(for: target)
+        _ = try? await MusicIndexClient(http: http).libraryItems(for: target, explicitItems: .showAll)
         let paths = await pagePaths(http)
         XCTAssertFalse(paths.isEmpty)
         XCTAssertTrue(paths.allSatisfy { $0.hasPrefix("/podcast/v1/") },
@@ -72,7 +72,7 @@ final class MediumGroupTests: XCTestCase {
         let group = model.view(language: "en").group(feedGuid: "s1")
         XCTAssertEqual(group, .podcast, "The artist read of a Library show uses the group of the release.")
         let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
-        _ = try? await MusicIndexClient(http: http).libraryPage(feedGuid: "s1", group: try XCTUnwrap(group))
+        _ = try? await MusicIndexClient(http: http).libraryPage(feedGuid: "s1", group: try XCTUnwrap(group), explicitItems: .showAll)
         let paths = await pagePaths(http)
         XCTAssertEqual(paths.first.map { $0.hasPrefix("/podcast/v1/") }, true, "\(paths)")
     }

@@ -43,7 +43,8 @@ struct LibraryReleasePage: View {
             downloads.state(trackGuid: $0, library: library)
         }
         let actions = pageActions(kind: .release, canPlay: !tracks.isEmpty, hasFunding: false,
-                                  trackCount: UInt32(clamping: tracks.count), downloads: states, language: appLanguage)
+                                  trackCount: UInt32(clamping: tracks.count), downloads: states, privateFeed: release?.isPrivate == true,
+                                  language: appLanguage)
         List {
             if release != nil || show != nil { header(tracks: tracks) }
             if show != nil {

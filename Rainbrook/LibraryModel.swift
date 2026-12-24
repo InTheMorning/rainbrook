@@ -93,6 +93,8 @@ final class LibraryModel: ObservableObject {
 
     deinit { observation?.cancel(); effects?.cancel() }
 
+    func savedItems() -> SavedItems { model.savedItems() }
+
     func contains(feedGuid: String) -> Bool { model.containsFeed(feedGuid: feedGuid) }
     func contains(trackGuid: String) -> Bool { model.containsTrack(trackGuid: trackGuid) }
     func contains(_ follow: Follow) -> Bool { model.isFollowed(kind: follow.kind, key: follow.key) }
@@ -163,7 +165,7 @@ final class LibraryModel: ObservableObject {
             guard !Task.isCancelled else { return }
             // musicindex ADR 0149 R-PODSEARCH-5: a Library show reads its page in the group podcast.
             guard let group = contents.group(feedGuid: guid),
-                  let page = try? await client.libraryPage(feedGuid: guid, group: group),
+                  let page = try? await client.libraryPage(feedGuid: guid, group: group, explicitItems: .showAll),
                   !Task.isCancelled, let release = page.release else { continue }
             send(.setArtistInputs(feedGuid: guid, inputs: .init(
                 releaseArtist: release.releaseArtist, releaseArtistSource: release.releaseArtistSource,

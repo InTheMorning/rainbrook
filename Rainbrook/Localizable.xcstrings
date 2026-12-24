@@ -4361,6 +4361,22 @@
         }
       }
     },
+    "Show explicit content": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le contenu explicite"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le contenu explicite"
+          }
+        }
+      }
+    },
     "Show#podcast": {
       "localizations": {
         "en": {

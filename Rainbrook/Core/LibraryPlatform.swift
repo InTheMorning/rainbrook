@@ -15,7 +15,7 @@ extension LibraryTrack: Identifiable {
     public var queueItem: QueueItem {
         QueueItem(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title,
                   artist: artist.isEmpty ? nil : artist, imageAddress: artworkUrl, audioURL: audioURL, candidates: candidates,
-                  durationSeconds: durationSeconds.map(Double.init))
+                  durationSeconds: durationSeconds.map(Double.init), isExplicit: isExplicit)
     }
 }
 extension LibraryRelease: Identifiable {
@@ -102,7 +102,7 @@ extension LibraryTrack {
         source: String? = nil, medium: String? = nil, podcastGuid: String? = nil,
         valueBlocks: String? = nil
     ) {
-        self.init(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
+        self.init(isExplicit: false, group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
                   artistInputs: nil, releaseTitle: releaseTitle, typeWord: typeWord,
                   releaseKind: releaseKind, trackCount: trackCount.map(Int64.init),
                   source: source, medium: medium, podcastGuid: podcastGuid,
@@ -126,7 +126,7 @@ extension LibraryRelease {
         source: String? = nil, medium: String? = nil, podcastGuid: String? = nil,
         valueBlocks: String? = nil
     ) {
-        self.init(group: group, feedGuid: feedGuid, title: title, artist: artist,
+        self.init(isExplicit: false, group: group, feedGuid: feedGuid, title: title, artist: artist,
                   artistInputs: nil, typeWord: typeWord,
                   releaseKind: releaseKind, trackCount: trackCount.map(Int64.init),
                   source: source, medium: medium, podcastGuid: podcastGuid,
@@ -193,7 +193,7 @@ public enum MoreAction: CaseIterable, Sendable {
         case .removeDownload: self = .removeDownload
         case .removeFromLibrary: self = .removeFromLibrary
         case .removeFromPlaylist: self = .removeFromPlaylist
-        case .copyRssUrl, .removeFromUpNext, .markHeard: return nil
+        case .copyRssUrl, .removeFromUpNext, .markHeard, .report: return nil
         }
     }
 }

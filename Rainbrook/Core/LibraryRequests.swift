@@ -4,28 +4,33 @@ import MusicIndexFFI
 /// Fetches page data. The binding selects the items of a Library add and the open events of the pages that it reads
 /// (musicindex ADR 0149 R-PODSEARCH-5, ADR 0117 R-CORE-1).
 extension MusicIndexClient {
-    public func libraryItems(for target: LibraryAddTarget) async throws -> LibraryAddItems {
+    public func libraryItems(for target: LibraryAddTarget, explicitItems: PageExplicitItems) async throws -> LibraryAddItems {
         var page: FeedPageView?
-        if let open = try libraryAddPageOpen(target: target) { page = try await libraryPage(open: open) }
+        if let open = try libraryAddPageOpen(target: target) {
+            let items: PageExplicitItems
+            if case .track = target { items = .showAll } else { items = explicitItems }
+            page = try await libraryPage(open: open, explicitItems: items)
+        }
         return try libraryAddItems(target: target, page: page)
     }
 
     public func libraryTracks(for items: [QueueItem]) async throws -> [LibraryTrack] {
         var pages: [FeedPageView] = []
         for open in libraryAddTrackPageOpens(items: items.map(\.feedPageItem)) {
-            pages.append(try await libraryPage(open: open))
+            pages.append(try await libraryPage(open: open, explicitItems: .showAll))
         }
         return try libraryAddTracks(items: items.map(\.feedPageItem), pages: pages)
     }
 
-    public func libraryPage(feedGuid: String, group: MediumGroup) async throws -> FeedPageView {
-        try await libraryPage(open: .open(kind: .release, feedGuid: feedGuid, trackGuid: nil, group: group))
+    public func libraryPage(feedGuid: String, group: MediumGroup, explicitItems: PageExplicitItems) async throws -> FeedPageView {
+        try await libraryPage(open: .open(kind: .release, feedGuid: feedGuid, trackGuid: nil, group: group),
+                              explicitItems: explicitItems)
     }
 
     /// Reads the page of an open event until each track request ends.
-    public func libraryPage(open: FeedPageEvent) async throws -> FeedPageView {
+    public func libraryPage(open: FeedPageEvent, explicitItems: PageExplicitItems) async throws -> FeedPageView {
         let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
-        return try await runner.resolved(open: open, client: self)
+        return try await runner.resolved(open: open, explicitItems: explicitItems, client: self)
     }
 }
 

@@ -466,6 +466,8 @@
 	<string>Afficher toutes les sorties</string>
 	<key>Show all %@</key>
 	<string>Tout afficher (%@)</string>
+	<key>Show explicit content</key>
+	<string>Afficher le contenu explicite</string>
 	<key>Show#podcast</key>
 	<string>Émission</string>
 	<key>Shows</key>

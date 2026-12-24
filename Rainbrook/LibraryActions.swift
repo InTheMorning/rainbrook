@@ -145,7 +145,9 @@ func performMoreAction(_ action: MoreAction, item: LibraryMoreItem, player: Radi
 func addToLibrary(target: LibraryAddTarget, client: MusicIndexClient,
                   library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter,
                   download: Bool = false) async throws {
-    let items = try await client.libraryItems(for: target)
+    let items = try await client.libraryItems(
+        for: target, explicitItems: PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
+    )
     try Task.checkCancellation()
     let release: LibraryRelease?
     let tracks: [LibraryTrack]
@@ -190,9 +192,11 @@ final class LibraryRowActions: ObservableObject {
     }
 
     /// Opens the playlist sheet for an item that the phone does not keep. It reads the tracks first.
-    func addToPlaylist(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient, undoCenter: UndoCenter) {
+    func addToPlaylist(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient, library: LibraryModel, undoCenter: UndoCenter) {
         start(anchorID: anchorID, undoCenter: undoCenter, message: { nil }) { [weak self] in
-            let items = try await client.libraryItems(for: target)
+            let items = try await client.libraryItems(
+                for: target, explicitItems: PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
+            )
             try Task.checkCancellation()
             self?.playlistItem = LibraryMoreItem(items: items, anchorID: anchorID)
         }

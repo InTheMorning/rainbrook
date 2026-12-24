@@ -10,7 +10,7 @@ public protocol CrateList: Sendable {
     static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event
     static func networkFailed(request: UInt64) -> Event
     static func clock(nowMs: UInt64, unixSecs: Int64) -> Event
-    static func filter(_ filter: ListFilter?) -> Event?
+    static func filter(_ filter: ListFilter) -> Event?
     static var closed: Event { get }
     static func isClosed(_ event: Event) -> Bool
     /// The load events that the list needs while the person sees an edge with no new row. The crate owns the rule.
@@ -101,12 +101,16 @@ public actor ListRunner<List: CrateList> {
 
     public func send(_ event: List.Event) {
         guard !stopped else { return }
-        for effect in list.update(event: event) { run(effect) }
+        apply(event)
         continueAtEdges()
         continuation?.yield(list.view(language: appLanguage))
         if List.isClosed(event) {
             cancelOperations()
         }
+    }
+
+    private func apply(_ event: List.Event) {
+        for effect in list.update(event: event) { run(effect) }
     }
 
     public func stop() {
@@ -252,7 +256,7 @@ extension SearchList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
-    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
     public func continuations(at position: inout ListPosition) -> [Event] {
@@ -271,7 +275,7 @@ extension RecentFeedsList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
-    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
     public func continuations(at position: inout ListPosition) -> [Event] {
@@ -288,7 +292,7 @@ extension ArtistNamesList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
-    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
@@ -301,7 +305,7 @@ extension ArtistBrowseList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
-    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
     public func continuations(at position: inout ListPosition) -> [Event] {
@@ -319,7 +323,7 @@ extension RecentTracksList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
-    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
     public func continuations(at position: inout ListPosition) -> [Event] {
@@ -336,7 +340,7 @@ extension LiveTabList: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs, unixSecs: unixSecs) }
-    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
@@ -408,29 +412,42 @@ extension FeedPage: CrateList {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
-    public static func filter(_ filter: ListFilter?) -> Event? { nil }
+    public static func filter(_ filter: ListFilter) -> Event? { nil }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+}
+
+public struct PageExplicitItems: Sendable {
+    public let show: Bool
+    public let saved: SavedItems
+
+    public init(show: Bool, saved: SavedItems) {
+        self.show = show
+        self.saved = saved
+    }
+
+    public static let showAll = Self(show: true, saved: SavedItems(feedGuids: [], tracks: [:]))
 }
 
 extension ListRunner where List == FeedPage {
     /// Opens the page before an options read ends. Known options go first, so the first track request is a group.
     /// The event `closed` stops the delivery of the options.
     public func openPage(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup,
-                         client: MusicIndexClient?) async {
-        await openPage(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group), client: client)
+                         explicitItems: PageExplicitItems, client: MusicIndexClient?) async {
+        await openPage(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group), explicitItems: explicitItems, client: client)
     }
 
     /// Opens the page of an open event. A track open reads no options.
-    public func openPage(_ open: FeedPageEvent, client: MusicIndexClient?) async {
+    public func openPage(_ open: FeedPageEvent, explicitItems: PageExplicitItems, client: MusicIndexClient?) async {
         pageOptionsTask?.cancel()
         var client = client
         if case .open(_, _, let trackGuid, _) = open, trackGuid != nil { client = nil }
         pageOpening &+= 1
         let opening = pageOpening
         let known = await client?.cachedNodeOptions
-        guard opening == pageOpening else { return }
-        if let known { send(.nodeOptions(options: known)) }
+        guard !stopped, opening == pageOpening else { return }
+        if let known { apply(.nodeOptions(options: known)) }
+        apply(.explicitItems(show: explicitItems.show, saved: explicitItems.saved))
         send(open)
         guard known == nil, let client else { return }
         pageOptionsTask = Task {
@@ -451,14 +468,14 @@ extension ListRunner where List == FeedPage {
     /// Reads the page until each track request ends. With a track GUID, the model reads only that track, and the
     /// view holds only its row. The view has no rows when no entry has the GUID.
     public func resolved(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup,
-                         client: MusicIndexClient? = nil) async throws -> FeedPageView {
-        try await resolved(open: .open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group), client: client)
+                         explicitItems: PageExplicitItems, client: MusicIndexClient? = nil) async throws -> FeedPageView {
+        try await resolved(open: .open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group), explicitItems: explicitItems, client: client)
     }
 
     /// Reads the page of an open event until each track request ends. A failed page gives `UnplayableRelease`.
-    public func resolved(open: FeedPageEvent, client: MusicIndexClient? = nil) async throws -> FeedPageView {
+    public func resolved(open: FeedPageEvent, explicitItems: PageExplicitItems, client: MusicIndexClient? = nil) async throws -> FeedPageView {
         let updates = views
-        await openPage(open, client: client)
+        await openPage(open, explicitItems: explicitItems, client: client)
         defer { send(.closed) }
         for await view in updates {
             try Task.checkCancellation()
@@ -481,7 +498,7 @@ extension QueueItem {
     static func accepts(_ item: FeedPageItem) -> Bool { URL(string: item.audioUrl) != nil }
 
     public var feedPageItem: FeedPageItem {
-        FeedPageItem(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
+        FeedPageItem(isExplicit: isExplicit, group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title, artist: artist,
                      imageUrl: imageUrl, audioUrl: audioUrl, candidates: candidates,
                      durationSecs: durationSeconds.map(Int64.init))
     }
@@ -588,7 +605,7 @@ public struct LibraryIO: CrateList {
         let dayStart = Calendar.current.startOfDay(for: date)
         return .clock(nowMs: nowMs, unixSecs: unixSecs, dayStartSecs: Int64(dayStart.timeIntervalSince1970))
     }
-    public static func filter(_ filter: ListFilter?) -> Event? { .filter(filter: filter) }
+    public static func filter(_ filter: ListFilter) -> Event? { .filter(filter: filter) }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
@@ -630,7 +647,7 @@ public final class StationIO: CrateList, @unchecked Sendable {
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
     public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
-    public static func filter(_ filter: ListFilter?) -> Event? { nil }
+    public static func filter(_ filter: ListFilter) -> Event? { nil }
     // StationList has no close event. No caller sends this placeholder.
     public static var closed: Event { .clock(nowMs: 0) }
     public static func isClosed(_ event: Event) -> Bool { false }

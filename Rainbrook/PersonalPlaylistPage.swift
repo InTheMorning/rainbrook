@@ -33,7 +33,7 @@ struct PersonalPlaylistPage: View {
             downloads.state(trackGuid: $0, library: library)
         }
         return pageActions(kind: .personalPlaylist, canPlay: !tracks.isEmpty, hasFunding: false,
-                           trackCount: UInt32(clamping: tracks.count), downloads: states, language: appLanguage)
+                           trackCount: UInt32(clamping: tracks.count), downloads: states, privateFeed: false, language: appLanguage)
     }
 
     var body: some View {
@@ -118,7 +118,7 @@ struct PersonalPlaylistPage: View {
             act(.removeDownload, on: rows, removedItem: rows.count > 1 ? .allDownloads : .download)
         case .addToPlaylist: act(.addToPlaylist, on: rows)
         case .select: selection.start()
-        case .follow: break
+        case .follow, .report: break
         default: break
         }
     }

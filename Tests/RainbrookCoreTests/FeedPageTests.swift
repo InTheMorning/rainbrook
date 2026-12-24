@@ -21,7 +21,7 @@ final class FeedPageTests: XCTestCase {
             ])
             let runner = ListRunner(list: FeedPage(baseUrl: "https://example.org"), http: http)
             let view = try await withThrowingTaskGroup(of: FeedPageView.self) { group in
-                group.addTask { try await runner.resolved(kind: kind, feedGuid: "f", group: .music) }
+                group.addTask { try await runner.resolved(kind: kind, feedGuid: "f", group: .music, explicitItems: .showAll) }
                 group.addTask {
                     try await Task.sleep(for: .seconds(3))
                     throw URLError(.timedOut)
@@ -63,19 +63,20 @@ final class FeedPageTests: XCTestCase {
     private func page(urls: [String?]) -> FeedPageView {
         let rows = urls.enumerated().map { index, url in
             let item = url.map {
-                FeedPageItem(group: .music, feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", artist: nil,
+                FeedPageItem(isExplicit: false, group: .music, feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", artist: nil,
                              imageUrl: nil, audioUrl: $0, candidates: TrackSources.candidates(audioURL: $0),
                              durationSecs: nil)
             }
-            return FeedPageRow(id: UInt64(index), title: "T\(index)", titleIsFallback: false, artist: nil, artistIsFallback: false,
+            return FeedPageRow(isExplicit: false, id: UInt64(index), title: "T\(index)", titleIsFallback: false, artist: nil, artistIsFallback: false,
                                durationSecs: nil, imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))
         }
-        return FeedPageView(group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: nil, rows: rows, canPlay: true)
+        return FeedPageView(isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
+                                group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: nil, rows: rows, canPlay: true)
     }
 
     func testFallbackTextHasTheMutedStyle() {
         func row(title: String, titleIsFallback: Bool, artist: String?, artistIsFallback: Bool) -> FeedPageRow {
-            FeedPageRow(id: 0, title: title, titleIsFallback: titleIsFallback, artist: artist,
+            FeedPageRow(isExplicit: false, id: 0, title: title, titleIsFallback: titleIsFallback, artist: artist,
                         artistIsFallback: artistIsFallback, durationSecs: nil, imageUrl: nil, pending: false,
                         item: nil, queueIndex: nil)
         }

@@ -22,7 +22,7 @@ final class SavedCatalogFilterTests: XCTestCase {
         }
         XCTAssertTrue(model.save("").errors.isEmpty)
         XCTAssertEqual(defaults.string(forKey: SavedCatalogFilter.key), "")
-        XCTAssertNil(model.filter)
+        XCTAssertEqual(model.filter.text, "")
     }
 
     /// musicindex ADR 0128 R-QUERY-25 item 8.
@@ -41,11 +41,7 @@ final class SavedCatalogFilterTests: XCTestCase {
         XCTAssertFalse(model.appliesToPublicPlaylists, "The value stays for the next filter.")
     }
 
-    func testListFilterAndStateText() {
-        let fields = FilterFields(search: [:], lists: [:])
-        for text in ["", "  ", "\n\t"] { XCTAssertNil(SavedCatalogFilter.listFilter(text: text, fields: fields)) }
-        XCTAssertEqual(SavedCatalogFilter.listFilter(text: "-host:wavlake.com", fields: fields),
-                       ListFilter(showExplicit: true, text: "-host:wavlake.com", fields: fields))
+    func testFilterStateText() {
         XCTAssertNil(FilterStateText.line(.off))
         XCTAssertNil(FilterStateText.line(.full))
         XCTAssertEqual(FilterStateText.line(.partial(missing: ["host:"], note: "Partial note")), "Partial note")
@@ -58,24 +54,82 @@ final class SavedCatalogFilterTests: XCTestCase {
         let defaults = UserDefaults(suiteName: "saved-filter-\(UUID())")!
         let model = SavedCatalogFilter(defaults: defaults)
         let (initial, stream) = model.subscription()
-        XCTAssertNil(initial)
+        XCTAssertEqual(initial.text, "")
+        XCTAssertFalse(initial.showExplicit)
         var changes = stream.makeAsyncIterator()
         // With no saved text, new node fields give no change. Thus the first change is the saved text.
         model.setFields(FilterFields(search: [:], lists: ["recent-tracks": ["track": ["not_host"]]]))
         model.save("-host:wavlake.com")
         let saved = await changes.next()
-        XCTAssertEqual(saved??.text, "-host:wavlake.com")
+        XCTAssertEqual(saved?.text, "-host:wavlake.com")
         let fields = FilterFields(search: [:], lists: ["feeds/recent": ["feed": ["not_host"]]])
         model.setFields(fields)
         let updated = await changes.next()
-        XCTAssertEqual(updated??.fields, fields)
+        XCTAssertEqual(updated?.fields, fields)
         defaults.set("", forKey: SavedCatalogFilter.key)
         NotificationCenter.default.post(name: UserDefaults.didChangeNotification, object: defaults)
         let cleared = await changes.next()
-        XCTAssertNotNil(cleared as Any?)
-        XCTAssertNil(cleared!)
+        XCTAssertEqual(cleared?.text, "")
         XCTAssertEqual(model.text, "")
     }
+    @MainActor
+    func testExplicitSettingPersistsAndGivesOneUpdateToEachSubscriber() async {
+        let defaults = UserDefaults(suiteName: "saved-filter-\(UUID())")!
+        let model = SavedCatalogFilter(defaults: defaults)
+        XCTAssertFalse(model.showExplicit)
+        XCTAssertFalse(model.filter.showExplicit)
+        XCTAssertEqual(model.filter.text, "")
+        let (_, first) = model.subscription()
+        let (_, second) = model.subscription()
+
+        model.showExplicit = true
+        model.reload()
+        model.showExplicit = true
+        XCTAssertTrue(SavedCatalogFilter(defaults: defaults).showExplicit)
+        defaults.set(false, forKey: SavedCatalogFilter.showExplicitKey)
+        model.reload()
+        XCTAssertFalse(model.showExplicit)
+        for stream in [first, second] {
+            var changes = stream.makeAsyncIterator()
+            let enabled = await changes.next()
+            let disabled = await changes.next()
+            XCTAssertEqual(enabled?.showExplicit, true)
+            XCTAssertEqual(disabled?.showExplicit, false)
+        }
+    }
+
+    @MainActor
+    func testEmptyFilterPublishesOnlyRelevantCapabilityChanges() async {
+        let defaults = UserDefaults(suiteName: "saved-filter-\(UUID())")!
+        let model = SavedCatalogFilter(defaults: defaults)
+        let (initial, stream) = model.subscription()
+        let other = FilterFields(search: ["feed": ["not_host"]], lists: [:])
+        let explicit = FilterFields(search: ["feed": ["not_host", "not_explicit"]], lists: [:])
+        model.setFields(other)
+        XCTAssertEqual(model.filter, initial)
+        model.setFields(explicit)
+        XCTAssertEqual(model.filter.fields, explicit)
+        model.setFields(FilterFields(search: ["feed": ["not_explicit"]], lists: [:]))
+        XCTAssertEqual(model.filter.fields, explicit)
+
+        model.showExplicit = true
+        let enabled = model.filter
+        model.setFields(other)
+        XCTAssertEqual(model.filter, enabled)
+        model.setFields(explicit)
+        XCTAssertEqual(model.filter, enabled)
+        model.showExplicit = false
+
+        var changes = stream.makeAsyncIterator()
+        let capability = await changes.next()
+        let show = await changes.next()
+        let hide = await changes.next()
+        XCTAssertEqual(capability?.fields, explicit)
+        XCTAssertEqual(capability?.showExplicit, false)
+        XCTAssertEqual(show, enabled)
+        XCTAssertEqual(hide, model.filter)
+    }
+
 }
 
 extension SavedCatalogFilterTests {

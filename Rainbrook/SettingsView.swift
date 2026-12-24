@@ -12,31 +12,28 @@ enum SettingsRoute: Hashable {
     case license(String)
 }
 
-private struct SettingsRootRowLink: View {
+private struct SettingsRootRowLabel: View {
     let row: SettingsRootRow
     @ScaledMetric private var tileSide = 30.0
     @ScaledMetric private var glyphSize = 14.0
 
     var body: some View {
-        NavigationLink(value: SettingsRoute.root(row.kind)) {
-            Label {
-                HStack {
-                    Text(row.title).layoutPriority(1)
-                    Spacer()
-                    if let value = row.value {
-                        Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
-                    }
+        Label {
+            HStack {
+                Text(row.title).layoutPriority(1)
+                Spacer()
+                if let value = row.value {
+                    Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 }
-            } icon: {
-                Image(systemName: row.symbol)
-                    .font(.system(size: glyphSize, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(width: tileSide, height: tileSide)
-                    .background(Color(token: row.tile), in: .rect(cornerRadius: tileSide * 0.23))
-                    .accessibilityHidden(true)
             }
+        } icon: {
+            Image(systemName: row.symbol)
+                .font(.system(size: glyphSize, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: tileSide, height: tileSide)
+                .background(Color(token: row.tile), in: .rect(cornerRadius: tileSide * 0.23))
+                .accessibilityHidden(true)
         }
-        .accessibilityIdentifier(row.accessibilityID)
     }
 }
 
@@ -88,7 +85,19 @@ struct SettingsView<MiniPlayerView: View>: View {
                 )
                 ForEach(groups, id: \.first?.kind) { rows in
                     Section {
-                        ForEach(rows, id: \.kind) { SettingsRootRowLink(row: $0) }
+                        ForEach(rows, id: \.kind) { row in
+                            Group {
+                                if row.kind == .explicitContent {
+                                    @Bindable var savedFilter = savedFilter
+                                    Toggle(isOn: $savedFilter.showExplicit) { SettingsRootRowLabel(row: row) }
+                                } else {
+                                    NavigationLink(value: SettingsRoute.root(row.kind)) {
+                                        SettingsRootRowLabel(row: row)
+                                    }
+                                }
+                            }
+                            .accessibilityIdentifier(row.accessibilityID)
+                        }
                     } footer: {
                         if rows.first?.kind == groups.last?.first?.kind { Text("Each change applies at once.") }
                     }
@@ -104,6 +113,7 @@ struct SettingsView<MiniPlayerView: View>: View {
                     case .root(.wallet): WalletSettingsView(model: wallet)
                     case .root(.boosts): BoostsSettingsView(wallet: wallet, boostStatus: boostStatus)
                     case .root(.savedFilter): SavedFilterSettingsView(store: savedFilter)
+                    case .root(.explicitContent): EmptyView()
                     case .root(.node): NodeSettingsView(model: follows.nodeSettings)
                     case .root(.diagnostics): DiagnosticsSettingsView()
                     case .root(.about): AboutView()

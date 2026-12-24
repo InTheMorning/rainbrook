@@ -13,6 +13,7 @@ struct PageHeaderView<Actions: View>: View {
     let covers: [Cover]
     let metadata: String?
     var description: String? = nil
+    var showsArtwork = true
     @Binding var titleVisible: Bool
     @ViewBuilder let actions: () -> Actions
     private var artIsRound: Bool { kind == .artist || kind == .curator }
@@ -28,12 +29,14 @@ struct PageHeaderView<Actions: View>: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            if let entityArtwork {
-                EntityArtworkView(artwork: entityArtwork, color: entity, size: 160, roundImage: artIsRound)
-            } else if artIsRound {
-                BrowserArtwork(cover: cover, color: entity, size: 160).clipShape(Circle())
-            } else {
-                BrowserArtwork(cover: cover, color: entity, size: 160)
+            if showsArtwork {
+                if let entityArtwork {
+                    EntityArtworkView(artwork: entityArtwork, color: entity, size: 160, roundImage: artIsRound)
+                } else if artIsRound {
+                    BrowserArtwork(cover: cover, color: entity, size: 160).clipShape(Circle())
+                } else {
+                    BrowserArtwork(cover: cover, color: entity, size: 160)
+                }
             }
             Text(title).font(.title2.bold()).multilineTextAlignment(.center)
                 .foregroundStyle(Color(token: ColorTokens.text))
@@ -55,7 +58,7 @@ struct PageHeaderView<Actions: View>: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
         .background(alignment: .top) {
-            PageHeaderGlow(covers: covers, entity: entity).frame(height: 460)
+            if showsArtwork { PageHeaderGlow(covers: covers, entity: entity).frame(height: 460) }
         }
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
@@ -130,21 +133,30 @@ struct PageHeaderMenu: View {
     var following: Bool? = nil
     let perform: (PageMenuItem) -> Void
 
+    private var items: [PageMenuItem] {
+        visibleMenuItems(actions.menu, report: .report, action: \.self).filter {
+            $0 != .share && ($0 != .reverseOrder || reverse != nil) && ($0 != .follow || following != nil)
+        }
+    }
+
     var body: some View {
-        Menu {
-            ForEach(actions.menu.filter { $0 != .share && ($0 != .reverseOrder || reverse != nil) && ($0 != .follow || following != nil) }, id: \.self) { item in
-                if item == .reverseOrder, let reverse {
-                    // A toggle shows the check mark and states the pressed state (ADR 0054 R-LIST-14 item 2).
-                    Toggle(reverse.title, isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) }))
-                        .accessibilityLabel(reverse.accessibleName)
-                } else if item == .follow, let following {
-                    Toggle(pageFollowWord(following: following, language: appLanguage), isOn: Binding(get: { following }, set: { _ in perform(item) }))
-                } else if let title = title(item) {
-                    Button(title) { perform(item) }
+        let items = items
+        if !items.isEmpty {
+            Menu {
+                ForEach(items, id: \.self) { item in
+                    if item == .reverseOrder, let reverse {
+                        // The toggle shows the check mark and states its value (ADR 0054 R-LIST-14 item 2).
+                        Toggle(reverse.title, isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) }))
+                            .accessibilityLabel(reverse.accessibleName)
+                    } else if item == .follow, let following {
+                        Toggle(pageFollowWord(following: following, language: appLanguage), isOn: Binding(get: { following }, set: { _ in perform(item) }))
+                    } else if let title = title(item) {
+                        Button(title) { perform(item) }
+                    }
                 }
-            }
-        } label: { Image(systemName: "ellipsis") }
-        .accessibilityLabel("More")
+            } label: { Image(systemName: "ellipsis") }
+            .accessibilityLabel("More")
+        }
     }
 
     private func title(_ item: PageMenuItem) -> String? {
@@ -160,6 +172,7 @@ struct PageHeaderMenu: View {
         case .reverseOrder: reverse?.title ?? appText("Reverse")
         case .follow: pageFollowWord(following: following ?? false, language: appLanguage)
         case .share: appText("Share")
+        case .report: nil
         }
     }
 }

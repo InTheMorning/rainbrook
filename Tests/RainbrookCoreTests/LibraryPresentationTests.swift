@@ -31,6 +31,14 @@ final class LibraryPresentationTests: XCTestCase {
     }
 
     /// musicindex ADR 0122 R-CLIENT-3 item 1.
+    func testTheQueueItemOfATrackKeepsTheExplicitFlag() {
+        var track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "Track", artist: "",
+                                 releaseTitle: "Release", typeWord: "Album", audioURL: URL(string: "https://example.org/t")!)
+        XCTAssertFalse(track.queueItem.isExplicit)
+        track.isExplicit = true
+        XCTAssertTrue(track.queueItem.isExplicit)
+    }
+
     func testATrackWithNoArtistShowsUnknownArtist() {
         var track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "Track", artist: "",
                                  releaseTitle: "Release", typeWord: "Album", audioURL: URL(string: "https://example.org/t")!)

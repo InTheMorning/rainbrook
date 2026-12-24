@@ -55,6 +55,7 @@ private struct TrackRowActionsModifier: ViewModifier {
 
     private func performAction(_ action: TrackRowAction) {
         switch action {
+        case .report: return
         case .markHeard, .playNext, .addToQueue, .removeFromLibrary, .removeDownload, .removeFromPlaylist, .removeFromUpNext:
             break
         case .addToPlaylist, .copyRssUrl, .addToLibrary, .download:
@@ -66,7 +67,7 @@ private struct TrackRowActionsModifier: ViewModifier {
     @ViewBuilder
     private func buttons(_ items: [TrackRowItem], slide: Bool = false,
                          select: @escaping (TrackRowAction) -> Void) -> some View {
-        ForEach(items, id: \.action) { item in
+        ForEach(visibleMenuItems(items, report: .report, action: \.action), id: \.action) { item in
             let glyph = SlideGlyph.forAction(item.action)
             let button = Button(role: slide && item.destructive ? .destructive : nil) {
                 select(item.action)
@@ -84,6 +85,12 @@ private struct TrackRowActionsModifier: ViewModifier {
             }
         }
     }
+}
+
+// Explicit task 002 adds the report item.
+func visibleMenuItems<Item, Action: Equatable>(_ items: [Item], report: Action,
+                                               action: KeyPath<Item, Action>) -> [Item] {
+    items.filter { $0[keyPath: action] != report }
 }
 
 extension View {

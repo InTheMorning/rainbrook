@@ -23,13 +23,6 @@ public func appText(_ key: String, count: Int, _ values: String...) -> String {
     return String(format: format, locale: appLocale, arguments: [Int64(count)] + values.map { $0 as NSString as CVarArg })
 }
 
-/// A text with the position of an item and a count. The key has the places `%1$lld` and `%2$lld`, and the catalog has
-/// the plural forms.
-public func appText(_ key: String, number: Int, of total: Int) -> String {
-    let format = Bundle.main.localizedString(forKey: key, value: key, table: nil)
-    return String(format: format, locale: appLocale, arguments: [Int64(number), Int64(total)])
-}
-
 /// The unit after a number field, for example "sat" or "sats". The field shows the number.
 /// The catalog has the number, the mark `|` and the word, because a plural form must have its number.
 public func unitWord(_ text: String) -> String {

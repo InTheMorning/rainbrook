@@ -13,6 +13,15 @@ Owners:
 
 Operator choices, 2026-12-25: layout B, and the text "Unknown song" for a song that musicindex does not have.
 
+Changed after this packet, 2026-12-25: the crate `musicindex-api` now has the rules of work items 1 and 2 and the texts of
+item 8 (musicindex ADR 0117). `EpisodeSongList` keeps the answers of the crate, and the app has no tolerance constant. The
+case "The song list gives the current song, the marks and the texts" of musicindex-lib tests criteria 2 to 6.
+
+Operator choices, 2026-12-25, for the rules of the crate:
+
+- In the 0.05 s before a song, a manual boost pays the song before it (ADR 0047).
+- A duration of 0 or less is not known. **Next** then goes to the next song.
+
 ## Work
 
 1. **Core model.** Add `Rainbrook/Core/EpisodeSongList.swift` with no SwiftUI import. It makes the shown list from
@@ -94,6 +103,8 @@ The simulator had recorded answers of musicindex.org and a local audio file of 2
   largest text size. It now has a fixed size, because the cover has a fixed size.
 - The tool cannot read the elements of a sheet above the player. It also cannot read those of **Up Next**. Thus the
   VoiceOver text of the rows has no agent check.
+- With the rules in the crate, items 1 to 4 agree with the check again for Episode 164. This check had no item without
+  songs, and it did not examine item 5.
 - The checks of a person on an iPhone are open.
 
 ## Choices of this session, open for the operator

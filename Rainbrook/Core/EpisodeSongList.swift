@@ -1,6 +1,7 @@
 import MusicIndexFFI
 
 /// The song list of an episode, as the player shows it (ADR 0035 §The songs of an episode items 4, 7, 11 and 13).
+/// The crate `musicindex-api` has the rules (musicindex ADR 0117). This value keeps its answers for the views.
 public struct EpisodeSongList: Equatable, Sendable {
     public struct Row: Equatable, Sendable, Identifiable {
         public let split: UInt32
@@ -15,41 +16,40 @@ public struct EpisodeSongList: Equatable, Sendable {
 
         public var id: UInt32 { split }
         public var cover: Cover? { Cover(imageURL, source: .index) }
+
+        init(_ row: EpisodeSongRow, language: String) {
+            split = row.split
+            start = row.start
+            title = row.title
+            isTitleMuted = row.isTitleUnknown
+            artist = row.artist.flatMap { $0.isEmpty ? nil : $0 }
+            imageURL = row.imageUrl
+            time = playTimeText(seconds: row.start)
+            spokenTime = playTimeSpoken(seconds: row.start, language: language)
+        }
     }
 
-    public static let empty = EpisodeSongList(rows: [], position: 0, language: "en")
-
-    public let rows: [Row]
+    public private(set) var rows: [Row] = []
     /// The song whose navigation range has the position (item 2), or nil before the first song.
     public private(set) var currentIndex: Int?
-
-    public init(rows: [EpisodeSongRow], position: Double, language: String) {
-        self.rows = rows.sorted { $0.start < $1.start }.map { row in
-            // The crate also gives `.unknown` to an indexed song with no recipient. That song has its title.
-            let isMissing = row.state == .unknown && row.title == nil
-            return Row(split: row.split, start: row.start, title: isMissing ? appText("Unknown song") : row.title,
-                       isTitleMuted: isMissing,
-                       artist: row.artist.flatMap { $0.isEmpty ? nil : $0 }, imageURL: row.imageUrl,
-                       time: playTimeText(seconds: row.start),
-                       spokenTime: playTimeSpoken(seconds: row.start, language: language))
-        }
-        move(to: position)
-    }
-
-    /// The position changes often, and the rows do not. Thus a move does not make the rows again.
-    public mutating func move(to position: Double) {
-        // The same tolerance as the shown song, so a tap on a row selects that row.
-        currentIndex = rows.lastIndex { $0.start <= position + seekShortfallSeconds }
-    }
-
-    public var buttonText: String {
-        guard let currentIndex else { return appText("Songs") }
-        return appText("Song %1$lld of %2$lld", number: currentIndex + 1, of: rows.count)
-    }
-
+    public private(set) var buttonText = ""
     /// The position of each mark, as a part of the duration (item 7).
-    public func markFractions(duration: Double?) -> [Double] {
-        guard let duration, duration.isFinite, duration > 0 else { return [] }
-        return rows.filter { $0.start >= 0 && $0.start < duration }.map { $0.start / duration }
+    public private(set) var marks: [Double] = []
+    /// The rows of the crate that made `rows`.
+    private var source: [EpisodeSongRow] = []
+
+    public init() {}
+
+    /// The position changes often, and the rows do not. Thus an update makes only changed rows again.
+    @MainActor
+    public mutating func update(from songs: any EpisodePlayerSongs, position: Double, duration: Double?, language: String) {
+        let source = songs.rows(language: language)
+        if source != self.source {
+            self.source = source
+            rows = source.map { Row($0, language: language) }
+        }
+        currentIndex = songs.currentIndex(at: position)
+        buttonText = songs.buttonText(at: position, language: language)
+        marks = songs.marks(duration: duration)
     }
 }

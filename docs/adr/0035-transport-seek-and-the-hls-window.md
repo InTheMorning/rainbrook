@@ -260,7 +260,7 @@ live" and "behind live" in "Shown Words With No Row". They give the position in 
 
 These rules apply while this decision is current. The case files of `musicindex-api` test the
 rules of the crate. `TransportControlsTests` tests the source of a queue item and the side buttons.
-`EpisodePlaySongsTests` tests the shown song and the positions of **Previous** and **Next**:
+`EpisodePlaySongsTests` tests that the app gives the answers of the crate to the player and to the song list:
 
 - The controls and the lock screen commands of each source.
 - The 3 s rule of **Previous** for a track and for a song.

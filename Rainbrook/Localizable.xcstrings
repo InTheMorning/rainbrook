@@ -4559,64 +4559,6 @@
         }
       }
     },
-    "Song %1$lld of %2$lld": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Song %1$lld of %2$lld"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Song %1$lld of %2$lld"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Morceau %1$lld sur %2$lld"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Morceau %1$lld sur %2$lld"
-                }
-              }
-            }
-          }
-        },
-        "fr-CA": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Morceau %1$lld sur %2$lld"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Morceau %1$lld sur %2$lld"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Songs": {
       "localizations": {
         "fr": {
@@ -5729,22 +5671,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inconnue"
-          }
-        }
-      }
-    },
-    "Unknown song": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morceau inconnu"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morceau inconnu"
           }
         }
       }

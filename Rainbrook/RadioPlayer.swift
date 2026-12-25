@@ -63,9 +63,7 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0035 §The songs of an episode item 8: the song that plays, or nil to show the episode.
     @Published private(set) var shownSong: EpisodeSongDisplay?
     /// ADR 0035 §The songs of an episode items 7 and 11 to 13: the song list of the episode that plays.
-    @Published private(set) var songList = EpisodeSongList.empty
-    /// The rows of the crate that made `songList`.
-    private var songRows: [EpisodeSongRow] = []
+    @Published private(set) var songList = EpisodeSongList()
     /// The songs of the current queue item, with its ID. A different current item removes them.
     private var episodeSongs: (itemID: String, songs: any EpisodePlayerSongs)?
     /// ADR 0035 §The HLS window: the seek range of the item, or nil when the item has no window.
@@ -142,14 +140,11 @@ final class RadioPlayer: ObservableObject {
 
     /// ADR 0035 §The songs of an episode: calculates the song list again and publishes only a changed value.
     private func updateSongList() {
+        var next = EpisodeSongList()
         // A station and a live item have no songs.
-        let rows = lastSource == .track ? episodeSongs?.songs.rows ?? [] : []
-        var next = songList
-        if rows != songRows {
-            songRows = rows
-            next = EpisodeSongList(rows: rows, position: currentTrackPosition, language: appLanguage)
-        } else if !rows.isEmpty {
-            next.move(to: currentTrackPosition)
+        if lastSource == .track, let songs = episodeSongs?.songs {
+            next = songList
+            next.update(from: songs, position: currentTrackPosition, duration: trackDuration, language: appLanguage)
         }
         if next != songList { songList = next }
     }
@@ -170,7 +165,10 @@ final class RadioPlayer: ObservableObject {
     private var trackTimeObserver: Any?
     private var trackTimePlayer: AVPlayer?
 
-    @Published private(set) var trackDuration: Double?
+    @Published private(set) var trackDuration: Double? {
+        // The song marks are parts of the duration.
+        didSet { if trackDuration != oldValue { updateSongList() } }
+    }
     @Published private(set) var liveItem: LiveTabRow?
     @Published private(set) var liveItemIsLiveNow = false
 

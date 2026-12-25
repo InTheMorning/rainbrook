@@ -24,7 +24,13 @@ private struct EpisodeSongsIO: CrateList {
 public protocol EpisodePlayerSongs: AnyObject {
     var ranges: [EpisodeSongRange] { get }
     /// Each song of the episode, with what the reads know now.
-    var rows: [EpisodeSongRow] { get }
+    func rows(language: String) -> [EpisodeSongRow]
+    /// The index in `rows` of the current song, or nil before the first song.
+    func currentIndex(at position: Double) -> Int?
+    /// The text of the button that opens the song list.
+    func buttonText(at position: Double, language: String) -> String
+    /// The start of each song as a part of the duration.
+    func marks(duration: Double?) -> [Double]
     /// The song to show at `position`, or nil to show the episode.
     func shownSong(at position: Double) -> EpisodeSongDisplay?
     /// The target of **Previous**.
@@ -32,10 +38,6 @@ public protocol EpisodePlayerSongs: AnyObject {
     /// The target of **Next**, or nil for the next item of the queue.
     func nextPosition(from position: Double, duration: Double?) -> Double?
 }
-
-/// A seek to the start of a song can give a position a small time before that start, because the player counts
-/// the time in audio frames.
-let seekShortfallSeconds = 0.05
 
 /// Keeps the song model and the visits that wait for a read (ADR 0047).
 @MainActor
@@ -106,19 +108,27 @@ public final class EpisodePlaySongs<VisitContext>: EpisodePlayerSongs {
     }
 
     public func shownSong(at position: Double) -> EpisodeSongDisplay? {
-        model.shownSong(position: position + seekShortfallSeconds)
+        model.shownSong(position: position)
     }
 
-    public var rows: [EpisodeSongRow] { model.songs() }
+    public func rows(language: String) -> [EpisodeSongRow] { model.songs(language: language) }
+
+    public func currentIndex(at position: Double) -> Int? {
+        model.currentIndex(position: position).map(Int.init)
+    }
+
+    public func buttonText(at position: Double, language: String) -> String {
+        model.buttonText(position: position, language: language)
+    }
+
+    public func marks(duration: Double?) -> [Double] { model.marks(duration: duration) }
 
     public func previousPosition(from position: Double) -> Double {
         model.previous(position: position)
     }
 
     public func nextPosition(from position: Double, duration: Double?) -> Double? {
-        guard let start = model.next(position: position + seekShortfallSeconds) else { return nil }
-        if let duration, start >= duration { return nil }
-        return start
+        model.next(position: position, duration: duration)
     }
 
     public func sheetOpened(at position: Double) {

@@ -170,14 +170,7 @@ final class EpisodePlaySongsTests: XCTestCase {
         XCTAssertEqual(songs.nextPosition(from: 8, duration: 15), 10)
         XCTAssertNil(songs.nextPosition(from: 10, duration: 15))
         XCTAssertNil(songs.nextPosition(from: 14, duration: nil))
-    }
-
-    func testNextGivesNothingForAStartAtOrAfterTheDuration() throws {
-        let songs = try makeSongs(SongHTTP())
-
-        XCTAssertNil(songs.nextPosition(from: 2, duration: 10))
-        XCTAssertNil(songs.nextPosition(from: 2, duration: 9))
-        XCTAssertEqual(songs.nextPosition(from: 2, duration: 10.5), 10)
+        XCTAssertNil(songs.nextPosition(from: 2, duration: 10), "The crate gets the duration.")
     }
 
     func testPreviousAndNextDoNotWaitForTheReadOfTheSongs() async throws {
@@ -195,23 +188,34 @@ final class EpisodePlaySongsTests: XCTestCase {
     func testRowsGiveEachSongBeforeAndAfterTheRead() async throws {
         let http = SongHTTP()
         let songs = try makeSongs(http)
-        XCTAssertEqual(songs.rows.map(\.start), [1, 10])
-        XCTAssertEqual(songs.rows.map(\.title), [nil, nil])
+        XCTAssertEqual(songs.rows(language: "en").map(\.start), [1, 10])
+        XCTAssertEqual(songs.rows(language: "en").map(\.title), [nil, nil])
 
         try await readSongs(songs, http, unknownSecond: true)
 
-        XCTAssertEqual(songs.rows.map(\.title), ["First", nil])
-        XCTAssertEqual(songs.rows.map(\.state), [.known, .unknown])
+        XCTAssertEqual(songs.rows(language: "en").map(\.title), ["First", "Unknown song"])
+        XCTAssertEqual(songs.rows(language: "en").map(\.state), [.known, .unknown])
     }
 
-    /// A seek of the player can give a position a small time before its target.
-    func testAPositionJustBeforeASongStartIsInThatSong() async throws {
+    func testTheSongListHasTheAnswersOfTheCrate() async throws {
         let http = SongHTTP()
         let songs = try makeSongs(http)
-        try await readSongs(songs, http)
+        var list = EpisodeSongList()
+        list.update(from: songs, position: 0, duration: nil, language: "en")
+        XCTAssertEqual(list.rows.map(\.title), [nil, nil])
+        XCTAssertNil(list.currentIndex)
+        XCTAssertEqual(list.buttonText, "Songs")
+        XCTAssertEqual(list.marks, [])
 
-        XCTAssertEqual(songs.shownSong(at: 9.999)?.title, "Second")
-        XCTAssertEqual(songs.nextPosition(from: 0.999, duration: 15), 10)
+        try await readSongs(songs, http, unknownSecond: true)
+        list.update(from: songs, position: 10, duration: 20, language: "fr")
+
+        XCTAssertEqual(list.rows.map(\.title), ["First", "Morceau inconnu"])
+        XCTAssertEqual(list.rows.map(\.isTitleMuted), [false, true])
+        XCTAssertEqual(list.rows.map(\.artist), ["Band", nil])
+        XCTAssertEqual(list.currentIndex, 1)
+        XCTAssertEqual(list.buttonText, "Morceau 2 sur 2")
+        XCTAssertEqual(list.marks, [0.05, 0.5])
     }
 
     func testFailedSheetReadRetriesAndUnknownSongPaysTheEpisodeManually() async throws {

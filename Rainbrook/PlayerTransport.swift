@@ -87,7 +87,7 @@ struct TrackSeekRow: View {
                     setDragging(editing)
                 }
                 .frame(minHeight: 44)
-                .overlay { SongMarks(fractions: songs.markFractions(duration: duration)) }
+                .overlay { SongMarks(fractions: songs.marks) }
                 .accessibilityLabel("Position")
                 .accessibilityValue(row.spokenValue)
                 .accessibilityAdjustableAction { direction in

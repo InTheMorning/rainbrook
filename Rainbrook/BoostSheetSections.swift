@@ -204,7 +204,7 @@ private struct PaymentRecipientRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .top))
                 layout {
-                    Text(row.fullAddress).font(.callout.monospaced()).textSelection(.enabled)
+                    Text(row.fullAddress).font(.callout.monospaced()).textSelection(.enabled).breaksWithNoHyphen()
                         .fixedSize(horizontal: false, vertical: true)
                     if !stacks { Spacer(minLength: 8) }
                     InformationCopyButton(address: row.fullAddress, label: labels.copy)
@@ -212,7 +212,7 @@ private struct PaymentRecipientRow: View {
                 LabeledContent(labels.type, value: row.typeText)
                 Text(row.sharesText)
                 if let key = row.customKey { LabeledContent(labels.customKey, value: key) }
-                if let value = row.customValue { LabeledContent(labels.customValue, value: value) }
+                if let value = row.customValue { LabeledContent(labels.customValue, value: value).breaksWithNoHyphen() }
                 if let feeText { Text(feeText) }
             }
             .font(.callout)
@@ -238,7 +238,7 @@ private struct PaymentRecipientRow: View {
                         .frame(width: stacks ? nil : 90, alignment: .trailing)
                 }
                 HStack {
-                    Text(row.shortAddress).font(.callout.monospaced()).foregroundStyle(.secondary)
+                    Text(row.shortAddress).font(.callout.monospaced()).foregroundStyle(.secondary).breaksWithNoHyphen()
                         .lineLimit(stacks ? nil : 1).truncationMode(.tail).help(row.fullAddress)
                     if let satsText {
                         Spacer(minLength: 8)

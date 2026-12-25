@@ -52,6 +52,7 @@ struct ExternalInformationLink: View {
                         Text(subtitle).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
+                .breaksWithNoHyphen()
                 Spacer()
                 Image(systemName: "arrow.up.right")
                     .foregroundStyle(.secondary)

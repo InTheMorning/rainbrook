@@ -372,7 +372,7 @@ Settings root.
      crate gives the sections **Links**, **Payments** and **Credits**, their rows and their words (R-INFOSHEET-3 to
      R-INFOSHEET-7). The app draws them.
 120. **Payments** uses the bar, the names line, the groups and the open row of the boost sheet, with no sats. The sheet
-     has no control that pays.
+     has no control that pays. A long address breaks at a character with no hyphen, here and in the boost sheet.
 121. A tap on a link opens it outside the app. A tap on a credit or on a song of a value time split closes the sheet and
      opens the page or the search that the crate gives.
 122. The ⋯ menu and the context menu of a track row have **Information**. The app reads the track when the listener opens

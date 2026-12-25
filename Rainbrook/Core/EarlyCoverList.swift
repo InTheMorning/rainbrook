@@ -56,7 +56,7 @@ public struct EarlyCoverRow {
     public static func artwork(_ artwork: EntityCoverArtwork, width: CGFloat, scale: CGFloat) -> [CoverRequest] {
         switch artwork {
         case .image(let cover): coverRequest(cover, width: width, scale: scale).map { [$0] } ?? []
-        case .mosaic(let cells): cells.compactMap { coverRequest($0, width: width / 2, scale: scale) }
+        case .mosaic(let cells), .grid(let cells): cells.compactMap { coverRequest($0, width: width / 2, scale: scale) }
         case .placeholder: []
         }
     }

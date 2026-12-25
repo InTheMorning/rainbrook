@@ -236,6 +236,8 @@ struct LibraryItemLabel: View {
     var isPrivate = false
     var entityArtwork: EntityCoverArtwork?
     var trackTile = false
+    /// A tile of a group of singles shows its count before its dates (operator decision of 2026-12-25).
+    var tileShowsTypeWordFirst = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.listDurationText) private var listDurationText
     @Environment(\.listNumberText) private var listNumberText
@@ -263,19 +265,13 @@ struct LibraryItemLabel: View {
                     trackTileTypeLine
                 } else {
                     if isPrivate { Text(privateFeedRowMark(language: appLanguage)).font(.caption).foregroundStyle(.secondary) }
-                    HStack {
-                        if let subtitleSymbol { Image(systemName: subtitleSymbol).accessibilityHidden(true) }
-                        Text(subtitle)
+                    if tileShowsTypeWordFirst {
+                        tileTypeLine
+                        tileSubtitleLine
+                    } else {
+                        tileSubtitleLine
+                        tileTypeLine
                     }
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(wrapsText ? nil : 2)
-                    HStack {
-                        if ItemRow.tileShowsTypeDot(typeWord: typeWord, listGivesType: showsTypeDotInRows) { typeDot }
-                        if !typeWord.isEmpty {
-                            Text(typeWord).foregroundStyle(marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.primary))
-                        }
-                        stateIcons
-                    }
-                    .font(.caption)
                     if let date { Text(date, format: .dateTime.year().month().day().locale(appLocale)).font(.caption).foregroundStyle(.secondary) }
                     durationText
                 }
@@ -314,6 +310,25 @@ struct LibraryItemLabel: View {
             .frame(minHeight: TrackRowLines.minHeight(layout))
             .contentShape(Rectangle())
         }
+    }
+
+    private var tileSubtitleLine: some View {
+        HStack {
+            if let subtitleSymbol { Image(systemName: subtitleSymbol).accessibilityHidden(true) }
+            Text(subtitle)
+        }
+        .font(.caption).foregroundStyle(.secondary).lineLimit(wrapsText ? nil : 2)
+    }
+
+    private var tileTypeLine: some View {
+        HStack {
+            if ItemRow.tileShowsTypeDot(typeWord: typeWord, listGivesType: showsTypeDotInRows) { typeDot }
+            if !typeWord.isEmpty {
+                Text(typeWord).foregroundStyle(marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.primary))
+            }
+            stateIcons
+        }
+        .font(.caption)
     }
 
     private var trackTileTypeLine: some View {

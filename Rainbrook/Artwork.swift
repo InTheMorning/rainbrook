@@ -41,26 +41,38 @@ struct EntityArtworkView: View {
                 .overlay {
                     GeometryReader { geometry in
                         let width = geometry.size.width / 2
-                        let height = width / MarkShape.aspectRatio
-                        Grid(horizontalSpacing: 0, verticalSpacing: 0) {
-                            GridRow {
-                                cell(cells[0], width: width, height: height)
-                                cell(cells[1], width: width, height: height)
-                            }
-                            GridRow {
-                                cell(cells[2], width: width, height: height)
-                                cell(cells[3], width: width, height: height)
-                            }
-                        }
-                        .environment(\.layoutDirection, .leftToRight)
-                        .clipShape(MarkShape())
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        grid(cells, width: width, height: width / MarkShape.aspectRatio)
+                            .clipShape(MarkShape())
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
+                .accessibilityHidden(true)
+        case .grid(let cells):
+            ArtworkBox(size: size)
+                .overlay {
+                    GeometryReader { geometry in
+                        grid(cells, width: geometry.size.width / 2, height: geometry.size.height / 2)
+                    }
+                }
+                .artCorners()
                 .accessibilityHidden(true)
         case .placeholder:
             BrowserArtwork(cover: nil, color: color, size: size)
         }
+    }
+
+    private func grid(_ cells: [Cover?], width: CGFloat, height: CGFloat) -> some View {
+        Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+            GridRow {
+                cell(cells[0], width: width, height: height)
+                cell(cells[1], width: width, height: height)
+            }
+            GridRow {
+                cell(cells[2], width: width, height: height)
+                cell(cells[3], width: width, height: height)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private func cell(_ cover: Cover?, width: CGFloat, height: CGFloat) -> some View {

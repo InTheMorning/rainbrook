@@ -15,11 +15,20 @@
 
 Each choice is selected by Rainbrook on 2026-12-25 and is open for the operator.
 
-- The artwork of a group is the mosaic that an artist with no image has. The mockup shows a stack of covers.
+- With two or three covers, the grid of a group repeats covers, as the mosaic of an artist does. With one cover, the
+  artwork is that cover.
 - The group page has no Shuffle button. R-SINGLES-6 item 2 names only one main action.
 - The link shows "All Singles" first. When one read of the target page gives the count, it shows "All n Singles".
 - After a change of the kind, the list starts at the top.
 - A change of **Show explicit content** or of the saved filter closes an open group page.
+
+## Operator decisions
+
+The operator made these decisions on 2026-12-25 after a look at the screens of the two apps.
+
+- The artwork of a group is a square grid of four full covers, in the row, in the tile and on the group page.
+- The link "All n Singles" is directly below the play button, before the list of the singles.
+- The tile of a group shows the count, then the dates on a second line. The row does not change.
 
 ## Goal
 
@@ -36,7 +45,7 @@ opens its page. Artist pages and Backstage pages show "Albums and EPs", then "Si
 | Page load guard | reuse | Rainbrook/Core/SearchBrowse.swift | `ArtistRowDemand` knows the rows that show at the end of a list. |
 | Row and tile | reuse | Rainbrook/ListControls.swift | `LibraryItemLabel` has the two forms and the entity artwork. |
 | Release row | reuse | Rainbrook/SearchView.swift | `RecentSearchReleaseRow` is the row of a single on the group page. |
-| Mosaic | extend | Rainbrook/Core/EntityArtworkInput.swift | A new input makes the artwork from the cover URLs of a group. |
+| Cover grid | extend | Rainbrook/Core/EntityArtworkInput.swift | A new input makes the grid from the cover URLs of a group. |
 | List runner | extend | Rainbrook/Core/SearchListRunner.swift | It gives the `SinglesPage` of a group. |
 | Page route | extend | Rainbrook/Core/BrowserRoute.swift | It gets the group page and the section of an artist page. |
 | Page header | reuse | Rainbrook/PageHeaderView.swift | `PageHeaderView` has the artwork, the title and the date line. |
@@ -78,12 +87,13 @@ opens its page. Artist pages and Backstage pages show "Albums and EPs", then "Si
    row. Do not trap on an index that is not in `rows`.
 2. The list Releases uses these items. The list Podcasts keeps `rows`.
 3. New view for a group, in the two forms:
-   - It is a `LibraryItemLabel` with the mosaic of `coverImageUrls`, the title `artist` and the feed color for missing art.
+   - It is a `LibraryItemLabel` with the cover grid of `coverImageUrls`, the title `artist` and the feed color for
+     missing art.
    - The row has `countText`, " · " and the dates.
    - The two forms have no type dot (musicindex ADR 0032 R-DOT-1 item 5).
-   - The tile has the dates as the subtitle, and `countText` as the type word.
+   - The tile has `countText` as the type word, and then the dates as the subtitle.
    - The VoiceOver label is `singlesGroupLabel`, and it is one button.
-4. `earlyRows` uses the mosaic for a group.
+4. `earlyRows` uses the cover grid for a group.
 5. A new page can add singles only to a group that already shows. Then no new row appears, and `reachedEnd` does not
    start. When the source row count changes and a row near the end still shows, the list must ask again. Use
    `ArtistRowDemand`. A list that does not show asks for no page, and a list must not load page after page with no scroll
@@ -101,10 +111,10 @@ opens its page. Artist pages and Backstage pages show "Albums and EPs", then "Si
    `BrowserRoute.singles`. The route holds the group ID, the `SinglesPage` value and the runner. Equality and the hash use
    the group ID and the page only. If the crate gives no page, the tap opens nothing.
 2. The page keeps that value. A change of the list does not change an open page.
-3. `SinglesPageView` in `Rainbrook/SinglesPageView.swift` has, in this sequence: `PageHeaderView` (the artist, the mosaic,
-   the dates as the metadata), the play button with `playLabel`, the rows with `RecentSearchReleaseRow`, and the link with
-   `allLabel`. The link is a text button with a height of at least 44 points. The page uses the list style, the background,
-   the early covers and the bar title of `BrowserPage`. It has no Shuffle, no sort and no Follow button.
+3. `SinglesPageView` in `Rainbrook/SinglesPageView.swift` has, in this sequence: `PageHeaderView` (the artist, the cover
+   grid, the dates as the metadata), the play button with `playLabel`, the link with `allLabel`, and the rows with
+   `RecentSearchReleaseRow`. The link is a text button with a height of at least 44 points. The page uses the list style,
+   the background, the early covers and the bar title of `BrowserPage`. It has no Shuffle, no sort and no Follow button.
 4. The play button plays the tracks of each single in the sequence of the page. Do not use `artistPlayItems`, because it
    sorts again. Move the page reads of `loadArtistItems` to a Core function that the two pages use. The button shows the
    progress view during the load. When no track can play, show the text "musicindex is not available" as `BrowserPage`

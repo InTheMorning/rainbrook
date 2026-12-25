@@ -169,7 +169,8 @@ private struct SinglesGroupRow: View {
                 LibraryItemLabel(title: group.artist, isExplicit: false, subtitle: dates, cover: nil,
                                  typeWord: group.countText, color: ColorTokens.feed, date: nil, view: view,
                                  marker: .none, showsTypeWordInRows: true,
-                                 entityArtwork: ReleaseListItem.singles(group).artwork)
+                                 entityArtwork: ReleaseListItem.singles(group).artwork,
+                                 tileShowsTypeWordFirst: true)
                 if view != .tiles {
                     Image(systemName: "chevron.forward").font(.body.weight(.semibold)).imageScale(.small)
                         .foregroundStyle(.tertiary)

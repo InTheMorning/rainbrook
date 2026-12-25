@@ -35,6 +35,18 @@ final class EntityArtworkTests: XCTestCase {
         XCTAssertEqual(EntityArtworkInput.namedArtist(linkImages: [address]).resolve(), expected)
     }
 
+    /// Operator decision of 2026-12-25: a group shows full covers in a square, not covers in the logo shape.
+    func testGroupOfSinglesHasAGridOfFullCovers() {
+        let four = urls + ["https://example.com/d"]
+        XCTAssertEqual(EntityArtworkInput.singles(coverURLs: four).resolve(), .grid(four.map { cover($0) }))
+        XCTAssertEqual(EntityArtworkInput.singles(coverURLs: urls).resolve(),
+                       .grid([cover(urls[0]), cover(urls[1]), cover(urls[2]), cover(urls[0])]))
+        XCTAssertEqual(EntityArtworkInput.singles(coverURLs: Array(urls.prefix(2))).resolve(),
+                       .grid([cover(urls[0]), cover(urls[1]), cover(urls[1]), cover(urls[0])]))
+        XCTAssertEqual(EntityArtworkInput.singles(coverURLs: [urls[0]]).resolve(), .image(cover(urls[0])))
+        XCTAssertEqual(EntityArtworkInput.singles(coverURLs: []).resolve(), .placeholder)
+    }
+
     func testLibraryArtistUsesReleaseIDsInLibraryOrder() {
         var releases = ["unrelated": release("unrelated", url: "https://example.com/unrelated")]
         let ids = ["z", "m", "a"]

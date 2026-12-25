@@ -3,13 +3,22 @@ import MusicIndexFFI
 
 public enum EntityCoverArtwork: Equatable {
     case image(Cover)
+    /// Four covers in the logo shape.
     case mosaic([Cover?])
+    /// Four full covers in a square, for a group of singles (operator decision of 2026-12-25).
+    case grid([Cover?])
     case placeholder
 }
 
 public struct EntityArtworkInput {
     public let ownImage: String?
     private let candidates: [(url: String?, source: CoverSource)]
+    private var showsFullCovers = false
+
+    private init(ownImage: String?, candidates: [(url: String?, source: CoverSource)]) {
+        self.ownImage = ownImage
+        self.candidates = candidates
+    }
 
     public var covers: [String?] { candidates.map(\.url) }
 
@@ -19,7 +28,9 @@ public struct EntityArtworkInput {
     }
 
     public static func singles(coverURLs: [String?]) -> Self {
-        namedArtist(linkImages: coverURLs)
+        var input = namedArtist(linkImages: coverURLs)
+        input.showsFullCovers = true
+        return input
     }
 
     public static func namedArtist(linkImages: [String?]) -> Self {
@@ -51,7 +62,8 @@ public struct EntityArtworkInput {
             return cover.map(EntityCoverArtwork.image) ?? .placeholder
         case .mosaic(let cells):
             let matches = matchingCovers(for: Set(cells))
-            return .mosaic(cells.map { matches[$0] })
+            let covers = cells.map { matches[$0] }
+            return showsFullCovers ? .grid(covers) : .mosaic(covers)
         case .placeholder:
             return .placeholder
         }

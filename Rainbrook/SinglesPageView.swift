@@ -28,8 +28,16 @@ struct SinglesPageView: View {
                            entityArtwork: artwork.resolve(), covers: artwork.covers.compactMap { Cover($0, source: .index) },
                            metadata: PageHeaderText.singlesSpan(oldest: page.oldestDate, newest: page.newestDate),
                            titleVisible: $titleVisible) {
-                PagePlayButton(title: page.playLabel, playState: .available, loading: operation != nil, play: play)
-                    .frame(maxWidth: .infinity)
+                VStack(spacing: 8) {
+                    PagePlayButton(title: page.playLabel, playState: .available, loading: operation != nil, play: play)
+                    Button { openBrowserRoute(route.allRoute) } label: {
+                        Text(allLabel ?? page.allLabel)
+                            .frame(minWidth: 100, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                }
+                .frame(maxWidth: .infinity)
             }
             if failure {
                 Text("musicindex is not available")
@@ -38,12 +46,6 @@ struct SinglesPageView: View {
             ForEach(page.rows) { row in
                 RecentSearchReleaseRow(row: row).earlyCoverRow(row.id)
             }
-            Button { openBrowserRoute(route.allRoute) } label: {
-                Text(allLabel ?? page.allLabel)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
         }
         .earlyCoverList(EarlyCoverRow.rows(page.rows, id: \.id) { Cover($0.imageUrl, source: .index) })
         .listStyle(.plain)

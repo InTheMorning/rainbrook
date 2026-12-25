@@ -8,6 +8,27 @@ final class InterfaceSourceTests: XCTestCase {
         return try String(contentsOf: directory.appendingPathComponent(name), encoding: .utf8)
     }
 
+    /// The app crashed in `CoverStore` (builds 4.2 and 6.1). The optimizer removed the return to the actor only in the
+    /// iOS build, so a Linux test of the store cannot show the data race.
+    func testCoreUsesNoCancellationHandlerThatEndsOnADifferentActor() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Rainbrook/Core")
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            .filter { $0.hasSuffix(".swift") && $0 != "CancellationHandler.swift" }
+        XCTAssertFalse(names.isEmpty)
+        for name in names.sorted() {
+            let text = try source("Core/\(name)")
+            for use in text.components(separatedBy: "withTaskCancellationHandler").dropFirst() {
+                // A continuation resumes on the actor that waits for it.
+                XCTAssertNotNil(
+                    use.range(of: #"^ \{\s*(try )?await withChecked(Throwing)?Continuation"#, options: .regularExpression),
+                    "Core/CancellationHandler.swift: \(name) can continue on the wrong actor after "
+                        + "withTaskCancellationHandler. Call withCancellationOffActor instead."
+                )
+            }
+        }
+    }
+
     func testLibraryRefreshesThePrivateFeedsInEachSegment() throws {
         let library = try source("LibraryView.swift")
         let view = try XCTUnwrap(library.components(separatedBy: "private struct LibraryPodcastsList").first)

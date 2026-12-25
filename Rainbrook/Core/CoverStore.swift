@@ -174,8 +174,8 @@ public actor CoverStore {
         if use != .early { transfers[resource]?.isWanted = true }
         // The new caller can need a load that waits only because its early callers stopped.
         startWaiting()
-        var result = await withTaskCancellationHandler {
-            await loads.value(for: resource, keepsRunning: use == .playback) {
+        var result = await withCancellationOffActor {
+            await self.loads.value(for: resource, keepsRunning: use == .playback) {
                 await self.download(resource)
             }
         } onCancel: {
@@ -191,7 +191,7 @@ public actor CoverStore {
             // ADR 0049 item 28: a visible row uses the original after the timeout, but an early load waits for the copy.
             if result == nil, !Task.isCancelled {
                 if let transfer = transfers[resource] {
-                    result = await withTaskCancellationHandler {
+                    result = await withCancellationOffActor {
                         await transfer.task.value
                     } onCancel: {
                         early.cancel()

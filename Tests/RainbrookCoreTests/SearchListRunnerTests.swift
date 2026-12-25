@@ -1481,5 +1481,10 @@ extension SearchListRunnerTests {
                                                        group: .music, explicitItems: .showAll, client: client)
         XCTAssertEqual(labelPage.works?.sections.map(\.kind), [.albumsAndEps, .singles])
         XCTAssertEqual(labelPage.works?.sections.compactMap(\.count), [1, 1])
+        // On 2026-12-25, the header of a label page gave "Artist". Its Backstage row gave "Label".
+        let rule = "musicindex ADR 0158 R-AGREED-2: the header of a publisher page gives the agreed roles. "
+            + "Use a musicindex-lib revision with publisher_page_word."
+        XCTAssertEqual(labelPage.header?.typeWord, "Label", rule)
+        XCTAssertEqual(labelPage.header?.metadataLine?.words, "Label · 2 releases", rule)
     }
 }

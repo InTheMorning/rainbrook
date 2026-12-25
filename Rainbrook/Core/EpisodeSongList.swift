@@ -25,12 +25,10 @@ public struct EpisodeSongList: Equatable, Sendable {
 
     public init(rows: [EpisodeSongRow], position: Double, language: String) {
         self.rows = rows.sorted { $0.start < $1.start }.map { row in
-            let title: String? = switch row.state {
-            case .known: row.title
-            case .unknown: appText("Unknown song")
-            case .reading, .failed: nil
-            }
-            return Row(split: row.split, start: row.start, title: title, isTitleMuted: row.state == .unknown,
+            // The crate also gives `.unknown` to an indexed song with no recipient. That song has its title.
+            let isMissing = row.state == .unknown && row.title == nil
+            return Row(split: row.split, start: row.start, title: isMissing ? appText("Unknown song") : row.title,
+                       isTitleMuted: isMissing,
                        artist: row.artist.flatMap { $0.isEmpty ? nil : $0 }, imageURL: row.imageUrl,
                        time: playTimeText(seconds: row.start),
                        spokenTime: playTimeSpoken(seconds: row.start, language: language))

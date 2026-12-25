@@ -37,6 +37,15 @@ final class EpisodeSongListTests: XCTestCase {
         XCTAssertEqual(shown.rows.map(\.time), [1, 2, 3].map { playTimeText(seconds: $0) })
     }
 
+    /// The crate gives `.unknown` with a title to an indexed song that has no recipient.
+    func testAnIndexedSongWithNoRecipientKeepsItsTitle() {
+        let shown = list([song(0, start: 1, state: .unknown)])
+
+        XCTAssertEqual(shown.rows.map(\.title), ["Title"])
+        XCTAssertEqual(shown.rows.map(\.artist), ["Band"])
+        XCTAssertEqual(shown.rows.map(\.isTitleMuted), [false])
+    }
+
     func testAnEmptyArtistGivesNoArtist() {
         XCTAssertNil(list([song(0, start: 1, artist: "")]).rows.first?.artist)
     }

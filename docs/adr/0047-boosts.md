@@ -185,8 +185,9 @@ can miss an auto-boost, but it never pays twice.
    `GET /v1/feeds/{feed_guid}/tracks/{track_guid}?include=payment_routes`. Stophammer `docs/API.md` at `e829451`
    (lines 2423 to 2430) says that `payment_routes` gives only the routes that a client can pay, and that a track with
    no stored route gets the routes of its feed. `route_type` is the `type` of §Payable destinations.
-6. Open point: the route that gives the value time splits of an episode song is not selected. The plan that adds the
-   episode names it.
+6. The episode read gives its value time splits. `POST /v1/track-batch?include=payment_routes` gives the recipients of
+   the songs in one request. This item has no code. The plan is
+   [the songs of an episode](../plans/2026-12-25-episode-songs.md).
 
 ### Where auto-boost applies
 
@@ -556,6 +557,9 @@ commit `78d20a0` changes the meaning of "Auto-boost". It also puts the other wor
 
 ## Open Points
 
+- **The songs of an episode of a private feed.** To read the songs, the app must send their GUIDs to the public index.
+  Default (orchestrator, 2026-12-25; the operator can change it): the app does not read them. The episode keeps the
+  controls and the boost of an episode with no songs.
 - Open for the operator: the heart rules of §The signals items 1 to 8 (design B open item 4). The orchestrator
   session selected them on 2026-12-09.
 - Operator choice, selected by Rainbrook, 2026-12-09: the red mark stays until the next play starts or the next

@@ -57,6 +57,11 @@ public enum TrackSources {
         next(trial.step(input: .recoveryEnded), in: trial)
     }
 
+    /// Starts the current source again, for a different quality (musicindex ADR 0165 R-SELECT-7).
+    public static func same(in trial: SourceTrial) -> TrialSource? {
+        next(trial.step(input: .trySameSource), in: trial)
+    }
+
     /// Gives the source of a `Try` action. A URL that Foundation cannot read is a failed source.
     private static func next(_ action: SourceAction, in trial: SourceTrial) -> TrialSource? {
         var action = action
@@ -83,11 +88,21 @@ public struct PlayerSources {
     /// The entry that the listener selected. It is nil after a failure gives a different candidate.
     private var selected: SourceEntry?
     public var hasSelection: Bool { selected != nil }
+    /// The selected quality of this play. A track has none (musicindex ADR 0165 R-SELECT-7).
+    private var quality: Quality?
+    /// The variants of the source that plays.
+    private var variants: [HlsVariant] = []
 
     public init() {}
 
-    public mutating func begin(item: SelectionItem, candidates: [MediaCandidate], versions: [MediaCandidate]) {
+    /// `storedBandwidth` comes from the record of a typed station. `usualMaximum` comes from ADR 0020 §Stream quality.
+    public mutating func begin(
+        item: SelectionItem, candidates: [MediaCandidate], versions: [MediaCandidate],
+        storedBandwidth: Int64? = nil, usualMaximum: Int64? = nil
+    ) {
         self.item = item
+        quality = newQuality(item: item, storedBandwidth: storedBandwidth, usualMaximum: usualMaximum)
+        variants = []
         self.candidates = TrackSources.playable(candidates)
         self.versions = versions
         currentURL = nil
@@ -98,6 +113,8 @@ public struct PlayerSources {
 
     public mutating func end() {
         item = nil
+        quality = nil
+        variants = []
         currentURL = nil
         versionPosition = nil
         keptPosition = nil
@@ -118,8 +135,45 @@ public struct PlayerSources {
         return sourceSelection(
             item: item, candidates: formats(playID: playID),
             versions: hasMedia ? media?.versions ?? [] : versions,
-            playableTypes: TrackSources.playableTypes, currentUrl: currentURL, language: language
+            playableTypes: TrackSources.playableTypes, currentUrl: currentURL, language: language,
+            quality: quality.map { QualityMenu(state: $0, variants: variants) }
         )
+    }
+
+    /// Gives what the player plays for a source of a station or a live item, or nil to play the URL as it is. Call it
+    /// one time for each start of a source, also with no variants.
+    public mutating func playback(masterURL: String, variants: [HlsVariant]) -> HlsPlayback? {
+        self.variants = variants
+        return quality?.playback(masterUrl: masterURL, variants: variants)
+    }
+
+    /// Selects an entry of the group **Quality**. It gives the same source again, and the event that stores the
+    /// bandwidth of a typed station. After a stored variant failed, **Usual quality** is current and the station still
+    /// has the bandwidth. A selection of that entry gives the event and no source, so the sound continues.
+    public func selectQuality(
+        _ entry: QualityEntry, in trial: SourceTrial, stationID: String?
+    ) -> (source: TrialSource?, stationEvent: StationEvent?)? {
+        guard let quality else { return nil }
+        let event: StationEvent? = item == .typedStation
+            ? stationID.map { .selectQuality(id: $0, bandwidth: entry.variant?.bandwidth) }
+            : nil
+        if entry.isCurrent {
+            return entry.variant == nil && event != nil ? (nil, event) : nil
+        }
+        guard let source = TrackSources.same(in: trial) else { return nil }
+        quality.select(variant: entry.variant)
+        return (source, event)
+    }
+
+    /// After a selected variant fails, the usual quality of the same source is next (musicindex ADR 0165 R-SELECT-7
+    /// item 8). Else the trial gives the next source.
+    public func failed(_ failure: SourceFailure, in trial: SourceTrial) -> TrialSource? {
+        quality?.failed() == true ? TrackSources.same(in: trial) : TrackSources.failed(failure, in: trial)
+    }
+
+    /// The same rule for the end of a recovery after the first audio.
+    public func recoveryEnded(in trial: SourceTrial) -> TrialSource? {
+        quality?.failed() == true ? TrackSources.same(in: trial) : TrackSources.recoveryEnded(in: trial)
     }
 
     private func media(playID: String?) -> TrackMedia? {
@@ -144,6 +198,8 @@ public struct PlayerSources {
         keptPosition = next.keptPosition
         versionPosition = entry.group == .version ? next.start : nil
         selected = entry
+        quality?.sourceChanged()
+        variants = []
         let stationEvent: StationEvent? = item == .typedStation
             ? stationID.map { .selectStream(id: $0, candidate: entry.candidate) }
             : nil

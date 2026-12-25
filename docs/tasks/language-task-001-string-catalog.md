@@ -85,6 +85,6 @@ Visual (a person):
 
 ## Known limits
 
-- The French texts of musicindex-lib (from `c481ec8`, changed in `525217c`, `5a95ccf`, `c865558` and
-  `8b7b59d`) are a draft that no French reader examined.
+- The French texts of musicindex-lib (from `c481ec8`, changed in `525217c`, `5a95ccf`, `c865558`,
+  `8b7b59d`, `be8b444` and `06b5e66`) are a draft that no French reader examined.
 - A queue that an earlier version saved keeps its title in the language of its start.

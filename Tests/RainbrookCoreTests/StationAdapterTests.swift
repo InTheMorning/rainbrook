@@ -70,6 +70,23 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(reopenedRow.alternateStream, alternate)
     }
 
+    /// musicindex ADR 0140 R-STATION-3 item 5.
+    func testStoredQualitySurvivesReloadAndUsualQualityRemovesIt() throws {
+        let suite = UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = StationStore(defaults: defaults)
+        let io = StationIO(model: store.read(baseURL: base), store: store)
+        _ = io.update(event: .addTyped(id: "a", name: "Station", stream: "https://stream.example/live.m3u8",
+                                      alternateStream: "", trackInfo: ""))
+        for bandwidth in [Int64(140_800), nil] {
+            _ = io.update(event: .selectQuality(id: "a", bandwidth: bandwidth))
+            let reopened = StationStore(defaults: UserDefaults(suiteName: suite)!).read(baseURL: base)
+            let play = try XCTUnwrap(reopened.update(event: .play(id: "a", nowMs: 0)).play)
+            XCTAssertEqual(play.selectedBandwidth, bandwidth)
+        }
+    }
+
     func testUnchangedResultDoesNotRewriteStorage() {
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
         let text = Data("[ ]".utf8)

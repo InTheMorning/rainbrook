@@ -6,22 +6,32 @@ import MusicIndexFFI
 import UIKit
 import RainbrookCore
 
-/// ADR 0020 §Stream quality: one stream of the station after the read of its master playlist.
+/// ADR 0020 §Stream quality: the read of one source of a station or a live item.
+private struct SourceReading: Sendable {
+    /// The variants of a master playlist. Empty for each other source.
+    var variants: [HlsVariant] = []
+    var isHLS = false
+    /// The target duration of a source that is a media playlist.
+    var targetDuration: Double?
+}
+
+/// ADR 0020 §Stream quality: what the player plays for one source.
 private struct PlaybackStream: Sendable {
-    /// The media playlist of the selected variant, or the station URL as it is.
+    /// The media playlist of the variant, the master playlist when the variant has a separate audio playlist, or the
+    /// source URL as it is.
     let url: URL
-    /// The bandwidth of the selected variant, or nil when the app plays the URL as it is.
-    let bandwidth: Int?
-    /// 0 for a selected variant. Else the maximum of the quality.
+    /// The variant, or nil when the app plays the URL as it is.
+    let variant: HlsVariant?
+    /// The maximum bitrate. 0 means no maximum.
     let peakBitRate: Double
     /// ADR 0035 §Pause and Stop: true when the station URL gave a playlist. Else the stream is Icecast.
     let isHLS: Bool
     /// ADR 0035 §The HLS window item 2: the target duration of the media playlist, or nil when the read failed.
-    let targetDuration: Double?
+    var targetDuration: Double?
 
     /// A URL that the app plays as it is, with no read of a playlist.
     static func plain(_ url: URL) -> PlaybackStream {
-        PlaybackStream(url: url, bandwidth: nil, peakBitRate: 0, isHLS: false, targetDuration: nil)
+        PlaybackStream(url: url, variant: nil, peakBitRate: 0, isHLS: false, targetDuration: nil)
     }
 }
 
@@ -173,9 +183,13 @@ final class RadioPlayer: ObservableObject {
     private var activeURL: URL?
     /// The stream that plays. Each new item of ADR 0021 and ADR 0035 uses it.
     private var currentStream: PlaybackStream?
-    /// ADR 0020 §Stream quality: the result of the read of each source of the station at Play, for this playback
-    /// session. The next source of the trial uses it.
-    private var resolvedStreams: [URL: PlaybackStream] = [:]
+    /// ADR 0020 §Stream quality: the read of each source of the station at Play, for this playback session. The next
+    /// source of the trial and a selected quality use it.
+    private var sourceReadings: [URL: SourceReading] = [:]
+    /// The target duration of each variant that played in this session, by the URL of the variant.
+    private var targetDurations: [String: Double] = [:]
+    /// The setting at Play. A change of the setting applies at the next Play.
+    private var usualQuality = StreamQualitySetting().quality
     private var request = PlaybackRequest()
     /// Changes at each Play, Stop and interruption. `playAndWait()` waits on this value.
     private var playbackID = UUID()
@@ -186,6 +200,7 @@ final class RadioPlayer: ObservableObject {
     private var sessionSubscriptions = Set<AnyCancellable>()
     private var itemSubscriptions = Set<AnyCancellable>()
     private var connectionTimeout: Task<Void, Never>?
+    private var targetDurationTask: Task<Void, Never>?
     private var resumeDurationTask: Task<Void, Never>?
     /// The time that a connection or a stall can take before playback stops with an error.
     private static let connectionTimeoutSeconds = 20
@@ -231,6 +246,8 @@ final class RadioPlayer: ObservableObject {
     private var limitsTimer: Task<Void, Never>?
     /// True while `endDrop()` sends its event. See `limitAction`.
     private var deferLimitActions = false
+    /// True while the end of a drop comes from the start of a different source.
+    private var discardLimitActions = false
     /// ADR 0053 §The offline drop limit item 1: `LimitsView.chimeAllowed` of the drop that runs.
     private var dropChimeAllowed = false {
         didSet { updateChime() }
@@ -768,6 +785,8 @@ final class RadioPlayer: ObservableObject {
             return
         }
         PlaybackDiagnostics.record("New item after pause")
+        // The trial waits for audio again, so a failure of the new item gives the next source.
+        _ = sourceTrial.map { TrackSources.same(in: $0) }
         audioClock.positionLost()
         endDrop()
         hasPlayed = false
@@ -1023,11 +1042,16 @@ final class RadioPlayer: ObservableObject {
         activeURL = primaryURL
         // ADR 0020 §Stream quality: no stream plays until the read of the master playlists is complete.
         currentStream = nil
-        resolvedStreams = [:]
-        let kind: SelectionItem = station.flatMap { play in
-            StationsModel.shared.view.rows.first { $0.id == play.id }?.kind
-        } == .typed ? .typedStation : .liveItem
-        playerSources.begin(item: kind, candidates: candidates, versions: liveRow?.versions ?? station?.versions ?? [])
+        sourceReadings = [:]
+        targetDurations = [:]
+        let kind: SelectionItem = station.map { play in
+            StationsModel.shared.view.rows.first { $0.id == play.id }?.kind == .typed ? .typedStation : .feedStation
+        } ?? .liveItem
+        usualQuality = StreamQualitySetting().quality
+        playerSources.begin(
+            item: kind, candidates: candidates, versions: liveRow?.versions ?? station?.versions ?? [],
+            storedBandwidth: station?.selectedBandwidth, usualMaximum: usualQuality.maximumBandwidth.map(Int64.init)
+        )
         // musicindex ADR 0150 R-SOURCEORDER-2: the crate gives the first source and each next source.
         let trial = playerSources.usualTrial()
         guard let firstSource = TrackSources.start(trial) else {
@@ -1040,7 +1064,6 @@ final class RadioPlayer: ObservableObject {
         for url in candidates.flatMap(\.sources).compactMap(URL.init(string:)) where !sourceURLs.contains(url) {
             sourceURLs.append(url)
         }
-        let quality = StreamQualitySetting().quality
         sessionActive = false
         state = .connecting
         updateNowPlaying()
@@ -1056,15 +1079,10 @@ final class RadioPlayer: ObservableObject {
                 return
             }
             // ADR 0020 §Stream quality: read the master playlists off the main actor, before the first item.
-            let resolved = await Self.resolveStreams(sourceURLs, quality: quality)
+            let readings = await Self.readSources(sourceURLs)
             guard let self, self.sessionID == expectedID, self.request.wantsPlayback else { return }
-            // Do not record a URL.
-            for (index, stream) in resolved.enumerated() {
-                let result = stream.bandwidth.map(String.init) ?? "as it is"
-                PlaybackDiagnostics.record("Variant: source \(index), \(result)")
-            }
-            self.resolvedStreams = Dictionary(zip(sourceURLs, resolved), uniquingKeysWith: { first, _ in first })
-            let first = self.resolvedStreams[firstSource.url] ?? PlaybackStream.plain(firstSource.url)
+            self.sourceReadings = Dictionary(zip(sourceURLs, readings), uniquingKeysWith: { first, _ in first })
+            let first = self.playbackStream(for: firstSource)
             self.currentStream = first
             self.lastSource = first.isHLS ? .hlsStation : .icecastStation
             self.transport = self.lastSource
@@ -1076,56 +1094,83 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
-    /// ADR 0020 §Stream quality: reads the master playlist of each stream, one after the other,
-    /// and gives the URL of the selected variant. If a read fails, the app keeps the URL of that stream.
+    /// ADR 0020 §Stream quality: the crate gives the variant and the URL. Call it one time for each start of a source.
+    private func playbackStream(for source: TrialSource) -> PlaybackStream {
+        let reading = sourceReadings[source.url] ?? SourceReading()
+        let playback = playerSources.playback(masterURL: source.url.absoluteString, variants: reading.variants)
+        // Do not record a URL.
+        PlaybackDiagnostics.record("Variant: \(playback.map { String($0.variant.bandwidth) } ?? "as it is")")
+        guard let playback, let url = URL(string: playback.url) else {
+            return PlaybackStream(url: source.url, variant: nil, peakBitRate: usualQuality.peakBitRate,
+                                  isHLS: reading.isHLS, targetDuration: reading.targetDuration)
+        }
+        return PlaybackStream(url: url, variant: playback.variant, peakBitRate: Double(playback.maximumBitrate ?? 0),
+                              isHLS: true, targetDuration: targetDurations[playback.variant.url])
+    }
+
+    /// ADR 0035 §The HLS window item 2: the target duration is in the media playlist of the variant. The playback does
+    /// not wait for this read. The window shows after it.
+    private func readTargetDuration(of variant: HlsVariant) {
+        targetDurationTask?.cancel()
+        guard let url = URL(string: variant.url) else { return }
+        targetDurationTask = Task { @MainActor [weak self] in
+            let target = await Self.readTargetDuration(url)
+            guard let self, !Task.isCancelled, self.currentStream?.variant == variant else { return }
+            self.targetDurations[variant.url] = target
+            self.currentStream?.targetDuration = target
+            self.updateWindow()
+        }
+    }
+
     @concurrent
-    private nonisolated static func resolveStreams(_ urls: [URL], quality: StreamQuality) async -> [PlaybackStream] {
+    private nonisolated static func readTargetDuration(_ url: URL) async -> Double? {
+        let session = playlistSession()
+        defer { session.invalidateAndCancel() }
+        return await readPlaylistText(url, session: session).flatMap { hlsTargetDuration(text: $0) }.map(Double.init)
+    }
+
+    private nonisolated static func playlistSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = masterReadSeconds
         configuration.timeoutIntervalForResource = masterReadSeconds
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        let session = URLSession(configuration: configuration)
+        return URLSession(configuration: configuration)
+    }
+
+    /// ADR 0020 §Stream quality: reads the master playlist of each source. A read that fails gives no variant.
+    @concurrent
+    private nonisolated static func readSources(_ urls: [URL]) async -> [SourceReading] {
+        let session = playlistSession()
         defer { session.invalidateAndCancel() }
         // The reads run at the same time, so they use a maximum of `masterReadSeconds` together.
         // The connection limit of ADR 0021 runs during the reads.
-        return await withTaskGroup(of: (Int, PlaybackStream).self) { group in
+        return await withTaskGroup(of: (Int, SourceReading).self) { group in
             for (index, url) in urls.enumerated() {
                 group.addTask {
-                    let text = await readMasterText(url, session: session)
+                    let text = await readPlaylistText(url, session: session)
                     // The crate gives no variant for a base URL that it cannot read.
                     // The player plays a Foundation URL. A variant that gives no Foundation URL is not a candidate,
                     // so the selection goes to the next variant that the player can play.
                     let variants = (text.flatMap { try? hlsMasterVariants(text: $0, baseUrl: url.absoluteString) } ?? [])
                         .filter { URL(string: $0.url) != nil }
-                    let maximum = quality.maximumBandwidth.map(Int64.init)
-                    if let variant = hlsSelectVariant(maximumBandwidth: maximum, variants: variants),
-                       let variantURL = URL(string: variant.url) {
-                        // ADR 0035 §The HLS window item 2: the target duration is in the media playlist.
-                        let media = await readMasterText(variantURL, session: session)
-                        let target = media.flatMap { hlsTargetDuration(text: $0) }.map(Double.init)
-                        return (index, PlaybackStream(
-                            url: variantURL, bandwidth: Int(variant.bandwidth), peakBitRate: 0,
-                            isHLS: true, targetDuration: target
-                        ))
-                    }
-                    // A playlist with no variants can be the media playlist.
-                    let target = text.flatMap { hlsTargetDuration(text: $0) }.map(Double.init)
-                    return (index, PlaybackStream(
-                        url: url, bandwidth: nil, peakBitRate: quality.peakBitRate,
+                    return (index, SourceReading(
+                        variants: variants,
                         // A failed read of an .m3u8 address is still HLS. The window then waits for no target duration.
-                        isHLS: text != nil || url.pathExtension.lowercased() == "m3u8", targetDuration: target
+                        isHLS: text != nil || url.pathExtension.lowercased() == "m3u8",
+                        // A playlist with no variants can be the media playlist.
+                        targetDuration: text.flatMap { hlsTargetDuration(text: $0) }.map(Double.init)
                     ))
                 }
             }
-            var resolved: [(Int, PlaybackStream)] = []
-            for await item in group {
-                resolved.append(item)
+            var readings: [(Int, SourceReading)] = []
+            for await reading in group {
+                readings.append(reading)
             }
-            return resolved.sorted { $0.0 < $1.0 }.map(\.1)
+            return readings.sorted { $0.0 < $1.0 }.map(\.1)
         }
     }
 
-    /// The time limit of one read of a master playlist, in seconds.
+    /// The time limit of one read of a playlist, in seconds.
     private nonisolated static let masterReadSeconds: TimeInterval = 5
     /// The maximum size of a master playlist. A larger response is not a master playlist.
     private nonisolated static let masterMaximumBytes = 65_536
@@ -1134,7 +1179,7 @@ final class RadioPlayer: ObservableObject {
     /// An Icecast URL sends audio with no stop, so the read stops at the first bytes that are not
     /// a playlist, or at `masterMaximumBytes`.
     @concurrent
-    private nonisolated static func readMasterText(_ url: URL, session: URLSession) async -> String? {
+    private nonisolated static func readPlaylistText(_ url: URL, session: URLSession) async -> String? {
         do {
             let (bytes, response) = try await session.bytes(from: url)
             defer { bytes.task.cancel() }
@@ -1168,6 +1213,7 @@ final class RadioPlayer: ObservableObject {
     }
 
     private func startPlayer(stream: PlaybackStream, expectedID: UUID) {
+        if let variant = stream.variant, stream.targetDuration == nil { readTargetDuration(of: variant) }
         let item = AVPlayerItem(url: stream.url)
         if lastSource == .track, trackResumePosition > 0, trackDuration == nil {
             // The player reads the audio length before it seeks to the stored position.
@@ -1191,7 +1237,8 @@ final class RadioPlayer: ObservableObject {
     private func installPlayerItem(_ item: AVPlayerItem, stream: PlaybackStream, expectedID: UUID) {
         // ADR 0020 §Stream quality and §The HLS live offset: these properties apply
         // to the primary stream and to the alternate stream.
-        // A selected variant has no other variant, so its value is 0. A URL as it is has the maximum of the quality.
+        // The media playlist of a variant has no other variant, so its value is 0. A master playlist and a URL as it is
+        // have a maximum.
         item.preferredPeakBitRate = stream.peakBitRate
         item.configuredTimeOffsetFromLive = CMTime(seconds: Double(HLSBufferSetting().buffer.seconds), preferredTimescale: 1)
         // ADR 0020 §The HLS live offset: the offset applies at the start only. With the preserve property on,
@@ -1558,7 +1605,7 @@ final class RadioPlayer: ObservableObject {
         // active, the source is not the cause of the failure.
         PlaybackDiagnostics.record("Source failed: \(failure)")
         guard let trial = sourceTrial, sessionActive, request.wantsPlayback,
-              let next = TrackSources.failed(failure, in: trial) else {
+              let next = playerSources.failed(failure, in: trial) else {
             fail(message)
             return
         }
@@ -1572,7 +1619,7 @@ final class RadioPlayer: ObservableObject {
     private func recoveryEnded(_ failure: PlaybackState) {
         PlaybackDiagnostics.record("Recovery ended")
         guard let trial = sourceTrial, sessionActive, request.wantsPlayback,
-              let next = TrackSources.recoveryEnded(in: trial) else {
+              let next = playerSources.recoveryEnded(in: trial) else {
             fail(failure)
             return
         }
@@ -1614,20 +1661,37 @@ final class RadioPlayer: ObservableObject {
             Task { await StationsModel.shared.send(event) }
         }
         sourceTrial = selection.trial
+        startSelection(selection.first)
+    }
+
+    /// musicindex ADR 0165 R-SELECT-7: the same source starts again at the live position with the selected quality.
+    func selectQuality(_ entry: QualityEntry) {
+        guard request.wantsPlayback, let trial = sourceTrial,
+              let current = sourceMenu?.qualityEntries.first(where: { $0.variant == entry.variant }),
+              let selection = playerSources.selectQuality(current, in: trial, stationID: activeStationID) else { return }
+        if let event = selection.stationEvent {
+            Task { await StationsModel.shared.send(event) }
+        }
+        if let source = selection.source { startSelection(source) }
+    }
+
+    private func startSelection(_ source: TrialSource) {
         if paused {
             paused = false
             resumeID = UUID()
             limits.send(LimitsEvent.play)
+            // ADR 0047 §The trigger item 6: a station continues at the live position, not at the position of the pause.
+            if lastSource != .track { audioClock.positionLost() }
         }
-        startNextSource(selection.first)
+        startNextSource(source)
     }
 
     /// Starts the next source of the trial. It keeps the active audio session and the playback request.
     private func startNextSource(_ next: TrialSource) {
         PlaybackDiagnostics.record("Next source")
         noAudioSeconds = next.noAudioSeconds
-        // ADR 0021 §Two phases: a next source starts a new start phase.
-        endDrop()
+        // ADR 0021 §Two phases: a next source starts a new start phase. An action of the old drop does not end it.
+        endDrop(discardsActions: true)
         hasPlayed = false
         releaseItem()
         if hasPicture { hasPicture = false }
@@ -1640,17 +1704,19 @@ final class RadioPlayer: ObservableObject {
         updateNowPlaying()
         startConnectionTimeout()
         let expectedID = sessionID
-        if lastSource != .track, resolvedStreams[next.url] == nil {
-            let quality = StreamQualitySetting().quality
-            Task { @MainActor [weak self] in
-                let resolved = await Self.resolveStreams([next.url], quality: quality)
-                guard let self, self.sessionID == expectedID, self.request.wantsPlayback else { return }
-                let stream = resolved.first ?? PlaybackStream.plain(next.url)
-                self.resolvedStreams[next.url] = stream
-                self.startChangedSource(stream, expectedID: expectedID)
-            }
+        if lastSource == .track {
+            startChangedSource(PlaybackStream.plain(next.url), expectedID: expectedID)
+        } else if sourceReadings[next.url] != nil {
+            startChangedSource(playbackStream(for: next), expectedID: expectedID)
         } else {
-            startChangedSource(resolvedStreams[next.url] ?? PlaybackStream.plain(next.url), expectedID: expectedID)
+            // The menu has no variants of the previous source during the read.
+            updateSourceMenu()
+            Task { @MainActor [weak self] in
+                let reading = await Self.readSources([next.url]).first
+                guard let self, self.sessionID == expectedID, self.request.wantsPlayback else { return }
+                self.sourceReadings[next.url] = reading ?? SourceReading()
+                self.startChangedSource(self.playbackStream(for: next), expectedID: expectedID)
+            }
         }
     }
 
@@ -1688,7 +1754,8 @@ final class RadioPlayer: ObservableObject {
         activeStationID = nil
         activeURL = nil
         currentStream = nil
-        resolvedStreams = [:]
+        sourceReadings = [:]
+        targetDurations = [:]
         sourceTrial = nil
         noAudioSeconds = nil
         playerSources.end()
@@ -1718,6 +1785,8 @@ final class RadioPlayer: ObservableObject {
         resumeDurationTask = nil
         connectionTimeout?.cancel()
         connectionTimeout = nil
+        targetDurationTask?.cancel()
+        targetDurationTask = nil
         seekRecheck?.cancel()
         seekRecheck = nil
         seekWait = SeekWait()
@@ -1806,6 +1875,7 @@ final class RadioPlayer: ObservableObject {
     }
 
     private func limitAction(_ action: LimitsAction) {
+        if discardLimitActions { return }
         if deferLimitActions {
             let expectedID = playbackID
             Task { @MainActor [weak self] in
@@ -1957,7 +2027,7 @@ final class RadioPlayer: ObservableObject {
     }
 
     /// Ends the drop that runs: cancels its task, and clears `dropSeconds` and the budget.
-    private func endDrop() {
+    private func endDrop(discardsActions: Bool = false) {
         let dropRan = dropTask != nil
         dropTask?.cancel()
         dropTask = nil
@@ -1965,7 +2035,9 @@ final class RadioPlayer: ObservableObject {
             // A deadline in the past can give the drop limit here, inside a caller that continues to change the
             // state. So an action of this event runs after the caller ends.
             deferLimitActions = true
+            discardLimitActions = discardsActions
             limits.send(LimitsEvent.dropEnd)
+            discardLimitActions = false
             deferLimitActions = false
         }
         newItemWaitsForPath = false

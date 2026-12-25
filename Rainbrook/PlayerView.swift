@@ -152,7 +152,7 @@ struct PlayerView: View {
                         .lineLimit(1)
                 }
                 if let selection = player.sourceMenu {
-                    PlayerSourceMenu(selection: selection, select: player.selectSource)
+                    PlayerSourceMenu(selection: selection, select: player.selectSource, selectQuality: player.selectQuality)
                         .equatable()
                 }
                 // ADR 0019: show the album below the artist. No line when there is no album.
@@ -428,6 +428,7 @@ private struct PlayerInfoMenu: View, Equatable {
 private struct PlayerSourceMenu: View, Equatable {
     let selection: SourceSelection
     let select: (SourceEntry) -> Void
+    let selectQuality: (QualityEntry) -> Void
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.selection == rhs.selection
@@ -438,6 +439,16 @@ private struct PlayerSourceMenu: View, Equatable {
         Menu {
             section(.format, title: selection.formatsTitle)
             section(.version, title: selection.versionsTitle)
+            if !selection.qualityEntries.isEmpty {
+                Section(selection.qualityTitle) {
+                    ForEach(selection.qualityEntries, id: \.variant) { entry in
+                        Toggle(entry.label, isOn: Binding(
+                            get: { entry.isCurrent },
+                            set: { _ in selectQuality(entry) }
+                        ))
+                    }
+                }
+            }
         } label: {
             HStack(spacing: 4) {
                 Text(label)

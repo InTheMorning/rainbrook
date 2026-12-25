@@ -8,6 +8,9 @@
 - Revised: 2026-12-24, items 10, 16 and 17 and the new items 19 to 21. A typed station keeps the stream that the
   listener selected (operator choice, relayed by the orchestrator session: "A but also remember", musicindex ADR 0165
   R-SELECT-6).
+- Revised: 2026-12-24, item 13 and the new items 22 to 24. A typed station keeps the selected quality, and a failed
+  quality goes back to the usual quality first (musicindex ADR 0165 R-SELECT-7, ADR 0140 R-STATION-3 item 5 and
+  ADR 0150 R-SOURCEORDER-2 item 6).
 - Supersedes: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md), Stations with an alternate stream.
   This record restates each live rule of ADR 0017. It includes the changes of [ADR 0029](0029-the-app-name-is-rainbrook.md)
   Decision 5, [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) items 6 to 10,
@@ -20,7 +23,8 @@
     musicindex) R-SOURCEORDER-1, R-SOURCEORDER-2 and R-SOURCEORDER-3 items 4 and 5.
   - musicindex ADR 0140 R-STATION-1 to R-STATION-4 (the station rules in the crate `musicindex-api`).
   - musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
-    musicindex) R-SELECT-1 item 6, R-SELECT-3 item 3 and R-SELECT-6 (the selected stream of a typed station).
+    musicindex) R-SELECT-1 item 6, R-SELECT-3 item 3 and R-SELECT-6 and R-SELECT-7 (the selected stream and quality
+    of a typed station).
 - Related:
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md): a change of source starts a new ICY session.
   - [ADR 0047](0047-boosts.md): a change of source ends the trigger session.
@@ -76,6 +80,8 @@ ADR 0017 had three "Changed by" lines, so this record restates its live rules in
     - The player item fails.
     - The source gives no audio in its 15 seconds.
     - The stream ends.
+
+   After a selected quality fails, item 23 applies first.
 14. A drop of a source that played starts the stall budget of ADR 0021 and the drop limit of ADR 0053. When the
     budget or the drop limit ends with no playback, the player tries the next source (R-SOURCEORDER-2 item 4).
 15. After the last source, playback stops with the load error.
@@ -99,6 +105,16 @@ ADR 0017 had three "Changed by" lines, so this record restates its live rules in
 21. The station editor reads `stream` and `alternateStream` of the row, not the candidates. The row in **My Stations**
     shows the host of the first stream, also when the alternate stream is selected. **Copy Stream URL** copies the
     selected stream. The last two rules are choices of this session, open for the operator.
+
+### The selected quality of a typed station
+
+22. When the listener selects a variant in the group **Quality** (ADR 0058 item 124), the player sends `selectQuality`
+    to the crate station list. The crate stores the bandwidth in the station record. The next **Play** uses it as the
+    maximum bandwidth, for each of the two streams. A station from a feed and a live item store no quality.
+23. When a source fails with a selected quality, the player starts the same source with the usual quality. When that also
+    fails, the next source of item 12 starts. The stored value does not change.
+24. A selection of **Usual quality** removes the stored value. After a failure, this entry already has the check mark. A
+    tap on it then removes the value, and the sound continues with no new start.
 
 ## Alternatives considered
 

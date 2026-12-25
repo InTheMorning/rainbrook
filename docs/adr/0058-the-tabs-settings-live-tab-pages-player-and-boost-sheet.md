@@ -28,6 +28,8 @@
   for the next play (musicindex ADR 0165 R-SELECT-6).
 - Revised: 2026-12-24, items 32, 36 and 37 and the new items 118 to 123. The top bar of a page has the Information
   button. Its sheet has the support links of the page (musicindex ADR 0166 R-PAGEHEADER-1 and ADR 0167).
+- Revised: 2026-12-24, items 111 and 113 and the new item 124. The menu of the source line has the group **Quality**
+  (musicindex ADR 0165 R-SELECT-7).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -451,22 +453,27 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 
 ### The source line
 
-111. Below the artist, the player screen shows the source line when the crate gives two or more entries. The line has the
-     label of the entry that plays and the symbol `chevron.up.chevron.down`. A tap opens the menu with **Formats** and
-     **Versions** (musicindex ADR 0165 R-SELECT-1 and R-SELECT-5). The menu keeps this order when it opens upward.
+111. Below the artist, the player screen shows the source line when the crate gives two or more sources, or the group
+     **Quality** (item 124). The line has the label of the entry that plays and the symbol `chevron.up.chevron.down`.
+     A tap opens the menu with **Formats** and **Versions** (musicindex ADR 0165 R-SELECT-1 and R-SELECT-5). The menu
+     keeps this order when it opens upward.
      A typed station with two streams has the entries "Stream" and "Alternate stream" (R-SELECT-6 item 1).
 112. The list comes from the queue item. For a track of the index, the track read of the boost value gives it again with
      all alternates. The app sends no second request, and the playback does not wait. The line can thus show a moment
      after the sound starts.
-113. A selection starts a new trial with the selected entry first and then the other formats. The play ID stays. The
-     selection also stays after a pause. It ends with a different item, a Stop or an interruption, for example a phone
-     call. Then the usual sequence starts.
+113. A selection in **Formats** or **Versions** starts a new trial with the selected entry first and then the other
+     formats. The play ID stays. The selection also stays after a pause. It ends with a different item, a Stop or an
+     interruption, for example a phone call. Then the usual sequence starts.
      Only a typed station keeps its selection for the next play (ADR 0054 items 19 and 20).
 114. A version starts at zero, and the app does not store its position. After a version, a format starts at the position
      of the main recording (musicindex ADR 0165 R-SELECT-3 item 2). The crate gives the two positions.
 115. While a downloaded file plays, the line shows **Downloaded** and no entry has a check mark. A selection plays from
      the network, and the file stays.
 116. When the track read does not contain the address that plays, the line does not show.
+124. For a station and a live item, the menu has the group **Quality** below the other groups. It shows the variants of
+     the HLS source that plays, after **Usual quality**. A track and an episode have no such group. The crate gives the
+     title, the labels and the check mark (R-SELECT-7). A selection starts the same source again at the live position.
+     While the app reads the playlist of a different source, the menu has no group **Quality**.
 
 Items 112, 113, 115 and 116 are choices of this session, open for the operator (musicindex ADR 0165 open point 7 for item 115).
 

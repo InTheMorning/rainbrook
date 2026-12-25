@@ -179,6 +179,139 @@ final class PlayerSourcesTests: XCTestCase {
         }
     }
 
+    // musicindex ADR 0165 R-SELECT-7: the group Quality.
+
+    private let high = HlsVariant(bandwidth: 140_800, url: "https://media.example.org/high.m3u8", averageBandwidth: nil,
+                                  height: nil, codecs: "mp4a.40.2", separateAudio: false)
+    private let low = HlsVariant(bandwidth: 52_800, url: "https://media.example.org/low.m3u8", averageBandwidth: nil,
+                                 height: nil, codecs: "mp4a.40.2", separateAudio: false)
+
+    func testAStationWithOneSourceShowsTheLineAndTheGroupQuality() throws {
+        let (sources, _) = try station(.typedStation, candidates: [main])
+        let menu = try XCTUnwrap(sources.selection(playID: nil, language: "en"))
+        XCTAssertTrue(menu.showsControl)
+        XCTAssertEqual(menu.currentLabel, "Stream")
+        XCTAssertEqual(menu.qualityTitle, "Quality")
+        XCTAssertEqual(menu.qualityEntries.map(\.label), ["Usual quality", "141 kbps", "53 kbps"])
+        XCTAssertEqual(menu.qualityEntries.map(\.isCurrent), [true, false, false])
+        XCTAssertEqual(menu.qualityEntries.map(\.variant), [nil, high, low])
+    }
+
+    func testATrackAndASourceWithNoVariantHaveNoGroupQuality() throws {
+        var track = makeSources()
+        XCTAssertNil(track.playback(masterURL: main.sources[0], variants: [high, low]))
+        XCTAssertEqual(track.selection(playID: nil, language: "en")?.qualityEntries, [])
+
+        var (sources, _) = try station(.typedStation)
+        XCTAssertNil(sources.playback(masterURL: main.sources[0], variants: []))
+        XCTAssertEqual(sources.selection(playID: nil, language: "en")?.qualityEntries, [])
+    }
+
+    func testASelectedQualityStartsTheSameSourceAndOnlyATypedStationStoresIt() throws {
+        for item in [SelectionItem.typedStation, .feedStation, .liveItem] {
+            var (sources, trial) = try station(item)
+            _ = trial.step(input: .audioStarted)
+
+            let selection = try XCTUnwrap(sources.selectQuality(quality(high, in: sources), in: trial, stationID: "station"))
+            XCTAssertEqual(selection.source?.urlText, main.sources.first)
+            XCTAssertEqual(sources.playback(masterURL: main.sources[0], variants: [high, low])?.variant, high)
+            XCTAssertTrue(try quality(high, in: sources).isCurrent)
+
+            XCTAssertNil(sources.selectQuality(try quality(high, in: sources), in: trial, stationID: "station"))
+
+            let back = try XCTUnwrap(sources.selectQuality(quality(nil, in: sources), in: trial, stationID: "station"))
+            XCTAssertEqual(sources.playback(masterURL: main.sources[0], variants: [high, low])?.variant, low)
+
+            guard item == .typedStation else {
+                XCTAssertNil(selection.stationEvent)
+                XCTAssertNil(back.stationEvent)
+                continue
+            }
+            guard case .selectQuality("station", 140_800)? = selection.stationEvent,
+                  case .selectQuality("station", nil)? = back.stationEvent else {
+                return XCTFail("Expected the two quality events.")
+            }
+        }
+    }
+
+    func testAStoredBandwidthIsTheMaximumOfTheNextPlay() throws {
+        let (sources, _) = try station(.typedStation, stored: 140_800)
+        XCTAssertTrue(try quality(high, in: sources).isCurrent)
+    }
+
+    /// Item 8: the usual quality of the same source, then the next source, before and after the first audio.
+    func testAfterAFailedQualityTheUsualQualityIsNextAndThenTheNextSource() throws {
+        for played in [false, true] {
+            var (sources, trial) = try station(.typedStation, stored: 140_800)
+            func fail() -> TrialSource? {
+                guard played else { return sources.failed(.noAudio, in: trial) }
+                _ = trial.step(input: .audioStarted)
+                return sources.recoveryEnded(in: trial)
+            }
+            XCTAssertEqual(fail()?.urlText, main.sources.first)
+            XCTAssertEqual(sources.playback(masterURL: main.sources[0], variants: [high, low])?.variant, low)
+            XCTAssertTrue(try quality(nil, in: sources).isCurrent)
+            XCTAssertEqual(fail()?.urlText, format.sources.first)
+        }
+    }
+
+    /// musicindex ADR 0140 R-STATION-3 item 5: the entry is current after the failure, and the station has the value.
+    func testUsualQualityRemovesTheStoredBandwidthAfterTheVariantFailed() throws {
+        for item in [SelectionItem.typedStation, .feedStation] {
+            let (sources, trial) = try station(item, stored: item == .typedStation ? 140_800 : nil)
+            _ = trial.step(input: .audioStarted)
+            if item == .typedStation { XCTAssertNotNil(sources.failed(.transport, in: trial)) }
+            let selection = sources.selectQuality(try quality(nil, in: sources), in: trial, stationID: "station")
+            guard item == .typedStation else {
+                XCTAssertNil(selection)
+                continue
+            }
+            XCTAssertNil(try XCTUnwrap(selection).source)
+            guard case .selectQuality("station", nil)? = selection?.stationEvent else {
+                return XCTFail("Expected the event that removes the value.")
+            }
+        }
+    }
+
+    func testADifferentFormatEndsTheQualityOfALiveItemOnly() throws {
+        for item in [SelectionItem.typedStation, .liveItem] {
+            var (sources, trial) = try station(item)
+            XCTAssertNotNil(sources.selectQuality(try quality(high, in: sources), in: trial, stationID: "station"))
+            XCTAssertNotNil(sources.select(try entry(format, in: sources), playID: nil, position: 0))
+            // Until the player reads the new source, the menu has no variants of the previous one.
+            XCTAssertEqual(sources.selection(playID: nil, language: "en")?.qualityEntries, [])
+            let next = sources.playback(masterURL: format.sources[0], variants: [high, low])
+            XCTAssertEqual(next?.variant, item == .typedStation ? high : low)
+        }
+    }
+
+    func testASeparateAudioPlaylistGivesTheMasterURLAndAMaximum() throws {
+        var (sources, _) = try station(.liveItem)
+        var video = low
+        video.separateAudio = true
+        let playback = try XCTUnwrap(sources.playback(masterURL: main.sources[0], variants: [video]))
+        XCTAssertEqual(playback.url, main.sources.first)
+        XCTAssertEqual(playback.maximumBitrate, 52_800)
+    }
+
+    /// A station that plays `main` with the variants `high` and `low`. `low` is the usual quality.
+    private func station(
+        _ item: SelectionItem, stored: Int64? = nil, candidates: [MediaCandidate]? = nil
+    ) throws -> (PlayerSources, SourceTrial) {
+        var sources = PlayerSources()
+        sources.begin(item: item, candidates: candidates ?? [main, format], versions: [],
+                      storedBandwidth: stored, usualMaximum: 64_000)
+        let trial = sources.usualTrial()
+        let first = try XCTUnwrap(TrackSources.start(trial))
+        _ = sources.playback(masterURL: first.urlText, variants: [high, low])
+        sources.started(first)
+        return (sources, trial)
+    }
+
+    private func quality(_ variant: HlsVariant?, in sources: PlayerSources) throws -> QualityEntry {
+        try XCTUnwrap(sources.selection(playID: nil, language: "en")?.qualityEntries.first { $0.variant == variant })
+    }
+
     func testDownloadedFileHasNoCurrentEntry() throws {
         let sources = makeSources()
         let selection = try XCTUnwrap(sources.selection(playID: nil, language: "en"))

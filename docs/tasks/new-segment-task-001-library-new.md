@@ -133,7 +133,6 @@ The UI test sources passed the iPhone SDK type check.
 
 - The main session ran the 3 UI tests on x86sim. They passed after 22 new baseline lines and one corrected line.
 - The system supplies the badge text for VoiceOver.
-- The shared icon map needs the meaning **Mark as Heard** with the SF Symbol `ear`.
 - A subsequent binding revision supplies the release follow control and saves follows when the app enters the background.
 
 ### Changed files

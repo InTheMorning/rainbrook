@@ -608,8 +608,6 @@
 	<string>Grille</string>
 	<key>Track</key>
 	<string>Piste</string>
-	<key>Track not indexed</key>
-	<string>Piste non indexée</string>
 	<key>Tracks</key>
 	<string>Pistes</string>
 	<key>Try Again</key>
@@ -622,6 +620,8 @@
 	<string>Annuler</string>
 	<key>Unknown</key>
 	<string>Inconnue</string>
+	<key>Unknown song</key>
+	<string>Morceau inconnu</string>
 	<key>Up Next</key>
 	<string>À suivre</string>
 	<key>Use the default</key>

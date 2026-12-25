@@ -126,8 +126,7 @@ tap on a row goes to the start of the song. The prototype is not in Git.
 
 The operator selected B on 2026-12-25.
 
-A song that musicindex does not have shows "Track not indexed", as the website does for the same split. This is the
-recommendation of the session, and the operator can change it.
+A song that musicindex does not have shows "Unknown song". The operator selected this text on 2026-12-25.
 
 ## Open Points
 

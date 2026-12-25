@@ -95,7 +95,7 @@ A person examines these items on an iPhone, with Episode 164 of Homegrown Hits:
 
 1. The heart fills during a song, stays full to its end, and starts again with the next song.
 2. The boost sheet shows the title of the song and the recipients of the song and of the show.
-3. In split 6, the sheet shows the note and the recipients of the show.
+3. In the seventh song, the sheet shows the note and the recipients of the show.
 4. A song that plays to its end gives one payment and one history entry with the title of the song.
 
 ## Choices of this session, open for the operator

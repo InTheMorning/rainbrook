@@ -32,7 +32,7 @@ final class EpisodeSongListTests: XCTestCase {
             song(2, start: 3, state: .failed, title: nil, artist: nil),
         ])
 
-        XCTAssertEqual(shown.rows.map(\.title), ["Track not indexed", nil, nil])
+        XCTAssertEqual(shown.rows.map(\.title), ["Unknown song", nil, nil])
         XCTAssertEqual(shown.rows.map(\.isTitleMuted), [true, false, false])
         XCTAssertEqual(shown.rows.map(\.time), [1, 2, 3].map { playTimeText(seconds: $0) })
     }

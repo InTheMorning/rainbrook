@@ -27,7 +27,7 @@ public struct EpisodeSongList: Equatable, Sendable {
         self.rows = rows.sorted { $0.start < $1.start }.map { row in
             let title: String? = switch row.state {
             case .known: row.title
-            case .unknown: appText("Track not indexed")
+            case .unknown: appText("Unknown song")
             case .reading, .failed: nil
             }
             return Row(split: row.split, start: row.start, title: title, isTitleMuted: row.state == .unknown,

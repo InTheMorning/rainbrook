@@ -5637,22 +5637,6 @@
         }
       }
     },
-    "Track not indexed": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Piste non indexée"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Piste non indexée"
-          }
-        }
-      }
-    },
     "Tracks": {
       "localizations": {
         "fr": {
@@ -5745,6 +5729,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inconnue"
+          }
+        }
+      }
+    },
+    "Unknown song": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morceau inconnu"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morceau inconnu"
           }
         }
       }

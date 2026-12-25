@@ -11,14 +11,14 @@ Owners:
 - ADR 0049 for the covers
 - musicindex ADR 0141 R-TRACKROW-3 for the bars icon
 
-Operator choice, 2026-12-25: layout B.
+Operator choices, 2026-12-25: layout B, and the text "Unknown song" for a song that musicindex does not have.
 
 ## Work
 
 1. **Core model.** Add `Rainbrook/Core/EpisodeSongList.swift` with no SwiftUI import. It makes the shown list from
    `[EpisodeSongRow]`, a position and a language:
    - Each row has the split, the start, the title, the artist, the image URL, the time text and the spoken time.
-   - A row with the state `.unknown` has the title "Track not indexed", and the title is muted.
+   - A row with the state `.unknown` has the title "Unknown song", and the title is muted.
    - A row with the state `.reading` or `.failed` has no title. It shows its start time.
    - The index of the current song uses the navigation range of ADR 0035 item 2. It is nil before the first song.
    - The button text is "Song 2 of 19". Before the first song, it is "Songs".
@@ -40,8 +40,8 @@ Operator choice, 2026-12-25: layout B.
    song has the bars icon on its cover and a semibold title. At an accessibility text size, the text wraps and the time goes
    below the artist. VoiceOver reads the title, the artist and the spoken time as one button with the trait selected on the
    current song.
-8. **Texts.** Add "Song %1$lld of %2$lld" (French "Morceau %1$lld sur %2$lld") and "Track not indexed" (French "Piste non
-   indexée") with the steps of `AGENTS.md`. "Songs", "Done" and "Now playing" exist.
+8. **Texts.** Add "Song %1$lld of %2$lld" (French "Morceau %1$lld sur %2$lld") and "Unknown song" (French "Morceau
+   inconnu") with the steps of `AGENTS.md`. "Songs", "Done" and "Now playing" exist.
 9. **Marks.** The marks are not a control and VoiceOver does not read them. Use the inset of the prototype for the thumb of the
    slider.
 
@@ -67,7 +67,7 @@ and C, or its change of `AVPlayerItem(url:)`.
 Write the tests before the code, in `Tests/RainbrookCoreTests/EpisodeSongListTests.swift` and `EpisodePlaySongsTests.swift`.
 
 1. The list gives one row for each remote split, in the sequence of the start times.
-2. An unknown song has the muted title "Track not indexed". A song that is not read has no title.
+2. An unknown song has the muted title "Unknown song". A song that is not read has no title.
 3. The index is nil before the first song. Between two payable ranges, it is the index of the last song that started.
 4. A position 0.001 s before the start of a song gives that song.
 5. The button text is "Songs" before the first song and "Song 2 of 2" in the second song of two songs.
@@ -80,7 +80,7 @@ An agent examines items 1 to 5 in the simulator. A person examines them on an iP
 
 1. The button and the marks show for Episode 164 of Homegrown Hits, and they do not show for a music track.
 2. The sheet opens at the current song. A tap on a row plays that song.
-3. The row "Track not indexed" shows for the seventh split.
+3. The row "Unknown song" shows for the seventh split.
 4. The marks are at the position of the thumb when a song starts.
 5. At the largest text size, the button, the times and the rows show their complete text.
 
@@ -98,7 +98,6 @@ The simulator had recorded answers of musicindex.org and a local audio file of 2
 
 ## Choices of this session, open for the operator
 
-- A song that musicindex does not have shows "Track not indexed". The glossary has the word.
 - The current song has the bars icon of the other track lists, not the speaker of the prototype.
 - The sheet stays open after a tap on a row.
 - Before the first song, the button shows "Songs".

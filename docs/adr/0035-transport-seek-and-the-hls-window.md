@@ -13,6 +13,8 @@
   ([plan](../plans/2026-12-25-episode-songs.md) rule 9).
 - Revised: 2026-12-25. §The songs of an episode: the song list and the marks have code. Item 4 gives a title to a song
   that musicindex does not have. Items 11 to 14 are new.
+- Operator choice, 2026-12-25: the row of a song that musicindex does not have shows "Unknown song". The website shows
+  "Track not indexed" for the same split. The alternatives were that text and no row (§The songs of an episode item 4).
 - Operator choice, 2026-12-25: a button below the seek bar opens the song list in a sheet. The alternatives were a
   section in **Up Next** and a list in place of the cover.
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
@@ -105,7 +107,7 @@ track. A private item with no known medium is an episode.
    This is the navigation range. Adjacent splits overlap, so `duration_secs` does not give it.
 3. The payable range of a song is different. ADR 0047 §Auto-boost of an on-demand item owns it.
 4. The app gets the title and the artist of a song from its remote item. A remote item that musicindex cannot
-   resolve still gives a song. Its row shows the title "Track not indexed" in the muted color. While a song is not
+   resolve still gives a song. Its row shows the title "Unknown song" in the muted color. While a song is not
    read, or after a failed read, its row shows only the start time.
 5. **Previous** goes to the start of the current song when the position is more than 3 s after that start. Else it
    goes to the start of the song before it. Before the first song, it goes to the start of the episode.

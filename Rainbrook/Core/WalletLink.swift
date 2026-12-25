@@ -13,6 +13,9 @@ public struct WalletLinkQuestion: Equatable, Sendable {
 public enum WalletLinkResult: Equatable, Sendable {
     case connected
     case cancelled
+    /// The app cannot read the link.
+    case incorrectLink(String)
+    /// The app cannot read or store the connection.
     case failed(String)
 }
 
@@ -40,7 +43,7 @@ public struct WalletLink: Sendable {
         do {
             connection = try NWCConnection(uri: url.absoluteString)
         } catch {
-            return .failed(WalletStatusText.failure(error))
+            return .incorrectLink(WalletStatusText.failure(error))
         }
         guard await ask(Self.connectQuestion(WalletSummary(connection))) else { return .cancelled }
         do {

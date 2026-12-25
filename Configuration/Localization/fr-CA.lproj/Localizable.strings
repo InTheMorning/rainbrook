@@ -598,6 +598,8 @@
 	<string>Ce code QR n’est pas une connexion de portefeuille.</string>
 	<key>This is not a Nostr Wallet Connect link.</key>
 	<string>Ce n’est pas un lien Nostr Wallet Connect.</string>
+	<key>This is not a wallet connection link.</key>
+	<string>Ce n’est pas un lien de connexion de portefeuille.</string>
 	<key>This playlist was deleted.</key>
 	<string>Cette liste de lecture a été supprimée.</string>
 	<key>This wallet does not support keysend. Streaming payments need keysend.</key>

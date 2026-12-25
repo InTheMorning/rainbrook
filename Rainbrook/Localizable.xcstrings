@@ -5499,6 +5499,22 @@
         }
       }
     },
+    "This is not a wallet connection link.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas un lien de connexion de portefeuille."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas un lien de connexion de portefeuille."
+          }
+        }
+      }
+    },
     "This playlist was deleted.": {
       "localizations": {
         "fr": {

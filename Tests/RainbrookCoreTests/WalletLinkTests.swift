@@ -79,7 +79,7 @@ final class WalletLinkTests: XCTestCase {
         let old = try NWCConnection(uri: uri(key: "c")).uri
         let opened = try await open("nostr+walletconnect://abc?relay=wss://relay.example.com&secret=\(secret)",
                                     stored: old, answers: [true, true])
-        XCTAssertEqual(opened.result, .failed("The wallet key in the link is not correct."))
+        XCTAssertEqual(opened.result, .incorrectLink("The wallet key in the link is not correct."))
         XCTAssertTrue(opened.questions.isEmpty)
         XCTAssertEqual(opened.stored, old)
     }

@@ -39,6 +39,9 @@ final class WalletLinkPresenter {
             switch result {
             case .connected:
                 _ = await show(title: appText("Wallet connected"), message: nil, action: appText("OK"))
+            case .incorrectLink(let message):
+                _ = await show(title: appText("This is not a wallet connection link."), message: message,
+                               action: appText("OK"))
             case .failed(let message):
                 _ = await show(title: appText("The wallet is not connected"), message: message, action: appText("OK"))
             case .cancelled:

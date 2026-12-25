@@ -186,15 +186,16 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   and its SF Symbol name to the orchestrator session, because the website session keeps the map.
 - The Auto-boost screen has the station switches of ADR 0047 §Where auto-boost applies, **Episodes without songs**,
   **Once per song each day** and the section **Overrides**. The crate function `boostOnDemandPermitted` gives the
-  permission of an on-demand item. An episode with songs gets no auto-boost, because the payment of an episode song has
-  no code. Thus the screen does not show **Songs in podcast episodes**. An episode with an unknown songs state also gets
-  no auto-boost. A queue track gets an auto-boost at its boost moment with the value of the track (ADR 0047 §Auto-boost
+  permission of an on-demand item. Each known song of a public episode gets its own auto-boost and is the target of a
+  manual boost (ADR 0047 §The value of an on-demand item). An episode with an unknown songs state gets no auto-boost
+  of the episode. A queue track gets an auto-boost at its boost moment with the value of the track (ADR 0047 §Auto-boost
   of an on-demand item). The player heart shows the auto-boost (ADR 0047 §The signals), and a release page has
   **Auto-boost** for an override (app task 007). The visual checks are open.
 - [The browser and queue plan](docs/plans/browser-and-queue-phase-plan.md) is implemented. Its visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - An episode in the queue has **Back 15 s** and **Forward 30 s** in the player and on the lock screen (ADR 0035 §The
-  sources). The songs of an episode have no code. The visual checks are open.
+  sources). The player does not show the songs of an episode, and **Previous** and **Next** do not go to a song
+  ([plan](docs/plans/2026-12-25-episode-songs.md), packets 2 and 3). The visual checks are open.
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0057 (the musicindex browser) is accepted. It

@@ -74,4 +74,10 @@ public final class BoostShowState {
             songFeedTitle: payload.feedGuid.flatMap { feedTitles[$0] }
         )
     }
+
+    public func episodeContext(
+        action: BoostAction, uuid: String, payload: RelayValuePayload, show: BoostShow?
+    ) -> BoostContext {
+        BoostContext(action: action, uuid: uuid, show: show, songFeedTitle: payload.podcastName)
+    }
 }

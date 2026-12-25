@@ -40,14 +40,31 @@ public struct KeptManualTarget: Equatable, Sendable {
     public let target: ManualBoostTarget?
     /// The payload of a station target when the sheet opened, or nil.
     public let stationPayload: RelayValuePayload?
+    public let episode: EpisodeBoost?
 
     public init(target: ManualBoostTarget?, pairing: BoostPairing) {
         self.target = target
+        episode = nil
         if case .station(let track) = target {
             stationPayload = pairing.payload(track: track)
         } else {
             stationPayload = nil
         }
+    }
+
+    public init(episode: EpisodeBoost) {
+        self.episode = episode
+        stationPayload = nil
+        if case .ready(let target, _, _) = episode {
+            self.target = target
+        } else {
+            target = nil
+        }
+    }
+
+    public var note: String? {
+        if case .ready(_, _, let note) = episode { return note }
+        return nil
     }
 
     /// The target for `boostDecideManual`. A station target with a kept payload gives that payload, with the same
@@ -69,7 +86,9 @@ public struct TrackActions: Equatable, Sendable {
     /// ADR 0117 R-CORE-1).
     public let supportLinks: [RelaySupportLink]
 
-    public var isBoostActive: Bool { boostTarget != nil }
+    public let episodeBoost: EpisodeBoost?
+
+    public var isBoostActive: Bool { boostTarget != nil || episodeBoost == .failed }
     public var isSupportLinksActive: Bool { !supportLinks.isEmpty }
 
     /// No track: no song, boost target or support links.
@@ -78,6 +97,7 @@ public struct TrackActions: Equatable, Sendable {
     /// `track` is the relay track that ICY sync selected. `valueEnded` is true when its value block ended (ADR 0028).
     /// Then the lines show the station identity, with no song, boost target or support links.
     public init(track: RelayTrackDisplay?, valueEnded: Bool, pairing: BoostPairing) {
+        episodeBoost = nil
         supportLinks = infoMenuSupportLinks(queuePlay: false, track: track, valueEnded: valueEnded)
         guard let track else {
             boostTarget = nil
@@ -92,10 +112,15 @@ public struct TrackActions: Equatable, Sendable {
     /// A queue track plays. `target` is the manual target of the play: `BoostPlayValues.manualTarget` gives it
     /// (ADR 0047 §Manual boost, musicindex ADR 0117 R-CORE-1). It is nil while the app reads the value.
     /// The queue gives its song identity separately.
-    public init(onDemandTarget target: ManualBoostTarget?) {
+    public init(onDemandTarget target: ManualBoostTarget?, episodeBoost: EpisodeBoost? = nil) {
+        self.episodeBoost = episodeBoost
         song = nil
         boostTarget = target
         supportLinks = infoMenuSupportLinks(queuePlay: true, track: nil, valueEnded: false)
+    }
+
+    public init(episodeBoost: EpisodeBoost) {
+        self.init(onDemandTarget: KeptManualTarget(episode: episodeBoost).target, episodeBoost: episodeBoost)
     }
 }
 

@@ -57,13 +57,13 @@ extension BoostOverrides {
     /// track of a private item, or of the track value of each other item.
     public func onDemandAmount(
         item: QueueItem?, privateMedium: String?, hasSongs: Bool?, episodesWithoutSongs: Bool,
-        release: BoostOverrideTarget?, defaultAmount: Int
+        release: BoostOverrideTarget?, defaultAmount: Int, isKnownSong: Bool = false
     ) -> AutoBoostAmount {
         let permitted = item.map {
             boostOnDemandPermitted(
                 feedGuid: $0.feedGuid, group: $0.group, privateMedium: privateMedium,
                 hasSongs: hasSongs,
-                episodesWithoutSongs: episodesWithoutSongs
+                episodesWithoutSongs: episodesWithoutSongs, isKnownSong: isKnownSong
             )
         } ?? false
         return amount(permitted: permitted, release: release, station: nil, defaultAmount: defaultAmount)

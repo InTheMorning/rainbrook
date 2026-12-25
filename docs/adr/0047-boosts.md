@@ -1,7 +1,7 @@
 # ADR 0047: Boosts
 
 - Status: accepted. The rules of ADR 0036 have code, as ADR 0036 gave. The heart of §The signals items 1 to 8 has code
-  for an on-demand play and for a station candidate or a live item candidate. The route of an episode song has no code.
+  for an on-demand play and for a station candidate or a live item candidate. The boosts of the songs of an episode have code.
   The visual acceptance criteria are open.
 - Date: 2026-12-09
 - Supersedes: [ADR 0036](../archive/adr/0036-boosts.md), Boosts. ADR 0036 had three "Changed by" lines (ADR 0038,
@@ -20,6 +20,8 @@
   the same day, the timing of the heart: it fills during the minimum play time, stays full until the boost moment,
   and pulses at the send. The source is `research_notes/ui-design/design-b/README.md` of musicindex-research, item
   P-8 and §Auto-boost, commit `a185f5b`.
+- Revised: 2026-12-25. §Auto-boost of an on-demand item, §The value of an on-demand item and §Manual boost give the
+  boosts of the songs of an episode. The source is [the plan](../plans/2026-12-25-episode-songs.md), rules 1 to 8.
 - Revised: 2026-12-22. §The limits: an auto-boost with no connected wallet adds no block and no song to the records.
 - Operator choice, 2026-12-20, relayed by the orchestrator session: with no wallet, a tap on the heart opens the
   wallet page (§The signals item 6). The source is the task
@@ -151,13 +153,16 @@ can miss an auto-boost, but it never pays twice.
 
 ### Auto-boost of an on-demand item
 
-`PlayedAudio` in `Rainbrook/Core/` counts the audio that played for each on-demand item and each song of an episode.
+`OnDemandPlays` of musicindex-lib counts the audio that played for each on-demand item and each song of an episode.
 
 1. The count adds only the time that the player played at a rate more than zero. A seek adds no time. A seek back
    and a second play of the same audio add time.
 2. The count of a song in an episode adds only the audio in the payable range of that song. The payable range starts
-   at `start_time_secs`. It ends at the earlier of `start_time_secs` plus `duration_secs` and the start of the next
-   song. Talk outside each payable range adds no time.
+   at `start_time`. It ends at the earlier of `start_time` plus `duration` and the start of the next split, remote or
+   local. The start is in the range, and the end is not. With no duration, it ends at the next start or at the end of
+   the episode. Talk outside each payable range adds no time.
+   - When two splits overlap, the later split pays from its start. The earlier split does not start again after it.
+   - When two splits have the same start, the last one in the feed pays.
 3. The **boost moment** of a track is the time when the listener leaves it: the track ends, or the listener goes to a
    different item with Next, Previous or a tap. A restart of the same track with Previous is not a boost moment, and
    the count continues.
@@ -169,7 +174,8 @@ can miss an auto-boost, but it never pays twice.
    auto-boost occurs when the count is a minimum of the threshold. Thus a song shorter than **Minimum play time** gets an auto-boost when it plays to its
    end.
 7. A **play** of an item starts when the item becomes the current item, and ends at its boost moment. Each play has
-   its own count, from zero. A play gets a maximum of one auto-boost.
+   its own count, from zero. A play gets a maximum of one auto-boost. For a song in an episode, each visit is a play:
+   it starts at the entry into the song and ends at its boost moment. Thus a return to a song starts a new count.
 8. A pause is not a boost moment. A station or a live item that starts from an on-demand item is not a boost moment.
    The play waits, and it continues with its count when the queue plays again (ADR 0034 §A station and a live item).
 9. A stop of the app drops the count.
@@ -178,7 +184,8 @@ can miss an auto-boost, but it never pays twice.
 
 1. A track of an album or a playlist pays the value recipients of that track, from musicindex.
 2. A song in an episode pays the value time split of that song. musicindex ADR 0114 R-AMOUNT-4 gives the part of
-   the recipients of the remote item and of the episode.
+   the recipients of the remote item and of the episode. The song gets `remotePercentage`, limited to 0 to 100. The
+   episode gets the remainder, after its fees.
 3. An episode with no songs pays the recipients of the episode.
 4. §Payable destinations, §The split and §The payment apply to each of these recipients.
 5. A track of an album or a playlist reads its recipients from
@@ -186,8 +193,17 @@ can miss an auto-boost, but it never pays twice.
    (lines 2423 to 2430) says that `payment_routes` gives only the routes that a client can pay, and that a track with
    no stored route gets the routes of its feed. `route_type` is the `type` of §Payable destinations.
 6. The episode read gives its value time splits. `POST /v1/track-batch?include=payment_routes` gives the recipients of
-   the songs in one request. This item has no code. The plan is
-   [the songs of an episode](../plans/2026-12-25-episode-songs.md).
+   the songs in one request. `EpisodeSongs` of musicindex-lib owns the reads and gives the value for a position.
+7. An **unknown song** is not in the index, or it has no recipient that the app can pay. A manual boost pays the full
+   amount to the episode, and the boost sheet says so. No auto-boost occurs.
+8. A failed read is not an unknown song. The app reads again when the position enters the split and when the boost
+   sheet opens. No boost of that song occurs before a complete read. A song visit that ends while the read runs waits
+   for its result. When the read ends after midnight, that visit gives no auto-boost.
+9. Between the splits, a manual boost pays the episode, and no auto-boost occurs.
+10. A **local split** has its own recipients. A manual boost pays them as a song block of 100 %. It is not a song, so it
+    gets no auto-boost.
+11. The boost record of a song names the song and the show (musicindex ADR 0146 R-BOOSTSONG-3). The record of an unknown
+    song and of a local split names the episode.
 
 ### Where auto-boost applies
 
@@ -307,6 +323,9 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
   the app reads the value, and when the value has no payable destination. The auto-boost does not make **Boost**
   gray. The target goes away only when the play ends: the track ends, or the listener goes to a different item. The
   next play gives its own target. The station conditions above do not apply to a queue track.
+- While an episode with songs plays, the target follows the position (§The value of an on-demand item items 2 and 7 to
+  10). **Boost** is gray while the app reads the song at the position. After a failed read, **Boost** is active, and
+  **Send** is gray until the new read is complete.
 - The pairing of a payload to a track does not wait. The auto-boost of the song that ended does not use these
   conditions.
 - The button opens the boost sheet of ADR 0058 §The boost sheet, with the amount from **Boost amount** and an empty
@@ -652,12 +671,12 @@ These rules apply while this decision is current.
 ### Mechanical
 
 - Each invariant test above exists and passes.
-- `PlayedAudioTests` shows that a seek adds no time and that a restart with Previous keeps the count. It also shows
+- `api/cases/player/on-demand-cases.json` of musicindex-lib shows that a seek adds no time and that a restart with Previous keeps the count. It also shows
   that a song of 45 s that plays to its end reaches the threshold with the default of 60 s.
 - `BoostOverrideTests` shows the sequence of §Overrides item 3 and the targets of an episode song. It shows that a
   chapter song on a station gets no auto-boost when **Stations and live items** is off. It also shows that
   **Never auto-boost** gives no auto-boost while a manual boost stays possible.
-- `PlayedAudioTests` shows that talk outside the payable range of a song adds no time, that a station start keeps
+- `api/cases/player/on-demand-cases.json` of musicindex-lib shows that talk outside the payable range of a song adds no time, that a station start keeps
   the count of the play that waits, and that a new play of the same item starts from zero.
 - `api/cases/boost/trigger-cases.json` of musicindex-lib shows that a pause on HLS stops the play time of a candidate, and **Play** continues it. It
   also shows that a new player item after a pause drops the candidate.
@@ -674,6 +693,9 @@ These rules apply while this decision is current.
   is a multiple of one quarter.
 - `api/cases/boost/trigger-cases.json` of musicindex-lib: the trigger gives no running candidate for the first text of a session, an empty text and
   after the end of the session. A running candidate gives its play time, its track and the scope from its start.
+- `api/cases/boost/episode-songs-cases.json` of musicindex-lib shows the range, the read and the value of each split.
+  `EpisodePlaySongsTests` shows that each song visit gives its own payment, also when its read ends after the episode.
+  It also shows that an unknown song and a failed read give no auto-boost.
 - `scripts/check.sh` passes.
 
 ### Visual
@@ -703,6 +725,10 @@ A person must examine these items on an iPhone. Report each item as open until a
 - The history shows each recipient with **confirmed**, **failed** or **unknown**, and a failed part shows its reason.
 - A failed keysend part is sent again after about 1 minute, and the history entry shows the new result.
 - **Retry** in a history entry sends the failed parts again.
+- In an episode with songs, the heart fills during a song, stays full to its end, and starts again with the next song.
+  A song that plays to its end gives one payment and one history entry with the title of the song.
+- In an episode with songs, the boost sheet shows the title of the song and the recipients of the song and of the show.
+  For an unknown song, it shows the note and the recipients of the show.
 - On an album track, the heart fills during the minimum play time and shows the amount below it, in dark and in
   light (board N1 of design B). At the end of the track, the heart pulses and becomes empty. The boost sheet shows
   the result.

@@ -42,6 +42,16 @@ final class BoostShowStateTests: XCTestCase {
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? Object)
     }
 
+    func testEpisodeContextUsesItsOwnShow() {
+        let state = BoostShowState { _, _ in nil }
+        state.receive(payload(showPayloadJSON))
+        let song = payload(songPayloadJSON)
+        let show = BoostShow(title: "Episode show", source: .episode)
+        XCTAssertEqual(state.episodeContext(action: .auto, uuid: "visit", payload: song, show: show).show, show)
+        XCTAssertNil(state.episodeContext(action: .boost, uuid: "manual", payload: song, show: nil).show)
+        XCTAssertEqual(state.keptShowTitle, "Homegrown Hits")
+    }
+
     /// Item 1: the app passes `api/cases/boost/record-cases.json` of musicindex-lib at the revision 8fa68ef.
     func testRecordCaseFileOfMusicIndexLib() throws {
         let url = try XCTUnwrap(Bundle.module.url(
@@ -131,6 +141,7 @@ final class BoostShowStateTests: XCTestCase {
         case .liveItem: "live_item"
         case .showPayload: "show_payload"
         case .station: "station"
+        case .episode: "episode"
         }
     }
 
@@ -138,6 +149,7 @@ final class BoostShowStateTests: XCTestCase {
         switch name {
         case "live_item": .liveItem
         case "show_payload": .showPayload
+        case "episode": .episode
         default: .station
         }
     }

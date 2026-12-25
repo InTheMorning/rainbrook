@@ -8,6 +8,7 @@ import RainbrookCore
 struct BoostSheet: View {
     @ObservedObject private var boost: BoostModel
     @State private var kept: KeptManualTarget
+    private let episode: BoostModel.EpisodeSheet?
     private var target: ManualBoostTarget? { kept.target }
     @State private var overrideTargets: [BoostOverrideSheet.Target]
     let autoBoostLine: String?
@@ -22,12 +23,14 @@ struct BoostSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     init(
-        boost: BoostModel, overrideTargets: [BoostOverrideSheet.Target] = [], autoBoostLine: String? = nil
+        boost: BoostModel, sheet: BoostModel.ManualSheet, overrideTargets: [BoostOverrideSheet.Target] = [],
+        autoBoostLine: String? = nil
     ) {
         self.boost = boost
         _overrideTargets = State(initialValue: overrideTargets)
         self.autoBoostLine = autoBoostLine
-        _kept = State(initialValue: boost.keptManualTarget)
+        _kept = State(initialValue: sheet.kept)
+        episode = sheet.episode
     }
 
     private var amount: Int? { boostParseAmount(text: amountText).map(Int.init) }
@@ -42,9 +45,15 @@ struct BoostSheet: View {
                         if !target.artist.isEmpty { Text(target.artist).foregroundStyle(.secondary) }
                     }
                 }
+                if let note = kept.note {
+                    Text(note).foregroundStyle(.secondary)
+                }
+                if kept.episode == .reading {
+                    ProgressView()
+                }
                 BoostSendSection(
                     amountText: $amountText, message: $message, preview: preview,
-                    isSending: isSending, resultText: resultText, send: send
+                    canSend: target != nil, isSending: isSending, resultText: resultText, send: send
                 )
                 BoostAutoBoostSection(
                     targets: overrideTargets, line: autoBoostLine, boost: boost,
@@ -70,6 +79,11 @@ struct BoostSheet: View {
             .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
                 reloadAutoBoost()
             }
+            .task {
+                episode?.opened()
+                refreshEpisodeTarget()
+            }
+            .onReceive(boost.episodeReads) { _ in refreshEpisodeTarget() }
             .navigationTitle("Boost")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -79,6 +93,12 @@ struct BoostSheet: View {
                 }
             }
         }
+    }
+
+    private func refreshEpisodeTarget() {
+        guard let episode, kept.episode == .reading || kept.episode == .failed else { return }
+        let next = episode.target
+        if next != kept { kept = next }
     }
 
     private func reloadAutoBoost() {
@@ -92,7 +112,7 @@ struct BoostSheet: View {
     }
 
     private func send() {
-        guard let amount, !isSending, resultText == nil else { return }
+        guard target != nil, let amount, !isSending, resultText == nil else { return }
         isSending = true
         let boost = self.boost
         let kept = self.kept
@@ -110,6 +130,7 @@ private struct BoostSendSection: View {
     @Binding var amountText: String
     @Binding var message: String
     let preview: ManualBoostPreview
+    let canSend: Bool
     let isSending: Bool
     let resultText: String?
     let send: () -> Void
@@ -150,7 +171,7 @@ private struct BoostSendSection: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(isSending || boostParseAmount(text: amountText).map(Int.init) == nil)
+                .disabled(!canSend || isSending || boostParseAmount(text: amountText) == nil)
                 .accessibilityIdentifier("sendBoostButton")
             }
         }

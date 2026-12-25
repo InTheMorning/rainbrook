@@ -107,13 +107,13 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `BrowserRoute` | BrowserRoute names a browser destination (ADR 0057 §The pages). |
 | `BrowserTabs` | BrowserTabs holds the tab selection (ADR 0057 §The tabs). |
 | `DailySongRecord` | DailySongRecord holds the daily song payment record (ADR 0036 §The limits). |
+| `EpisodePlaySongs` | EpisodePlaySongs reads the songs of an episode play and keeps the song visits that wait (ADR 0047 §The value of an on-demand item). |
 | `Follows` | FollowList holds the follows and FollowFileStore stores them (ADR 0057 §Follows). |
 | `LiveDotStyle` | LiveDotStyle gives the live dot style (ADR 0057 §The shared interface rules). |
 | `LiveTab` | LiveTab gives the URLs of a crate Live tab row and the empty follow test (musicindex ADR 0125). |
 | `MusicIndexAPI` | MusicIndexClient reads the musicindex API (ADR 0057 §The data source). |
 | `OnDemandPlays` | OnDemandPlays tracks on-demand plays and their boost moments (ADR 0036 §Auto-boost of an on-demand item). |
 | `PlaybackQueue` | PlaybackQueue holds the current item, context, **Up Next** and history (ADR 0034 §The parts of the queue). |
-| `PlayedAudio` | PlayedAudio counts the audio heard in a play (ADR 0036 §Auto-boost of an on-demand item). |
 | `QueueSettings` | QueueSettings stores **At end of queue** (ADR 0034 §The end of the queue). |
 | `TransportModel` | TransportModel selects the transport for the audio source (ADR 0035 §The sources). |
 | `AutoBoostSettingsView` | AutoBoostSettingsView shows the auto-boost settings and overrides with the lib count text (ADR 0047 §Settings). |

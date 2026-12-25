@@ -149,6 +149,9 @@ final class TrackInfoModel: ObservableObject {
         boost.onTrackMedia = { [weak player] media, playID in
             player?.receiveTrackMedia(media, playID: playID)
         }
+        boost.onEpisodeRanges = { [weak player] playID, itemID, ranges in
+            player?.setEpisodeRanges(playID: playID, itemID: itemID, ranges: ranges)
+        }
         // The clock sends only changes, so the counts start from the current clock.
         self.audioJumpCount = player.audioClock.jumpCount
         self.audioLostCount = player.audioClock.lostCount
@@ -184,13 +187,17 @@ final class TrackInfoModel: ObservableObject {
                 if self.displaySource.isOnDemand, let item = self.queueItem {
                     self.boost.selectedPlay(Self.playID(plays, item: item), title: item.title, artist: item.artist)
                 }
+                self.boost.currentSongChanged(plays.currentSong)
                 guard let play = plays.current,
                       let item = self.player.queueView.current, item.id == play.itemId else { return }
                 self.boost.startOnDemandPlay(play, item: item)
             }
             .store(in: &subscriptions)
         player.boostMoments
-            .sink { [weak self] event in self?.boost.onDemandMoment(event.0, item: event.1) }
+            .sink { [weak self] event in self?.boost.onDemandResult(event.0, playID: event.1, item: event.2) }
+            .store(in: &subscriptions)
+        player.episodePositions
+            .sink { [weak self] position in self?.boost.episodePosition(playID: position.0, position: position.1) }
             .store(in: &subscriptions)
         player.$liveItem
             .sink { [weak self] row in

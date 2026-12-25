@@ -75,7 +75,8 @@ final class RadioPlayer: ObservableObject {
     @Published private(set) var queueView = PlaybackQueue().view()
     private let playCounter = OnDemandPlays()
     @Published private(set) var plays = OnDemandPlays().view()
-    let boostMoments = PassthroughSubject<(PlayMoment, QueueItem), Never>()
+    let boostMoments = PassthroughSubject<(OnDemandResult, String, QueueItem), Never>()
+    let episodePositions = PassthroughSubject<(String, Double), Never>()
 
     @discardableResult
     private func updateQueue(_ event: QueueEvent) -> QueueResult {
@@ -87,12 +88,34 @@ final class RadioPlayer: ObservableObject {
         return result
     }
 
-    @discardableResult
-    private func updatePlays(_ event: OnDemandEvent) -> OnDemandResult {
-        let result = playCounter.update(event: event)
-        plays = playCounter.view()
-        return result
+    private func updatePlays(_ event: OnDemandEvent) {
+        let previous = plays.current
+        let previousItem = playItem
+        let results = playCounter.update(event: event)
+        let next = playCounter.view()
+        plays = next
+        if let previous, let previousItem {
+            for result in results {
+                switch result {
+                case .songLeft, .left: boostMoments.send((result, previous.playId, previousItem))
+                case .boostMoment: break
+                }
+            }
+        }
+        guard let play = next.current else { return }
+        switch event {
+        case .start(_, _, _, let position), .played(let position), .seek(let position):
+            episodePositions.send((play.playId, position))
+        default: break
+        }
     }
+
+    func setEpisodeRanges(playID: String, itemID: String, ranges: [EpisodeSongRange]) -> Double? {
+        guard plays.current?.playId == playID, plays.current?.itemId == itemID else { return nil }
+        updatePlays(.songs(itemId: itemID, ranges: ranges))
+        return currentTrackPosition
+    }
+
     private(set) var playItem: QueueItem?
     private var trackPlayPaused = true
     private var trackTimeObserver: Any?
@@ -482,6 +505,8 @@ final class RadioPlayer: ObservableObject {
     func seekTrack(to seconds: Double) {
         guard transportSeekRange(source: transport) == .item, queueView.current != nil, seconds.isFinite else { return }
         let target = min(max(0, seconds), trackDuration ?? max(0, seconds))
+        // The audio since the last sample can end a song visit before the seek.
+        if lastSource == .track, seekTarget == nil { updatePlays(.played(position: currentTrackPosition)) }
         updatePlays(.seek(position: target))
         queueEnded = false
         if player?.currentItem != nil {
@@ -516,9 +541,7 @@ final class RadioPlayer: ObservableObject {
     private func leaveTrackPlay(ended: Bool) {
         finishTrackPlayTime()
         if lastSource == .track, seekTarget == nil { updatePlays(.played(position: currentTrackPosition)) }
-        if case .left(let moment) = updatePlays(.leave(ended: ended)), let playItem {
-            boostMoments.send((moment, playItem))
-        }
+        updatePlays(.leave(ended: ended))
         playItem = nil
     }
 
@@ -564,6 +587,8 @@ final class RadioPlayer: ObservableObject {
     private var trackResumePosition: Double {
         playerSources.resumePosition(storedPosition: queueView.resumeSeconds)
     }
+
+    var episodeBoostPosition: Double? { plays.current == nil ? nil : currentTrackPosition }
 
     private var currentTrackPosition: Double {
         let current = [seekTarget, player?.currentItem?.currentTime().seconds, position, trackResumePosition]
@@ -857,6 +882,9 @@ final class RadioPlayer: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, self.seekToken == token else { return }
                 self.seekTarget = nil
+                if self.lastSource == .track, let play = self.plays.current {
+                    self.episodePositions.send((play.playId, self.currentTrackPosition))
+                }
                 self.startTrackPlayTime()
                 self.updateWindow()
                 self.updateNowPlaying()
@@ -1375,11 +1403,9 @@ final class RadioPlayer: ObservableObject {
             if lastSource == .track, let current = queueView.current {
                 if plays.current == nil || state != .playing || trackPlayPaused {
                     let priorPlayID = currentTrackPlayID
-                    let oldItem = playItem
-                    let result = updatePlays(.start(
+                    updatePlays(.start(
                         itemId: current.id, playId: UUID().uuidString, durationSeconds: trackDuration, position: currentTrackPosition
                     ))
-                    if case .left(let moment) = result, let oldItem { boostMoments.send((moment, oldItem)) }
                     playItem = current
                     trackPlayPaused = false
                     if currentTrackPlayID != priorPlayID { updateSourceMenu() }

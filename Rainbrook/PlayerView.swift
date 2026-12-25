@@ -13,7 +13,7 @@ struct PlayerView: View {
     private var selectedStation: StationRow? { StationsModel.shared.selected }
     @State private var showingQueue = false
     @State private var editedStation: StationEditorTarget?
-    @State private var showingBoost = false
+    @State private var manualSheet: BoostModel.ManualSheet?
     @State private var showingWallet = false
     @State private var showingFullScreen = false
     /// Stays true until the full screen is closed, so the cover square takes the picture only after it.
@@ -229,7 +229,7 @@ struct PlayerView: View {
                     let boostState = trackInfo.boost.boostButtonState
                     Button {
                         switch boostState {
-                        case .openSheet: showingBoost = true
+                        case .openSheet: manualSheet = trackInfo.boost.manualSheet(position: player.episodeBoostPosition)
                         case .openWallet: showingWallet = true
                         case .inactive: break
                         }
@@ -249,9 +249,9 @@ struct PlayerView: View {
                 }
                 .task { await trackInfo.boost.refreshWalletConnection() }
                 // ADR 0047 §Manual boost: the sheet keeps the track of the moment that it opened.
-                .sheet(isPresented: $showingBoost) {
+                .sheet(item: $manualSheet) { sheet in
                     BoostSheet(
-                        boost: trackInfo.boost, overrideTargets: currentOverrideTargets(),
+                        boost: trackInfo.boost, sheet: sheet, overrideTargets: currentOverrideTargets(),
                         autoBoostLine: trackInfo.boost.autoBoostLine(for: player.plays.current, item: player.queueView.current)
                     )
                 }

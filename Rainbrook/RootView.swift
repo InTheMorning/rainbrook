@@ -187,7 +187,7 @@ private struct MiniPlayer: View {
     @ObservedObject var trackInfo: TrackInfoModel
     let hasSelectedStation: Bool
     let openPlayer: () -> Void
-    @State private var showingBoost = false
+    @State private var manualSheet: BoostModel.ManualSheet?
     @State private var showingWallet = false
 
     private var model: PlayerScreenView {
@@ -228,7 +228,7 @@ private struct MiniPlayer: View {
 
             Button {
                 switch boostState {
-                case .openSheet: showingBoost = true
+                case .openSheet: manualSheet = trackInfo.boost.manualSheet(position: player.episodeBoostPosition)
                 case .openWallet: showingWallet = true
                 case .inactive: break
                 }
@@ -244,8 +244,8 @@ private struct MiniPlayer: View {
             .accessibilityHint(boostState == .openWallet ? Text("Set up a wallet to boost.") : Text(""))
             .accessibilityIdentifier("bolt.heart")
             .task { await trackInfo.boost.refreshWalletConnection() }
-            .sheet(isPresented: $showingBoost) {
-                BoostSheet(boost: trackInfo.boost)
+            .sheet(item: $manualSheet) { sheet in
+                BoostSheet(boost: trackInfo.boost, sheet: sheet)
             }
             .sheet(isPresented: $showingWallet, onDismiss: {
                 Task { await trackInfo.boost.refreshWalletConnection() }

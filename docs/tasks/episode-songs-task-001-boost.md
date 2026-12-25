@@ -6,7 +6,7 @@ An on-demand episode with value time splits pays the song that plays. This is pa
 
 Owners: ADR 0047 §Auto-boost of an on-demand item, §The value of an on-demand item, §The signals and §Manual boost,
 musicindex ADR 0114 R-AMOUNT-4 and musicindex ADR 0146 R-BOOSTSONG-2 and R-BOOSTSONG-3. The crate work is
-`docs/tasks/episode-songs-task-001.md` of musicindex-lib, commit `d3ffe0c`. The pin is that commit.
+`docs/tasks/episode-songs-task-001.md` of musicindex-lib, commit `d3ffe0c`.
 
 Rules 1, 2 and 7 of the plan replace the times and the range end in ADR 0047. The main session changes the ADR. This
 difference is not a cause to stop.

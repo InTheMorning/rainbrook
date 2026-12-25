@@ -297,6 +297,62 @@ final class BatchTrackReadTests: XCTestCase {
         XCTAssertEqual(history.count, 4)
     }
 
+    func testInformationSheetReadsTheSongsOfAnEpisodeAsAGroup() async throws {
+        for known in [true, false] {
+            let http = BatchHTTP()
+            var calls = http.calls.makeAsyncIterator()
+            let client = MusicIndexClient(http: http, base: base)
+            let capability = Data(#"{"capabilities":["track_batch"]}"#.utf8)
+            if known {
+                let read = Task { await client.readNodeOptions(now: 0) }
+                await http.answer(await calls.next()!, body: capability)
+                _ = await read.value
+            }
+            let runner = ListRunner(list: TrackInformation(baseUrl: base.absoluteString), http: http)
+            let subject = try XCTUnwrap(TrackInformationSubject(feedGuid: "show", trackGuid: "episode", group: .podcast))
+            await runner.openInformation(subject, client: client)
+            var first = [await calls.next()!]
+            if !known {
+                first.append(await calls.next()!)
+                let index = try XCTUnwrap(first.firstIndex { $0.url.absoluteString == nodeOptionsUrl(baseUrl: base.absoluteString) })
+                await http.answer(first.remove(at: index), body: capability)
+                // The runner gets the options after the client ends its read.
+                while await runner.isReadingPageOptions { await Task.yield() }
+            }
+            var episode = track(0)
+            episode["value_time_splits"] = (0..<2).map {
+                ["start_time": $0 + 1, "start_time_secs": $0 + 1, "remote_feed_guid": "f", "remote_item_guid": "t\($0)",
+                 "split": 100] as [String: Any]
+            }
+            episode["feed_guid"] = "show"
+            episode["track_guid"] = "episode"
+            XCTAssertEqual(first.map(\.url.path), ["/podcast/v1/feeds/show/tracks/episode"])
+            await http.answer(first[0], body: try document(episode))
+            var songs = await calls.next()!
+            if songs.url.path == "/podcast/v1/feeds/show" {
+                await http.answer(songs, status: 404)
+                songs = await calls.next()!
+            }
+            XCTAssertEqual(songs.url.path, "/v1/track-batch")
+            XCTAssertNotNil(songs.body)
+            // The sheet is ready before the answer. The answer then changes the rows.
+            var views = await runner.views.makeAsyncIterator()
+            let ready = await views.next()!
+            XCTAssertNotNil(ready.sheet)
+            XCTAssertNotEqual(titles(ready), ["Track 0", "Track 1"])
+            await http.answer(songs, body: try group(0..<2))
+            let filled = await views.next()!
+            XCTAssertEqual(titles(filled), ["Track 0", "Track 1"])
+            await runner.send(.closed)
+        }
+    }
+
+    private func titles(_ view: TrackInformationView) -> [String] {
+        (view.sheet?.payments?.timeSplits ?? []).compactMap {
+            if case .remote(let title, _, _, _, _, _, _, _) = $0.recipients { title } else { nil }
+        }
+    }
+
     func testFailedBatchStopsLibraryAdd() async throws {
         let http = BatchHTTP()
         var calls = http.calls.makeAsyncIterator()

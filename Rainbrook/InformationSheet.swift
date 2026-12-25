@@ -217,7 +217,7 @@ struct TrackInformationSheet: View {
         self.runner = runner
         await withTaskCancellationHandler {
             await runner.sendState(of: .shared)
-            if !Task.isCancelled { await runner.send(subject.open) }
+            if !Task.isCancelled { await runner.openInformation(subject, client: client) }
             for await view in await runner.views {
                 guard !Task.isCancelled else { break }
                 self.view = view
@@ -232,7 +232,7 @@ struct TrackInformationSheet: View {
 
     private func retry() {
         guard let runner else { return }
-        Task { await runner.send(subject.open) }
+        Task { await runner.openInformation(subject, client: client) }
     }
 }
 #endif

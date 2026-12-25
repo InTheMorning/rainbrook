@@ -45,6 +45,8 @@ public actor ListRunner<List: CrateList> {
     }
 
     private var pageOptionsTask: Task<Void, Never>?
+    /// True until the list has the options that an open event waits for. The tests wait for its end.
+    var isReadingPageOptions: Bool { pageOptionsTask != nil }
     private var position = ListPosition()
     /// Changes at each open and each close of a page. An open that waited can then find a later event.
     private var pageOpening: UInt64 = 0
@@ -106,6 +108,27 @@ public actor ListRunner<List: CrateList> {
         continuation?.yield(list.view(language: appLanguage))
         if List.isClosed(event) {
             cancelOperations()
+        }
+    }
+
+    /// Sends an open event before an options read ends. Known options go first, so the first track request is a group.
+    /// The event `closed` stops the delivery of the options.
+    private func send(_ open: List.Event, after first: [List.Event] = [], optionsOf client: MusicIndexClient?,
+                      event: @escaping @Sendable (NodeOptions) -> List.Event) async {
+        pageOptionsTask?.cancel()
+        pageOpening &+= 1
+        let opening = pageOpening
+        let known = await client?.cachedNodeOptions
+        guard !stopped, opening == pageOpening else { return }
+        if let known { apply(event(known)) }
+        for item in first { apply(item) }
+        send(open)
+        guard known == nil, let client else { return }
+        pageOptionsTask = Task {
+            let options = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+            guard !Task.isCancelled else { return }
+            pageOptionsTask = nil
+            send(event(options))
         }
     }
 
@@ -418,6 +441,13 @@ extension FeedPage: CrateList {
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
 }
 
+extension ListRunner where List == TrackInformation {
+    /// Opens the sheet before an options read ends. The songs of an episode then use the group request of the node.
+    public func openInformation(_ subject: TrackInformationSubject, client: MusicIndexClient) async {
+        await send(subject.open, optionsOf: client) { .nodeOptions(options: $0) }
+    }
+}
+
 extension TrackInformation: CrateList {
     public typealias Event = TrackInformationEvent
     public typealias View = TrackInformationView
@@ -444,8 +474,7 @@ public struct PageExplicitItems: Sendable {
 }
 
 extension ListRunner where List == FeedPage {
-    /// Opens the page before an options read ends. Known options go first, so the first track request is a group.
-    /// The event `closed` stops the delivery of the options.
+    /// Opens the page before an options read ends.
     public func openPage(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup,
                          explicitItems: PageExplicitItems, client: MusicIndexClient?) async {
         await openPage(.open(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group), explicitItems: explicitItems, client: client)
@@ -453,22 +482,10 @@ extension ListRunner where List == FeedPage {
 
     /// Opens the page of an open event. A track open reads no options.
     public func openPage(_ open: FeedPageEvent, explicitItems: PageExplicitItems, client: MusicIndexClient?) async {
-        pageOptionsTask?.cancel()
         var client = client
         if case .open(_, _, let trackGuid, _) = open, trackGuid != nil { client = nil }
-        pageOpening &+= 1
-        let opening = pageOpening
-        let known = await client?.cachedNodeOptions
-        guard !stopped, opening == pageOpening else { return }
-        if let known { apply(.nodeOptions(options: known)) }
-        apply(.explicitItems(show: explicitItems.show, saved: explicitItems.saved))
-        send(open)
-        guard known == nil, let client else { return }
-        pageOptionsTask = Task {
-            let options = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
-            guard !Task.isCancelled else { return }
-            send(.nodeOptions(options: options))
-        }
+        await send(open, after: [.explicitItems(show: explicitItems.show, saved: explicitItems.saved)],
+                   optionsOf: client) { .nodeOptions(options: $0) }
     }
 
     /// A failed page sends its failed request again. Each other state starts a full read.

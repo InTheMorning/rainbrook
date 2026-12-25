@@ -284,7 +284,7 @@ struct LibraryItemLabel: View {
             HStack {
                 if let number = shownNumber { numberColumn(number) }
                 artwork(size: layout == .manyReleases ? 48 : 44)
-                    .overlay { if isPlaying && layout == .manyReleases { artworkBars } }
+                    .overlay { if isPlaying && layout == .manyReleases { ArtworkBars() } }
                 VStack(alignment: .leading, spacing: 4) {
                     titleText.lineLimit(wrapsText ? nil : TrackRowLines.titleLines(layout))
                     if isPrivate { Text(privateFeedRowMark(language: appLanguage)).font(.caption).foregroundStyle(.secondary) }
@@ -349,14 +349,6 @@ struct LibraryItemLabel: View {
             } else {
                 Text(number, format: .number.grouping(.never).locale(appLocale)).monospacedDigit().foregroundStyle(.secondary)
             }
-        }
-    }
-
-    /// musicindex ADR 0141 R-TRACKROW-3: on the row that plays now, the bars icon is on the artwork.
-    private var artworkBars: some View {
-        ZStack {
-            Rectangle().fill(Color.black.opacity(0.45)).artCorners()
-            NowPlayingBars().foregroundStyle(.white)
         }
     }
 
@@ -647,6 +639,17 @@ extension View {
     /// Use it on a list that has rows with **More** and link rows. The arrow of a `RowLink` then gets the width of
     /// **More** (ADR 0044 item 15).
     func moreColumn(_ hasMore: Bool) -> some View { environment(\.listHasMore, hasMore) }
+}
+
+/// musicindex ADR 0141 R-TRACKROW-3: on the row that plays now, the bars icon is on the artwork.
+struct ArtworkBars: View {
+    var body: some View {
+        ZStack {
+            Rectangle().fill(Color.black.opacity(0.45)).artCorners()
+            // The cover has a fixed size, so a larger icon goes past its edge.
+            NowPlayingBars().font(.system(size: 17)).foregroundStyle(.white)
+        }
+    }
 }
 
 /// musicindex ADR 0141: the bars icon of the row that plays now.

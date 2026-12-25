@@ -58,9 +58,13 @@ struct MainPlaybackButton: View {
 struct TrackSeekRow: View {
     let player: RadioPlayer
     let row: SeekRow?
+    /// ADR 0035 §The songs of an episode item 7: the songs that have marks on the bar.
+    let songs: EpisodeSongList
     var timeStyle = AnyShapeStyle(.secondary)
     var onUse: () -> Void = {}
     var onDragChanged: (Bool) -> Void = { _ in }
+    /// Opens the song list. Nil gives no button (item 12).
+    var onShowSongs: (() -> Void)?
     @State private var seekDraft: Double?
     @State private var isDragging = false
 
@@ -83,6 +87,7 @@ struct TrackSeekRow: View {
                     setDragging(editing)
                 }
                 .frame(minHeight: 44)
+                .overlay { SongMarks(fractions: songs.markFractions(duration: duration)) }
                 .accessibilityLabel("Position")
                 .accessibilityValue(row.spokenValue)
                 .accessibilityAdjustableAction { direction in
@@ -106,21 +111,79 @@ struct TrackSeekRow: View {
             } else {
                 Color.clear.frame(height: 44)
             }
-            HStack {
-                Text(row?.elapsed ?? " ")
-                Spacer()
-                Text(row?.remaining ?? " ")
+            if let onShowSongs, !songs.rows.isEmpty {
+                // A large text does not fit between the times. The button then goes below them.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        time(row?.elapsed)
+                        Spacer()
+                        songsButton(onShowSongs)
+                        Spacer()
+                        time(row?.remaining)
+                    }
+                    VStack(spacing: 4) {
+                        times
+                        songsButton(onShowSongs)
+                    }
+                }
+            } else {
+                times
             }
+        }
+    }
+
+    private var times: some View {
+        HStack {
+            time(row?.elapsed)
+            Spacer()
+            time(row?.remaining)
+        }
+    }
+
+    private func time(_ text: String?) -> some View {
+        Text(text ?? " ")
             .font(.footnote.monospacedDigit())
             .foregroundStyle(timeStyle)
             .accessibilityHidden(true)
+    }
+
+    private func songsButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(songs.buttonText, systemImage: "music.note.list")
+                .font(.subheadline.monospacedDigit())
+                .multilineTextAlignment(.center)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
+        .accessibilityIdentifier("songsButton")
     }
 
     private func setDragging(_ editing: Bool) {
         guard isDragging != editing else { return }
         isDragging = editing
         onDragChanged(editing)
+    }
+}
+
+/// One mark at the start of each song. The marks are not a control.
+private struct SongMarks: View {
+    let fractions: [Double]
+    /// The center of the thumb of the system slider moves between two positions at this distance from the ends.
+    private let thumbInset: CGFloat = 14
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width - thumbInset * 2
+            ForEach(fractions.indices, id: \.self) { index in
+                Capsule()
+                    .fill(.tint)
+                    .frame(width: 2, height: 10)
+                    // The mark is below the track, so the thumb does not hide it.
+                    .position(x: thumbInset + width * fractions[index], y: geometry.size.height / 2 + 13)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

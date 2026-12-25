@@ -192,6 +192,18 @@ final class EpisodePlaySongsTests: XCTestCase {
         XCTAssertEqual(positions(), before)
     }
 
+    func testRowsGiveEachSongBeforeAndAfterTheRead() async throws {
+        let http = SongHTTP()
+        let songs = try makeSongs(http)
+        XCTAssertEqual(songs.rows.map(\.start), [1, 10])
+        XCTAssertEqual(songs.rows.map(\.title), [nil, nil])
+
+        try await readSongs(songs, http, unknownSecond: true)
+
+        XCTAssertEqual(songs.rows.map(\.title), ["First", nil])
+        XCTAssertEqual(songs.rows.map(\.state), [.known, .unknown])
+    }
+
     /// A seek of the player can give a position a small time before its target.
     func testAPositionJustBeforeASongStartIsInThatSong() async throws {
         let http = SongHTTP()

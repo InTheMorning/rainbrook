@@ -12,6 +12,7 @@ struct PlayerView: View {
     /// ADR 0054 §The station list: Play is active only with a selected station.
     private var selectedStation: StationRow? { StationsModel.shared.selected }
     @State private var showingQueue = false
+    @State private var showingSongs = false
     @State private var editedStation: StationEditorTarget?
     @State private var manualSheet: BoostModel.ManualSheet?
     @State private var showingWallet = false
@@ -104,6 +105,9 @@ struct PlayerView: View {
             .sheet(isPresented: $showingQueue) {
                 QueueView(player: player)
             }
+            .sheet(isPresented: $showingSongs) {
+                EpisodeSongSheet(player: player)
+            }
             .fullScreenCover(isPresented: $showingFullScreen, onDismiss: { fullScreenHasPicture = false }) {
                 FullScreenVideo(player: player)
             }
@@ -191,7 +195,8 @@ struct PlayerView: View {
             // ADR 0035 §The player screen item 4: an HLS station keeps the row of the window while it is stopped.
             // A source with no window has no row, and the main control stays at the bottom of the text space.
             if transportSeekRange(source: player.transport) == .item {
-                TrackSeekRow(player: player, row: model.seekRow)
+                TrackSeekRow(player: player, row: model.seekRow, songs: player.songList,
+                             onShowSongs: { showingSongs = true })
             } else if transportHasWindow(source: player.transport) {
                 WindowSeekRow(player: player, row: model.windowRow)
             }

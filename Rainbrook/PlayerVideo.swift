@@ -119,7 +119,7 @@ struct FullScreenVideo: View {
     @ViewBuilder
     private func seekControls(_ model: PlayerScreenView) -> some View {
         if transportSeekRange(source: player.transport) == .item, let row = model.seekRow {
-            TrackSeekRow(player: player, row: row, timeStyle: AnyShapeStyle(.white),
+            TrackSeekRow(player: player, row: row, songs: player.songList, timeStyle: AnyShapeStyle(.white),
                          onUse: { handle(.useControl) }, onDragChanged: { handle(.dragChanged($0)) })
                 .modifier(VideoSeekBackdrop())
         } else if transportHasWindow(source: player.transport), let row = model.windowRow,

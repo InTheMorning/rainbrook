@@ -1,7 +1,6 @@
 # ADR 0035: Transport, seek and the HLS window
 
-- Status: accepted. Each source has code. In §The songs of an episode, the song list and the marks of item 7 have no
-  code. The visual acceptance criteria are open.
+- Status: accepted. Each source has code. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Changed by: [ADR 0047](0047-boosts.md). The player shows the auto-boost heart, not the line (item 8).
 - Changed by: [ADR 0053](0053-a-pause-limit-and-an-offline-drop-limit.md). A pause has a limit of 300 s. At the limit,
@@ -12,6 +11,10 @@
 - Revised: 2026-12-25. §The sources and §The songs of an episode: **Previous**, **Next** and the shown song have code. A
   song starts at `start_time`, because `start_time_secs` has only full seconds. Items 8 to 10 are new
   ([plan](../plans/2026-12-25-episode-songs.md) rule 9).
+- Revised: 2026-12-25. §The songs of an episode: the song list and the marks have code. Item 4 gives a title to a song
+  that musicindex does not have. Items 11 to 14 are new.
+- Operator choice, 2026-12-25: a button below the seek bar opens the song list in a sheet. The alternatives were a
+  section in **Up Next** and a list in place of the cover.
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
   the stall rules and the auto-boost moment.
 - Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
@@ -102,17 +105,26 @@ track. A private item with no known medium is an episode.
    This is the navigation range. Adjacent splits overlap, so `duration_secs` does not give it.
 3. The payable range of a song is different. ADR 0047 §Auto-boost of an on-demand item owns it.
 4. The app gets the title and the artist of a song from its remote item. A remote item that musicindex cannot
-   resolve still gives a song. Its row shows the start time and no title.
+   resolve still gives a song. Its row shows the title "Track not indexed" in the muted color. While a song is not
+   read, or after a failed read, its row shows only the start time.
 5. **Previous** goes to the start of the current song when the position is more than 3 s after that start. Else it
    goes to the start of the song before it. Before the first song, it goes to the start of the episode.
 6. **Next** goes to the start of the next song. After the last song, it plays the next item of the queue.
-7. The seek bar shows one mark at the start of each song. A list of the songs opens from the player. A tap on a
-   row goes to the start of that song.
+7. The seek bar shows one mark at the start of each song, also on the full screen video. The marks are not a control. A
+   list of the songs opens from the player. A tap on a row goes to the start of that song.
 8. The player, the mini player and Now Playing show the title, the artist and the cover of a song in its payable range.
    Outside each payable range, and for a song that musicindex cannot resolve, they show the episode.
 9. A song with no image shows the cover of the episode. A song with no artist shows no artist line.
 10. The elapsed time and the duration stay those of the episode. The info menu and the Library state icon keep the
     episode.
+11. A button between the two times of the seek bar opens the song list in a sheet. The button shows the current song in
+    its navigation range, for example "Song 2 of 19". Before the first song, it shows "Songs".
+12. The button shows only on the player screen, and only for an episode with songs. The full screen video does not have
+    it.
+13. The list has one row for each song, with the cover, the title, the artist and the start time. The current song has
+    the bars icon on its cover (musicindex ADR 0141 R-TRACKROW-3) and a semibold title.
+    A song with no image has the logo shape of musicindex ADR 0122 R-CLIENT-5 there, not the cover of item 9.
+14. The sheet opens at the current song. It stays open after a tap on a row, and it closes when the episode ends.
 
 ### The seek of an on-demand item
 

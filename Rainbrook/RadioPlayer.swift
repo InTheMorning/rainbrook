@@ -62,6 +62,10 @@ final class RadioPlayer: ObservableObject {
     }
     /// ADR 0035 §The songs of an episode item 8: the song that plays, or nil to show the episode.
     @Published private(set) var shownSong: EpisodeSongDisplay?
+    /// ADR 0035 §The songs of an episode items 7 and 11 to 13: the song list of the episode that plays.
+    @Published private(set) var songList = EpisodeSongList.empty
+    /// The rows of the crate that made `songList`.
+    private var songRows: [EpisodeSongRow] = []
     /// The songs of the current queue item, with its ID. A different current item removes them.
     private var episodeSongs: (itemID: String, songs: any EpisodePlayerSongs)?
     /// ADR 0035 §The HLS window: the seek range of the item, or nil when the item has no window.
@@ -136,8 +140,24 @@ final class RadioPlayer: ObservableObject {
         return currentTrackPosition
     }
 
-    /// ADR 0035 §The songs of an episode: calculates the shown song again and publishes only a changed value.
+    /// ADR 0035 §The songs of an episode: calculates the song list again and publishes only a changed value.
+    private func updateSongList() {
+        // A station and a live item have no songs.
+        let rows = lastSource == .track ? episodeSongs?.songs.rows ?? [] : []
+        var next = songList
+        if rows != songRows {
+            songRows = rows
+            next = EpisodeSongList(rows: rows, position: currentTrackPosition, language: appLanguage)
+        } else if !rows.isEmpty {
+            next.move(to: currentTrackPosition)
+        }
+        if next != songList { songList = next }
+    }
+
+    /// ADR 0035 §The songs of an episode: calculates the song list and the shown song again, and publishes only a
+    /// changed value.
     func updateShownSong() {
+        updateSongList()
         // A station and a live item have their own position and their own names.
         let next = lastSource == .track ? episodeSongs?.songs.shownSong(at: currentTrackPosition) : nil
         guard next != shownSong else { return }

@@ -195,8 +195,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
 - An episode with songs has **Previous** and **Next** for its songs, and the player, the mini player and Now Playing show
   the song that plays (ADR 0035 §The songs of an episode). An episode with no known songs has **Back 15 s** and
-  **Forward 30 s** (§The sources). The song list and the song marks have no code
-  ([plan](docs/plans/2026-12-25-episode-songs.md), packet 3). The visual checks are open.
+  **Forward 30 s** (§The sources). A button below the seek bar opens the song list, and
+  the seek bar has a mark at each song ([task](docs/tasks/episode-songs-task-003-song-list.md)). The visual checks are
+  open.
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0057 (the musicindex browser) is accepted. It

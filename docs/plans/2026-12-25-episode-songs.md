@@ -1,7 +1,7 @@
 # Plan: The Songs Of An Episode
 
-- Status: Accepted by the orchestrator on 2026-12-25. The musicindex-lib work and packets 1 and 2 have code.
-  Packet 3 waits for the layout that the operator selects.
+- Status: Accepted by the orchestrator on 2026-12-25. The musicindex-lib work and the three packets have code.
+  The checks of a person on an iPhone are open.
 - Request: operator, 2026-12-25: "i expect VTS to work for podcast episodes in rainbrook".
 - Rules: [ADR 0035](../adr/0035-transport-seek-and-the-hls-window.md) §The songs of an episode,
   [ADR 0047](../adr/0047-boosts.md) §Auto-boost of an on-demand item and §The value of an on-demand item,
@@ -17,7 +17,7 @@ Each fact comes from musicindex.org on 2026-12-25 or from the named source.
 
 - Episode 163 of Homegrown Hits has 16 splits, and Episode 164 has 19. Each has `remotePercentage` 99. None is local.
 - One `POST /v1/track-batch?include=payment_routes` gave the routes of 16 of 16 songs and 18 of 19 songs. The
-  missing one is split 6 of Episode 164. This closes the open point of ADR 0047 about the route.
+  missing one is the seventh split of Episode 164. This closes the open point of ADR 0047 about the route.
 - Two splits of Episode 163 and seven of Episode 164 overlap the next split, by 0.9 s to 4.6 s.
 - The podcast read gives no title for the songs. The batch read gives the titles.
 - `start_time` has fractions of a second. `start_time_secs` has only full seconds.
@@ -109,8 +109,8 @@ Cases in a shared case file:
    sheet, and ADR 0047 with rules 1 to 8. The tests come first.
 2. **Player.** The shown song in the player and in Now Playing, the real `hasSongs`, **Previous** and **Next**, and
    ADR 0035. Before the read is complete, the episode has the skips of 15 s and 30 s.
-3. **Song list and marks.** Two or three layouts as screenshots for the operator. No record changes before the
-   operator selects one.
+3. **Song list and marks.** Layout B of the next section
+   ([task](../tasks/episode-songs-task-003-song-list.md)).
 
 ## Layouts Of Packet 3
 
@@ -124,11 +124,10 @@ tap on a row goes to the start of the song. The prototype is not in Git.
 | B | A button "Song 2 of 19" between the two times. It opens a sheet **Songs**. | The player shows the songs and the place in the episode. The queue does not change. | The cover is approximately 30 points smaller. |
 | C | A button in the toolbar. The list replaces the cover. | The controls stay in view. | Only four rows show. The toolbar has two list icons that look almost the same. |
 
-The recommendation is B. The operator has not selected a layout.
+The operator selected B on 2026-12-25.
 
-A song that musicindex does not have shows only its start time (ADR 0035 §The songs of an episode item 4). The row looks
-empty. The website shows "Track not indexed" for the same split. The recommendation is to use that text and to change
-item 4 with the code.
+A song that musicindex does not have shows "Track not indexed", as the website does for the same split. This is the
+recommendation of the session, and the operator can change it.
 
 ## Open Points
 

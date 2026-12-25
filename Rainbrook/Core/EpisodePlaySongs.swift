@@ -23,6 +23,8 @@ private struct EpisodeSongsIO: CrateList {
 @MainActor
 public protocol EpisodePlayerSongs: AnyObject {
     var ranges: [EpisodeSongRange] { get }
+    /// Each song of the episode, with what the reads know now.
+    var rows: [EpisodeSongRow] { get }
     /// The song to show at `position`, or nil to show the episode.
     func shownSong(at position: Double) -> EpisodeSongDisplay?
     /// The target of **Previous**.
@@ -33,7 +35,7 @@ public protocol EpisodePlayerSongs: AnyObject {
 
 /// A seek to the start of a song can give a position a small time before that start, because the player counts
 /// the time in audio frames.
-private let seekShortfallSeconds = 0.05
+let seekShortfallSeconds = 0.05
 
 /// Keeps the song model and the visits that wait for a read (ADR 0047).
 @MainActor
@@ -106,6 +108,8 @@ public final class EpisodePlaySongs<VisitContext>: EpisodePlayerSongs {
     public func shownSong(at position: Double) -> EpisodeSongDisplay? {
         model.shownSong(position: position + seekShortfallSeconds)
     }
+
+    public var rows: [EpisodeSongRow] { model.songs() }
 
     public func previousPosition(from position: Double) -> Double {
         model.previous(position: position)

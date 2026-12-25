@@ -608,6 +608,8 @@
 	<string>Grille</string>
 	<key>Track</key>
 	<string>Piste</string>
+	<key>Track not indexed</key>
+	<string>Piste non indexée</string>
 	<key>Tracks</key>
 	<string>Pistes</string>
 	<key>Try Again</key>

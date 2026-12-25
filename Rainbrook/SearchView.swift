@@ -40,6 +40,7 @@ struct SearchView: View {
     @State private var tracksRunner: ListRunner<RecentTracksList>?
     @State private var tracksOpened = false
     @State private var recent: RecentFeedsView?
+    @Environment(\.openBrowserRoute) private var openBrowserRoute
     @State private var recentRunner: ListRunner<RecentFeedsList>?
     @State private var podcasts: RecentFeedsView?
     @State private var podcastsRunner: ListRunner<RecentFeedsList>?
@@ -67,6 +68,12 @@ struct SearchView: View {
     private var hasPlaceholder: Bool { parserText == placeholderText }
     /// The browse tab on the screen, or nil while a search text shows the results.
     private var shownTab: BrowseTab? { query.isEmpty ? browse.tab : nil }
+
+    private var shownReleases: RecentFeedsView? {
+        let filter = recent?.releaseFilters.first(where: \.selected)?.filter ?? .all
+        guard filter == browse.releaseFilter else { return nil }
+        return recent
+    }
     private var request: Request { Request(text: query, hasRunner: runner != nil, submission: submission) }
     private var libraryRequest: LibraryRequest { LibraryRequest(query: query, scope: scope, contents: library.contents,
                                                                 hasPlaceholder: hasPlaceholder) }
@@ -116,13 +123,26 @@ struct SearchView: View {
                 SegmentedControl(selection: $browse.tab,
                                  segments: browse.tabs.map { (value: $0, title: $0.title) }, scrollsWhenLabelsDoNotFit: true)
                     .padding(.horizontal)
+                if browse.tab == .releases, let options = recent?.releaseFilters, !options.isEmpty {
+                    SegmentedControl(selection: $browse.releaseFilter,
+                                     segments: options.map { (value: $0.filter, title: $0.label) },
+                                     scrollsWhenLabelsDoNotFit: true)
+                        .padding(.horizontal)
+                        .padding(.top, 8)
+                }
             }
             ZStack {
                 SearchBrowseView(tab: shownTab, releasesView: releasesView,
-                                 recent: recent, artists: artists, tracks: tracks, podcasts: podcasts,
+                                 recent: shownReleases, releaseFilter: browse.releaseFilter, artists: artists, tracks: tracks, podcasts: podcasts,
                                  backstage: backstage,
-                                 reachedEnd: { view in Task { await recentRunner?.reachedEnd(of: view) } },
-                                 retryReleases: { Task { await recentRunner?.send(.open(query: SearchBrowse.releasesQuery)) } },
+                                 reachedEnd: { view in
+                                     Task {
+                                         guard shownTab == .releases, shownReleases == view else { return }
+                                         await recentRunner?.loadMoreReleases(of: view)
+                                     }
+                                 },
+                                 retryReleases: { Task { await recentRunner?.openReleases(browse.releaseFilter) } },
+                                 openSingles: openSingles,
                                  retryTracks: { Task { await tracksRunner?.send(.open) } },
                                  retryPodcasts: { Task { await podcastsRunner?.send(.open(query: SearchBrowse.podcastsQuery)) } },
                                  sendArtist: sendArtist,
@@ -202,6 +222,9 @@ struct SearchView: View {
             guard let old, let hidden = artistLists.runner(for: old) else { return }
             Task { await hidden.releaseRows() }
         }
+        .task(id: browse.releaseFilter) {
+            await recentRunner?.openReleases(browse.releaseFilter)
+        }
         .task(id: artistsOpened) {
             guard artistsOpened else { return }
             await showArtistList(of: .artists) { artists = $0 }
@@ -253,12 +276,15 @@ struct SearchView: View {
             if recentRunner == nil {
                 _ = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
                 await current.bindFilter(SavedCatalogFilter.shared)
-                recentRunner = current
                 await current.sendState(of: .shared)
-                await current.send(.open(query: SearchBrowse.releasesQuery))
+                guard !Task.isCancelled else { return }
+                recentRunner = current
+                await current.openReleases(browse.releaseFilter)
             }
+            guard !Task.isCancelled else { return }
             for await view in await current.views {
                 guard !Task.isCancelled else { break }
+                if view.releaseFilters.isEmpty, browse.releaseFilter != .all { browse.releaseFilter = .all }
                 recent = view
             }
         }
@@ -326,6 +352,15 @@ struct SearchView: View {
                     browse.recentTracks = await follows.client.refreshNodeOptions(now: now).recentTracks
                 }
             }
+        }
+    }
+
+    private func openSingles(_ groupID: String) {
+        let filter = browse.releaseFilter
+        Task {
+            guard let recentRunner, let page = await recentRunner.singlesPage(groupId: groupID),
+                  shownTab == .releases, browse.releaseFilter == filter else { return }
+            openBrowserRoute(.singles(SinglesRoute(groupID: groupID, page: page, runner: recentRunner)))
         }
     }
 

@@ -30,6 +30,8 @@
   button. Its sheet has the support links of the page (musicindex ADR 0166 R-PAGEHEADER-1 and ADR 0167).
 - Revised: 2026-12-24, items 111 and 113 and the new item 124. The menu of the source line has the group **Quality**
   (musicindex ADR 0165 R-SELECT-7).
+- Revised: 2026-12-25, item 34. An artist page and a Backstage page have the sections **Albums and EPs** and
+  **Singles** (musicindex ADR 0169 R-SINGLES-5).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -349,8 +351,8 @@ Settings root.
 33. Each action has a touch target of 44 points (musicindex ADR 0068 R-TARGET-1). Each action has an icon and a
     word. The row scrolls to the side when it is wider than the screen.
 34. After the actions, the page shows the error line or the progress. Then it shows the **Live** section of an
-    artist. Then it shows the tracks, or the linked pages: **Releases** on an artist page, **Playlists** on a curator
-    page.
+    artist. Then it shows the tracks, or the linked pages: **Albums and EPs**, then **Singles**, on an artist page and
+    on a Backstage page (musicindex ADR 0169 R-SINGLES-5), and **Playlists** on a curator page.
 35. The **Tracks** section of a page:
     - The heading row has **Tracks**, **Select** (ADR 0044) and, from 8 tracks, the reverse button of musicindex
       ADR 0054 R-LIST-14.

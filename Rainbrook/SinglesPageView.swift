@@ -1,0 +1,85 @@
+#if os(iOS)
+import MusicIndexFFI
+import RainbrookCore
+import SwiftUI
+
+struct SinglesPageView: View {
+    let route: SinglesRoute
+    let player: RadioPlayer
+    @EnvironmentObject private var follows: FollowsModel
+    @EnvironmentObject private var library: LibraryModel
+    @Environment(\.openBrowserRoute) private var openBrowserRoute
+    @Environment(\.dismiss) private var dismiss
+    @State private var titleVisible = true
+    @State private var allLabel: String?
+    @State private var readCount = false
+    @State private var operation: Task<Void, Never>?
+    @State private var failure = false
+
+    private var page: SinglesPage { route.page }
+    private var explicitItems: PageExplicitItems {
+        PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
+    }
+
+    var body: some View {
+        let artwork = EntityArtworkInput.singles(coverURLs: page.rows.map(\.imageUrl))
+        List {
+            PageHeaderView(kind: .release, title: page.artist, isExplicit: false, subtitle: nil, cover: nil,
+                           entityArtwork: artwork.resolve(), covers: artwork.covers.compactMap { Cover($0, source: .index) },
+                           metadata: PageHeaderText.singlesSpan(oldest: page.oldestDate, newest: page.newestDate),
+                           titleVisible: $titleVisible) {
+                PagePlayButton(title: page.playLabel, playState: .available, loading: operation != nil, play: play)
+                    .frame(maxWidth: .infinity)
+            }
+            if failure {
+                Text("musicindex is not available")
+                    .onAppear { AccessibilityNotification.Announcement(appText("musicindex is not available")).post() }
+            }
+            ForEach(page.rows) { row in
+                RecentSearchReleaseRow(row: row).earlyCoverRow(row.id)
+            }
+            Button { openBrowserRoute(route.allRoute) } label: {
+                Text(allLabel ?? page.allLabel)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+        }
+        .earlyCoverList(EarlyCoverRow.rows(page.rows, id: \.id) { Cover($0.imageUrl, source: .index) })
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: .systemBackground))
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(PageHeaderText.barTitle(pageTitle: page.artist, headerTitleVisible: titleVisible) ?? "")
+        .toolbarRole(.editor)
+        .libraryRowActions(player: player)
+        .task {
+            guard !readCount else { return }
+            let count = await follows.client.singlesCount(for: page.allTarget, filter: SavedCatalogFilter.shared.filter,
+                                                            explicitItems: explicitItems)
+            guard !Task.isCancelled else { return }
+            readCount = true
+            if let count, let updated = await route.runner.singlesPage(groupId: route.groupID, allCount: count) {
+                allLabel = updated.allLabel
+            }
+        }
+        // The page keeps the rows of its opening, so a new filter closes it (musicindex ADR 0169 R-SINGLES-4 item 7).
+        .onChange(of: SavedCatalogFilter.shared.showExplicit) { dismiss() }
+        .onChange(of: SavedCatalogFilter.shared.text) { dismiss() }
+        .onDisappear { operation?.cancel() }
+    }
+
+    private func play() {
+        guard operation == nil else { return }
+        failure = false
+        operation = Task {
+            defer { operation = nil }
+            let releases = await follows.client.loadArtistReleases(page.rows.map(\.feedGuid), explicitItems: explicitItems)
+            guard !Task.isCancelled else { return }
+            let items = releases.flatMap(\.items).compactMap(QueueItem.init)
+            if items.isEmpty { failure = true }
+            else { player.playContext(items, at: 0, title: page.artist) }
+        }
+    }
+}
+#endif

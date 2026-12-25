@@ -233,6 +233,20 @@ extension ListRunner where List == SearchList {
 }
 
 extension ListRunner where List == RecentFeedsList {
+    public func singlesPage(groupId: String, allCount: UInt32? = nil, language: String = appLanguage) -> SinglesPage? {
+        list.singlesPage(groupId: groupId, allCount: allCount, language: language)
+    }
+
+    public func openReleases(_ filter: ReleaseFilter) {
+        guard !Task.isCancelled else { return }
+        send(.open(query: SearchBrowse.releasesQuery(for: filter)))
+    }
+
+    public func loadMoreReleases(of view: RecentFeedsView) {
+        guard !Task.isCancelled, list.view(language: appLanguage) == view else { return }
+        reachedEnd(of: view)
+    }
+
     /// A row near the end of `view` appeared. A failed page loads again only here, because the person scrolled to it.
     public func reachedEnd(of view: RecentFeedsView) {
         position.lastRow = view.rows.last?.id
@@ -696,5 +710,51 @@ extension ListRunner where List == StationIO {
     public func stationSend(_ event: StationEvent) -> StationIO.View {
         send(event)
         return list.view(language: appLanguage)
+    }
+}
+
+extension MusicIndexClient {
+    public func loadArtistReleases(_ feedGuids: [String], explicitItems: PageExplicitItems) async -> [ArtistRelease] {
+        var releases: [ArtistRelease] = []
+        for guid in feedGuids {
+            guard !Task.isCancelled else { break }
+            let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+            if let view = try? await runner.resolved(kind: .release, feedGuid: guid, group: .music,
+                                                      explicitItems: explicitItems, client: self) {
+                releases.append(ArtistRelease(releaseDate: view.release?.releaseDate, items: view.rows.compactMap(\.item)))
+            }
+        }
+        return releases
+    }
+
+    public func singlesCount(for target: SearchListRowTarget, filter: ListFilter,
+                             explicitItems: PageExplicitItems) async -> UInt32? {
+        switch target {
+        case .artistPublisher(let guid, _):
+            let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+            let page = try? await runner.resolved(kind: .artistPublisher, feedGuid: guid, group: .music,
+                                                   explicitItems: explicitItems, client: self)
+            return page?.works?.sections.first { $0.kind == .singles }?.count
+        case .artistName(let key, _):
+            // A node without this list ignores the artist key and gives the releases of each artist (ADR 0050 item 19).
+            guard await readNodeOptions(now: ProcessInfo.processInfo.systemUptime).artistNewest else { return nil }
+            let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+            await runner.send(.filter(filter: filter))
+            await runner.send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
+            let updates = await runner.views
+            var count: UInt32?
+            for await view in updates {
+                if Task.isCancelled { break }
+                if view.state == .loading { continue }
+                if case .paused = view.state { continue }
+                if case .failed = view.state { break }
+                count = view.sections.first { $0.kind == .singles }?.count
+                break
+            }
+            await runner.send(.closed)
+            return count
+        default:
+            return nil
+        }
     }
 }

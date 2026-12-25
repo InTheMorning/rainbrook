@@ -556,6 +556,10 @@ Complete these checks before normal use of the automation.
 | Search for a release with no artist name. | The row shows "Unknown artist" in the muted color. |
 | Remove the text of the saved filter, then open Search and the Library. | No list shows a filter note. |
 | Look at the rows and the tiles of **Releases** and **Podcasts** in Search. | Each shows the dot with the type word. |
+| In Search, open **Releases** with an artist that has many new singles, in rows and in tiles (musicindex ADR 0169). | One row or tile shows the artist, "n Singles" and the dates. |
+| Select **Singles**, then **Albums and EPs**. | Each list shows only its kinds. The groups stay in **Singles**. |
+| Open a group and tap **Play n Singles**. Then tap **All n Singles**. | The first single of the page plays. The artist page opens at **Singles**. |
+| Open an artist and a label with albums and singles. | **Albums and EPs** and **Singles** show with their counts. |
 | In Search, scroll **Tracks** past its first page. | More rows load. |
 | Look at the labels of **Tracks** in Search at the largest text size. | You can read each label. |
 | Open the public playlist `8a9e6834-f8cc-4b85-ac85-2cc718f6d04f` in Light and in Dark. | Each row with a track that the index does not have is gray, and its text is in the muted color. |

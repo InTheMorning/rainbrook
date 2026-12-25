@@ -67,6 +67,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   R-CORE-1). The checks of the operator are open
   ([review 1](docs/reviews/2026-12-10-browse-tabs.md), [review 2](docs/reviews/2026-12-11-tracks-tab.md),
   [review 3](docs/reviews/2026-12-11-shared-browse-logic.md)).
+- The browse tab **Releases** has the kind row, and it shows the singles of one artist as one group with its own page.
+  Artist pages and Backstage pages have the sections **Albums and EPs** and **Singles** (musicindex ADR 0169 R-SINGLES-4
+  to R-SINGLES-6, [task](docs/tasks/singles-task-001-kind-row-groups-and-sections.md)). The crate gives the groups, the
+  sections and the texts. The visual checks of the operator are open.
 - ADR 0058 items 75 to 95 (the Live tab has three segments and stations from a feed) apply musicindex ADR 0140.
   The crate `musicindex-api` holds the segments and the station rules. Swift keeps only the storage, the player and
   the words. The Live tab shows the three segments, **Add** and the stations from a feed. The words **Added** and **Off air** and the

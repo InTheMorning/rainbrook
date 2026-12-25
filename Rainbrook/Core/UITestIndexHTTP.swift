@@ -53,20 +53,23 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     public let artistDownloads: Bool
     public let newItems: Bool
     public let animatedCover: Bool
+    public let singles: Bool
 
     public init(noPodcasts: Bool = false, browseReleases: Bool = false, artistDownloads: Bool = false,
-                newItems: Bool = false, animatedCover: Bool = false) {
+                newItems: Bool = false, animatedCover: Bool = false, singles: Bool = false) {
         self.noPodcasts = noPodcasts
         self.browseReleases = browseReleases
         self.artistDownloads = artistDownloads
         self.newItems = newItems
         self.animatedCover = animatedCover
+        self.singles = singles
     }
 
     public func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         if noPodcasts, url.path == "/v1/live-items" { try await Task.sleep(for: Self.liveDelay) }
         guard let answer = Self.answer(url, noPodcasts: noPodcasts, browseReleases: browseReleases,
-                                       artistDownloads: artistDownloads, newItems: newItems, animatedCover: animatedCover) else {
+                                       artistDownloads: artistDownloads, newItems: newItems, animatedCover: animatedCover,
+                                       singles: singles) else {
             throw URLError(.cannotFindHost)
         }
         return (answer.status, nil, Data(answer.body.utf8))
@@ -79,7 +82,7 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     /// The status and the body for `url`, or nil for a request that fails.
     static func answer(_ url: URL, noPodcasts: Bool = false,
                        browseReleases: Bool = false, artistDownloads: Bool = false, newItems: Bool = false,
-                       animatedCover: Bool = false) -> (status: Int, body: String)? {
+                       animatedCover: Bool = false, singles: Bool = false) -> (status: Int, body: String)? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               "\(components.scheme ?? "")://\(components.host ?? "")" == UITestLaunchData.indexBase else { return nil }
         let query = components.queryItems?.first { $0.name == "q" }?.value
@@ -87,6 +90,7 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
             if components.path.hasPrefix("/podcast/v1/") { return (404, "") }
             if components.path == "/v1/live-items" { return (200, list("[]")) }
         }
+        if singles, let answer = UITestSingles.answer(components) { return (200, answer) }
         if newItems, let answer = newItemsAnswer(path: components.path) { return (200, answer) }
         if animatedCover, let answer = animatedCoverAnswer(path: components.path) { return (200, answer) }
         switch components.path {

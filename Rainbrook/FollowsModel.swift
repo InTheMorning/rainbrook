@@ -37,7 +37,8 @@ final class FollowsModel: ObservableObject {
                               artistDownloads: arguments.contains(UITestLaunchData.artistDownloadsArgument),
                               newItems: arguments.contains(UITestLaunchData.newItemsArgument),
                               animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument)
-                                  || arguments.contains(UITestLaunchData.animatedCopyArgument))
+                                  || arguments.contains(UITestLaunchData.animatedCopyArgument),
+                              singles: arguments.contains(UITestLaunchData.singlesArgument))
             : BrowserHTTP()
         #else
         let debugBase: URL? = nil

@@ -16,6 +16,8 @@
   (items 1, 8, 9, 17 and 31 to 33).
 - Changed by: musicindex ADR 0158 R-AGREED-3 item 7, at musicindex-lib `d2dcb81`. It adds the browse tab
   **Backstage** after **Podcasts** (item 1).
+- Changed by: musicindex ADR 0169 R-SINGLES-4 and R-SINGLES-6, at musicindex-lib `53d3264`. The browse tab **Releases**
+  gets the kind row, and it shows the singles of one artist as one group (item 13).
 - Revised: 2026-12-21. The status line, items 9 and 17, the mechanical criteria and §A Labels tab name **Backstage**,
   as musicindex ADR 0158 R-AGREED-3 gives it. No rule changes.
 - Changes: [ADR 0042](0042-search-reads-the-shared-query-text.md) items 7 and 10 and the visual check "Before a
@@ -101,7 +103,8 @@ gives the start page of Search.
 
 ### The rows
 
-13. **Releases** keeps the rows of the start page of today, with no section heading.
+13. **Releases** has no section heading. musicindex ADR 0169 R-SINGLES-4 owns its kind row ("All", "Albums and EPs" and
+    "Singles") and its groups of singles. R-SINGLES-6 owns the page of a group.
 14. **Artists** follows musicindex ADR 0138 R-ARTIST-3 for the sequence, the dot, the type word and the art.
 15. The second line of an artist is the type word and the number of releases, for example "Artist · 3 releases". One
     release gives "Artist · 1 release". With no known number, the line has only the type word.

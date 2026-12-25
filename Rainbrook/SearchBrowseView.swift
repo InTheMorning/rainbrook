@@ -10,6 +10,7 @@ struct SearchBrowseView: View {
     /// ADR 0050 item 9: the stored view of the Library **Releases**.
     let releasesView: ListView
     let recent: RecentFeedsView?
+    let releaseFilter: ReleaseFilter
     let artists: ArtistBrowseView?
     let tracks: RecentTracksView?
     /// ADR 0050 item 31: the newest shows of the group podcast.
@@ -18,6 +19,7 @@ struct SearchBrowseView: View {
     let backstage: ArtistBrowseView?
     let reachedEnd: (RecentFeedsView) -> Void
     let retryReleases: () -> Void
+    let openSingles: (String) -> Void
     let retryTracks: () -> Void
     let retryPodcasts: () -> Void
     let sendArtist: (ArtistBrowseEvent) -> Void
@@ -31,11 +33,16 @@ struct SearchBrowseView: View {
 
     var body: some View {
         ZStack {
-            NewestBrowseList(filter: recent?.filter, rows: recent?.rows ?? [], state: recent?.state,
-                             isShown: tab == .releases, view: releasesView,
+            NewestBrowseList(filter: recent?.filter, rows: recent.map(ReleaseListItem.items(in:)) ?? [],
+                             state: recent?.state, isShown: tab == .releases, view: releasesView,
                              reachedEnd: { if let recent { reachedEnd(recent) } }, retry: retryReleases,
-                             cover: { Cover($0.imageUrl, source: .index) },
-                             label: { RecentSearchReleaseRow(row: $0, view: releasesView) })
+                             artwork: \.artwork, sourceCount: recent?.rows.count) { item in
+                switch item {
+                case .release(let row): RecentSearchReleaseRow(row: row, view: releasesView)
+                case .singles(let group): SinglesGroupRow(group: group, view: releasesView, open: openSingles)
+                }
+            }
+                .id(releaseFilter)
                 .opacity(tab == .releases ? 1 : 0)
                 .allowsHitTesting(tab == .releases)
             ArtistBrowseListView(view: artists, isShown: tab == .artists, send: sendArtist,
@@ -45,14 +52,14 @@ struct SearchBrowseView: View {
             NewestBrowseList(filter: tracks?.filter, rows: tracks?.rows ?? [], state: tracks?.state,
                              isShown: tab == .tracks, view: .rows,
                              reachedEnd: { if let tracks { reachedTracksEnd(tracks) } }, retry: retryTracks,
-                             cover: { Cover($0.imageUrl, source: .index) }, label: RecentTrackRowView.init)
+                             artwork: { EntityCoverArtwork(cover: Cover($0.imageUrl, source: .index)) }, label: RecentTrackRowView.init)
                 .durationColumn(for: (tracks?.rows ?? []).map { $0.durationSecs.map { Int(clamping: $0) } })
                 .opacity(tab == .tracks ? 1 : 0)
                 .allowsHitTesting(tab == .tracks)
             NewestBrowseList(filter: podcasts?.filter, rows: podcasts?.rows ?? [], state: podcasts?.state,
                              note: podcasts?.note, isShown: tab == .podcasts, view: releasesView,
                              reachedEnd: { if let podcasts { reachedPodcastsEnd(podcasts) } }, retry: retryPodcasts,
-                             cover: { Cover($0.imageUrl, source: .index) },
+                             artwork: { EntityCoverArtwork(cover: Cover($0.imageUrl, source: .index)) },
                              label: { RecentSearchReleaseRow(row: $0, view: releasesView, group: .podcast) })
                 .opacity(tab == .podcasts ? 1 : 0)
                 .allowsHitTesting(tab == .podcasts)
@@ -65,7 +72,7 @@ struct SearchBrowseView: View {
 }
 
 /// The list of **Releases**, **Tracks** and **Podcasts**: the newest rows first, with no heading.
-private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
+private struct NewestBrowseList<Row: Identifiable, Label: View>: View where Row.ID == String {
     let filter: FilterState?
     let rows: [Row]
     let state: ListState?
@@ -75,8 +82,10 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
     let view: ListView
     let reachedEnd: () -> Void
     let retry: () -> Void
-    let cover: (Row) -> Cover?
-    let label: (Row) -> Label
+    let artwork: (Row) -> EntityCoverArtwork
+    var sourceCount: Int? = nil
+    @State private var demand = ArtistRowDemand()
+    @ViewBuilder let label: (Row) -> Label
 
     var body: some View {
         List {
@@ -99,6 +108,13 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
         }
         .contentMargins(.top, 12, for: .scrollContent)
         .earlyCoverList(earlyRows, isShown: isShown)
+        .onChange(of: sourceCount) {
+            guard sourceCount != nil else { return }
+            demand.setRows(rows.map(\.id), laterEdgeCount: 3)
+            checkDemand()
+        }
+        .onChange(of: state) { if sourceCount != nil, state == .idle { checkDemand() } }
+        .onChange(of: isShown) { if sourceCount != nil { checkDemand() } }
     }
 
     private var earlyRows: [EarlyCoverRow] {
@@ -106,11 +122,15 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
         if view == .tiles {
             return TilePair.pairs(rows).map { pair in
                 pair.earlyCoverRow(section: "") { row, width, scale in
-                    EarlyCoverRow.artwork(EntityCoverArtwork(cover: cover(row)), width: width, scale: scale)
+                    EarlyCoverRow.artwork(artwork(row), width: width, scale: scale)
                 }
             }
         }
-        return EarlyCoverRow.rows(rows, id: \.id, cover: cover)
+        return rows.map { row in
+            EarlyCoverRow(id: EarlyCoverID(row.id)) { _, scale in
+                EarlyCoverRow.artwork(artwork(row), width: 44, scale: scale)
+            }
+        }
     }
 
     private var items: some View {
@@ -121,8 +141,45 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View {
     private func item(_ row: Row) -> some View {
         label(row)
             .onAppear {
-                if isShown, rows.suffix(20).contains(where: { $0.id == row.id }) { reachedEnd() }
+                if sourceCount != nil {
+                    demand.setRows(rows.map(\.id), laterEdgeCount: 3)
+                    if demand.appeared(row.id, isShown: isShown).later { reachedEnd() }
+                } else if isShown, rows.suffix(20).contains(where: { $0.id == row.id }) { reachedEnd() }
             }
+            .onDisappear {
+                if sourceCount != nil { demand.disappeared(row.id) }
+            }
+    }
+
+    private func checkDemand() {
+        if isShown, demand.shownAgain().later { reachedEnd() }
+    }
+}
+
+/// A group has no type dot, because it shows a count and no type word (musicindex ADR 0032 R-DOT-1 item 5).
+private struct SinglesGroupRow: View {
+    let group: SinglesGroup
+    let view: ListView
+    let open: (String) -> Void
+
+    var body: some View {
+        let dates = PageHeaderText.singlesSpan(oldest: group.oldestDate, newest: group.newestDate)
+        Button { open(group.id) } label: {
+            HStack {
+                LibraryItemLabel(title: group.artist, isExplicit: false, subtitle: dates, cover: nil,
+                                 typeWord: group.countText, color: ColorTokens.feed, date: nil, view: view,
+                                 marker: .none, showsTypeWordInRows: true,
+                                 entityArtwork: ReleaseListItem.singles(group).artwork)
+                if view != .tiles {
+                    Image(systemName: "chevron.forward").font(.body.weight(.semibold)).imageScale(.small)
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(singlesGroupLabel(group: group, dates: dates, language: appLanguage))
     }
 }
 

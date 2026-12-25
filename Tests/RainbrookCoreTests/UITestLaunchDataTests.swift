@@ -203,7 +203,7 @@ final class UITestLaunchDataTests: XCTestCase {
         _ = try model.update(event: .load(library: Data(contentsOf: libraryFile), follows: nil))
         let library = model.view(language: "en")
         let artist = try XCTUnwrap(library.lists.artists.first { $0.title == "Test Artist" })
-        guard case .artistName(let key, _)? = artist.browserRoute else {
+        guard case .artistName(let key, _, _)? = artist.browserRoute else {
             return XCTFail("The Library has no route to the test artist.")
         }
 

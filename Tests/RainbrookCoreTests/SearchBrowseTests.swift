@@ -12,6 +12,33 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertEqual(model.tab, .artists)
     }
 
+    func testReleaseQueriesKeepTheSelectedKind() {
+        XCTAssertEqual(SearchBrowse().releaseFilter, .all)
+        for kind in [ReleaseFilter.all, .albumsAndEps, .singles] {
+            XCTAssertEqual(SearchBrowse.releasesQuery(for: kind).releases, kind)
+        }
+        XCTAssertNil(SearchBrowse.podcastsQuery.releases)
+    }
+
+    func testArtistSectionKeepsTheFollow() {
+        let name = BrowserRoute.artistName(key: "artist", name: "Artist")
+        let nameSingles = BrowserRoute.artistName(key: "artist", name: "Artist", section: .singles)
+        XCTAssertEqual(nameSingles.follow, name.follow)
+        let publisher = BrowserRoute.artistPublisher(feedGuid: "feed", name: "Artist")
+        let publisherSingles = BrowserRoute.artistPublisher(feedGuid: "feed", name: "Artist", section: .singles)
+        XCTAssertEqual(publisherSingles.follow, publisher.follow)
+    }
+
+    func testSpanDayUsesTheLocalDayAtUnixZero() {
+        let day = PageHeaderText.spanDay(unixSecs: 0, locale: Locale(identifier: "en_US"),
+                                         timeZone: TimeZone(secondsFromGMT: -18_000)!)
+        XCTAssertEqual(day.year, 1969)
+        XCTAssertEqual(day.month, 12)
+        XCTAssertEqual(day.day, 31)
+        XCTAssertEqual(day.monthDayText, "Dec 31")
+        XCTAssertEqual(day.dateText, "Dec 31, 1969")
+    }
+
     /// ADR 0050 item 17 and musicindex ADR 0158 R-AGREED-3 item 7: the crate gives the sequence of the tabs.
     func testTracksTabFollowsTheCapability() {
         var model = SearchBrowse()

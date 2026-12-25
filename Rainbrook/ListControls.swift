@@ -267,7 +267,7 @@ struct LibraryItemLabel: View {
                         if let subtitleSymbol { Image(systemName: subtitleSymbol).accessibilityHidden(true) }
                         Text(subtitle)
                     }
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(wrapsText ? nil : 2)
                     HStack {
                         typeDot
                         Text(typeWord).foregroundStyle(marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.primary))

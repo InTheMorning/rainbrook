@@ -18,6 +18,10 @@ public struct EntityArtworkInput {
         return Self(ownImage: ownImage, candidates: works.map { ($0.imageUrl, .index) })
     }
 
+    public static func singles(coverURLs: [String?]) -> Self {
+        namedArtist(linkImages: coverURLs)
+    }
+
     public static func namedArtist(linkImages: [String?]) -> Self {
         Self(ownImage: nil, candidates: linkImages.map { ($0, .index) })
     }

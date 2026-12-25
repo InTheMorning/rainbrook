@@ -1,10 +1,12 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0057 §The pages: the page that a browser row opens.
 public enum BrowserRoute: Hashable, Sendable {
     case search(query: String)
-    case artistName(key: String, name: String)
-    case artistPublisher(feedGuid: String, name: String)
+    case artistName(key: String, name: String, section: ReleaseSectionKind? = nil)
+    case artistPublisher(feedGuid: String, name: String, section: ReleaseSectionKind? = nil)
+    case singles(SinglesRoute)
     case release(feedGuid: String, title: String, trackGuid: String? = nil)
     case privateRelease(feedGuid: String, title: String)
     case libraryShow(LibraryShowRow)
@@ -46,11 +48,40 @@ public enum BrowserRoute: Hashable, Sendable {
     /// ADR 0057 §Follows item 3: the type and key of the follow.
     public var follow: Follow? {
         switch self {
-        case .artistName(let key, let name): Follow(kind: .artistName, key: key, name: name)
-        case .artistPublisher(let key, let name): Follow(kind: .artistPublisher, key: key, name: name)
+        case .artistName(let key, let name, _): Follow(kind: .artistName, key: key, name: name)
+        case .artistPublisher(let key, let name, _): Follow(kind: .artistPublisher, key: key, name: name)
         case .playlist(let key, let name): Follow(kind: .playlist, key: key, name: name)
         case .curator(let key, let name): Follow(kind: .curator, key: key, name: name)
-        case .release, .privateRelease, .libraryShow, .personalPlaylist, .search, .podcast: nil
+        case .release, .privateRelease, .libraryShow, .personalPlaylist, .search, .podcast, .singles: nil
+        }
+    }
+}
+
+public struct SinglesRoute: Hashable, Sendable {
+    public let groupID: String
+    public let page: SinglesPage
+    public let runner: ListRunner<RecentFeedsList>
+
+    public init(groupID: String, page: SinglesPage, runner: ListRunner<RecentFeedsList>) {
+        self.groupID = groupID
+        self.page = page
+        self.runner = runner
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.groupID == rhs.groupID && lhs.page == rhs.page
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(groupID)
+        hasher.combine(page)
+    }
+
+    public var allRoute: BrowserRoute {
+        switch page.allTarget {
+        case .artistPublisher(let guid, let name): .artistPublisher(feedGuid: guid, name: name, section: .singles)
+        case .artistName(let key, let name): .artistName(key: key, name: name, section: .singles)
+        default: page.allTarget.route
         }
     }
 }

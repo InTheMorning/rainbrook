@@ -1190,7 +1190,7 @@ extension SearchListRunnerTests {
 
     /// **Try Again** of **Releases** and **Podcasts** sends `open` with the query of the tab.
     func testTryAgainSendsTheFailedRequestOfTheNewestFeedsAgain() async throws {
-        for query in [SearchBrowse.releasesQuery, SearchBrowse.podcastsQuery] {
+        for query in [SearchBrowse.releasesQuery(for: .all), SearchBrowse.podcastsQuery] {
             let http = ControlledSearchHTTP()
             let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
             await runner.send(.open(query: query))
@@ -1421,5 +1421,65 @@ extension SearchListRunnerTests {
         await http.answerAll(body: Data(#"{"capabilities":[]}"#.utf8))
         await task.value
         return (http, runner)
+    }
+}
+
+extension SearchListRunnerTests {
+    @MainActor
+    func testSinglesFixtureGivesFilteredGroupsAndArtistCounts() async throws {
+        let base = URL(string: UITestLaunchData.indexBase)!
+        let filter = SavedCatalogFilter(defaults: UserDefaults(suiteName: "singles-\(UUID())")!)
+        let http = UITestIndexHTTP(singles: true)
+        let client = MusicIndexClient(http: http, base: base, savedFilter: filter)
+        _ = await client.readNodeOptions(now: 0)
+        let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+        await runner.bindFilter(filter)
+
+        await runner.openReleases(.all)
+        let all = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        XCTAssertEqual(all.releaseFilters.map(\.filter), [.all, .albumsAndEps, .singles])
+        let items = ReleaseListItem.items(in: all)
+        guard case .singles(let group)? = items.first else { return XCTFail("The first row has no group.") }
+        XCTAssertEqual(group.rows.count, 13)
+        XCTAssertEqual(all.rows.first { $0.title == "Inland EP" }?.kind, .ep)
+
+        var mixed = all
+        mixed.items = [.release(row: group.rows[0]), .singles(group: group), .release(row: UInt32.max)]
+        let mixedItems = ReleaseListItem.items(in: mixed)
+        XCTAssertEqual(mixedItems.count, 2)
+        XCTAssertNotEqual(mixedItems.first?.id, mixedItems.last?.id)
+
+        let page = await runner.singlesPage(groupId: group.id)
+        let opened = try XCTUnwrap(page)
+        let missing = await runner.singlesPage(groupId: "missing")
+        XCTAssertNil(missing)
+
+        await runner.openReleases(.singles)
+        let singles = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        XCTAssertTrue(singles.rows.allSatisfy { $0.kind == .single })
+        await runner.openReleases(.albumsAndEps)
+        let albums = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
+        XCTAssertFalse(albums.rows.contains { $0.kind == .single })
+        XCTAssertEqual(Set(albums.rows.map(\.title)), ["Cedar Album", "Harbor Album"])
+        await runner.send(.closed)
+
+        let guids = opened.rows.prefix(2).reversed().map(\.feedGuid)
+        let loaded = await client.loadArtistReleases(guids, explicitItems: .showAll)
+        XCTAssertEqual(loaded.flatMap(\.items).map(\.feedGuid), guids)
+
+        let publisherCount = await client.singlesCount(for: opened.allTarget, filter: filter.filter, explicitItems: .showAll)
+        XCTAssertEqual(publisherCount, 14)
+        let nameTarget = SearchListRowTarget.artistName(artistKey: UITestSingles.nameKey, name: UITestSingles.nameArtist)
+        let nameCount = await client.singlesCount(for: nameTarget, filter: filter.filter, explicitItems: .showAll)
+        XCTAssertEqual(nameCount, 3)
+        let searchCount = await client.singlesCount(for: .search(query: UITestSingles.artist),
+                                                   filter: filter.filter, explicitItems: .showAll)
+        XCTAssertNil(searchCount)
+
+        let labelRunner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+        let labelPage = try await labelRunner.resolved(kind: .artistPublisher, feedGuid: UITestSingles.labelGUID,
+                                                       group: .music, explicitItems: .showAll, client: client)
+        XCTAssertEqual(labelPage.works?.sections.map(\.kind), [.albumsAndEps, .singles])
+        XCTAssertEqual(labelPage.works?.sections.compactMap(\.count), [1, 1])
     }
 }

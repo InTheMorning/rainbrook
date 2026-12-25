@@ -204,6 +204,8 @@ public enum UITestLaunchData {
     /// needs `argument` too.
     public static let noPodcastsArgument = "-RainbrookUITestNoPodcasts"
 
+    public static let singlesArgument = "-RainbrookUITestSingles"
+
     /// The launch argument that makes the index give the newest releases (`UITestIndexHTTP.browseReleases`). It needs
     /// `argument` too.
     public static let browseReleasesArgument = "-RainbrookUITestBrowseReleases"
@@ -221,7 +223,8 @@ public enum UITestLaunchData {
     public static func reset(defaults: UserDefaults, domain: String, folders: [URL], libraryFile: URL? = nil,
                              coverFolder: URL? = nil, manyReleases: Bool = false, playlistStore: PersonalPlaylistStore? = nil,
                              podcasts: Bool = false, artistDownloadStore: DownloadStore? = nil, newItems: Bool = false,
-                             animatedCover: Bool = false, animatedCopy: Bool = false, fileManager: FileManager = .default) {
+                             animatedCover: Bool = false, animatedCopy: Bool = false, singles: Bool = false,
+                             fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
             let contents = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
@@ -238,6 +241,10 @@ public enum UITestLaunchData {
             storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases, podcasts: podcasts,
                           artistDownloads: artistDownloadStore != nil, newItems: newItems, animatedCover: animatedCover,
                           animatedCopy: animatedCopy, defaults: defaults, fileManager: fileManager)
+            if singles {
+                var cache = CoverDiskCache(folder: coverFolder)
+                UITestSingles.storeCovers(in: &cache)
+            }
             if newItems, let bytes = try? newItemsFollows(now: Int64(Date().timeIntervalSince1970)) {
                 try? bytes.write(to: libraryFile.deletingLastPathComponent().appendingPathComponent("follows.json"))
             }
@@ -350,7 +357,14 @@ public enum UITestLaunchData {
     #endif
 
     /// A 24-bit BMP with a pattern of 4 by 4 cells in two colors. The cells show when a view cuts or stretches it.
-    static func bitmap(width: Int, height: Int) -> Data {
+    static func bitmap(width: Int, height: Int, palette: Int = 0) -> Data {
+        let colors: [([UInt8], [UInt8])] = [
+            ([0x99, 0x33, 0x00], [0x33, 0xAA, 0xFF]),
+            ([0x22, 0x77, 0x44], [0x88, 0xEE, 0x99]),
+            ([0x88, 0x22, 0x66], [0xDD, 0x88, 0xCC]),
+            ([0x00, 0x44, 0x99], [0x44, 0xBB, 0xEE])
+        ]
+        let (darkColor, lightColor) = colors[palette]
         let rowBytes = (width * 3 + 3) / 4 * 4
         let pixelBytes = rowBytes * height
         var data = Data()
@@ -363,7 +377,7 @@ public enum UITestLaunchData {
         for y in 0..<height {
             for x in 0..<width {
                 let dark = (x * 4 / width + y * 4 / height) % 2 == 0
-                data.append(contentsOf: dark ? [0x99, 0x33, 0x00] : [0x33, 0xAA, 0xFF])
+                data.append(contentsOf: dark ? darkColor : lightColor)
             }
             data.append(contentsOf: [UInt8](repeating: 0, count: rowBytes - width * 3))
         }

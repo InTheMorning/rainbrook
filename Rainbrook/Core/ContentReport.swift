@@ -22,7 +22,7 @@ extension ReportSubject {
         switch route {
         case .artistName:
             indexed(kind: .artist, title: title)
-        case .artistPublisher(let guid, _):
+        case .artistPublisher(let guid, _, _):
             indexed(kind: .artist, title: title, feedGuid: guid)
         case .release(let guid, _, _):
             feed(group: .music, title: title, feedGuid: guid)
@@ -34,7 +34,7 @@ extension ReportSubject {
             feed(group: .podcast, title: title, feedGuid: guid)
         case .podcast(.episode(let feedGuid, let trackGuid, _)):
             track(group: .podcast, title: title, feedGuid: feedGuid, trackGuid: trackGuid)
-        case .curator, .personalPlaylist, .privateRelease, .search, .podcast:
+        case .curator, .personalPlaylist, .privateRelease, .search, .podcast, .singles:
             nil
         }
     }

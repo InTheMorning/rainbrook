@@ -8,6 +8,7 @@ extension BrowseTab {
 
 public struct SearchBrowse: Sendable {
     public var tab: BrowseTab = .releases
+    public var releaseFilter: ReleaseFilter = .all
     /// The node gives the list of the newest tracks (ADR 0050 item 17).
     public var recentTracks = false {
         didSet { if !tabs.contains(tab) { tab = .releases } }
@@ -34,7 +35,9 @@ public struct SearchBrowse: Sendable {
 
     /// The query of the browse tab **Releases**. **Try Again** sends the same query, so the crate sends the failed
     /// request again and keeps the rows.
-    public static let releasesQuery = RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil)
+    public static func releasesQuery(for filter: ReleaseFilter) -> RecentFeedsQuery {
+        RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil, releases: filter)
+    }
     /// ADR 0050 item 31: the newest shows of the group podcast.
     public static let podcastsQuery = RecentFeedsQuery(artistKey: nil, medium: nil, limit: nil, group: .podcast)
 }
@@ -154,9 +157,9 @@ public struct ArtistRowDemand: Sendable {
 
     public init() {}
 
-    public mutating func setRows(_ ids: [String]) {
+    public mutating func setRows(_ ids: [String], laterEdgeCount: Int = 20) {
         earlierRows.setRows(ids)
-        later = Set(ids.suffix(20))
+        later = Set(ids.suffix(laterEdgeCount))
     }
 
     /// The loads that the appearance of the row starts.
@@ -218,5 +221,43 @@ public struct LetterRail: Sendable {
             arrival = nil
             hasArrived = false
         }
+    }
+}
+
+public enum ReleaseListItem: Identifiable, Sendable {
+    case release(RecentFeedRow)
+    case singles(SinglesGroup)
+
+    public var id: String {
+        switch self {
+        case .release(let row): "release:\(row.id)"
+        case .singles(let group): "singles:\(group.id)"
+        }
+    }
+
+    public static func items(in view: RecentFeedsView) -> [Self] {
+        view.items.compactMap { item in
+            switch item {
+            case .release(let index):
+                view.rows.indices.contains(Int(index)) ? .release(view.rows[Int(index)]) : nil
+            case .singles(let group):
+                .singles(group)
+            }
+        }
+    }
+
+    public var artwork: EntityCoverArtwork {
+        switch self {
+        case .release(let row):
+            Cover(row.imageUrl, source: .index).map(EntityCoverArtwork.image) ?? .placeholder
+        case .singles(let group):
+            EntityArtworkInput.singles(coverURLs: group.coverImageUrls).resolve()
+        }
+    }
+}
+
+extension ReleaseSection {
+    public func listedRows<Row>(in source: [Row]) -> [Row] {
+        rows.compactMap { source.indices.contains(Int($0)) ? source[Int($0)] : nil }
     }
 }

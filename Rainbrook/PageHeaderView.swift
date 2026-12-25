@@ -107,16 +107,7 @@ struct PageActionRow<Right: View>: View {
                 .disabled(playState != .available || loading)
                 .frame(width: 64)
                 Spacer(minLength: 12)
-                Button(action: play) {
-                    HStack {
-                        if loading { ProgressView().tint(Color.onAccent) }
-                        Label("Play", systemImage: "play.fill").labelStyle(.titleAndIcon)
-                    }
-                    .frame(minWidth: 100, minHeight: 44)
-                    .foregroundStyle(Color.onAccent)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(playState != .available || loading)
+                PagePlayButton(title: appText("Play"), playState: playState, loading: loading, play: play)
                 Spacer(minLength: 12)
             } else {
                 Spacer()
@@ -124,6 +115,26 @@ struct PageActionRow<Right: View>: View {
             right().fixedSize(horizontal: false, vertical: true).frame(width: 64).frame(minHeight: 64)
             if playState == .none { Spacer() }
         }
+    }
+}
+
+struct PagePlayButton: View {
+    let title: String
+    let playState: PagePlay
+    let loading: Bool
+    let play: () -> Void
+
+    var body: some View {
+        Button(action: play) {
+            HStack {
+                if loading { ProgressView().tint(Color.onAccent) }
+                Label(title, systemImage: "play.fill").labelStyle(.titleAndIcon)
+            }
+            .frame(minWidth: 100, minHeight: 44)
+            .foregroundStyle(Color.onAccent)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(playState != .available || loading)
     }
 }
 

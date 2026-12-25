@@ -75,7 +75,9 @@ public final class SavedCatalogFilter {
         guard self.fields != fields else { return }
         self.fields = fields
         if filter.text.isEmpty {
-            guard !showExplicit, Self.explicitFields(fields) != Self.explicitFields(filter.fields) else { return }
+            let explicitChanged = !showExplicit && Self.explicitFields(fields) != Self.explicitFields(filter.fields)
+            let recentFieldsChanged = fields.lists["feeds/recent"] != filter.fields.lists["feeds/recent"]
+            guard explicitChanged || recentFieldsChanged else { return }
         }
         updateFilter(showExplicit: showExplicit)
     }

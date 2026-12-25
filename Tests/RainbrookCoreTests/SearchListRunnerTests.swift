@@ -56,6 +56,67 @@ final class SearchListRunnerTests: XCTestCase {
     func testLiveTabWake() async throws { try await checkLive(.wake) }
     func testLiveTabMyStationsOpen() async throws { try await checkMyStations(.open) }
 
+    func testTrackInformationUsesTheRunnerPauseAndRetriesAFailedRead() async throws {
+        let http = ControlledSearchHTTP()
+        let clock = SearchClock(100)
+        let timer = SearchSleep()
+        let runner = ListRunner(list: TrackInformation(baseUrl: base.absoluteString), http: http,
+                                clock: { clock.read() }, sleep: { try await timer.sleep($0) })
+        let subject = try XCTUnwrap(TrackInformationSubject(feedGuid: "f", trackGuid: "t", group: .podcast))
+        await runner.send(subject.open)
+        await http.waitForCalls(1)
+        await http.failAll()
+        let failure = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
+        XCTAssertNotNil(failure.retryText)
+
+        await runner.send(subject.open)
+        await http.waitForCalls(2)
+        await http.answerFirst(status: 429, retryAfter: "2", body: Data())
+        let paused = try await Self.listView(runner) { $0.state == .paused(untilMs: 2_100) }
+        XCTAssertNil(paused.sheet)
+        let duration = await timer.waitForSleep()
+        XCTAssertEqual(duration, .seconds(2))
+        clock.set(2_100)
+        await timer.wake()
+        await http.waitForCalls(3)
+
+        let urls = await http.urls()
+        XCTAssertEqual(urls.count, 3)
+        XCTAssertEqual(Set(urls).count, 1)
+        XCTAssertEqual(urls.first?.path, "/podcast/v1/feeds/f/tracks/t")
+        let query = urls.first.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems }
+        XCTAssertEqual(query?.first { $0.name == "include" }?.value,
+                       "source_links,source_contributors,value_blocks,value_time_splits,local_value_time_splits")
+        await http.answerAll(body: Self.informationTrack)
+        let view = try await Self.listView(runner) { $0.state == .idle }
+        XCTAssertEqual(view.sheet?.subjectTitle, "Episode")
+        XCTAssertEqual(view.sheet?.links?.rows.first?.url, "https://episode.example/")
+        await runner.send(.closed)
+    }
+
+    func testClosingTrackInformationCancelsItsRead() async throws {
+        let http = ControlledSearchHTTP()
+        let runner = ListRunner(list: TrackInformation(baseUrl: base.absoluteString), http: http)
+        await runner.send(.open(feedGuid: "f", trackGuid: "t", group: .music))
+        await http.waitForCalls(1)
+        await runner.send(.closed)
+        await http.answerAll(body: Self.informationTrack)
+        _ = await http.waitForCompletions(1)
+        let cancellations = await http.cancellations()
+        XCTAssertEqual(cancellations, 1)
+        let view = try await Self.listView(runner) { $0.state == .idle }
+        XCTAssertNil(view.sheet)
+        XCTAssertNil(view.emptyText)
+    }
+
+    private static let informationTrack = Data("""
+        {"data":{"feed_guid":"f","track_guid":"t","title":"Episode","feed_title":"Show",
+        "created_at":0,"updated_at":0,"explicit":false,"source_links":[
+        {"entity_id":"t","entity_type":"track","extraction_path":"entity.link","link_type":"website",
+        "observed_at":0,"position":0,"source":"rss","url_scheme_added":false,"url":"https://episode.example/"}]},
+        "pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}
+        """.utf8)
+
     private enum Scenario { case open, closed, paused, wake }
 
     private func checkSearch(_ scenario: Scenario) async throws {

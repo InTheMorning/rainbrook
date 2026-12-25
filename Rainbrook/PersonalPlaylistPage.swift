@@ -32,7 +32,7 @@ struct PersonalPlaylistPage: View {
         let states = pageDownloads(trackGuids: tracks, trackCount: tracks.count) {
             downloads.state(trackGuid: $0, library: library)
         }
-        return pageActions(kind: .personalPlaylist, canPlay: !tracks.isEmpty, hasFunding: false,
+        return pageActions(kind: .personalPlaylist, canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
                            trackCount: UInt32(clamping: tracks.count), downloads: states, privateFeed: false, language: appLanguage)
     }
 
@@ -188,8 +188,9 @@ private struct PersonalTrackRow: View {
     var body: some View {
         let track = row.entry.track
         let state = downloads.state(trackGuid: track.trackGuid, library: library)
+        let subject = track.informationSubject
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
-            place: .playlist, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate
+            place: .playlist, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate, hasGuids: subject != nil
         ), language: appLanguage)
         Group {
             if entries.count >= 2 {
@@ -197,7 +198,7 @@ private struct PersonalTrackRow: View {
             } else { label(showsMore: !actions.menu.isEmpty) }
         }
         .libraryRowFailure(anchorID: row.id)
-        .trackRowActions(actions, title: track.title, isPresented: $showingMore, reportSubject: track.reportSubject) { action in
+        .trackRowActions(actions, title: track.title, isPresented: $showingMore, reportSubject: track.reportSubject, informationSubject: subject) { action in
             if action == .copyRssUrl {
                 UIPasteboard.general.string = LibraryMoreItem(track: track, anchorID: row.id).copyURL
             } else if let mapped = MoreAction(action) {

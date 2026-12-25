@@ -131,14 +131,27 @@ private struct RecentTrackRowView: View {
     let row: RecentTrackRow
 
     var body: some View {
+        let target = LibraryAddTarget.track(feedGuid: row.feedGuid, trackGuid: row.trackGuid, group: .music)
+        Group {
+            if let subject = TrackInformationSubject(target: target) {
+                SearchTrackActions(subject: subject, title: row.title, anchorID: row.id) { more in
+                    rowLink(target: target, more: more)
+                }
+            } else {
+                rowLink(target: target)
+            }
+        }
+        .libraryRowFailure(anchorID: row.id)
+    }
+
+    private func rowLink(target: LibraryAddTarget, more: (() -> Void)? = nil) -> some View {
         NavigationLink(value: row.target.route) {
             TrackRowLabel(trackGuid: row.trackGuid, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle,
                           cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) },
                           showsTypeDotInRows: true, subtitleIsMuted: row.subtitleIsFallback,
-                          addTarget: .track(feedGuid: row.feedGuid, trackGuid: row.trackGuid, group: .music), anchorID: row.id)
+                          addTarget: target, anchorID: row.id, more: more)
         }
         .buttonStyle(.plain)
-        .libraryRowFailure(anchorID: row.id)
     }
 }
 

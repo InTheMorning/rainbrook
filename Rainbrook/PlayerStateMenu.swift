@@ -27,7 +27,7 @@ struct PlayerStateMenu: View {
                 StateMenu(
                     items: MusicIndexFFI.trackRowActions(input: TrackRowInput(
                         // `playable` and `privateFeed` have no effect in the player.
-                        place: .player, state: state, selecting: false, playable: true, privateFeed: false
+                        place: .player, state: state, selecting: false, playable: true, privateFeed: false, hasGuids: false
                     ), language: appLanguage).menu,
                     addTarget: addTarget, perform: perform
                 )

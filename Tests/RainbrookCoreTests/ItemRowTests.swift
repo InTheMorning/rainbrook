@@ -215,7 +215,7 @@ final class ItemRowTests: XCTestCase {
         ]
         for (state, actions) in expected {
             let menu = trackRowActions(input: TrackRowInput(
-                place: .player, state: state, selecting: false, playable: true, privateFeed: false
+                place: .player, state: state, selecting: false, playable: true, privateFeed: false, hasGuids: false
             ), language: "en").menu
             XCTAssertEqual(menu.map(\.action), actions, "musicindex ADR 0126 R-LIBRARY-6: \(state)")
             XCTAssertEqual(playerItemTap(state: state), .more)
@@ -228,11 +228,43 @@ final class ItemRowTests: XCTestCase {
         XCTAssertFalse(player.contains("TrackStateControl("), "ADR 0058 item 51: use PlayerStateMenu in the player.")
     }
 
+    func testTrackInformationUsesTheMenuAndHasNoSwipeAction() {
+        XCTAssertEqual(SlideGlyph.forAction(.information).symbol, "info.circle")
+        XCTAssertNil(MoreAction(.information))
+        for place in [TrackRowPlace.list, .new, .playlist, .upNext] {
+            let actions = trackRowActions(input: TrackRowInput(place: place, state: .inLibrary,
+                                                              selecting: false, playable: true,
+                                                              privateFeed: false, hasGuids: true), language: "en")
+            XCTAssertEqual(Array(actions.menu.map(\.action).suffix(2)), [.information, .report])
+            XCTAssertFalse((actions.leading + actions.trailing).map(\.action).contains(.information))
+            XCTAssertNotEqual(actions.leadingFull, .information)
+            XCTAssertNotEqual(actions.trailingFull, .information)
+            if place == .new {
+                let newRow = TrackRowActions.newRow(menu: actions.menu)
+                XCTAssertEqual(newRow.menu, actions.menu)
+                XCTAssertFalse(newRow.trailing.map(\.action).contains(.information))
+                XCTAssertNotEqual(newRow.trailingFull, .information)
+            }
+        }
+    }
+
+    func testPrivateTracksAndRowsWithoutTwoGUIDsHaveNoInformationAction() {
+        XCTAssertNil(TrackInformationSubject(feedGuid: "private:feed", trackGuid: "t", group: .music))
+        XCTAssertNil(TrackInformationSubject(feedGuid: "f", trackGuid: "", group: .music))
+        XCTAssertNil(TrackInformationSubject(feedGuid: nil, trackGuid: "t", group: .music))
+        for (privateFeed, hasGuids) in [(true, true), (false, false)] {
+            let actions = trackRowActions(input: TrackRowInput(place: .list, state: .inLibrary,
+                                                              selecting: false, playable: true,
+                                                              privateFeed: privateFeed, hasGuids: hasGuids), language: "en")
+            XCTAssertFalse(actions.menu.map(\.action).contains(.information))
+        }
+    }
+
     func testNoSecondRowViewDrawsTheRowParts() throws {
         // PageHeaderView shows page artwork. Live items and stations have their own rows. Artwork.swift holds
         // EntityArtworkView, which draws one cover or the placeholder with BrowserArtwork.
         let allowed: [String: Set<String>] = ["BrowserArtwork(": ["Artwork.swift", "PageHeaderView.swift", "LiveView.swift",
-                                                                 "StationsSection.swift"],
+                                                                 "StationsSection.swift", "InformationSheet.swift"],
                                              "LibraryStatePicture(": ["BrowserPages.swift"],
                                              "LibraryStateIcon(": ["PlayerStateMenu.swift"]]
         for part in ["BrowserArtwork(", "LibraryStateIcon(", "LibraryStatePicture(", "playTimeText("] {

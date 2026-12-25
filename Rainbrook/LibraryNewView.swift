@@ -55,7 +55,8 @@ private struct LibraryNewRow: View {
 
     var body: some View {
         let track = track
-        let actions = actions(for: track)
+        let subject = track == nil ? row.informationSubject : track?.informationSubject
+        let actions = actions(for: track, subject: subject)
         let reportSubject = track == nil ? row.reportSubject : track?.reportSubject
         HStack {
             if let route = BrowserRoute(pageOpen: row.pageOpen, title: row.title) {
@@ -72,7 +73,8 @@ private struct LibraryNewRow: View {
             LibraryNewDot()
         }
         .libraryRowFailure(anchorID: row.id)
-        .trackRowActions(actions, title: row.title, isPresented: $showingMore, reportSubject: reportSubject) { action in
+        .trackRowActions(actions, title: row.title, isPresented: $showingMore, reportSubject: reportSubject,
+                         informationSubject: subject) { action in
             if action == .markHeard {
                 guard library.contents.lists.new.sections.contains(where: { $0.rows.contains { $0.id == row.id } }),
                       library.send(.markHeard(rowId: row.id)) else { return }
@@ -89,16 +91,14 @@ private struct LibraryNewRow: View {
         }
     }
 
-    private func actions(for track: LibraryTrack?) -> TrackRowActions {
-        if let track {
-            return MusicIndexFFI.trackRowActions(input: TrackRowInput(
-                place: .new, state: downloads.state(trackGuid: track.trackGuid, library: library),
-                selecting: false, playable: true, privateFeed: track.isPrivate
-            ), language: appLanguage)
-        }
-        let trailing = row.menu.filter { $0.action != .report }
-        return TrackRowActions(menu: row.menu, leading: [], leadingFull: nil,
-                               trailing: trailing, trailingFull: trailing.first?.action)
+    private func actions(for track: LibraryTrack?, subject: TrackInformationSubject?) -> TrackRowActions {
+        guard row.kind == .track else { return .newRow(menu: row.menu) }
+        let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
+            place: .new, state: track.map { downloads.state(trackGuid: $0.trackGuid, library: library) } ?? .notInLibrary,
+            selecting: false, playable: track != nil, privateFeed: track?.isPrivate == true, hasGuids: subject != nil
+        ), language: appLanguage)
+        if track != nil { return actions }
+        return .newRow(menu: actions.menu.filter { [.markHeard, .information, .report].contains($0.action) })
     }
 }
 

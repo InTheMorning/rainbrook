@@ -6,15 +6,27 @@ import RainbrookCore
 @MainActor
 private struct TrackRowActionsModifier: ViewModifier {
     @EnvironmentObject private var undoCenter: UndoCenter
+    @EnvironmentObject private var follows: FollowsModel
+    @Environment(\.openBrowserRoute) private var openBrowserRoute
+    @State private var information: InformationPresentation?
+    @State private var informationRoute: BrowserRoute?
     @State private var pendingAction: TrackRowAction?
     var report = ContentReport()
     let actions: TrackRowActions
     let title: String
     @Binding var isPresented: Bool
     let reportSubject: ReportSubject?
+    let informationSubject: TrackInformationSubject?
     let accessibleMenu: Bool
     let isEnabled: (TrackRowAction) -> Bool
     let perform: (TrackRowAction) -> Void
+
+    private struct InformationPresentation: Identifiable {
+        let subject: TrackInformationSubject
+        let title: String
+
+        var id: TrackInformationSubject { subject }
+    }
 
     func body(content: Content) -> some View {
         content
@@ -46,9 +58,19 @@ private struct TrackRowActionsModifier: ViewModifier {
             }
             .contextMenu { buttons(actions.menu, select: performAction) }
             .contentReportSheet(report)
+            .sheet(item: $information, onDismiss: openInformationRoute) { selection in
+                TrackInformationSheet(subject: selection.subject, title: selection.title, client: follows.client,
+                                      open: { informationRoute = $0 })
+            }
             .accessibilityActions {
                 if accessibleMenu { buttons(actions.menu, select: performAction) }
             }
+    }
+
+    private func openInformationRoute() {
+        guard let informationRoute else { return }
+        self.informationRoute = nil
+        openBrowserRoute(informationRoute)
     }
 
     private func performPendingAction() {
@@ -59,6 +81,11 @@ private struct TrackRowActionsModifier: ViewModifier {
 
     private func performAction(_ action: TrackRowAction) {
         switch action {
+        case .information:
+            if let informationSubject {
+                information = InformationPresentation(subject: informationSubject, title: title)
+            }
+            return
         case .report:
             if let reportSubject { report.open(reportSubject) }
             return
@@ -73,7 +100,13 @@ private struct TrackRowActionsModifier: ViewModifier {
     @ViewBuilder
     private func buttons(_ items: [TrackRowItem], slide: Bool = false,
                          select: @escaping (TrackRowAction) -> Void) -> some View {
-        ForEach(items.filter { $0.action != .report || (!slide && reportSubject != nil) }, id: \.action) { item in
+        ForEach(items.filter { item in
+            switch item.action {
+            case .information: !slide && informationSubject != nil
+            case .report: !slide && reportSubject != nil
+            default: true
+            }
+        }, id: \.action) { item in
             let glyph = SlideGlyph.forAction(item.action)
             let button = Button(role: slide && item.destructive ? .destructive : nil) {
                 select(item.action)
@@ -93,13 +126,59 @@ private struct TrackRowActionsModifier: ViewModifier {
     }
 }
 
+struct SearchTrackActions<Label: View>: View {
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var follows: FollowsModel
+    @EnvironmentObject private var undoCenter: UndoCenter
+    @Environment(\.libraryRowActions) private var libraryActions
+    @State private var showingMore = false
+
+    let subject: TrackInformationSubject
+    let title: String
+    let anchorID: String
+    @ViewBuilder let label: (@escaping () -> Void) -> Label
+
+    /// A search row has no audio. A track of the Library has it, so only that row can play.
+    private var libraryTrack: LibraryTrack? {
+        library.contents.allTracks.first { $0.feedGuid == subject.feedGuid && $0.trackGuid == subject.trackGuid }
+    }
+
+    var body: some View {
+        let state = downloads.state(trackGuid: subject.trackGuid, library: library)
+        let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
+            place: .list, state: state, selecting: false, playable: libraryTrack != nil, privateFeed: false, hasGuids: true
+        ), language: appLanguage)
+        HStack {
+            label { showingMore = true }
+                .navigationLinkIndicatorVisibility(.hidden)
+            MoreButton { showingMore = true }
+        }
+        .trackRowActions(actions, title: title, isPresented: $showingMore,
+                         reportSubject: subject.reportSubject(title: title), informationSubject: subject, perform: perform)
+    }
+
+    private func perform(_ action: TrackRowAction) {
+        if let track = libraryTrack, let mapped = MoreAction(action) {
+            libraryActions?.perform(mapped, item: LibraryMoreItem(track: track, anchorID: anchorID),
+                                    library: library, downloads: downloads, undoCenter: undoCenter)
+        } else if action == .addToLibrary || action == .download {
+            libraryActions?.add(.track(feedGuid: subject.feedGuid, trackGuid: subject.trackGuid, group: subject.group),
+                                anchorID: anchorID, client: follows.client, library: library,
+                                downloads: downloads, undoCenter: undoCenter, download: action == .download)
+        }
+    }
+}
+
 extension View {
     @MainActor func trackRowActions(_ actions: TrackRowActions, title: String, isPresented: Binding<Bool>,
-                         reportSubject: ReportSubject?, accessibleMenu: Bool = false,
+                         reportSubject: ReportSubject?, informationSubject: TrackInformationSubject?,
+                         accessibleMenu: Bool = false,
                          isEnabled: @escaping (TrackRowAction) -> Bool = { _ in true },
                          perform: @escaping (TrackRowAction) -> Void) -> some View {
         modifier(TrackRowActionsModifier(actions: actions, title: title, isPresented: isPresented,
-                                         reportSubject: reportSubject, accessibleMenu: accessibleMenu,
+                                         reportSubject: reportSubject, informationSubject: informationSubject,
+                                         accessibleMenu: accessibleMenu,
                                          isEnabled: isEnabled, perform: perform))
     }
 }

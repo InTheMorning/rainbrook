@@ -194,7 +194,7 @@ public enum MoreAction: CaseIterable, Sendable {
         case .removeDownload: self = .removeDownload
         case .removeFromLibrary: self = .removeFromLibrary
         case .removeFromPlaylist: self = .removeFromPlaylist
-        case .copyRssUrl, .removeFromUpNext, .markHeard, .report: return nil
+        case .copyRssUrl, .removeFromUpNext, .markHeard, .information, .report: return nil
         }
     }
 }

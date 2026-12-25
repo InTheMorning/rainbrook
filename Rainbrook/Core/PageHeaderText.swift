@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// musicindex ADR 0142: the date text and the navigation title of a page.
+/// musicindex ADR 0166: the date text and the navigation title of a page.
 public enum PageHeaderText {
     /// Formats the date in the language and the time zone of the reader.
     public static func date(unixSecs: Int64, part: PageDatePart?, locale: Locale = appLocale,

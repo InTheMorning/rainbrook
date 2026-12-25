@@ -55,6 +55,13 @@ final class InfoMenuTests: XCTestCase {
                        [.openUrl(url: "https://musicindex.org/#feed=feed")])
     }
 
+    func testPodcastListingHasTheGroup() {
+        let input = InfoMenuInput.player(song: nil, trackTitle: "Episode", feedGuid: "show", feed: nil,
+                                         group: .podcast, supportLinks: [], station: nil)
+        XCTAssertEqual(infoMenuState(input: input, language: "en").groups.first?.entries.map(\.action),
+                       [.openUrl(url: "https://musicindex.org/#feed=show&group=podcast")])
+    }
+
     func testTheSongOfAQueueItemOpensItsPageAndTheSupportLinksFollow() throws {
         let item = QueueItem(group: .podcast, feedGuid: "s1", trackGuid: "e1", title: "Episode",
                              audioURL: URL(string: "https://example.org/e1.mp3")!)

@@ -28,7 +28,7 @@ final class LibraryAddTargetTests: XCTestCase {
                                       releaseArtistSource: nil, publishers: [])
         let item = FeedPageItem(isExplicit: false, group: .music, feedGuid: "r", trackGuid: "t", title: "Track", artist: nil,
                                 imageUrl: nil, audioUrl: "relative.mp3", candidates: [], versions: [], durationSecs: nil)
-        let row = FeedPageRow(isExplicit: false, id: 0, title: "Track", titleIsFallback: false, artist: nil,
+        let row = FeedPageRow(isExplicit: false, id: 0, feedGuid: "r", trackGuid: "t", title: "Track", titleIsFallback: false, artist: nil,
                              artistIsFallback: false, durationSecs: nil, imageUrl: nil,
                              pending: false, item: item, queueIndex: 0)
         let page = FeedPageView(isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
@@ -50,7 +50,7 @@ final class LibraryAddTargetTests: XCTestCase {
         var current = selected
         current.audioUrl = "https://example.org/t.mp3"
         current.candidates = [MediaCandidate(kind: .enclosure, mimeType: nil, sources: ["https://example.org/t.mp3"])]
-        let row = FeedPageRow(isExplicit: false, id: 0, title: "Track", titleIsFallback: false, artist: nil,
+        let row = FeedPageRow(isExplicit: false, id: 0, feedGuid: "r", trackGuid: "t", title: "Track", titleIsFallback: false, artist: nil,
                               artistIsFallback: false, durationSecs: nil, imageUrl: nil,
                               pending: false, item: current, queueIndex: 0)
         let page = FeedPageView(isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
@@ -232,7 +232,8 @@ final class LibraryAddTargetTests: XCTestCase {
         XCTAssertEqual(show.libraryAdd, .releaseFeed(feedGuid: "r", group: .podcast))
         XCTAssertEqual(episode.libraryAdd, .track(feedGuid: "r", trackGuid: "t", group: .podcast))
         let release = searchRow(.feed, id: "r", target: .release(feedGuid: "r", title: "Release"))
-        let track = searchRow(.track, id: "t", target: .release(feedGuid: "r", title: "Release"))
+        let track = searchRow(.track, id: "t", target: .track(feedGuid: "r", trackGuid: "t", title: "Track"))
+        XCTAssertEqual(track.target.route, .release(feedGuid: "r", title: "Track", trackGuid: "t"))
         XCTAssertEqual(release.libraryAdd, .releaseFeed(feedGuid: "r", group: .music))
         XCTAssertEqual(track.libraryAdd, .track(feedGuid: "r", trackGuid: "t", group: .music))
         XCTAssertNil(searchRow(.feed, id: "p", target: .playlist(feedGuid: "p", title: "Playlist")).libraryAdd)

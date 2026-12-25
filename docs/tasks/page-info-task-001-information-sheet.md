@@ -9,21 +9,44 @@ keeps its rule IDs. The crate work is `/home/citizen/build/musicindex-lib/docs/t
 
 The **subject** is the feed or the track whose data the sheet shows.
 
-**Start condition.** [Source task 002](source-task-002-typed-station-stream.md) is committed. The main session changes
-the pin and builds the binding. Do not build the binding again. `PageInfo` is the planned name of the crate model. The
-main session writes the final names here before the work starts.
+The pin is musicindex-lib `8b7b59d`, and the binding is built. Do not build it again. The generated Swift is
+`Vendor/musicindex-ffi/MusicIndexFFI/MusicIndexFFI.swift`.
+
+## The names of the binding
+
+- A page: `FeedPageHeader.information: InformationSheet?` is the sheet. `PageActions.information: Bool` shows the button.
+- A track row: the object `TrackInformation` with `TrackInformationEvent`, `TrackInformationView` and `ListEffect`.
+- The records: `InformationSheet`, `InformationLinks`, `InformationLink`, `InformationPayments`, `InformationBlock`,
+  `PaymentRoutes`, `PaymentRouteSegment`, `PaymentRouteGroup`, `PaymentRoute`, `InformationTimeSplit`,
+  `InformationSplitRecipients` (`local`, `remote`), `InformationCredits` and `InformationCredit`.
+- `TrackRowAction.information` is the menu item of a track row.
+- `FeedPageRow.feedGuid` and `FeedPageRow.trackGuid` give the subject of a page row, also for a row that cannot play.
+
+These changes of the binding need an edit in each caller, also in the tests:
+
+- `SearchListRowTarget.track(feedGuid, trackGuid, title)` is a new case. Its route is
+  `BrowserRoute.release(feedGuid:title:trackGuid:)`.
+- `pageActions` has the new parameter `hasInformation` after `hasFunding`. A page gives `header.information != nil`. A
+  personal playlist and a private release give `false`.
+- `TrackRowInput.hasGuids` is new. It is `true` only for a row with a feed GUID and a track GUID of the index that are
+  not empty. A row of a private feed gives `false`.
+- `InfoMenuInput.group` is new. It is the medium group of the play. A podcast then gets `&group=podcast` in its site
+  address. Use the group that the queue item or the play feed already has. With no known group, use `.music`.
 
 ## What the crate must give
 
-The app makes no rule of its own (R-INFOSHEET-7). Examine the binding first. If one of these parts is missing, stop and
+The app makes no rule of its own (R-INFOSHEET-7). The main session examined the binding `8b7b59d`, and it has each
+part of this list. If one of these parts is missing, stop and
 report it. Do not write the rule in Swift.
 
-1. For a page: the button or no button, from the read that the page already made. A page that reads, a failed read and a
-   subject with no data give no button.
-2. For the sheet: the state, the title of the subject and the rows of each section in their sequence. A section with no
+1. For a page: the button or no button, from the read that the page already made. No button shows before the read
+   of the subject ends, after that read fails, or for a subject with no data. The subject of a release page is the feed.
+   Its button can thus show while the page still reads its tracks. This is correct.
+2. For the sheet: the title of the subject and the rows of each section in their sequence. A section with no
    data is absent.
 3. For a track row: the action **Information** in its position in `trackRowActions`, or no action. The crate decides it
-   from the GUIDs, the private flag and the explicit state of the row.
+   from `hasGuids` and `privateFeed`. The crate gives no row for a track that ADR 0164 hides, so the menu needs no input
+   for the explicit state.
 4. For ⋯: `pageActions` with no **Support links** on a page with the button. A public playlist and a curator page keep
    it.
 5. The label of the claim marker, the line "From the release", the note of a publisher feed and "No information.", in
@@ -64,14 +87,18 @@ All paths are in `Rainbrook/` when no folder is given.
     have their heading. A tap opens the URL that the crate gives.
 12. **Payments**: extend the views of `BoostSheetSections.swift`. The bar, the names line, the groups and the open row
     stay the same in the two uses. The sheet shows no sats, and it has no control that pays.
-    - A value time split has its time, its label and its recipients.
+    - A value time split has its time, its label and its recipients. A remote split shows its cover, title, artist,
+      percentage and `statusText`. A tap on a remote split with a `target` closes the sheet and opens its route.
+    - The open row of a recipient shows the full address with a copy button, the type, the shares and the custom key and
+      value, with the labels of the crate.
     - The line "From the release" and the note of a publisher feed are above the blocks.
 13. **Credits**: one row for each person, with the name, the roles and the marker of the link state. Use the marker view
-    of `Core/LinkStatePresentation.swift`. A person with an `npub` has the link "Nostr". A tap on a name with no link
-    closes the sheet and starts a search for the name (R-INFOSHEET-6 item 3).
+    of `Core/LinkStatePresentation.swift`. A person with an `npub` has the link "Nostr". A tap on a row
+    with a `target` closes the sheet and opens `target.route` with `openBrowserRoute`. For a Name, that route is the
+    search (R-INFOSHEET-6 item 3). A row with no `target` is not a button. The Nostr link stays a control of its own.
 14. For a track row, the sheet shows a loading state. A failed read shows an error with **Try Again**. A subject with no
     data shows "No information.".
-15. The runner of the reads is `ListRunner`, with `PageInfo` as one more `CrateList`. Do not write a second runner.
+15. The runner of the reads is `ListRunner`, with `TrackInformation` as one more `CrateList`. Do not write a second runner.
 16. Each text that the crate does not give goes into `Localizable.xcstrings` with `fr` and `fr-CA`. The words and their
     French forms are in `/home/citizen/build/musicindex/docs/glossary.md`.
 
@@ -88,6 +115,7 @@ The main session changes these texts in the same commit:
 - Rainbrook ADR 0044, the citations of ADR 0142.
 - `docs/runbooks/iphone-setup.md`, the two **Support links** checks of mockup task 016.
 - `AGENTS.md`, one line about the sheet.
+- `docs/runbooks/app-store/encryption.md` and `docs/tasks/language-task-001-string-catalog.md`, the lib pin.
 
 The older task files keep "ADR 0142", because they record the work of their time.
 
@@ -95,7 +123,7 @@ The older task files keep "ADR 0142", because they record the work of their time
 
 | Component | Status | Location | Reason |
 | --- | --- | --- | --- |
-| Effect runner | extend | Rainbrook/Core/SearchListRunner.swift | `PageInfo` becomes one more `CrateList`. |
+| Effect runner | extend | Rainbrook/Core/SearchListRunner.swift | `TrackInformation` becomes one more `CrateList`. |
 | Top bar menu | reuse | Rainbrook/PageHeaderView.swift | The crate gives its items. |
 | Page | extend | Rainbrook/BrowserPages.swift | It gets the button and the sheet. |
 | Track row menu | extend | Rainbrook/TrackRowActions.swift | It opens the sheet for each track row. |
@@ -109,11 +137,11 @@ The older task files keep "ADR 0142", because they record the work of their time
 Each one is a Core test in `Tests/RainbrookCoreTests/`. The crate cases own the rules of the rows. These tests prove
 that the app uses the crate correctly.
 
-1. `ListRunner` with `PageInfo` sends the requests of the crate through the shared HTTP pause, and gives the view after
+1. `ListRunner` with `TrackInformation` sends the requests of the crate through the shared HTTP pause, and gives the view after
    the answer. A close cancels an open request.
 2. A failed read gives the error state, and a new open sends the request again.
 3. The action **Information** has the glyph `info.circle`, and `MoreAction` gives nil for it.
-4. The menu of a track row has **Information** before **Share** and before **Report This Content**. The leading and
+4. The menu of a track row has **Information** directly before **Report This Content**. The leading and
    trailing swipe actions do not have it, also in Library > New.
 5. A private track row has no **Information**.
 6. A release page has no **Support links** in its menu actions. A public playlist with funding links has it.

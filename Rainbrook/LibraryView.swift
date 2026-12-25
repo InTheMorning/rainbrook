@@ -468,8 +468,9 @@ struct LibraryTrackRow: View {
     var body: some View {
         let trackTile = view == .tiles
         let state = downloads.state(trackGuid: track.trackGuid, library: library)
+        let subject = track.informationSubject
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
-            place: .list, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate
+            place: .list, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate, hasGuids: subject != nil
         ), language: appLanguage)
         HStack {
             Button {
@@ -503,7 +504,7 @@ struct LibraryTrackRow: View {
         }
         .libraryRowFailure(anchorID: track.id)
         .trackRowActions(actions, title: track.title, isPresented: $showingMore,
-                         reportSubject: track.reportSubject, accessibleMenu: trackTile) { action in
+                         reportSubject: track.reportSubject, informationSubject: subject, accessibleMenu: trackTile) { action in
             performLibraryTrackRowAction(action, track: track, anchorID: track.id, actions: libraryActions,
                                          client: follows.client, library: library, downloads: downloads,
                                          undoCenter: undoCenter, perform: perform)

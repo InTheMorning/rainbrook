@@ -349,6 +349,7 @@ extension SearchListRowTarget {
     public var route: BrowserRoute {
         switch self {
         case .release(let guid, let title): .release(feedGuid: guid, title: title)
+        case .track(let feedGuid, let trackGuid, let title): .release(feedGuid: feedGuid, title: title, trackGuid: trackGuid)
         case .playlist(let guid, let title): .playlist(feedGuid: guid, title: title)
         case .curator(let guid, let name): .curator(feedGuid: guid, name: name)
         case .artistPublisher(let guid, let name): .artistPublisher(feedGuid: guid, name: name)
@@ -407,6 +408,19 @@ extension SearchListScopeView {
 extension FeedPage: CrateList {
     public typealias Event = FeedPageEvent
     public typealias View = FeedPageView
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static func filter(_ filter: ListFilter) -> Event? { nil }
+    public static var closed: Event { .closed }
+    public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
+}
+
+extension TrackInformation: CrateList {
+    public typealias Event = TrackInformationEvent
+    public typealias View = TrackInformationView
     public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }

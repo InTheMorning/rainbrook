@@ -67,7 +67,7 @@ final class FeedPageTests: XCTestCase {
                              imageUrl: nil, audioUrl: $0, candidates: TrackSources.candidates(audioURL: $0),
                              versions: [], durationSecs: nil)
             }
-            return FeedPageRow(isExplicit: false, id: UInt64(index), title: "T\(index)", titleIsFallback: false, artist: nil, artistIsFallback: false,
+            return FeedPageRow(isExplicit: false, id: UInt64(index), feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", titleIsFallback: false, artist: nil, artistIsFallback: false,
                                durationSecs: nil, imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))
         }
         return FeedPageView(isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
@@ -76,7 +76,7 @@ final class FeedPageTests: XCTestCase {
 
     func testFallbackTextHasTheMutedStyle() {
         func row(title: String, titleIsFallback: Bool, artist: String?, artistIsFallback: Bool) -> FeedPageRow {
-            FeedPageRow(isExplicit: false, id: 0, title: title, titleIsFallback: titleIsFallback, artist: artist,
+            FeedPageRow(isExplicit: false, id: 0, feedGuid: nil, trackGuid: nil, title: title, titleIsFallback: titleIsFallback, artist: artist,
                         artistIsFallback: artistIsFallback, durationSecs: nil, imageUrl: nil, pending: false,
                         item: nil, queueIndex: nil)
         }

@@ -10,17 +10,22 @@ struct BoostPaymentsSection: View {
 
     var body: some View {
         Section {
-            BoostRoutesBar(segments: routes.segments)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(routes.accessibilityName)
-            Text(routes.namesLine)
-                .font(.callout).foregroundStyle(.secondary)
-                .accessibilityHidden(true)
+            PaymentRoutesSummary(segments: routes.segments.map {
+                .init(name: $0.name, fraction: $0.fraction, fee: $0.fee)
+            }, accessibilityName: routes.accessibilityName, namesLine: routes.namesLine)
             ForEach(routes.groups, id: \.title) { group in
-                Text(group.title.uppercased()).font(.footnote.bold()).tracking(0.6).foregroundStyle(.secondary)
-                if group.rows.isEmpty { Text(group.emptyText).foregroundStyle(.secondary) }
+                PaymentGroupHeading(title: group.title, emptyText: group.rows.isEmpty ? group.emptyText : nil)
                 ForEach(Array(group.rows.enumerated()), id: \.offset) { _, row in
-                    BoostPaymentRow(row: row)
+                    PaymentRecipientRow(
+                        row: PaymentRoute(name: row.name, fullAddress: row.fullAddress, shortAddress: row.shortAddress,
+                                          typeText: row.typeText, sharesText: row.sharesText, percentageText: row.percentageText,
+                                          feePercentageText: row.fee ? appText("%@ fee", row.percentageText) : nil,
+                                          fraction: row.fraction, fee: row.fee, customKey: row.share.destination.customKey,
+                                          customValue: row.share.destination.customValue),
+                        labels: PaymentRecipientLabels(copy: appText("Copy"), type: appText("Type"),
+                                                       customKey: appText("Custom key"), customValue: appText("Custom value")),
+                        satsText: boostSatsLabel(msat: row.share.msat, language: appLanguage), feeText: row.feeText
+                    )
                 }
             }
         } header: {
@@ -28,6 +33,49 @@ struct BoostPaymentsSection: View {
         } footer: {
             Text(footer)
         }
+    }
+}
+
+struct InformationPaymentRoutes: View {
+    let routes: PaymentRoutes
+    let labels: PaymentRecipientLabels
+
+    var body: some View {
+        PaymentRoutesSummary(segments: routes.segments.map {
+            .init(name: $0.name, fraction: $0.fraction, fee: $0.fee)
+        }, accessibilityName: routes.accessibilityName, namesLine: routes.namesLine)
+        ForEach(routes.groups, id: \.title) { group in
+            PaymentGroupHeading(title: group.title, emptyText: group.rows.isEmpty ? group.emptyText : nil)
+            ForEach(Array(group.rows.enumerated()), id: \.offset) { _, row in
+                PaymentRecipientRow(row: row, labels: labels)
+            }
+        }
+        if let feeNote = routes.feeNote { Text(feeNote).font(.footnote).foregroundStyle(.secondary) }
+    }
+}
+
+private struct PaymentRoutesSummary: View {
+    let segments: [BoostRoutesBar.Segment]
+    let accessibilityName: String
+    let namesLine: String
+
+    var body: some View {
+        BoostRoutesBar(segments: segments)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityName)
+        Text(namesLine)
+            .font(.callout).foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct PaymentGroupHeading: View {
+    let title: String
+    let emptyText: String?
+
+    var body: some View {
+        Text(title.uppercased()).font(.footnote.bold()).tracking(0.6).foregroundStyle(.secondary)
+        if let emptyText { Text(emptyText).foregroundStyle(.secondary) }
     }
 }
 
@@ -42,7 +90,13 @@ private enum BoostRouteSize {
 }
 
 private struct BoostRoutesBar: View {
-    let segments: [BoostRouteSegment]
+    struct Segment {
+        let name: String
+        let fraction: Double
+        let fee: Bool
+    }
+
+    let segments: [Segment]
 
     var body: some View {
         GeometryReader { geometry in
@@ -106,43 +160,71 @@ private struct BoostShareFill: View {
     }
 }
 
-private struct BoostPaymentRow: View {
-    let row: MusicIndexFFI.BoostRouteRow
+struct PaymentRecipientLabels {
+    let copy: String
+    let type: String
+    let customKey: String
+    let customValue: String
+}
+
+struct InformationCopyButton: View {
+    let address: String
+    let label: String
     @State private var copied = false
     @State private var copyID: UUID?
 
     var body: some View {
+        Button(copied ? appText("Copied") : label) {
+            UIPasteboard.general.string = address
+            copied = true
+            copyID = UUID()
+        }
+        .buttonStyle(.borderless)
+        .frame(minWidth: 44, minHeight: 44)
+        .accessibilityLabel(copied ? appText("Copied") : appText("Copy address"))
+        .task(id: copyID) {
+            guard copyID != nil else { return }
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            copied = false
+        }
+    }
+}
+
+private struct PaymentRecipientRow: View {
+    let row: PaymentRoute
+    let labels: PaymentRecipientLabels
+    var satsText: String?
+    var feeText: String?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var stacks: Bool { satsText == nil && dynamicTypeSize.isAccessibilitySize }
+
+    var body: some View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top) {
+                let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .top))
+                layout {
                     Text(row.fullAddress).font(.callout.monospaced()).textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    Button(copied ? "Copied" : "Copy") {
-                        UIPasteboard.general.string = row.fullAddress
-                        copied = true
-                        copyID = UUID()
-                    }
-                    .buttonStyle(.borderless)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityLabel(copied ? "Copied" : "Copy address")
+                    if !stacks { Spacer(minLength: 8) }
+                    InformationCopyButton(address: row.fullAddress, label: labels.copy)
                 }
-                LabeledContent("Type", value: row.typeText)
+                LabeledContent(labels.type, value: row.typeText)
                 Text(row.sharesText)
-                if let key = row.share.destination.customKey { LabeledContent("Custom key", value: key) }
-                if let value = row.share.destination.customValue { LabeledContent("Custom value", value: value) }
-                if let feeText = row.feeText { Text(feeText) }
+                if let key = row.customKey { LabeledContent(labels.customKey, value: key) }
+                if let value = row.customValue { LabeledContent(labels.customValue, value: value) }
+                if let feeText { Text(feeText) }
             }
             .font(.callout)
             .padding(8)
             .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
         } label: {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(row.name).fontWeight(.bold).lineLimit(1).truncationMode(.tail)
+                let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    Text(row.name).fontWeight(.bold).lineLimit(stacks ? nil : 1).truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     GeometryReader { geometry in
-                        // musicindex ADR 0082 R-ROUTES-4 item 3: the share track color and the share color.
                         Capsule().fill(Color(token: ColorTokens.shareTrack))
                             .overlay(alignment: .leading) {
                                 Capsule().fill(Color(token: ColorTokens.share))
@@ -151,26 +233,23 @@ private struct BoostPaymentRow: View {
                     }
                     .frame(width: BoostRouteSize.meterWidth, height: BoostRouteSize.meterHeight)
                     .accessibilityHidden(true)
-                    Text(row.fee ? appText("%@ fee", row.percentageText) : row.percentageText)
+                    Text(row.feePercentageText ?? row.percentageText)
                         .monospacedDigit()
-                        .frame(width: 90, alignment: .trailing)
+                        .frame(width: stacks ? nil : 90, alignment: .trailing)
                 }
                 HStack {
                     Text(row.shortAddress).font(.callout.monospaced()).foregroundStyle(.secondary)
-                        .lineLimit(1).truncationMode(.tail).help(row.fullAddress)
-                    Spacer(minLength: 8)
-                    Text(boostSatsLabel(msat: row.share.msat, language: appLanguage)).font(.callout)
+                        .lineLimit(stacks ? nil : 1).truncationMode(.tail).help(row.fullAddress)
+                    if let satsText {
+                        Spacer(minLength: 8)
+                        Text(satsText).font(.callout)
+                    }
                 }
             }
             .frame(minHeight: 44)
             .accessibilityElement(children: .combine)
         }
         .disclosureGroupStyle(BoostRouteDisclosureStyle())
-        .task(id: copyID) {
-            guard copyID != nil else { return }
-            do { try await Task.sleep(for: .seconds(2)) } catch { return }
-            copied = false
-        }
     }
 }
 

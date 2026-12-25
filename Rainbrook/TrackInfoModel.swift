@@ -34,6 +34,7 @@ final class TrackInfoModel: ObservableObject {
     /// The input of the info menu (ADR 0058 item 49). The crate gives the groups.
     func infoMenuInput(station: StationRow?) -> InfoMenuInput {
         .player(song: song, trackTitle: lines.title, feedGuid: infoFeedGuid, feed: infoFeed,
+                group: (displaySource.isOnDemand ? queueItem?.group : liveItem?.group) ?? .music,
                 supportLinks: boost.actions.supportLinks, station: station)
     }
     /// Decides and pays the boosts of the session.

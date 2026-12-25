@@ -7,10 +7,10 @@ extension InfoMenuInput {
     /// The input that the player gives to `infoMenuState`. `feedGuid` is the feed GUID of the play, also for a local
     /// key: the crate gives no listing row for a local key. The station row gives the selected stream.
     /// The crate gives the Station group only for a typed station.
-    public static func player(song: TrackSong?, trackTitle: String, feedGuid: String?, feed: PlayFeed?,
+    public static func player(song: TrackSong?, trackTitle: String, feedGuid: String?, feed: PlayFeed?, group: MediumGroup = .music,
                               supportLinks: [RelaySupportLink], station: StationRow?) -> InfoMenuInput {
         InfoMenuInput(
-            song: song, trackTitle: trackTitle, feedGuid: feedGuid, feed: feed, supportLinks: supportLinks,
+            group: group, song: song, trackTitle: trackTitle, feedGuid: feedGuid, feed: feed, supportLinks: supportLinks,
             station: station.map { InfoMenuStation(name: $0.name, kind: $0.kind, streamUrl: $0.candidates.firstSource) }
         )
     }

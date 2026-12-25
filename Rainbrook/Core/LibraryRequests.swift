@@ -42,6 +42,7 @@ extension SearchListRow {
         switch target {
         case .release(let guid, _):
             trackGuid.map { .track(feedGuid: guid, trackGuid: $0, group: .music) } ?? .releaseFeed(feedGuid: guid, group: .music)
+        case .track(let guid, let track, _): .track(feedGuid: guid, trackGuid: track, group: .music)
         case .show(let guid, _): .releaseFeed(feedGuid: guid, group: .podcast)
         case .episode(let guid, let track, _): .track(feedGuid: guid, trackGuid: track, group: .podcast)
         case .playlist, .curator, .artistPublisher, .artistName, .search: nil

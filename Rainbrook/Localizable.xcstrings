@@ -2429,6 +2429,22 @@
         }
       }
     },
+    "Information": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informations"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informations"
+          }
+        }
+      }
+    },
     "Last boost": {
       "localizations": {
         "fr": {

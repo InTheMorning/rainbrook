@@ -42,7 +42,7 @@ struct LibraryReleasePage: View {
         let states = pageDownloads(trackGuids: tracks.map(\.trackGuid), trackCount: tracks.count) {
             downloads.state(trackGuid: $0, library: library)
         }
-        let actions = pageActions(kind: .release, canPlay: !tracks.isEmpty, hasFunding: false,
+        let actions = pageActions(kind: .release, canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
                                   trackCount: UInt32(clamping: tracks.count), downloads: states, privateFeed: release?.isPrivate == true,
                                   language: appLanguage)
         List {

@@ -226,6 +226,8 @@
 	<string>Index</string>
 	<key>Info</key>
 	<string>Infos</string>
+	<key>Information</key>
+	<string>Informations</string>
 	<key>Last boost</key>
 	<string>Dernier boost</string>
 	<key>Leave a field empty to use the address from the node.</key>

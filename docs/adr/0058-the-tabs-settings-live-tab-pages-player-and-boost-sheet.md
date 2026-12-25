@@ -26,6 +26,8 @@
   (musicindex ADR 0154 R-GLYPH-1 item 8).
 - Revised: 2026-12-24, items 111 and 113. A typed station with two streams has the source line, and its selection stays
   for the next play (musicindex ADR 0165 R-SELECT-6).
+- Revised: 2026-12-24, items 32, 36 and 37 and the new items 118 to 123. The top bar of a page has the Information
+  button. Its sheet has the support links of the page (musicindex ADR 0166 R-PAGEHEADER-1 and ADR 0167).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -57,6 +59,8 @@
     to 116.
   - musicindex ADR 0164 (`docs/adr/0164-the-phone-apps-hide-explicit-items-by-default.md` in musicindex),
     R-EXPLICIT-2 to R-EXPLICIT-7: items 101 to 109 and item 117.
+  - musicindex ADR 0167 (`docs/adr/0167-the-information-sheet-of-the-phone-apps.md` in musicindex), R-INFOSHEET-1 to
+    R-INFOSHEET-7, and musicindex ADR 0166 R-PAGEHEADER-1 items 3 and 4: items 118 to 123.
   - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item and of a
     station from a feed).
 - Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
@@ -336,7 +340,8 @@ Settings root.
        curator page (ADR 0057 §Follows).
     4. **Auto-boost**, on a release page. It shows the override, for example "Auto-boost: 200 sats" or "Auto-boost:
        Off". A tap opens the override sheet (ADR 0047 §Overrides).
-    5. **Support links**, when the feed of the page has one funding link or more.
+    5. **Support links**, on a public playlist page and a curator page, when the feed has one funding link or more. A
+       page with the Information button has these links in its sheet (item 119).
     6. **More**, on a release page, a playlist page and a personal playlist page. It opens the **More** sheet of
        ADR 0044.
 33. Each action has a touch target of 44 points (musicindex ADR 0068 R-TARGET-1). Each action has an icon and a
@@ -354,9 +359,28 @@ Settings root.
 36. The page reads its funding links with `include=source_links` in its read of `GET /v1/feeds/{guid}`. It keeps the
     rows with the `link_type` `funding`, at most three, in the sequence of `position` (stophammer ADR 0082). An
     artist with a `name` row has no feed, so its page has no **Support links**.
-37. **Support links** on a page opens the sheet of ADR 0031 items 14 to 16. The page and the player use the same
+37. **Support links** on a public playlist page or a curator page opens the sheet of ADR 0031 items 14 to 16. The page and the player use the same
     sheet. The sheet names the page: "Links of TITLE".
 38. ADR 0031 item 20 still applies to the player button. The player reads its links only from the display state.
+
+### The information sheet
+
+118. A page has the button `info.circle` at the left of ⋯, with the accessibility label "Information", when the crate
+     gives a sheet for it. The page makes no second read for the sheet (musicindex ADR 0167 R-INFOSHEET-1). A page with
+     no sheet has no empty space for the button.
+119. The button opens a sheet with the title "Information" and the title of the release, the artist or the track. The
+     crate gives the sections **Links**, **Payments** and **Credits**, their rows and their words (R-INFOSHEET-3 to
+     R-INFOSHEET-7). The app draws them.
+120. **Payments** uses the bar, the names line, the groups and the open row of the boost sheet, with no sats. The sheet
+     has no control that pays.
+121. A tap on a link opens it outside the app. A tap on a credit or on a song of a value time split closes the sheet and
+     opens the page or the search that the crate gives.
+122. The ⋯ menu and the context menu of a track row have **Information**. The app reads the track when the listener opens
+     the entry (R-INFOSHEET-2). A close of the sheet stops the read. No slide action opens the sheet.
+     A track row of Search also has the ⋯ menu and the slide actions (musicindex ADR 0152, Terms). It has **Play Next**,
+     **Add to Queue** and **Add to Playlist** only when the track is in the Library, because a search row has no audio.
+123. These places have no button and no entry: a private feed, a personal playlist, a public playlist page, a curator
+     page, an artist with only a name, and the menu of the player state icon.
 
 ### The player screen
 
@@ -819,8 +843,7 @@ A person must examine these items on an iPhone. Report each item as open until a
 - A change of **Stream quality** stays after the screen closes and after a restart of the app.
 - An invalid **Boost amount** shows the error. After the screen closes and opens again, the field shows the last
   valid amount.
-- A release page shows the header with grain, then **Play**, the Library action, **Auto-boost**, **Support links**
-  and **More** in one row. An artist page has no **Auto-boost**.
+- A release page shows the header with grain, then **Play**, the Library action, **Auto-boost** and **More**. An artist page has no **Auto-boost**.
 - Delete a station from the player. The pill `Deleted "NAME"` with **Undo** floats above the lower edge of the
   player. After **Undo**, the station is back and selected, and it does not play.
 - Remove a track from a personal playlist. The row leaves, and the pill floats above the mini player. The list does
@@ -836,6 +859,11 @@ A person must examine these items on an iPhone. Report each item as open until a
 - Play a downloaded item with two sources. The line shows **Downloaded**.
 - Lock the phone while a video plays. The sound continues, and the lock screen shows the artwork. Open the app again.
   The picture shows at the play position.
+- Open a release with support links, payments and credits. Tap the Information button. The three sections show, and ⋯ has
+  no **Support links**.
+- Open an artist with a publisher feed that has payments. The note is above the payments. An artist with only a name has
+  no button.
+- Tap ⋯ on a track row, then **Information**. The sheet shows the data of the track.
 - The player screen has no **Settings** button. The info button opens the menu of item 49.
 - The boost sheet shows the four sections. A tap on a split row shows the full address. After **Send**, the result
   shows and the new entry is open in **Boost history**.

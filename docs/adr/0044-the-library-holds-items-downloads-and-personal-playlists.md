@@ -49,9 +49,9 @@
   with its word cut the name of a label in Search to "Test Recor…".
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
-- Revised: 2026-12-18. Item 17 cites musicindex ADR 0142 R-PAGEHEADER-4 item 1 for a page: the page has no
+- Revised: 2026-12-18. Item 17 cites musicindex ADR 0166 R-PAGEHEADER-4 item 1 for a page: the page has no
   heading row of **Tracks**, and **Select** is an item of ⋯. The orchestrator session relayed the correction. The
-  code follows ADR 0142.
+  code follows ADR 0166.
 - Revised: 2026-12-20. Item 13 gives a track tile no controls that a person can see. A long press opens the menu.
 - Revised: 2026-12-20. Item 52 names the Library segment **New** in place of the Live section **New from your
   artists** (musicindex ADR 0155 R-NEW-9).
@@ -183,7 +183,7 @@
 
 ### Selection
 
-17. **Select** is in the title row of a Library list. On a page, **Select** is an item of ⋯ (musicindex ADR 0142
+17. **Select** is in the title row of a Library list. On a page, **Select** is an item of ⋯ (musicindex ADR 0166
     R-PAGEHEADER-4 item 1). It starts the selection. A row then shows a check circle, and a tap on a row selects it
     or clears it. A gray track cannot be selected.
 18. In the selection, the place of **Select** shows **Select all**, or **Clear** when each row is selected.

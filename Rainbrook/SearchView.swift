@@ -621,25 +621,44 @@ private struct BrowserResultRow: View {
     let row: SearchListRow
 
     var body: some View {
-        FollowableRow(follow: row.target.route.follow, surface: .groupedRow) {
-            RowLink(route: row.target.route, hasStateIcon: addTarget != nil) { label }
-                .buttonStyle(.plain)
-                .accessibilityHint(row.linkState.map { linkStateView(state: $0, language: appLanguage).helpText } ?? "")
+        Group {
+            if let subject = TrackInformationSubject(target: addTarget) {
+                SearchTrackActions(subject: subject, title: row.title, anchorID: row.id) { more in
+                    rowLink(more: more)
+                }
+            } else {
+                FollowableRow(follow: row.target.route.follow, surface: .groupedRow) {
+                    rowLink()
+                }
+            }
         }
         .libraryRowFailure(anchorID: row.id)
+    }
+
+    private func rowLink(more: (() -> Void)? = nil) -> some View {
+        Group {
+            if let more {
+                NavigationLink(value: row.target.route) { label(more: more) }
+                    .navigationLinkIndicatorVisibility(.hidden)
+            } else {
+                RowLink(route: row.target.route, hasStateIcon: addTarget != nil) { label(more: nil) }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(row.linkState.map { linkStateView(state: $0, language: appLanguage).helpText } ?? "")
     }
 
     /// ADR 0044 items 51 and 52: a track row and a release row use the shared label. musicindex ADR 0122 R-CLIENT-4
     /// item 4: the dot has the entity color, and a ring for a role that nothing confirms.
     @ViewBuilder
-    private var label: some View {
+    private func label(more: (() -> Void)?) -> some View {
         let color = ColorTokens.entity(row.dot)
-        if row.trackGuid != nil {
-            TrackRowLabel(trackGuid: row.trackGuid, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "",
+        if let trackGuid = row.trackGuid ?? TrackInformationSubject(target: addTarget)?.trackGuid {
+            TrackRowLabel(trackGuid: trackGuid, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "",
                           cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) }, color: color,
                           typeWord: row.typeWord ?? "", showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
                           showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
-                          addTarget: addTarget, anchorID: row.id)
+                          addTarget: addTarget, anchorID: row.id, more: more)
         } else {
             ReleaseRowLabel(route: row.target.route, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "", cover: Cover(row.imageUrl, source: .index),
                             color: color, typeWord: row.typeWord ?? "", showsTypeDotInRows: true,

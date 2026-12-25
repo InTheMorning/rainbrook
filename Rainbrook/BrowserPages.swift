@@ -104,6 +104,7 @@ struct FollowableRow<Link: View>: View {
 private struct BrowserPage: View {
     private var report = ContentReport()
     @EnvironmentObject private var undoCenter: UndoCenter
+    @Environment(\.openBrowserRoute) private var openBrowserRoute
     let route: BrowserRoute
     let player: RadioPlayer
     @EnvironmentObject private var follows: FollowsModel
@@ -117,6 +118,8 @@ private struct BrowserPage: View {
     @State private var showingOverride = false
     @State private var overrideChoice: BoostOverrideChoice?
     @State private var showingSupportLinks = false
+    @State private var showingInformation = false
+    @State private var informationRoute: BrowserRoute?
     @State private var showsAll = false
     @State private var headerTitleVisible = true
     @State private var artistLoading = false
@@ -235,10 +238,17 @@ private struct BrowserPage: View {
         .navigationTitle(PageHeaderText.barTitle(pageTitle: page?.header?.title ?? title, headerTitleVisible: headerTitleVisible) ?? "")
         .toolbarRole(.editor)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 if selection.isActive {
                     Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
                 } else {
+                    if actions.information {
+                        Button { showingInformation = true } label: {
+                            Image(systemName: "info.circle")
+                        }
+                        .accessibilityLabel("Information")
+                        .accessibilityIdentifier("pageInformation")
+                    }
                     PageHeaderMenu(actions: actions, overrideTitle: overrideTitle,
                                    reverse: trackSection.reverseItem(reversed: reversed),
                                    following: releaseFollow.map { follows.contains($0) },
@@ -286,6 +296,11 @@ private struct BrowserPage: View {
         .onDisappear {
             operation?.cancel()
             if let pageRunner { Task { await pageRunner.send(.closed) } }
+        }
+        .sheet(isPresented: $showingInformation, onDismiss: openInformationRoute) {
+            if let information = page?.header?.information {
+                InformationSheet(information: information, open: { informationRoute = $0 })
+            }
         }
         .sheet(isPresented: $showingSupportLinks) {
             SupportLinksSheet(title: title, links: supportLinks)
@@ -342,6 +357,7 @@ private struct BrowserPage: View {
             PageTracksSection(
                 rows: shownRows,
                 releasePage: page.release == nil ? nil : page, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
+                group: page.group,
                 hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending }, footer: page.footer,
                 selection: $selection, selectable: selectable,
                 play: { track in
@@ -422,12 +438,19 @@ private struct BrowserPage: View {
         }
     }
 
+    private func openInformationRoute() {
+        guard let informationRoute else { return }
+        self.informationRoute = nil
+        openBrowserRoute(informationRoute)
+    }
+
     private var actions: PageActions {
         if let page, page.isWithheld, let header = page.header { return header.actions }
         if headerKind == .artist {
             let summary = artistDownloads
             return pageActions(kind: .artist, canPlay: page?.canPlay ?? !links.isEmpty,
-                               hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: summary.trackCount),
+                               hasFunding: !supportLinks.isEmpty, hasInformation: page?.header?.information != nil,
+                               trackCount: UInt32(clamping: summary.trackCount),
                                downloads: summary.downloads, privateFeed: false, language: appLanguage)
         }
         if let page, let header = page.header {
@@ -438,10 +461,11 @@ private struct BrowserPage: View {
                 downloads.state(trackGuid: $0, library: library)
             }
             return pageActions(kind: header.kind, canPlay: page.canPlay, hasFunding: !header.fundingLinks.isEmpty,
+                               hasInformation: header.information != nil,
                                trackCount: UInt32(clamping: trackCount), downloads: states, privateFeed: false, language: appLanguage)
         }
         return pageActions(kind: headerKind, canPlay: false,
-                           hasFunding: !supportLinks.isEmpty, trackCount: UInt32(clamping: pageRows.count),
+                           hasFunding: !supportLinks.isEmpty, hasInformation: false, trackCount: UInt32(clamping: pageRows.count),
                            downloads: nil, privateFeed: false, language: appLanguage)
     }
 
@@ -588,7 +612,7 @@ private struct BrowserPage: View {
         }
     }
 
-    /// Play of an artist uses all releases (ADR 0142 R-PAGEHEADER-5).
+    /// Play of an artist uses all releases (ADR 0166 R-PAGEHEADER-5).
     /// The runner loads the remaining releases.
     private func artistReleaseGuids() async -> [String] {
         let shown = listedArtistReleaseGuids
@@ -830,6 +854,7 @@ private struct PageTracksSection: View {
     @Binding var showsAll: Bool
     @Binding var reversed: Bool
     let kind: FeedPageKind
+    let group: MediumGroup
     let hasGrayTrack: Bool
     let footer: PageFooter?
     @Binding var selection: ListSelection
@@ -840,7 +865,7 @@ private struct PageTracksSection: View {
     var body: some View {
         Section {
             ForEach(rows) { track in
-                BrowserTrackRow(row: track.row, marksNew: kind == .release || kind == .publicPlaylist, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
+                BrowserTrackRow(row: track.row, group: group, marksNew: kind == .release || kind == .publicPlaylist, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
                                 addTarget: track.row.item.map { item in
                                     if let releasePage, let track = LibraryTrack(item: item, page: releasePage) {
                                         return .tracks(tracks: [track])
@@ -921,6 +946,7 @@ private struct BrowserTrackRow: View {
     @Environment(\.libraryRowActions) private var libraryActions
     @State private var showingMore = false
     let row: FeedPageRow
+    let group: MediumGroup
     let marksNew: Bool
     let showsLoading: Bool
     let text: FeedPageRowText
@@ -934,9 +960,11 @@ private struct BrowserTrackRow: View {
         let isNew = marksNew && row.item.map { library.contents.lists.new.newTrackGuids.contains($0.trackGuid) } == true
         let state = row.item.map { downloads.state(trackGuid: $0.trackGuid, library: library) } ?? .notInLibrary
         let track = library.contents.allTracks.first { $0.trackGuid == row.item?.trackGuid }
+        let subject = TrackInformationSubject(feedGuid: row.feedGuid, trackGuid: row.trackGuid,
+                                              group: row.item?.group ?? group, isPrivate: track?.isPrivate == true)
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
             place: .list, state: state, selecting: selecting,
-            playable: row.item.flatMap(QueueItem.init) != nil, privateFeed: track?.isPrivate == true
+            playable: row.item.flatMap(QueueItem.init) != nil, privateFeed: track?.isPrivate == true, hasGuids: subject != nil
         ), language: appLanguage)
         HStack {
             Button(action: play) {
@@ -959,7 +987,8 @@ private struct BrowserTrackRow: View {
         .libraryRowFailure(anchorID: String(row.id))
         .foregroundStyle(row.item == nil ? .secondary : .primary)
         .trackRowActions(actions, title: text.title, isPresented: $showingMore,
-                         reportSubject: row.item?.reportSubject, isEnabled: { action in
+                         reportSubject: row.item?.reportSubject ?? subject?.reportSubject(title: text.title),
+                         informationSubject: subject, isEnabled: { action in
             addTarget != nil || !(action == .addToLibrary || (action == .download && state == .notInLibrary))
         }) { action in
             let anchorID = String(row.id)

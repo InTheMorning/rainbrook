@@ -76,6 +76,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   visual checks on an iPhone are open. The source line below the artist opens the
   menu with the formats and the versions (ADR 0058 items 111 to 116, R-SELECT-1 to R-SELECT-6). A typed station with
   two streams keeps the stream that the listener selected (ADR 0054 items 19 to 21).
+- A release page, an artist page with a publisher feed, a show page and a track page have the Information button. A track
+  row has the entry **Information**. The crate gives the sheet with **Links**, **Payments** and **Credits** (ADR 0058
+  items 118 to 123, musicindex ADR 0167). The visual checks on an iPhone are open.
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The player screen shows the heart of an on-demand play
   ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). The heart of a station

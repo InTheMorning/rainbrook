@@ -340,12 +340,16 @@ Complete these checks before normal use of the automation.
 | Mockup task 013, visual item 6: Select **A to Z** in the sort menu. | The rows of the scope sort by name. |
 | ADR 0042, the role filter: Type `role:curator` in Search and tap Search. | Four curators show. On 2026-12-05 the live node gives four publisher feeds with the role `curator`. |
 | Mockup task 016, visual item 1: Open a release with colorful art. | The header shows the glow of the art with grain, the art, **Album** with its dot, the title and the artist link. Compare it with the same release on musicindex.org. |
-| Mockup task 016, visual item 2: The actions row shows **Play**, the Library action, **Auto-boost**, **Support links** and **More** in one row. | An artist page has no **Auto-boost**. |
+| Mockup task 016, visual item 2: The page shows **Play**, the Library action, **Auto-boost** and **More**. | An artist page has no **Auto-boost**. |
 | Mockup task 016, visual item 3: Open a release with black and white art. | The glow has the entity color. |
 | Mockup task 016, visual item 4: Examine the title and subtitle in both themes. | They are easy to read on the glow. |
 | Mockup task 016, visual item 5: Turn on Reduce Transparency. | The grain does not show. |
 | Mockup task 016, visual item 6: Open a release with more than 25 tracks. "Show all N" shows. | With 8 tracks or more, the reverse button shows, and VoiceOver reads its name. |
-| Mockup task 016, visual item 7: Tap **Support links**. | The sheet title is "Links of TITLE". |
+| Mockup task 016, visual item 7: Open a public playlist with support links. Tap ⋯, then **Support links**. | The sheet title is "Links of TITLE". |
+| Page info task 001, visual item 1: Open a release with support links, payments and credits. Tap the Information button at the left of ⋯. | The sheet shows **Links**, **Payments** and **Credits**. ⋯ has no **Support links**. |
+| Page info task 001, visual item 2: Open an artist with a publisher feed that has payments. Tap the Information button. | The note "These payments go to this feed. Each release has its own payments." is above the payments. |
+| Page info task 001, visual item 3: Open an artist with only a name. | No Information button and no empty space show at the left of ⋯. |
+| Page info task 001, visual item 4: Tap ⋯ on a track row, then **Information**. | The sheet shows the data of the track. |
 | Mockup task 017, visual item 1: Play a station. | The navigation bar shows the station name. The player has no **Settings** button. |
 | Mockup task 017, visual item 2: Play a release from its page. | The navigation bar shows the release name. |
 | Mockup task 017, visual item 3: Play a live item. | The navigation bar shows the show name with the episode name below it. |

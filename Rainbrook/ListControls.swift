@@ -439,8 +439,16 @@ struct LibraryItemLabel: View {
         marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
     }
 
-    @ViewBuilder
     private var typeDot: some View {
+        LinkStateDot(marker: marker, color: color)
+    }
+}
+
+struct LinkStateDot: View {
+    let marker: LinkMarker
+    let color: ColorTokens.Pair
+
+    var body: some View {
         if marker != .none {
             Circle()
                 .fill(marker == .filled ? Color(token: color) : Color.clear)

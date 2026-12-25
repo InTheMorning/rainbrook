@@ -195,9 +195,10 @@ private struct UpNextTrackRow: View {
 
     var body: some View {
         let state = downloads.state(trackGuid: item.trackGuid, library: library)
+        let subject = item.informationSubject
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
             place: .upNext, state: state, selecting: false, playable: true,
-            privateFeed: item.reportSubject == nil
+            privateFeed: item.reportSubject == nil, hasGuids: subject != nil
         ), language: appLanguage)
         ReorderRow {
             TrackRowLabel(trackGuid: item.trackGuid, title: item.title, isExplicit: item.isExplicit, subtitle: item.creditLine?.text ?? "",
@@ -210,7 +211,7 @@ private struct UpNextTrackRow: View {
         }
         .libraryRowFailure(anchorID: item.id)
         .trackRowActions(actions, title: item.title, isPresented: $showingMore,
-                         reportSubject: item.reportSubject, perform: perform)
+                         reportSubject: item.reportSubject, informationSubject: subject, perform: perform)
     }
 
     private func perform(_ action: TrackRowAction) {

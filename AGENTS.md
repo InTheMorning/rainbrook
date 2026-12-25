@@ -76,7 +76,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   the words. The Live tab shows the three segments, **Add** and the stations from a feed. The words **Added** and **Off air** and the
   orchestrator choices of musicindex ADR 0140 are open for the operator.
 - The player shows the video of a source with a picture, in the cover square and in full screen (ADR 0058 items 97 to
-  100 and item 110, musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-3). A touch shows the controls of the full screen. The
+  100 and item 110, musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-4). A turn to landscape or a tap opens the full screen,
+  and a touch shows its controls. The seek row keeps its height for each source (ADR 0035 §The player screen item 4). The
   visual checks on an iPhone are open. The source line below the artist opens the
   menu with the formats, the versions and the quality (ADR 0058 items 111 to 116 and item 124, R-SELECT-1 to
   R-SELECT-7). A typed station keeps the stream and the quality that the listener selected (ADR 0054 items 19 to 24).

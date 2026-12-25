@@ -32,6 +32,9 @@
   (musicindex ADR 0165 R-SELECT-7).
 - Revised: 2026-12-25, item 34. An artist page and a Backstage page have the sections **Albums and EPs** and
   **Singles** (musicindex ADR 0169 R-SINGLES-5).
+- Revised: 2026-12-25, items 97 to 99 and 110. A blurred cover replaces the black bars, a turn of the phone opens and
+  closes the full screen, and the cover square uses the full content width (musicindex ADR 0165 R-VIDEO-1 item 2,
+  R-VIDEO-2 item 8, and R-VIDEO-4 items 3 and 4).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -59,7 +62,7 @@
     musicindex ADR 0125 R-VIEW-1 (the step function and the time event).
   - musicindex ADR 0139 R-NOTICE-2 (the pill of a removal).
   - musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
-    musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100 and item 110. R-SELECT-1 to R-SELECT-6: items 111
+    musicindex), R-VIDEO-1 to R-VIDEO-4: items 97 to 100 and item 110. R-SELECT-1 to R-SELECT-6: items 111
     to 116.
   - musicindex ADR 0164 (`docs/adr/0164-the-phone-apps-hide-explicit-items-by-default.md` in musicindex),
     R-EXPLICIT-2 to R-EXPLICIT-7: items 101 to 109 and item 117.
@@ -440,18 +443,26 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 ### The video
 
 97. When the player item gives a picture size (`presentationSize`), the video shows in the square of the artwork. The
-    app does not use the media type for this. The full picture shows with black bars (musicindex ADR 0165 R-VIDEO-1).
+    app does not use the media type for this. The full picture shows in the center, with its own round corners. A still,
+    blurred copy of the cover fills the square behind it. An animated cover gives its first image. With no cover, the
+    neutral fill of an empty cover shows (musicindex ADR 0165 R-VIDEO-1 item 2). The square uses the full content width
+    with a margin of 16 points on each side. Only the height can make it smaller (R-VIDEO-4 items 3 and 4).
 98. The artwork shows until the first picture is ready, and for a source with no picture. The mini player and Now
     Playing always show the artwork. A tap on the artwork has no action.
 99. A tap on the video opens the full screen, with the spoken name **Full Screen** (R-VIDEO-2). The full screen has
     the picture and the controls of item 110. It turns with the phone, and the playback continues. It closes when the
     playback stops or when the next source has no picture. During a drop it stays open.
+    A turn to landscape while a picture shows on the player screen also opens it, and a turn to portrait closes it
+    (R-VIDEO-2 item 8). A turn below a sheet does not open it. A player screen that opens in landscape shows no full
+    screen before the next turn. These two points are choices of this session, open for the operator.
 100. In the background, the picture layer has no player, and `audiovisualBackgroundPlaybackPolicy` is
      `continuesIfPossible`. Thus the sound continues. The layer gets the player again when the app opens (R-VIDEO-3).
 110. The controls of the full screen are **Close**, the main control and the seek row of the player screen. They show
      when the full screen opens, and a tap on the picture hides or shows them. They hide 3 seconds after the last use,
      but only while the item plays. They stay during a drag of the seek bar, and while VoiceOver or Switch Control is
-     on. Apple gives no public value for the time, so the 3 seconds are a choice of this app, open for the operator.
+     on. After **Close** in landscape, the full screen opens again only after a turn to portrait and a new turn to
+     landscape, or after a tap (R-VIDEO-2 item 8). Apple gives no public value for the time, so the 3 seconds are a
+     choice of this app, open for the operator.
 
 ### The source line
 
@@ -798,6 +809,9 @@ Settings. The two apps keep one place.
   explicit track (items 103 and 104).
 - `LibraryAddTargetTests`: the add of one explicit track with the toggle off gives the track (item 105).
 - `VideoControlsTests`: the times and the states of item 110.
+- `VideoFullScreenTests`: the tap, the turns and **Close** of items 99 and 110.
+- `ArtworkSquareTests`: the side of the cover square for a given width and height, and the size of the picture in it
+  (item 97).
 - `ContentReportTests`: the address of a message gives the same subject and text after the decode. Each kind of item gives
   its GUIDs, and the local items and a curator page give no report (items 107 to 109).
 - A Core test: for **Boost amount**, the text "250" gives the value 250. The text "0" and the text "abc" give the
@@ -858,8 +872,13 @@ A person must examine these items on an iPhone. Report each item as open until a
 - Remove a track from a personal playlist. The row leaves, and the pill floats above the mini player. The list does
   not move for it. The pill leaves after approximately 10 seconds. A shake then offers the same undo.
 - **Play Next** on a track. The short pill `Plays next` shows for approximately 3 seconds, with no **Undo**.
-- Play an item with a 16:9 video. The full picture shows in the square of the artwork, with a bar above it and a bar
-  below it. Tap it, and turn the phone. The full screen turns to landscape. After **Close**, the sound continues.
+- Play an item with a 16:9 video. The full picture shows in the square of the artwork, with the blurred cover above it
+  and below it. Turn the phone to landscape. The full screen opens. Turn it back. The full screen closes, and the sound
+  continues. Do the same check while the video is paused.
+- Turn the phone to landscape again and tap **Close**. The player screen shows until you turn the phone to portrait and
+  to landscape again.
+- Look at the cover square on a small phone and on a large phone. It has one screen margin on each side, or only the
+  height makes it smaller.
 - On the full screen, wait until the controls hide. Touch the picture. The controls show, and pause, play and the seek
   bar operate. They hide again after 3 seconds. With VoiceOver on, they stay.
 - Play an item with an audio file, a video file and an instrumental. The source line names the entry that plays. Select

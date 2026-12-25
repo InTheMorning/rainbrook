@@ -13,6 +13,9 @@
   ([plan](../plans/2026-12-25-episode-songs.md) rule 9).
 - Revised: 2026-12-25. §The songs of an episode: the song list and the marks have code. Item 4 gives a title to a song
   that musicindex does not have. Items 11 to 14 are new.
+- Revised: 2026-12-25. §The player screen item 4: the seek row has a slot of constant height, and the slot is empty for
+  a source with no seek range and no window. No element moves between Icecast and HLS (musicindex ADR 0165 R-VIDEO-4
+  items 1 and 2).
 - Operator choice, 2026-12-25: the row of a song that musicindex does not have shows "Unknown song". The website shows
   "Track not indexed" for the same split. The alternatives were that text and no row (§The songs of an episode item 4).
 - Operator choice, 2026-12-25: a button below the seek bar opens the song list in a sheet. The alternatives were a
@@ -207,7 +210,11 @@ For an on-demand item, Now Playing gives the elapsed time, the duration and the 
 3. Each control has a touch target of 44 points (musicindex ADR 0068 R-TARGET-1). The seek bar has a touch height of
    44 points.
 4. The buttons keep their positions when the source changes. A control that a source does not have is not shown, and
-   no other control moves into its position (ADR 0014 Revised 2026-12-01).
+   no other control moves into its position. The seek row has a slot with the height of the seek bar and one text line,
+   for each source and each transport state. With an accessibility text size, the slot has one more line for the songs
+   button. For Icecast, the slot is empty, takes no touch and has no accessibility element (musicindex ADR 0165
+   R-VIDEO-4 items 1 and 2). A station and a live item also keep the space of the source line, because only an HLS
+   source has the group **Quality** (ADR 0058 item 124).
 5. Color is never the only sign of the live state. The dot has the word **Live now** (musicindex ADR 0068
    R-STATUS-1).
 6. The live dot uses `entity.dark.live` (#ff453a) and `entity.light.live` (#d70015) of
@@ -263,6 +270,7 @@ rules of the crate. `TransportControlsTests` tests the source of a queue item an
 `EpisodePlaySongsTests` tests that the app gives the answers of the crate to the player and to the song list:
 
 - The controls and the lock screen commands of each source.
+- The slot of the seek row for each source, and its height (`PlayerLayoutTests`).
 - The 3 s rule of **Previous** for a track and for a song.
 - The end of a song is the start of the next song.
 - The effective offset, the clamp of three target durations before the live edge, and the **Go live** position.
@@ -298,5 +306,7 @@ A person must examine these items on an iPhone. Report each item as open until a
 - On the HLS station, **Back 15 s** goes back, and the player shows the time behind live. **Go live** comes back to
   the offset with no stall.
 - A seek on HLS does not play the chime.
+- Change a typed station with two streams from HLS to Icecast in the source line. The cover, the title and the buttons
+  do not move.
 - On a live item, the live dot and **Live now** show at the offset, in light mode and in dark mode. A station shows
   no live dot.

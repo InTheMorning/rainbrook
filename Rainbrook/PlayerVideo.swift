@@ -8,6 +8,9 @@ import RainbrookCore
 /// ADR 0058 items 97 to 100: the picture of the source that plays, in the cover square of the player.
 struct CoverVideo<Cover: View>: View {
     let player: AVPlayer
+    let aspect: Double
+    /// The cover of the item, for the blurred copy behind the picture.
+    let image: UIImage?
     /// False while the full screen shows the picture. Only one layer has the player at a time.
     let isAttached: Bool
     let openFullScreen: () -> Void
@@ -18,13 +21,20 @@ struct CoverVideo<Cover: View>: View {
 
     var body: some View {
         Button(action: openFullScreen) {
-            ZStack {
-                Color.black
-                VideoLayer(player: isAttached ? player : nil, isReady: $isReady)
-                if !isReady {
-                    Color(uiColor: .systemBackground)
-                    cover
+            GeometryReader { geometry in
+                let side = min(geometry.size.width, geometry.size.height)
+                let picture = ArtworkSquare.picture(aspect: aspect, side: Double(side))
+                ZStack {
+                    BlurredCover(image: image, side: side)
+                    VideoLayer(player: isAttached ? player : nil, isReady: $isReady)
+                        .frame(width: picture.width, height: picture.height)
+                        .artCorners()
+                    if !isReady {
+                        Color(uiColor: .systemBackground)
+                        cover
+                    }
                 }
+                .frame(width: geometry.size.width, height: geometry.size.height)
             }
         }
         .buttonStyle(.plain)
@@ -36,9 +46,37 @@ struct CoverVideo<Cover: View>: View {
     }
 }
 
+/// A still, blurred copy of the cover, or the neutral fill with no cover (ADR 0058 item 97).
+private struct BlurredCover: View {
+    let image: UIImage?
+    let side: CGFloat
+
+    var body: some View {
+        Rectangle()
+            .fill(Color(uiColor: .secondarySystemFill))
+            // The fill is transparent, and the cover square below it has the same fill.
+            .background(Color(uiColor: .systemBackground))
+            .overlay {
+                if let image {
+                    // An animated cover shows its first image.
+                    Image(uiImage: image.images?.first ?? image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: side, height: side)
+                        .blur(radius: side / 12, opaque: true)
+                        // One stored picture, so the blur is not calculated for each picture of the video.
+                        .drawingGroup(opaque: true)
+                }
+            }
+            .clipped()
+    }
+}
+
 /// ADR 0058 item 99: the picture on the full screen. The interface turns with the phone.
 struct FullScreenVideo: View {
     @ObservedObject var player: RadioPlayer
+    let onTurn: (_ isLandscape: Bool) -> Void
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isReady = false
@@ -68,6 +106,8 @@ struct FullScreenVideo: View {
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .accessibilityAction(.escape) { dismiss() }
+        // The player screen is not in the window now, so the full screen also reports the turn.
+        .onChange(of: verticalSizeClass) { _, sizeClass in onTurn(sizeClass == .compact) }
         .onAppear {
             handle(.open(isPlaying: player.state == .playing, assistiveControlIsOn: assistiveControlIsOn))
         }

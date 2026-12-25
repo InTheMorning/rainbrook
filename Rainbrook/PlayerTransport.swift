@@ -67,9 +67,10 @@ struct TrackSeekRow: View {
     var onShowSongs: (() -> Void)?
     @State private var seekDraft: Double?
     @State private var isDragging = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 0) {
             if let row, let duration = player.trackDuration {
                 Slider(
                     value: Binding(
@@ -113,18 +114,12 @@ struct TrackSeekRow: View {
             }
             if let onShowSongs, !songs.rows.isEmpty {
                 // A large text does not fit between the times. The button then goes below them.
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        time(row?.elapsed)
-                        Spacer()
-                        songsButton(onShowSongs)
-                        Spacer()
-                        time(row?.remaining)
-                    }
-                    VStack(spacing: 4) {
-                        times
-                        songsButton(onShowSongs)
-                    }
+                if dynamicTypeSize.isAccessibilitySize {
+                    times
+                    songsButton(onShowSongs)
+                } else {
+                    // The touch area continues below the slot, so the button does not change the height of the slot.
+                    times.overlay(alignment: .top) { songsButton(onShowSongs) }
                 }
             } else {
                 times
@@ -151,8 +146,8 @@ struct TrackSeekRow: View {
         Button(action: action) {
             Label(songs.buttonText, systemImage: "music.note.list")
                 .font(.subheadline.monospacedDigit())
-                .multilineTextAlignment(.center)
-                .frame(minWidth: 44, minHeight: 44)
+                .lineLimit(1)
+                .frame(minWidth: 44, minHeight: 44, alignment: dynamicTypeSize.isAccessibilitySize ? .center : .top)
                 .contentShape(Rectangle())
         }
         .accessibilityIdentifier("songsButton")
@@ -197,7 +192,7 @@ struct WindowSeekRow: View {
     @State private var isDragging = false
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 0) {
             if let row, row.latestPosition > row.start {
                 Slider(
                     value: Binding(
@@ -252,6 +247,34 @@ struct WindowSeekRow: View {
         guard isDragging != editing else { return }
         isDragging = editing
         onDragChanged(editing)
+    }
+}
+
+/// musicindex ADR 0165 R-VIDEO-4 item 1: the slot of the seek row. It has one height for each source.
+struct SeekSlotView: View {
+    let player: RadioPlayer
+    let model: PlayerScreenView
+    let onShowSongs: () -> Void
+    @ScaledMetric(relativeTo: .subheadline) private var textLine = 20.0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        // The empty content takes no input and has no accessibility element.
+        Color.clear
+            .frame(height: PlayerLayout.seekSlotHeight(textLine: textLine,
+                                                       isAccessibilitySize: dynamicTypeSize.isAccessibilitySize))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .overlay(alignment: .top) {
+                switch PlayerLayout.SeekSlot(source: player.transport) {
+                case .track:
+                    TrackSeekRow(player: player, row: model.seekRow, songs: player.songList, onShowSongs: onShowSongs)
+                case .window:
+                    WindowSeekRow(player: player, row: model.windowRow)
+                case .empty:
+                    EmptyView()
+                }
+            }
     }
 }
 

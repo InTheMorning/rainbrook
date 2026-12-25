@@ -236,7 +236,9 @@ final class RadioPlayer: ObservableObject {
     var videoPlayer: AVPlayer? { player }
     /// The source that plays has a picture track. A drop and a change of the item keep the value until the new item
     /// is ready, so the full screen stays open.
-    @Published private(set) var hasPicture = false
+    var hasPicture: Bool { pictureAspect != nil }
+    /// The width of the picture divided by its height.
+    @Published private(set) var pictureAspect: Double?
     /// The Library gives the medium of a private item, which sets the controls.
     weak var library: LibraryModel? {
         didSet {
@@ -450,7 +452,7 @@ final class RadioPlayer: ObservableObject {
         request.stop()
         interruptedOutputIDs.removeAll()
         releasePlayer()
-        if hasPicture { hasPicture = false }
+        if hasPicture { pictureAspect = nil }
         state = .stopped
         if lastSource == .track {
             position = queueView.resumeSeconds
@@ -1548,9 +1550,14 @@ final class RadioPlayer: ObservableObject {
     /// only sound (musicindex ADR 0165 R-VIDEO-1 item 3).
     private func updatePicture(_ item: AVPlayerItem) {
         let size = item.presentationSize
-        let shown = size.width > 0 && size.height > 0
-        guard shown != hasPicture, shown || item.status == .readyToPlay else { return }
-        hasPicture = shown
+        guard size.width > 0, size.height > 0 else {
+            if hasPicture, item.status == .readyToPlay { pictureAspect = nil }
+            return
+        }
+        let aspect = Double(size.width / size.height)
+        // The variants of an HLS source differ by one pixel.
+        if let pictureAspect, abs(pictureAspect - aspect) < 0.01 { return }
+        pictureAspect = aspect
     }
 
     private func observeItem(_ item: AVPlayerItem, expectedID: UUID) {
@@ -1809,7 +1816,7 @@ final class RadioPlayer: ObservableObject {
         endDrop(discardsActions: true)
         hasPlayed = false
         releaseItem()
-        if hasPicture { hasPicture = false }
+        if hasPicture { pictureAspect = nil }
         playerSources.started(next)
         if lastSource == .track {
             trackDuration = nil
@@ -2029,7 +2036,7 @@ final class RadioPlayer: ObservableObject {
         keepTrackPosition()
         releaseItem()
         if sourceMenu != nil { sourceMenu = nil }
-        if hasPicture { hasPicture = false }
+        if hasPicture { pictureAspect = nil }
         if lastSource == .track { position = trackResumePosition }
         state = .released
         deactivateSession()

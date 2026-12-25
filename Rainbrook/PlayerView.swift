@@ -16,9 +16,14 @@ struct PlayerView: View {
     @State private var editedStation: StationEditorTarget?
     @State private var manualSheet: BoostModel.ManualSheet?
     @State private var showingWallet = false
-    @State private var showingFullScreen = false
+    @State private var fullScreen = VideoFullScreen()
     /// Stays true until the full screen is closed, so the cover square takes the picture only after it.
     @State private var fullScreenHasPicture = false
+    /// The lines of the text space that a station and a live item keep: title, artist and source.
+    @ScaledMetric(relativeTo: .title2) private var titleLine = 28.0
+    @ScaledMetric(relativeTo: .title3) private var artistLine = 25.0
+    @ScaledMetric(relativeTo: .footnote) private var sourceLine = 18.0
+    private let textSpacing = 2.0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -59,14 +64,16 @@ struct PlayerView: View {
                         controls
                     }
                 } else {
-                    VStack(spacing: 20) {
+                    VStack(spacing: 4) {
                         cover
                             .layoutPriority(1)
                         controls
                     }
                 }
             }
-            .padding(24)
+            // R-VIDEO-4 items 3 and 4: the small vertical spaces let the cover use the full content width.
+            .padding(.horizontal, PlayerLayout.screenMargin)
+            .padding(.vertical, 4)
             .undoPill(priority: 1)
             .libraryRowActions(player: player)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -108,12 +115,15 @@ struct PlayerView: View {
             .sheet(isPresented: $showingSongs) {
                 EpisodeSongSheet(player: player)
             }
-            .fullScreenCover(isPresented: $showingFullScreen, onDismiss: { fullScreenHasPicture = false }) {
-                FullScreenVideo(player: player)
+            .fullScreenCover(isPresented: Binding(get: { fullScreen.isOpen }, set: { if !$0 { handleFullScreen(.close) } }),
+                             onDismiss: { fullScreenHasPicture = false }) {
+                FullScreenVideo(player: player, onTurn: turn)
             }
             .onChange(of: player.hasPicture) { _, hasPicture in
-                if !hasPicture { showingFullScreen = false }
+                if !hasPicture { handleFullScreen(.pictureEnded) }
             }
+            .onAppear { handleFullScreen(.appear(isLandscape: verticalSizeClass == .compact)) }
+            .onChange(of: verticalSizeClass) { _, sizeClass in turn(isLandscape: sizeClass == .compact) }
             .sheet(item: $editedStation, onDismiss: {
                 trackInfo.reloadSettings()
             }) { target in
@@ -126,14 +136,25 @@ struct PlayerView: View {
         }
     }
 
+    /// ADR 0058 item 99. A turn below a sheet does not open the full screen.
+    private func turn(isLandscape: Bool) {
+        let hasSheet = showingQueue || showingSongs || showingWallet || editedStation != nil || manualSheet != nil
+        handleFullScreen(.turn(isLandscape: isLandscape, canOpen: player.hasPicture && !hasSheet))
+    }
+
+    private func handleFullScreen(_ event: VideoFullScreen.Event) {
+        fullScreen.handle(event)
+        if fullScreen.isOpen { fullScreenHasPicture = true }
+    }
+
     /// ADR 0058 items 97 and 98: the picture shows in the cover square, in the position of the cover.
     private var cover: some View {
         Artwork(image: trackInfo.image)
             .overlay {
-                if player.hasPicture, let videoPlayer = player.videoPlayer {
-                    CoverVideo(player: videoPlayer, isAttached: !fullScreenHasPicture) {
-                        fullScreenHasPicture = true
-                        showingFullScreen = true
+                if let aspect = player.pictureAspect, let videoPlayer = player.videoPlayer {
+                    CoverVideo(player: videoPlayer, aspect: aspect, image: trackInfo.image,
+                               isAttached: !fullScreenHasPicture) {
+                        handleFullScreen(.tap)
                     } cover: {
                         Artwork(image: trackInfo.image)
                     }
@@ -144,62 +165,65 @@ struct PlayerView: View {
     // The title and the artist show on one line, so the artwork keeps its height (operator choice 2026-12-06).
     private var controls: some View {
         let model = player.playerScreenModel
-        return VStack(spacing: 16) {
-            VStack(spacing: 6) {
-                Text(trackInfo.lines.title)
-                    .font(.title2.bold())
-                    .lineLimit(1)
-                if let artist = trackInfo.lines.artist {
-                    Text(artist)
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
+        return VStack(spacing: 4) {
+            ZStack(alignment: .top) {
+                // R-VIDEO-4 item 2: the source line of an HLS source does not make the cover smaller.
+                if PlayerLayout.reservesSourceLine(source: player.transport) {
+                    Color.clear.frame(height: titleLine + artistLine + sourceLine + 2 * textSpacing)
+                }
+                VStack(spacing: textSpacing) {
+                    Text(trackInfo.lines.title)
+                        .font(.title2.bold())
                         .lineLimit(1)
+                    if let artist = trackInfo.lines.artist {
+                        Text(artist)
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    if let selection = player.sourceMenu {
+                        PlayerSourceMenu(selection: selection, select: player.selectSource, selectQuality: player.selectQuality)
+                            .equatable()
+                            // The touch area is above the line, so the line uses only the height of its text.
+                            .padding(.top, min(0, sourceLine - PlayerLayout.touchHeight))
+                    }
+                    // ADR 0019: show the album below the artist. No line when there is no album.
+                    if let album = trackInfo.lines.album {
+                        Text(album)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    // ADR 0031 rules 6 to 8: the date below the album, with no label. No line when there is no date.
+                    if let date = trackInfo.lines.dateText() {
+                        Text(date)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .accessibilityLabel(trackInfo.lines.dateAccessibilityLabel() ?? date)
+                            .accessibilityIdentifier("publicationDate")
+                    }
+                    if player.liveItem != nil, player.liveItemIsLiveNow,
+                       player.transport == .icecastStation || isAtLiveOffset {
+                        LiveDot()
+                    }
+                    // ADR 0014 §Player screen: no status line while the stream plays.
+                    if let status = model.status {
+                        Text(status)
+                            .font(.body)
+                            .foregroundStyle(player.state.errorMessage == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.danger))
+                            .multilineTextAlignment(.center)
+                            .accessibilityIdentifier("playbackStatus")
+                    }
+                    if let guid = trackInfo.song?.itemGuid { LibraryRowFailureLine(anchorID: guid) }
                 }
-                if let selection = player.sourceMenu {
-                    PlayerSourceMenu(selection: selection, select: player.selectSource, selectQuality: player.selectQuality)
-                        .equatable()
-                }
-                // ADR 0019: show the album below the artist. No line when there is no album.
-                if let album = trackInfo.lines.album {
-                    Text(album)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                // ADR 0031 rules 6 to 8: the date below the album, with no label. No line when there is no date.
-                if let date = trackInfo.lines.dateText() {
-                    Text(date)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .accessibilityLabel(trackInfo.lines.dateAccessibilityLabel() ?? date)
-                        .accessibilityIdentifier("publicationDate")
-                }
-                if player.liveItem != nil, player.liveItemIsLiveNow,
-                   player.transport == .icecastStation || isAtLiveOffset {
-                    LiveDot()
-                }
-                // ADR 0014 §Player screen: no status line while the stream plays.
-                if let status = model.status {
-                    Text(status)
-                        .font(.body)
-                        .foregroundStyle(player.state.errorMessage == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.danger))
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("playbackStatus")
-                }
-                if let guid = trackInfo.song?.itemGuid { LibraryRowFailureLine(anchorID: guid) }
             }
             // The text fills the space above the buttons, so a change in its line count moves no button.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
-            // ADR 0035 §The player screen item 4: an HLS station keeps the row of the window while it is stopped.
-            // A source with no window has no row, and the main control stays at the bottom of the text space.
-            if transportSeekRange(source: player.transport) == .item {
-                TrackSeekRow(player: player, row: model.seekRow, songs: player.songList,
-                             onShowSongs: { showingSongs = true })
-            } else if transportHasWindow(source: player.transport) {
-                WindowSeekRow(player: player, row: model.windowRow)
-            }
+            // The space below the slot has the touch area of the songs button.
+            SeekSlotView(player: player, model: model) { showingSongs = true }
+                .padding(.bottom, 20)
 
             HStack(spacing: 32) {
                 // ADR 0035 §The player screen item 4: a control that the source does not have is not shown,
@@ -464,7 +488,7 @@ private struct PlayerSourceMenu: View, Equatable {
             // The hierarchical style gives the tint color in a menu label.
             .foregroundStyle(Color.secondary)
             .lineLimit(1)
-            .frame(minWidth: 44, minHeight: 44)
+            .frame(minWidth: 44, minHeight: 44, alignment: .bottom)
             .contentShape(Rectangle())
         }
         // A menu that opens upward reverses its order without this.

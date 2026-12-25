@@ -33,6 +33,18 @@ final class ItemRowTests: XCTestCase {
                       owner + "Keep the row height in TrackRowLines.minHeight.")
     }
 
+    /// On 2026-12-25, a release tile with no known track count showed a dot with no type word.
+    func testTileWithNoTypeWordHasNoDot() throws {
+        let rule = "musicindex ADR 0032 R-DOT-1 item 5: a dot is not the only sign of a type. "
+        XCTAssertFalse(ItemRow.tileShowsTypeDot(typeWord: "", listGivesType: false), rule)
+        XCTAssertTrue(ItemRow.tileShowsTypeDot(typeWord: "Album", listGivesType: false), rule)
+        XCTAssertTrue(ItemRow.tileShowsTypeDot(typeWord: "", listGivesType: true),
+                      "ADR 0044 item 13: an artist tile of the Library keeps its dot.")
+        let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
+        XCTAssertTrue(label.contains("if ItemRow.tileShowsTypeDot(typeWord: typeWord, listGivesType: showsTypeDotInRows) { typeDot }"),
+                      rule + "Use ItemRow.tileShowsTypeDot in the tile of LibraryItemLabel.")
+    }
+
     /// On 2026-12-11, the largest text size cut the title to "Bo…" and the second line to "Tra…".
     func testRowTextWrapsAtTheAccessibilityTextSizes() throws {
         let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text

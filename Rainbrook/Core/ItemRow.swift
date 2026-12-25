@@ -6,6 +6,12 @@ public enum ItemRow {
     public static let height = 56.0
     /// The distance from the left edge of a row to its text, in points: the artwork of 44 points and the space after it.
     public static let textInset = 52.0
+
+    /// musicindex ADR 0032 R-DOT-1 item 5: a dot has a type word, or the heading of the list gives the type. Only
+    /// **Artists** of the Library has tiles with a dot and no type word (ADR 0044 item 13).
+    public static func tileShowsTypeDot(typeWord: String, listGivesType: Bool) -> Bool {
+        !typeWord.isEmpty || listGivesType
+    }
 }
 
 /// ADR 0044 item 51: the **Follow** control of a list row.

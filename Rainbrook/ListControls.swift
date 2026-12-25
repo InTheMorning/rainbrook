@@ -269,8 +269,10 @@ struct LibraryItemLabel: View {
                     }
                     .font(.caption).foregroundStyle(.secondary).lineLimit(wrapsText ? nil : 2)
                     HStack {
-                        typeDot
-                        Text(typeWord).foregroundStyle(marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.primary))
+                        if ItemRow.tileShowsTypeDot(typeWord: typeWord, listGivesType: showsTypeDotInRows) { typeDot }
+                        if !typeWord.isEmpty {
+                            Text(typeWord).foregroundStyle(marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.primary))
+                        }
                         stateIcons
                     }
                     .font(.caption)

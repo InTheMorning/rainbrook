@@ -1,7 +1,7 @@
 # Plan: The Songs Of An Episode
 
 - Status: Accepted by the orchestrator on 2026-12-25. The musicindex-lib work and packets 1 and 2 have code.
-  Packet 3 has no code.
+  Packet 3 waits for the layout that the operator selects.
 - Request: operator, 2026-12-25: "i expect VTS to work for podcast episodes in rainbrook".
 - Rules: [ADR 0035](../adr/0035-transport-seek-and-the-hls-window.md) §The songs of an episode,
   [ADR 0047](../adr/0047-boosts.md) §Auto-boost of an on-demand item and §The value of an on-demand item,
@@ -111,6 +111,24 @@ Cases in a shared case file:
    ADR 0035. Before the read is complete, the episode has the skips of 15 s and 30 s.
 3. **Song list and marks.** Two or three layouts as screenshots for the operator. No record changes before the
    operator selects one.
+
+## Layouts Of Packet 3
+
+A prototype showed three layouts in the simulator with the 19 songs of Episode 164. Each has the same marks below the
+seek bar and the same row: cover, title, artist and start time. The song that plays has a bold title and a speaker. A
+tap on a row goes to the start of the song. The prototype is not in Git.
+
+| Layout | Position of the list | For | Against |
+| --- | --- | --- | --- |
+| A | A section **Songs** in the **Up Next** sheet, below the item that plays | No new control. The cover keeps its size. | Nothing in the player names the songs. The next items of the queue are below 19 rows. |
+| B | A button "Song 2 of 19" between the two times. It opens a sheet **Songs**. | The player shows the songs and the place in the episode. The queue does not change. | The cover is approximately 30 points smaller. |
+| C | A button in the toolbar. The list replaces the cover. | The controls stay in view. | Only four rows show. The toolbar has two list icons that look almost the same. |
+
+The recommendation is B. The operator has not selected a layout.
+
+A song that musicindex does not have shows only its start time (ADR 0035 §The songs of an episode item 4). The row looks
+empty. The website shows "Track not indexed" for the same split. The recommendation is to use that text and to change
+item 4 with the code.
 
 ## Open Points
 

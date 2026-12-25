@@ -9,19 +9,27 @@ final class InfoMenuTests: XCTestCase {
     private func station(kind: StationKind, sources: [String]) -> StationRow {
         StationRow(id: "s", kind: kind, name: "Radio", imageUrl: nil, state: .unread,
                    candidates: sources.isEmpty ? [] : [MediaCandidate(kind: .enclosure, mimeType: nil, sources: sources)],
-                   versions: [], liveValues: [], trackInfo: nil, canPlay: true, showsLiveDot: false)
+                   versions: [], liveValues: [], stream: nil, alternateStream: nil, trackInfo: nil,
+                   canPlay: true, showsLiveDot: false)
     }
 
-    func testThePlayerGivesTheStationNameKindAndFirstStreamSource() {
-        let row = station(kind: .typed, sources: ["https://station.example/stream", "https://station.example/other"])
+    func testThePlayerGivesTheStationNameKindAndSelectedStream() {
+        let stream = "https://station.example/stream"
+        let alternate = "https://station.example/other"
+        var row = station(kind: .typed, sources: [])
+        row.stream = stream
+        row.alternateStream = alternate
+        row.candidates = [
+            MediaCandidate(kind: .alternate, mimeType: nil, sources: [alternate]),
+            MediaCandidate(kind: .enclosure, mimeType: nil, sources: [stream])
+        ]
         let input = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: nil, feed: nil, supportLinks: [],
                                          station: row)
-        XCTAssertEqual(input.station, InfoMenuStation(name: "Radio", kind: .typed,
-                                                      streamUrl: "https://station.example/stream"))
+        XCTAssertEqual(input.station, InfoMenuStation(name: "Radio", kind: .typed, streamUrl: alternate))
         let state = infoMenuState(input: input, language: "en")
         XCTAssertEqual(state.groups.map(\.title), ["Station: Radio"])
         XCTAssertEqual(state.groups.first?.entries.map(\.action),
-                       [.copyText(text: "https://station.example/stream"), .editStation])
+                       [.copyText(text: alternate), .editStation])
         XCTAssertTrue(state.active)
 
         let noSource = InfoMenuInput.player(song: nil, trackTitle: "Track", feedGuid: nil, feed: nil, supportLinks: [],

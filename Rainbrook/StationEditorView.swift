@@ -27,9 +27,8 @@ struct StationEditorView: View {
         self.station = station
         self.onDelete = onDelete
         _name = State(initialValue: station?.name ?? "")
-        // A typed station has one candidate for each stream.
-        _streamText = State(initialValue: station?.candidates.first?.sources.first ?? "")
-        _alternateStreamText = State(initialValue: station?.candidates.dropFirst().first?.sources.first ?? "")
+        _streamText = State(initialValue: station?.stream ?? "")
+        _alternateStreamText = State(initialValue: station?.alternateStream ?? "")
         _trackInfoText = State(initialValue: station?.trackInfo ?? "")
     }
 

@@ -1606,8 +1606,13 @@ final class RadioPlayer: ObservableObject {
         // The stored position stays the position of the main recording while a version plays.
         let position = currentTrackPosition
         keepTrackPosition()
-        guard let selection = playerSources.select(current, playID: currentTrackPlayID, position: position)
-        else { return }
+        guard let selection = playerSources.select(
+            current, playID: currentTrackPlayID, position: position, stationID: activeStationID
+        ) else { return }
+        if let event = selection.stationEvent {
+            activeURL = selection.first.url
+            Task { await StationsModel.shared.send(event) }
+        }
         sourceTrial = selection.trial
         if paused {
             paused = false

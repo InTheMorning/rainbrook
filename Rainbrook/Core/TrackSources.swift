@@ -136,15 +136,18 @@ public struct PlayerSources {
     }
 
     public mutating func select(
-        _ entry: SourceEntry, playID: String?, position: Double
-    ) -> (trial: SourceTrial, first: TrialSource, start: Double?)? {
-        guard let item, item != .typedStation, !entry.isCurrent else { return nil }
+        _ entry: SourceEntry, playID: String?, position: Double, stationID: String? = nil
+    ) -> (trial: SourceTrial, first: TrialSource, start: Double?, stationEvent: StationEvent?)? {
+        guard let item, !entry.isCurrent else { return nil }
         guard let (trial, first) = trial(of: entry, playID: playID) else { return nil }
         let next = selectionStart(item: item, group: entry.group, position: position, keptPosition: keptPosition)
         keptPosition = next.keptPosition
         versionPosition = entry.group == .version ? next.start : nil
         selected = entry
-        return (trial, first, next.start)
+        let stationEvent: StationEvent? = item == .typedStation
+            ? stationID.map { .selectStream(id: $0, candidate: entry.candidate) }
+            : nil
+        return (trial, first, next.start, stationEvent)
     }
 
     /// A new trial of the selected entry, for a play that continues after its item is lost.

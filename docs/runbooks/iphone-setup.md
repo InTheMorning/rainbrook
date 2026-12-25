@@ -474,6 +474,7 @@ Complete these checks before normal use of the automation.
 | Open the app after the update, with an old stream saved. | The old stream and the live value address show as one selected station. |
 | Tap a station in the list. | The station plays. Its artwork and its title show. |
 | Give a station a primary stream that does not work. | The station plays the alternate stream after a maximum of 20 seconds. |
+| Play a typed station with two streams, and select "Alternate stream" in the source line. Close the app fully, open it and play the station. | The line shows "Alternate stream" (musicindex ADR 0165, visual item 9). |
 | Play a station with an HLS stream. | The title and the artwork of the track show. |
 | Say "Play Rainbrook" with more than one station saved. | The selected station plays. |
 | Tap **Play** on a V4V track. | **Boost** is active for the first track (ADR 0018). |

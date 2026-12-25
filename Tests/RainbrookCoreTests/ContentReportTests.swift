@@ -43,7 +43,8 @@ final class ContentReportTests: XCTestCase {
         XCTAssertNil(ReportSubject.track(group: .podcast, title: "Episode", feedGuid: "feed", trackGuid: "track", isPrivate: true))
         XCTAssertNil(ReportSubject.station(StationRow(
             id: "local", kind: .typed, name: "Station", imageUrl: nil, state: .offAir, candidates: [],
-            versions: [], liveValues: [], trackInfo: nil, canPlay: false, showsLiveDot: false
+            versions: [], liveValues: [], stream: nil, alternateStream: nil, trackInfo: nil,
+            canPlay: false, showsLiveDot: false
         )))
     }
 
@@ -80,7 +81,7 @@ final class ContentReportTests: XCTestCase {
         var station = StationRow(
             id: "saved", kind: .feed(group: .music, feedGuid: "feed"), name: "Live Show", imageUrl: nil,
             state: .ready(liveItemGuid: "live", status: "live"), candidates: [], versions: [], liveValues: [],
-            trackInfo: nil, canPlay: true, showsLiveDot: true
+            stream: nil, alternateStream: nil, trackInfo: nil, canPlay: true, showsLiveDot: true
         )
         let live = try XCTUnwrap(ReportSubject.station(station))
         XCTAssertEqual(live.kind, .liveItem)

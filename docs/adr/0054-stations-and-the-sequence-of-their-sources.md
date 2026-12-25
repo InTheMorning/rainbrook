@@ -5,6 +5,9 @@
 - Date: 2026-12-19
 - Revised: 2026-12-24, item 17. The source line of the player replaces the text "Alternate stream" (musicindex ADR 0165
   R-SELECT-5 item 3).
+- Revised: 2026-12-24, items 10, 16 and 17 and the new items 19 to 21. A typed station keeps the stream that the
+  listener selected (operator choice, relayed by the orchestrator session: "A but also remember", musicindex ADR 0165
+  R-SELECT-6).
 - Supersedes: [ADR 0017](../archive/adr/0017-stations-with-alternate-stream.md), Stations with an alternate stream.
   This record restates each live rule of ADR 0017. It includes the changes of [ADR 0029](0029-the-app-name-is-rainbrook.md)
   Decision 5, [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) items 6 to 10,
@@ -16,6 +19,8 @@
   - musicindex ADR 0150 (`docs/adr/0150-a-client-tries-each-media-source-and-each-live-value-in-order.md` in
     musicindex) R-SOURCEORDER-1, R-SOURCEORDER-2 and R-SOURCEORDER-3 items 4 and 5.
   - musicindex ADR 0140 R-STATION-1 to R-STATION-4 (the station rules in the crate `musicindex-api`).
+  - musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
+    musicindex) R-SELECT-1 item 6, R-SELECT-3 item 3 and R-SELECT-6 (the selected stream of a typed station).
 - Related:
   - [ADR 0011](0011-icy-sync-of-the-relay-display.md): a change of source starts a new ICY session.
   - [ADR 0047](0047-boosts.md): a change of source ends the trigger session.
@@ -60,9 +65,9 @@ ADR 0017 had three "Changed by" lines, so this record restates its live rules in
 
 ### The source sequence
 
-10. The play result of a station gives its candidates. A typed station has one candidate for each stream, in the
-    sequence of the fields. A station from a feed has the candidates of its feed (ADR 0058 item 91, musicindex ADR 0150
-    R-SOURCEORDER-3 item 4).
+10. The play result of a station gives its candidates. A typed station has one candidate for each stream. The
+    selected stream is first, and the other stream follows it (item 19). A station from a feed has the candidates of
+    its feed (ADR 0058 item 91, musicindex ADR 0150 R-SOURCEORDER-3 item 4).
 11. The app gives its list of playable types to the crate. The crate removes the candidates that the app cannot
     play. A candidate with no type stays in its position (R-SOURCEORDER-1 item 3, R-SOURCEORDER-3 item 5).
 12. The player tries each source in the sequence of `SourceTrial` (R-SOURCEORDER-2). Each source has 15 seconds for
@@ -74,15 +79,26 @@ ADR 0017 had three "Changed by" lines, so this record restates its live rules in
 14. A drop of a source that played starts the stall budget of ADR 0021 and the drop limit of ADR 0053. When the
     budget or the drop limit ends with no playback, the player tries the next source (R-SOURCEORDER-2 item 4).
 15. After the last source, playback stops with the load error.
-16. The player does not go back to an earlier source in the same playback session. The next **Play** starts with
-    the first source again.
-17. The player screen shows no text for a source after the first of a typed station. For a station from a feed, the
-    source line names the entry that plays (ADR 0058 items 111 and 112).
+16. The player does not go back to an earlier source in the same playback session, unless the listener selects it in
+    the menu of the source line. The next **Play** starts with the first source of item 10 again.
+17. The source line of the player names the entry that plays (ADR 0058 items 111 and 112). For a typed station with two
+    streams, the entries are "Stream" and "Alternate stream", in the sequence of the fields (R-SELECT-6 item 1).
 18. For the ICY sync and the boost trigger, a change of source is a new session:
     - The ICY sync has no ICY text until the first text of the new source. Its list of display states stays,
       because those states arrive before the audio.
     - The trigger drops its candidate. The paid blocks and the payloads stay.
     - The relay connection does not change.
+
+### The selected stream of a typed station
+
+19. When the listener selects an entry of a typed station, the player sends `selectStream` to the crate station list.
+    The crate stores the stream in the station record (musicindex ADR 0140 R-STATION-3 item 4). With no stored stream,
+    the first stream is first.
+20. A failure of a source does not send this event, so the next **Play** starts with the selected stream again
+    (R-SELECT-6 item 4). A station from a feed and a live item store no selection (R-SELECT-3 item 3).
+21. The station editor reads `stream` and `alternateStream` of the row, not the candidates. The row in **My Stations**
+    shows the host of the first stream, also when the alternate stream is selected. **Copy Stream URL** copies the
+    selected stream. The last two rules are choices of this session, open for the operator.
 
 ## Alternatives considered
 

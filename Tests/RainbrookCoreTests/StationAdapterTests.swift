@@ -37,6 +37,39 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
         }
     }
 
+    func testStoredStreamSelectionSurvivesFailureAndReload() throws {
+        let suite = UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = StationStore(defaults: defaults)
+        let io = StationIO(model: store.read(baseURL: base), store: store)
+        let stream = "https://stream.example/live"
+        let alternate = "https://alternate.example/live"
+        _ = io.update(event: .addTyped(id: "a", name: "Station", stream: stream,
+                                      alternateStream: alternate, trackInfo: ""))
+        let row = try XCTUnwrap(io.view(language: "en").stations.rows.first)
+        var sources = PlayerSources()
+        sources.begin(item: .typedStation, candidates: row.candidates, versions: [])
+        sources.started(TrackSources.start(sources.usualTrial()))
+        let entry = try XCTUnwrap(sources.selection(playID: nil, language: "en")?.entries.last)
+        let selection = try XCTUnwrap(sources.select(entry, playID: nil, position: 0, stationID: row.id))
+        _ = io.update(event: try XCTUnwrap(selection.stationEvent))
+        XCTAssertEqual(io.view(language: "en").result?.changed, true)
+
+        let saved = defaults.data(forKey: "rainbrook.stations")
+        sources.started(try XCTUnwrap(TrackSources.failed(.noAudio, in: selection.trial)))
+        XCTAssertEqual(sources.selection(playID: nil, language: "en")?.currentLabel, "Stream")
+        XCTAssertEqual(defaults.data(forKey: "rainbrook.stations"), saved)
+
+        let reopened = StationStore(defaults: UserDefaults(suiteName: suite)!).read(baseURL: base)
+        let play = try XCTUnwrap(reopened.update(event: .play(id: row.id, nowMs: 0)).play)
+        XCTAssertEqual(play.candidates.map(\.sources), [[alternate], [stream]])
+        let reopenedRow = try XCTUnwrap(reopened.view(language: "en").rows.first)
+        XCTAssertEqual(reopenedRow.candidates, play.candidates)
+        XCTAssertEqual(reopenedRow.stream, stream)
+        XCTAssertEqual(reopenedRow.alternateStream, alternate)
+    }
+
     func testUnchangedResultDoesNotRewriteStorage() {
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
         let text = Data("[ ]".utf8)

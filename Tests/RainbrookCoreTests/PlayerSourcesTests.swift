@@ -115,12 +115,68 @@ final class PlayerSourcesTests: XCTestCase {
         XCTAssertEqual(TrackSources.start(sources.usualTrial())?.urlText, main.sources.first)
     }
 
-    func testTypedStationAndItemWithOneEntryHaveNoLine() {
+    func testTypedStationMenuKeepsTheOrderOfTheEditorFields() throws {
         var sources = PlayerSources()
-        sources.begin(item: .typedStation, candidates: [main, format], versions: [])
+        for candidates in [[main, format], [format, main]] {
+            sources.begin(item: .typedStation, candidates: candidates, versions: [])
+            sources.started(TrackSources.start(sources.usualTrial()))
+            let menu = try XCTUnwrap(sources.selection(playID: nil, language: "en"))
+            XCTAssertTrue(menu.showsControl)
+            XCTAssertEqual(menu.entries.map(\.label), ["Stream", "Alternate stream"])
+            XCTAssertEqual(menu.entries.map(\.candidate), [main, format])
+            XCTAssertEqual(menu.entries.first(where: \.isCurrent)?.candidate, candidates.first)
+        }
+    }
+
+    func testTypedStationAndTrackWithOneEntryHaveNoLine() {
+        var sources = PlayerSources()
+        sources.begin(item: .typedStation, candidates: [main], versions: [])
         XCTAssertEqual(sources.selection(playID: nil, language: "en")?.showsControl, false)
         sources.begin(item: .track, candidates: [main], versions: [])
         XCTAssertEqual(sources.selection(playID: nil, language: "en")?.showsControl, false)
+    }
+
+    func testSelectingTheAlternateStreamChangesTheTrialAndGivesAStationEvent() throws {
+        var sources = PlayerSources()
+        sources.begin(item: .typedStation, candidates: [main, format], versions: [])
+        sources.started(TrackSources.start(sources.usualTrial()))
+        let current = try entry(main, in: sources)
+        XCTAssertNil(sources.select(current, playID: nil, position: 0, stationID: "station"))
+
+        let alternate = try entry(format, in: sources)
+        let selection = try XCTUnwrap(sources.select(alternate, playID: nil, position: 0, stationID: "station"))
+        guard case .selectStream(let id, let candidate)? = selection.stationEvent else {
+            return XCTFail("Expected a stream selection event.")
+        }
+        XCTAssertEqual(id, "station")
+        XCTAssertEqual(candidate, format)
+        XCTAssertNil(selection.start)
+        XCTAssertEqual(selection.first.urlText, format.sources.first)
+        sources.started(selection.first)
+        XCTAssertTrue(try entry(format, in: sources).isCurrent)
+
+        let next = try XCTUnwrap(TrackSources.failed(.noAudio, in: selection.trial))
+        XCTAssertEqual(next.urlText, main.sources.first)
+        sources.started(next)
+        let fallback = try entry(main, in: sources)
+        XCTAssertTrue(fallback.isCurrent)
+        XCTAssertFalse(try entry(format, in: sources).isCurrent)
+        XCTAssertNil(sources.select(fallback, playID: nil, position: 0, stationID: "station"))
+        XCTAssertNil(TrackSources.failed(.noAudio, in: selection.trial))
+    }
+
+    func testSelectingTrackOrLiveSourcesGivesNoStationEvent() throws {
+        var track = makeSources()
+        let trackFormat = try entry(format, in: track)
+        let trackSelection = try XCTUnwrap(track.select(trackFormat, playID: nil, position: 0))
+        XCTAssertNil(trackSelection.stationEvent)
+
+        for stationID in [nil, "feed-station"] {
+            var live = makeSources(item: .liveItem)
+            let liveFormat = try entry(format, in: live)
+            let liveSelection = try XCTUnwrap(live.select(liveFormat, playID: nil, position: 0, stationID: stationID))
+            XCTAssertNil(liveSelection.stationEvent)
+        }
     }
 
     func testDownloadedFileHasNoCurrentEntry() throws {

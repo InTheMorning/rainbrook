@@ -5,8 +5,8 @@ import MusicIndexFFI
 /// musicindex ADR 0117 R-CORE-1). The app gives the input, draws the groups and does the actions.
 extension InfoMenuInput {
     /// The input that the player gives to `infoMenuState`. `feedGuid` is the feed GUID of the play, also for a local
-    /// key: the crate gives no listing row for a local key. The station is the row that plays, with its first stream
-    /// source. The crate gives the Station group only for a typed station.
+    /// key: the crate gives no listing row for a local key. The station row gives the selected stream.
+    /// The crate gives the Station group only for a typed station.
     public static func player(song: TrackSong?, trackTitle: String, feedGuid: String?, feed: PlayFeed?,
                               supportLinks: [RelaySupportLink], station: StationRow?) -> InfoMenuInput {
         InfoMenuInput(

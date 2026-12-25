@@ -69,7 +69,7 @@ struct StationsSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(station.name)
                             .foregroundStyle(.primary)
-                        if station.kind == .typed, let stream = station.candidates.firstSource {
+                        if station.kind == .typed, let stream = station.stream {
                             Text(URL(string: stream)?.host ?? stream)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)

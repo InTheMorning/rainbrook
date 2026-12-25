@@ -74,7 +74,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - The player shows the video of a source with a picture, in the cover square and in full screen (ADR 0058 items 97 to
   100 and item 110, musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-3). A touch shows the controls of the full screen. The
   visual checks on an iPhone are open. The source line below the artist opens the
-  menu with the formats and the versions (ADR 0058 items 111 to 116, R-SELECT-1 to R-SELECT-5).
+  menu with the formats and the versions (ADR 0058 items 111 to 116, R-SELECT-1 to R-SELECT-6). A typed station with
+  two streams keeps the stream that the listener selected (ADR 0054 items 19 to 21).
 - ADR 0047 (Boosts) is accepted. It supersedes ADR 0036 and keeps its section names. It adds the auto-boost heart of
   design B (§The signals). The player screen shows the heart of an on-demand play
   ([task](docs/tasks/design-b-task-004-auto-boost-heart.md)). The heart of a station

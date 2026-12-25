@@ -24,6 +24,8 @@
   0164 R-EXPLICIT-7), and musicindex ADR 0165 R-SELECT-3 item 2 now owns the position after a version.
 - Revised: 2026-12-24, item 39. The main control of the player screen and of the mini player is a filled circle again
   (musicindex ADR 0154 R-GLYPH-1 item 8).
+- Revised: 2026-12-24, items 111 and 113. A typed station with two streams has the source line, and its selection stays
+  for the next play (musicindex ADR 0165 R-SELECT-6).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -51,7 +53,7 @@
     musicindex ADR 0125 R-VIEW-1 (the step function and the time event).
   - musicindex ADR 0139 R-NOTICE-2 (the pill of a removal).
   - musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
-    musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100 and item 110. R-SELECT-1 to R-SELECT-5: items 111
+    musicindex), R-VIDEO-1 to R-VIDEO-3: items 97 to 100 and item 110. R-SELECT-1 to R-SELECT-6: items 111
     to 116.
   - musicindex ADR 0164 (`docs/adr/0164-the-phone-apps-hide-explicit-items-by-default.md` in musicindex),
     R-EXPLICIT-2 to R-EXPLICIT-7: items 101 to 109 and item 117.
@@ -428,12 +430,14 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
 111. Below the artist, the player screen shows the source line when the crate gives two or more entries. The line has the
      label of the entry that plays and the symbol `chevron.up.chevron.down`. A tap opens the menu with **Formats** and
      **Versions** (musicindex ADR 0165 R-SELECT-1 and R-SELECT-5). The menu keeps this order when it opens upward.
+     A typed station with two streams has the entries "Stream" and "Alternate stream" (R-SELECT-6 item 1).
 112. The list comes from the queue item. For a track of the index, the track read of the boost value gives it again with
      all alternates. The app sends no second request, and the playback does not wait. The line can thus show a moment
      after the sound starts.
 113. A selection starts a new trial with the selected entry first and then the other formats. The play ID stays. The
      selection also stays after a pause. It ends with a different item, a Stop or an interruption, for example a phone
      call. Then the usual sequence starts.
+     Only a typed station keeps its selection for the next play (ADR 0054 items 19 and 20).
 114. A version starts at zero, and the app does not store its position. After a version, a format starts at the position
      of the main recording (musicindex ADR 0165 R-SELECT-3 item 2). The crate gives the two positions.
 115. While a downloaded file plays, the line shows **Downloaded** and no entry has a check mark. A selection plays from

@@ -302,6 +302,79 @@ final class NWCClientTests: XCTestCase {
         XCTAssertEqual(closeCount, 1)
     }
 
+    // MARK: - An isolated connection (a sub-wallet)
+
+    /// The methods that Alby Hub gives an isolated connection, on a node backend with keysend.
+    private let subWalletMethods = [
+        "get_info", "get_budget", "pay_invoice", "pay_keysend", "multi_pay_invoice", "multi_pay_keysend"
+    ]
+
+    func testSubWalletConnectionSupportsKeysend() async throws {
+        // The response has no list of methods, so the info event applies.
+        let wallet = try wallet(info: ["nip44_v2 listed"], responses: [.events(["payment result"])])
+
+        let info = try await makeClient(wallet, RecordingMessages(methods: subWalletMethods)).getInfo()
+
+        XCTAssertEqual(info.methods, subWalletMethods)
+        XCTAssertTrue(info.supportsKeysend)
+        XCTAssertNil(WalletStatusText.keysendWarning(info))
+    }
+
+    /// Pays 100 sats to a node and 100 sats to a Lightning address with no keysend path.
+    private func boostWithSubWallet(
+        _ responses: [FakeWallet.Response]
+    ) async throws -> (parts: [BoostPartResult], requests: [NwcRequest]) {
+        let invoice = subWalletInvoice
+        let fetcher = FakeLNURLFetcher([
+            "https://pay.io/.well-known/lnurlp/alice": (200, """
+            {"tag":"payRequest","callback":"https://pay.io/cb","minSendable":1000,"maxSendable":1000000000}
+            """),
+            "https://pay.io/cb?amount=100000": (200, "{\"pr\":\"\(invoice)\"}")
+        ])
+        let messages = RecordingMessages(methods: subWalletMethods)
+        let client = try makeClient(try wallet(info: ["nip44_v2 listed"], responses: responses), messages)
+        let kinds: [RelayDestinationKind] = [
+            .node(pubkey: nodePubkey), .lightningAddress(name: "alice", host: "pay.io")
+        ]
+        let parts = kinds.map {
+            BoostPart(destination: RelayValueDestination(
+                kind: $0, name: nil, split: 50, fee: false, customKey: nil, customValue: nil
+            ), msat: 100_000)
+        }
+        let payload = try XCTUnwrap(decodeLiveValue(body: Data("""
+        { "title": "T", "eventGuid": "e", "blockGuid": "b", "value": { "destinations": [] } }
+        """.utf8)))
+        let result = await BoostPayerRunner(wallet: client, fetcher: fetcher).pay(
+            parts: parts, payload: payload, amountSats: 200,
+            sender: BoostSender(message: nil, senderName: nil, appName: "Rainbrook"),
+            context: BoostContext(action: .boost, uuid: "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", show: nil, songFeedTitle: nil)
+        )
+        return (result.parts, messages.requests)
+    }
+
+    private let subWalletInvoice =
+        "lnbc1u1pvjluezpp5qqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqypqdq5xysxxatsyp3k7enxv4js"
+
+    func testSubWalletPaysANodeAndALightningAddress() async throws {
+        let boost = try await boostWithSubWallet([.events(["payment result"]), .events(["payment result"])])
+
+        XCTAssertEqual(boost.parts.map(\.result), [.confirmed, .confirmed])
+        XCTAssertEqual(boost.requests.count, 2)
+        guard case .payKeysend(100_000, nodePubkey, _) = boost.requests.first else {
+            return XCTFail("Expected a keysend request for the node.")
+        }
+        XCTAssertEqual(boost.requests.last, .payInvoice(invoice: subWalletInvoice))
+    }
+
+    func testSubWalletWithALowBalanceKeepsTheErrorOfEachPart() async throws {
+        let boost = try await boostWithSubWallet([.events(["payment result"]), .events(["wallet error"])])
+
+        XCTAssertEqual(boost.parts.map(\.result), [.confirmed, .failed])
+        XCTAssertEqual(
+            boost.parts.last?.failure, .walletError(code: "INSUFFICIENT_BALANCE", message: "The balance is too low.")
+        )
+    }
+
     // MARK: - Helpers
 
     private func assertThrows(
@@ -325,13 +398,21 @@ private final class RecordingMessages: NWCMessages, @unchecked Sendable {
     private let binding = BindingNWCMessages()
     private let lock = NSLock()
     private var recorded: [NwcRequest] = []
+    /// The methods that replace the methods of the info event, or nil. No case has the list of an isolated connection.
+    private let methods: [String]?
+
+    init(methods: [String]? = nil) {
+        self.methods = methods
+    }
 
     var requests: [NwcRequest] {
         lock.withLock { recorded }
     }
 
     func walletInfo(uri: String, eventJSON: String) throws -> NwcWalletInfo {
-        try binding.walletInfo(uri: uri, eventJSON: eventJSON)
+        var info = try binding.walletInfo(uri: uri, eventJSON: eventJSON)
+        if let methods { info.methods = methods }
+        return info
     }
 
     func requestEvent(uri: String, info: NwcWalletInfo, request: NwcRequest, createdAt: UInt64) throws -> NwcRequestEvent {

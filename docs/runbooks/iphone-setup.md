@@ -126,6 +126,16 @@ The relay host and the wallet key prefix appear. The Lightning address appears i
 The scanner closes and saves the connection after it reads a correct code.
 If the device cannot run the scanner, the Wallet section shows only **Paste**.
 
+### Open a connection link
+
+1. Tap a `nostr+walletconnect` link on the iPhone.
+2. If iOS opens a different app, use **Paste** or **Scan QR Code**.
+3. Compare the relay host and the wallet key prefix with your wallet.
+4. Tap **Connect**.
+5. If Rainbrook asks to replace the connected wallet, tap **Replace** only when you want that.
+
+If you did not tap a link, tap **Cancel**.
+
 ### Test the connection
 
 1. In the **Wallet** screen, tap **Test Connection**.

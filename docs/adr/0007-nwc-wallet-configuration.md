@@ -9,6 +9,8 @@
   the mechanical criteria changed in this record.
 - Operator choice, orchestrator default of 2026-12-24, the operator can change it: at the first start of a new
   installation, the app deletes the wallet connection of the earlier installation. §Storage has the rule.
+- Operator choice, 2026-12-25: a sub-wallet of Alby Hub must work, and its holder has only one connection link. The
+  app thus registers the URL scheme `nostr+walletconnect`. §Connection link has the rules.
 - Class: situational. Supersede this record when the wallet connection method or its storage changes.
 - Related: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) puts all configuration in the settings sheet. [ADR 0006](0006-audio-session-off-main-thread.md) keeps blocking calls off the main thread.
 
@@ -52,6 +54,39 @@ The settings sheet gets a **Wallet** section with these items:
   - **Disconnect**, which deletes the stored URI.
 - **Daily limit**: the maximum sats that the app pays in one local calendar day. The default is 1000 sats.
 - After the app saves the secret, it does not show the secret again.
+
+### Connection link
+
+The app registers the URL scheme `nostr+walletconnect`. A tap on such a link in a wallet or on a web page opens the app.
+
+A different app can send the link, so a link can come from a person who wants to change the wallet of the listener.
+These rules apply:
+
+1. The app validates the link before it asks a question. An incorrect link shows the error, and the stored connection
+   does not change.
+2. The app shows "Connect this wallet?" with the relay host and the first 8 characters of the wallet key. It stores
+   nothing before the listener selects **Connect**.
+3. If a different connection is stored, the app then shows "Replace the connected wallet?". It stores nothing before the
+   listener selects **Replace**. With the same connection, the app does not show this question.
+4. If the app cannot read the stored connection, it stores nothing and shows the error.
+5. A link that arrives while a question is open has no effect.
+6. No question, result or log contains the URI or the secret.
+
+`WalletLink` in `RainbrookCore` has the rules. `WalletLinkPresenter` in the app shows the questions in a window above
+each open sheet.
+
+**Paste** and **Scan QR Code** show only with no connected wallet. They need no question, because the listener starts
+them in the app.
+
+### An isolated connection
+
+A sub-wallet is an isolated connection of Alby Hub. It has its own balance. The app needs no special case for it:
+
+- The hub lists `pay_keysend` for it when the node backend supports keysend. LDK and LND support it. Phoenixd and Bark
+  do not (source of Alby Hub at `edcdd981`).
+- The hub keeps a fee reserve for each payment: 1 % of the amount, with a minimum of 10 sats. If the balance is less
+  than the amount and the reserve, the hub refuses the payment with `INSUFFICIENT_BALANCE`. The boost history shows the
+  error for each part.
 
 ### QR code scanning
 
@@ -132,7 +167,7 @@ The tests use Alby Hub. It supports NWC with NIP-44 encryption and `pay_keysend`
 - The value data source, such as `podcast:value` in a feed.
 - Notifications from the wallet (NIP-47 kinds 23196 and 23197).
 - More than one wallet connection.
-- The `nostr+walletconnect` URL scheme and the NWC deep link flow.
+- A link that the app sends to a wallet to ask for a connection. The app only receives a connection link.
 
 ## Alternatives considered
 
@@ -142,7 +177,7 @@ The tests use Alby Hub. It supports NWC with NIP-44 encryption and `pay_keysend`
 - **A text field for the URI.** Paste from a button keeps the secret off the screen and out of the keyboard history.
 - **QR code scanning with `AVCaptureMetadataOutput`.** It needs more code than VisionKit. Its `startRunning()` blocks, so it also needs a background queue.
 - **No daily limit in the app.** The wallet budget alone can be too high, because a person can set a large budget when they make the connection.
-- **Register the `nostr+walletconnect` URL scheme.** Other wallet apps can register the same scheme, and iOS does not guarantee which app opens it.
+- **Only paste and scan, with no URL scheme.** A link needs fewer steps. Other apps can register the same scheme, and iOS does not guarantee which app opens it. Thus paste and scan stay.
 - **A binary Nostr SDK, such as Rust bindings in an XCFramework.** Linux tests cannot load it, and it makes the xtool build larger.
   musicindex ADR 0117 and ADR 0123 subsequently selected the Rust binding of musicindex-lib. Its artifact bundle has a
   Linux library, so the Linux tests load it.
@@ -175,6 +210,10 @@ tests the URI rules, the signatures and the ciphers.
 
 - `NWCConnection` gives the error of an incorrect scheme, a short public key, a missing relay and a missing secret.
 - The `NWCConnection` error description does not contain the secret.
+- `WalletLink` obeys the rules 1 to 4 and 6 of §Connection link (`WalletLinkTests`). `WalletLinkPresenter` has rule 5 and
+  the window, which need iOS. An agent examines them in the simulator.
+- A connection with the methods of a sub-wallet supports keysend. It pays a node and a Lightning address
+  (`NWCClientTests`).
 - `SpendingLimit` permits a payment that fits in the remaining daily amount, rejects a payment that does not fit, and resets on a new local day.
 - The default daily limit is 1000 sats.
 - A `get_info` request event has kind 23194 and the wallet `p` tag.
@@ -190,6 +229,7 @@ A person must examine these items on an iPhone. Report each item as open until t
 
 - **Paste Connection** saves a URI from Alby Hub, and the secret is not shown.
 - **Scan QR Code** reads the connection QR code from Alby Hub on another screen.
+- A connection link of a sub-wallet opens Rainbrook. The two questions are clear, and a boost pays a node with keysend.
 - The camera permission request shows only after a tap on **Scan QR Code**.
 - **Test Connection** shows the wallet methods within 10 seconds.
 - **Disconnect** removes the wallet. After a restart of the app, the wallet stays removed.

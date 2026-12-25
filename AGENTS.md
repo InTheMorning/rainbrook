@@ -93,6 +93,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   page ([task](docs/tasks/boost-no-wallet-task-001-open-wallet.md)). The agent visual checks of the heart are done
   ([packet 4 review](docs/reviews/2026-12-09-design-b-packet-4.md)). The pulse and a real send are open, because the
   simulator cannot connect a wallet.
+- A `nostr+walletconnect` link connects a wallet after a question (ADR 0007 §Connection link). The check with a real
+  sub-wallet on an iPhone is open.
 - The visual checks of ADR 0052 are open. The bundle ID `org.musicindex.rainbrook` installs as a new app, and the
   operator enters the wallet connection and the stations again.
 - ADR 0053 (a pause limit of 300 s and an offline drop limit of 300 s, with a chime limit of 30 s) is accepted.

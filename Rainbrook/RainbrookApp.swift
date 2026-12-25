@@ -64,6 +64,7 @@ struct RainbrookApp: App {
                 .environment(\.locale, appLocale)
                 .onAppear { Self.reportUITestState() }
                 .onOpenURL { url in
+                    if WalletLink.accepts(url) { return WalletLinkPresenter.shared.open(url) }
                     switch RadioURLAction(url) {
                     case .play?: RadioPlayer.shared.playStationFromControls()
                     case .stop?: RadioPlayer.shared.stop()

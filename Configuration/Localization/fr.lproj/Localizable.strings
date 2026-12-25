@@ -20,6 +20,8 @@
 	<string>Une piste grisée ne peut pas être lue.</string>
 	<key>A larger buffer survives a longer network gap, but you hear the stream later. Applies at the next Play.</key>
 	<string>Une mémoire tampon plus grande résiste à une coupure réseau plus longue, mais vous entendez le flux audio plus tard. S’applique à la prochaine lecture.</string>
+	<key>A link asks to connect this wallet. Relay: %1$@. Wallet: %2$@…</key>
+	<string>Un lien demande de connecter ce portefeuille. Relais : %1$@. Portefeuille : %2$@…</string>
 	<key>A tap on a station plays it. The more button edits it.</key>
 	<string>Touchez une station pour la lire. Le bouton Plus permet de la modifier.</string>
 	<key>A to Z</key>
@@ -134,8 +136,12 @@
 	<string>Fermer le lecteur</string>
 	<key>Collapsed</key>
 	<string>Réduit</string>
+	<key>Connect</key>
+	<string>Connecter</string>
 	<key>Connect a Wallet</key>
 	<string>Connecter un portefeuille</string>
+	<key>Connect this wallet?</key>
+	<string>Connecter ce portefeuille ?</string>
 	<key>Connected</key>
 	<string>Connecté</string>
 	<key>Connecting</key>
@@ -402,6 +408,8 @@
 	<string>Rainbrook ne peut pas se connecter au relais.</string>
 	<key>Rainbrook cannot read the response of the wallet.</key>
 	<string>Rainbrook ne peut pas lire la réponse du portefeuille.</string>
+	<key>Rainbrook deletes the connection to the wallet %1$@… on %2$@. To connect it again, you need its connection text.</key>
+	<string>Rainbrook supprime la connexion au portefeuille %1$@… sur %2$@. Pour le reconnecter, vous aurez besoin de son texte de connexion.</string>
 	<key>Rainbrook has no audio that it can play for this item.</key>
 	<string>Rainbrook n’a pas d’audio qu’il peut lire pour cet élément.</string>
 	<key>Rainbrook is free software under the GNU AGPL 3.0.</key>
@@ -424,6 +432,10 @@
 	<string>Retirer de la playlist</string>
 	<key>Reorder</key>
 	<string>Réorganiser</string>
+	<key>Replace</key>
+	<string>Remplacer</string>
+	<key>Replace the connected wallet?</key>
+	<string>Remplacer le portefeuille connecté ?</string>
 	<key>Reset to musicindex.org</key>
 	<string>Rétablir musicindex.org</string>
 	<key>Retry</key>
@@ -574,6 +586,8 @@
 	<string>Le portefeuille n’a pas répondu en 10 secondes.</string>
 	<key>The wallet did not publish its information. Examine the connection in your wallet.</key>
 	<string>Le portefeuille n’a pas publié ses informations. Vérifiez la connexion dans votre portefeuille.</string>
+	<key>The wallet is not connected</key>
+	<string>Le portefeuille n’est pas connecté</string>
 	<key>The wallet key in the link is not correct.</key>
 	<string>La clé du portefeuille dans le lien n’est pas correcte.</string>
 	<key>The wallet returned the error %@.</key>
@@ -612,6 +626,8 @@
 	<string>Affichage</string>
 	<key>Wallet</key>
 	<string>Portefeuille</string>
+	<key>Wallet connected</key>
+	<string>Portefeuille connecté</string>
 	<key>What plays after the last track of the queue.</key>
 	<string>Ce qui est lu après la dernière piste de la file d’attente.</string>
 	<key>Where it applies</key>

@@ -635,6 +635,22 @@
         }
       }
     },
+    "A link asks to connect this wallet. Relay: %1$@. Wallet: %2$@…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un lien demande de connecter ce portefeuille. Relais : %1$@. Portefeuille : %2$@…"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un lien demande de connecter ce portefeuille. Relais : %1$@. Portefeuille : %2$@…"
+          }
+        }
+      }
+    },
     "A tap on a station plays it. The more button edits it.": {
       "localizations": {
         "fr": {
@@ -1553,6 +1569,22 @@
         }
       }
     },
+    "Connect": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter"
+          }
+        }
+      }
+    },
     "Connect a Wallet": {
       "localizations": {
         "fr": {
@@ -1565,6 +1597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connecter un portefeuille"
+          }
+        }
+      }
+    },
+    "Connect this wallet?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter ce portefeuille ?"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter ce portefeuille ?"
           }
         }
       }
@@ -3849,6 +3897,22 @@
         }
       }
     },
+    "Rainbrook deletes the connection to the wallet %1$@… on %2$@. To connect it again, you need its connection text.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbrook supprime la connexion au portefeuille %1$@… sur %2$@. Pour le reconnecter, vous aurez besoin de son texte de connexion."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbrook supprime la connexion au portefeuille %1$@… sur %2$@. Pour le reconnecter, vous aurez besoin de son texte de connexion."
+          }
+        }
+      }
+    },
     "Rainbrook has no audio that it can play for this item.": {
       "localizations": {
         "fr": {
@@ -4021,6 +4085,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réorganiser"
+          }
+        }
+      }
+    },
+    "Replace": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer"
+          }
+        }
+      }
+    },
+    "Replace the connected wallet?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer le portefeuille connecté ?"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer le portefeuille connecté ?"
           }
         }
       }
@@ -5307,6 +5403,22 @@
         }
       }
     },
+    "The wallet is not connected": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le portefeuille n’est pas connecté"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le portefeuille n’est pas connecté"
+          }
+        }
+      }
+    },
     "The wallet key in the link is not correct.": {
       "localizations": {
         "fr": {
@@ -5607,6 +5719,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Portefeuille"
+          }
+        }
+      }
+    },
+    "Wallet connected": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portefeuille connecté"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portefeuille connecté"
           }
         }
       }

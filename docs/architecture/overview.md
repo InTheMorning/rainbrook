@@ -20,6 +20,7 @@ LiveView -> StationsSection -> StationEditorView -> StationStore -> UserDefaults
 PlayRadioIntent -> RadioPlayer -> StationStore -> Selected station
 
 SettingsView -> WalletSettingsModel -> WalletStore -> KeychainSecretStore
+nostr+walletconnect link -> WalletLinkPresenter -> WalletLink -> WalletStore
 WalletSettingsModel -> NWCClient -> URLSessionRelayConnection -> relay
 
 relay /display/events -> RelayClientRunner (musicindex-relay-client) -> TrackInfoModel -> PlayerView and Now Playing
@@ -144,6 +145,8 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `StopRadioIntent` | Stops playback and cancels pending connection work. |
 | `RadioShortcuts` | Makes the Play and Stop actions discoverable. |
 | `NWCConnection` | Parses and validates a Nostr Wallet Connect connection URI. |
+| `WalletLink` | Asks the questions of a connection link, then stores the connection (ADR 0007). |
+| `WalletLinkPresenter` | Shows the questions of a connection link above each open sheet. |
 | `WalletSummary` | Holds the wallet facts that the settings sheet shows for a connected wallet. |
 | `SpendingLimit` | Holds the daily sats limit and the quantity spent today. |
 | `NostrKeys` | Makes and checks Schnorr signatures for Nostr events. |

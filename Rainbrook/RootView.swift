@@ -87,6 +87,9 @@ struct RootView: View {
                     routeRequest = PlayerRouteRequest(tab: tabs.selected, route: route)
                 })
         }
+        .onReceive(WalletLinkPresenter.shared.connected) {
+            Task { await trackInfo.boost.refreshWalletConnection() }
+        }
         // ADR 0044 item 50: the sheets also get the models, because the queue sheet shows the Library state.
         .environmentObject(follows)
         .environmentObject(library)

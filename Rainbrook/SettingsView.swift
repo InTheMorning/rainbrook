@@ -142,6 +142,7 @@ struct SettingsView<MiniPlayerView: View>: View {
             .task {
                 await wallet.load()
             }
+            .onReceive(WalletLinkPresenter.shared.connected) { Task { await wallet.load() } }
             .onChange(of: walletConnected) {
                 if isTabRoot { Task { await boost.refreshWalletConnection() } }
             }

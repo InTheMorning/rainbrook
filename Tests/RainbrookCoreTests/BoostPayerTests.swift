@@ -25,7 +25,7 @@ private actor FakeWallet: WalletPaying {
 
 /// A fetcher that gives a fixed response for each URL and records each request.
 /// A URL with no response throws.
-private actor FakeLNURLFetcher: SnapshotFetching {
+actor FakeLNURLFetcher: SnapshotFetching {
     private let responses: [String: (status: Int, body: String)]
     private(set) var requests: [String] = []
 

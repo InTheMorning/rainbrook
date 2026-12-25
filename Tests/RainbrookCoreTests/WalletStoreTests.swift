@@ -3,14 +3,22 @@ import XCTest
 @testable import RainbrookCore
 
 /// An in-memory fake of `SecretStore`, for tests.
-private actor FakeSecretStore: SecretStore {
+actor FakeSecretStore: SecretStore {
+    private struct Failure: Error {}
     private var value: String?
+    private let fails: Bool
+
+    init(fails: Bool = false) {
+        self.fails = fails
+    }
 
     func read() async throws -> String? {
-        value
+        if fails { throw Failure() }
+        return value
     }
 
     func write(_ value: String) async throws {
+        if fails { throw Failure() }
         self.value = value
     }
 

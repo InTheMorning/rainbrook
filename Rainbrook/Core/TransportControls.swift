@@ -28,12 +28,12 @@ public enum TransportSideControl: Equatable, Sendable {
 extension TransportSource {
     /// The source of a queue item (ADR 0035 §The sources).
     ///
-    /// The song list of an episode has no code, so the songs state is not known here. The crate then gives `episode`,
-    /// because the app has no song to go to. `library` gives the medium of a private item.
-    public static func onDemand(_ item: QueueItem, library: [LibraryTrack]) -> TransportSource {
+    /// `library` gives the medium of a private item. `hasSongs` is true when the player has the songs of this item.
+    /// With nil or false, the crate gives an episode the skips, because the app has no song to go to.
+    public static func onDemand(_ item: QueueItem, library: [LibraryTrack], hasSongs: Bool?) -> TransportSource {
         let medium = isPrivateKey(key: item.feedGuid)
             ? library.first { $0.trackGuid == item.trackGuid && $0.feedGuid == item.feedGuid }?.medium : nil
-        return transportOnDemandSource(feedGuid: item.feedGuid, group: item.group, privateMedium: medium, hasSongs: nil)
+        return transportOnDemandSource(feedGuid: item.feedGuid, group: item.group, privateMedium: medium, hasSongs: hasSongs)
     }
 
     /// True for a queue item, false for a station and a live item.
@@ -42,20 +42,20 @@ extension TransportSource {
     /// The button before the main control. Nil shows no button and keeps its position free.
     public func leadingControl(hasWindow: Bool) -> TransportSideControl? {
         switch transportPreviousNext(source: self) {
-        case .queueTracks: .previous
+        case .queueTracks, .episodeSongs: .previous
         case .skipBackForward: .back
         case .backOnly: hasWindow ? .back : nil
-        case .episodeSongs, .none: nil
+        case .none: nil
         }
     }
 
     /// The button after the main control. Nil shows no button and keeps its position free.
     public func trailingControl(showsGoLive: Bool) -> TransportSideControl? {
         switch transportPreviousNext(source: self) {
-        case .queueTracks: .next
+        case .queueTracks, .episodeSongs: .next
         case .skipBackForward: .forward
         case .backOnly: showsGoLive ? .goLive : nil
-        case .episodeSongs, .none: nil
+        case .none: nil
         }
     }
 }

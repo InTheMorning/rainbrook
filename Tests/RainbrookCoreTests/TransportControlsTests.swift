@@ -20,13 +20,13 @@ final class TransportControlsTests: XCTestCase {
     }
 
     func testAQueueItemGivesTheControlsOfATrackOrAnEpisode() throws {
-        XCTAssertEqual(TransportSource.onDemand(try item(.music), library: []), .track)
-        XCTAssertEqual(TransportSource.onDemand(try item(.podcast), library: []), .episode)
+        XCTAssertEqual(TransportSource.onDemand(try item(.music), library: [], hasSongs: nil), .track)
+        XCTAssertEqual(TransportSource.onDemand(try item(.podcast), library: [], hasSongs: nil), .episode)
         let privateItem = try item(.music, feed: "private:1")
-        XCTAssertEqual(TransportSource.onDemand(privateItem, library: [track(feed: "private:1", medium: "music")]), .track)
-        XCTAssertEqual(TransportSource.onDemand(privateItem, library: [track(feed: "private:1", medium: "podcast")]),
+        XCTAssertEqual(TransportSource.onDemand(privateItem, library: [track(feed: "private:1", medium: "music")], hasSongs: nil), .track)
+        XCTAssertEqual(TransportSource.onDemand(privateItem, library: [track(feed: "private:1", medium: "podcast")], hasSongs: nil),
                        .episode)
-        XCTAssertEqual(TransportSource.onDemand(privateItem, library: [track(feed: "private:2", medium: "music")]),
+        XCTAssertEqual(TransportSource.onDemand(privateItem, library: [track(feed: "private:2", medium: "music")], hasSongs: nil),
                        .episode, "ADR 0045: the key of a private item has its feed and its item.")
     }
 
@@ -41,6 +41,30 @@ final class TransportControlsTests: XCTestCase {
         XCTAssertNil(TransportSource.hlsStation.trailingControl(showsGoLive: false))
         XCTAssertNil(TransportSource.icecastStation.leadingControl(hasWindow: true))
         XCTAssertNil(TransportSource.icecastStation.trailingControl(showsGoLive: true))
+    }
+
+    func testAnEpisodeWithSongsHasPreviousAndNextAndNoSkip() throws {
+        let songs = TransportSource.onDemand(try item(.podcast), library: [], hasSongs: true)
+        XCTAssertEqual(songs, .episodeWithSongs)
+        XCTAssertEqual(songs.leadingControl(hasWindow: false), .previous)
+        XCTAssertEqual(songs.trailingControl(showsGoLive: false), .next)
+        let commands = transportLockCommands(source: songs)
+        XCTAssertTrue(commands.contains(.nextTrack))
+        XCTAssertTrue(commands.contains(.previousTrack))
+        XCTAssertFalse(commands.contains(.skipBackward))
+        XCTAssertFalse(commands.contains(.skipForward))
+
+        for hasSongs in [nil, false] as [Bool?] {
+            let skips = TransportSource.onDemand(try item(.podcast), library: [], hasSongs: hasSongs)
+            XCTAssertEqual(skips.leadingControl(hasWindow: false), .back)
+            XCTAssertEqual(skips.trailingControl(showsGoLive: false), .forward)
+            XCTAssertTrue(transportLockCommands(source: skips).contains(.skipBackward))
+            XCTAssertTrue(transportLockCommands(source: skips).contains(.skipForward))
+            XCTAssertFalse(transportLockCommands(source: skips).contains(.nextTrack))
+        }
+        for hasSongs in [nil, false, true] as [Bool?] {
+            XCTAssertEqual(TransportSource.onDemand(try item(.music), library: [], hasSongs: hasSongs), .track)
+        }
     }
 
     /// The symbols and the labels hold the intervals of the crate.

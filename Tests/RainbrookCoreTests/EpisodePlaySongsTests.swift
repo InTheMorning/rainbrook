@@ -122,6 +122,86 @@ final class EpisodePlaySongsTests: XCTestCase {
         XCTAssertTrue(songs.canRemove)
     }
 
+    /// Starts the read and answers it. The second song is unknown when `unknownSecond` is true.
+    private func readSongs(_ songs: EpisodePlaySongs<String>, _ http: SongHTTP, unknownSecond: Bool = false) async throws {
+        songs.start {}
+        try await waitUntil { await http.batchCount == 1 }
+        await http.answer(body: batch(unknownSecond: unknownSecond))
+        try await waitUntil { songs.shownSong(at: 2) != nil }
+    }
+
+    func testShownSongIsTheKnownSongInItsPayableRange() async throws {
+        let http = SongHTTP()
+        let songs = try makeSongs(http)
+        XCTAssertNil(songs.shownSong(at: 2))
+        songs.start {}
+        try await waitUntil { await http.batchCount == 1 }
+        XCTAssertNil(songs.shownSong(at: 2), "Before the read ends, there is no song.")
+        await http.answer(body: batch(unknownSecond: true))
+        try await waitUntil { songs.shownSong(at: 2) != nil }
+
+        XCTAssertEqual(songs.shownSong(at: 2), EpisodeSongDisplay(title: "First", artist: "Band", imageUrl: nil))
+        XCTAssertNil(songs.shownSong(at: 0))
+        XCTAssertNil(songs.shownSong(at: 8), "Between the ranges, there is no song.")
+        XCTAssertNil(songs.shownSong(at: 11), "An unknown song does not show.")
+    }
+
+    func testPreviousGoesToTheStartOfTheSongOrOfTheSongBefore() async throws {
+        let http = SongHTTP()
+        let songs = try makeSongs(http)
+        try await readSongs(songs, http)
+
+        XCTAssertEqual(songs.previousPosition(from: 14), 10)
+        XCTAssertEqual(songs.previousPosition(from: 13), 1, "At 3 s after the start, go to the song before.")
+        XCTAssertEqual(songs.previousPosition(from: 10.5), 1)
+        XCTAssertEqual(songs.previousPosition(from: 8), 1)
+        XCTAssertEqual(songs.previousPosition(from: 4.5), 1)
+        XCTAssertEqual(songs.previousPosition(from: 3), 0, "In the first song, go to the start of the episode.")
+        XCTAssertEqual(songs.previousPosition(from: 0.5), 0)
+    }
+
+    func testNextGoesToTheStartOfTheNextSong() async throws {
+        let http = SongHTTP()
+        let songs = try makeSongs(http)
+        try await readSongs(songs, http)
+
+        XCTAssertEqual(songs.nextPosition(from: 0, duration: 15), 1)
+        XCTAssertEqual(songs.nextPosition(from: 2, duration: nil), 10)
+        XCTAssertEqual(songs.nextPosition(from: 8, duration: 15), 10)
+        XCTAssertNil(songs.nextPosition(from: 10, duration: 15))
+        XCTAssertNil(songs.nextPosition(from: 14, duration: nil))
+    }
+
+    func testNextGivesNothingForAStartAtOrAfterTheDuration() throws {
+        let songs = try makeSongs(SongHTTP())
+
+        XCTAssertNil(songs.nextPosition(from: 2, duration: 10))
+        XCTAssertNil(songs.nextPosition(from: 2, duration: 9))
+        XCTAssertEqual(songs.nextPosition(from: 2, duration: 10.5), 10)
+    }
+
+    func testPreviousAndNextDoNotWaitForTheReadOfTheSongs() async throws {
+        let http = SongHTTP()
+        let songs = try makeSongs(http)
+        func positions() -> [Double?] {
+            [0, 2, 8, 11, 14].flatMap { [songs.previousPosition(from: $0), songs.nextPosition(from: $0, duration: 15)] }
+        }
+        let before = positions()
+        XCTAssertEqual(before, [0, 1, 0, 10, 1, 10, 1, nil, 10, nil])
+        try await readSongs(songs, http)
+        XCTAssertEqual(positions(), before)
+    }
+
+    /// A seek of the player can give a position a small time before its target.
+    func testAPositionJustBeforeASongStartIsInThatSong() async throws {
+        let http = SongHTTP()
+        let songs = try makeSongs(http)
+        try await readSongs(songs, http)
+
+        XCTAssertEqual(songs.shownSong(at: 9.999)?.title, "Second")
+        XCTAssertEqual(songs.nextPosition(from: 0.999, duration: 15), 10)
+    }
+
     func testFailedSheetReadRetriesAndUnknownSongPaysTheEpisodeManually() async throws {
         let http = SongHTTP()
         let songs = try makeSongs(http)

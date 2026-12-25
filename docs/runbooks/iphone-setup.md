@@ -509,6 +509,9 @@ Complete these checks before normal use of the automation.
 | On the HLS station, tap **Pause** for 30 seconds, then tap **Play**. | The audio continues from the paused position. The distance grows by about 30 seconds. |
 | On the HLS station, tap **Pause** for 3 minutes, then tap **Play**. | The audio starts again near the live edge. The playback log shows "New item after pause" (ADR 0035 §The HLS window item 10). |
 | On the HLS station, lock the screen and look at the controls. | The lock screen shows play or pause and skip back 15 seconds. It shows no stop and no next track. |
+| Play Episode 164 of Homegrown Hits, and look at the player, the mini player and the lock screen during three songs. | Each one shows the title, the artist and the cover of the song. Between the songs, it shows the episode (ADR 0035 §The songs of an episode). |
+| In that episode, tap **Next** and **Previous** in the player and on the lock screen. | **Next** goes to the next song. **Previous** goes to the start of the song, and within 3 seconds to the song before it. |
+| In the last song of that episode, tap **Next**. | The next item of the queue plays. |
 | On the Icecast station, look at the player screen and the lock screen. | The player shows **Stop**, no seek bar and no **Back 15 s**. The lock screen pause stops the stream. |
 | On the HLS station, tap **Back 15 s** during a V4V track, then wait for the next track. | **Boost**, the title and the artwork change when the listener hears the next track, not 15 seconds before (ADR 0036 §Manual boost). |
 | On the HLS station, tap **Pause** near the end of a V4V track for 1 minute, then tap **Play**. | The title and **Boost** do not change during the pause. They change when the listener hears the next track. |

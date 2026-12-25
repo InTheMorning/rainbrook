@@ -19,9 +19,25 @@ private struct EpisodeSongsIO: CrateList {
     static func isClosed(_ event: EpisodeSongsEvent) -> Bool { false }
 }
 
+/// The songs of one episode play, for the player (ADR 0035 §The songs of an episode).
+@MainActor
+public protocol EpisodePlayerSongs: AnyObject {
+    var ranges: [EpisodeSongRange] { get }
+    /// The song to show at `position`, or nil to show the episode.
+    func shownSong(at position: Double) -> EpisodeSongDisplay?
+    /// The target of **Previous**.
+    func previousPosition(from position: Double) -> Double
+    /// The target of **Next**, or nil for the next item of the queue.
+    func nextPosition(from position: Double, duration: Double?) -> Double?
+}
+
+/// A seek to the start of a song can give a position a small time before that start, because the player counts
+/// the time in audio frames.
+private let seekShortfallSeconds = 0.05
+
 /// Keeps the song model and the visits that wait for a read (ADR 0047).
 @MainActor
-public final class EpisodePlaySongs<VisitContext> {
+public final class EpisodePlaySongs<VisitContext>: EpisodePlayerSongs {
     public struct Payment {
         public let moment: PlayMoment
         public let payload: RelayValuePayload
@@ -85,6 +101,20 @@ public final class EpisodePlaySongs<VisitContext> {
         guard position.isFinite else { return }
         self.position = position
         apply(.position(position: position))
+    }
+
+    public func shownSong(at position: Double) -> EpisodeSongDisplay? {
+        model.shownSong(position: position + seekShortfallSeconds)
+    }
+
+    public func previousPosition(from position: Double) -> Double {
+        model.previous(position: position)
+    }
+
+    public func nextPosition(from position: Double, duration: Double?) -> Double? {
+        guard let start = model.next(position: position + seekShortfallSeconds) else { return nil }
+        if let duration, start >= duration { return nil }
+        return start
     }
 
     public func sheetOpened(at position: Double) {

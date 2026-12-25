@@ -1,7 +1,7 @@
 # ADR 0035: Transport, seek and the HLS window
 
-- Status: accepted. The station sources and the queue track have code (app task 002). An episode has
-  the controls of an episode with no songs. §The songs of an episode has no code. The visual acceptance criteria are open.
+- Status: accepted. Each source has code. In §The songs of an episode, the song list and the marks of item 7 have no
+  code. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Changed by: [ADR 0047](0047-boosts.md). The player shows the auto-boost heart, not the line (item 8).
 - Changed by: [ADR 0053](0053-a-pause-limit-and-an-offline-drop-limit.md). A pause has a limit of 300 s. At the limit,
@@ -9,6 +9,9 @@
 - Revised: 2026-12-03. §Previous and Next of a track items 2 and 4: with **Previous**, the item that the listener leaves goes back to its place, not into the history. Before this change, two taps on **Previous** went back and forth between two items. The operator chose this in this session.
 - Revised: 2026-12-22. §The sources and §The songs of an episode: the episode source has code, and each episode has the
   skips until the song list has code. The crate `musicindex-api` gives the controls of each source.
+- Revised: 2026-12-25. §The sources and §The songs of an episode: **Previous**, **Next** and the shown song have code. A
+  song starts at `start_time`, because `start_time_secs` has only full seconds. Items 8 to 10 are new
+  ([plan](../plans/2026-12-25-episode-songs.md) rule 9).
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
   the stall rules and the auto-boost moment.
 - Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
@@ -70,8 +73,9 @@ The app has five sources. The crate `musicindex-api` gives the controls of each 
 
 An episode has songs when musicindex gives a minimum of one value time split with a remote item for it.
 
-Until §The songs of an episode has code, each episode has the controls of an episode with no songs, because the app
-has no song to go to. `TransportSource.onDemand` in `Rainbrook/Core/TransportControls.swift` gives this result. An
+The app reads the songs when the play of an episode starts. Until it has them, and after a failed value read, the
+episode has the controls of an episode with no songs. The app does not read the songs of a private feed, so a private
+episode has these controls too. An
 episode that ends goes to the next item of the queue (ADR 0034). The medium of a private item comes from its Library
 track. A private item with no known medium is an episode.
 
@@ -92,7 +96,8 @@ track. A private item with no known medium is an episode.
 
 ### The songs of an episode
 
-1. Each value time split with a remote item gives one song. The song starts at `start_time_secs`.
+1. Each value time split with a remote item gives one song. The song starts at `start_time`, with its
+   fraction of a second.
 2. For Previous, Next and the song list, a song ends at the start of the next song, or at the end of the episode.
    This is the navigation range. Adjacent splits overlap, so `duration_secs` does not give it.
 3. The payable range of a song is different. ADR 0047 §Auto-boost of an on-demand item owns it.
@@ -103,6 +108,11 @@ track. A private item with no known medium is an episode.
 6. **Next** goes to the start of the next song. After the last song, it plays the next item of the queue.
 7. The seek bar shows one mark at the start of each song. A list of the songs opens from the player. A tap on a
    row goes to the start of that song.
+8. The player, the mini player and Now Playing show the title, the artist and the cover of a song in its payable range.
+   Outside each payable range, and for a song that musicindex cannot resolve, they show the episode.
+9. A song with no image shows the cover of the episode. A song with no artist shows no artist line.
+10. The elapsed time and the duration stay those of the episode. The info menu and the Library state icon keep the
+    episode.
 
 ### The seek of an on-demand item
 
@@ -235,8 +245,8 @@ live" and "behind live" in "Shown Words With No Row". They give the position in 
 ## Invariants
 
 These rules apply while this decision is current. The case files of `musicindex-api` test the
-rules of the crate. `TransportControlsTests` tests the source of a queue item and the side buttons. The change that
-adds the songs of an episode adds its tests:
+rules of the crate. `TransportControlsTests` tests the source of a queue item and the side buttons.
+`EpisodePlaySongsTests` tests the shown song and the positions of **Previous** and **Next**:
 
 - The controls and the lock screen commands of each source.
 - The 3 s rule of **Previous** for a track and for a song.
@@ -268,6 +278,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - On an album track, **Previous** after 3 s goes to the start of the track, and within 3 s it goes to the track
   before it.
 - On an episode with songs, the seek bar shows the song marks, and **Next** goes to the next song.
+- On an episode with songs, the player, the mini player and the lock screen change to each song. Between the songs, they
+  show the episode.
 - On the lock screen, the commands follow the table of §The lock screen for each source.
 - On the HLS station, **Back 15 s** goes back, and the player shows the time behind live. **Go live** comes back to
   the offset with no stall.

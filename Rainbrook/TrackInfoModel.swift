@@ -26,15 +26,18 @@ final class TrackInfoModel: ObservableObject {
 
     var song: TrackSong? {
         if displaySource.isOnDemand {
-            return trackSongSelect(queue: queueItem, title: lines.title, payload: nil)
+            // ADR 0035 §The songs of an episode item 10: the identity stays that of the queue item.
+            return trackSongSelect(queue: queueItem, title: queueItem?.title ?? lines.title, payload: nil)
         }
         return boost.actions.song
     }
 
     /// The input of the info menu (ADR 0058 item 49). The crate gives the groups.
     func infoMenuInput(station: StationRow?) -> InfoMenuInput {
-        .player(song: song, trackTitle: lines.title, feedGuid: infoFeedGuid, feed: infoFeed,
-                group: (displaySource.isOnDemand ? queueItem?.group : liveItem?.group) ?? .music,
+        // The links of the "Now playing" group are those of the feed of the item, so the title is that of the item.
+        let item = displaySource.isOnDemand ? queueItem : nil
+        return .player(song: song, trackTitle: item?.title ?? lines.title, feedGuid: infoFeedGuid, feed: infoFeed,
+                group: (displaySource.isOnDemand ? item?.group : liveItem?.group) ?? .music,
                 supportLinks: boost.actions.supportLinks, station: station)
     }
     /// Decides and pays the boosts of the session.
@@ -74,6 +77,12 @@ final class TrackInfoModel: ObservableObject {
     /// The changes at once with no live connection between them (musicindex ADR 0150 R-LIVEORDER-1 item 5).
     private var queueItem: QueueItem?
     private var queueArtworkID: String?
+    /// ADR 0035 §The songs of an episode item 8: the song that plays in the queue item, or nil.
+    private var shownSong: EpisodeSongDisplay?
+    /// The image of the newest song image address. It stays between two songs with the same address.
+    private var songImage: UIImage?
+    private var songImageURL: String?
+    private var songArtworkTask: Task<Void, Never>?
     private var event: RelayEvent?
     private var playbackActive = false
     private var socketTrack: RelayTrackDisplay?
@@ -149,9 +158,13 @@ final class TrackInfoModel: ObservableObject {
         boost.onTrackMedia = { [weak player] media, playID in
             player?.receiveTrackMedia(media, playID: playID)
         }
-        boost.onEpisodeRanges = { [weak player] playID, itemID, ranges in
-            player?.setEpisodeRanges(playID: playID, itemID: itemID, ranges: ranges)
+        boost.onEpisodeRanges = { [weak player] playID, itemID, songs in
+            player?.setEpisodeSongs(playID: playID, itemID: itemID, songs: songs)
         }
+        // A read of the songs ended, so the song at the position can be known now.
+        boost.episodeReads
+            .sink { [weak player] in player?.updateShownSong() }
+            .store(in: &subscriptions)
         // The clock sends only changes, so the counts start from the current clock.
         self.audioJumpCount = player.audioClock.jumpCount
         self.audioLostCount = player.audioClock.lostCount
@@ -229,6 +242,14 @@ final class TrackInfoModel: ObservableObject {
                 self.updateLines()
             }
             .store(in: &subscriptions)
+        player.$shownSong
+            .sink { [weak self] song in
+                // Published sends before the property changes, so keep the value.
+                guard let self, self.shownSong != song else { return }
+                self.shownSong = song
+                if self.displaySource.isOnDemand, let item = self.queueItem { self.showQueueItem(item) }
+            }
+            .store(in: &subscriptions)
         player.$queueView
             .sink { [weak self] queue in
                 guard let self else { return }
@@ -277,6 +298,7 @@ final class TrackInfoModel: ObservableObject {
         probeTask?.cancel()
         pathTask?.cancel()
         artworkTask?.cancel()
+        songArtworkTask?.cancel()
         liveItemImageTask?.cancel()
         liveValueTask?.cancel()
         stationImageTask?.cancel()
@@ -886,7 +908,9 @@ final class TrackInfoModel: ObservableObject {
     private func showImage() {
         // ADR 0057 §A live item: the image of the live item replaces the image of the selected station.
         let fallback = liveItem != nil ? liveItemImage : stationImage
-        let shown = displaySource.isOnDemand ? trackImage : (trackImage ?? fallback)
+        // A song with no image, or with no loaded image, shows the cover of the item.
+        let song = shownSong?.imageUrl == songImageURL ? songImage : nil
+        let shown = displaySource.isOnDemand ? (song ?? trackImage) : (trackImage ?? fallback)
         guard shown !== image else { return }
         image = shown
         updateNowPlaying()
@@ -1049,23 +1073,13 @@ final class TrackInfoModel: ObservableObject {
             // ADR 0047 §Manual boost: the trigger gets no station track, and the play of the queue track is the target.
             boost.selectedTrack(nil, valueEnded: false)
             boost.selectedPlay(Self.playID(player.plays, item: item), title: item.title, artist: item.artist)
-            lines = TrackLines(
-                title: item.title, artist: item.artist, artwork: item.cover.map { .url(url: $0.address) },
-                album: nil, date: nil
-            )
-            if queueArtworkID != item.id {
-                queueArtworkID = item.id
-                artworkTask?.cancel()
-                trackImage = nil
-                showImage()
-                loadQueueArtwork(item)
-            }
-            updateNowPlaying()
+            showQueueItem(item)
             return
         }
         if queueArtworkID != nil {
             queueArtworkID = nil
             artworkTask?.cancel()
+            removeSongImage()
             trackImage = nil
             lines = names.select(track: nil, identity: station, valueEnded: false)
             showImage()
@@ -1102,6 +1116,48 @@ final class TrackInfoModel: ObservableObject {
             loadArtwork()
         }
         updateNowPlaying()
+    }
+
+    /// The lines and the cover of the queue item, or of the song that plays in it (ADR 0035 §The songs of an
+    /// episode items 8 and 9).
+    private func showQueueItem(_ item: QueueItem) {
+        let song = shownSong
+        lines = TrackLines(
+            title: song?.title ?? item.title, artist: song == nil ? item.artist : song?.artist,
+            artwork: item.cover.map { .url(url: $0.address) }, album: nil, date: nil
+        )
+        if queueArtworkID != item.id {
+            queueArtworkID = item.id
+            artworkTask?.cancel()
+            removeSongImage()
+            trackImage = nil
+            showImage()
+            loadQueueArtwork(item)
+        }
+        loadSongArtwork()
+        showImage()
+        updateNowPlaying()
+    }
+
+    /// Loads the image of the shown song. It does nothing for the address that it loaded last.
+    /// A result for an older address or item is ignored.
+    private func loadSongArtwork() {
+        guard let address = shownSong?.imageUrl, address != songImageURL,
+              let cover = Cover(address, source: .index) else { return }
+        removeSongImage()
+        songImageURL = address
+        songArtworkTask = loadPlaybackCover(cover) { model, image in
+            guard model.displaySource.isOnDemand, model.songImageURL == address else { return }
+            model.songImage = image
+            model.showImage()
+        }
+    }
+
+    private func removeSongImage() {
+        songArtworkTask?.cancel()
+        songArtworkTask = nil
+        songImage = nil
+        songImageURL = nil
     }
 
     private func loadQueueArtwork(_ item: QueueItem) {

@@ -55,12 +55,21 @@ final class RadioPlayer: ObservableObject {
     @Published private(set) var waitingForNetwork = false
     /// ADR 0035 §The sources: the source of the stream that plays. It sets the main control and the lock screen.
     @Published private(set) var transport = TransportSource.icecastStation {
-        didSet { updateRemoteCommands() }
+        didSet {
+            updateRemoteCommands()
+            updateShownSong()
+        }
     }
+    /// ADR 0035 §The songs of an episode item 8: the song that plays, or nil to show the episode.
+    @Published private(set) var shownSong: EpisodeSongDisplay?
+    /// The songs of the current queue item, with its ID. A different current item removes them.
+    private var episodeSongs: (itemID: String, songs: any EpisodePlayerSongs)?
     /// ADR 0035 §The HLS window: the seek range of the item, or nil when the item has no window.
     @Published private(set) var window: HlsWindow?
     /// The play position in seconds, or nil when the source has no seek range.
-    @Published private(set) var position: Double?
+    @Published private(set) var position: Double? {
+        didSet { updateShownSong() }
+    }
     /// ADR 0035 and ADR 0047: the clock of the audio. A pause stops it, and a seek moves it.
     /// `audioClockChanges` sends each new value after the change.
     private(set) var audioClock = AudioClock() {
@@ -81,7 +90,12 @@ final class RadioPlayer: ObservableObject {
     @discardableResult
     private func updateQueue(_ event: QueueEvent) -> QueueResult {
         let result = queue.update(event: event)
-        queueView = queue.view()
+        let view = queue.view()
+        if let held = episodeSongs, held.itemID != view.current?.id {
+            episodeSongs = nil
+            updateShownSong()
+        }
+        queueView = view
         updateOnDemandTransport()
         queueRevision &+= 1
         saveQueue()
@@ -110,10 +124,25 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
-    func setEpisodeRanges(playID: String, itemID: String, ranges: [EpisodeSongRange]) -> Double? {
-        guard plays.current?.playId == playID, plays.current?.itemId == itemID else { return nil }
-        updatePlays(.songs(itemId: itemID, ranges: ranges))
+    /// Keeps the songs of the play and gives their ranges to the play counter. Gives the position of the play, or nil
+    /// when the play is not current.
+    func setEpisodeSongs(playID: String, itemID: String, songs: any EpisodePlayerSongs) -> Double? {
+        guard plays.current?.playId == playID, plays.current?.itemId == itemID,
+              queueView.current?.id == itemID else { return nil }
+        episodeSongs = (itemID, songs)
+        updatePlays(.songs(itemId: itemID, ranges: songs.ranges))
+        updateOnDemandTransport()
+        updateShownSong()
         return currentTrackPosition
+    }
+
+    /// ADR 0035 §The songs of an episode: calculates the shown song again and publishes only a changed value.
+    func updateShownSong() {
+        // A station and a live item have their own position and their own names.
+        let next = lastSource == .track ? episodeSongs?.songs.shownSong(at: currentTrackPosition) : nil
+        guard next != shownSong else { return }
+        shownSong = next
+        if lastSource == .track { updateNowPlaying() }
     }
 
     private(set) var playItem: QueueItem?
@@ -458,7 +487,14 @@ final class RadioPlayer: ObservableObject {
 
     /// ADR 0035 §Previous and Next of a track items 1, 2 and 4.
     func previousTrack() {
-        guard transportPreviousNext(source: transport) == .queueTracks, queueView.current != nil else { return }
+        guard queueView.current != nil else { return }
+        if transportPreviousNext(source: transport) == .episodeSongs {
+            // ADR 0035 §The songs of an episode item 5: the queue does not change.
+            guard let songs = episodeSongs?.songs else { return }
+            seekTrack(to: songs.previousPosition(from: currentTrackPosition))
+            return
+        }
+        guard transportPreviousNext(source: transport) == .queueTracks else { return }
         switch updateQueue(.previous(positionSeconds: currentTrackPosition)) {
         case .restart: seekTrack(to: 0)
         case .play:
@@ -470,6 +506,16 @@ final class RadioPlayer: ObservableObject {
 
     /// ADR 0035 §Previous and Next of a track item 3.
     func nextTrack() {
+        if transportPreviousNext(source: transport) == .episodeSongs {
+            // ADR 0035 §The songs of an episode item 6.
+            guard let songs = episodeSongs?.songs else { return }
+            if let target = songs.nextPosition(from: currentTrackPosition, duration: trackDuration) {
+                seekTrack(to: target)
+            } else {
+                startNextItem()
+            }
+            return
+        }
         guard transportPreviousNext(source: transport) == .queueTracks else { return }
         startNextItem()
     }
@@ -887,6 +933,7 @@ final class RadioPlayer: ObservableObject {
                 }
                 self.startTrackPlayTime()
                 self.updateWindow()
+                self.updateShownSong()
                 self.updateNowPlaying()
             }
         }
@@ -901,7 +948,10 @@ final class RadioPlayer: ObservableObject {
     }
 
     private func onDemandTransport(tracks: [LibraryTrack]) -> TransportSource {
-        queueView.current.map { .onDemand($0, library: tracks) } ?? .track
+        queueView.current.map { item in
+            let hasSongs: Bool? = episodeSongs.flatMap { $0.itemID == item.id && !$0.songs.ranges.isEmpty ? true : nil }
+            return .onDemand(item, library: tracks, hasSongs: hasSongs)
+        } ?? .track
     }
 
     private func updateOnDemandTransport(tracks: [LibraryTrack]? = nil) {
@@ -2121,8 +2171,8 @@ final class RadioPlayer: ObservableObject {
             artworkVersion: nowPlayingImage == nil ? 0 : nowPlayingArtworkVersion
         )
         if lastSource == .track, let current = queueView.current {
-            values.title = current.title
-            values.artist = current.artist ?? ""
+            values.title = shownSong?.title ?? current.title
+            values.artist = (shownSong == nil ? current.artist : shownSong?.artist) ?? ""
             values.elapsed = position ?? queueView.resumeSeconds
             values.duration = trackDuration
         }

@@ -92,7 +92,7 @@ final class BoostModel: ObservableObject {
     private var episodes: [UUID: EpisodePlaySongs<SongSettings>] = [:]
     private var currentSong: CurrentSong?
     private var songHeart: EpisodePlaySongs<SongSettings>.HeartInputs?
-    var onEpisodeRanges: ((String, String, [EpisodeSongRange]) -> Double?)?
+    var onEpisodeRanges: ((String, String, any EpisodePlayerSongs) -> Double?)?
 
     private var feedReads: [String: Task<PlayFeed?, Never>] = [:]
     /// The kept show and the song feed titles of the stream (musicindex ADR 0146).
@@ -398,7 +398,7 @@ final class BoostModel: ObservableObject {
     private func startEpisode(play: CurrentPlay, id: UUID, value: BoostTrackValue, client: MusicIndexClient) {
         guard let songs = EpisodePlaySongs<SongSettings>(client: client, value: value, playID: play.playId) else { return }
         episodes[id] = songs
-        guard let position = onEpisodeRanges?(play.playId, play.itemId, songs.ranges) else { return }
+        guard let position = onEpisodeRanges?(play.playId, play.itemId, songs) else { return }
         songs.move(to: position)
         updateActions()
         updateSongHeart()

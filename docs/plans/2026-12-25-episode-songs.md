@@ -1,7 +1,7 @@
 # Plan: The Songs Of An Episode
 
-- Status: Accepted by the orchestrator on 2026-12-25. The musicindex-lib work and packet 1 have code. Packets 2 and
-  3 have no code.
+- Status: Accepted by the orchestrator on 2026-12-25. The musicindex-lib work and packets 1 and 2 have code.
+  Packet 3 has no code.
 - Request: operator, 2026-12-25: "i expect VTS to work for podcast episodes in rainbrook".
 - Rules: [ADR 0035](../adr/0035-transport-seek-and-the-hls-window.md) §The songs of an episode,
   [ADR 0047](../adr/0047-boosts.md) §Auto-boost of an on-demand item and §The value of an on-demand item,

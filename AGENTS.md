@@ -193,9 +193,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   **Auto-boost** for an override (app task 007). The visual checks are open.
 - [The browser and queue plan](docs/plans/browser-and-queue-phase-plan.md) is implemented. Its visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)).
-- An episode in the queue has **Back 15 s** and **Forward 30 s** in the player and on the lock screen (ADR 0035 §The
-  sources). The player does not show the songs of an episode, and **Previous** and **Next** do not go to a song
-  ([plan](docs/plans/2026-12-25-episode-songs.md), packets 2 and 3). The visual checks are open.
+- An episode with songs has **Previous** and **Next** for its songs, and the player, the mini player and Now Playing show
+  the song that plays (ADR 0035 §The songs of an episode). An episode with no known songs has **Back 15 s** and
+  **Forward 30 s** (§The sources). The song list and the song marks have no code
+  ([plan](docs/plans/2026-12-25-episode-songs.md), packet 3). The visual checks are open.
 - An HLS station has **Pause**, **Back 15 s**, the seek bar, **Go live** and the distance line (ADR 0035 §The HLS
   window). Its lock screen commands follow ADR 0035 §The lock screen. The visual checks are open
   ([device checks](docs/runbooks/iphone-setup.md#device-checks)). ADR 0057 (the musicindex browser) is accepted. It

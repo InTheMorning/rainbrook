@@ -4,6 +4,7 @@
 - Date: 2026-10-07
 - Revised: 2026-12-24, §Stream quality. The setting is the usual quality. The listener can select a variant in the
   player, and a stream with a separate audio playlist plays from its master playlist (musicindex ADR 0165 R-SELECT-7).
+- Revised: 2026-12-25, §Stream quality. A stream of icecast-kh plays with a query item, so that it gives its ICY titles.
 - Changed by: [ADR 0035](0035-transport-seek-and-the-hls-window.md)
 - Class: situational. Supersede this record when the stream variants, the quality choices or the buffer rule change.
 - Uses: musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
@@ -42,6 +43,10 @@ During the gap each reload of the playlist of the variant failed, and AVPlayer t
   - If no variant has a bandwidth at or below the limit, the crate gives the variant with the lowest bandwidth.
   - If the variant uses a separate audio playlist, AVPlayer gets the URL of the master playlist and a maximum bitrate. The media playlist of the variant can have no sound (R-SELECT-7 item 10). AVPlayer can then change to a lower variant.
   - If the URL is not a master playlist, or the read fails, the app plays the URL as it is. Then the maximum value of the setting applies with `preferredPeakBitRate`: High none, Medium 120,000, Low 64,000.
+- An Icecast stream of an icecast-kh server, such as AzuraCast, plays with the query item `_hdr=36`:
+  - AVPlayer first asks for the bytes 0 to 1. Icecast-kh answers 206 with the incorrect length 1073741823. AVPlayer then plays the stream as a file and does not ask for the ICY titles.
+  - The query item makes icecast-kh ignore the range and answer 200. AVPlayer then asks for the titles. The source is `apply_client_tweaks` in `src/format.c` of icecast-kh, and issue 441 of that project gives the same AVPlayer behavior.
+  - The app sends the same range request during the read of the sources. It adds the query item only when the answer has that incorrect length. Each other stream keeps its URL.
 - The app reads the master playlist of each stream of the station when playback starts, and keeps the result for that playback session. The reads run at the same time, with a time limit of 5 seconds. So they leave a minimum of 15 seconds of the connection time limit of ADR 0021. A next source, a selected quality and a new item of ADR 0021 use it.
 - The listener can select a variant in the group **Quality** of the player (ADR 0058 item 124). It replaces the usual quality for this play. A typed station keeps it for the next **Play** (ADR 0054 items 22 to 24).
 - The read of the target duration of the variant (ADR 0035 §The HLS window) starts together with the player item. The playback does not wait for it, so the seek bar can show a moment after the sound. Choice of this session, open for the operator.
@@ -81,6 +86,7 @@ These rules apply while this decision is current.
 
 - The four choices, the variant selection, their maximum values and the default. The four buffer values and the default of 30 seconds. `StreamQualityTests` enforces them.
 - The usual quality, the selected quality and the master URL with a maximum bitrate for a separate audio playlist. `PlayerSourcesTests` enforces them.
+- The query item for icecast-kh, and the URL as it is for each other answer. `IcecastRangeTests` enforces them.
 - The live offset and the quality on each new player item, and the quality change on the item that plays. Manual check: examine `RadioPlayer`.
 
 ## Acceptance criteria
@@ -97,4 +103,5 @@ A person must examine these items on an iPhone. Report each item as open until a
 - On HLS with **Low**, the stream plays at 48k. The server log shows requests for `aac_low` segments.
 - On HLS, a network problem of 15 seconds, for example flight mode on and off, gives no stall.
 - On Icecast, playback works as before with each setting.
+- On the alternate stream of an AzuraCast station, the title and the artist show after a change from HLS.
 - Before a release: a video stream with a separate audio playlist has sound and a picture, with **Usual quality** and with a selected variant.

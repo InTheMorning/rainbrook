@@ -13,6 +13,8 @@ private struct SourceReading: Sendable {
     var isHLS = false
     /// The target duration of a source that is a media playlist.
     var targetDuration: Double?
+    /// The URL that gives the ICY titles, or nil for the source URL (`IcecastRange`).
+    var icecastURL: URL?
 }
 
 /// ADR 0020 §Stream quality: what the player plays for one source.
@@ -1197,7 +1199,8 @@ final class RadioPlayer: ObservableObject {
         // Do not record a URL.
         PlaybackDiagnostics.record("Variant: \(playback.map { String($0.variant.bandwidth) } ?? "as it is")")
         guard let playback, let url = URL(string: playback.url) else {
-            return PlaybackStream(url: source.url, variant: nil, peakBitRate: usualQuality.peakBitRate,
+            if reading.icecastURL != nil { PlaybackDiagnostics.record("Icecast: range off") }
+            return PlaybackStream(url: reading.icecastURL ?? source.url, variant: nil, peakBitRate: usualQuality.peakBitRate,
                                   isHLS: reading.isHLS, targetDuration: reading.targetDuration)
         }
         return PlaybackStream(url: url, variant: playback.variant, peakBitRate: Double(playback.maximumBitrate ?? 0),
@@ -1243,6 +1246,8 @@ final class RadioPlayer: ObservableObject {
         return await withTaskGroup(of: (Int, SourceReading).self) { group in
             for (index, url) in urls.enumerated() {
                 group.addTask {
+                    let isPlaylistAddress = url.pathExtension.lowercased() == "m3u8"
+                    async let icecastURL = isPlaylistAddress ? nil : readIcecastURL(url, session: session)
                     let text = await readPlaylistText(url, session: session)
                     // The crate gives no variant for a base URL that it cannot read.
                     // The player plays a Foundation URL. A variant that gives no Foundation URL is not a candidate,
@@ -1252,9 +1257,10 @@ final class RadioPlayer: ObservableObject {
                     return (index, SourceReading(
                         variants: variants,
                         // A failed read of an .m3u8 address is still HLS. The window then waits for no target duration.
-                        isHLS: text != nil || url.pathExtension.lowercased() == "m3u8",
+                        isHLS: text != nil || isPlaylistAddress,
                         // A playlist with no variants can be the media playlist.
-                        targetDuration: text.flatMap { hlsTargetDuration(text: $0) }.map(Double.init)
+                        targetDuration: text.flatMap { hlsTargetDuration(text: $0) }.map(Double.init),
+                        icecastURL: text == nil ? await icecastURL : nil
                     ))
                 }
             }
@@ -1270,6 +1276,21 @@ final class RadioPlayer: ObservableObject {
     private nonisolated static let masterReadSeconds: TimeInterval = 5
     /// The maximum size of a master playlist. A larger response is not a master playlist.
     private nonisolated static let masterMaximumBytes = 65_536
+
+    /// ADR 0020 §Stream quality: sends the first request of AVPlayer, and gives the URL for a server with a false length.
+    /// It gives nil when the player can use the URL as it is, or when the read fails.
+    @concurrent
+    private nonisolated static func readIcecastURL(_ url: URL, session: URLSession) async -> URL? {
+        var request = URLRequest(url: url)
+        request.setValue(IcecastRange.probeRange, forHTTPHeaderField: "Range")
+        guard let (bytes, response) = try? await session.bytes(for: request) else { return nil }
+        // A server that ignores the range sends audio with no stop.
+        bytes.task.cancel()
+        guard let answer = response as? HTTPURLResponse else { return nil }
+        let result = IcecastRange.playbackURL(url, status: answer.statusCode,
+                                              contentRange: answer.value(forHTTPHeaderField: "Content-Range"))
+        return result == url ? nil : result
+    }
 
     /// Gives the text of the URL when the status is 200 and the text starts with `#EXTM3U`. Else nil.
     /// An Icecast URL sends audio with no stop, so the read stops at the first bytes that are not

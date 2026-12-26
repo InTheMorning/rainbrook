@@ -80,7 +80,7 @@ struct BoostOverrideSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }.frame(minWidth: 44, minHeight: 44)
+                    Button("Cancel") { dismiss() }
                 }
             }
             .onAppear {

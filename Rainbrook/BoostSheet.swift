@@ -91,7 +91,6 @@ struct BoostSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(isSending || resultText != nil ? "Close" : "Cancel") { dismiss() }
-                        .frame(minWidth: 44, minHeight: 44)
                 }
             }
         }

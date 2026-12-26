@@ -49,7 +49,8 @@ Facts on 2026-10-07:
   that plays (R-BOOSTSONG-4).
 - `uuid`: one random UUID for each boost, in lowercase text. Each split of the boost has the same value. A retry sends the same record, with the same value.
 - `action`: `"auto"` for an auto-boost, `"boost"` for a manual boost.
-- The other keys do not change.
+- The show of a stream does not apply to an on-demand play, also when a stream starts before the boost is sent.
+- ADR 0047 §The payment gives the other keys.
 
 ### A lightning address part
 
@@ -89,6 +90,9 @@ These rules apply while this decision is current.
 - The record keys `podcast`, `uuid` and `action`, and one `uuid` for all splits. `BoostRecordTests` enforces them.
 - The `podcast` and `episode` of a song payload, and the show from the source that plays. `BoostShowStateTests` enforces
   them with the record case file of musicindex-lib.
+- `ts`, `url` and `app_version` of a track, a song in an episode, a private item and a live item. `BoostShowStateTests`
+  enforces the feed that the app gives and runs the record case file. `BoostModel` selects the position and the private
+  state. The Core tests cannot compile that file, so the review of a diff in `BoostModel` checks these two inputs.
 - The keysend answer rules and the `customData` records. `LightningAddressTests` enforces them.
 - The path rules: keysend first, the invoice after a wallet error or "not supported", and no invoice after an unknown result. `BoostPayerTests` enforces them.
 - `payerdata` only when the service lists `payerData.name`. `LightningAddressTests` enforces it.

@@ -86,6 +86,9 @@ final class EpisodePlaySongsTests: XCTestCase {
             return XCTFail("Expected the episode target.")
         }
         XCTAssertEqual(target.title, "Episode")
+        guard case .onDemand(_, _, let episodePayload) = target else { return XCTFail("Expected an on-demand target.") }
+        XCTAssertTrue(songs.isSong(payload))
+        XCTAssertFalse(songs.isSong(episodePayload))
     }
 
     func testCounterVisitsCanPayAfterTheEpisodeEnds() async throws {

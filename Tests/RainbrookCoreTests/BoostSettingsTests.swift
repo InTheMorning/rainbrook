@@ -133,8 +133,8 @@ final class BoostSettingsTests: XCTestCase {
     func testStoredAppNameIsIgnoredAndRemoved() {
         defaults.set("MyApp", forKey: BoostSettings.removedAppNameKey)
         let settings = BoostSettings(defaults: defaults)
-        XCTAssertEqual(settings.sender.appName, "Rainbrook")
-        XCTAssertEqual(BoostSettings.sender(message: "Hi", senderName: "").appName, "Rainbrook")
+        XCTAssertEqual(settings.sender(appVersion: nil).appName, "Rainbrook")
+        XCTAssertEqual(BoostSettings.sender(message: "Hi", senderName: "", appVersion: nil).appName, "Rainbrook")
         settings.removeStoredAppName()
         XCTAssertNil(defaults.object(forKey: BoostSettings.removedAppNameKey))
     }

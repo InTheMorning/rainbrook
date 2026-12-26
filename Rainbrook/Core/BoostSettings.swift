@@ -36,14 +36,17 @@ public struct BoostSettings {
         self.defaults = defaults
     }
 
-    /// An auto-boost sends the stored texts.
-    public var sender: BoostSender { Self.sender(message: message, senderName: senderName) }
+    /// An auto-boost sends the stored texts and the version of the app (ADR 0047 §The payment).
+    public func sender(appVersion: String?) -> BoostSender {
+        Self.sender(message: message, senderName: senderName, appVersion: appVersion)
+    }
 
     /// A manual boost sends the message and the name of the boost sheet. An empty name gives a boost with no sender
     /// name, also when a stored name exists (musicindex ADR 0145 R-ABOUT-5 items 9 and 10).
-    public static func sender(message: String, senderName: String) -> BoostSender {
+    public static func sender(message: String, senderName: String, appVersion: String?) -> BoostSender {
         BoostSender(message: nonblank(boostCutMessage(text: message)),
-                    senderName: nonblank(boostCutName(text: senderName)), appName: defaultAppName)
+                    senderName: nonblank(boostCutName(text: senderName)), appName: defaultAppName,
+                    appVersion: appVersion)
     }
 
     /// The binding normalizes blank record texts but exposes no separate normalization function.

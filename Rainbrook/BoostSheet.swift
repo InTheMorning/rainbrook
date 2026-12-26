@@ -8,7 +8,8 @@ import RainbrookCore
 struct BoostSheet: View {
     @ObservedObject private var boost: BoostModel
     @State private var kept: KeptManualTarget
-    private let episode: BoostModel.EpisodeSheet?
+    private let sheet: BoostModel.ManualSheet
+    private var episode: BoostModel.EpisodeSheet? { sheet.episode }
     private var target: ManualBoostTarget? { kept.target }
     @State private var overrideTargets: [BoostOverrideSheet.Target]
     let autoBoostLine: String?
@@ -32,7 +33,7 @@ struct BoostSheet: View {
         _overrideTargets = State(initialValue: overrideTargets)
         self.autoBoostLine = autoBoostLine
         _kept = State(initialValue: sheet.kept)
-        episode = sheet.episode
+        self.sheet = sheet
     }
 
     private var amount: Int? { boostParseAmount(text: amountText).map(Int.init) }
@@ -120,7 +121,9 @@ struct BoostSheet: View {
         let message = self.message
         let senderName = self.senderName
         Task {
-            let outcome = await boost.sendManualBoost(target: kept, amountSats: amount, message: message, senderName: senderName)
+            let outcome = await boost.sendManualBoost(
+                target: kept, sheet: sheet, amountSats: amount, message: message, senderName: senderName
+            )
             resultText = outcome.text
             entryID = outcome.entryID
             isSending = false

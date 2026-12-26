@@ -11,11 +11,15 @@ final class BoostShowStateTests: XCTestCase {
     /// Counts the index reads of each feed GUID.
     private actor FeedReads {
         private(set) var guids: [String] = []
-        func read(_ guid: String) -> String? {
+        func read(_ guid: String) -> PlayFeed? {
             guids.append(guid)
-            return guid == "song-feed" ? "Kurtisdrums" : nil
+            return guid == "song-feed" ? BoostShowStateTests.songFeed : nil
         }
     }
+
+    private nonisolated static let songFeed = PlayFeed(
+        title: "Kurtisdrums", websiteUrl: nil, npub: nil, feedUrl: "https://feeds.example.org/kurtisdrums.xml"
+    )
 
     private func payload(_ json: String) -> RelayValuePayload {
         try! decodeLiveValue(body: Data(json.utf8))!
@@ -33,13 +37,84 @@ final class BoostShowStateTests: XCTestCase {
       "value": { "destinations": [ { "type": "node", "address": "\(String(repeating: "a", count: 66))", "split": 100 } ] } }
     """
 
-    private func record(_ payload: RelayValuePayload, context: BoostContext) throws -> Object {
+    private func record(
+        _ payload: RelayValuePayload, context: BoostContext, appVersion: String? = nil
+    ) throws -> Object {
         let part = BoostPart(destination: payload.destinations[0], msat: 1_000)
         let json = boostRecordJson(
             part: part, payload: payload, totalSats: 1,
-            sender: BoostSender(message: nil, senderName: nil, appName: "Rainbrook"), context: context
+            sender: BoostSender(message: nil, senderName: nil, appName: "Rainbrook", appVersion: appVersion),
+            context: context
         )
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? Object)
+    }
+
+    /// ADR 0047 §The payment: a track has `ts`, `url` and `app_version`. Its record names no show, also when a stream
+    /// had a show payload.
+    func testTrackRecordHasThePositionTheFeedURLAndTheAppVersion() throws {
+        let state = BoostShowState { _, _ in nil }
+        state.receive(payload(showPayloadJSON))
+        let destination = payload(songPayloadJSON).destinations[0]
+        let track = try XCTUnwrap(onDemandPayload(play: RelayTrackPlay(
+            title: "Jeff Across The Street", feedGuid: "song-feed", itemGuid: "song-item", feedTitle: "Kurtisdrums",
+            playId: "play-1", destinations: [destination]
+        )))
+        state.keep(Self.songFeed, feedGuid: "song-feed")
+        let object = try record(track, context: state.onDemandContext(
+            action: .boost, uuid: "6F1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D", payload: track, show: nil, isPrivate: false,
+            positionSeconds: 754.9
+        ), appVersion: "0.1.0")
+        let expected: Object = [
+            "action": "boost", "app_name": "Rainbrook", "app_version": "0.1.0", "block_guid": "play:play-1",
+            "episode": "Jeff Across The Street", "episode_guid": "song-item", "event_guid": "play-1",
+            "guid": "song-feed", "podcast": "Kurtisdrums", "ts": 754,
+            "url": "https://feeds.example.org/kurtisdrums.xml", "uuid": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+            "value_msat": 1_000, "value_msat_total": 1_000
+        ]
+        func text(_ value: Object) throws -> String {
+            String(decoding: try JSONSerialization.data(withJSONObject: value, options: .sortedKeys), as: UTF8.self)
+        }
+        XCTAssertEqual(try text(object), try text(expected))
+    }
+
+    /// A private item can have the GUID of a public feed that the app knows. Its record names no feed URL
+    /// (musicindex ADR 0124 R-PRIVATE-3 item 2), and a private key starts no read.
+    func testAPrivateItemGivesNoFeedURL() async throws {
+        let reads = FeedReads()
+        let state = BoostShowState { guid, _ in await reads.read(guid) }
+        state.keep(Self.songFeed, feedGuid: "song-feed")
+        let song = payload(songPayloadJSON)
+        let context = state.onDemandContext(
+            action: .auto, uuid: "u", payload: song, show: nil, isPrivate: true, positionSeconds: 3
+        )
+        XCTAssertNil(context.feed)
+        XCTAssertNil(try record(song, context: context)["url"])
+        var local = song
+        local.feedGuid = "private:1"
+        state.readFeed(of: local)
+        await state.readsEnded()
+        let guids = await reads.guids
+        XCTAssertEqual(guids, [])
+    }
+
+    /// The record of a song names the feed of the song. A boost before the end of the read has no URL.
+    func testASongInAnEpisodeNamesTheFeedOfTheSong() async throws {
+        let reads = FeedReads()
+        let state = BoostShowState { guid, _ in await reads.read(guid) }
+        state.keep(PlayFeed(title: "Show", websiteUrl: nil, npub: nil, feedUrl: "https://feeds.example.org/show.xml"),
+                   feedGuid: "show-feed")
+        let song = payload(songPayloadJSON)
+        let show = BoostShow(title: "Episode show", source: .episode)
+        func context() -> BoostContext {
+            state.onDemandContext(action: .auto, uuid: "u", payload: song, show: show, isPrivate: false,
+                                  positionSeconds: nil)
+        }
+        state.readFeed(of: song)
+        XCTAssertNil(context().feed)
+        await state.readsEnded()
+        let object = try record(song, context: context())
+        XCTAssertEqual(object["url"] as? String, "https://feeds.example.org/kurtisdrums.xml")
+        XCTAssertNil(object["ts"])
     }
 
     func testEpisodeContextUsesItsOwnShow() {
@@ -47,12 +122,16 @@ final class BoostShowStateTests: XCTestCase {
         state.receive(payload(showPayloadJSON))
         let song = payload(songPayloadJSON)
         let show = BoostShow(title: "Episode show", source: .episode)
-        XCTAssertEqual(state.episodeContext(action: .auto, uuid: "visit", payload: song, show: show).show, show)
-        XCTAssertNil(state.episodeContext(action: .boost, uuid: "manual", payload: song, show: nil).show)
+        XCTAssertEqual(state.onDemandContext(
+            action: .auto, uuid: "visit", payload: song, show: show, isPrivate: false, positionSeconds: nil
+        ).show, show)
+        XCTAssertNil(state.onDemandContext(
+            action: .boost, uuid: "manual", payload: song, show: nil, isPrivate: false, positionSeconds: nil
+        ).show)
         XCTAssertEqual(state.keptShowTitle, "Homegrown Hits")
     }
 
-    /// Item 1: the app passes `api/cases/boost/record-cases.json` of musicindex-lib at the revision 8fa68ef.
+    /// Item 1: the app passes `api/cases/boost/record-cases.json` of musicindex-lib at the revision f12efea.
     func testRecordCaseFileOfMusicIndexLib() throws {
         let url = try XCTUnwrap(Bundle.module.url(
             forResource: "boost-record-cases", withExtension: "json", subdirectory: "Vectors/musicindex-lib"
@@ -108,16 +187,21 @@ final class BoostShowStateTests: XCTestCase {
             let senderObject = try XCTUnwrap(event["sender"] as? Object)
             let sender = BoostSender(
                 message: text(senderObject["message"]), senderName: text(senderObject["sender_name"]),
-                appName: try XCTUnwrap(text(senderObject["app_name"]))
+                appName: try XCTUnwrap(text(senderObject["app_name"])),
+                appVersion: text(senderObject["app_version"])
             )
             let contextObject = try XCTUnwrap(event["context"] as? Object)
             let show = (contextObject["show"] as? Object).map { value in
                 BoostShow(title: text(value["title"]) ?? "", source: Self.source(text(value["source"])))
             }
+            let feed = (contextObject["feed"] as? Object).map { value in
+                BoostFeed(key: text(value["key"]) ?? "", url: text(value["url"]) ?? "")
+            }
             let context = BoostContext(
                 action: text(contextObject["action"]) == "auto" ? .auto : .boost,
                 uuid: text(contextObject["uuid"]) ?? "", show: show,
-                songFeedTitle: text(contextObject["song_feed_title"])
+                songFeedTitle: text(contextObject["song_feed_title"]), feed: feed,
+                positionSeconds: (contextObject["position_seconds"] as? NSNumber)?.doubleValue
             )
             let total = try XCTUnwrap(event["total_sats"] as? NSNumber).int64Value
             let records = boostTlvRecords(part: part, payload: payload, totalSats: total, sender: sender, context: context)
@@ -201,6 +285,8 @@ final class BoostShowStateTests: XCTestCase {
 
         XCTAssertEqual(object["episode"] as? String, "Jeff Across The Street LIVE on Homegrown Hits")
         XCTAssertEqual(object["podcast"] as? String, "Kurtisdrums")
+        XCTAssertEqual(object["url"] as? String, "https://feeds.example.org/kurtisdrums.xml")
+        XCTAssertNil(object["ts"])
         XCTAssertFalse(String(describing: object).contains(selectedStation))
         XCTAssertFalse(object.keys.contains { $0.hasPrefix("remote_") })
     }
@@ -242,7 +328,7 @@ final class BoostShowStateTests: XCTestCase {
             let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
             let client = MusicIndexClient(http: http)
             let state = BoostShowState { guid, group in
-                (try? await client.playFeed(guid: guid, group: group, now: 0))??.title
+                (try? await client.playFeed(guid: guid, group: group, now: 0)) ?? nil
             }
             state.receive(payload(json))
             await state.readsEnded()
@@ -264,7 +350,7 @@ final class BoostShowStateTests: XCTestCase {
         let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
         let client = MusicIndexClient(http: http)
         let state = BoostShowState { guid, group in
-            (try? await client.playFeed(guid: guid, group: group, now: 0))??.title
+            (try? await client.playFeed(guid: guid, group: group, now: 0)) ?? nil
         }
         state.receive(dead)
         await state.readsEnded()

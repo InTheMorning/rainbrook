@@ -346,8 +346,8 @@ final class NWCClientTests: XCTestCase {
         """.utf8)))
         let result = await BoostPayerRunner(wallet: client, fetcher: fetcher).pay(
             parts: parts, payload: payload, amountSats: 200,
-            sender: BoostSender(message: nil, senderName: nil, appName: "Rainbrook"),
-            context: BoostContext(action: .boost, uuid: "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", show: nil, songFeedTitle: nil)
+            sender: BoostSender(message: nil, senderName: nil, appName: "Rainbrook", appVersion: nil),
+            context: BoostContext(action: .boost, uuid: "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", show: nil, songFeedTitle: nil, feed: nil, positionSeconds: nil)
         )
         return (result.parts, messages.requests)
     }

@@ -62,6 +62,12 @@ public struct KeptManualTarget: Equatable, Sendable {
         }
     }
 
+    /// The episode of a song target, or nil.
+    public var show: BoostShow? {
+        if case .ready(_, let show, _) = episode { return show }
+        return nil
+    }
+
     public var note: String? {
         if case .ready(_, _, let note) = episode { return note }
         return nil

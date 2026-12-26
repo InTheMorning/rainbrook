@@ -63,6 +63,7 @@ public final class EpisodePlaySongs<VisitContext>: EpisodePlayerSongs {
     }
 
     private let playID: String
+    private let episode: RelayTrackPlay
     private let client: MusicIndexClient
     private let model: EpisodeSongs
     private let runner: ListRunner<EpisodeSongsIO>
@@ -75,6 +76,7 @@ public final class EpisodePlaySongs<VisitContext>: EpisodePlayerSongs {
     public init?(client: MusicIndexClient, value: BoostTrackValue, playID: String) {
         guard let model = newEpisodeSongs(baseUrl: client.base.absoluteString, value: value) else { return nil }
         self.playID = playID
+        episode = value.play
         self.client = client
         self.model = model
         ranges = model.ranges()
@@ -144,6 +146,11 @@ public final class EpisodePlaySongs<VisitContext>: EpisodePlayerSongs {
 
     public func manualBoost(at position: Double, language: String) -> EpisodeBoost {
         model.boost(position: position, playId: playID, language: language)
+    }
+
+    /// True for the payload of a song, and false for the payload of the episode itself.
+    public func isSong(_ payload: RelayValuePayload) -> Bool {
+        payload.feedGuid != episode.feedGuid || payload.itemGuid != episode.itemGuid
     }
 
     public func heartInputs(for song: CurrentSong?) -> HeartInputs {

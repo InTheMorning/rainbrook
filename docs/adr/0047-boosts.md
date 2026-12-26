@@ -400,9 +400,19 @@ The app pays each part in sequence over one NWC connection:
   - Type `7629169`: the boost record, a JSON object in UTF-8 with `action`, `app_name` (always "Rainbrook", ADR 0029 and musicindex ADR 0145 R-ABOUT-5 item 4),
     `value_msat_total`, `value_msat`, `name` (the destination name), `episode` (the payload title, or the song title with the show for a song payload,
     musicindex ADR 0146 R-BOOSTSONG-3), `guid`
-    (`feedGuid`), `episode_guid` (`itemGuid`), `event_guid`, `block_guid`, `message`, `sender_name`, `podcast` and
-    `uuid`. ADR 0023 §The boost record gives `podcast`, `episode` of a song payload, `uuid` and `action`. A key with no value or an empty text is
-    left out.
+    (`feedGuid`), `episode_guid` (`itemGuid`), `event_guid`, `block_guid`, `message`, `sender_name`, `podcast`,
+    `uuid`, `ts`, `url` and `app_version`. ADR 0023 §The boost record gives `podcast`, `episode` of a song payload,
+    `uuid` and `action`. A key with no value or an empty text is left out.
+  - `ts` is the playback position in full seconds, for a track and for an episode. A manual boost has the position when
+    the boost sheet opened. An auto-boost has the last position of the play. A station, a live item and a song in an
+    episode have no `ts`.
+  - `url` is the RSS URL of the feed that `guid` names. The app starts the index read when the item, the song or the
+    live payload plays, and a boost does not wait for it. Without a complete read, the record has no `url`. An example
+    is a song in an episode with a value read that ends after the song. A private item has no `url`, and the app
+    does not read its GUID in the index (musicindex ADR 0124 R-PRIVATE-3 item 2). A URL with a password is left out.
+  - `app_version` is the version of the app, without the git revision.
+  - `message` and `sender_name` lose the white space at their start and end. The comment and the payer name of a
+    Lightning address payment also lose it.
   - The destination `customKey` with its `customValue` in UTF-8, if both are present and the key is a decimal number.
 - **Lightning address:** the app first tries keysend to the key of the address, then an LNURL invoice (ADR 0023 §A
   lightning address part). The LNURL-pay steps (LUD-16 and LUD-06):

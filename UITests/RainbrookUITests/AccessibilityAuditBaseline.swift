@@ -212,5 +212,16 @@ enum AccessibilityAuditBaseline {
         .init(screen: "animated-cover-release", type: "dynamicType", element: "48 '' '1 track, 4 min'"),
         .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' '3 minutes 45 seconds'"),
         .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' 'Test Station'"),
+
+        // musicindex ADR 0170, the queue screen. The secondary lines, the time and the section headers use the shared
+        // secondary text color, which nearly passes the contrast limit. The Done button of the sheet is the accent
+        // color on glass.
+        .init(screen: "queue", type: "contrast", element: "48 '' 'Private'"),
+        .init(screen: "queue", type: "contrast", element: "48 '' 'Test Artist · Private Test Release'"),
+        .init(screen: "queue", type: "contrast", element: "48 '' '1 minute'"),
+        .init(screen: "queue", type: "contrast", element: "48 '' 'Up Next'"),
+        .init(screen: "queue", type: "contrast", element: "48 '' 'Playing from'"),
+        .init(screen: "queue", type: "contrast", element: "48 '' 'Private Test Release'"),
+        .init(screen: "queue", type: "contrast", element: "9 '' 'Done'"),
     ]
 }

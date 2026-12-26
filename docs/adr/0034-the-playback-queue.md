@@ -16,6 +16,9 @@
 - Revised: 2026-12-20. §The end of the queue item 1: the player shows the first item at 0:00, paused, and not the
   last item at its end. Orchestrator choice for the operator, musicindex-lib `bdee525`
   ([task](../tasks/queue-end-task-001-cue-first-item.md)).
+- Revised: 2026-12-26. §The parts of the queue: the current item can also come from the history. musicindex ADR 0170
+  (`~/build/musicindex/docs/adr/0170-a-row-of-the-phone-queue-plays-on-a-tap.md`) owns the tap and the actions of
+  each row of the queue screen.
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -56,9 +59,9 @@ operator approved this model in the mockup.
 An item of the queue is an on-demand item. It has an audio address and a duration. A track of an album or a playlist
 is an item. An episode is one item.
 
-The current item has an origin: the context or **Up Next**. While an item from **Up Next** plays, the context
-position does not change. After that item, the next item of **Up Next** plays. When **Up Next** is empty, the next
-item of the context plays.
+The current item has an origin: the context, **Up Next** or the history. While an item from **Up Next** or the history
+plays, the context position does not change. After that item, the next item of **Up Next** plays. When **Up Next** is
+empty, the next item of the context plays.
 
 ### A station and a live item
 

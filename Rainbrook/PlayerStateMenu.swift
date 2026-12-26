@@ -41,20 +41,9 @@ struct PlayerStateMenu: View {
     private func perform(_ action: TrackRowAction) {
         guard let trackGuid, let addTarget, let actions else { return }
         if action == .addToLibrary || action == .addToPlaylist || action == .download { undoCenter.action() }
-        if let track = keptTrack(trackGuid, library: library, playlists: playlists) {
-            performLibraryTrackRowAction(
-                action, track: track, anchorID: trackGuid, actions: actions, client: follows.client,
-                library: library, downloads: downloads, undoCenter: undoCenter
-            ) { mapped in
-                actions.perform(mapped, item: LibraryMoreItem(track: track, anchorID: trackGuid),
-                                library: library, downloads: downloads, undoCenter: undoCenter)
-            }
-        } else if action == .addToPlaylist {
-            actions.addToPlaylist(addTarget, anchorID: trackGuid, client: follows.client, library: library, undoCenter: undoCenter)
-        } else if action == .addToLibrary || action == .download {
-            actions.add(addTarget, anchorID: trackGuid, client: follows.client, library: library,
-                        downloads: downloads, undoCenter: undoCenter, download: action == .download)
-        }
+        performTrackAction(action, trackGuid: trackGuid, addTarget: addTarget, anchorID: trackGuid, actions: actions,
+                           client: follows.client, library: library, playlists: playlists,
+                           downloads: downloads, undoCenter: undoCenter)
     }
 }
 

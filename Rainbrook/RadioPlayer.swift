@@ -507,6 +507,17 @@ final class RadioPlayer: ObservableObject {
         updateQueue(.clearUpNext)
     }
 
+    /// musicindex ADR 0170 R-QUEUEROW-1: plays a tapped row of the queue. `index` is the index in the full list of
+    /// `queueView` for the section. The crate changes the queue. A source that is not the queue stops here.
+    func playRow(section: QueueSection, index: Int) {
+        guard case .play(let item) = updateQueue(.playRow(section: section, index: UInt32(clamping: index))) else { return }
+        // ADR 0047: a new start of the same item continues its play, as in `playContext`.
+        if plays.current?.itemId != item.id { leaveTrackPlay(ended: false) }
+        stop(keepingTrackPosition: false)
+        updatePlays(.seek(position: 0))
+        startTrack()
+    }
+
     /// ADR 0035 §Previous and Next of a track items 1, 2 and 4.
     func previousTrack() {
         guard queueView.current != nil else { return }

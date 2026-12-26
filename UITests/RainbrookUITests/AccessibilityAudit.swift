@@ -8,10 +8,13 @@ extension XCTestCase {
     /// `AccessibilityAuditBaseline` passes, and each other issue fails the test. A baseline line of this screen that
     /// the audit does not find also fails the test, so a fix removes its line. Each line of the report starts with
     /// "AUDIT", the screen and the issue type, so a person or a script can count them.
-    func auditAccessibility(of app: XCUIApplication, screen: String) throws {
+    /// A test that leaves out a type gives the reason and the check that replaces it.
+    func auditAccessibility(
+        of app: XCUIApplication, screen: String, types: XCUIAccessibilityAuditType = .all
+    ) throws {
         var lines: [String] = []
         var found = Set<AuditBaselineEntry>()
-        try app.performAccessibilityAudit { issue in
+        try app.performAccessibilityAudit(for: types) { issue in
             let type = Self.auditTypeName(issue.auditType)
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.identifier)' '\($0.label)'" } ?? "none"
             // The operator choice of 2026-12-18: a disabled control is not a contrast issue.

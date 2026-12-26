@@ -87,6 +87,30 @@ func keptTrack(_ trackGuid: String, library: LibraryModel, playlists: PersonalPl
         ?? playlists.contents.playlists.lazy.flatMap(\.entries).map(\.track).first { $0.trackGuid == trackGuid }
 }
 
+/// Does a Library, playlist or download action for a track that the phone can keep or not keep. A track that the phone
+/// does not keep reads its page first.
+@MainActor
+func performTrackAction(
+    _ action: TrackRowAction, trackGuid: String, addTarget: LibraryAddTarget, anchorID: String,
+    actions: LibraryRowActions, client: MusicIndexClient, library: LibraryModel, playlists: PersonalPlaylistsModel,
+    downloads: DownloadModel, undoCenter: UndoCenter
+) {
+    if let track = keptTrack(trackGuid, library: library, playlists: playlists) {
+        performLibraryTrackRowAction(
+            action, track: track, anchorID: anchorID, actions: actions, client: client,
+            library: library, downloads: downloads, undoCenter: undoCenter
+        ) { mapped in
+            actions.perform(mapped, item: LibraryMoreItem(track: track, anchorID: anchorID),
+                            library: library, downloads: downloads, undoCenter: undoCenter)
+        }
+    } else if action == .addToPlaylist {
+        actions.addToPlaylist(addTarget, anchorID: anchorID, client: client, library: library, undoCenter: undoCenter)
+    } else if action == .addToLibrary || action == .download {
+        actions.add(addTarget, anchorID: anchorID, client: client, library: library,
+                    downloads: downloads, undoCenter: undoCenter, download: action == .download)
+    }
+}
+
 /// The release or the track of a row for its **More** sheet (ADR 0044 items 15 and 45).
 struct LibraryMoreItem: Identifiable {
     let anchorID: String

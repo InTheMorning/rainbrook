@@ -38,18 +38,19 @@ struct QueueList: View {
 
     var body: some View {
         let queue = player.queueView
-        let remaining = queue.context.dropFirst(queue.contextPosition.map { Int($0) + 1 } ?? 0)
-        let history = QueueHistorySection(items: queue.history)
+        let remaining = QueueRowEntry.entries(queue.context).dropFirst(queue.contextPosition.map { Int($0) + 1 } ?? 0)
+        let history = QueueRowEntry.entries(queue.history)
         return List {
             Section {
                 if let current = queue.current {
-                    QueueItemRow(item: current).earlyCoverRow(current.id, section: "current")
+                    CurrentQueueRow(item: current).earlyCoverRow(current.id, section: "current")
                 }
             }
             UpNextSection(player: player)
             Section {
-                ForEach(remaining) { item in
-                    QueueItemRow(item: item).earlyCoverRow(item.id, section: "context")
+                ForEach(remaining) { entry in
+                    QueueEntryRow(player: player, entry: entry, place: .context, section: .context)
+                        .earlyCoverRow(entry.id, section: "context")
                 }
             } header: {
                 VStack(alignment: .leading) {
@@ -60,67 +61,66 @@ struct QueueList: View {
                 }
                 .textCase(nil)
             }
-            history
+            Section {
+                ForEach(history) { entry in
+                    QueueEntryRow(player: player, entry: entry, place: .history, section: .history)
+                        .earlyCoverRow(entry.id, section: "history")
+                }
+            } header: {
+                Text("History").textCase(nil)
+            }
         }
         .earlyCoverList(
             EarlyCoverRow.rows([queue.current].compactMap { $0 }, id: \.id, section: "current", cover: \.cover)
             + EarlyCoverRow.rows(queue.upNext, id: \.id, section: "upNext", cover: \.cover)
-            + EarlyCoverRow.rows(remaining, id: \.id, section: "context", cover: \.cover)
-            + history.earlyRows
+            + EarlyCoverRow.rows(remaining, id: \.id, section: "context") { $0.item.cover }
+            + EarlyCoverRow.rows(history, id: \.id, section: "history") { $0.item.cover }
         )
         .durationColumn(for: durations)
         .libraryRowActions(player: player)
     }
 }
 
-private struct QueueHistorySection: View {
-    let items: [QueueItem]
-
-    private struct Entry: Identifiable {
-        struct ID: Hashable {
-            let itemID: String
-            let occurrence: Int
-        }
-        let id: ID
-        let item: QueueItem
-    }
-
-    private var entries: [Entry] {
-        var counts: [String: Int] = [:]
-        return items.reversed().map { item in
-            let occurrence = counts[item.id, default: 0]
-            counts[item.id] = occurrence + 1
-            return Entry(id: Entry.ID(itemID: item.id, occurrence: occurrence), item: item)
-        }.reversed()
-    }
-
-    var earlyRows: [EarlyCoverRow] {
-        EarlyCoverRow.rows(entries, id: \.id, section: "history") { $0.item.cover }
-    }
+/// The current row has no tap, slide or menu (musicindex ADR 0170 R-QUEUEROW-1 item 4 and R-QUEUEROW-3 item 3).
+private struct CurrentQueueRow: View {
+    let item: QueueItem
+    @State private var anchorID = UUID().uuidString
 
     var body: some View {
-        Section {
-            ForEach(entries) { entry in
-                QueueItemRow(item: entry.item).earlyCoverRow(entry.id, section: "history")
-            }
-        } header: {
-            Text("History").textCase(nil)
-        }
+        QueueItemLabel(item: item, anchorID: anchorID)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("queueCurrentRow")
+            .libraryRowFailure(anchorID: anchorID)
     }
 }
 
-private struct QueueItemRow: View {
+/// ADR 0044 item 51: the queue shows the shared track row.
+private struct QueueItemLabel: View {
     let item: QueueItem
-    /// An item can be in the context and in the history with one ID. Each occurrence has its own row.
-    @State private var anchorID = UUID().uuidString
+    let anchorID: String
+    var more: (() -> Void)?
 
-    // ADR 0044 item 51: the queue shows the shared track row.
     var body: some View {
         TrackRowLabel(trackGuid: item.trackGuid, title: item.title, isExplicit: item.isExplicit, subtitle: item.creditLine?.text ?? "",
                       cover: item.cover, duration: item.durationSeconds.map { Int($0) },
                       subtitleIsMuted: item.creditLine?.fallback ?? false, addTarget: item.libraryAdd,
-                      anchorID: anchorID)
-            .libraryRowFailure(anchorID: anchorID)
+                      anchorID: anchorID, more: more)
+    }
+}
+
+/// A row of **Playing from** or **History** (musicindex ADR 0170 R-QUEUEROW-1 and R-QUEUEROW-2).
+private struct QueueEntryRow: View {
+    let player: RadioPlayer
+    let entry: QueueRowEntry
+    let place: TrackRowPlace
+    let section: QueueSection
+
+    var body: some View {
+        // An item can be in the context and in the history with one ID, so the place is a part of the anchor.
+        QueueTrackRow(player: player, item: entry.item, place: place,
+                      anchorID: "\(place) \(entry.id.itemID) \(entry.id.occurrence)") {
+            player.playRow(section: section, index: entry.index)
+        }
     }
 }
 
@@ -147,7 +147,11 @@ private struct UpNextSection: View {
                     .frame(minHeight: 44)
             } else {
                 ForEach(player.queueView.upNext) { item in
-                    UpNextTrackRow(item: item) {
+                    QueueTrackRow(player: player, item: item, place: .upNext, anchorID: item.id) {
+                        if let index = player.queueView.upNext.firstIndex(where: { $0.id == item.id }) {
+                            player.playRow(section: .upNext, index: index)
+                        }
+                    } remove: {
                         if let index = player.queueView.upNext.firstIndex(where: { $0.id == item.id }) {
                             remove(IndexSet(integer: index))
                         }
@@ -181,7 +185,8 @@ private struct UpNextSection: View {
     }
 }
 
-private struct UpNextTrackRow: View {
+/// A row of the queue that plays on a tap. A row of **Up Next** also has the drag handle and Remove.
+private struct QueueTrackRow: View {
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var follows: FollowsModel
@@ -189,43 +194,59 @@ private struct UpNextTrackRow: View {
     @EnvironmentObject private var undoCenter: UndoCenter
     @Environment(\.libraryRowActions) private var libraryActions
     @State private var showingMore = false
+    let player: RadioPlayer
     let item: QueueItem
-    let remove: () -> Void
-    let adjust: (AccessibilityAdjustmentDirection) -> Void
+    let place: TrackRowPlace
+    let anchorID: String
+    let play: () -> Void
+    var remove: () -> Void = {}
+    var adjust: ((AccessibilityAdjustmentDirection) -> Void)?
 
     var body: some View {
         let state = downloads.state(trackGuid: item.trackGuid, library: library)
         let subject = item.informationSubject
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
-            place: .upNext, state: state, selecting: false, playable: true,
+            place: place, state: state, selecting: false, playable: true,
             privateFeed: item.reportSubject == nil, hasGuids: subject != nil
         ), language: appLanguage)
-        ReorderRow {
-            TrackRowLabel(trackGuid: item.trackGuid, title: item.title, isExplicit: item.isExplicit, subtitle: item.creditLine?.text ?? "",
-                          cover: item.cover, duration: item.durationSeconds.map(Int.init),
-                          subtitleIsMuted: item.creditLine?.fallback ?? false,
-                          addTarget: item.libraryAdd, anchorID: item.id, more: { showingMore = true })
-                .accessibilityElement(children: .combine)
-                .accessibilityAdjustableAction(adjust)
-            if !actions.menu.isEmpty { MoreButton { showingMore = true } }
+        Group {
+            if let adjust {
+                ReorderRow {
+                    playButton.accessibilityAdjustableAction(adjust)
+                    if !actions.menu.isEmpty { MoreButton { showingMore = true } }
+                }
+            } else {
+                HStack {
+                    playButton
+                    if !actions.menu.isEmpty { MoreButton { showingMore = true } }
+                }
+            }
         }
-        .libraryRowFailure(anchorID: item.id)
+        .libraryRowFailure(anchorID: anchorID)
         .trackRowActions(actions, title: item.title, isPresented: $showingMore,
                          reportSubject: item.reportSubject, informationSubject: subject, perform: perform)
     }
 
-    private func perform(_ action: TrackRowAction) {
-        if action == .removeFromUpNext {
-            remove()
-            return
+    private var playButton: some View {
+        Button(action: play) {
+            QueueItemLabel(item: item, anchorID: anchorID, more: { showingMore = true })
         }
-        guard let mapped = MoreAction(action) else { return }
-        if let track = keptTrack(item.trackGuid, library: library, playlists: playlists) {
-            libraryActions?.perform(mapped, item: LibraryMoreItem(track: track, anchorID: item.id),
-                                    library: library, downloads: downloads, undoCenter: undoCenter)
-        } else if action == .download {
-            libraryActions?.add(item.libraryAdd, anchorID: item.id, client: follows.client,
-                                library: library, downloads: downloads, undoCenter: undoCenter, download: true)
+        .buttonStyle(.plain)
+    }
+
+    private func perform(_ action: TrackRowAction) {
+        switch action {
+        case .removeFromUpNext:
+            remove()
+        case .playNext:
+            addToUpNext(.playNext, items: [item], player: player, undoCenter: undoCenter)
+        case .addToQueue:
+            addToUpNext(.addToQueue, items: [item], player: player, undoCenter: undoCenter)
+        default:
+            guard let libraryActions else { return }
+            performTrackAction(action, trackGuid: item.trackGuid, addTarget: item.libraryAdd, anchorID: anchorID,
+                               actions: libraryActions, client: follows.client, library: library,
+                               playlists: playlists, downloads: downloads, undoCenter: undoCenter)
         }
     }
 }

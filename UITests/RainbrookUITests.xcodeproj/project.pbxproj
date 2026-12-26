@@ -15,11 +15,13 @@
 		A10000000000000000000009 /* LibraryNewUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryNewUITests.swift; sourceTree = "<group>"; };
 		A1000000000000000000000A /* CoverDisplayUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B; };
 		A1000000000000000000000B /* CoverDisplayUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverDisplayUITests.swift; sourceTree = "<group>"; };
+		A1000000000000000000000C /* QueueUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000D; };
+		A1000000000000000000000D /* QueueUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueUITests.swift; sourceTree = "<group>"; };
 		A10000000000000000000003 /* RainbrookUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RainbrookUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000010 = {isa = PBXGroup; children = (A10000000000000000000011, A10000000000000000000012); sourceTree = "<group>"; };
-		A10000000000000000000011 /* RainbrookUITests */ = {isa = PBXGroup; children = (A10000000000000000000002, A10000000000000000000005, A10000000000000000000007, A10000000000000000000009, A1000000000000000000000B); path = RainbrookUITests; sourceTree = "<group>"; };
+		A10000000000000000000011 /* RainbrookUITests */ = {isa = PBXGroup; children = (A10000000000000000000002, A10000000000000000000005, A10000000000000000000007, A10000000000000000000009, A1000000000000000000000B, A1000000000000000000000D); path = RainbrookUITests; sourceTree = "<group>"; };
 		A10000000000000000000012 /* Products */ = {isa = PBXGroup; children = (A10000000000000000000003); name = Products; sourceTree = "<group>"; };
-		A10000000000000000000020 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000004, A10000000000000000000006, A10000000000000000000008, A1000000000000000000000A); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000020 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000004, A10000000000000000000006, A10000000000000000000008, A1000000000000000000000A, A1000000000000000000000C); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000030 /* RainbrookUITests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000050;

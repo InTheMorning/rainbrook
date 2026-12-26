@@ -37,6 +37,16 @@ final class PlayerFileTests: XCTestCase {
         ))
     }
 
+    /// musicindex ADR 0170: the history can hold one item ID two times, and a tap sends the index in the full list.
+    func testQueueRowsHaveOneIDEachAndKeepItWhenTheHistoryGrows() {
+        let before = QueueRowEntry.entries([item(2), item(1)])
+        let after = QueueRowEntry.entries([item(1), item(2), item(1)])
+        XCTAssertEqual(after.map(\.index), [0, 1, 2])
+        XCTAssertEqual(after.map(\.item), [item(1), item(2), item(1)])
+        XCTAssertEqual(Set(after.map(\.id)).count, 3)
+        XCTAssertEqual(after.dropFirst().map(\.id), before.map(\.id))
+    }
+
     func testLogFromSwiftEncoder() throws {
         let log = try PlaybackLog.read(bytes: bytes("playback-log"))
         XCTAssertEqual(log.view(), [

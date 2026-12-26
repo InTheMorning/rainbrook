@@ -63,5 +63,9 @@ R-UICHECK-5). The gate is a ratchet ([UI check task 002](../tasks/ui-check-task-
   line in the same commit.
 - A line `AUDIT-SKIP` is a contrast issue of a disabled control, and it does not fail the test.
 
+The audit of the queue screen leaves out the types `dynamicType` and `textClipped`. They stop at the 15 s limit
+of XCTest on an x86sim device. After a change to the queue screen, take a shot of it at the largest text size and
+examine the text.
+
 Each screen also gives one `AUDIT-COUNT` line. Find the lines in the test log in the `out` folder of the
 `xctest_run` answer, or in the text attachments.

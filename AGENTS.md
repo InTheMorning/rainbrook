@@ -185,6 +185,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). `LiveDot` shows the
   live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file with musicindex-assets (app task
   006). The visual checks of the two tasks are open.
+- A tap on a row of the queue screen plays that row, and a row of **Playing from** and **History** has the actions of
+  a track row (musicindex ADR 0170). The human visual checks of that record are open.
 - The AppIcon `icon.png` is a copy of `brand/rainbrook-icon-square-1024.png` of musicindex-assets. `scripts/check.sh`
   runs `check.py compare` on `Rainbrook/` and on the tokens copy (musicindex ADR 0147 R-ASSETS-4). A new icon meaning
   in the app goes into `icons/map.json` of musicindex-assets in the same change (R-ASSETS-3 item 6). Send the meaning

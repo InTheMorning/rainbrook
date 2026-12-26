@@ -110,17 +110,22 @@ final class BoostSettingsTests: XCTestCase {
         XCTAssertEqual(settings.senderName.count, BoostSettings.maxNameLength)
     }
 
-    /// musicindex ADR 0145 R-ABOUT-5 item 1: the group **Each boost** has no **App name** field.
-    func testEachBoostGroupHasNoAppNameField() {
-        XCTAssertEqual(EachBoostField.allCases.map(\.title), ["Boost amount", "Boost message", "Your name"])
+    /// musicindex ADR 0145 R-ABOUT-5 items 1 and 6: the name has the first section, and the group **Each boost**
+    /// has no name field.
+    func testTheNameSectionIsFirstAndEachBoostHasTwoFields() {
+        XCTAssertEqual(BoostsScreenSection.allCases, [.senderName, .autoBoost, .eachBoost, .lastBoost, .history])
+        XCTAssertEqual(EachBoostField.allCases.map(\.title), ["Boost amount", "Boost message"])
     }
 
-    /// musicindex ADR 0145 R-ABOUT-5 items 2 and 3: the words P4 and P5.
+    /// musicindex ADR 0145 R-ABOUT-5: the words P4, P5, P7 and P8.
     func testBoostTextNoticeWords() {
         XCTAssertEqual(BoostTextNotice.eachBoostFooter,
                        "The artists and podcasters that receive a boost also receive the boost message and your name.")
-        XCTAssertEqual(BoostTextNotice.sendMessageFooter,
-                       "The artists and podcasters that receive this boost also receive the message.")
+        XCTAssertEqual(BoostTextNotice.sendFooter,
+                       "The artists and podcasters that receive this boost also receive the message and your name.")
+        XCTAssertEqual(BoostTextNotice.senderNameFooter,
+                       "Each boost sends this name, automatic or manual. You can change it for one boost before you send it.")
+        XCTAssertEqual(BoostTextNotice.noSenderNamePrompt, "No name: add one for this boost")
     }
 
     /// musicindex ADR 0145 R-ABOUT-5 items 4 and 5: a stored app name of an earlier version does not go into a
@@ -129,7 +134,7 @@ final class BoostSettingsTests: XCTestCase {
         defaults.set("MyApp", forKey: BoostSettings.removedAppNameKey)
         let settings = BoostSettings(defaults: defaults)
         XCTAssertEqual(settings.sender.appName, "Rainbrook")
-        XCTAssertEqual(settings.sender(message: "Hi").appName, "Rainbrook")
+        XCTAssertEqual(BoostSettings.sender(message: "Hi", senderName: "").appName, "Rainbrook")
         settings.removeStoredAppName()
         XCTAssertNil(defaults.object(forKey: BoostSettings.removedAppNameKey))
     }

@@ -168,9 +168,9 @@ Without a wallet connection, the app plays as before.
 Connect a wallet before you configure boosts.
 
 1. Open **Settings**, then **Boosts**.
-2. Put the number of sats in **Boost amount**.
-3. Put the **Boost message** and **Your name**. Each field can stay empty. Each boost sends the app name
-   Rainbrook.
+2. Put **Your name**. Each boost sends this name. The field can stay empty.
+3. Put the number of sats in **Boost amount**, and put the **Boost message**. The message can stay empty. Each boost
+   sends the app name Rainbrook.
 4. Open **Auto-boost**.
 5. Set **Auto-boost** on.
 6. Put the number of seconds in **Minimum play time**.

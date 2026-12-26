@@ -37,6 +37,8 @@
   R-VIDEO-2 item 8, and R-VIDEO-4 items 3 and 4).
 - Revised: 2026-12-26, items 39, 59 and 62. The button of the player and the sheet have the name **Queue**
   (musicindex ADR 0171 R-QUEUELOOK-2).
+- Revised: 2026-12-26, items 27 and 53. The sender name has its own section on the Boosts screen, and the boost sheet has
+  the row **Your name** (musicindex ADR 0145 R-ABOUT-5).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -301,11 +303,13 @@ Settings root.
 26. With no wallet, the screen starts with "Boosts need a wallet." and **Connect a Wallet**, which opens the
     **Wallet** screen (musicindex ADR 0026 R-EMPTY-1). The other rows are not active.
 27. The screen has these rows, in this sequence:
-    1. **Auto-boost**: a row that opens the Auto-boost screen. It shows "On" or "Off".
-    2. The group **Each boost**: **Boost amount**, **Boost message** and **Your name**, with the ranges, the
-       limits and the defaults of ADR 0047 §Settings. An invalid **Boost amount** shows "Enter 1 to 100,000 sats.
+    1. The field **Your name** in its own section, with a label that stays visible. The section has no heading. Its
+       footer is item P7 of musicindex ADR 0145 (R-ABOUT-5 items 6 to 8).
+    2. **Auto-boost**: a row that opens the Auto-boost screen. It shows "On" or "Off".
+    3. The group **Each boost**: **Boost amount** and **Boost message**, with the ranges, the limits and the
+       defaults of ADR 0047 §Settings. An invalid **Boost amount** shows "Enter 1 to 100,000 sats.
        The amount stays N sats." The footer of the group is item P4 of musicindex ADR 0145 (R-ABOUT-5 item 2).
-    3. The group **Last boost**: the result of the last boost, if there is one.
+    4. The group **Last boost**: the result of the last boost, if there is one.
 28. The screen has the row **Boost history** last. It opens the same history as the boost sheet (items 57 and 58),
     as a screen in the navigation stack. Operator choice, 2026-12-06: **Boost** is not active without a payable
     target (item 2). Thus the boost sheet cannot always show the history, for example to retry a failed boost.
@@ -519,10 +523,10 @@ Items 112, 113, 115 and 116 are choices of this session, open for the operator (
 52. The boost sheet has **Cancel** and the title **Boost**. Below them are the title and the artist of the target.
     Then the sheet has four sections, in this sequence: the send group, **Auto-boost**, **Payments** and **Boost
     history**.
-53. The send group has **Amount** (from **Boost amount**), **Message** (empty) with the line P5 of musicindex
-    ADR 0145 below it (R-ABOUT-5 item 3), the routing fee estimate of
-    ADR 0047 §The routing fee, and the main button "Send N sats". The estimate text is "Routing fees are extra:
-    about N sats for N payments."
+53. The send group has **Amount** (from **Boost amount**), **Message** (empty) and **Your name** (from the stored
+    name), with the line P5 of musicindex ADR 0145 below them (R-ABOUT-5 items 3, 9 and 10). Then it has the routing
+    fee estimate of ADR 0047 §The routing fee, and the main button "Send N sats". The estimate text is "Routing fees
+    are extra: about N sats for N payments."
 54. After **Send**, the sheet stays open. The send group shows the result of ADR 0047 §Manual boost. **Boost
     history** opens, and the new entry is at the top, open. This replaces **Payment details**.
 55. **Payments** shows the split of the target for the amount of the sheet. It uses the look of the value routes of

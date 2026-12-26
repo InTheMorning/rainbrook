@@ -9,7 +9,7 @@
   ADR 0036, with the changes of those three records, and keeps its section names.
 - Changed by: musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md`
   in musicindex), R-ABOUT-5 and R-ABOUT-6: §Settings has no **App name**, the sender name field is **Your name**, and §The payment sends the
-  fixed app name.
+  fixed app name. The name is the default of each boost, and the boost sheet has a name row (§Settings, §Manual boost).
 - Changed by: musicindex ADR 0146 (`docs/adr/0146-the-boost-record-of-a-song-names-the-song-and-the-show.md` in
   musicindex), R-BOOSTSONG-3: §The payment gives `episode` of a song payload as the song title with the show.
 - Changes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) item 39. The player shows the
@@ -108,7 +108,9 @@ and §The Auto-boost screen). They are active only when a wallet is connected. E
 - **Boost amount**: a whole number of sats from 1 to 100,000. The default is 100. Auto-boost pays this amount when
   no override applies. A manual boost starts with this amount.
 - **Boost message**: the message of each auto-boost. A maximum of 200 characters. The default is empty.
-- **Your name**: the sender name in each boost. A maximum of 64 characters. The default is empty.
+- **Your name**: the default sender name of each boost, automatic and manual. It is not an auto-boost setting. A
+  maximum of 64 characters. The default is empty. A manual boost starts with this name (musicindex ADR 0145 R-ABOUT-5
+  items 6 and 9).
 - The daily limit of §The limits. It is only on the Auto-boost screen.
 
 The stored value of a number field stays the last valid value while the text is not valid (ADR 0058 item 17).
@@ -328,8 +330,11 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
   **Send** is gray until the new read is complete.
 - The pairing of a payload to a track does not wait. The auto-boost of the song that ended does not use these
   conditions.
-- The button opens the boost sheet of ADR 0058 §The boost sheet, with the amount from **Boost amount** and an empty
-  message. The listener can change both, then tap **Send**.
+- The button opens the boost sheet of ADR 0058 §The boost sheet, with the amount from **Boost amount**, an empty
+  message and the stored sender name. The listener can change each of them, then tap **Send**.
+- The name row of the boost sheet applies to one boost. A change there does not change the stored name, and an empty row
+  gives a boost with no sender name (musicindex ADR 0145 R-ABOUT-5 items 9 and 10). A retry sends the record of its
+  boost, with the name of that boost.
 - A manual boost pays the payload of the track that the listener hears when the sheet opens.
 - The sheet shows the split before **Send**, in **Payments** (ADR 0058 item 55). The sats are what the app pays,
   after §The split. A recipient with no payment shows 0 sats.

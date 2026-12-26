@@ -4,7 +4,7 @@
 - Date: 2026-10-07
 - Class: situational. Supersede this record when the boost record, the payment path of a lightning address, or the receivers that the app supports change.
 - Changed by: musicindex ADR 0145 (`docs/adr/0145-the-about-screen-and-the-boost-text-notice-of-the-phone-apps.md`
-  in musicindex), R-ABOUT-5: the sender name setting is **Your name**.
+  in musicindex), R-ABOUT-5: **Your name** gives the default sender name, and the boost sheet can change it for one boost.
 - Changed by: musicindex ADR 0146 (`docs/adr/0146-the-boost-record-of-a-song-names-the-song-and-the-show.md` in
   musicindex), R-BOOSTSONG-2 and R-BOOSTSONG-3: §The boost record gives `podcast` and `episode` of a song payload, and
   the show comes from the source that plays.
@@ -65,7 +65,7 @@ Facts on 2026-10-07:
 ### The LNURL invoice
 
 - The comment does not change.
-- If the `payRequest` lists `payerData.name`, and the **Your name** setting is not empty, the callback gets `payerdata` with the JSON `{"name": "<Your name>"}`.
+- If the `payRequest` lists `payerData.name`, and the boost has a sender name, the callback gets `payerdata` with the JSON `{"name": "<sender name>"}`.
 
 ## Alternatives considered
 

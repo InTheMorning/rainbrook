@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-/// ADR 0047 §Settings: the auto-boost settings stored in `UserDefaults`.
+/// ADR 0047 §Settings: the boost settings stored in `UserDefaults`.
 public struct BoostSettings {
     /// The correct range of the boost amount, in sats.
     public static let amountRange = Int(boostAmountRange().minimum)...Int(boostAmountRange().maximum)
@@ -36,13 +36,14 @@ public struct BoostSettings {
         self.defaults = defaults
     }
 
-    /// The lib sender uses the stored texts.
-    public var sender: BoostSender { sender(message: message) }
+    /// An auto-boost sends the stored texts.
+    public var sender: BoostSender { Self.sender(message: message, senderName: senderName) }
 
-    /// A manual boost uses its own message and the stored names.
-    public func sender(message: String) -> BoostSender {
-        BoostSender(message: Self.nonblank(boostCutMessage(text: message)),
-                    senderName: Self.nonblank(senderName), appName: Self.defaultAppName)
+    /// A manual boost sends the message and the name of the boost sheet. An empty name gives a boost with no sender
+    /// name, also when a stored name exists (musicindex ADR 0145 R-ABOUT-5 items 9 and 10).
+    public static func sender(message: String, senderName: String) -> BoostSender {
+        BoostSender(message: nonblank(boostCutMessage(text: message)),
+                    senderName: nonblank(boostCutName(text: senderName)), appName: defaultAppName)
     }
 
     /// The binding normalizes blank record texts but exposes no separate normalization function.
@@ -74,7 +75,8 @@ public struct BoostSettings {
         }
     }
 
-    /// The sender name in each boost. The default is empty.
+    /// The default sender name of each boost, automatic and manual. It is empty at first. Its key keeps the word
+    /// "autoBoost", because the storage key does not change (musicindex ADR 0145 R-ABOUT-5 items 6 and 11).
     /// The setter cuts the text to `maxNameLength` characters.
     public var senderName: String {
         get { defaults.string(forKey: senderNameKey) ?? "" }

@@ -190,6 +190,8 @@
 	<string>Télécharge chaque sortie et chaque piste que vous ajoutez à la bibliothèque.</string>
 	<key>Each boost</key>
 	<string>Chaque boost</string>
+	<key>Each boost sends this name, automatic or manual. You can change it for one boost before you send it.</key>
+	<string>Chaque boost, automatique ou manuel, envoie ce nom. Vous pouvez le modifier pour un seul boost avant de l’envoyer.</string>
 	<key>Each change applies at once.</key>
 	<string>Chaque modification s’applique immédiatement.</string>
 	<key>Edit %@</key>
@@ -316,6 +318,8 @@
 	<string>Aucun événement pour le moment.</string>
 	<key>No limit</key>
 	<string>Aucune limite</string>
+	<key>No name: add one for this boost</key>
+	<string>Aucun nom : ajoutez-en un pour ce boost</string>
 	<key>No new music yet. Follow an artist, a release or a playlist, and new items show here.</key>
 	<string>Aucune nouveauté musicale pour le moment. Suivez un artiste, une sortie ou une playlist, et les nouveautés s’affichent ici.</string>
 	<key>No release matches this filter.</key>
@@ -548,8 +552,8 @@
 	<string>L’app lit ce flux audio quand le flux audio principal ne fonctionne pas.</string>
 	<key>The artists and podcasters that receive a boost also receive the boost message and your name.</key>
 	<string>Les artistes et les podcasteurs qui reçoivent un boost reçoivent aussi le message du boost et votre nom.</string>
-	<key>The artists and podcasters that receive this boost also receive the message.</key>
-	<string>Les artistes et les podcasteurs qui reçoivent ce boost reçoivent aussi le message.</string>
+	<key>The artists and podcasters that receive this boost also receive the message and your name.</key>
+	<string>Les artistes et les podcasteurs qui reçoivent ce boost reçoivent aussi le message et votre nom.</string>
 	<key>The artists of the items in your Library and the artists that you follow.</key>
 	<string>Les artistes des éléments de votre bibliothèque et les artistes que vous suivez.</string>
 	<key>The audio service restarted. Tap Play to connect again.</key>

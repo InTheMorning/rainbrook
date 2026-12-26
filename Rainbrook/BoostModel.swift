@@ -710,7 +710,9 @@ final class BoostModel: ObservableObject {
     /// The boost sheet gives the target of the moment that it opened, with its payload of that moment.
     /// ADR 0047 §The limits: the daily limit does not stop a manual boost, but its sats count.
     /// A skipped boost gives no history entry.
-    func sendManualBoost(target kept: KeptManualTarget, amountSats: Int, message: String) async -> ManualBoostOutcome {
+    func sendManualBoost(
+        target kept: KeptManualTarget, amountSats: Int, message: String, senderName: String
+    ) async -> ManualBoostOutcome {
         let target = kept.target
         let decision = boostDecideManual(amountSats: Int64(amountSats), target: kept.decisionTarget, pairing: pairing)
         switch decision {
@@ -718,7 +720,7 @@ final class BoostModel: ObservableObject {
             Self.log.notice("Manual boost skipped: \(Self.reasonName(reason), privacy: .public)")
             return ManualBoostOutcome(text: boostSkipText(reason: reason, language: appLanguage) ?? appText("No boost. No V4V track plays."), entryID: nil)
         case .pay(let payload, let parts):
-            let sender = BoostSettings().sender(message: message)
+            let sender = BoostSettings.sender(message: message, senderName: senderName)
             // An auto-boost at the same time counts this amount in its limit check.
             reservedSats += amountSats
             Self.log.notice("Manual boost started: \(amountSats, privacy: .public) sats, \(parts.count, privacy: .public) parts")

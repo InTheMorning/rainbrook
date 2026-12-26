@@ -14,6 +14,8 @@ struct BoostSheet: View {
     let autoBoostLine: String?
     @State private var amountText = String(BoostSettings().amountSats)
     @State private var message = ""
+    /// The name of this boost only. A change does not change the stored name (musicindex ADR 0145 R-ABOUT-5 item 9).
+    @State private var senderName = BoostSettings().senderName
     @State private var isSending = false
     @State private var resultText: String?
     @State private var entryID: String?
@@ -52,7 +54,7 @@ struct BoostSheet: View {
                     ProgressView()
                 }
                 BoostSendSection(
-                    amountText: $amountText, message: $message, preview: preview,
+                    amountText: $amountText, message: $message, senderName: $senderName, preview: preview,
                     canSend: target != nil, isSending: isSending, resultText: resultText, send: send
                 )
                 BoostAutoBoostSection(
@@ -117,8 +119,9 @@ struct BoostSheet: View {
         let boost = self.boost
         let kept = self.kept
         let message = self.message
+        let senderName = self.senderName
         Task {
-            let outcome = await boost.sendManualBoost(target: kept, amountSats: amount, message: message)
+            let outcome = await boost.sendManualBoost(target: kept, amountSats: amount, message: message, senderName: senderName)
             resultText = outcome.text
             entryID = outcome.entryID
             isSending = false
@@ -129,6 +132,7 @@ struct BoostSheet: View {
 private struct BoostSendSection: View {
     @Binding var amountText: String
     @Binding var message: String
+    @Binding var senderName: String
     let preview: ManualBoostPreview
     let canSend: Bool
     let isSending: Bool
@@ -156,8 +160,14 @@ private struct BoostSendSection: View {
                         let cut = boostCutMessage(text: value)
                         if cut != value { message = cut }
                     }
+                SenderNameField(name: $senderName, prompt: BoostTextNotice.noSenderNamePrompt)
+                    .accessibilityIdentifier("manualBoostSenderField")
+                    .onChange(of: senderName) { _, value in
+                        let cut = boostCutName(text: value)
+                        if cut != value { senderName = cut }
+                    }
                 // musicindex ADR 0145 R-ABOUT-5 item 3 (item P5).
-                Text(BoostTextNotice.sendMessageFooter)
+                Text(BoostTextNotice.sendFooter)
                     .font(.footnote).foregroundStyle(.secondary)
                     .accessibilityIdentifier("manualBoostMessageNotice")
                 Text(boostRoutingFeeEstimate(preview: preview, language: appLanguage))

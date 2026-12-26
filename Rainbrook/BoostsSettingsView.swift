@@ -23,29 +23,8 @@ struct BoostsSettingsView: View {
                     NavigationLink("Connect a Wallet", value: SettingsRoute.root(.wallet))
                 }
             }
-            Section {
-                NavigationLink(value: SettingsRoute.autoBoost) {
-                    LabeledContent("Auto-boost", value: autoBoostOn ? appText("On") : appText("Off"))
-                }
-            }
-            .disabled(!walletConnected)
-            EachBoostSettingsSection()
+            ForEach(BoostsScreenSection.allCases, id: \.self) { section($0) }
                 .disabled(!walletConnected)
-            if let boostStatus {
-                Section("Last boost") {
-                    Text(boostStatus)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("boostStatus")
-                }
-                .disabled(!walletConnected)
-            }
-            Section {
-                NavigationLink(value: SettingsRoute.boostHistory) {
-                    Text(Self.historyTitle).frame(minHeight: 44)
-                }
-                    .accessibilityIdentifier("boostHistoryLink")
-            }
-            .disabled(!walletConnected)
         }
         .keyboardDismissal(.screen)
         .onAppear { autoBoostOn = BoostSettings().isEnabled }
@@ -54,6 +33,35 @@ struct BoostsSettingsView: View {
         }
         .navigationTitle("Boosts")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private func section(_ section: BoostsScreenSection) -> some View {
+        switch section {
+        case .senderName: SenderNameSettingsSection()
+        case .autoBoost:
+            Section {
+                NavigationLink(value: SettingsRoute.autoBoost) {
+                    LabeledContent("Auto-boost", value: autoBoostOn ? appText("On") : appText("Off"))
+                }
+            }
+        case .eachBoost: EachBoostSettingsSection()
+        case .lastBoost:
+            if let boostStatus {
+                Section("Last boost") {
+                    Text(boostStatus)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("boostStatus")
+                }
+            }
+        case .history:
+            Section {
+                NavigationLink(value: SettingsRoute.boostHistory) {
+                    Text(Self.historyTitle).frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("boostHistoryLink")
+            }
+        }
     }
 }
 
@@ -66,14 +74,64 @@ struct BoostHistorySettingsView: View {
     }
 }
 
+/// The default sender name of each boost (musicindex ADR 0145 R-ABOUT-5 items 6 to 8). A valid edit applies at once
+/// (ADR 0058 items 17 and 18).
+private struct SenderNameSettingsSection: View {
+    @State private var senderName = BoostSettings().senderName
+    @State private var senderError: String?
+
+    var body: some View {
+        Section {
+            SenderNameField(name: $senderName).accessibilityIdentifier("boostSenderField")
+            if let senderError { Text(senderError).foregroundStyle(Color.danger) }
+        } footer: {
+            Text(BoostTextNotice.senderNameFooter).accessibilityIdentifier("senderNameFooter")
+        }
+        .keyboardDismissal(.part)
+        .onChange(of: senderName) { _, text in
+            switch boostEditSenderName(text: text, language: appLanguage) {
+            case .valid(let value):
+                BoostSettings().senderName = value
+                senderError = nil
+            case .invalid(let error): senderError = error
+            }
+        }
+    }
+}
+
+/// The field **Your name** with a label that stays visible (musicindex ADR 0145 R-ABOUT-5 item 8). The label is
+/// beside the field. It is above the field with a prompt, or at an accessibility text size.
+struct SenderNameField: View {
+    @Binding var name: String
+    var prompt: String?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        let stacks = prompt != nil || dynamicTypeSize.isAccessibilitySize
+        let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+        layout {
+            Text(BoostTextNotice.senderNameLabel)
+                .font(prompt == nil ? .body : .footnote)
+                .foregroundStyle(prompt == nil ? .primary : .secondary)
+                .accessibilityHidden(true)
+            TextField(BoostTextNotice.senderNameLabel, text: $name, prompt: Text(verbatim: prompt ?? ""))
+                .multilineTextAlignment(stacks ? .leading : .trailing)
+                .focused($isFocused)
+                .accessibilityLabel(BoostTextNotice.senderNameLabel)
+        }
+        // A tap on the label also starts the edit.
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
+    }
+}
+
 /// ADR 0058 items 17 and 18: each field stores the value of a valid edit at once.
 private struct EachBoostSettingsSection: View {
     @State private var amount = String(BoostSettings().amountSats)
     @State private var message = BoostSettings().message
-    @State private var senderName = BoostSettings().senderName
     @State private var amountError: String?
     @State private var messageError: String?
-    @State private var senderError: String?
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
@@ -93,9 +151,6 @@ private struct EachBoostSettingsSection: View {
                 .allowsHitTesting(isEnabled)
                 .accessibilityIdentifier("boostMessageField")
             if let messageError { Text(messageError).foregroundStyle(Color.danger) }
-            TextField(EachBoostField.from.title, text: $senderName)
-                .accessibilityIdentifier("boostSenderField")
-            if let senderError { Text(senderError).foregroundStyle(Color.danger) }
         } header: {
             Text("Each boost")
         } footer: {
@@ -117,14 +172,6 @@ private struct EachBoostSettingsSection: View {
                 BoostSettings().message = value
                 messageError = nil
             case .invalid(let error): messageError = error
-            }
-        }
-        .onChange(of: senderName) { _, text in
-            switch boostEditSenderName(text: text, language: appLanguage) {
-            case .valid(let value):
-                BoostSettings().senderName = value
-                senderError = nil
-            case .invalid(let error): senderError = error
             }
         }
     }

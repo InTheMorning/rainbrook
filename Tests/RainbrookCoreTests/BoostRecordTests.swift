@@ -47,11 +47,19 @@ final class BoostRecordTests: XCTestCase {
         settings.message = "  \n"
         settings.senderName = "\t"
         XCTAssertEqual(settings.sender, BoostSender(message: nil, senderName: nil, appName: "Rainbrook"))
-        let manual = settings.sender(message: "Manual message")
+        let manual = BoostSettings.sender(message: "Manual message", senderName: settings.senderName)
         XCTAssertEqual(manual.message, "Manual message")
         XCTAssertNil(manual.senderName)
         XCTAssertEqual(manual.appName, "Rainbrook")
-        XCTAssertNil(settings.sender(message: " \n").message)
+        XCTAssertNil(BoostSettings.sender(message: " \n", senderName: "").message)
+
+        // musicindex ADR 0145 R-ABOUT-5 items 9 to 11: the name of one boost does not change the stored name.
+        settings.senderName = "Maik"
+        XCTAssertEqual(BoostSettings.sender(message: "", senderName: settings.senderName).senderName, "Maik")
+        XCTAssertEqual(BoostSettings.sender(message: "", senderName: "Other").senderName, "Other")
+        XCTAssertNil(BoostSettings.sender(message: "", senderName: " ").senderName)
+        XCTAssertEqual(BoostSettings.sender(message: "", senderName: String(repeating: "a", count: 70)).senderName?.count, 64)
+        XCTAssertEqual(settings.sender.senderName, "Maik")
     }
 
     /// musicindex ADR 0114 R-AMOUNT-5 item 3: `value_msat` is the millisats of the part.

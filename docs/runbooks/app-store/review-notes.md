@@ -31,7 +31,7 @@ Rainbrook plays internet radio stations and music and podcast RSS feeds (Podcast
 
 3. Each place with a boost or wallet control:
 - Settings > Wallet: Paste, Scan QR Code, Test Connection, Disconnect.
-- Settings > Boosts: Connect a Wallet, amount, message, Your name.
+- Settings > Boosts: Connect a Wallet, Your name, amount, message.
 - Settings > Boosts > Auto-boost: OFF by default. When on, it pays the boost amount after 60 s of a song, once per song each day, with a daily Limit. The screen shows the sats sent today.
 - Player and mini player: the heart opens the boost sheet, which shows the recipients before the listener sends. With no wallet, the gray heart opens Settings > Wallet.
 - Release and artist pages, and the boost sheet: an Auto-boost amount or Off for that item.

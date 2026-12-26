@@ -58,10 +58,12 @@
 - Operator choice, 2026-12-20, relayed by the orchestrator session: option C of the track tile mockups
   (`check-apks/tile-mockups/tiles.png` in musicindex-research). Task:
   [track tile task 001](../tasks/track-tile-task-001-no-visible-controls.md).
+- Revised: 2026-12-26. Items 17 to 20 and 51 do not apply to the queue screen. It has its own row and its own
+  selection bar (musicindex ADR 0171 R-QUEUELOOK-1, R-QUEUESELECT-1 and R-QUEUESELECT-2).
 - Changed by: [ADR 0045](0045-a-private-feed-in-the-library.md). A Library item has a source, and a private feed
   is an item with its own key, page and actions.
 - Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). **Playlists** is the fourth Library segment, the
-  queue is only in **Up Next**, and the Library has one **Sort and View** menu (items 1, 10, 13, 14, 35 to 37, 40
+  queue is only in the queue sheet, and the Library has one **Sort and View** menu (items 1, 10, 13, 14, 35 to 37, 40
   and 42).
 - Changes: [ADR 0034](0034-the-playback-queue.md) §Start, add and remove items 1 and 2. A personal playlist is a
   context. **Play Next** and **Add to Queue** also take a list of tracks.
@@ -185,7 +187,8 @@
 
 17. **Select** is in the title row of a Library list. On a page, **Select** is an item of ⋯ (musicindex ADR 0166
     R-PAGEHEADER-4 item 1). It starts the selection. A row then shows a check circle, and a tap on a row selects it
-    or clears it. A gray track cannot be selected.
+    or clears it. A gray track cannot be selected. Items 17 to 20 do not apply to the queue screen
+    (musicindex ADR 0171 R-QUEUESELECT-1 and R-QUEUESELECT-2).
 18. In the selection, the place of **Select** shows **Select all**, or **Clear** when each row is selected.
 19. The selection bar shows **Done**, the count ("2 tracks", "1 release") and four icon buttons, in this sequence:
     **Add to Library**, **Download**, **Remove Download** and **Remove from Library**. The last icon is red.
@@ -224,8 +227,8 @@
 
 35. The Playlists tab has the title **Playlists** and a segmented control with **Queue**, **Personal** and
     **Public**, in that sequence. The tab opens on **Public**. **Personal** and **Public** show the sort menu and the
-    view icons. **Queue** shows the list of the queue of ADR 0034: the current item, **Up Next**, **Playing from** and the
-    history. The listener can reorder and remove an item of **Up Next** there, as in the queue sheet. **Queue** shows
+    view icons. **Queue** shows the list of the queue of ADR 0034: the current item, **Queue**, **Next from: TITLE** and the
+    history. The listener can reorder and remove an item of the section **Queue** there, as in the queue sheet. **Queue** shows
     no sort menu and no view icons.
 36. **Public** shows the followed curators first, then the heading **Other playlists** with each followed playlist
     that has no confirmed curator (musicindex ADR 0119 R-CURATOR-7 and R-CURATOR-9). A curator row gives the role
@@ -251,7 +254,7 @@
 42. The page of a personal playlist has the header of ADR 0058 item 31, with the type word **Personal playlist**.
     Its actions are **Play** and **More**.
 43. Each row of a personal playlist with two tracks or more has a drag handle at its left side (musicindex ADR 0080
-    R-LIST-2, as ADR 0034 adopts it for **Up Next**). A drag of the handle moves the track. VoiceOver has the actions
+    R-LIST-2). A drag of the handle moves the track. VoiceOver has the actions
     **Move Up** and **Move Down** on each row.
 44. **Play** makes the personal playlist the context. An entry that does not resolve shows gray and cannot play.
 
@@ -287,10 +290,11 @@
     a phone row gets a tap. musicindex ADR 0045 R-SYSTEM-1 lets each app keep its own dimensions.
 51. A track row shows, in this sequence: the track number or the playlist position where the screen has one, the
     artwork, the title, the second line, the state icon of item 15, and the duration. Each track row has this
-    content: in the Library, on a release page, on a public or personal playlist page, in Search, in the **Queue**
-    segment and in the queue sheet. The title and the second line have one line each. The duration has one column in a
-    list, aligned at the right. Its width is the width of the longest duration of that list, and not less than the
-    width of "00:00". A row with no duration keeps the column.
+    content: in the Library, on a release page, on a public or personal playlist page and in Search. A row of the
+    queue sheet shows no state icon and no duration (musicindex ADR 0171 R-QUEUELOOK-1). The title and the second
+    line have one line each. The duration has one column in a list, aligned at the right. Its width is the width of
+    the longest duration of that list, and not less than the width of "00:00". A row with no duration keeps the
+    column.
 
     musicindex ADR 0141 replaces this item for the track rows of a release page and of a public or personal
     playlist page. Those rows show the duration on the second line and have no duration column. Only the release
@@ -336,8 +340,8 @@ expects. Apple Music plays its Songs list in the same way.
 
 ### The drag handle at the right side
 
-The mockup put it at the right side, as the iOS edit mode does. ADR 0034 adopts musicindex ADR 0080 R-LIST-2, which
-puts the handle at the left side, and **Up Next** already has it there.
+The mockup put it at the right side, as the iOS edit mode does. Item 43 puts the handle at the left side, as musicindex
+ADR 0080 R-LIST-2 does. Only the queue screen has it at the right side (musicindex ADR 0171).
 
 ## Consequences
 
@@ -444,5 +448,5 @@ A person must examine these items on an iPhone. Report each item as open until a
   R-LIBRARY-2. A tap on the plus of a Search row adds the item, and the row then shows **In Library**.
 - A tap on a **Downloading** icon stops the download. A tap on a **Download failed** icon starts it again. The ring
   of **Downloading** fills with the progress and does not turn.
-- Playlists › **Queue** shows the current item and **Up Next**, with no sort menu and no view icons. A drag in
-  **Up Next** moves an item.
+- Playlists › **Queue** shows the current item and the section **Queue**, with no sort menu and no view icons. A drag in
+  the section **Queue** moves an item.

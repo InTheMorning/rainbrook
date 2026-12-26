@@ -10,6 +10,7 @@
   P-1 to P-7, P-9 and P-10 for Rainbrook in words.
 - Revised: 2026-12-20, item 6. The Library has five segments from the crate, and **Podcasts** is the last segment.
   Source: musicindex ADR 0151 ([task](../tasks/library-podcasts-task-001-podcast-segment.md)).
+- Revised: 2026-12-26, item 23. The sheet and its sections have the words of musicindex ADR 0171 R-QUEUELOOK-2.
 - Bar: crosses modules. The record changes the tab bar, the Settings root, the Library, the playlists, the list
   controls and Search.
 - Changes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 1, 3, 12, 13 and 14 and the
@@ -18,7 +19,7 @@
   Library items that match.
 - Changes: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) items 1, 10, 13, 14, 35 to 37,
   40 and 42, and the criteria of the Playlists tab. **Playlists** is the fourth Library segment, the queue is only in
-  **Up Next**, and the Library has one **Sort and View** menu.
+  the queue sheet, and the Library has one **Sort and View** menu.
 - Changes: [ADR 0045](0045-a-private-feed-in-the-library.md) item 11. **Add Private Feed…** is the last row of
   **Releases**, not a `plus` button in the title row.
 - Uses: musicindex ADR 0053 R-LIST-8, R-LIST-10 and R-LIST-12, ADR 0054 R-LIST-13 and R-LIST-14 (the sort and the
@@ -29,14 +30,14 @@
 - Related:
   - [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md): the segmented control, the colors and
     the grain. Design B keeps them.
-  - [ADR 0034](0034-the-playback-queue.md): the queue and the **Up Next** sheet of the player.
+  - [ADR 0034](0034-the-playback-queue.md): the queue and the **Queue** sheet of the player.
 
 ## Context
 
 On 2026-12-09 the app has the tabs **Live**, **Library**, **Playlists** and **Search**. Settings is a sheet that
 a gear button in the title row of each tab opens. The Library title row has a `plus` button, **Select**, a sort menu
 and two view icons. The Playlists tab has the segments **Queue**, **Personal** and **Public**. The queue thus shows
-in two places: the Playlists tab and the **Up Next** sheet of the player.
+in two places: the Playlists tab and the **Queue** sheet of the player.
 
 The operator compared three designs on 2026-12-09 and selected design B. Design B keeps the look of Rainbrook
 (ADR 0041) and the player (ADR 0058 §The player screen). It changes the tabs, the Library and one Search section.
@@ -126,8 +127,8 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 
 ### The queue
 
-23. The queue shows only in the **Up Next** sheet of the player (ADR 0034, ADR 0058 item 39). The Library has no
-    queue segment. The sheet keeps the sections **Now playing**, **Up Next**, **Playing from** and **History**.
+23. The queue shows only in the **Queue** sheet of the player (ADR 0034, ADR 0058 item 39). The Library has no
+    queue segment. The sheet keeps the sections **Now playing**, **Queue**, **Next from: TITLE** and **History**.
 
 ### Search
 
@@ -175,7 +176,7 @@ match and a Kotlin match can give different rows. musicindex ADR 0117 R-CORE-1 p
 
 - Open for the operator, selected by the orchestrator session, 2026-12-09: in **All**, the Library matches come
   first (items 24 to 27, design B open item 1).
-- Open for the operator, selected by the orchestrator session, 2026-12-09: the queue is only in **Up Next** (item
+- Open for the operator, selected by the orchestrator session, 2026-12-09: the queue is only in the **Queue** sheet (item
   23, design B open item 2).
 - Open for the operator, selected by the orchestrator session, 2026-12-09: the Library opens on **Releases** (item
   6, design B open item 3).
@@ -227,5 +228,5 @@ completes that check. Each screen agrees with its board of design B, with no cha
 - A personal playlist page shows the lock and "Your playlist · on this iPhone", and drag handles (board P3).
 - A public playlist page shows the playlist dot, **Follow** and **Support links** (board P2).
 - **Add to Playlist…** shows only the personal playlists (board P4).
-- The player **Up Next** sheet shows the queue (board N4). No Library segment shows the queue.
+- The player **Queue** sheet shows the queue (board N4). No Library segment shows the queue.
 - In **All**, **In your Library** shows first (board Q2).

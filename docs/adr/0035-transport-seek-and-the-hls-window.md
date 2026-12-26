@@ -17,11 +17,12 @@
   a source with no seek range and no window. No element moves between Icecast and HLS (musicindex ADR 0165 R-VIDEO-4
   items 1 and 2).
 - Revised: 2026-12-26. §Previous and Next of a track items 2 and 4: an item from an earlier context plays with the
-  origin history, and **Previous** does not put it into **Up Next** (musicindex ADR 0170 R-QUEUEROW-1 item 8).
+  origin history, and **Previous** does not put it into **Queue** (musicindex ADR 0170 R-QUEUEROW-1 item 8).
+- Revised: 2026-12-26. The section **Up Next** has the name **Queue** (musicindex ADR 0171 R-QUEUELOOK-2).
 - Operator choice, 2026-12-25: the row of a song that musicindex does not have shows "Unknown song". The website shows
   "Track not indexed" for the same split. The alternatives were that text and no row (§The songs of an episode item 4).
 - Operator choice, 2026-12-25: a button below the seek bar opens the song list in a sheet. The alternatives were a
-  section in **Up Next** and a list in place of the cover.
+  section in the queue screen and a list in place of the cover.
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
   the stall rules and the auto-boost moment.
 - Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
@@ -94,16 +95,16 @@ track. A private item with no known medium is an episode.
 1. **Previous** goes to the start of the current track when the position is more than 3 s. Else it plays the
    newest item of the history of the queue again, and removes it from the history. With an empty history, it goes to
    the start of the current track.
-2. When that item came from the context, the context position moves to it. When it came from **Up Next**, it plays
-   with the origin **Up Next**, and the context position goes back to its value when that item played. So **Next**
+2. When that item came from the context, the context position moves to it. When it came from **Queue**, it plays
+   with the origin **Queue**, and the context position goes back to its value when that item played. So **Next**
    then plays the context item after it (ADR 0034). An item from an earlier context plays with the origin history, and
    the context position does not change.
-3. **Next** plays the first item of **Up Next**. When **Up Next** is empty, it plays the next track of the context.
+3. **Next** plays the first item of **Queue**. When **Queue** is empty, it plays the next track of the context.
    At the end of the context, ADR 0034 §The end of the queue applies.
 4. With **Next**, and at the end of an item, the item that the listener leaves goes into the history of the queue.
    With **Previous**, it goes back to its place. An item from the context stays at its position in the context. An
-   item from **Up Next** goes to the start of **Up Next**. An item with the origin history does not go into
-   **Up Next** (musicindex ADR 0170 R-QUEUEROW-1 item 8).
+   item from **Queue** goes to the start of **Queue**. An item with the origin history does not go into
+   **Queue** (musicindex ADR 0170 R-QUEUEROW-1 item 8).
 
 ### The songs of an episode
 
@@ -278,7 +279,7 @@ rules of the crate. `TransportControlsTests` tests the source of a queue item an
 - The end of a song is the start of the next song.
 - The effective offset, the clamp of three target durations before the live edge, and the **Go live** position.
 - The **Go live** threshold of the effective offset plus two target durations.
-- Previous within 3 s plays the newest history item, and an item from **Up Next** keeps the context position.
+- Previous within 3 s plays the newest history item, and an item from **Queue** keeps the context position.
 - A wait after a seek does not start the stall budget for 20 s.
 
 Manual check: the lock screen commands that `RadioPlayer` enables follow `transportLockCommands`. A test cannot examine

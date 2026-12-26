@@ -699,6 +699,22 @@
         }
       }
     },
+    "Actions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        }
+      }
+    },
     "Add": {
       "localizations": {
         "fr": {
@@ -3043,6 +3059,44 @@
         }
       }
     },
+    "Next from: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À suivre de : %@"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À suivre de : %@"
+          }
+        }
+      }
+    },
+    "Next#queue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À suivre"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À suivre"
+          }
+        }
+      }
+    },
     "No boost. No V4V track plays.": {
       "localizations": {
         "fr": {
@@ -3651,22 +3705,6 @@
         }
       }
     },
-    "Playing from": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lecture depuis"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lecture depuis"
-          }
-        }
-      }
-    },
     "Playing#animation": {
       "localizations": {
         "en": {
@@ -3829,6 +3867,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Date de publication, %@"
+          }
+        }
+      }
+    },
+    "Queue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File d’attente"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File d’attente"
           }
         }
       }
@@ -5671,22 +5725,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inconnue"
-          }
-        }
-      }
-    },
-    "Up Next": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À suivre"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À suivre"
           }
         }
       }

@@ -23,6 +23,11 @@ public struct ListSelection: Equatable, Sendable {
         }
     }
 
+    /// musicindex ADR 0171 R-QUEUESELECT-1 item 6: a row that is no longer in its section leaves the selection.
+    public mutating func keep(_ ids: [String]) {
+        selected.formIntersection(ids)
+    }
+
     public func toggleAllTitle(selectable: Set<String>) -> String {
         allSelected(selectable) ? appText("Clear", context: "selection") : appText("Select all")
     }

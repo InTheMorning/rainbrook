@@ -102,7 +102,7 @@ struct PlayerView: View {
                 if player.queueView.current != nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { showingQueue = true } label: {
-                            Label("Up Next", systemImage: "list.bullet")
+                            Label("Queue", systemImage: "list.bullet")
                                 .frame(minWidth: 44, minHeight: 44)
                         }
                         .accessibilityIdentifier("queueButton")

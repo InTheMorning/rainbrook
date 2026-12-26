@@ -11,8 +11,9 @@ extension QueueItem {
 extension QueueItem: Identifiable {
     public var audioURL: URL? { URL(string: audioUrl) }
     public var cover: Cover? {
-        Cover(imageUrl, source: isPrivateKey(key: feedGuid) || isPrivateKey(key: trackGuid) ? .privateFeed : .index)
+        Cover(imageUrl, source: isPrivate ? .privateFeed : .index)
     }
+    public var isPrivate: Bool { isPrivateKey(key: feedGuid) || isPrivateKey(key: trackGuid) }
 
     public init(
         id: String = UUID().uuidString, group: MediumGroup, feedGuid: String, trackGuid: String, title: String,
@@ -37,7 +38,7 @@ extension QueueItem: Identifiable {
                   versions: versions, durationSeconds: durationSeconds)
     }
 
-    /// Gives the Up Next copy a new UUID (ADR 0034).
+    /// Gives the copy in **Queue** a new UUID (ADR 0034).
     public func withNewID() -> QueueItem {
         var item = self
         item.id = UUID().uuidString

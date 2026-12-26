@@ -116,7 +116,8 @@ final class ItemRowTests: XCTestCase {
         let picture = try XCTUnwrap(icon.range(of: "LibraryStatePicture(")?.lowerBound)
         XCTAssertLessThan(count, picture, rule + "Keep the count at the left of the ring.")
         // musicindex ADR 0141: the rows of BrowserPages and PersonalPlaylistPage show the duration on the second line.
-        for name in ["LibraryView", "PrivateReleasePage", "QueueView", "SearchBrowseView", "SearchView"] {
+        // musicindex ADR 0171 R-QUEUELOOK-1: the rows of QueueView show no duration.
+        for name in ["LibraryView", "PrivateReleasePage", "SearchBrowseView", "SearchView"] {
             let file = try XCTUnwrap(files.first { $0.name == name + ".swift" }).text
             XCTAssertTrue(file.contains(".durationColumn(for:"), rule + "Give the list of \(name) its duration column.")
         }

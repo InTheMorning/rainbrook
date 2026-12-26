@@ -67,7 +67,10 @@ struct SelectionCircle: View {
 
     var body: some View {
         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+            .font(.body)
             .frame(width: 44, height: 44)
+            // A larger icon goes out of its target.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityHidden(true)
     }
 }

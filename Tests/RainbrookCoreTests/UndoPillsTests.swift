@@ -73,7 +73,7 @@ final class UndoPillsTests: XCTestCase {
     func testShortPillHasNoUndoAndEndsAfterThreeSeconds() {
         var pills = UndoPills()
         XCTAssertEqual(pills.addedToUpNext(place: .end, tracks: 3, nowMs: 7),
-                       [.announce("Added 3 tracks to Up Next"), .schedule(atMs: 3_007)])
+                       [.announce("Added 3 tracks to Queue"), .schedule(atMs: 3_007)])
         XCTAssertNil(pills.view.undo)
         XCTAssertNil(pills.view.pill?.undo)
         XCTAssertEqual(pills.clock(nowMs: 3_006), [])

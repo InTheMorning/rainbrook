@@ -217,7 +217,7 @@ final class LibraryRowActions: ObservableObject {
 
     func add(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
              library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter, download: Bool = false) {
-        start(anchorID: anchorID, undoCenter: undoCenter, message: { library.error }) {
+        start(anchorID: anchorID, key: anchorID, undoCenter: undoCenter, message: { library.error }) {
             try await addToLibrary(target: target, client: client, library: library,
                                    downloads: downloads, undoCenter: undoCenter, download: download)
         }
@@ -225,7 +225,7 @@ final class LibraryRowActions: ObservableObject {
 
     /// Opens the playlist sheet for an item that the phone does not keep. It reads the tracks first.
     func addToPlaylist(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient, library: LibraryModel, undoCenter: UndoCenter) {
-        start(anchorID: anchorID, undoCenter: undoCenter, message: { nil }) { [weak self] in
+        start(anchorID: anchorID, key: anchorID, undoCenter: undoCenter, message: { nil }) { [weak self] in
             let items = try await client.libraryItems(
                 for: target, explicitItems: PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
             )
@@ -234,19 +234,48 @@ final class LibraryRowActions: ObservableObject {
         }
     }
 
-    private func start(anchorID: String, undoCenter: UndoCenter, message: @escaping @MainActor () -> String?,
+    /// Does **Add to Playlist**, **Add to Library** or **Download** for the items that the crate gives (musicindex ADR 0171
+    /// R-QUEUESELECT-3 item 5). It reads each track that the phone does not keep, and continues without a track that it
+    /// cannot use. It shows no message for such a track until ADR 0171 open point 2 has a decision.
+    func batch(_ action: MoreAction, items: [QueueItem], anchorID: String, client: MusicIndexClient,
+               library: LibraryModel, playlists: PersonalPlaylistsModel, downloads: DownloadModel, undoCenter: UndoCenter) {
+        // The screen can have one playlist sheet, so a new batch for it stops the earlier one. Each other batch runs to its
+        // end, also when the screen closes.
+        let key = action == .addToPlaylist ? "\(anchorID) playlist" : nil
+        if let key { operations.removeValue(forKey: key)?.cancel() }
+        start(anchorID: anchorID, key: key, undoCenter: undoCenter, message: { library.error }) { [weak self] in
+            let batch = items.map {
+                LibraryBatchItem(item: $0.feedPageItem,
+                                 kept: keptTrack($0.trackGuid, library: library, playlists: playlists))
+            }
+            let tracks = try await client.libraryBatchTracks(for: batch).tracks
+            if tracks.isEmpty { return }
+            if action == .addToPlaylist {
+                self?.playlistItem = LibraryMoreItem(items: .tracks(tracks: tracks), anchorID: anchorID)
+                return
+            }
+            performLibraryAction(action, release: nil, tracks: tracks, titles: tracks.map(\.title), unit: .track,
+                                 library: library, downloads: downloads, undoCenter: undoCenter)
+            if let error = library.error { throw NSError(domain: error, code: 1) }
+        }
+    }
+
+    /// `cancel` stops an operation that has a key.
+    private func start(anchorID: String, key: String?, undoCenter: UndoCenter, message: @escaping @MainActor () -> String?,
                        operation: @escaping @MainActor () async throws -> Void) {
-        guard operations[anchorID] == nil else { return }
+        if let key, operations[key] != nil { return }
         failure = nil
         undoCenter.action()
-        operations[anchorID] = Task { @MainActor in
-            defer { operations.removeValue(forKey: anchorID) }
+        let task = Task { @MainActor in
+            // A cancelled operation is no longer in the list. Its key can have a new operation.
+            defer { if let key, !Task.isCancelled { operations.removeValue(forKey: key) } }
             do { try await operation() } catch {
                 if !Task.isCancelled {
                     failure = Failure(anchorID: anchorID, text: message() ?? appText("musicindex is not available"))
                 }
             }
         }
+        if let key { operations[key] = task }
     }
 
     func cancel() {

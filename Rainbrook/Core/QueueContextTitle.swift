@@ -14,4 +14,10 @@ public enum QueueContextTitle: String, CaseIterable, Sendable {
         case nil: stored
         }
     }
+
+    /// The heading of the rows after the current track (musicindex ADR 0171 R-QUEUELOOK-2 items 2 and 3).
+    public static func header(_ stored: String?) -> String {
+        guard let title = shown(stored), !title.isEmpty else { return appText("Next", context: "queue") }
+        return appText("Next from: %@", title)
+    }
 }

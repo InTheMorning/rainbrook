@@ -493,6 +493,8 @@ struct TrackRowLabel: View {
     var anchorID: String?
     var more: (() -> Void)?
     var selecting = false
+    /// musicindex ADR 0171 R-QUEUELOOK-1: a row of the queue screen has no state icon, and the artist is its second line.
+    var showsState = true
     @Environment(\.nowPlayingTrackGuid) private var nowPlayingTrackGuid
 
     private var privateTrack: LibraryTrack? {
@@ -500,18 +502,28 @@ struct TrackRowLabel: View {
     }
 
     var body: some View {
-        TrackStateControl(trackGuid: trackGuid, title: title, addTarget: addTarget,
-                          anchorID: anchorID, more: more, selecting: selecting) { state, tap in
-            LibraryItemLabel(
-                title: title, isExplicit: isExplicit, subtitle: privateTrack.map { (try? privateTrackRow(track: $0, language: appLanguage).secondLine) ?? "" } ?? subtitle,
-                cover: cover, typeWord: typeWord, color: color, date: nil,
-                view: .rows, showsTypeDotInRows: showsTypeDotInRows, marker: marker, duration: duration, pending: pending,
-                state: state, stateTap: tap, number: number, layout: layout,
-                isPlaying: layout != nil && trackGuid != nil && trackGuid == nowPlayingTrackGuid,
-                showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
-                mutedPart: privateTrack?.fallbackCredit, isPrivate: isPrivate || privateTrack != nil
-            )
+        if showsState {
+            TrackStateControl(trackGuid: trackGuid, title: title, addTarget: addTarget,
+                              anchorID: anchorID, more: more, selecting: selecting) { state, tap in
+                label(subtitle: privateTrack.map { (try? privateTrackRow(track: $0, language: appLanguage).secondLine) ?? "" } ?? subtitle,
+                      mutedPart: privateTrack?.fallbackCredit, state: state, tap: tap)
+            }
+        } else {
+            label(subtitle: subtitle)
         }
+    }
+
+    private func label(subtitle: String, mutedPart: String? = nil, state: LibraryItemState? = nil,
+                       tap: ((DownloadTap) -> Void)? = nil) -> some View {
+        LibraryItemLabel(
+            title: title, isExplicit: isExplicit, subtitle: subtitle,
+            cover: cover, typeWord: typeWord, color: color, date: nil,
+            view: .rows, showsTypeDotInRows: showsTypeDotInRows, marker: marker, duration: duration, pending: pending,
+            state: state, stateTap: tap, number: number, layout: layout,
+            isPlaying: layout != nil && trackGuid != nil && trackGuid == nowPlayingTrackGuid,
+            showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
+            mutedPart: mutedPart, isPrivate: isPrivate || privateTrack != nil
+        )
     }
 }
 

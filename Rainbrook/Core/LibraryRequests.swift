@@ -22,6 +22,23 @@ extension MusicIndexClient {
         return try libraryAddTracks(items: items.map(\.feedPageItem), pages: pages)
     }
 
+    /// The tracks of a queue batch. A page that the app cannot read does not stop the other tracks
+    /// (musicindex ADR 0171 R-QUEUESELECT-2 item 11). A cancel stops the batch.
+    public func libraryBatchTracks(for items: [LibraryBatchItem]) async throws -> LibraryBatchTracks {
+        var pages: [FeedPageView] = []
+        for open in try libraryBatchPageOpens(items: items) {
+            do {
+                pages.append(try await libraryPage(open: open, explicitItems: .showAll))
+            } catch let error as CancellationError {
+                throw error
+            } catch {
+                try Task.checkCancellation()
+            }
+        }
+        try Task.checkCancellation()
+        return try MusicIndexFFI.libraryBatchTracks(items: items, pages: pages)
+    }
+
     public func libraryPage(feedGuid: String, group: MediumGroup, explicitItems: PageExplicitItems) async throws -> FeedPageView {
         try await libraryPage(open: .open(kind: .release, feedGuid: feedGuid, trackGuid: nil, group: group),
                               explicitItems: explicitItems)

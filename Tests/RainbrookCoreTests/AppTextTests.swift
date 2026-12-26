@@ -35,6 +35,10 @@ final class AppTextTests: XCTestCase {
         XCTAssertEqual(QueueContextTitle.shown("Tracks"), "Tracks")
         XCTAssertEqual(QueueContextTitle.shown("My mix"), "My mix")
         XCTAssertNil(QueueContextTitle.shown(nil))
+        // musicindex ADR 0171 R-QUEUELOOK-2 items 2 and 3.
+        XCTAssertEqual(QueueContextTitle.header("100% %@"), "Next from: 100% %@")
+        XCTAssertEqual(QueueContextTitle.header("rainbrook:tracks"), "Next from: Tracks")
+        XCTAssertEqual(QueueContextTitle.header(nil), "Next")
     }
 
     /// ADR 0162 R-LANG-4: musicindex-lib gives the plural and the group sign.

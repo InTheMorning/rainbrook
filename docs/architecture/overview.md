@@ -113,7 +113,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `LiveTab` | LiveTab gives the URLs of a crate Live tab row and the empty follow test (musicindex ADR 0125). |
 | `MusicIndexAPI` | MusicIndexClient reads the musicindex API (ADR 0057 §The data source). |
 | `OnDemandPlays` | OnDemandPlays tracks on-demand plays and their boost moments (ADR 0036 §Auto-boost of an on-demand item). |
-| `PlaybackQueue` | PlaybackQueue holds the current item, context, **Up Next** and history (ADR 0034 §The parts of the queue). |
+| `PlaybackQueue` | PlaybackQueue holds the current item, context, **Queue** and history (ADR 0034 §The parts of the queue). |
 | `QueueSettings` | QueueSettings stores **At end of queue** (ADR 0034 §The end of the queue). |
 | `TransportModel` | TransportModel selects the transport for the audio source (ADR 0035 §The sources). |
 | `AutoBoostSettingsView` | AutoBoostSettingsView shows the auto-boost settings and overrides with the lib count text (ADR 0047 §Settings). |
@@ -244,7 +244,7 @@ Each build registers the same scheme and supports these URL actions.
 
 ## Playback rules
 
-The queue plays **Up Next** before the remaining context (ADR 0034 §The parts of the queue).
+The queue plays **Queue** before the remaining context (ADR 0034 §The parts of the queue).
 For a track, **Previous**, **Next** and seek control the play position (ADR 0035 §Previous and Next of a track, §The seek of an on-demand item).
 An on-demand play has a boost moment, and target overrides can change its auto-boost (ADR 0036 §Auto-boost of an on-demand item, §Overrides).
 

@@ -253,7 +253,7 @@ This method does not guarantee playback from a locked phone.
 3. Tap **More** on a track row.
 4. Select **Play Next** or **Add to Queue**.
 5. Open the mini player.
-6. Open the queue screen with **Up Next**.
+6. Open the queue screen with **Queue**.
 
 ## Set an auto-boost override
 
@@ -325,7 +325,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 007, visual item 2: Change the selection. | The selection bar keeps its size. The download controls reflect the selected tracks (mockup task 009). |
 | Mockup task 007, visual item 3: On a release page, tap **More**, then **Add to Library**. | The line below **Play** and **More** shows `Added "TITLE" to the Library.` Tap another control. The line goes. |
 | Mockup task 007, visual item 4: On a playlist page, tap **More** on a track, then **Add to Library**. | The row shows the message. The track is in **Tracks** of the Library with the date of its release. |
-| Mockup task 007, visual item 5: Tap **More** on a track, then **Play Next**. | The row shows `"TITLE" plays next.` Tap **Undo**. The track leaves **Up Next**. |
+| Mockup task 007, visual item 5: Tap **More** on a track, then **Play Next**. | The row shows `"TITLE" plays next.` Tap **Undo**. The track leaves **Queue**. |
 | Mockup task 007, visual item 6: On a release in the Library, tap **In Library**. | The **More** sheet opens. |
 | Mockup task 007, visual item 7: Turn on VoiceOver, do an action and tap **Select**. | VoiceOver reads each message. Each icon of the bar reads its name. |
 | Mockup task 009, visual item 1: On a release page, tap **Select**, then **Select all**, then **Download**. | Each row shows **Downloading**, then **Downloaded**. The page shows **Downloaded**. In flight mode, a downloaded track plays. |
@@ -338,7 +338,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 011, visual item 2: On a release page, tap **More** on a track, then **Add to Playlist…**, then **Night**. | The row shows `Added "TITLE" to "Night".` |
 | Mockup task 011, visual item 3: Add the same track again. | **Night** has two rows of the track. |
 | Mockup task 011, visual item 4: On the page of **Night**, drag the handle of the second row to the top. | The row shows `Moved "TITLE" to position 1.` Tap **Undo**. The rows go back. |
-| Mockup task 011, visual item 5: With VoiceOver on, a row of **Night** has **Move Up** and **Move Down**. | In **Up Next**, a swipe up or down still moves a row. |
+| Mockup task 011, visual item 5: With VoiceOver on, a row of **Night** has **Move Up** and **Move Down**. | In **Queue**, a swipe up or down still moves a row. |
 | Mockup task 011, visual item 6: Tap **More** on the page, then **Delete Playlist**. | The page closes, and **Personal** shows `Deleted "Night".` Tap **Undo**. The page opens again with its tracks. |
 | Mockup task 011, visual item 7: Tap **Select** on the page. | The red icon of the bar reads **Remove from Playlist**. |
 | Mockup task 013, visual item 1: Open Search. | The browse tabs **Releases**, **Artists** and **Tracks** show, and **Releases** shows the newest releases. No **Live now** shows. Then do the visual checks of [ADR 0050](../adr/0050-the-browse-tabs-of-search.md). |
@@ -404,9 +404,9 @@ Complete these checks before normal use of the automation.
 | App task 004, item 6: Open **Live** and tap a station. | Each follow appears in its section. The station plays with no dot. |
 | App task 004, item 7: Examine the live dot in dark mode and light mode with VoiceOver. | The dot is #ff453a in dark mode and #d70015 in light mode. It does not pulse. VoiceOver reads "Live now". |
 | App task 004, item 8: Remove network access after **Live** loads. | The rows stay and the tab shows "musicindex is not available". |
-| App task 005, item 1: Open the queue screen. | The current item, **Up Next**, **Playing from** with its title, and **History** show. |
-| App task 005, item 2: Reorder, swipe and clear rows in **Up Next**. | The drag shows an insertion line. Swipe removes a row. **Clear** removes all rows and keeps the context. |
-| App task 005, item 3: Empty **Up Next**. | The screen shows "Play Next and Add to Queue put a track here." |
+| App task 005, item 1: Open the queue screen. | The current item, **Queue**, **Next from: TITLE**, and **History** show. |
+| App task 005, item 2: Reorder, swipe and clear rows in **Queue**. | The drag shows an insertion line. Swipe removes a row. **Clear** removes all rows and keeps the context. |
+| App task 005, item 3: Empty **Queue**. | The screen shows "Play Next and Add to Queue put a track here." |
 | ADR 0034 §The end of the queue: Play the last track with each option of **At end of queue**. | **Stop**: playback stops on the last track. **Play selected station**: the station starts. **Repeat**: the first track of the context starts. |
 | App task 005, item 5: Examine the queue with VoiceOver. | Each row and button has a 44-point touch target and a VoiceOver label. |
 | App task 007, item 1: Turn on **Auto-boost** and play an album track to its end. | One auto-boost occurs. The wallet shows payment and **Boost history** shows the track title. |
@@ -539,7 +539,7 @@ Complete these checks before normal use of the automation.
 | Refuse the camera access, then tap **Scan QR Code**. | The message tells you to allow camera access in Settings. |
 | Enter an address that is not correct in **Live value address** and tap **Save**. | The error shows, the editor stays open, and the app saves nothing. |
 | Play a station, close the app in the app switcher and open it. Do the same with a live item that is live. | The mini player shows the station, then the live item. No playback starts before a tap on **Play**. |
-| Put tracks in **Up Next**, install a new build and open the app. | **Up Next** has the same tracks. |
+| Put tracks in **Queue**, install a new build and open the app. | **Queue** has the same tracks. |
 | Examine the button row of the player while the song changes. | AirPlay, the info button, the state icon and **Boost** show in that sequence. The row does not move. |
 | Compare the state icon of the player with the track row of the same song, for a queue track and for a relay song. | The two icons show the same state. |
 | Tap the info button during a song with a song identity, then tap **Open Release**. | The release page opens. |

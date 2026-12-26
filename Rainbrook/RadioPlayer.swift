@@ -86,6 +86,9 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0034 §Persistence: queue changes are saved in their sequence.
     private var queue = PlaybackQueue()
     @Published private(set) var queueView = PlaybackQueue().view()
+    /// The rows of **Queue**, **Next from** and **History** in the sequence of the queue screen. Each row has an ID that
+    /// stays the same while the row is in its section (musicindex ADR 0171 R-QUEUESELECT-3 item 2).
+    @Published private(set) var queueRows: [QueueRow] = []
     private let playCounter = OnDemandPlays()
     @Published private(set) var plays = OnDemandPlays().view()
     let boostMoments = PassthroughSubject<(OnDemandResult, String, QueueItem), Never>()
@@ -100,6 +103,8 @@ final class RadioPlayer: ObservableObject {
             updateShownSong()
         }
         queueView = view
+        // The playback position does not change the rows.
+        if case .setResumeSeconds = event {} else { queueRows = queue.rows() }
         updateOnDemandTransport()
         queueRevision &+= 1
         saveQueue()
@@ -368,6 +373,7 @@ final class RadioPlayer: ObservableObject {
             guard let self, self.queueRevision == 0 else { return }
             self.queue = stored
             self.queueView = stored.view()
+            self.queueRows = stored.rows()
             guard self.playbackID == initialPlayback else { return }
             self.launchSource = source
             self.launchPlaybackID = initialPlayback
@@ -493,6 +499,17 @@ final class RadioPlayer: ObservableObject {
 
     func moveUpNext(from source: IndexSet, to destination: Int) {
         updateQueue(.moveUpNext(from: source.map { UInt32($0) }, to: UInt32(clamping: destination)))
+    }
+
+    /// The selected rows that are still in their section, the count text and the batch actions (musicindex ADR 0171
+    /// R-QUEUESELECT-3 item 6).
+    func queueSelection(_ rows: [QueueSelectedRow]) -> QueueSelection {
+        queue.selection(rows: rows, language: appLanguage)
+    }
+
+    /// Does a batch action. The crate makes the ID of each copy from `copyId`, so each call has a new one.
+    func batch(_ action: QueueBatchAction, rows: [QueueSelectedRow]) -> QueueResult {
+        updateQueue(.batch(action: action, rows: rows, copyId: UUID().uuidString))
     }
 
     func removeUpNext(at offsets: IndexSet) {

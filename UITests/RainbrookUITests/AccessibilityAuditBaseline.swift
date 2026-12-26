@@ -213,15 +213,24 @@ enum AccessibilityAuditBaseline {
         .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' '3 minutes 45 seconds'"),
         .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' 'Test Station'"),
 
-        // musicindex ADR 0170, the queue screen. The secondary lines, the time and the section headers use the shared
-        // secondary text color, which nearly passes the contrast limit. The Done button of the sheet is the accent
-        // color on glass.
+        // musicindex ADR 0170 and ADR 0171, the queue screen. The secondary lines and the section headers use the shared
+        // secondary text color, which nearly passes the contrast limit. The Select button and the Done
+        // button of the sheet are the accent color on glass.
         .init(screen: "queue", type: "contrast", element: "48 '' 'Private'"),
-        .init(screen: "queue", type: "contrast", element: "48 '' 'Test Artist · Private Test Release'"),
-        .init(screen: "queue", type: "contrast", element: "48 '' '1 minute'"),
-        .init(screen: "queue", type: "contrast", element: "48 '' 'Up Next'"),
-        .init(screen: "queue", type: "contrast", element: "48 '' 'Playing from'"),
-        .init(screen: "queue", type: "contrast", element: "48 '' 'Private Test Release'"),
+        .init(screen: "queue", type: "contrast", element: "48 '' 'Test Artist'"),
+        .init(screen: "queue", type: "contrast", element: "48 '' 'Queue'"),
+        .init(screen: "queue", type: "contrast", element: "48 '' 'Next from: Private Test Release'"),
+        .init(screen: "queue", type: "contrast", element: "48 '' 'History'"),
+        .init(screen: "queue", type: "contrast", element: "9 '' 'Select'"),
         .init(screen: "queue", type: "contrast", element: "9 '' 'Done'"),
+        // Select mode has the same colors. Remove is the danger color of the tokens on the bar.
+        .init(screen: "queue-select", type: "contrast", element: "48 '' 'Private'"),
+        .init(screen: "queue-select", type: "contrast", element: "48 '' 'Test Artist'"),
+        .init(screen: "queue-select", type: "contrast", element: "48 '' 'Queue'"),
+        .init(screen: "queue-select", type: "contrast", element: "48 '' 'Next from: Private Test Release'"),
+        .init(screen: "queue-select", type: "contrast", element: "48 '' 'History'"),
+        .init(screen: "queue-select", type: "contrast", element: "9 '' 'Cancel'"),
+        .init(screen: "queue-select", type: "contrast", element: "9 '' 'Done'"),
+        .init(screen: "queue-select", type: "contrast", element: "9 'queueSelectionRemove' 'Remove'"),
     ]
 }

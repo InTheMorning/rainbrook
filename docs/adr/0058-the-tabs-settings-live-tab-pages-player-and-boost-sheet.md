@@ -35,6 +35,8 @@
 - Revised: 2026-12-25, items 97 to 99 and 110. A blurred cover replaces the black bars, a turn of the phone opens and
   closes the full screen, and the cover square uses the full content width (musicindex ADR 0165 R-VIDEO-1 item 2,
   R-VIDEO-2 item 8, and R-VIDEO-4 items 3 and 4).
+- Revised: 2026-12-26, items 39, 59 and 62. The button of the player and the sheet have the name **Queue**
+  (musicindex ADR 0171 R-QUEUELOOK-2).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -413,7 +415,7 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
       musicindex ADR 0154 open point 3).
     - The button row: the AirPlay route button, the info button, the Library state icon of the song that plays
       with its menu (item 51) and **Boost**. **Boost** opens the boost sheet.
-    - In the navigation bar: the button that closes the player, the name of the source, and **Up Next** of ADR 0034
+    - In the navigation bar: the button that closes the player, the name of the source, and **Queue** of ADR 0034
       while a queue track plays.
 40. The name of the source in the navigation bar is the station name, the show name with the episode name below
     it, or the name of the release or the playlist. It is "Rainbrook" only when no name is known.
@@ -566,7 +568,7 @@ the parts of Rainbrook.
 59. These removals show the undo pill:
     - **Remove from Library**, **Remove Download**, **Remove from Playlist** and **Delete Playlist**.
     - A deleted station (item 10).
-    - **Clear** of **Up Next**, and the swipe delete of an item of **Up Next** (ADR 0034 §Start, add and remove
+    - **Clear** of **Queue**, and the swipe delete of an item of **Queue** (ADR 0034 §Start, add and remove
       item 4).
 
     **Play Next** and **Add to Queue** show the short pill.
@@ -575,7 +577,7 @@ the parts of Rainbrook.
 61. musicindex-lib keeps the one pending undo and gives the text of each pill (`PillModel`, musicindex ADR 0117
     R-CORE-1 item 4). One undo center of the app keeps the data that **Undo** puts back, the timer and the change to
     the background.
-62. The root screen, the player and the **Up Next** sheet each show the pill. On the player and in the sheet, the pill
+62. The root screen, the player and the **Queue** sheet each show the pill. On the player and in the sheet, the pill
     floats above the lower edge of the screen.
 63. The shake undo of iPhone does the pending undo, also after the pill left (R-NOTICE-2 item 8). Its menu names the
     text of the pill.

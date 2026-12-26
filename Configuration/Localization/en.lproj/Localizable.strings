@@ -6,6 +6,8 @@
 	<string>Clear</string>
 	<key>New#item</key>
 	<string>New</string>
+	<key>Next#queue</key>
+	<string>Next</string>
 	<key>Playing#animation</key>
 	<string>Playing</string>
 	<key>Show#podcast</key>

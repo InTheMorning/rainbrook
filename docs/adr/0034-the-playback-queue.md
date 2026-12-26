@@ -19,6 +19,10 @@
 - Revised: 2026-12-26. §The parts of the queue: the current item can also come from the history. musicindex ADR 0170
   (`~/build/musicindex/docs/adr/0170-a-row-of-the-phone-queue-plays-on-a-tap.md`) owns the tap and the actions of
   each row of the queue screen.
+- Revised: 2026-12-26. The section **Up Next** has the name **Queue**, and the section **Playing from** has the name
+  **Next from: TITLE**. The handle is at the right side of a row, and the queue screen has a Select mode.
+  musicindex ADR 0171 (`~/build/musicindex/docs/adr/0171-the-phone-queue-has-short-rows-and-a-select-mode.md`) owns
+  the row, the words and Select mode.
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -41,8 +45,8 @@ The browser mockup of 2026-12-02 adds three sources from musicindex: an album or
 item. A track of an album or a playlist has an audio address (`TrackResponse.enclosure_url`) and a duration
 (`duration_secs`). A station and a live item have no end. They play until the listener stops them.
 
-Music apps on iPhone use two lists. The context is the album or the playlist that the listener started. **Up Next**
-is the list of items that the listener adds. The items of **Up Next** play before the rest of the context. The
+Music apps on iPhone use two lists. The context is the album or the playlist that the listener started. **Queue**
+is the list of items that the listener adds. The items of **Queue** play before the rest of the context. The
 operator approved this model in the mockup.
 
 ## Decision
@@ -53,38 +57,38 @@ operator approved this model in the mockup.
 
 1. **The context**: the ordered items of the album, the playlist or the episode that the listener started, and the
    position of the current item in it.
-2. **Up Next**: the items that the listener added. They play in their sequence, before the next item of the context.
+2. **Queue**: the items that the listener added. They play in their sequence, before the next item of the context.
 3. **The history**: the items that played in this queue, newest first. The app keeps a maximum of 50 items.
 
 An item of the queue is an on-demand item. It has an audio address and a duration. A track of an album or a playlist
 is an item. An episode is one item.
 
-The current item has an origin: the context, **Up Next** or the history. While an item from **Up Next** or the history
-plays, the context position does not change. After that item, the next item of **Up Next** plays. When **Up Next** is
+The current item has an origin: the context, **Queue** or the history. While an item from **Queue** or the history
+plays, the context position does not change. After that item, the next item of **Queue** plays. When **Queue** is
 empty, the next item of the context plays.
 
 ### A station and a live item
 
 1. A station or a live item is not an item of the queue. It has no end, so no item after it can start.
 2. When the listener starts a station or a live item, the queue stays. The app keeps the context, its position and
-   **Up Next**.
+   **Queue**.
 3. When the listener stops the station and starts the queue again, the app plays the item that was current. It starts
    at the position where that item stopped.
 
 ### Start, add and remove
 
 1. A tap on a track of an album or a playlist makes that list the context. The tapped track is the current item.
-   The new context replaces the old context. **Up Next** stays.
-2. **Play Next** puts an item at the start of **Up Next**. **Add to Queue** puts an item at the end of **Up Next**.
-3. The listener can reorder **Up Next** and remove an item from it. The queue screen uses the shared list rules
+   The new context replaces the old context. **Queue** stays.
+2. **Play Next** puts an item at the start of **Queue**. **Add to Queue** puts an item at the end of **Queue**.
+3. The listener can reorder **Queue** and remove an item from it. The queue screen uses the shared list rules
    below.
-4. **Clear** removes all items of **Up Next**. The context stays. **Clear** and the swipe delete of an item show the
+4. **Clear** removes all items of **Queue**. The context stays. **Clear** and the swipe delete of an item show the
    undo pill of ADR 0058 item 59. **Undo** puts back each removed item at its position. An item that plays at that
    time does not come back.
 
 ### The end of the queue
 
-1. When the last item of the context ends and **Up Next** is empty, playback stops. The player shows the first item
+1. When the last item of the context ends and **Queue** is empty, playback stops. The player shows the first item
    of the context at 0:00, paused, and **Play** starts it. The last item goes to the history. The crate gives this
    result as `QueueResult.cue` (musicindex-lib `docs/tasks/api-task-066.md`). With an empty context, the player
    shows the last item, stopped at its end.
@@ -119,22 +123,21 @@ selected it on 2026-12-12.
 
 ### The words
 
-The queue shows these words: **Up Next**, **Playing from**, **Play Next**, **Add to Queue**, **Clear**,
-**History**, **At end of queue**, **Stop**, **Play selected station** and **Repeat**. Each word needs a glossary row, or an entry in "Shown Words With No Row",
-before it ships (musicindex ADR 0087 R-WORD-13). musicindex commit `78d20a0` puts the first six words in "Shown Words With No Row"
-([request](../reviews/2026-12-02-shown-words-of-adr-0034-to-0036.md)). The words of the setting **At end of queue**
-are open until musicindex records them.
+The queue shows these words: **Queue**, **Next from: TITLE** or **Next** with no title (musicindex ADR 0171
+R-QUEUELOOK-2), **Play Next**, **Add to Queue**, **Clear**, **History**, **At end of queue**, **Stop**,
+**Play selected station** and **Repeat**. Each word needs a glossary row, or an entry in "Shown Words With No Row",
+before it ships (musicindex ADR 0087 R-WORD-13). The glossary of musicindex has the words of the sections and their
+actions. The words of the setting **At end of queue** are open until musicindex records them.
 
 ### The shared interface rules
 
 These musicindex rules name only musicindex.org, Studio and HitIt. This record adopts them for the queue screen:
 
-- musicindex ADR 0080 R-LIST-2 and R-LIST-3: the drag handle is at the left side of a row. A reorder shows an
-  insertion line.
+- musicindex ADR 0080 R-LIST-3: a reorder shows an insertion line. The drag handle is at the right side of a row of
+  **Queue** (musicindex ADR 0171 R-QUEUELOOK-1).
 - musicindex ADR 0068 R-TARGET-1: each row and each button has a touch target of 44 points.
 - musicindex ADR 0085 R-CASE-1: buttons have title case. Rows have sentence case.
-- musicindex ADR 0085 R-DATE-1: a duration shows as `m:ss`, or `h:mm:ss` from one hour.
-- musicindex ADR 0026 R-EMPTY-1: an empty **Up Next** tells how to add an item.
+- musicindex ADR 0026 R-EMPTY-1: an empty **Queue** tells how to add an item.
 
 ## Alternatives considered
 
@@ -142,7 +145,7 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
   use this model.
 - **A station as a queue item that never ends.** Each item after it never plays. A listener who adds an item after
   the station sees an item that cannot start.
-- **Clear the queue when a station starts.** The listener loses the album and **Up Next** for a short station check.
+- **Clear the queue when a station starts.** The listener loses the album and **Queue** for a short station check.
 - **Play the station at the end by default.** A radio app can do that, but a stream that starts by itself uses data
   and can surprise the listener. The operator approved the default off.
 
@@ -151,7 +154,7 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 - The app needs a second player path for on-demand items. [ADR 0035](0035-transport-seek-and-the-hls-window.md)
   gives the transport of each source.
 - A station session no longer ends the queue. A listener can check a live item and come back to the album.
-- The queue file grows to a maximum of the context, **Up Next** and 50 history items.
+- The queue file grows to a maximum of the context, **Queue** and 50 history items.
 - [ADR 0057](0057-the-musicindex-browser.md) §The sources of a context gives the sources of a context.
 
 ## Invariants
@@ -159,12 +162,12 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 These rules apply while this decision is current. `PlaybackQueueTests` enforces each rule, except the two rules on
 a station and on the end of the queue. The app task that starts a station or the end of the queue tests them:
 
-- **Up Next** plays before the next item of the context.
-- A new context keeps **Up Next**.
+- **Queue** plays before the next item of the context.
+- A new context keeps **Queue**.
 - A station or a live item does not enter the queue, and it does not change the queue.
 - At the end of the queue, **Stop** stops playback, **Play selected station** starts the station and **Repeat**
   plays the first item of the context.
-- An item from **Up Next** does not change the context position.
+- An item from **Queue** does not change the context position.
 - The history keeps a maximum of 50 items.
 
 ## Acceptance criteria
@@ -172,7 +175,7 @@ a station and on the end of the queue. The app task that starts a station or the
 ### Mechanical
 
 - `PlaybackQueueTests` exists, and it tests each invariant above.
-- The queue model exposes the context, its position, **Up Next** and the history. A test reads each part.
+- The queue model exposes the context, its position, **Queue** and the history. A test reads each part.
 - A test stores a queue in a file, reads it again and gets the same items and position.
 - `PlaybackQueueTests`: the undo of **Clear** and of one delete puts back each item at its position, and not the item
   that plays (item 4).
@@ -183,9 +186,9 @@ a station and on the end of the queue. The app task that starts a station or the
 A person must examine these items on an iPhone. Report each item as open until a person completes that check.
 
 - A tap on a track of an album plays that track, and the next track of the album follows.
-- **Play Next** and **Add to Queue** put the item in the correct position of **Up Next**.
-- A drag from the handle at the left side reorders **Up Next**, with an insertion line.
-- **Clear** in **Up Next**: the pill floats above the lower edge of the sheet. **Undo** puts back the items.
+- **Play Next** and **Add to Queue** put the item in the correct position of **Queue**.
+- A drag from the handle at the right side reorders **Queue**, with an insertion line.
+- **Clear** in **Queue**: the pill floats above the lower edge of the sheet. **Undo** puts back the items.
 - A station that starts and stops leaves the queue as it was.
 - With **At end of queue** set to **Stop**, playback stops at the end of the queue.
 - With **Play selected station**, the selected station starts at the end of the queue.

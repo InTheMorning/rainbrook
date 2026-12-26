@@ -132,6 +132,8 @@ struct MoreButton: View {
             Label("More", systemImage: "ellipsis").labelStyle(.iconOnly).frame(width: Self.width, height: 44)
         }
         .buttonStyle(.borderless)
+        // A larger icon goes out of its target.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 

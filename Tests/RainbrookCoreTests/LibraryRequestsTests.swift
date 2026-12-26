@@ -50,6 +50,35 @@ final class LibraryRequestsTests: XCTestCase {
         XCTAssertEqual(paths, ["/v1/feeds/first", "/v1/feeds/second"])
     }
 
+    func testABatchContinuesWithoutAFailedPage() async throws {
+        let kept = try await MusicIndexClient(http: FakeMusicIndexHTTP([answer("kept")], optionsAnswer: options))
+            .libraryTracks(for: [item("K", feed: "kept")])[0]
+        let failed = FakeMusicIndexHTTP.Answer(status: 500, retryAfter: nil, body: Data())
+        let http = FakeMusicIndexHTTP([failed, answer("good")], optionsAnswer: options)
+        let batch = try await MusicIndexClient(http: http).libraryBatchTracks(for: [
+            LibraryBatchItem(item: item("F", feed: "bad").feedPageItem, kept: nil),
+            LibraryBatchItem(item: item("K", feed: "kept").feedPageItem, kept: kept),
+            LibraryBatchItem(item: item("G", feed: "good").feedPageItem, kept: nil),
+        ])
+        XCTAssertEqual(batch.tracks.map(\.trackGuid), ["K", "G"], "musicindex ADR 0171 R-QUEUESELECT-2 item 11")
+        XCTAssertEqual(batch.unused.map(\.trackGuid), ["F"], "musicindex ADR 0171 R-QUEUESELECT-3 item 7")
+        let paths = await pagePaths(http)
+        XCTAssertEqual(paths, ["/v1/feeds/bad", "/v1/feeds/good"], "A kept track reads no page.")
+    }
+
+    func testACancelStopsABatch() async throws {
+        let client = MusicIndexClient(http: FakeMusicIndexHTTP([answer("good")], optionsAnswer: options))
+        let batch = [LibraryBatchItem(item: item("G", feed: "good").feedPageItem, kept: nil)]
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await client.libraryBatchTracks(for: batch)
+        }
+        do {
+            _ = try await task.value
+            XCTFail("A cancelled batch gives a result.")
+        } catch { XCTAssertTrue(error is CancellationError) }
+    }
+
     func testEmptyListDoesNotReadAFeed() async throws {
         let http = FakeMusicIndexHTTP([])
         let tracks = try await MusicIndexClient(http: http).libraryTracks(for: [])

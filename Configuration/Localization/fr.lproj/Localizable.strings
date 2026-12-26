@@ -28,6 +28,8 @@
 	<string>De A à Z</string>
 	<key>About</key>
 	<string>À propos</string>
+	<key>Actions</key>
+	<string>Actions</string>
 	<key>Add</key>
 	<string>Ajouter</string>
 	<key>Add Feed by URL</key>
@@ -302,6 +304,10 @@
 	<string>Plus récents</string>
 	<key>Next</key>
 	<string>Suivant</string>
+	<key>Next from: %@</key>
+	<string>À suivre de : %@</string>
+	<key>Next#queue</key>
+	<string>À suivre</string>
 	<key>No boost. No V4V track plays.</key>
 	<string>Aucun boost. Aucune piste V4V n’est en cours de lecture.</string>
 	<key>No boosts yet.</key>
@@ -378,8 +384,6 @@
 	<string>Journal de lecture</string>
 	<key>Playback stopped before the stream started.</key>
 	<string>La lecture s’est arrêtée avant le début du flux audio.</string>
-	<key>Playing from</key>
-	<string>Lecture depuis</string>
 	<key>Playing#animation</key>
 	<string>En mouvement</string>
 	<key>Playlist</key>
@@ -400,6 +404,8 @@
 	<string>Flux privés uniquement</string>
 	<key>Publication date, %@</key>
 	<string>Date de publication, %@</string>
+	<key>Queue</key>
+	<string>File d’attente</string>
 	<key>Rainbrook cannot access the wallet connection in the Keychain.</key>
 	<string>Rainbrook ne peut pas accéder à la connexion du portefeuille dans le trousseau.</string>
 	<key>Rainbrook cannot connect to the node.</key>
@@ -620,8 +626,6 @@
 	<string>Annuler</string>
 	<key>Unknown</key>
 	<string>Inconnue</string>
-	<key>Up Next</key>
-	<string>À suivre</string>
 	<key>Use the default</key>
 	<string>Utiliser la valeur par défaut</string>
 	<key>View</key>

@@ -22,6 +22,16 @@ final class ListSelectionTests: XCTestCase {
         XCTAssertTrue(selection.selected.isEmpty)
     }
 
+    /// musicindex ADR 0171 R-QUEUESELECT-1 item 6.
+    func testARowThatLeavesTheListLeavesTheSelection() {
+        var selection = ListSelection()
+        selection.start()
+        selection.toggleAll(selectable: ["A", "B"])
+        selection.keep(["B", "C"])
+        XCTAssertEqual(selection.selected, ["B"])
+        XCTAssertTrue(selection.isActive)
+    }
+
     func testToggleAllSelectsAndClearsOnlySelectableRows() {
         var selection = ListSelection()
         let selectable: Set<String> = ["A", "B"]

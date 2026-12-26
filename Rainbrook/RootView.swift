@@ -312,10 +312,11 @@ extension View {
     }
 }
 
-/// While the keyboard shows, the inset holds no mini player. The keyboard covers the position of the mini player, so
-/// the screen shows the same result as a keyboard that covers it. An overlay that ignores the keyboard safe area did
-/// not work: after the Search results changed, the overlay got the keyboard inset again, and the mini player moved
-/// up above the keyboard (shot series of 2026-12-11).
+/// While the keyboard shows, the mini player has no height and is not visible. The keyboard covers the position of
+/// the mini player, so the screen shows the same result as a keyboard that covers it. The mini player stays in the
+/// view tree, because it owns the boost sheet. When the inset removed it, a tap on a text field closed that sheet.
+/// An overlay that ignores the keyboard safe area did not work: after the Search results changed, the overlay got
+/// the keyboard inset again, and the mini player moved up above the keyboard (shot series of 2026-12-11).
 private struct MiniPlayerInset<Bar: View>: ViewModifier {
     let bar: Bar
     @State private var keyboardShows = false
@@ -323,7 +324,11 @@ private struct MiniPlayerInset<Bar: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !keyboardShows { bar }
+                bar
+                    .frame(height: keyboardShows ? 0 : nil, alignment: .top)
+                    .opacity(keyboardShows ? 0 : 1)
+                    .allowsHitTesting(!keyboardShows)
+                    .accessibilityHidden(keyboardShows)
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) {
                 let end = ($0.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .null

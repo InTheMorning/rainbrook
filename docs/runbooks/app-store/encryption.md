@@ -4,7 +4,7 @@
 - Owner: [the submission plan](../../plans/app-store-submission-plan.md) §B3, item C4 and decision D5.
 - Examined on 2026-12-24: Rainbrook `6cc6fe3` with musicindex-lib `2034e2d`. The list comes from `cargo tree` for the
   target `aarch64-apple-ios` and from the symbols of the app binary.
-- Examined again on 2026-12-26 with the lib pin `16f9285`: the crates and the versions of the table are the same.
+- Examined again on 2026-12-26 with the lib pin `8801a5a`: the crates and the versions of the table are the same.
 - The declaration to ANSSI has the number 36327001. A change of the cryptography is a stop
   (§Stop: A Change Of The Cryptography).
 

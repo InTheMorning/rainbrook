@@ -70,9 +70,15 @@ struct RootView: View {
             }
             await follows.readFollowedFeeds()
         }
-        .onChange(of: scenePhase, initial: true) { _, phase in SceneActivity.shared.isActive = phase == .active }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            SceneActivity.shared.isActive = phase == .active
+            if phase == .active { PushDriver.shared.model.open() }
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { library.send(.appPaused) }
+            if phase == .background {
+                library.send(.appPaused)
+                PushDriver.shared.model.close()
+            }
             if phase == .active {
                 library.send(.appResumed)
                 library.send(LibraryIO.clock(nowMs: SearchListRunner.nowMs(),
@@ -81,11 +87,13 @@ struct RootView: View {
         }
         .sheet(isPresented: $showingPlayer) {
             PlayerView(player: player, trackInfo: trackInfo)
-                .environment(\.openBrowserRoute, OpenBrowserRoute { route in
-                    showingPlayer = false
-                    if tabs.selected == .settings { select(.library) }
-                    routeRequest = PlayerRouteRequest(tab: tabs.selected, route: route)
-                })
+                .environment(\.openBrowserRoute, OpenBrowserRoute { openRoute($0) })
+        }
+        // musicindex ADR 0172 R-PUSH-1 item 5: a tap on a notification opens the show and starts no playback.
+        .onChange(of: PushDriver.shared.model.tappedShow, initial: true) { _, show in
+            guard let show else { return }
+            PushDriver.shared.model.finishShow()
+            openRoute(show.route)
         }
         .onReceive(WalletLinkPresenter.shared.connected) {
             Task { await trackInfo.boost.refreshWalletConnection() }
@@ -97,6 +105,12 @@ struct RootView: View {
         .environmentObject(DownloadModel.shared)
         // musicindex ADR 0141: the rows mark the track that plays now. The value changes only with the track.
         .environment(\.nowPlayingTrackGuid, player.transport.isOnDemand ? player.queueView.current?.trackGuid : nil)
+    }
+
+    private func openRoute(_ route: BrowserRoute) {
+        showingPlayer = false
+        if tabs.selected == .settings { select(.library) }
+        routeRequest = PlayerRouteRequest(tab: tabs.selected, route: route)
     }
 
     private func select(_ tab: BrowserTabs.Tab) {

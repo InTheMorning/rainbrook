@@ -6,6 +6,7 @@ import RainbrookCore
 @main
 @MainActor
 struct RainbrookApp: App {
+    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
     @Environment(\.scenePhase) private var scenePhase
 
     @StateObject private var undoCenter = UndoCenter()
@@ -44,6 +45,7 @@ struct RainbrookApp: App {
         let follows = FollowsModel()
         self.follows = follows
         StationsModel.shared.configure(client: follows.client)
+        PushDriver.shared.configure(follows: follows)
         Task { await follows.nodeSettings.refreshAtStart() }
         // SwiftPM links the app code as a static archive. This reference keeps
         // RadioIntents.o, and so the App Intents, in the xtool binary. See ADR 0003.

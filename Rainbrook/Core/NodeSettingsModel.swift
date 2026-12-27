@@ -25,15 +25,18 @@ struct NodeSettingsStore {
         /// A snapshot from before musicindex ADR 0157 R-NODE-8 has no relay base. Then the relay base is the index base
         /// (R-NODE-8 item 2).
         let relay: String?
+        /// The base of the push sender. A snapshot from before musicindex ADR 0172 R-PUSH-2 has none.
+        let push: String?
 
         init(_ services: Services) {
             index = services.index
             imageCache = services.imageCache
             relay = services.relay
+            push = services.push
         }
 
         var services: Services {
-            Services(index: index, imageCache: imageCache, lyrics: nil, relay: relay ?? index)
+            Services(index: index, imageCache: imageCache, lyrics: nil, relay: relay ?? index, push: push)
         }
     }
 
@@ -228,6 +231,6 @@ public final class NodeSettingsModel {
 
     private static func fallback(_ address: String, overrides: Overrides) -> Services {
         (try? nodeServices(node: address, response: .notFound, overrides: overrides))
-            ?? Services(index: defaultNode(), imageCache: nil, lyrics: nil, relay: defaultNode())
+            ?? Services(index: defaultNode(), imageCache: nil, lyrics: nil, relay: defaultNode(), push: nil)
     }
 }

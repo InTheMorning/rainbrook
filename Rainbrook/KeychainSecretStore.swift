@@ -3,8 +3,8 @@ import Foundation
 import Security
 import RainbrookCore
 
-/// Stores the wallet connection URI in the Keychain.
-/// ADR 0007 §Storage names these rules.
+/// Stores one secret text in the Keychain: the wallet connection URI, or the push registration.
+/// ADR 0007 §Storage and musicindex ADR 0172 R-PUSH-5 item 10 name these rules.
 /// Each Keychain call runs in a dispatch queue block, off the main thread.
 final class KeychainSecretStore: SecretStore {
     private enum UpdateResult: Equatable {
@@ -12,12 +12,15 @@ final class KeychainSecretStore: SecretStore {
         case notFound
     }
 
+    private static let walletService = "org.musicindex.rainbrook.nwc"
+    static let pushService = "org.musicindex.rainbrook.push"
+
     private let service: String
     private let account: String
     /// One queue for all instances, so the deletion at a new installation runs before each read.
     private static let queue = DispatchQueue(label: "org.musicindex.rainbrook.keychain")
 
-    init(service: String = "org.musicindex.rainbrook.nwc", account: String = "default") {
+    init(service: String = KeychainSecretStore.walletService, account: String = "default") {
         self.service = service
         self.account = account
     }
@@ -30,7 +33,7 @@ final class KeychainSecretStore: SecretStore {
     func write(_ value: String) async throws {
         let data = Data(value.utf8)
         if try await updateItem(with: data) == .notFound { try await addItem(with: data) }
-        WalletCleanup.standard.finish()
+        if service == Self.walletService { WalletCleanup.standard.finish() }
     }
 
     func delete() async throws {

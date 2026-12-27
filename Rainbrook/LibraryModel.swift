@@ -17,6 +17,7 @@ final class LibraryModel: ObservableObject {
     private var refreshingPrivateFeeds = false
     private var loadingArtists = false
     private var loaded = false
+    private var pushArtistsOn = false
     private var observation: Task<Void, Never>?
     private var effects: Task<Void, Never>?
     private var transport: Task<Void, Never>?
@@ -61,6 +62,19 @@ final class LibraryModel: ObservableObject {
             send(.filter(filter: SavedCatalogFilter.shared.filter))
             observeRunner()
         }
+        if pushArtistsOn { sendPushArtists() }
+    }
+
+    /// Gives the artist switch of the push to the crate, which then reads the feeds of the followed artists (musicindex
+    /// ADR 0172 R-PUSH-9 item 4).
+    func setPushArtists(_ on: Bool) {
+        pushArtistsOn = on
+        sendPushArtists()
+    }
+
+    private func sendPushArtists() {
+        send(.pushArtists(on: pushArtistsOn, nowMs: SearchListRunner.nowMs(),
+                          unixSecs: Int64(Date().timeIntervalSince1970)))
     }
 
     private func observeRunner() {

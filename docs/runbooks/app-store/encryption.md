@@ -5,6 +5,8 @@
 - Examined on 2026-12-24: Rainbrook `6cc6fe3` with musicindex-lib `2034e2d`. The list comes from `cargo tree` for the
   target `aarch64-apple-ios` and from the symbols of the app binary.
 - Examined again on 2026-12-26 with the lib pin `f12efea`: the crates and the versions of the table are the same.
+- Examined again on 2026-12-27 with the lib pin `96567f7`: the crates and the versions of the table are the same. The lib
+  has one new use of SHA-256 that encrypts nothing.
 - The declaration to ANSSI has the number 36327001. A change of the cryptography is a stop
   (§Stop: A Change Of The Cryptography).
 
@@ -33,6 +35,7 @@ the listener. Each request and each answer is a signed Nostr event with encrypte
 | AES-256 in CBC mode | Encrypts the message in NIP-04 | 256 bits, with an IV of 128 bits | `aes` 0.8.4, `cbc` 0.1.2, `block-padding` 0.3.3 | Yes, own copy | FIPS 197, SP 800-38A |
 | SHA-256 | Event identifiers and signature tags | None | `bitcoin_hashes` 1.2.0 | Yes, own copy | FIPS 180-4 |
 | SHA-256 | The address of a cover copy. This use encrypts nothing. | None | `sha2` 0.10.9 | Yes, own copy | FIPS 180-4 |
+| SHA-256 | The digest of a push registration, to find a change. This use encrypts nothing. | None | `sha2` 0.10.9 | Yes, own copy | FIPS 180-4 |
 
 The random numbers come from iOS (`getrandom` calls `CCRandomGenerateBytes`).
 

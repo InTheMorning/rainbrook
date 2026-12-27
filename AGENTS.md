@@ -235,6 +235,11 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   have **Report This Content**. A statement for live shows is below the toggle ([task](docs/tasks/explicit-task-002-marks-and-report.md)). The human visual checks are
   open. The lists of Search and Live hide or mark an item only when the node gives its flag, and the live node does not
   give it yet.
+- The app has the logic of the "live now" push, with no bell, no switch and no text for it (musicindex ADR 0172 R-PUSH-9,
+  [task](docs/tasks/live-push-task-001-choices-and-registration.md)). The crate `musicindex-api` holds the choices and the
+  registration. `PushModel` runs their effects, and `PushDriver` connects them to iOS. No listener can turn a push on,
+  so the app sends no registration. The mockup choice, the notification texts, the Push Notifications capability of the
+  App ID and the steps of R-PUSH-8 are open.
 - The Settings root ends with the row **About** after **Diagnostics** (musicindex ADR 0145 R-ABOUT-1). It opens
   **Privacy Policy**, **Support**, **Report a Content Concern** (musicindex ADR 0164 R-EXPLICIT-8), **Source Code**
   and **Licenses**. `scripts/build-musicindex-ffi.sh` writes the
@@ -286,6 +291,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   artifact bundle of the type `staticLibrary` and its own module map (musicindex ADR 0117 R-CORE-7). On macOS
   the script makes an XCFramework, and `Package.swift` selects it (ADR 0059). `Rainbrook.xcodeproj` links the binding
   through the package.
+- Write no event, effect, device address or message of the push functions in a log (musicindex ADR 0172 R-PUSH-9 item 7).
+  The generated Swift types can print their values. The last review of a diff makes this check.
 - When the lib pin moves, examine the cryptography. A new, removed or changed encryption algorithm or key length is a
   stop before the release ([runbook](docs/runbooks/app-store/encryption.md), §Stop: A Change Of The Cryptography).
 - `.github/workflows/testflight.yml` makes the TestFlight build with Xcode on a runner of GitHub Actions (ADR 0059).

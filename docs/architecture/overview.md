@@ -20,6 +20,8 @@ LiveView -> StationsSection -> StationEditorView -> StationStore -> UserDefaults
 PlayRadioIntent -> RadioPlayer -> StationStore -> Selected station
 
 SettingsView -> WalletSettingsModel -> WalletStore -> KeychainSecretStore
+node settings, stations and Library -> PushDriver -> PushModel (musicindex-api) -> URLSessionPushHTTP -> push sender
+iOS device token and notifications -> PushAppDelegate -> PushModel -> KeychainSecretStore and RootView
 nostr+walletconnect link -> WalletLinkPresenter -> WalletLink -> WalletStore
 WalletSettingsModel -> NWCClient -> URLSessionRelayConnection -> relay
 
@@ -158,7 +160,10 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `NWCClient` | Sends a wallet info request to the relay and reads the reply. |
 | `SecretStore` | Reads, writes and deletes the stored wallet connection URI. |
 | `WalletStatusText` | Selects the status text for the Wallet section of Settings. |
-| `KeychainSecretStore` | Stores the wallet connection URI in the Keychain. |
+| `KeychainSecretStore` | Stores the wallet connection URI or the push registration in the Keychain. |
+| `PushModel` | Runs the push choices and the push registration of musicindex-api, and opens the show of a tapped notification (musicindex ADR 0172 R-PUSH-9). |
+| `PushHTTP` | Makes the requests to the push sender. `URLSessionPushHTTP` sends them and follows no redirect. |
+| `PushDriver` | Connects PushModel to the node settings, the stations, the Library and the notifications of iOS. |
 | `URLSessionRelayConnection` | Opens a relay connection with a WebSocket task. |
 | `WalletSettingsModel` | Selects the state and controls for the Wallet section of Settings. |
 | `WalletSettingsView` | Shows the paste, scan, test and disconnect controls for the wallet. |

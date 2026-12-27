@@ -46,7 +46,7 @@ final class NodeSettingsModelTests: XCTestCase {
 
             let restored = NodeSettingsModel(http: http, defaults: defaults)
             XCTAssertEqual(restored.settings, draft)
-            XCTAssertEqual(restored.services, Services(index: index, imageCache: imageCache, lyrics: nil, relay: index))
+            XCTAssertEqual(restored.services, Services(index: index, imageCache: imageCache, lyrics: nil, relay: index, push: nil))
         }
     }
 
@@ -57,7 +57,7 @@ final class NodeSettingsModelTests: XCTestCase {
             await model.save(draft)
 
             XCTAssertEqual(model.result, .saved)
-            XCTAssertEqual(model.services, Services(index: address, imageCache: nil, lyrics: nil, relay: address))
+            XCTAssertEqual(model.services, Services(index: address, imageCache: nil, lyrics: nil, relay: address, push: nil))
             let requests = await http.requests
             XCTAssertEqual(requests.last, nodeOptionsUrl(baseUrl: address))
         }
@@ -147,7 +147,7 @@ final class NodeSettingsModelTests: XCTestCase {
             XCTAssertEqual(model.result, .connectionFailed)
             let restored = NodeSettingsModel(http: http, defaults: defaults, now: { self.start })
             XCTAssertEqual(restored.settings, NodeSettingsDraft())
-            XCTAssertEqual(restored.services, Services(index: defaultNode(), imageCache: nil, lyrics: nil, relay: defaultNode()))
+            XCTAssertEqual(restored.services, Services(index: defaultNode(), imageCache: nil, lyrics: nil, relay: defaultNode(), push: nil))
         }
     }
 
@@ -199,7 +199,7 @@ final class NodeSettingsModelTests: XCTestCase {
             await model.save(custom)
 
             XCTAssertEqual(model.services,
-                           Services(index: index, imageCache: "https://override.example/art", lyrics: nil, relay: index))
+                           Services(index: index, imageCache: "https://override.example/art", lyrics: nil, relay: index, push: nil))
             XCTAssertEqual(model.advertised.imageCache, imageCache)
         }
     }
@@ -230,8 +230,8 @@ final class NodeSettingsModelTests: XCTestCase {
         }
     }
 
-    private func stored(relay: String?) -> Data {
-        let relayField = relay.map { #","relay":"\#($0)""# } ?? ""
+    private func stored(relay: String?, push: String? = nil) -> Data {
+        let relayField = (relay.map { #","relay":"\#($0)""# } ?? "") + (push.map { #","push":"\#($0)""# } ?? "")
         return Data(#"""
             {"settings":{"address":"\#(address)","index":"","imageCache":"","lyrics":"\#(lyrics)"},
              "services":{"index":"\#(index)","imageCache":"\#(imageCache)","lyrics":"\#(lyrics)"\#(relayField)},
@@ -246,8 +246,8 @@ final class NodeSettingsModelTests: XCTestCase {
             defaults.set(stored(relay: nil), forKey: "rainbrook.nodeSettings")
             let model = NodeSettingsModel(http: NodeHTTP([]), defaults: defaults)
             XCTAssertEqual(model.settings.address, address)
-            XCTAssertEqual(model.services, Services(index: index, imageCache: imageCache, lyrics: nil, relay: index))
-            XCTAssertEqual(model.advertised, Services(index: index, imageCache: nil, lyrics: nil, relay: index))
+            XCTAssertEqual(model.services, Services(index: index, imageCache: imageCache, lyrics: nil, relay: index, push: nil))
+            XCTAssertEqual(model.advertised, Services(index: index, imageCache: nil, lyrics: nil, relay: index, push: nil))
         }
     }
 
@@ -256,8 +256,18 @@ final class NodeSettingsModelTests: XCTestCase {
             let relay = "https://relay.example/live"
             defaults.set(stored(relay: relay), forKey: "rainbrook.nodeSettings")
             let model = NodeSettingsModel(http: NodeHTTP([]), defaults: defaults)
-            XCTAssertEqual(model.services, Services(index: index, imageCache: imageCache, lyrics: nil, relay: relay))
+            XCTAssertEqual(model.services, Services(index: index, imageCache: imageCache, lyrics: nil, relay: relay, push: nil))
             XCTAssertEqual(model.advertised.relay, relay)
+        }
+    }
+
+    /// musicindex ADR 0172 R-PUSH-2: the push base comes from the service list, also after a new start of the app.
+    func testASnapshotKeepsThePushBase() async {
+        await withDefaults { defaults in
+            let push = "https://push.example"
+            defaults.set(stored(relay: nil, push: push), forKey: "rainbrook.nodeSettings")
+            let model = NodeSettingsModel(http: NodeHTTP([]), defaults: defaults)
+            XCTAssertEqual(model.services.push, push)
         }
     }
 

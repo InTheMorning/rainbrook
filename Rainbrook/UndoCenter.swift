@@ -42,7 +42,7 @@ final class UndoCenter: ObservableObject {
     }
     func undo(number: UInt64) {
         let removal = pills.removal(number: number)
-        apply(pills.undo(number: number), removal: removal)
+        apply(pills.undo(number: number, nowMs: Self.nowMs), removal: removal)
     }
     func background() { apply(pills.background()) }
 

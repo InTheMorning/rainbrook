@@ -173,7 +173,7 @@ final class ItemRowTests: XCTestCase {
         _ = pills.removed(Removal(item: .download, title: "T", count: 1), undo: data, time: .usual, nowMs: 0)
         XCTAssertEqual(pills.clock(nowMs: 10_000), [])
         XCTAssertNil(pills.view.pill)
-        XCTAssertEqual(pills.undo(number: 1), [.putBack(data)])
+        XCTAssertEqual(pills.undo(number: 1, nowMs: 20_000), [.putBack(data)])
     }
     /// musicindex ADR 0141 §How This Decision Is Checked, mechanical check 1 (R-TRACKROW-1 items 1 and 2). Before
     /// Rainbrook 6725350, the artwork and the title moved approximately 25 points to the right from row 10.

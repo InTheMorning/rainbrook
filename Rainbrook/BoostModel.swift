@@ -111,10 +111,10 @@ final class BoostModel: ObservableObject {
     private var songHeart: EpisodePlaySongs<SongSettings>.HeartInputs?
     var onEpisodeRanges: ((String, String, any EpisodePlayerSongs) -> Double?)?
 
-    private var feedReads: [String: Task<PlayFeed?, Never>] = [:]
+    private let feedReads: IndexFeedReads
     /// The kept show of the stream (musicindex ADR 0146) and the index feeds of the payloads.
     private lazy var showState = BoostShowState { [weak self] feedGuid, group in
-        await self?.indexFeed(feedGuid: feedGuid, group: group)
+        await self?.feedReads.feed(PlayerSongFeed(feedGuid: feedGuid, group: group))
     }
     /// What plays now: the `feedTitle` of the live item, and whether the selected station plays
     /// (`BoostShowState.stationPlays`). `TrackInfoModel` sets it. musicindex ADR 0146 R-BOOSTSONG-2 and the station
@@ -152,6 +152,7 @@ final class BoostModel: ObservableObject {
     var onTrackMedia: ((TrackMedia, String) -> Void)?
 
     init(
+        feedReads: IndexFeedReads,
         walletStore: WalletStore = WalletStore(secrets: KeychainSecretStore()),
         connector: any RelayConnecting = URLSessionRelayConnector(),
         fetcher: any SnapshotFetching = URLSessionSnapshotFetcher(),
@@ -160,6 +161,7 @@ final class BoostModel: ObservableObject {
             fileURL: BoostModel.dailySongRecordFileURL()
         )
     ) {
+        self.feedReads = feedReads
         self.walletStore = walletStore
         self.connector = connector
         self.fetcher = fetcher
@@ -398,7 +400,7 @@ final class BoostModel: ObservableObject {
             return
         }
         guard let client = musicIndex, playValues.start(playId: key) else { return }
-        let feedRead = feedRead(feedGuid: item.feedGuid, group: item.group, client: client)
+        let feedRead = feedReads.start(PlayerSongFeed(feedGuid: item.feedGuid, group: item.group))
         playReads[playID] = Task { [weak self] in
             async let track = client.trackValue(
                 feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group, playID: key,
@@ -801,25 +803,6 @@ final class BoostModel: ObservableObject {
             action: action, uuid: UUID().uuidString, payload: payload, liveItemTitle: sources.liveItemTitle,
             playingStationName: sources.stationPlays ? StationsModel.shared.selected?.name : nil
         )
-    }
-
-    /// One index read of a feed for each feed GUID. A failed read is not kept, so the next call reads it again.
-    private func feedRead(feedGuid: String, group: MediumGroup, client: MusicIndexClient) -> Task<PlayFeed?, Never> {
-        if let existing = feedReads[feedGuid] { return existing }
-        let read = Task { [weak self] in
-            let feed = try? await client.playFeed(guid: feedGuid, group: group, now: ProcessInfo.processInfo.systemUptime)
-            if feed == nil { self?.feedReads[feedGuid] = nil }
-            return feed
-        }
-        feedReads[feedGuid] = read
-        return read
-    }
-
-    /// The index feed of a payload (musicindex ADR 0146 R-BOOSTSONG-3 item 2), or nil. The read uses the group of the
-    /// payload (musicindex ADR 0149 R-PODSEARCH-5 item 5).
-    private func indexFeed(feedGuid: String, group: MediumGroup) async -> PlayFeed? {
-        guard let client = musicIndex else { return nil }
-        return await feedRead(feedGuid: feedGuid, group: group, client: client).value
     }
 
     /// Pays the parts of one boost. The auto-boost and the manual boost use this path.

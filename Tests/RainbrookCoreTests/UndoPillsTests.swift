@@ -27,9 +27,9 @@ final class UndoPillsTests: XCTestCase {
         let second = ActionMessage.Undo.download(trackGuids: ["second"])
         let effects = pills.removed(removal, undo: second, time: .usual, nowMs: 1)
         XCTAssertEqual(effects.first, .discard(first))
-        XCTAssertEqual(pills.undo(number: 1), [])
+        XCTAssertEqual(pills.undo(number: 1, nowMs: 20_000), [])
         XCTAssertEqual(pills.background(), [.discard(second)])
-        XCTAssertEqual(pills.undo(number: 2), [])
+        XCTAssertEqual(pills.undo(number: 2, nowMs: 20_000), [])
     }
 
     func testUndoAfterPillLeavesOperatesOnlyOnce() {
@@ -38,8 +38,8 @@ final class UndoPillsTests: XCTestCase {
         XCTAssertEqual(pills.clock(nowMs: 10_000), [])
         XCTAssertNil(pills.view.pill)
         XCTAssertEqual(pills.view.undo, 1)
-        XCTAssertEqual(pills.undo(number: 1), [.putBack(data)])
-        XCTAssertEqual(pills.undo(number: 1), [])
+        XCTAssertEqual(pills.undo(number: 1, nowMs: 20_000), [.putBack(data)])
+        XCTAssertEqual(pills.undo(number: 1, nowMs: 20_000), [])
         XCTAssertEqual(pills.background(), [])
     }
 
@@ -54,7 +54,7 @@ final class UndoPillsTests: XCTestCase {
         XCTAssertEqual(data.downloadGuids, ["t"])
         XCTAssertEqual(pills.background(), [])
         _ = pills.removed(removal, undo: download, time: .usual, nowMs: 0)
-        let restored = pills.undo(number: 2)
+        let restored = pills.undo(number: 2, nowMs: 20_000)
         XCTAssertEqual(restored, [.putBack(download)])
         XCTAssertFalse(restored.contains { if case .discard = $0 { true } else { false } })
     }
@@ -67,7 +67,7 @@ final class UndoPillsTests: XCTestCase {
                        [.announce("Undo remove all"), .schedule(atMs: 10_000)])
         XCTAssertEqual(pills.view.pill?.text, "")
         XCTAssertEqual(pills.view.pill?.undoWord, "Undo remove all")
-        XCTAssertEqual(pills.undo(number: 1), [.putBack(undo)])
+        XCTAssertEqual(pills.undo(number: 1, nowMs: 20_000), [.putBack(undo)])
     }
 
     func testShortPillHasNoUndoAndEndsAfterThreeSeconds() {
@@ -89,7 +89,7 @@ final class UndoPillsTests: XCTestCase {
         XCTAssertNil(pills.view.pill?.endsAtMs)
         XCTAssertEqual(pills.action(), [])
         XCTAssertNil(pills.view.pill)
-        XCTAssertEqual(pills.undo(number: 1), [.putBack(data)])
+        XCTAssertEqual(pills.undo(number: 1, nowMs: 20_000), [.putBack(data)])
     }
 
     func testLibraryRestorationKeepsLaterAdditionsAndCurrentItems() throws {
@@ -124,13 +124,13 @@ final class UndoPillsTests: XCTestCase {
         _ = pills.removed(removal, undo: data, time: .usual, nowMs: 0)
         let number = try XCTUnwrap(pills.view.undo)
         let savedRemoval = try XCTUnwrap(pills.removal(number: number))
-        XCTAssertEqual(pills.undo(number: number), [.putBack(data)])
+        XCTAssertEqual(pills.undo(number: number, nowMs: 20_000), [.putBack(data)])
         XCTAssertNil(pills.removal(number: number))
         _ = pills.removed(savedRemoval, undo: data, time: .usual, nowMs: 100)
         let retry = try XCTUnwrap(pills.view.undo)
         XCTAssertNotEqual(retry, number)
         XCTAssertEqual(pills.view.pill?.text, "Removed \"Night Drive\"")
-        XCTAssertEqual(pills.undo(number: retry), [.putBack(data)])
+        XCTAssertEqual(pills.undo(number: retry, nowMs: 20_000), [.putBack(data)])
     }
 
     func testAppHasNoRemovedRowMessages() throws {
@@ -153,7 +153,7 @@ final class UndoPillsTests: XCTestCase {
             var pills = UndoPills()
             _ = pills.removed(removal, undo: data, time: .usual, nowMs: 0)
             _ = try model.update(event: .delete(playlistId: "night"))
-            let effects = pills.undo(number: 1)
+            let effects = pills.undo(number: 1, nowMs: 20_000)
             guard case .putBack(.playlists(let snapshot, let pageID)) = effects.first else {
                 return XCTFail("Missing playlist snapshot")
             }

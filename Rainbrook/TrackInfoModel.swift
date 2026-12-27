@@ -23,6 +23,8 @@ final class TrackInfoModel: ObservableObject {
     private var infoFeed: FeedOfPlay!
     /// The feed of the current song of a live stream (musicindex ADR 0173 R-PLAYERLINK-4 item 1).
     private var liveSongFeed: FeedOfPlay!
+    /// The index reads that the player lines and the boost records share.
+    private let feedReads: IndexFeedReads
 
     var song: TrackSong? {
         if displaySource.isOnDemand {
@@ -161,7 +163,13 @@ final class TrackInfoModel: ObservableObject {
         documents: any DocumentFetching = URLSessionSnapshotFetcher(),
         musicIndex: MusicIndexClient
     ) {
-        self.boost = BoostModel()
+        let feedReads = IndexFeedReads { source in
+            // `playFeed` throws for a status that is not 200.
+            try? await musicIndex.playFeed(guid: source.feedGuid, group: source.group,
+                                           now: ProcessInfo.processInfo.systemUptime)
+        }
+        self.feedReads = feedReads
+        self.boost = BoostModel(feedReads: feedReads)
         self.player = player
         self.loader = loader
         self.monitor = monitor
@@ -169,11 +177,7 @@ final class TrackInfoModel: ObservableObject {
         self.fetcher = fetcher
         self.polling = polling
         self.documents = documents
-        let readFeed: FeedOfPlay.Read = { source in
-            // `playFeed` throws for a status that is not 200.
-            try? await musicIndex.playFeed(guid: source.feedGuid, group: source.group,
-                                           now: ProcessInfo.processInfo.systemUptime)
-        }
+        let readFeed: FeedOfPlay.Read = { source in await feedReads.feed(source) }
         self.infoFeed = FeedOfPlay(read: readFeed) { [weak self] in self?.objectWillChange.send() }
         self.liveSongFeed = FeedOfPlay(read: readFeed) { [weak self] in self?.objectWillChange.send() }
         // ADR 0054 §The station: the live value address of the selected station gives the event.
@@ -203,7 +207,7 @@ final class TrackInfoModel: ObservableObject {
         boost.$actions
             .sink { [weak self] actions in
                 self?.objectWillChange.send()
-                self?.liveSongFeed.show(actions.songFeed, title: actions.boostTarget?.title ?? "")
+                self?.liveSongFeed.show(actions.songFeed, title: actions.songTitle ?? "")
             }
             .store(in: &subscriptions)
         boost.$history
@@ -1048,6 +1052,7 @@ final class TrackInfoModel: ObservableObject {
 
     /// The index node changed, so the pages of the player lines come from the new node.
     func readFeedsAgain() {
+        feedReads.nodeChanged()
         infoFeed.readAgain()
         liveSongFeed.readAgain()
     }

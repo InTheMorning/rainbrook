@@ -87,6 +87,8 @@ public struct TrackActions: Equatable, Sendable {
     public let song: TrackSong?
     /// The feed of the song of a live stream (musicindex ADR 0173 R-PLAYERLINK-4). Nil for a queue track.
     public let songFeed: PlayerSongFeed?
+    /// The title of the track of a live stream, also when no boost is possible. Nil for a queue track.
+    public let songTitle: String?
 
     /// What a manual boost can pay now, or nil. ADR 0047 §Manual boost owns the rule.
     public let boostTarget: ManualBoostTarget?
@@ -111,10 +113,13 @@ public struct TrackActions: Equatable, Sendable {
             boostTarget = nil
             song = nil
             songFeed = nil
+            songTitle = nil
             return
         }
-        let payload = pairing.manualPayload(track: track, valueEnded: valueEnded)
-        boostTarget = payload == nil ? nil : .station(track: track)
+        boostTarget = pairing.manualPayload(track: track, valueEnded: valueEnded) == nil ? nil : .station(track: track)
+        // A song with no recipients has a feed too (musicindex ADR 0173 R-PLAYERLINK-4).
+        let payload = pairing.songPayload(track: track, valueEnded: valueEnded)
+        songTitle = track.title
         song = trackSongSelect(queue: nil, title: track.title, payload: payload)
         songFeed = playerSongFeed(queue: nil, payload: payload)
     }
@@ -126,6 +131,7 @@ public struct TrackActions: Equatable, Sendable {
         self.episodeBoost = episodeBoost
         song = nil
         songFeed = nil
+        songTitle = nil
         boostTarget = target
         supportLinks = infoMenuSupportLinks(queuePlay: true, track: nil, valueEnded: false)
     }

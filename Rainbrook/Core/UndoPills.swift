@@ -35,7 +35,9 @@ public struct UndoPills {
     }
     public mutating func clock(nowMs: UInt64) -> [UndoEffect] { send(.clock(nowMs: nowMs)) }
     public mutating func action() -> [UndoEffect] { send(.action) }
-    public mutating func undo(number: UInt64) -> [UndoEffect] { send(.undo(undo: number)) }
+    public mutating func undo(number: UInt64, nowMs: UInt64) -> [UndoEffect] {
+        send(.undo(undo: number, nowMs: nowMs))
+    }
     public mutating func background() -> [UndoEffect] { send(.background) }
 
     private mutating func send(_ event: PillEvent) -> [UndoEffect] {

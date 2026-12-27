@@ -71,7 +71,7 @@ final class PlayerScreenModelTests: XCTestCase {
                        TrackSong(feedGuid: "queue-feed", itemGuid: "queue-track", title: "Queue song", group: .music))
     }
 
-    func testLiveSongUsesManualPayloadAndShownTitle() {
+    func testLiveSongUsesSongPayloadAndShownTitle() {
         var payload = payablePayload(blockGuid: "block-a")
         payload.feedGuid = "song-feed"
         payload.itemGuid = "song-item"

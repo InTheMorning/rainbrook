@@ -125,6 +125,60 @@ final class PlayerLinesTests: XCTestCase {
         XCTAssertNil(TrackActions(track: track, valueEnded: false, pairing: pairing).songFeed)
     }
 
+    /// A song with no recipients cannot get a boost, but its lines open its pages.
+    func testASongWithNoRecipientsGivesItsFeedAndNoBoost() {
+        let track = RelayTrackDisplay.fixture(
+            artist: "Artist", title: "Song", artwork: nil, value: RelayValueIdentity(eventGuid: "event", blockGuid: "block")
+        )
+        var song = payload("block")
+        song.isPayable = false
+        let pairing = BoostPairing()
+        pairing.receive(payload: song, audioAt: nil, liveAt: nil)
+        let actions = TrackActions(track: track, valueEnded: false, pairing: pairing)
+        XCTAssertNil(actions.boostTarget)
+        XCTAssertEqual(actions.songFeed, PlayerSongFeed(feedGuid: "song-feed", group: .music))
+        XCTAssertEqual(actions.song?.feedGuid, "song-feed")
+        XCTAssertEqual(actions.songTitle, "Song")
+    }
+
+    /// The title alone permits a boost, but it can name a different song, so it opens no page.
+    func testATitleAloneGivesABoostAndNoFeed() {
+        let track = RelayTrackDisplay.fixture(artist: "Artist", title: "Song", artwork: nil)
+        let pairing = BoostPairing()
+        pairing.receive(payload: payload("block"), audioAt: nil, liveAt: nil)
+        let actions = TrackActions(track: track, valueEnded: false, pairing: pairing)
+        XCTAssertNotNil(actions.boostTarget)
+        XCTAssertNil(actions.songFeed)
+        XCTAssertNil(actions.song)
+    }
+
+    func testTheBoostRecordAndTheLinesUseOneReadAndANewNodeReadsAgain() async {
+        let index = Index([feed("a"), nil, feed("a", title: "Other node")], holdsFirst: true)
+        let reads = IndexFeedReads { await index.read($0) }
+        let source = PlayerSongFeed(feedGuid: "a", group: .music)
+        let record = Task { await reads.feed(source) }
+        let lines = FeedOfPlay(read: { await reads.feed($0) }, changed: {})
+        lines.show(source, title: "One")
+        await wait { await index.reads.count == 1 }
+        try? await Task.sleep(for: .milliseconds(20))
+        await index.open()
+        let kept = await record.value
+        XCTAssertEqual(kept?.title, "Release")
+        await wait { lines.feed != nil }
+        var count = await index.reads.count
+        XCTAssertEqual(count, 1)
+        reads.nodeChanged()
+        lines.readAgain()
+        await wait { await index.reads.count == 2 }
+        try? await Task.sleep(for: .milliseconds(20))
+        XCTAssertNil(lines.feed)
+        // The failed read is not kept.
+        lines.show(source, title: "Two")
+        await wait { lines.feed?.title == "Other node" }
+        count = await index.reads.count
+        XCTAssertEqual(count, 3)
+    }
+
     func testTheAlbumLineOfAQueueTrackIsTheTitleOfItsFeed() {
         func album(_ feed: PlayFeed?, group: MediumGroup = .music, song: Bool = false) -> String? {
             let item = QueueItem(group: group, feedGuid: "a", trackGuid: "t", title: "Track",

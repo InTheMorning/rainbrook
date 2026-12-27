@@ -23,6 +23,8 @@
 - Revised: 2026-12-25. §Auto-boost of an on-demand item, §The value of an on-demand item and §Manual boost give the
   boosts of the songs of an episode. The source is [the plan](../plans/2026-12-25-episode-songs.md), rules 1 to 8.
 - Revised: 2026-12-22. §The limits: an auto-boost with no connected wallet adds no block and no song to the records.
+- Operator choice, 2026-12-27, relayed by the orchestrator session: no boost pays a payload that matches only the title
+  of the track. This changes §The pairing. ADR 0026 §The title pairing has the rule.
 - Operator choice, 2026-12-20, relayed by the orchestrator session: with no wallet, a tap on the heart opens the
   wallet page (§The signals item 6). The source is the task
   [boost no wallet task 001](../tasks/boost-no-wallet-task-001-open-wallet.md).
@@ -351,8 +353,8 @@ An auto-boost is an automatic payment. The app shows it before and after it occu
 - The app keeps the last 8 payloads of the session, newest first, without a duplicate `blockGuid`.
 - If the relay track has `value.blockGuid`, the app pays only the payload with that `blockGuid`. If the app does not
   hold it, there is no boost.
-- Else the app pays a payload by the title pairing of ADR 0026: first a `title` equal to the key of the relay track,
-  then a `title` equal to its title.
+- Else the app pays a payload by the title pairing of ADR 0026: the newest payable payload with a `title` equal to the
+  key of the relay track. A `title` equal only to the title of the track gives no boost.
 - No relay track gives no boost. A payload with no payable destination gives no boost.
 
 `TrackDisplay` decodes the optional `value {eventGuid, blockGuid}` of a display track. A display track without it is
@@ -636,8 +638,10 @@ commit `78d20a0` changes the meaning of "Auto-boost". It also puts the other wor
   day.
 - If the same station track plays again directly after a track that was not completed, the trigger can drop it as a
   repeat. This is a missed auto-boost, never a double payment.
-- Two recent V4V tracks with the same title can make the title pairing pay the newer block. The block ID of relay
+- Two recent V4V tracks with the same full key can make the title pairing pay the newer block. The block ID of relay
   ADR 0005 removes this risk.
+- A payload with the title alone gives no boost for a track with an artist and no block ID. **Boost** is gray, the heart
+  has no value, and the auto-boost skips.
 - A retry can occur after the next track starts. The recipient sees the boost late.
 - A wallet that answers with an error after it paid can make a retry pay a part two times. NIP-47 gives an error only
   for a payment that failed, so this is improbable.

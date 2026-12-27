@@ -6,6 +6,9 @@
   dead block and the title of a payable block.
 - Changes: [ADR 0013](../archive/adr/0013-boosts.md) §Context item "Between V4V tracks", §Payable destinations items 3 and 4, and
   §The pairing item 3.
+- Revised: 2026-12-27. §The title pairing has no second comparison with the title of the track alone.
+- Operator choice, 2026-12-27, relayed by the orchestrator session: no boost pays a payload that matches only the title
+  of the track. musicindex-lib `d0891fc` has the change.
 - Source: `musicindex-live-publisher` ADR 0029 (commit `f8c5792`). It supersedes publisher ADR 0005.
 - Class: situational. Supersede this record when the publisher changes the dead block or the payload title again.
 - Related:
@@ -32,20 +35,20 @@
 
 ### The title pairing
 
-When the relay track has no `value.blockGuid`, `BoostPairing` selects the payable payload in this sequence:
+When the relay track has no `value.blockGuid`, `BoostPairing` applies these rules:
 
-1. The newest payable payload with a normalized `title` that is equal to the key of the relay track. The key is the song
-   line, or else "artist - title" (ADR 0011 §Matching, ADR 0024).
-2. Else the newest payable payload with a normalized `title` that is equal to the normalized title of the relay track.
-   This keeps a publisher that sends the title alone.
+1. It selects the newest payable payload with a normalized `title` that is equal to the key of the relay track. The key
+   is the song line, or else "artist - title" (ADR 0011 §Matching, ADR 0024).
+2. With no such payload, there is no boost. A payload that is equal only to the title of the track does not pair,
+   because two songs can have the same title.
 
 The `blockGuid` pairing of ADR 0047 does not change. Each path that pays (the **Boost** sheet and Auto-boost) gets its
 payload from `BoostPairing`, so these rules apply to each path.
 
 ## Options
 
-- **Compare only "artist - title".** Rejected. A relay track with a song line that is not "artist - title" then has no
-  title pairing, and a publisher before ADR 0029 has no pairing.
+- **Compare also the title of the track alone.** Rejected by the operator choice of 2026-12-27. The payload can be for a
+  different song with the same title, and the boost then pays the incorrect artist.
 - **Read the dead block title from the station settings.** Rejected. The app does not know the publisher setting, and
   the reserved host rule is sufficient.
 
@@ -55,7 +58,9 @@ payload from `BoostPairing`, so these rules apply to each path.
 - The "episode" text of a boost record (`BoostRecord`) is the payload title. For a payable block it is now
   "artist - title".
 - A chapter state has the song line of the file, and the payload names the chapter song. Such a state pairs by
-  `blockGuid`, or by rule 2 when the payload title is the title alone.
+  `blockGuid`, or by rule 1 when the payload title is equal to the song line.
+- A state with no `blockGuid` gets no boost when the payload title is not equal to its key. Examples are a publisher
+  before ADR 0029 that sends the title alone, and a song line that is not "artist - title".
 
 ## Invariants
 
@@ -63,4 +68,4 @@ These rules apply while this decision is current.
 
 - The dead block with a station title is not payable and never pairs. The case file
   `live-value-cases.json` of musicindex-lib and `api/cases/boost/pairing-cases.json` of musicindex-lib enforce it.
-- The title pairing sequence. `api/cases/boost/pairing-cases.json` of musicindex-lib enforces it.
+- The title pairing. `api/cases/boost/pairing-cases.json` of musicindex-lib enforces it.

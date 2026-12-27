@@ -101,8 +101,8 @@ final class PlayerLinesTests: XCTestCase {
         XCTAssertNil(play.source)
     }
 
-    private func payload(_ blockGuid: String, dead: Bool = false) -> RelayValuePayload {
-        let json = #"{"title":"Song","eventGuid":"event","blockGuid":"\#(blockGuid)","value":{"destinations":"#
+    private func payload(_ blockGuid: String, title: String = "Song", dead: Bool = false) -> RelayValuePayload {
+        let json = #"{"title":"\#(title)","eventGuid":"event","blockGuid":"\#(blockGuid)","value":{"destinations":"#
             + #"[{"type":"lnaddress","address":"name@merchant.io","split":100}]}}"#
         var payload = try! decodeLiveValue(body: Data(json.utf8))!
         payload.feedGuid = "song-feed"
@@ -141,15 +141,19 @@ final class PlayerLinesTests: XCTestCase {
         XCTAssertEqual(actions.songTitle, "Song")
     }
 
-    /// The title alone permits a boost, but it can name a different song, so it opens no page.
-    func testATitleAloneGivesABoostAndNoFeed() {
+    /// The title alone can name a different song. Thus it gives no boost and opens no page (ADR 0026 §The title pairing).
+    func testOnlyTheFullKeyGivesABoostAndAFeed() {
         let track = RelayTrackDisplay.fixture(artist: "Artist", title: "Song", artwork: nil)
         let pairing = BoostPairing()
         pairing.receive(payload: payload("block"), audioAt: nil, liveAt: nil)
-        let actions = TrackActions(track: track, valueEnded: false, pairing: pairing)
-        XCTAssertNotNil(actions.boostTarget)
+        var actions = TrackActions(track: track, valueEnded: false, pairing: pairing)
+        XCTAssertNil(actions.boostTarget)
         XCTAssertNil(actions.songFeed)
         XCTAssertNil(actions.song)
+        pairing.receive(payload: payload("full", title: "Artist - Song"), audioAt: nil, liveAt: nil)
+        actions = TrackActions(track: track, valueEnded: false, pairing: pairing)
+        XCTAssertNotNil(actions.boostTarget)
+        XCTAssertEqual(actions.songFeed, PlayerSongFeed(feedGuid: "song-feed", group: .music))
     }
 
     func testTheBoostRecordAndTheLinesUseOneReadAndANewNodeReadsAgain() async {

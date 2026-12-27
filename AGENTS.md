@@ -122,8 +122,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   (ADR 0030). The station does not write the frame on 2026-11-26, because the publisher and the relay must deploy
   their changes first. The visual checks of ADR 0030 are open.
 - The dead block title is a station setting, and a payable payload has the title "artist - title" (publisher
-  ADR 0029). The reserved `.invalid` host excludes the dead block. The title pairing compares the key of the relay
-  track first, then its title (ADR 0026).
+  ADR 0029). The reserved `.invalid` host excludes the dead block. The title pairing compares only the key of the
+  relay track, never its title alone (ADR 0026).
 - The dead block payload gives the station title and image. The default lines, and the lines of a track whose value
   block ended, take the station identity. With no identity title, the title is the station name (ADR 0058 item 39).
   **Boost** is gray while the value block ended. After the first ICY text, a value end waits for the display delay,

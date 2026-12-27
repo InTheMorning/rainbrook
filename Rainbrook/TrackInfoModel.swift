@@ -19,10 +19,10 @@ final class TrackInfoModel: ObservableObject {
     /// ADR 0028: the shown image. It is the track image, or else the station image.
     @Published private(set) var image: UIImage?
     @Published private(set) var relayStatus: RelayStatus?
-    @Published private var infoFeed: PlayFeed?
-    private var infoFeedGuid: String?
-    private var infoFeedTask: Task<Void, Never>?
-    private let musicIndex: MusicIndexClient
+    /// The feed of the queue item or of the live item.
+    private var infoFeed: FeedOfPlay!
+    /// The feed of the current song of a live stream (musicindex ADR 0173 R-PLAYERLINK-4 item 1).
+    private var liveSongFeed: FeedOfPlay!
 
     var song: TrackSong? {
         if displaySource.isOnDemand {
@@ -36,10 +36,28 @@ final class TrackInfoModel: ObservableObject {
     func infoMenuInput(station: StationRow?) -> InfoMenuInput {
         // The links of the "Now playing" group are those of the feed of the item, so the title is that of the item.
         let item = displaySource.isOnDemand ? queueItem : nil
-        return .player(song: song, trackTitle: item?.title ?? lines.title, feedGuid: infoFeedGuid, feed: infoFeed,
+        return .player(song: song, trackTitle: item?.title ?? lines.title, feedGuid: infoFeed.source?.feedGuid, feed: infoFeed.feed,
                 group: (displaySource.isOnDemand ? item?.group : liveItem?.group) ?? .music,
                 supportLinks: boost.actions.supportLinks, station: station)
     }
+
+    /// The pages and the colors of the artist line and the album line. The crate gives them (musicindex ADR 0173).
+    var playerLines: PlayerLines {
+        let isLiveStream = !displaySource.isOnDemand
+        let item = isLiveStream ? nil : queueItem
+        return MusicIndexFFI.playerLines(input: PlayerLinesInput(
+            song: isLiveStream ? liveSongFeed.source : playerSongFeed(queue: item, payload: nil),
+            title: item?.title ?? lines.title, artistText: lines.artist ?? "", isLiveStream: isLiveStream,
+            feed: isLiveStream ? liveSongFeed.feed : infoFeed.feed
+        ))
+    }
+
+    /// The text of the album line. For a live stream, only the relay track gives it (ADR 0019).
+    var albumText: String? {
+        guard displaySource.isOnDemand, let item = queueItem else { return lines.album }
+        return PlayerLayout.queueAlbum(item: item, hasShownSong: shownSong != nil, feed: infoFeed.feed)
+    }
+
     /// Decides and pays the boosts of the session.
     let boost: BoostModel
 
@@ -151,7 +169,13 @@ final class TrackInfoModel: ObservableObject {
         self.fetcher = fetcher
         self.polling = polling
         self.documents = documents
-        self.musicIndex = musicIndex
+        let readFeed: FeedOfPlay.Read = { source in
+            // `playFeed` throws for a status that is not 200.
+            try? await musicIndex.playFeed(guid: source.feedGuid, group: source.group,
+                                           now: ProcessInfo.processInfo.systemUptime)
+        }
+        self.infoFeed = FeedOfPlay(read: readFeed) { [weak self] in self?.objectWillChange.send() }
+        self.liveSongFeed = FeedOfPlay(read: readFeed) { [weak self] in self?.objectWillChange.send() }
         // ADR 0054 §The station: the live value address of the selected station gives the event.
         self.event = StationsModel.shared.selected?.trackInfo.flatMap { try? parseRelayEvent(uri: $0) }
         self.session = DisplaySession(event: event)
@@ -177,8 +201,9 @@ final class TrackInfoModel: ObservableObject {
             .store(in: &subscriptions)
         // The player screen reads the button states (ADR 0031). The settings sheet reads the history.
         boost.$actions
-            .sink { [weak self] _ in
+            .sink { [weak self] actions in
                 self?.objectWillChange.send()
+                self?.liveSongFeed.show(actions.songFeed, title: actions.boostTarget?.title ?? "")
             }
             .store(in: &subscriptions)
         boost.$history
@@ -292,7 +317,6 @@ final class TrackInfoModel: ObservableObject {
     }
 
     deinit {
-        infoFeedTask?.cancel()
         updatesTask?.cancel()
         valueUpdatesTask?.cancel()
         probeTask?.cancel()
@@ -1022,19 +1046,18 @@ final class TrackInfoModel: ObservableObject {
         applySessionResult(result)
     }
 
+    /// The index node changed, so the pages of the player lines come from the new node.
+    func readFeedsAgain() {
+        infoFeed.readAgain()
+        liveSongFeed.readAgain()
+    }
+
     private func updateInfoFeed() {
-        let source = displaySource.isOnDemand ? queueItem.map { ($0.feedGuid, $0.group) }
-            : liveItem.map { ($0.feedGuid, $0.group) }
-        let guid = source?.0
-        guard guid != infoFeedGuid else { return }
-        infoFeedTask?.cancel()
-        infoFeedGuid = guid
-        infoFeed = nil
-        guard let guid, let group = source?.1, !guid.isEmpty else { return }
-        infoFeedTask = Task { [weak self, musicIndex] in
-            let feed = try? await musicIndex.playFeed(guid: guid, group: group, now: ProcessInfo.processInfo.systemUptime)
-            guard !Task.isCancelled, let self, self.infoFeedGuid == guid else { return }
-            self.infoFeed = feed
+        if displaySource.isOnDemand {
+            infoFeed.show(queueItem.map { PlayerSongFeed(feedGuid: $0.feedGuid, group: $0.group) },
+                          title: queueItem?.title ?? "")
+        } else {
+            infoFeed.show(liveItem.map { PlayerSongFeed(feedGuid: $0.feedGuid, group: $0.group) }, title: "")
         }
     }
 

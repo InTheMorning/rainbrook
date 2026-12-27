@@ -6,6 +6,8 @@ public enum PlayerLayout {
     public static let screenMargin = 16.0
     /// The touch height of the seek bar and of the songs button (musicindex ADR 0068 R-TARGET-1).
     public static let touchHeight = 44.0
+    /// The touch height of a line when 44 points cover a different line (musicindex ADR 0068 R-TARGET-1 item 1).
+    public static let minimumTouchHeight = 28.0
 
     /// The content of the seek row slot. The slot is in the layout for each value.
     public enum SeekSlot: Equatable, Sendable {
@@ -31,4 +33,18 @@ public enum PlayerLayout {
     /// A station and a live item keep the space of the source line. An HLS source can have the group **Quality**, and
     /// an Icecast source cannot.
     public static func reservesSourceLine(source: TransportSource) -> Bool { !source.isOnDemand }
+
+    /// A music queue item keeps the space of the album line, because its text comes with the feed answer
+    /// (musicindex ADR 0173).
+    public static func reservesAlbumLine(source: TransportSource, group: MediumGroup?) -> Bool {
+        source.isOnDemand && group == .music
+    }
+
+    /// The album line of a queue item: the title of its feed. An episode, a song in an item and an answer of a
+    /// different feed have no album line (ADR 0019).
+    public static func queueAlbum(item: QueueItem, hasShownSong: Bool, feed: PlayFeed?) -> String? {
+        guard item.group == .music, !hasShownSong, let feed, feed.feedGuid == item.feedGuid,
+              let title = feed.title, !title.isEmpty else { return nil }
+        return title
+    }
 }

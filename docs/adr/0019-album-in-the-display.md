@@ -2,6 +2,8 @@
 
 - Status: accepted
 - Date: 2026-10-06
+- Revised: 2026-12-27, §Decision. A music track of the queue also shows an album line (musicindex ADR 0173). The iPhone and
+  the Android session selected its text, and that choice is open for the operator.
 - Class: situational. Supersede this record when the display state gets its album from a different source, or when the player screen changes its track lines.
 - Related:
   - [ADR 0008](0008-relay-display-metadata.md) §Display data: this record adds one optional key to the display track.
@@ -24,6 +26,8 @@ Upstream facts on 2026-10-06:
 
 - `TrackDisplay` decodes the optional `album`. A non-empty string gives the album. A missing key, an empty string or a value that is not a string gives no album. It never makes the state invalid.
 - `TrackLines` has an optional `album`. It comes from the relay track only. A track from the ICY title has no album.
+- For a music track of the queue, the album line of the player screen is the title of the feed answer. No line shows before
+  the answer. An episode, a song in an episode and a private track have no album line.
 - The player screen shows the album below the artist, in a smaller secondary style, on one line.
 - Now Playing gets the album as its album title, when there is one.
 - The ICY key stays `artist - title` (ADR 0011). The album is not part of it.
@@ -45,7 +49,8 @@ Upstream facts on 2026-10-06:
 These rules apply while this decision is current.
 
 - The album decode rules. `TrackDisplayTests` enforces them.
-- The album comes only from the relay track. `TrackLinesTests` enforces it.
+- The album of a live track comes only from the relay track.
+- The album line of a queue track. `PlayerLinesTests` enforces it.
 
 ## Acceptance criteria
 

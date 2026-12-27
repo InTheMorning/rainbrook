@@ -85,6 +85,8 @@ public struct KeptManualTarget: Equatable, Sendable {
 public struct TrackActions: Equatable, Sendable {
     /// The song that plays (ADR 0058 item 51). The crate selects it (`trackSongSelect`, musicindex ADR 0117 R-CORE-1).
     public let song: TrackSong?
+    /// The feed of the song of a live stream (musicindex ADR 0173 R-PLAYERLINK-4). Nil for a queue track.
+    public let songFeed: PlayerSongFeed?
 
     /// What a manual boost can pay now, or nil. ADR 0047 §Manual boost owns the rule.
     public let boostTarget: ManualBoostTarget?
@@ -108,11 +110,13 @@ public struct TrackActions: Equatable, Sendable {
         guard let track else {
             boostTarget = nil
             song = nil
+            songFeed = nil
             return
         }
         let payload = pairing.manualPayload(track: track, valueEnded: valueEnded)
         boostTarget = payload == nil ? nil : .station(track: track)
         song = trackSongSelect(queue: nil, title: track.title, payload: payload)
+        songFeed = playerSongFeed(queue: nil, payload: payload)
     }
 
     /// A queue track plays. `target` is the manual target of the play: `BoostPlayValues.manualTarget` gives it
@@ -121,6 +125,7 @@ public struct TrackActions: Equatable, Sendable {
     public init(onDemandTarget target: ManualBoostTarget?, episodeBoost: EpisodeBoost? = nil) {
         self.episodeBoost = episodeBoost
         song = nil
+        songFeed = nil
         boostTarget = target
         supportLinks = infoMenuSupportLinks(queuePlay: true, track: nil, valueEnded: false)
     }

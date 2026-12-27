@@ -70,6 +70,7 @@ struct RootView: View {
             }
             await follows.readFollowedFeeds()
         }
+        .onChange(of: follows.indexBase) { trackInfo.readFeedsAgain() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             SceneActivity.shared.isActive = phase == .active
             if phase == .active { PushDriver.shared.model.open() }

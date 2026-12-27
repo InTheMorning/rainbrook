@@ -34,13 +34,18 @@ extension LibraryArtistRow: Identifiable {
     public var detail: String {
         feedGuids.isEmpty ? appText("Following") : ActionMessageText.count(feedGuids.count, unit: .release)
     }
-    public var browserRoute: BrowserRoute? {
-        switch route {
+    public var browserRoute: BrowserRoute? { route?.browserRoute }
+}
+extension LibraryArtistRoute {
+    public var browserRoute: BrowserRoute {
+        switch self {
         case .name(let key, let name): .artistName(key: key, name: name)
         case .publisher(let guid, let name): .artistPublisher(feedGuid: guid, name: name)
-        case nil: nil
         }
     }
+}
+extension PlayerReleaseRoute {
+    public var browserRoute: BrowserRoute { .feed(feedGuid: feedGuid, title: title, group: group) }
 }
 extension LibraryFollowRow: Identifiable {
     public var browserRoute: BrowserRoute {

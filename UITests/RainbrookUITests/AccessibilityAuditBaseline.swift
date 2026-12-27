@@ -138,6 +138,15 @@ enum AccessibilityAuditBaseline {
         // not grow with the text size. Cause: open defects.
         .init(screen: "boost-no-wallet-player", type: "hitRegion", element: "1 'songStateButton' 'Not in Library'"),
         .init(screen: "boost-no-wallet-player", type: "dynamicType", element: "48 '' 'Test Station'"),
+        // musicindex ADR 0173: the player with a queue track. The time labels are secondary text, and the title in the
+        // navigation bar does not change its size. The title and the playback error show on one line. Cause: open defects
+        // from before that ADR. The artist line and the album line have no issue.
+        .init(screen: "player-queue-track", type: "contrast", element: "48 '' '0:00'"),
+        .init(screen: "player-queue-track", type: "contrast", element: "48 '' '-3:45'"),
+        .init(screen: "player-queue-track", type: "dynamicType", element: "48 '' 'Animated Cover'"),
+        .init(screen: "player-queue-track", type: "textClipped", element: "48 '' 'Animated Track'"),
+        .init(screen: "player-queue-track", type: "textClipped",
+              element: "48 'playbackStatus' 'The stream could not play. Check the URL, network connection, and stream format.'"),
         // musicindex ADR 0151: the Podcasts segment of the Library and the Library page of a show. The mini player
         // title has the issues of the other screens. The host line, the type word and the footer are secondary text
         // near the contrast limit. The footer does not grow with each text size. Cause: open defects.

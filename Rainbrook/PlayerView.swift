@@ -23,6 +23,7 @@ struct PlayerView: View {
     @ScaledMetric(relativeTo: .title2) private var titleLine = 28.0
     @ScaledMetric(relativeTo: .title3) private var artistLine = 25.0
     @ScaledMetric(relativeTo: .footnote) private var sourceLine = 18.0
+    @ScaledMetric(relativeTo: .subheadline) private var albumLine = 20.0
     private let textSpacing = 2.0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dismiss) private var dismiss
@@ -165,6 +166,9 @@ struct PlayerView: View {
     // The title and the artist show on one line, so the artwork keeps its height (operator choice 2026-12-06).
     private var controls: some View {
         let model = player.playerScreenModel
+        let links = trackInfo.playerLines
+        let album = trackInfo.albumText
+        let reservesAlbum = PlayerLayout.reservesAlbumLine(source: player.transport, group: player.queueView.current?.group)
         return VStack(spacing: 4) {
             ZStack(alignment: .top) {
                 // R-VIDEO-4 item 2: the source line of an HLS source does not make the cover smaller.
@@ -175,24 +179,34 @@ struct PlayerView: View {
                     Text(trackInfo.lines.title)
                         .font(.title2.bold())
                         .lineLimit(1)
+                        // SwiftUI gives a tap near a small button to that button. The title takes its own taps, because it
+                        // opens no page (musicindex ADR 0173 §Open Points item 1).
+                        .contentShape(Rectangle())
+                        .onTapGesture {}
                     if let artist = trackInfo.lines.artist {
-                        Text(artist)
-                            .font(.title3)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        PlayerLine(text: artist, route: links.artist?.browserRoute, isAccent: links.artistAccent,
+                                   font: .title3, height: artistLine, touchHeight: PlayerLayout.minimumTouchHeight, touchEdge: .top)
+                            .accessibilityIdentifier("playerArtistLine")
                     }
                     if let selection = player.sourceMenu {
-                        PlayerSourceMenu(selection: selection, select: player.selectSource, selectQuality: player.selectQuality)
+                        // The touch area is above the line, so the line uses only the height of its text. Below an
+                        // artist line with a page, it is below the line. Between the artist line and the album line,
+                        // the line has the minimum touch height, and it covers no other line.
+                        let touchEdge: VerticalEdge? = album != nil || reservesAlbum ? nil : links.artist == nil ? .top : .bottom
+                        PlayerSourceMenu(selection: selection, touchEdge: touchEdge, select: player.selectSource,
+                                         selectQuality: player.selectQuality)
                             .equatable()
-                            // The touch area is above the line, so the line uses only the height of its text.
-                            .padding(.top, min(0, sourceLine - PlayerLayout.touchHeight))
+                            .padding(touchEdge == .top ? .top : .bottom,
+                                     touchEdge == nil ? 0 : min(0, sourceLine - PlayerLayout.touchHeight))
                     }
                     // ADR 0019: show the album below the artist. No line when there is no album.
-                    if let album = trackInfo.lines.album {
-                        Text(album)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                    if let album {
+                        PlayerLine(text: album, route: links.release?.browserRoute, isAccent: links.releaseAccent,
+                                   font: .subheadline, height: albumLine, touchHeight: PlayerLayout.touchHeight, touchEdge: .bottom)
+                            .accessibilityIdentifier("playerAlbumLine")
+                    } else if reservesAlbum {
+                        // The feed answer gives the text later, and then no line below it moves.
+                        Color.clear.frame(height: albumLine)
                     }
                     // ADR 0031 rules 6 to 8: the date below the album, with no label. No line when there is no date.
                     if let date = trackInfo.lines.dateText() {
@@ -333,6 +347,43 @@ struct PlayerView: View {
     }
 }
 
+/// The artist line or the album line (musicindex ADR 0173 R-PLAYERLINK-1 and R-PLAYERLINK-2). With a route, the line is
+/// a button. Its touch area continues over the text at `touchEdge`, which has no action.
+private struct PlayerLine: View {
+    let text: String
+    let route: BrowserRoute?
+    let isAccent: Bool
+    let font: Font
+    let height: Double
+    /// The artist line uses the minimum of musicindex ADR 0068 R-TARGET-1, so a tap on the title opens no page.
+    let touchHeight: Double
+    let touchEdge: VerticalEdge
+    @Environment(\.openBrowserRoute) private var openBrowserRoute
+
+    var body: some View {
+        if let route {
+            Button { openBrowserRoute(route) } label: {
+                label
+                    .frame(minWidth: PlayerLayout.touchHeight, minHeight: touchHeight,
+                           alignment: touchEdge == .top ? .bottom : .top)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(touchEdge == .top ? .top : .bottom, min(0, height - touchHeight))
+        } else {
+            label
+        }
+    }
+
+    private var label: some View {
+        Text(text)
+            .font(font)
+            .foregroundStyle(isAccent ? Color.accentColor : Color.secondary)
+            .lineLimit(1)
+            .frame(minHeight: height)
+    }
+}
+
 private struct PlayerBoostHeart: View {
     let heart: AutoBoostHeart
     let showsMark: Bool
@@ -456,11 +507,13 @@ private struct PlayerInfoMenu: View, Equatable {
 @MainActor
 private struct PlayerSourceMenu: View, Equatable {
     let selection: SourceSelection
+    /// The side of the text with the remaining touch area. Nil gives the minimum touch height around the text.
+    let touchEdge: VerticalEdge?
     let select: (SourceEntry) -> Void
     let selectQuality: (QualityEntry) -> Void
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.selection == rhs.selection
+        lhs.selection == rhs.selection && lhs.touchEdge == rhs.touchEdge
     }
 
     var body: some View {
@@ -488,7 +541,8 @@ private struct PlayerSourceMenu: View, Equatable {
             // The hierarchical style gives the tint color in a menu label.
             .foregroundStyle(Color.secondary)
             .lineLimit(1)
-            .frame(minWidth: 44, minHeight: 44, alignment: .bottom)
+            .frame(minWidth: 44, minHeight: touchEdge == nil ? PlayerLayout.minimumTouchHeight : PlayerLayout.touchHeight,
+                   alignment: touchEdge == nil ? .center : touchEdge == .top ? .bottom : .top)
             .contentShape(Rectangle())
         }
         // A menu that opens upward reverses its order without this.

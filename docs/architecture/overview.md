@@ -65,6 +65,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `DownloadWhatYouAddSetting.swift` | DownloadWhatYouAddSetting stores the automatic download setting. |
 | `GrainTile.swift` | GrainTile gives the grain tile. |
 | `HeaderGlow.swift` | HeaderGlow selects the header glow values. |
+| `FeedOfPlay.swift` | FeedOfPlay reads the feed of the source that plays, and the feed of the current live song. The info menu and the player lines use it (musicindex ADR 0173). |
 | `InfoMenu.swift` | InfoMenu selects the player info menu entries. |
 | `LibraryLists.swift` | LibraryLists builds the Library lists. |
 | `LibraryStore.swift` | LibraryStore stores Library items. |

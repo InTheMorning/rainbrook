@@ -64,6 +64,57 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertFalse(UITestLaunchData.isRequested(["app"]))
     }
 
+    @MainActor
+    func testLiveRemindersFixtureExposesPushAndAddsCedarSignal() async throws {
+        let domain = "test.live-reminders.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        XCTAssertTrue(UITestLaunchData.isRequested(["app", UITestLaunchData.liveRemindersArgument]))
+        UITestLaunchData.reset(defaults: defaults, domain: domain, folders: [], liveReminders: true)
+
+        let base = try XCTUnwrap(URL(string: UITestLaunchData.indexBase))
+        let stations = StationStore(defaults: defaults).read(baseURL: base).view(language: "en")
+        XCTAssertEqual(stations.rows.map(\.name), [UITestLaunchData.stationName, "Cedar Signal"])
+        XCTAssertEqual(stations.rows.last?.kind, .feed(group: .music, feedGuid: UITestIndexHTTP.cedarFeedGuid))
+
+        let http = UITestIndexHTTP(liveReminders: true)
+        let node = NodeSettingsModel(http: http, defaults: defaults)
+        XCTAssertNil(node.services.push)
+        await node.refreshAtStart()
+        XCTAssertEqual(node.services.push, "https://push.invalid")
+
+        let services = base.appending(path: ".well-known/musicindex.json")
+        XCTAssertNil(UITestIndexHTTP.answer(services))
+    }
+
+    func testLiveRemindersFixtureGivesFiveRowsWithLocalStartTimes() throws {
+        let base = try XCTUnwrap(URL(string: UITestLaunchData.indexBase))
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-27T01:20:00Z"))
+        let zone = try XCTUnwrap(TimeZone(identifier: "America/Montreal"))
+        let list = LiveTabList(baseUrl: base.absoluteString)
+        let seconds = Int64(now.timeIntervalSince1970)
+        _ = list.update(event: .appResumed(nowMs: 100, unixSecs: seconds))
+        let effects = list.update(event: .open(feeds: [], nowMs: 100, unixSecs: seconds))
+        for case .send(let request, let path, nil) in effects {
+            let url = try XCTUnwrap(URL(string: path))
+            guard url.path == "/v1/live-items" else { continue }
+            XCTAssertNil(UITestIndexHTTP.answer(url))
+            let answer = try XCTUnwrap(UITestIndexHTTP.answer(url, liveReminders: true, now: now, timeZone: zone))
+            _ = list.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
+                                             body: Data(answer.body.utf8), nowMs: 110))
+        }
+        let view = list.view(language: "en").music
+        XCTAssertEqual(view.liveNow.map(\.title), ["Needle & Pine", "Side Street Stereo"])
+        XCTAssertEqual(view.liveNow.map(\.feedTitle), ["Cedar Signal", "Juniper Room Radio"])
+        XCTAssertTrue(view.liveNow.allSatisfy(\.canPlay))
+        XCTAssertEqual(view.startingSoon.map(\.title), ["Homegrown Hits", "The Sunday Groove", "Midnight on Vinyl"])
+        XCTAssertEqual(view.startingSoon.map(\.feedTitle), ["Homegrown Hits Radio", "Maple Loft Radio", "North Window FM"])
+        let starts = ["2026-12-27T02:00:00Z", "2026-12-27T23:00:00Z", "2027-01-02T02:00:00Z"]
+        XCTAssertEqual(view.startingSoon.compactMap(\.scheduledStart), try starts.map {
+            Int64(try XCTUnwrap(ISO8601DateFormatter().date(from: $0)).timeIntervalSince1970)
+        })
+    }
+
     func testStateIdentifierNamesEachValueThatChangesTheAudit() {
         XCTAssertEqual(
             UITestLaunchData.expectedStateIdentifier,

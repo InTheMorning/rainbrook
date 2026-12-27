@@ -9,15 +9,6 @@ public enum PageHeaderText {
         dateText(unixSecs: unixSecs, template: dateTemplate(part), locale: locale, timeZone: timeZone)
     }
 
-    private static func dateText(unixSecs: Int64, template: String, locale: Locale, timeZone: TimeZone) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = timeZone
-        formatter.setLocalizedDateFormatFromTemplate(template)
-        return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(unixSecs)))
-    }
-
     private static func dateTemplate(_ part: PageDatePart?) -> String {
         switch part {
         case .year: "y"
@@ -54,4 +45,13 @@ public enum PageHeaderText {
     public static func barTitle(pageTitle: String, headerTitleVisible: Bool) -> String? {
         headerTitleVisible ? nil : pageTitle
     }
+}
+
+func dateText(unixSecs: Int64, template: String, locale: Locale, timeZone: TimeZone) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = locale
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.timeZone = timeZone
+    formatter.setLocalizedDateFormatFromTemplate(template)
+    return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(unixSecs)))
 }

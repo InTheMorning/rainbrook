@@ -172,17 +172,21 @@ public final class PushModel {
 
     // MARK: - The choices
 
-    /// Each change asks for the system permission first. It gives false after a refusal, and the choice stays as it was.
+    /// Each change to on asks for the system permission first. It gives false after a refusal, and the choice stays as it
+    /// was. A change to off and `removeBell` need no permission.
     @discardableResult
-    public func setStations(_ on: Bool) async -> Bool { await change(.setStations(on: on)) }
+    public func setStations(_ on: Bool) async -> Bool { await change(.setStations(on: on), on: on) }
 
     @discardableResult
-    public func setArtists(_ on: Bool) async -> Bool { await change(.setArtists(on: on)) }
+    public func setArtists(_ on: Bool) async -> Bool { await change(.setArtists(on: on), on: on) }
 
     @discardableResult
-    public func setBell(feedGuid: String, on: Bool, group: MediumGroup) async -> Bool {
-        await change(.setBell(feedGuid: feedGuid, on: on, group: group))
+    public func setBell(feedGuid: String, on: Bool, group: MediumGroup, title: String) async -> Bool {
+        await change(.setBell(feedGuid: feedGuid, on: on, group: group, title: title), on: on)
     }
+
+    /// Clears the stored choice of the show. The two switches then control the show again.
+    public func removeBell(feedGuid: String) async { _ = await change(.removeBell(feedGuid: feedGuid), on: false) }
 
     /// The state of the bell, or nil when the row has no bell.
     public func bell(feedGuid: String) -> Bool? {
@@ -191,12 +195,13 @@ public final class PushModel {
         return choices.bell(feedGuid: feedGuid)
     }
 
-    private func change(_ event: PushEvent) async -> Bool {
-        let allowed = await permission.request()
+    private func change(_ event: PushEvent, on: Bool) async -> Bool {
+        let allowed = on ? await permission.request() : await permission.isAllowed()
         isAllowed = allowed
-        if allowed, choices.update(event: event) { defaults.set(choices.toJson(), forKey: Self.choicesKey) }
+        let accepted = allowed || !on
+        if accepted, choices.update(event: event) { defaults.set(choices.toJson(), forKey: Self.choicesKey) }
         refresh()
-        return allowed
+        return accepted
     }
 
     // MARK: - The steps

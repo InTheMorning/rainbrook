@@ -12,7 +12,7 @@ public struct UndoPills {
     private let model = PillModel()
     private var nextUndo: UInt64 = 1
     private struct PendingUndo {
-        let removal: Removal
+        let removal: Removal?
         let undo: ActionMessage.Undo
     }
     private var data: [UInt64: PendingUndo] = [:]
@@ -30,6 +30,14 @@ public struct UndoPills {
         return send(.removed(undo: number, removal: removal, time: time, nowMs: nowMs))
     }
 
+    public mutating func bellOn(feedGuid: String, title: String, group: MediumGroup,
+                                time: UndoPillTime, nowMs: UInt64) -> [UndoEffect] {
+        let number = nextUndo
+        nextUndo += 1
+        data[number] = PendingUndo(removal: nil, undo: .bell(feedGuid: feedGuid, group: group, title: title))
+        return send(.bellOn(undo: number, title: title, time: time, nowMs: nowMs))
+    }
+
     public mutating func addedToUpNext(place: UpNextPlace, tracks: UInt32, nowMs: UInt64) -> [UndoEffect] {
         send(.addedToUpNext(place: place, tracks: tracks, nowMs: nowMs))
     }
@@ -41,7 +49,7 @@ public struct UndoPills {
     public mutating func background() -> [UndoEffect] { send(.background) }
 
     private mutating func send(_ event: PillEvent) -> [UndoEffect] {
-        let previousEnd = view.pill?.endsAtMs
+        let previousPill = view.pill
         var effects: [UndoEffect] = []
         if let end = model.update(event: event) {
             switch end {
@@ -51,14 +59,18 @@ public struct UndoPills {
                 if let undo = data.removeValue(forKey: number) { effects.append(.discard(undo.undo)) }
             }
         }
-        if let pill = view.pill {
+        let pill = view.pill
+        if let number = previousPill?.undo, number != pill?.undo, data[number]?.removal == nil {
+            data.removeValue(forKey: number)
+        }
+        if let pill {
             if pill.number > announced {
                 announced = pill.number
                 if let announcement = pill.text.isEmpty ? pill.undoWord : pill.text {
                     effects.append(.announce(announcement))
                 }
             }
-            if let end = pill.endsAtMs, end != previousEnd { effects.append(.schedule(atMs: end)) }
+            if let end = pill.endsAtMs, end != previousPill?.endsAtMs { effects.append(.schedule(atMs: end)) }
         }
         return effects
     }

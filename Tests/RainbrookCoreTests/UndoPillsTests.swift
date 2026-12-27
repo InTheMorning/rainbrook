@@ -92,6 +92,44 @@ final class UndoPillsTests: XCTestCase {
         XCTAssertEqual(pills.undo(number: 1, nowMs: 20_000), [.putBack(data)])
     }
 
+    func testBellUndoRestoresTheBellOnceAndKeepsTheRemoval() throws {
+        var pills = UndoPills()
+        let removalUndo = data
+        _ = pills.removed(removal, undo: removalUndo, time: .usual, nowMs: 0)
+        let effects = pills.bellOn(feedGuid: "feed", title: "Cedar Signal", group: .music, time: .usual, nowMs: 100)
+        XCTAssertEqual(effects, [.announce("Notifications on for Cedar Signal"), .schedule(atMs: 10_100)])
+        let bell = try XCTUnwrap(pills.view.pill?.undo)
+        XCTAssertEqual(pills.view.undo, 1)
+        XCTAssertNil(pills.removal(number: bell))
+        XCTAssertEqual(pills.undo(number: bell, nowMs: 200).first, .putBack(.bell(feedGuid: "feed", group: .music, title: "Cedar Signal")))
+        XCTAssertEqual(pills.undo(number: bell, nowMs: 300), [])
+        XCTAssertEqual(pills.undo(number: 1, nowMs: 300), [.putBack(removalUndo)])
+    }
+
+    func testBellUndoEndsWithItsPill() throws {
+        let replacements: [(inout UndoPills) -> [UndoEffect]] = [
+            { $0.bellOn(feedGuid: "other", title: "Other", group: .music, time: .usual, nowMs: 100) },
+            { $0.removed(self.removal, undo: self.data, time: .usual, nowMs: 100) },
+            { $0.addedToUpNext(place: .next, tracks: 1, nowMs: 100) },
+            { $0.clock(nowMs: 10_000) },
+            { $0.background() }
+        ]
+        for replace in replacements {
+            var pills = UndoPills()
+            _ = pills.bellOn(feedGuid: "feed", title: "Cedar Signal", group: .music, time: .usual, nowMs: 0)
+            let bell = try XCTUnwrap(pills.view.pill?.undo)
+            XCTAssertFalse(replace(&pills).contains { if case .discard = $0 { true } else { false } })
+            XCTAssertEqual(pills.undo(number: bell, nowMs: 11_000), [])
+        }
+
+        var pills = UndoPills()
+        _ = pills.bellOn(feedGuid: "feed", title: "Cedar Signal", group: .music, time: .untilNextAction, nowMs: 0)
+        let bell = try XCTUnwrap(pills.view.pill?.undo)
+        XCTAssertNil(pills.view.pill?.endsAtMs)
+        XCTAssertEqual(pills.action(), [])
+        XCTAssertEqual(pills.undo(number: bell, nowMs: 100), [])
+    }
+
     func testLibraryRestorationKeepsLaterAdditionsAndCurrentItems() throws {
         func track(_ guid: String, title: String = "Track") -> LibraryTrack {
             LibraryTrack(group: .music, feedGuid: guid, trackGuid: guid, title: title, artist: "Artist",

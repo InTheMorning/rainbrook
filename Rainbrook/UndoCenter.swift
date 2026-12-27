@@ -28,9 +28,15 @@ final class UndoCenter: ObservableObject {
 
     private static var nowMs: UInt64 { UInt64(ProcessInfo.processInfo.systemUptime * 1_000) }
 
+    private var undoTime: UndoPillTime { UIAccessibility.isVoiceOverRunning ? .untilNextAction : .usual }
+
     func removed(_ removal: Removal, undo: ActionMessage.Undo) {
         apply(pills.removed(removal, undo: undo,
-                            time: UIAccessibility.isVoiceOverRunning ? .untilNextAction : .usual, nowMs: Self.nowMs))
+                            time: undoTime, nowMs: Self.nowMs))
+    }
+
+    func bellOn(feedGuid: String, title: String, group: MediumGroup) {
+        apply(pills.bellOn(feedGuid: feedGuid, title: title, group: group, time: undoTime, nowMs: Self.nowMs))
     }
 
     func addedToUpNext(place: UpNextPlace, tracks: Int) {
@@ -94,6 +100,10 @@ final class UndoCenter: ObservableObject {
                     }
                 case .upNext(let items): player?.restoreUpNext(items)
                 case .heard(let rowId): library?.send(.undoMarkHeard(rowId: rowId))
+                case .bell(let feedGuid, let group, let title):
+                    Task {
+                        await PushDriver.shared.model.setBell(feedGuid: feedGuid, on: false, group: group, title: title)
+                    }
                 }
             case .discard(let data): DownloadModel.shared.commit(data.downloadGuids)
             case .announce(let text): UIAccessibility.post(notification: .announcement, argument: text)

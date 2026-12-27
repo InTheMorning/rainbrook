@@ -222,7 +222,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   `BuildValuesPlugin` gives the git revision and the build time in the xtool build and in the Xcode build. The
   visual check is open
   ([task](docs/tasks/musicindex-adr-0083-task-001-version-line.md)).
-- The Settings root has nine rows in four groups, and each row has an icon tile (ADR 0058 item 12). The visual check
+- The Settings root has ten rows in five groups, and each row has an icon tile (ADR 0058 item 12). The visual check
   is open.
 - The Settings root starts with the row **Library**, which holds **Auto-download** (ADR 0058 items 12
   and 22, [task](docs/tasks/settings-task-001-library-row.md)). The visual check is open.
@@ -235,11 +235,12 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   have **Report This Content**. A statement for live shows is below the toggle ([task](docs/tasks/explicit-task-002-marks-and-report.md)). The human visual checks are
   open. The lists of Search and Live hide or mark an item only when the node gives its flag, and the live node does not
   give it yet.
-- The app has the logic of the "live now" push, with no bell, no switch and no text for it (musicindex ADR 0172 R-PUSH-9,
-  [task](docs/tasks/live-push-task-001-choices-and-registration.md)). The crate `musicindex-api` holds the choices and the
-  registration. `PushModel` runs their effects, and `PushDriver` connects them to iOS. No listener can turn a push on,
-  so the app sends no registration. The mockup choice, the notification texts, the Push Notifications capability of the
-  App ID and the steps of R-PUSH-8 are open.
+- A listener can turn on the "live now" push of a show with a bell in the Live tab, or with the two switches of the
+  Settings page **Notifications** (musicindex ADR 0172 R-PUSH-9 and R-PUSH-11,
+  [task](docs/tasks/live-push-task-002-bells-and-settings-page.md)). The crate `musicindex-api` holds the choices and the
+  registration. `PushModel` runs their effects, and `PushDriver` connects them to iOS. The project has no
+  `aps-environment` entitlement, so iOS gives no device token and the app sends no registration. Do the steps of R-PUSH-8 before a build with the entitlement ships. The text for the feeds
+  above the limit of the node, the text after a refused permission, and the visual checks are open.
 - The Settings root ends with the row **About** after **Diagnostics** (musicindex ADR 0145 R-ABOUT-1). It opens
   **Privacy Policy**, **Support**, **Report a Content Concern** (musicindex ADR 0164 R-EXPLICIT-8), **Source Code**
   and **Licenses**. `scripts/build-musicindex-ffi.sh` writes the

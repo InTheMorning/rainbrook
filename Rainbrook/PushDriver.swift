@@ -23,9 +23,17 @@ final class PushDriver {
         let profile = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
         let sandbox = isPushSandbox(profile: profile.flatMap { try? Data(contentsOf: $0) })
         #endif
-        model = PushModel(bundleID: Bundle.main.bundleIdentifier ?? "org.musicindex.rainbrook", sandbox: sandbox,
-                          secrets: KeychainSecretStore(service: KeychainSecretStore.pushService),
-                          http: URLSessionPushHTTP(), permission: SystemPushPermission())
+        let bundleID = Bundle.main.bundleIdentifier ?? "org.musicindex.rainbrook"
+        var http: any PushHTTP = URLSessionPushHTTP()
+        var secrets: any SecretStore = KeychainSecretStore(service: KeychainSecretStore.pushService)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains(UITestLaunchData.liveRemindersArgument) {
+            http = UITestLiveRemindersPushHTTP(bundleID: bundleID)
+            secrets = UITestLiveRemindersPushSecrets()
+        }
+        #endif
+        model = PushModel(bundleID: bundleID, sandbox: sandbox, secrets: secrets,
+                          http: http, permission: SystemPushPermission())
         model.requestToken = { UIApplication.shared.registerForRemoteNotifications() }
     }
 
@@ -64,6 +72,27 @@ final class PushDriver {
             artistFeeds: artists.feeds, artistFeedsKnown: artists.known)
     }
 }
+
+#if DEBUG
+private struct UITestLiveRemindersPushSecrets: SecretStore {
+    func read() async throws -> String? { nil }
+    func write(_ value: String) async throws {}
+    func delete() async throws {}
+}
+
+private struct UITestLiveRemindersPushHTTP: PushHTTP {
+    let bundleID: String
+
+    func send(_ request: URLRequest) async throws -> PushHTTPResponse {
+        guard request.httpMethod == "GET",
+              request.url?.absoluteString == UITestIndexHTTP.remindersPushBase + "/v1/push/key" else {
+            throw URLError(.cannotFindHost)
+        }
+        let body = Data(#"{"vapid_key":"test-key","max_feeds":25,"apns_topic":"\#(bundleID)"}"#.utf8)
+        return PushHTTPResponse(status: 200, body: body)
+    }
+}
+#endif
 
 private struct ArtistPush: Equatable {
     let feeds: [LibraryPushFeed]

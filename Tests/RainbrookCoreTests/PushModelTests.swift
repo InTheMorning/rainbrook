@@ -113,7 +113,7 @@ final class PushModelTests: XCTestCase {
         model.setSources(sources(base: base))
         model.open()
         try await wait("the bell") { model.bell(feedGuid: self.feed) != nil }
-        let accepted = await model.setBell(feedGuid: feed, on: true, group: .podcast)
+        let accepted = await model.setBell(feedGuid: feed, on: true, group: .podcast, title: "Show")
         XCTAssertTrue(accepted)
         try await wait("the registration") { world.text?.contains("secret1") == true }
         XCTAssertFalse(model.receive(code()))
@@ -173,7 +173,7 @@ final class PushModelTests: XCTestCase {
         let world = World()
         let model = try await registered(world)
         world.clear()
-        await model.setBell(feedGuid: feed, on: false, group: .podcast)
+        await model.setBell(feedGuid: feed, on: false, group: .podcast, title: "Show")
         try await wait("the delete") { world.journal.contains("DELETE /v1/push/registrations/id1") }
         XCTAssertEqual(world.journal.first, "save")
         try await wait("the empty registration") { world.text?.contains("secret1") == false }
@@ -204,6 +204,37 @@ final class PushModelTests: XCTestCase {
         model.close()
         model.open()
         try await wait("the bell") { model.bell(feedGuid: self.feed) == true }
+    }
+
+    /// **Remove** of the list **Shows with the bell on** needs no permission (musicindex ADR 0172 R-PUSH-11 item 8).
+    func testRemoveNeedsNoPermission() async throws {
+        let world = World()
+        let model = try await registered(world)
+        XCTAssertEqual(model.view.bells, [PushBell(feedGuid: feed, group: .podcast, title: "Show")])
+        world.allowed = false
+        model.close()
+        model.open()
+        try await wait("the delete") { world.journal.contains("DELETE /v1/push/registrations/id1") }
+        XCTAssertEqual(model.view.bells.count, 1)
+        let questions = world.requestCount
+        await model.removeBell(feedGuid: feed)
+        XCTAssertEqual(world.requestCount, questions)
+        XCTAssertEqual(model.view.bells, [])
+    }
+
+    /// **Remove** clears the choice, and the switch controls the show again. The bell of the Live tab silences the show.
+    func testRemovePutsTheShowBackUnderTheSwitch() async throws {
+        let world = World()
+        let model = try await registered(world)
+        model.setSources(sources(base: base, stations: [feed]))
+        await model.setStations(true)
+        await model.removeBell(feedGuid: feed)
+        XCTAssertEqual(model.view.bells, [])
+        XCTAssertEqual(model.bell(feedGuid: feed), true)
+        await model.setBell(feedGuid: feed, on: false, group: .podcast, title: "Show")
+        XCTAssertEqual(model.bell(feedGuid: feed), false)
+        await model.removeBell(feedGuid: feed)
+        XCTAssertEqual(model.bell(feedGuid: feed), true)
     }
 
     func testARefusalKeepsTheSwitchOff() async throws {
@@ -260,7 +291,7 @@ final class PushModelTests: XCTestCase {
         world.writeFails = true
         world.answers["POST /v1/push/registrations"] = PushHTTPResponse(status: 201,
                                                                        body: Data(#"{"id":"id1","secret":"s"}"#.utf8))
-        await model.setBell(feedGuid: feed, on: true, group: .podcast)
+        await model.setBell(feedGuid: feed, on: true, group: .podcast, title: "Show")
         try await wait("the post") { world.journal.contains("POST /v1/push/registrations") }
         _ = model.receive(code())
         try await settle()
@@ -298,7 +329,7 @@ final class PushModelTests: XCTestCase {
         model.setSources(sources(base: base))
         model.open()
         try await wait("the key") { model.view.nodeHasPush }
-        await model.setBell(feedGuid: feed, on: true, group: .podcast)
+        await model.setBell(feedGuid: feed, on: true, group: .podcast, title: "Show")
         try await wait("the post") { world.journal.contains("POST /v1/push/registrations") }
         world.answers = [:]
         try await wait("the second post") { world.text?.contains("secret1") == true }
@@ -311,7 +342,7 @@ final class PushModelTests: XCTestCase {
         model.setSources(sources(base: base))
         model.open()
         try await wait("the key") { model.view.nodeHasPush }
-        await model.setBell(feedGuid: feed, on: true, group: .podcast)
+        await model.setBell(feedGuid: feed, on: true, group: .podcast, title: "Show")
         try await wait("the failure") { model.state == .failed }
         world.clear()
         world.allowed = false
@@ -330,7 +361,7 @@ final class PushModelTests: XCTestCase {
         model.setSources(sources(base: base))
         model.open()
         try await wait("the key") { model.view.nodeHasPush }
-        await model.setBell(feedGuid: feed, on: true, group: .podcast)
+        await model.setBell(feedGuid: feed, on: true, group: .podcast, title: "Show")
         try await wait("the post") { world.journal.contains("POST /v1/push/registrations") }
         world.answers = [:]
         world.clear()
@@ -348,7 +379,7 @@ final class PushModelTests: XCTestCase {
         first.setSources(sources(base: base))
         first.open()
         try await wait("the key") { first.view.nodeHasPush }
-        await first.setBell(feedGuid: feed, on: true, group: .podcast)
+        await first.setBell(feedGuid: feed, on: true, group: .podcast, title: "Show")
         try await wait("the registration") { world.text?.contains("secret1") == true }
         world.clear()
         let next = model(world)

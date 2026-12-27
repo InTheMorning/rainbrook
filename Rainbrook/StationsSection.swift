@@ -69,10 +69,19 @@ struct StationsSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(station.name)
                             .foregroundStyle(.primary)
-                        if station.kind == .typed, let stream = station.stream {
-                            Text(URL(string: stream)?.host ?? stream)
+                        switch station.kind {
+                        case .feed:
+                            Text("From a feed")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
+                        case .typed:
+                            if let stream = station.stream {
+                                Text(stream)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
                         }
                         if station.showsLiveDot { LiveDot() }
                         if station.state == .offAir {
@@ -88,6 +97,7 @@ struct StationsSection: View {
                             .foregroundStyle(.tint)
                             .accessibilityHidden(true)
                     }
+                    if station.canPlay { LivePlayGlyph() }
                 }
                 .contentShape(Rectangle())
             }
@@ -100,7 +110,8 @@ struct StationsSection: View {
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.borderless)
-            } else {
+            } else if case .feed(let group, let feedGuid) = station.kind {
+                LiveBellButton(feedGuid: feedGuid, title: station.name, group: group)
                 Menu {
                     Button("Delete Station", role: .destructive) { delete(station) }
                     if let subject = ReportSubject.station(station) {

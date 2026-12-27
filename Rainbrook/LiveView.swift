@@ -163,16 +163,25 @@ private struct LiveStationAddRow: View {
     let player: RadioPlayer
     @State private var error: String?
     @State private var adding = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading) {
-            HStack {
+            // At an accessibility text size, the controls are below the text. Else they break its words.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+            layout {
                 LiveItemPlaybackRow(row: row, player: player)
-                Button(action: add) {
-                    if row.added { Text("Added") } else { Text("Add") }
+                // The bell target and the padding of Add give the space.
+                HStack(spacing: 0) {
+                    LiveBellButton(feedGuid: row.feedGuid, title: row.feedTitle ?? row.title, group: row.group)
+                    Button(action: add) {
+                        if row.added { Text("Added") } else { Text("Add") }
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(row.added || adding)
+                    .padding(.leading, 8)
                 }
-                .buttonStyle(.borderless)
-                .disabled(row.added || adding)
             }
             if let error {
                 Text(error).foregroundStyle(Color.danger)
@@ -188,7 +197,7 @@ private struct LiveStationAddRow: View {
             defer { adding = false }
             let result = await StationsModel.shared.send(.addFeed(
                 id: UUID().uuidString, feedGuid: row.feedGuid, group: row.group,
-                liveItemGuid: row.id, title: row.title, imageUrl: row.imageUrl
+                liveItemGuid: row.id, title: row.feedTitle ?? row.title, imageUrl: row.imageUrl
             ))
             if let failure = result?.error {
                 error = stationErrorText(error: failure, language: appLanguage)
@@ -203,7 +212,7 @@ struct LiveItemPlaybackRow: View {
     let player: RadioPlayer
 
     var body: some View {
-        if row.canPlay {
+        if row.showsPlay {
             Button { player.playLiveItem(row) } label: {
                 LiveItemLabel(row: row)
             }
@@ -229,17 +238,16 @@ struct LiveItemLabel: View {
                 if row.showsLiveDot {
                     LiveDot().font(.caption)
                 } else if row.section == .startingSoon, let start = row.scheduledStart {
-                    // musicindex ADR 0085 R-DATE-1: uses the system language for the date.
-                    Text(Date(timeIntervalSince1970: Double(start)),
-                         format: .dateTime.day().month(.abbreviated).year().hour().minute())
-                        .font(.caption).foregroundStyle(.secondary)
+                    TimelineView(.everyMinute) { context in
+                        Text(startTimeText(start: liveStartTime(start: start, now: context.date), language: appLanguage))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                    }
                 }
             }
-            Spacer(minLength: 0)
-            if row.canPlay {
-                Image(systemName: "play.fill")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if row.showsPlay {
+                LivePlayGlyph()
             }
         }
         .frame(minHeight: ItemRow.height)
@@ -247,4 +255,15 @@ struct LiveItemLabel: View {
     }
 }
 
+private extension LiveTabRow {
+    var showsPlay: Bool { canPlay && section != .startingSoon }
+}
+
+struct LivePlayGlyph: View {
+    var body: some View {
+        Image(systemName: "play.fill")
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+}
 #endif

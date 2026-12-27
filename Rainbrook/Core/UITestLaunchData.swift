@@ -204,6 +204,8 @@ public enum UITestLaunchData {
     /// needs `argument` too.
     public static let noPodcastsArgument = "-RainbrookUITestNoPodcasts"
 
+    public static let liveRemindersArgument = "-RainbrookUITestLiveReminders"
+
     public static let singlesArgument = "-RainbrookUITestSingles"
 
     /// The launch argument that makes the index give the newest releases (`UITestIndexHTTP.browseReleases`). It needs
@@ -212,7 +214,7 @@ public enum UITestLaunchData {
 
     /// Tells if the launch arguments ask for the test data.
     public static func isRequested(_ arguments: [String]) -> Bool {
-        arguments.contains(argument)
+        arguments.contains(argument) || arguments.contains(liveRemindersArgument)
     }
 
     /// Removes the stored settings of `domain` and the contents of `folders`, then stores the one test station as
@@ -224,17 +226,28 @@ public enum UITestLaunchData {
                              coverFolder: URL? = nil, manyReleases: Bool = false, playlistStore: PersonalPlaylistStore? = nil,
                              podcasts: Bool = false, artistDownloadStore: DownloadStore? = nil, newItems: Bool = false,
                              animatedCover: Bool = false, animatedCopy: Bool = false, singles: Bool = false,
-                             fileManager: FileManager = .default) {
+                             liveReminders: Bool = false, fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
             let contents = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
             for item in contents { try? fileManager.removeItem(at: item) }
         }
         let store = StationStore(defaults: defaults)
-        let list = store.read(baseURL: URL(string: defaultNode())!)
+        let base = liveReminders ? indexBase : defaultNode()
+        let list = store.read(baseURL: URL(string: base)!)
         _ = list.update(event: .addTyped(
             id: stationID, name: stationName, stream: stationStream, alternateStream: "", trackInfo: ""
         ))
+        if liveReminders {
+            _ = list.update(event: .addFeed(
+                id: "cedar-signal", feedGuid: UITestIndexHTTP.cedarFeedGuid, group: .music,
+                liveItemGuid: UITestIndexHTTP.cedarItemGuid, title: UITestIndexHTTP.cedarTitle, imageUrl: nil
+            ))
+            let nodeStore = NodeSettingsStore(defaults: defaults)
+            var snapshot = nodeStore.read()
+            snapshot.settings.address = indexBase
+            nodeStore.write(snapshot)
+        }
         _ = list.update(event: .select(id: stationID))
         store.save(list)
         if let libraryFile, let coverFolder {

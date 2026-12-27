@@ -24,6 +24,13 @@ CATALOG = ROOT / "Rainbrook/Localizable.xcstrings"
 INFO_CATALOG = ROOT / "Rainbrook/InfoPlist.xcstrings"
 SHORTCUTS_CATALOG = ROOT / "Rainbrook/AppShortcuts.xcstrings"
 DIFFERENCES = {"fr-CA": ("fr", ROOT / "Configuration/fr-CA.json")}
+# iOS reads these keys for push notifications (musicindex ADR 0172 R-PUSH-10 item 10).
+PUSH_TEXTS = {
+    "push.live.title": "%@ is live",
+    "push.live.body": "%@",
+    "push.live.body.untitled": "Live now",
+    "push.code.body": "Open Rainbrook to finish the notification setup.",
+}
 SWIFTUI_CALLS = {
     "Text", "Button", "Label", "Toggle", "TextField", "SecureField", "Section", "LabeledContent", "Picker",
     "NavigationLink", "Menu", "Link", "ShareLink", "ContentUnavailableView", "Stepper", "ProgressView",
@@ -241,6 +248,7 @@ def main():
                 line = scan.source.count("\n", 0, position) + 1
                 target.setdefault(key, f"{path.relative_to(ROOT)}:{line}")
 
+    used.update(dict.fromkeys(PUSH_TEXTS, "musicindex ADR 0172 R-PUSH-10 item 10"))
     catalog, info, shortcuts = load(CATALOG), load(INFO_CATALOG), load(SHORTCUTS_CATALOG)
     if update:
         for key in [key for key in catalog["strings"] if key not in used]:
@@ -250,6 +258,9 @@ def main():
             if "#" in key and not entry:
                 text = {"state": "translated", "value": key.rsplit("#", 1)[0]}
                 entry["localizations"] = {"en": {"stringUnit": text}}
+        for key, text in PUSH_TEXTS.items():
+            unit = catalog["strings"][key].setdefault("localizations", {})
+            unit["en"] = {"stringUnit": {"state": "translated", "value": text}}
         catalog["strings"] = dict(sorted(catalog["strings"].items()))
     catalogs = {CATALOG: catalog, INFO_CATALOG: info, SHORTCUTS_CATALOG: shortcuts}
     differences(catalogs, update, errors)
@@ -263,6 +274,12 @@ def main():
                           "For Localizable.xcstrings, run scripts/check-strings.py --update.")
         for key in sorted(set(target["strings"]) - set(keys)):
             errors.append(f"ADR 0162 R-LANG-8: no source uses `{key}` of Rainbrook/{name}. Remove the key.")
+
+    for key, text in PUSH_TEXTS.items():
+        entry = catalog["strings"].get(key)
+        if entry is not None and forms(entry, "en") != {"": text}:
+            errors.append(f"ADR 0172 R-PUSH-10: `{key}` has a different English text. "
+                          "Run scripts/check-strings.py --update.")
 
     for plist in ("Rainbrook/Info.plist", "Configuration/xtool-info.plist"):
         values = plistlib.loads((ROOT / plist).read_bytes())

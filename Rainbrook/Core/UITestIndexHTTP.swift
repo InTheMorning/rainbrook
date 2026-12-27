@@ -54,22 +54,29 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     public let newItems: Bool
     public let animatedCover: Bool
     public let singles: Bool
+    public let liveReminders: Bool
+
+    static let cedarFeedGuid = "a1a1a1a1-0000-4000-8000-000000000801"
+    static let cedarItemGuid = "a1a1a1a1-0000-4000-8000-000000000811"
+    static let cedarTitle = "Cedar Signal"
+    public static let remindersPushBase = "https://push.invalid"
 
     public init(noPodcasts: Bool = false, browseReleases: Bool = false, artistDownloads: Bool = false,
-                newItems: Bool = false, animatedCover: Bool = false, singles: Bool = false) {
+                newItems: Bool = false, animatedCover: Bool = false, singles: Bool = false, liveReminders: Bool = false) {
         self.noPodcasts = noPodcasts
         self.browseReleases = browseReleases
         self.artistDownloads = artistDownloads
         self.newItems = newItems
         self.animatedCover = animatedCover
         self.singles = singles
+        self.liveReminders = liveReminders
     }
 
     public func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
         if noPodcasts, url.path == "/v1/live-items" { try await Task.sleep(for: Self.liveDelay) }
         guard let answer = Self.answer(url, noPodcasts: noPodcasts, browseReleases: browseReleases,
                                        artistDownloads: artistDownloads, newItems: newItems, animatedCover: animatedCover,
-                                       singles: singles) else {
+                                       singles: singles, liveReminders: liveReminders) else {
             throw URLError(.cannotFindHost)
         }
         return (answer.status, nil, Data(answer.body.utf8))
@@ -82,10 +89,14 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     /// The status and the body for `url`, or nil for a request that fails.
     static func answer(_ url: URL, noPodcasts: Bool = false,
                        browseReleases: Bool = false, artistDownloads: Bool = false, newItems: Bool = false,
-                       animatedCover: Bool = false, singles: Bool = false) -> (status: Int, body: String)? {
+                       animatedCover: Bool = false, singles: Bool = false, liveReminders: Bool = false,
+                       now: Date = Date(), timeZone: TimeZone = .current) -> (status: Int, body: String)? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               "\(components.scheme ?? "")://\(components.host ?? "")" == UITestLaunchData.indexBase else { return nil }
         let query = components.queryItems?.first { $0.name == "q" }?.value
+        if liveReminders, let body = liveRemindersAnswer(components, now: now, timeZone: timeZone) {
+            return (200, body)
+        }
         if noPodcasts {
             if components.path.hasPrefix("/podcast/v1/") { return (404, "") }
             if components.path == "/v1/live-items" { return (200, list("[]")) }
@@ -150,6 +161,69 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
         default:
             return nil
         }
+    }
+
+    private static func liveRemindersAnswer(_ url: URLComponents, now: Date, timeZone: TimeZone) -> String? {
+        switch url.path {
+        case "/.well-known/musicindex.json":
+            return #"{"version":1,"index":"\#(UITestLaunchData.indexBase)","push":"\#(remindersPushBase)"}"#
+        case "/v1/feeds/\(cedarFeedGuid)":
+            let item = reminderItem(guid: cedarItemGuid, title: "Needle & Pine", start: nil)
+            return object(#"{"feed_guid":"\#(cedarFeedGuid)","title":"\#(cedarTitle)","#
+                          + #""feed_url":"https://feed.invalid/cedar.rss","copy_count":0,"created_at":0,"updated_at":0,"#
+                          + #""explicit":false,"raw_medium":"music","tracks":[],"live_items":[\#(item)]}"#)
+        case "/v1/live-items":
+            let view = url.queryItems?.first { $0.name == "view" }?.value
+            let rows: [String]
+            switch view {
+            case "now":
+                rows = [
+                    reminderRow(feedGuid: cedarFeedGuid, feed: cedarTitle, guid: cedarItemGuid, title: "Needle & Pine"),
+                    reminderRow(feedGuid: reminderGuid(802), feed: "Juniper Room Radio",
+                                guid: reminderGuid(812), title: "Side Street Stereo")
+                ]
+            case "upcoming":
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = timeZone
+                let today = calendar.startOfDay(for: now)
+                let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+                let sixthDay = calendar.date(byAdding: .day, value: 6, to: today)!
+                rows = [
+                    reminderRow(feedGuid: reminderGuid(803), feed: "Homegrown Hits Radio",
+                                guid: reminderGuid(813), title: "Homegrown Hits", start: now.addingTimeInterval(40 * 60)),
+                    reminderRow(feedGuid: reminderGuid(804), feed: "Maple Loft Radio",
+                                guid: reminderGuid(814), title: "The Sunday Groove",
+                                start: calendar.date(bySettingHour: 18, minute: 0, second: 0, of: tomorrow)),
+                    reminderRow(feedGuid: reminderGuid(805), feed: "North Window FM",
+                                guid: reminderGuid(815), title: "Midnight on Vinyl",
+                                start: calendar.date(bySettingHour: 21, minute: 0, second: 0, of: sixthDay))
+                ]
+            case "all" where url.queryItems?.contains(URLQueryItem(name: "status", value: "ended")) == true:
+                rows = []
+            default:
+                return nil
+            }
+            return list("[\(rows.joined(separator: ","))]")
+        default:
+            return nil
+        }
+    }
+
+    private static func reminderGuid(_ suffix: Int) -> String { "a1a1a1a1-0000-4000-8000-000000000\(suffix)" }
+
+    private static func reminderItem(guid: String, title: String, start: Date?) -> String {
+        let schedule = start.map { #""scheduled_start":\#(Int64($0.timeIntervalSince1970)),"# }
+            ?? #""enclosure_url":"https://live.invalid/stream","enclosure_type":"audio/mpeg","#
+        let status = start == nil ? "live" : "pending"
+        return #"{"live_item_guid":"\#(guid)","title":"\#(title)","status":"\#(status)","#
+            + schedule + #""confirming_relay":false,"explicit":false,"link_scheme_added":false,"#
+            + #""in_now_view":\#(start == nil),"in_upcoming_view":\#(start != nil),"alternate_enclosures":[],"live_values":[]}"#
+    }
+
+    private static func reminderRow(feedGuid: String, feed: String, guid: String, title: String,
+                                    start: Date? = nil) -> String {
+        let item = reminderItem(guid: guid, title: title, start: start)
+        return #"{"feed_guid":"\#(feedGuid)","feed_title":"\#(feed)","# + item.dropFirst()
     }
 
     private static func newItemsAnswer(path: String) -> String? {

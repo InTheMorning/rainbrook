@@ -76,6 +76,8 @@
 	<string>Artiste</string>
 	<key>Artists</key>
 	<string>Artistes</string>
+	<key>Artists I follow</key>
+	<string>Artistes que je suis</string>
 	<key>Artists and labels</key>
 	<string>Artistes et labels</string>
 	<key>At end of queue</key>
@@ -218,6 +220,8 @@
 	<string>Suivi</string>
 	<key>Forward 30 seconds</key>
 	<string>Avancer de 30 secondes</string>
+	<key>From a feed</key>
+	<string>À partir d’un flux</string>
 	<key>Full Screen</key>
 	<string>Plein écran</string>
 	<key>Go live</key>
@@ -288,6 +292,8 @@
 	<string>Music Index</string>
 	<key>My Stations</key>
 	<string>Mes stations</string>
+	<key>My stations</key>
+	<string>Mes stations</string>
 	<key>Name</key>
 	<string>Nom</string>
 	<key>Names from Music Index did not load. The next change of the text tries again.</key>
@@ -338,6 +344,8 @@
 	<string>Non connecté</string>
 	<key>Nothing is live or starting soon.</key>
 	<string>Rien n’est en direct ou sur le point de commencer.</string>
+	<key>Notifications</key>
+	<string>Notifications</string>
 	<key>Now playing</key>
 	<string>En cours de lecture</string>
 	<key>Number or symbol</key>
@@ -424,6 +432,8 @@
 	<string>Rainbrook n’a pas d’audio qu’il peut lire pour cet élément.</string>
 	<key>Rainbrook is free software under the GNU AGPL 3.0.</key>
 	<string>Rainbrook est un logiciel libre sous licence GNU AGPL 3.0.</string>
+	<key>Rainbrook sends a notification when a show goes live. The node keeps an address of this phone and the shows that you select. When you turn all of them off, the node deletes them.</key>
+	<string>Rainbrook envoie une notification quand une émission passe en direct. Le nœud conserve une adresse de ce téléphone et les émissions que vous choisissez. Quand vous les désactivez toutes, le nœud les supprime.</string>
 	<key>Recently live</key>
 	<string>Récemment en direct</string>
 	<key>Recipient</key>
@@ -434,6 +444,8 @@
 	<string>Sorties</string>
 	<key>Relevance</key>
 	<string>Pertinence</string>
+	<key>Remove</key>
+	<string>Retirer</string>
 	<key>Remove Download</key>
 	<string>Supprimer le téléchargement</string>
 	<key>Remove from Library</key>
@@ -498,6 +510,8 @@
 	<string>Émission</string>
 	<key>Shows</key>
 	<string>Émissions</string>
+	<key>Shows with the bell on</key>
+	<string>Émissions avec la cloche activée</string>
 	<key>Shuffle</key>
 	<string>Aléatoire</string>
 	<key>Songs</key>
@@ -606,6 +620,8 @@
 	<string>Ce n’est pas un lien Nostr Wallet Connect.</string>
 	<key>This is not a wallet connection link.</key>
 	<string>Ce n’est pas un lien de connexion de portefeuille.</string>
+	<key>This node sends no notifications.</key>
+	<string>Ce nœud n’envoie pas de notifications.</string>
 	<key>This playlist was deleted.</key>
 	<string>Cette liste de lecture a été supprimée.</string>
 	<key>This wallet does not support keysend. Streaming payments need keysend.</key>
@@ -650,5 +666,13 @@
 	<string>musicindex n’est pas disponible</string>
 	<key>on this iPhone</key>
 	<string>sur cet iPhone</string>
+	<key>push.code.body</key>
+	<string>Ouvrez Rainbrook pour terminer la configuration des notifications.</string>
+	<key>push.live.body</key>
+	<string>%@</string>
+	<key>push.live.body.untitled</key>
+	<string>En direct</string>
+	<key>push.live.title</key>
+	<string>%@ est en direct</string>
 </dict>
 </plist>

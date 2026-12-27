@@ -1083,6 +1083,22 @@
         }
       }
     },
+    "Artists I follow": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artistes que je suis"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artistes que je suis"
+          }
+        }
+      }
+    },
     "Artists and labels": {
       "localizations": {
         "fr": {
@@ -2365,6 +2381,22 @@
         }
       }
     },
+    "From a feed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À partir d’un flux"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À partir d’un flux"
+          }
+        }
+      }
+    },
     "Full Screen": {
       "localizations": {
         "fr": {
@@ -2925,6 +2957,22 @@
         }
       }
     },
+    "My stations": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes stations"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes stations"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "fr": {
@@ -3333,6 +3381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rien n’est en direct ou sur le point de commencer."
+          }
+        }
+      }
+    },
+    "Notifications": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
           }
         }
       }
@@ -4031,6 +4095,22 @@
         }
       }
     },
+    "Rainbrook sends a notification when a show goes live. The node keeps an address of this phone and the shows that you select. When you turn all of them off, the node deletes them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbrook envoie une notification quand une émission passe en direct. Le nœud conserve une adresse de ce téléphone et les émissions que vous choisissez. Quand vous les désactivez toutes, le nœud les supprime."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbrook envoie une notification quand une émission passe en direct. Le nœud conserve une adresse de ce téléphone et les émissions que vous choisissez. Quand vous les désactivez toutes, le nœud les supprime."
+          }
+        }
+      }
+    },
     "Recently live": {
       "localizations": {
         "fr": {
@@ -4107,6 +4187,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pertinence"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer"
           }
         }
       }
@@ -4629,6 +4725,22 @@
         }
       }
     },
+    "Shows with the bell on": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Émissions avec la cloche activée"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Émissions avec la cloche activée"
+          }
+        }
+      }
+    },
     "Shuffle": {
       "localizations": {
         "fr": {
@@ -4971,22 +5083,6 @@
         }
       }
     },
-    "The artists and podcasters that receive this boost also receive the message and your name.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les artistes et les podcasteurs qui reçoivent ce boost reçoivent aussi le message et votre nom."
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les artistes et les baladodiffuseurs qui reçoivent ce boost reçoivent aussi le message et votre nom."
-          }
-        }
-      }
-    },
     "The Library could not be saved. Try again.": {
       "localizations": {
         "fr": {
@@ -5079,6 +5175,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les artistes et les baladodiffuseurs qui reçoivent un boost reçoivent aussi le message du boost et votre nom."
+          }
+        }
+      }
+    },
+    "The artists and podcasters that receive this boost also receive the message and your name.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les artistes et les podcasteurs qui reçoivent ce boost reçoivent aussi le message et votre nom."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les artistes et les baladodiffuseurs qui reçoivent ce boost reçoivent aussi le message et votre nom."
           }
         }
       }
@@ -5499,6 +5611,22 @@
         }
       }
     },
+    "This node sends no notifications.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce nœud n’envoie pas de notifications."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce nœud n’envoie pas de notifications."
+          }
+        }
+      }
+    },
     "This playlist was deleted.": {
       "localizations": {
         "fr": {
@@ -5847,6 +5975,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "sur cet iPhone"
+          }
+        }
+      }
+    },
+    "push.code.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Rainbrook to finish the notification setup."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez Rainbrook pour terminer la configuration des notifications."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez Rainbrook pour terminer la configuration des notifications."
+          }
+        }
+      }
+    },
+    "push.live.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
+        }
+      }
+    },
+    "push.live.body.untitled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live now"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En direct"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En direct"
+          }
+        }
+      }
+    },
+    "push.live.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is live"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est en direct"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est en direct"
           }
         }
       }

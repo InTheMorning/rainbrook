@@ -12,13 +12,13 @@ final class SettingsRootTests: XCTestCase {
                             savedFilterText: "-host:wavlake.com", nodeHost: "node.example"
                         )
                         XCTAssertEqual(groups.map { $0.map(\.kind) }, [
-                            [.library, .playback, .savedFilter, .explicitContent], [.wallet, .boosts], [.node, .diagnostics], [.about]
+                            [.library, .playback, .savedFilter, .explicitContent], [.notifications], [.wallet, .boosts], [.node, .diagnostics], [.about]
                         ])
                         let rows = groups.flatMap { $0 }
-                        XCTAssertEqual(rows.map(\.title), ["Library", "Playback", "Saved filter", "Show explicit content", "Wallet", "Boosts", "Node", "Diagnostics",
+                        XCTAssertEqual(rows.map(\.title), ["Library", "Playback", "Saved filter", "Show explicit content", "Notifications", "Wallet", "Boosts", "Node", "Diagnostics",
                                                          "About"])
                         XCTAssertEqual(rows.map(\.value), [
-                            download ? "Auto-download on" : "Auto-download off", quality.label, "-host:wavlake.com", nil,
+                            download ? "Auto-download on" : "Auto-download off", quality.label, "-host:wavlake.com", nil, nil,
                             connected ? "Connected" : "Not connected", enabled ? "Auto-boost on" : "Auto-boost off",
                             "node.example", nil, nil
                         ])
@@ -32,8 +32,11 @@ final class SettingsRootTests: XCTestCase {
     func testTilesHaveAPlainGlyphAndThreeToOneWithWhite() throws {
         let rows = SettingsRoot.groups(downloadWhatYouAdd: false, streamQuality: .high, walletConnected: false,
                                        autoBoostOn: false, savedFilterText: "", nodeHost: "node.example").flatMap { $0 }
-        XCTAssertEqual(rows.map(\.symbol), ["books.vertical", "play", "line.3.horizontal.decrease", "eye", "creditcard", "bolt",
+        XCTAssertEqual(rows.map(\.symbol), ["books.vertical", "play", "line.3.horizontal.decrease", "eye", "bell", "creditcard", "bolt",
                                            "globe", "stethoscope", "info"])
+        let notifications = try XCTUnwrap(rows.first { $0.kind == .notifications })
+        XCTAssertEqual(notifications.accessibilityID, "settingsRow-Notifications")
+        XCTAssertEqual(notifications.tile, ColorTokens.accent)
         let explicit = try XCTUnwrap(rows.first { $0.kind == .explicitContent })
         XCTAssertEqual(explicit.accessibilityID, "settingsRow-Show explicit content")
         XCTAssertEqual(explicit.tile.dark, "#BF5AF2")

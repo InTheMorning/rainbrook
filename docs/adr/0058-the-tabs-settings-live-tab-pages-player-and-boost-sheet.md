@@ -39,6 +39,8 @@
   (musicindex ADR 0171 R-QUEUELOOK-2).
 - Revised: 2026-12-26, items 27 and 53. The sender name has its own section on the Boosts screen, and the boost sheet has
   the row **Your name** (musicindex ADR 0145 R-ABOUT-5).
+- Revised: 2026-12-27, items 12, 82 and 85 and the new items 125 to 127. The rows of the Live tab have a bell, and the
+  Settings root has the row **Notifications** (musicindex ADR 0172 R-PUSH-11).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -72,6 +74,7 @@
     R-EXPLICIT-2 to R-EXPLICIT-7: items 101 to 109 and item 117.
   - musicindex ADR 0167 (`docs/adr/0167-the-information-sheet-of-the-phone-apps.md` in musicindex), R-INFOSHEET-1 to
     R-INFOSHEET-7, and musicindex ADR 0166 R-PAGEHEADER-1 items 3 and 4: items 118 to 123.
+  - musicindex ADR 0172 (`docs/adr/0172-a-node-service-sends-the-live-now-push.md` in musicindex), R-PUSH-7 and R-PUSH-11: items 125 to 127.
   - [ADR 0032](0032-curiohoster-socket-io-live-value.md) items 13 to 15 (the live value of a live item and of a
     station from a feed).
 - Changes: [ADR 0007](0007-nwc-wallet-configuration.md) §Settings. The wallet items are on the **Wallet** screen.
@@ -236,8 +239,9 @@ Settings root.
 
 ### The Settings root
 
-12. The Settings tab has a list with nine rows in four groups, in this sequence:
+12. The Settings tab has a list with ten rows in five groups, in this sequence:
     - **Library**, **Playback**, **Saved filter** and **Show explicit content**
+    - **Notifications**
     - **Wallet** and **Boosts**
     - **Node** and **Diagnostics**
     - **About**
@@ -255,6 +259,7 @@ Settings root.
     - In French, the values of **Library** and **Boosts** are only "Activé" or "Désactivé" (open for the operator).
     - **Saved filter**: the saved text, or "Off" (item 66).
     - **Node**: the host of the node address. ADR 0056 gives the page **Node** (musicindex ADR 0157 R-NODE-7).
+    - **Notifications**: no value (item 127).
     - **Diagnostics**: no value.
     - **About**: no value. musicindex ADR 0145 R-ABOUT-1 to R-ABOUT-3 give its screen and the Licenses screen.
 13. The footer below the last group is "Each change applies at once." Below it is the version line of musicindex ADR 0083
@@ -668,8 +673,8 @@ the parts of Rainbrook.
 81. A row has **Play** when `canPlay` is true (R-LIVETAB-3 item 1). A row shows the live dot and **Live now** only when
     `showsLiveDot` is true (R-LIVETAB-3 item 4).
 82. A row has **Add** when `added` is false, and **Added** when it is true (R-LIVETAB-3 items 2 and 3). **Add** sends
-    `AddFeed` to the crate station list with the feed GUID, the group, the live item GUID, the title and the image of
-    the row. **Added** is not active.
+    `AddFeed` to the crate station list with the feed GUID, the group, the live item GUID, the feed title and the image
+    of the row. With no feed title, it sends the title of the live item. **Added** is not active. The bell of item 125 is before **Add**.
 83. After each change of the station list, the app sends `Stations` with `StationListView.feedGuids` to `LiveTabList`
     (api task 027, §The Live tab item 8).
 
@@ -679,7 +684,8 @@ the parts of Rainbrook.
     live** of the followed feeds (R-STATION-1 items 1 and 3, musicindex ADR 0155 R-NEW-9). ADR 0057 §The Live tab
     gives the rows of these sections. A section with no row does not show, except the station list.
 85. The station list shows the rows of `StationListView` in its order, with the two kinds in one list (R-STATION-1
-    item 1). A row shows the name. A typed station also shows the host of its stream. A station from a feed also
+    item 1). A row shows the name. The second line of a typed station is its stream URL. A station from a feed has
+    the second line "From a feed" and the bell of item 125 (musicindex ADR 0172 R-PUSH-11 item 6). It also
     shows its image, the live dot when `showsLiveDot` is true, **Off air** for the state `OffAir`, and the text of
     the state `Failed`.
 86. A tap on a row with `canPlay` selects the station and sends `Play`. The app plays the sources of the play result
@@ -695,6 +701,15 @@ the parts of Rainbrook.
 90. When **My Stations** opens, the app sends `Open` to the crate station list, so each station from a feed reads its
     feed (R-STATION-2 item 2). The crate refuses a 21st station of any kind (R-STATION-1 item 2). The app shows the
     error text of the crate.
+
+### The bells
+
+125. A row of **Music** and **Podcasts**, and a station from a feed in **My Stations**, has a bell (musicindex ADR 0172
+    R-PUSH-7 and R-PUSH-11 items 1, 4 and 6). The row has no bell when `PushModel.bell` gives no value. The bell, its
+    pill and its spoken name use the feed title. This is a Rainbrook choice, open for the operator.
+126. The start time of an upcoming row comes from `startTimeText` of the crate (R-PUSH-11 item 2). The app formats the
+    clock and the date in the language of the labels.
+127. The page **Notifications** has the parts of R-PUSH-11 items 8 and 9.
 
 ### Playback of a station
 
@@ -759,7 +774,7 @@ Settings. The two apps keep one place.
 - A change cannot be canceled as a group. A listener who changes a value by mistake changes it back.
 - The page read of a release, a playlist and a curator gets one more include. It adds no request.
 - The boost sheet and the **Boost history** screen show one history view.
-- The Settings root has nine rows. The launch argument of the saved filter stays for the simulator checks.
+- The Settings root has ten rows. The launch argument of the saved filter stays for the simulator checks.
 - The Live tab opens on **Music** the first time. A person who follows artists selects **My Stations** to see the
   followed sections.
 - Each play of a station from a feed needs a read of the index.
@@ -804,7 +819,7 @@ Settings. The two apps keep one place.
 - A Core test: the Live tab model gives the sections of item 5 in that sequence, and hides each empty section except
   **Stations**.
 - `MainControlSymbolTests`: the main control of the player and the mini player has the filled circle symbols (item 39).
-- `SettingsRootTests`: the Settings root model gives the four groups of item 12, in that sequence. Each row has a plain
+- `SettingsRootTests`: the Settings root model gives the five groups of item 12, in that sequence. Each row has a plain
   glyph and a tile color with 3:1 or more. The **Saved filter** value is "Off" for an empty text and for a text with only
   spaces, and the trimmed text for other text (items 12 and 66).
 - `SavedFilterEditorTests`: the editor model stores a text with no error, keeps the previous text for a text with
@@ -868,7 +883,7 @@ A person must examine these items on an iPhone. Report each item as open until a
 - A row with **Add**, and the same row with **Added** after the tap.
 - A station from a feed that is off air.
 - A typed station and a station from a feed in **My Stations**.
-- Settings shows the four groups of item 12, each row with its icon tile and its value, and the version line. It has
+- Settings shows the five groups of item 12, each row with its icon tile and its value, and the version line. It has
   no **Done**. Examine the tiles in the two themes.
 - A change of **Stream quality** stays after the screen closes and after a restart of the app.
 - An invalid **Boost amount** shows the error. After the screen closes and opens again, the field shows the last

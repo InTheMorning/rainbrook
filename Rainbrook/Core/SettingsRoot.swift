@@ -2,7 +2,7 @@ import Foundation
 
 /// ADR 0058 item 12: the rows of the Settings root and the Library row. musicindex ADR 0145 R-ABOUT-1 item 1 adds **About**.
 public struct SettingsRootRow: Equatable, Sendable {
-    public enum Kind: Equatable, Hashable, Sendable { case library, playback, savedFilter, explicitContent, wallet, boosts, node, diagnostics, about }
+    public enum Kind: Equatable, Hashable, Sendable { case library, playback, savedFilter, explicitContent, notifications, wallet, boosts, node, diagnostics, about }
     public let kind: Kind
     public let title: String
     public let value: String?
@@ -13,6 +13,7 @@ public struct SettingsRootRow: Equatable, Sendable {
         case .playback: "settingsRow-Playback"
         case .savedFilter: "settingsRow-Saved filter"
         case .explicitContent: "settingsRow-Show explicit content"
+        case .notifications: "settingsRow-Notifications"
         case .wallet: "settingsRow-Wallet"
         case .boosts: "settingsRow-Boosts"
         case .node: "settingsRow-Node"
@@ -28,6 +29,7 @@ public struct SettingsRootRow: Equatable, Sendable {
         case .playback: "play"
         case .savedFilter: "line.3.horizontal.decrease"
         case .explicitContent: "eye"
+        case .notifications: "bell"
         case .wallet: "creditcard"
         case .boosts: "bolt"
         case .node: "globe"
@@ -46,7 +48,7 @@ public struct SettingsRootRow: Equatable, Sendable {
         case .explicitContent: .init(dark: "#BF5AF2", light: "#AF52DE")
         case .wallet: .init(dark: "#248A3D", light: "#248A3D")
         case .boosts: .init(dark: "#B98000", light: "#B98000")
-        case .node: ColorTokens.accent
+        case .notifications, .node: ColorTokens.accent
         case .diagnostics, .about: .init(dark: "#636366", light: "#636366")
         }
     }
@@ -65,6 +67,7 @@ public enum SettingsRoot {
                 .init(kind: .savedFilter, title: appText("Saved filter"), value: savedFilterValue(savedFilterText)),
                 .init(kind: .explicitContent, title: appText("Show explicit content"), value: nil)
             ],
+            [.init(kind: .notifications, title: appText("Notifications"), value: nil)],
             [
                 .init(kind: .wallet, title: appText("Wallet"), value: walletConnected ? appText("Connected") : appText("Not connected")),
                 .init(kind: .boosts, title: appText("Boosts"), value: autoBoostOn ? appText("Auto-boost on") : appText("Auto-boost off"))

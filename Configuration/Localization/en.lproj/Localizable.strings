@@ -14,5 +14,13 @@
 	<string>Show</string>
 	<key>Still#animation</key>
 	<string>Still</string>
+	<key>push.code.body</key>
+	<string>Open Rainbrook to finish the notification setup.</string>
+	<key>push.live.body</key>
+	<string>%@</string>
+	<key>push.live.body.untitled</key>
+	<string>Live now</string>
+	<key>push.live.title</key>
+	<string>%@ is live</string>
 </dict>
 </plist>

@@ -25,12 +25,13 @@ final class FollowsModel: ObservableObject {
         #if DEBUG
         let argument = UserDefaults.standard.string(forKey: MusicIndexClient.baseArgumentKey)
         let choice = MusicIndexClient.base(argument: argument, debugBuild: true)
-        let debugBase = argument != nil && choice.rejected == nil ? choice.base : nil
+        let arguments = ProcessInfo.processInfo.arguments
+        let liveReminders = arguments.contains(UITestLaunchData.liveRemindersArgument)
+        let debugBase = !liveReminders && argument != nil && choice.rejected == nil ? choice.base : nil
         if choice.rejected != nil {
             Self.log.error("The index launch argument is not valid. The app uses the node settings.")
         }
         // The UI tests get fixed search answers and podcast pages (musicindex ADR 0149).
-        let arguments = ProcessInfo.processInfo.arguments
         let http: any MusicIndexHTTP = UITestLaunchData.isRequested(arguments)
             ? UITestIndexHTTP(noPodcasts: arguments.contains(UITestLaunchData.noPodcastsArgument),
                               browseReleases: arguments.contains(UITestLaunchData.browseReleasesArgument),
@@ -38,7 +39,8 @@ final class FollowsModel: ObservableObject {
                               newItems: arguments.contains(UITestLaunchData.newItemsArgument),
                               animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument)
                                   || arguments.contains(UITestLaunchData.animatedCopyArgument),
-                              singles: arguments.contains(UITestLaunchData.singlesArgument))
+                              singles: arguments.contains(UITestLaunchData.singlesArgument),
+                              liveReminders: liveReminders)
             : BrowserHTTP()
         #else
         let debugBase: URL? = nil

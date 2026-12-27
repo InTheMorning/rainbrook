@@ -35,7 +35,8 @@ struct RainbrookApp: App {
                 newItems: arguments.contains(UITestLaunchData.newItemsArgument),
                 animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument),
                 animatedCopy: arguments.contains(UITestLaunchData.animatedCopyArgument),
-                singles: arguments.contains(UITestLaunchData.singlesArgument)
+                singles: arguments.contains(UITestLaunchData.singlesArgument),
+                liveReminders: arguments.contains(UITestLaunchData.liveRemindersArgument)
             )
             Task { try? await WalletStore(secrets: KeychainSecretStore()).remove() }
         }

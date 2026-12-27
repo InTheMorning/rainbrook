@@ -112,6 +112,7 @@ struct SettingsView<MiniPlayerView: View>: View {
                     switch route {
                     case .root(.library): LibrarySettingsView()
                     case .root(.playback): PlaybackSettingsView()
+                    case .root(.notifications): NotificationsSettingsView()
                     case .root(.wallet): WalletSettingsView(model: wallet)
                     case .root(.boosts): BoostsSettingsView(wallet: wallet, boostStatus: boostStatus)
                     case .root(.savedFilter): SavedFilterSettingsView(store: savedFilter)

@@ -14,6 +14,9 @@ final class LibraryPlaylistsUITests: XCTestCase {
 
         let wallet = app.navigationBars["Wallet"]
         XCTAssertTrue(wallet.waitForExistence(timeout: 10))
+        // The page shows a spinner until the Keychain read ends. The audit examines the loaded page.
+        let paste = app.buttons["walletPaste"].firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: 30))
         try auditAccessibility(of: app, screen: "boost-no-wallet-mini-player-wallet")
         wallet.buttons["Done"].tap()
         let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: wallet)
@@ -29,6 +32,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
 
         heart.tap()
         XCTAssertTrue(wallet.waitForExistence(timeout: 10))
+        XCTAssertTrue(paste.waitForExistence(timeout: 30))
         attach(app, "boost-no-wallet-wallet")
         try auditAccessibility(of: app, screen: "boost-no-wallet-player-wallet")
     }

@@ -134,9 +134,7 @@ enum AccessibilityAuditBaseline {
         .init(screen: "boost-no-wallet-player-wallet", type: "dynamicType", element: "9 '' 'Done'"),
         .init(screen: "boost-no-wallet-player-wallet", type: "contrast",
               element: "48 '' 'Copy the connection text from your wallet, then tap Paste. Or scan its connection QR code.'"),
-        // The player of the test station. The Library state icon is smaller than 44 points, and the station line does
-        // not grow with the text size. Cause: open defects.
-        .init(screen: "boost-no-wallet-player", type: "hitRegion", element: "1 'songStateButton' 'Not in Library'"),
+        // The player of the test station. The station line does not grow with the text size. Cause: an open defect.
         .init(screen: "boost-no-wallet-player", type: "dynamicType", element: "48 '' 'Test Station'"),
         // musicindex ADR 0173: the player with a queue track. The time labels are secondary text, and the title in the
         // navigation bar does not change its size. The title shows on one line. Cause: open defects
@@ -182,7 +180,8 @@ enum AccessibilityAuditBaseline {
               element: "48 '' 'The artists of the items in your Library and the artists that you follow.'"),
         .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "artist-downloads", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Releases'"),
+        .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Singles'"),
+        .init(screen: "artist-downloads", type: "contrast", element: "48 '' '2'"),
         .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Artist · 2 releases'"),
         // The New segment (musicindex ADR 0155) and the release page that a New track row opens. The mini player
         // title has the issues of the other screens. The subtitle of a New row, the section heading and the

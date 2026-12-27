@@ -139,10 +139,6 @@ struct SettingsView<MiniPlayerView: View>: View {
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .task {
-                await wallet.load()
-            }
-            .onReceive(WalletLinkPresenter.shared.connected) { Task { await wallet.load() } }
             .onChange(of: walletConnected) {
                 if isTabRoot { Task { await boost.refreshWalletConnection() } }
             }
@@ -152,6 +148,10 @@ struct SettingsView<MiniPlayerView: View>: View {
                 }
             }
         }
+        // On the stack, not on the root list. The Boost button opens the sheet with the Wallet page on the stack, and
+        // then the root list does not appear.
+        .task { await wallet.load() }
+        .onReceive(WalletLinkPresenter.shared.connected) { Task { await wallet.load() } }
     }
 
     // MARK: - Version

@@ -322,8 +322,14 @@ extension View {
     /// ADR 0058 §The tabs item 2: the mini player stays above the tabs, and the keyboard covers it, as in the system
     /// music apps. Without the keyboard, the content has a bottom inset of the mini player height. With the keyboard,
     /// the keyboard inset alone applies, so that the last row ends directly above the keyboard.
+    /// The Settings sheet has no mini player (`EmptyView`) and gets no inset.
+    @ViewBuilder
     func miniPlayerInset<Bar: View>(_ bar: Bar) -> some View {
-        modifier(MiniPlayerInset(bar: bar))
+        if Bar.self == EmptyView.self {
+            self
+        } else {
+            modifier(MiniPlayerInset(bar: bar))
+        }
     }
 }
 

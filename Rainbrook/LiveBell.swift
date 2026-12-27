@@ -36,7 +36,7 @@ struct LiveBellButton: View {
             defer { changing = false }
             if await model.setBell(feedGuid: feedGuid, on: on, group: group, title: title),
                on, model.bell(feedGuid: feedGuid) == true {
-                undoCenter.bellOn(feedGuid: feedGuid, title: title, group: group)
+                undoCenter.bellOn(feedGuid: feedGuid, title: title)
             }
         }
     }

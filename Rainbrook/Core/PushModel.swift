@@ -173,7 +173,7 @@ public final class PushModel {
     // MARK: - The choices
 
     /// Each change to on asks for the system permission first. It gives false after a refusal, and the choice stays as it
-    /// was. A change to off and `removeBell` need no permission.
+    /// was. A change to off, `removeBell` and `undoBell` need no permission.
     @discardableResult
     public func setStations(_ on: Bool) async -> Bool { await change(.setStations(on: on), on: on) }
 
@@ -187,6 +187,9 @@ public final class PushModel {
 
     /// Clears the stored choice of the show. The two switches then control the show again.
     public func removeBell(feedGuid: String) async { _ = await change(.removeBell(feedGuid: feedGuid), on: false) }
+
+    /// Puts back the choice from before the last `setBell` with `on` true, for **Undo** of the bell pill.
+    public func undoBell(feedGuid: String) async { _ = await change(.undoBell(feedGuid: feedGuid), on: false) }
 
     /// The state of the bell, or nil when the row has no bell.
     public func bell(feedGuid: String) -> Bool? {

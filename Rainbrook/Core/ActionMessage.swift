@@ -17,7 +17,7 @@ public enum ActionMessage {
         case station(StationDeletion)
         case upNext([IndexedQueueItem])
         case heard(rowId: String)
-        case bell(feedGuid: String, group: MediumGroup, title: String)
+        case bell(feedGuid: String)
 
         public var downloadGuids: Set<String> {
             switch self {

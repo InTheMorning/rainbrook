@@ -37,9 +37,9 @@ struct NotificationsSettingsView: View {
                             }
                             .buttonStyle(.borderless)
                             .padding(.vertical, -12)
+                            .accessibilityLabel(pushBellRemoveLabel(title: bell.title, language: appLanguage))
+                            .accessibilityIdentifier("notificationsBell-\(bell.feedGuid)")
                         }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("notificationsBell-\(bell.feedGuid)")
                     }
                 } header: {
                     Text("Shows with the bell on")

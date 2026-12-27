@@ -35,8 +35,8 @@ final class UndoCenter: ObservableObject {
                             time: undoTime, nowMs: Self.nowMs))
     }
 
-    func bellOn(feedGuid: String, title: String, group: MediumGroup) {
-        apply(pills.bellOn(feedGuid: feedGuid, title: title, group: group, time: undoTime, nowMs: Self.nowMs))
+    func bellOn(feedGuid: String, title: String) {
+        apply(pills.bellOn(feedGuid: feedGuid, title: title, time: undoTime, nowMs: Self.nowMs))
     }
 
     func addedToUpNext(place: UpNextPlace, tracks: Int) {
@@ -100,9 +100,9 @@ final class UndoCenter: ObservableObject {
                     }
                 case .upNext(let items): player?.restoreUpNext(items)
                 case .heard(let rowId): library?.send(.undoMarkHeard(rowId: rowId))
-                case .bell(let feedGuid, let group, let title):
+                case .bell(let feedGuid):
                     Task {
-                        await PushDriver.shared.model.setBell(feedGuid: feedGuid, on: false, group: group, title: title)
+                        await PushDriver.shared.model.undoBell(feedGuid: feedGuid)
                     }
                 }
             case .discard(let data): DownloadModel.shared.commit(data.downloadGuids)

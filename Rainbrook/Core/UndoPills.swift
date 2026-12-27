@@ -30,11 +30,11 @@ public struct UndoPills {
         return send(.removed(undo: number, removal: removal, time: time, nowMs: nowMs))
     }
 
-    public mutating func bellOn(feedGuid: String, title: String, group: MediumGroup,
+    public mutating func bellOn(feedGuid: String, title: String,
                                 time: UndoPillTime, nowMs: UInt64) -> [UndoEffect] {
         let number = nextUndo
         nextUndo += 1
-        data[number] = PendingUndo(removal: nil, undo: .bell(feedGuid: feedGuid, group: group, title: title))
+        data[number] = PendingUndo(removal: nil, undo: .bell(feedGuid: feedGuid))
         return send(.bellOn(undo: number, title: title, time: time, nowMs: nowMs))
     }
 

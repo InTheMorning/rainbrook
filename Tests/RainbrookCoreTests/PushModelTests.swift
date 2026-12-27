@@ -237,6 +237,30 @@ final class PushModelTests: XCTestCase {
         XCTAssertEqual(model.bell(feedGuid: feed), true)
     }
 
+    /// **Undo** puts back each earlier choice: none, off and on.
+    func testUndoPutsBackTheEarlierChoice() async throws {
+        let world = World()
+        let model = try await registered(world)
+        model.setSources(sources(base: base, stations: [feed]))
+        await model.setBell(feedGuid: feed, on: true, group: .podcast, title: "Show")
+        await model.undoBell(feedGuid: feed)
+        XCTAssertEqual(model.view.bells.count, 1)
+
+        await model.setBell(feedGuid: feed, on: false, group: .podcast, title: "Show")
+        await model.setBell(feedGuid: feed, on: true, group: .podcast, title: "Show")
+        await model.undoBell(feedGuid: feed)
+        await model.setStations(true)
+        XCTAssertEqual(model.bell(feedGuid: feed), false)
+
+        await model.removeBell(feedGuid: feed)
+        await model.setStations(false)
+        await model.setBell(feedGuid: feed, on: true, group: .podcast, title: "Show")
+        await model.undoBell(feedGuid: feed)
+        XCTAssertEqual(model.bell(feedGuid: feed), false)
+        await model.setStations(true)
+        XCTAssertEqual(model.bell(feedGuid: feed), true)
+    }
+
     func testARefusalKeepsTheSwitchOff() async throws {
         let world = World()
         world.allowed = false

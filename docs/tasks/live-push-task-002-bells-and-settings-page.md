@@ -2,7 +2,7 @@
 
 - Decision: musicindex ADR 0172 R-PUSH-7 and R-PUSH-11 (`../../musicindex/docs/adr/`). The mockup is
   `../../musicindex-research/research_notes/ui-design/mockups/live-reminders/iphone.html`, frames 2 to 9.
-- The shared logic is in musicindex-lib `a666786`.
+- The shared logic is in musicindex-lib `bd7f2f5`.
 - Before this task: [task 001](live-push-task-001-choices-and-registration.md) gave the choices and the registration.
 
 ## Goal
@@ -32,8 +32,8 @@ A listener can start the push of a show with a bell in the Live tab. The Setting
      its lines. A `TimelineView(.everyMinute)` around the line keeps "in 40 min" correct.
    - The text has no year. This applies to each upcoming row, also in **My Stations**.
 4. `UndoPills.bellOn(...)` sends `PillEvent.bellOn(undo:title:time:nowMs:)` with a number from `nextUndo`.
-   `UndoEnd.putBack` gives `.putBack(.bell(feedGuid:group:title:))`, a new case of `ActionMessage.Undo`. `UndoCenter` then calls
-   `setBell` with `on: false`. The end of a bell undo gives no `discard`. Thus `UndoPills` removes the data of a bell when its pill
+   `UndoEnd.putBack` gives `.putBack(.bell(feedGuid:))`, a new case of `ActionMessage.Undo`. `UndoCenter` then calls
+   `undoBell(feedGuid:)`, which puts back the choice from before the tap. The end of a bell undo gives no `discard`. Thus `UndoPills` removes the data of a bell when its pill
    is no longer the pill in the view and its undo did not run. A pending removal keeps its data.
    `UndoCenter.bellOn` uses the same time selection as `removed` (VoiceOver).
 5. `StationsSection.stationRow`: a station from a feed has the second line "From a feed". A typed station has its full
@@ -55,7 +55,8 @@ A listener can start the push of a show with a bell in the Live tab. The Setting
    - The list **Shows with the bell on** shows `PushView.bells` below the two toggles, also with no push. Each row has the
      title and **Remove**, which calls `removeBell(feedGuid:)`. It clears the stored choice, and the two switches
      control the show again (Operator choice, 2026-12-27). With no bell on, the title of the list does not show. The
-     footer is then below the toggles.
+     footer is then below the toggles. The spoken name of **Remove** is `pushBellRemoveLabel(title:language:)` of the
+     crate.
    - `PushModel` asks for the permission only for a change to on. Thus **Remove** works with the permission off.
 8. The catalog gets four keys that no source uses, because iOS reads them for a push. Give `scripts/check-strings.py` a
    constant with these keys and their English texts. The script then keeps them, adds their English text with `--update`,
@@ -115,14 +116,6 @@ Each choice is open for the operator.
   name.
 - The checkmark of the selected station and the ⋯ button stay in the row of **My Stations**. The mockup shows neither.
 - With no bell on, the page does not show the title **Shows with the bell on**. No frame shows an empty list.
-- VoiceOver reads a row of the list as one button with the show title and "Remove". The mockup has the spoken name
-  "Remove notifications for Homegrown Hits", and no record owns that text.
-
-## Open point
-
-**Undo** of a bell pill calls `setBell` with `on: false`. This stores an "off" that is stronger than the switches, also
-for a show that had no stored choice. musicindex-lib gets an event that puts back the choice from before the tap. The
-call is in one location, in `Rainbrook/UndoCenter.swift`.
 
 ## Mechanical acceptance criteria
 
@@ -136,6 +129,7 @@ Tests in `Tests/RainbrookCoreTests/` prove items 1 to 5. A person or an agent ru
 4. The fixed answers give the five live rows and the push base only with the argument.
 5. `PushModel` removes a bell with the permission off, and it shows no permission question. After **Remove**, the switch
    controls the show again. A bell that is off stays stronger than the switch.
+   **Undo** puts back the earlier choice: none, on or off.
 6. `scripts/check-strings.py` gives no error, and gives an error when a push key is absent.
 
 ## Visual acceptance criteria

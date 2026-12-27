@@ -164,23 +164,5 @@
 			<string>Connecté au portefeuille. %lld méthodes disponibles.</string>
 		</dict>
 	</dict>
-	<key>The stream did not respond within %lld seconds. Check your connection, then tap Play.</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@value@</string>
-		<key>value</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>many</key>
-			<string>Le flux audio n’a pas répondu en %lld secondes. Vérifiez votre connexion, puis touchez Lire.</string>
-			<key>one</key>
-			<string>Le flux audio n’a pas répondu en %lld seconde. Vérifiez votre connexion, puis touchez Lire.</string>
-			<key>other</key>
-			<string>Le flux audio n’a pas répondu en %lld secondes. Vérifiez votre connexion, puis touchez Lire.</string>
-		</dict>
-	</dict>
 </dict>
 </plist>

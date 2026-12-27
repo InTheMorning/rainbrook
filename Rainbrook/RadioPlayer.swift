@@ -1510,10 +1510,7 @@ final class RadioPlayer: ObservableObject {
             if hasPlayed {
                 startDrop(newItem: true)
             } else {
-                streamFailed(
-                    appText("The stream could not play. Check the URL, network connection, and stream format."),
-                    failure: Self.sourceFailure(error)
-                )
+                streamFailed(.couldNotPlay, failure: Self.sourceFailure(error))
             }
             return
         }
@@ -1566,11 +1563,7 @@ final class RadioPlayer: ObservableObject {
             }
             guard let self, self.sessionID == expectedID,
                   self.request.wantsPlayback, !self.hasPlayed, self.state != .playing else { return }
-            self.streamFailed(
-                appText("The stream did not respond within %lld seconds. Check your connection, then tap Play.",
-                        count: seconds),
-                failure: .noAudio
-            )
+            self.streamFailed(.noResponse(seconds: UInt32(seconds)), failure: .noAudio)
         }
     }
 
@@ -1615,7 +1608,7 @@ final class RadioPlayer: ObservableObject {
                         self.startDrop(newItem: true)
                         return
                     }
-                    self.streamFailed(appText("The live stream ended. Tap Play to connect again."), failure: Self.sourceFailure(error))
+                    self.streamFailed(.ended, failure: Self.sourceFailure(error))
                 }
                 .store(in: &itemSubscriptions)
         }
@@ -1749,14 +1742,14 @@ final class RadioPlayer: ObservableObject {
     /// The player item failed, the connection time limit ended, or the stream ended.
     /// If the trial gives a next source, this function starts it. Else it calls `fail`.
     /// The next source keeps the active audio session and the playback request.
-    private func streamFailed(_ message: String, failure: SourceFailure) {
+    private func streamFailed(_ error: StreamStartError, failure: SourceFailure) {
         // musicindex ADR 0150 R-SOURCEORDER-2: a source that fails before the first audio gives the next source. After
         // the first audio the trial keeps the source until the recovery ends (item 4). Before the audio session is
         // active, the source is not the cause of the failure.
         PlaybackDiagnostics.record("Source failed: \(failure)")
         guard let trial = sourceTrial, sessionActive, request.wantsPlayback,
               let next = playerSources.failed(failure, in: trial) else {
-            fail(message)
+            fail(streamStartErrorMessage(error: error, language: appLanguage))
             return
         }
         startNextSource(next)

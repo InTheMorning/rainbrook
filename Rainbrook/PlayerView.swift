@@ -227,6 +227,8 @@ struct PlayerView: View {
                             .font(.body)
                             .foregroundStyle(player.state.errorMessage == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.danger))
                             .multilineTextAlignment(.center)
+                            // The cover takes the height first. It becomes smaller, so the full text shows.
+                            .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("playbackStatus")
                     }
                     if let guid = trackInfo.song?.itemGuid { LibraryRowFailureLine(anchorID: guid) }

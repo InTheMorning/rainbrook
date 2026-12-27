@@ -81,9 +81,9 @@ final class PushModelTests: XCTestCase {
         return model
     }
 
-    private func sources(base: String?, stations: [String] = [], artists: [String] = [],
+    private func sources(base: String?, isNodeRead: Bool = true, stations: [String] = [], artists: [String] = [],
                          artistsKnown: Bool = true) -> PushSources {
-        PushSources(base: base, showExplicit: false,
+        PushSources(base: base, isNodeRead: isNodeRead, showExplicit: false,
                     stationFeeds: stations.map { PushFeed(feedGuid: $0, group: .podcast) },
                     artistFeeds: artists.map { LibraryPushFeed(feedGuid: $0, explicit: false, group: .music) },
                     artistFeedsKnown: artistsKnown)
@@ -151,6 +151,22 @@ final class PushModelTests: XCTestCase {
         try await settle()
         XCTAssertEqual(world.journal, [])
         XCTAssertEqual(next.bell(feedGuid: feed), true)
+    }
+
+    /// R-PUSH-9 item 10: with no address of the push sender, only a node that the app read deletes the registration.
+    func testANodeThatIsNotReadKeepsTheRegistration() async throws {
+        let world = World()
+        _ = try await registered(world)
+        let stored = world.text
+        world.clear()
+        let next = model(world)
+        next.setSources(sources(base: nil, isNodeRead: false))
+        next.open()
+        try await settle()
+        XCTAssertEqual(world.journal, [])
+        XCTAssertEqual(world.text, stored)
+        next.setSources(sources(base: nil))
+        try await wait("the delete") { world.journal.contains("DELETE /v1/push/registrations/id1") }
     }
 
     func testTheLastBellOffDeletesTheRegistration() async throws {

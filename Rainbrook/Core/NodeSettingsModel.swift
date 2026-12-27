@@ -102,6 +102,8 @@ public final class NodeSettingsModel {
     public private(set) var isChecking = false
     public private(set) var result: Result?
     public var settings: NodeSettingsDraft { snapshot.settings }
+    /// The stored addresses come from a read of the node, and not from the defaults of the app.
+    public var isNodeRead: Bool { snapshot.lastGoodRead != nil }
     public var host: String { URL(string: settings.address)?.host ?? settings.address }
     public var indexBase: URL { debugIndexBase ?? URL(string: services.index) ?? URL(string: defaultNode())! }
 

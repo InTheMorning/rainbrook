@@ -5179,22 +5179,6 @@
         }
       }
     },
-    "The live stream ended. Tap Play to connect again.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le flux en direct est terminé. Touchez Lire pour vous reconnecter."
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le flux en direct est terminé. Touchez Lire pour vous reconnecter."
-          }
-        }
-      }
-    },
     "The node gave a list that is not valid.": {
       "localizations": {
         "fr": {
@@ -5351,92 +5335,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le secret dans le lien n’est pas correct."
-          }
-        }
-      }
-    },
-    "The stream could not play. Check the URL, network connection, and stream format.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de lire le flux audio. Vérifiez l’URL, la connexion réseau et le format du flux audio."
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de lire le flux audio. Vérifiez l’URL, la connexion réseau et le format du flux audio."
-          }
-        }
-      }
-    },
-    "The stream did not respond within %lld seconds. Check your connection, then tap Play.": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "The stream did not respond within %lld second. Check your connection, then tap Play."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "The stream did not respond within %lld seconds. Check your connection, then tap Play."
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Le flux audio n’a pas répondu en %lld seconde. Vérifiez votre connexion, puis touchez Lire."
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Le flux audio n’a pas répondu en %lld secondes. Vérifiez votre connexion, puis touchez Lire."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Le flux audio n’a pas répondu en %lld secondes. Vérifiez votre connexion, puis touchez Lire."
-                }
-              }
-            }
-          }
-        },
-        "fr-CA": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Le flux audio n’a pas répondu en %lld seconde. Vérifiez votre connexion, puis touchez Lire."
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Le flux audio n’a pas répondu en %lld secondes. Vérifiez votre connexion, puis touchez Lire."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Le flux audio n’a pas répondu en %lld secondes. Vérifiez votre connexion, puis touchez Lire."
-                }
-              }
-            }
           }
         }
       }

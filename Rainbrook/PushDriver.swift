@@ -58,7 +58,8 @@ final class PushDriver {
         guard let follows else { return nil }
         let artists = follows.library.contents.artistPush
         return PushSources(
-            base: follows.nodeSettings.services.push, showExplicit: SavedCatalogFilter.shared.showExplicit,
+            base: follows.nodeSettings.services.push, isNodeRead: follows.nodeSettings.isNodeRead,
+            showExplicit: SavedCatalogFilter.shared.showExplicit,
             stationFeeds: pushStationFeeds(rows: StationsModel.shared.view.rows),
             artistFeeds: artists.feeds, artistFeedsKnown: artists.known)
     }

@@ -146,21 +146,5 @@
 			<string>Connected to the wallet. %lld methods available.</string>
 		</dict>
 	</dict>
-	<key>The stream did not respond within %lld seconds. Check your connection, then tap Play.</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@value@</string>
-		<key>value</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>one</key>
-			<string>The stream did not respond within %lld second. Check your connection, then tap Play.</string>
-			<key>other</key>
-			<string>The stream did not respond within %lld seconds. Check your connection, then tap Play.</string>
-		</dict>
-	</dict>
 </dict>
 </plist>

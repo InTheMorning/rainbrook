@@ -410,7 +410,8 @@ This section restates the live rules of ADR 0014, with the changes of ADR 0028, 
     - The artist, if there is one.
     - The album and the date line of ADR 0031 §The date line.
     - The live line of ADR 0035 §The HLS window and the auto-boost heart of ADR 0047 §The signals.
-    - One status line. It shows while the app waits for the network, is interrupted or fails, and when no station
+    - One status text. It uses the lines that it needs, and then the cover becomes smaller (musicindex ADR 0165
+      R-VIDEO-4 item 4). It shows while the app waits for the network, is interrupted or fails, and when no station
       is selected. It does not show while the stream plays, because the main control shows that state. It does not
       show while the app is stopped with a selected station, because **Play** shows that state.
     - The controls of ADR 0035 §The sources and §The player screen. The main control is a filled circle with the

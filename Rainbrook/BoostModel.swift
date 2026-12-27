@@ -644,7 +644,7 @@ final class BoostModel: ObservableObject {
     ) {
         switch decision {
         case .skip(let reason):
-            Self.log.notice("Boost skipped: \(Self.reasonName(reason), privacy: .public)")
+            Self.log.notice("Boost skipped: \(boostSkipLogName(reason: reason), privacy: .public)")
             // ADR 0047 §The minimum play time: a tooShort skip adds no block to the records.
             // So a later full play of the same block can still boost.
             if let text = boostSkipText(reason: reason, language: appLanguage) {
@@ -754,7 +754,7 @@ final class BoostModel: ObservableObject {
         let decision = boostDecideManual(amountSats: Int64(amountSats), target: kept.decisionTarget, pairing: pairing)
         switch decision {
         case .skip(let reason):
-            Self.log.notice("Manual boost skipped: \(Self.reasonName(reason), privacy: .public)")
+            Self.log.notice("Manual boost skipped: \(boostSkipLogName(reason: reason), privacy: .public)")
             return ManualBoostOutcome(text: boostSkipText(reason: reason, language: appLanguage) ?? appText("No boost. No V4V track plays."), entryID: nil)
         case .pay(let payload, let parts):
             let sender = BoostSettings.sender(
@@ -1001,22 +1001,6 @@ final class BoostModel: ObservableObject {
             )
         }
         return boostEntryHasRetryableParts(entry: updatedEntry)
-    }
-
-    /// The name of a skip reason for the log. It contains no title and no key.
-    private static func reasonName(_ reason: BoostSkipReason) -> String {
-        switch reason {
-        case .disabled: "disabled"
-        case .noTrack: "noTrack"
-        case .noPayload: "noPayload"
-        case .alreadyPaid: "alreadyPaid"
-        case .outOfScope: "outOfScope"
-        case .songPaidToday: "songPaidToday"
-        case .tooShort: "tooShort"
-        case .overDailyLimit: "overDailyLimit"
-        case .nothingToPay: "nothingToPay"
-        case .never: "never"
-        }
     }
 }
 #endif

@@ -17,14 +17,18 @@ public protocol PushPermission {
 public struct PushSources: Equatable, Sendable {
     /// `Services.push`.
     public var base: String?
+    /// False until the app reads the service list of the node. A nil `base` then does not tell that the node has no
+    /// push sender (R-PUSH-9 item 10).
+    public var isNodeRead: Bool
     public var showExplicit: Bool
     public var stationFeeds: [PushFeed]
     public var artistFeeds: [LibraryPushFeed]
     public var artistFeedsKnown: Bool
 
-    public init(base: String?, showExplicit: Bool, stationFeeds: [PushFeed], artistFeeds: [LibraryPushFeed],
-                artistFeedsKnown: Bool) {
+    public init(base: String?, isNodeRead: Bool, showExplicit: Bool, stationFeeds: [PushFeed],
+                artistFeeds: [LibraryPushFeed], artistFeedsKnown: Bool) {
         self.base = base
+        self.isNodeRead = isNodeRead
         self.showExplicit = showExplicit
         self.stationFeeds = stationFeeds
         self.artistFeeds = artistFeeds
@@ -202,13 +206,14 @@ public final class PushModel {
         if registration == nil { registration = await readRegistration() }
         isAllowed = allowed
         tokenRequested = false
-        // `Start` can send a request immediately. Thus the crate gets the present permission and the code first.
-        refresh()
+        // `Start` can send a request immediately. Thus the crate gets the code first, and the target has the present
+        // permission. With no target, the crate waits for the next one.
+        lastTarget = presentTarget()
         if let code = waitingCode, registration != nil {
             waitingCode = nil
             apply(.code(id: code.id, code: code.code, nowMs: nowMs(), unixSecs: unixSecs()))
         }
-        apply(.start(nowMs: nowMs(), unixSecs: unixSecs()))
+        apply(.start(target: lastTarget, nowMs: nowMs(), unixSecs: unixSecs()))
     }
 
     /// Gives nil when the Keychain gives an error. Then the next opening of the app reads it again, because a new
@@ -225,9 +230,16 @@ public final class PushModel {
         }
     }
 
-    /// Gives the present values to the choices, and their result to the registration.
     private func refresh() {
-        guard let sources, let isAllowed else { return }
+        guard let target = presentTarget(), registration != nil, target != lastTarget else { return }
+        lastTarget = target
+        apply(.target(target: target, nowMs: nowMs(), unixSecs: unixSecs()))
+    }
+
+    /// Gives the present values to the choices. Their result is the target of the registration. It is nil while the app
+    /// does not know the target.
+    private func presentTarget() -> PushTarget? {
+        guard let sources, let isAllowed else { return nil }
         _ = choices.update(event: .inputs(inputs: PushInputs(
             nodeHasPush: nodeHasPush, isAllowed: isAllowed, showExplicit: sources.showExplicit,
             stationFeeds: sources.stationFeeds, artistFeeds: sources.artistFeeds,
@@ -243,13 +255,9 @@ public final class PushModel {
             tokenRequested = true
             requestToken()
         }
-        // The choices give an empty list while the answer of the node is not known. That list is not the list of the
-        // person. With `feedsKnown` true, the crate would delete a good registration at each launch.
-        let target = PushTarget(base: sources.base, address: address, feedGuids: view.notifiedFeeds.map(\.feedGuid),
-                                feedsKnown: nodeHasPush && view.feedsKnown)
-        guard registration != nil, target != lastTarget else { return }
-        lastTarget = target
-        apply(.target(target: target, nowMs: nowMs(), unixSecs: unixSecs()))
+        guard sources.base != nil || sources.isNodeRead else { return nil }
+        return PushTarget(base: sources.base, address: address, feedGuids: view.notifiedFeeds.map(\.feedGuid),
+                          feedsKnown: view.feedsKnown)
     }
 
     private func apply(_ event: PushRegistrationEvent) {

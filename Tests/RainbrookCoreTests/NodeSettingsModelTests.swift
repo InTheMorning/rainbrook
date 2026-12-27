@@ -179,11 +179,13 @@ final class NodeSettingsModelTests: XCTestCase {
             let http = NodeHTTP([list])
             let model = NodeSettingsModel(http: http, defaults: defaults)
             XCTAssertEqual(model.indexBase.absoluteString, defaultNode())
+            XCTAssertFalse(model.isNodeRead)
 
             await model.refreshAtStart()
 
             XCTAssertEqual(model.indexBase.absoluteString, index)
             let restored = NodeSettingsModel(http: http, defaults: defaults)
+            XCTAssertTrue(restored.isNodeRead)
             XCTAssertEqual(restored.services, model.services)
             let requests = await http.requests
             XCTAssertEqual(requests, [try serviceListUrl(node: defaultNode())])

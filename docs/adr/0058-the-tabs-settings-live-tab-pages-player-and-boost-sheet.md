@@ -637,8 +637,8 @@ the parts of Rainbrook.
 106. The mark is the letter "E" in a box with rounded corners, after the title of a row, a tile and a page header
      (R-EXPLICIT-5). A long title gets shorter, and the mark stays in view. VoiceOver reads "Explicit". The crate gives
      the state, and a row with an unknown state has no mark.
-107. **Report This Content** is the last item of a ⋯ menu, before **Cancel** (R-EXPLICIT-6). Its symbol is
-     `exclamationmark.bubble`. The crate gives the label and the message.
+107. **Report This Content** is the last item of a ⋯ menu (R-EXPLICIT-6). In a dialog, it is before **Cancel**. Its
+     symbol is `exclamationmark.bubble`. The crate gives the label and the message.
 108. The report opens a message in the email app of the phone. When no app opens it, a sheet shows the address and the
      message with the button **Copy**.
 109. These menus have no report: the menu of the player state icon, a private feed, a station with a typed address, a

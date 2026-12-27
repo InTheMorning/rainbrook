@@ -1,10 +1,12 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
 import MusicIndexFFI
 import RainbrookCore
 
 @MainActor
 struct LibraryReleasePage: View {
+    var report = ContentReport()
     @EnvironmentObject private var undoCenter: UndoCenter
     let feedGuid: String
     let title: String
@@ -32,6 +34,8 @@ struct LibraryReleasePage: View {
     }
     private var selected: [LibraryTrack] { tracks.filter { selection.selected.contains($0.id) } }
     private var selectable: Set<String> { Set(tracks.map(\.id)) }
+    /// Nil for an item that the index does not hold (musicindex ADR 0164 R-EXPLICIT-6 item 3).
+    private var reportSubject: ReportSubject? { show.flatMap { .page(route: .libraryShow($0), title: pageTitle) } }
     private var copyURL: String? {
         guard case .privateFeed(let source) = release?.librarySource else { return nil }
         return source.url
@@ -46,7 +50,7 @@ struct LibraryReleasePage: View {
                                   trackCount: UInt32(clamping: tracks.count), downloads: states, privateFeed: release?.isPrivate == true,
                                   language: appLanguage)
         List {
-            if release != nil || show != nil { header(tracks: tracks) }
+            if release != nil || show != nil { header(tracks: tracks, actions: actions) }
             if show != nil {
                 let episodes = tracks
                 ForEach(episodes) { track in trackRow(track, in: episodes).earlyCoverRow(track.id) }
@@ -77,7 +81,7 @@ struct LibraryReleasePage: View {
                     }
                     .frame(minWidth: 44, minHeight: 44)
                 } else {
-                    MoreButton { showingMore = true }
+                    pageMenu(tracks: tracks, actions: actions)
                 }
             }
         }
@@ -99,19 +103,40 @@ struct LibraryReleasePage: View {
                             canRemoveDownload: actions.menu.contains(.removeDownloads),
                             downloadWord: actions.downloadWord, removeDownloadsWord: actions.removeDownloadsWord,
                             canAddToPlaylist: !tracks.isEmpty, copyURL: copyURL,
-                            select: tracks.isEmpty ? nil : { selection.start() },
-                            reverse: show == nil ? trackSection.reverseItem(reversed: reversed) : nil,
-                            toggleReverse: { reversed.toggle() },
-                            reportSubject: show.flatMap { .page(route: .libraryShow($0), title: pageTitle) },
                             perform: { act($0, tracks: tracks, wholeRelease: true) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
                 AddToPlaylistSheet(tracks: playlistTracks) {}
             }
         }
+        .contentReportSheet(report)
     }
 
-    private func header(tracks: [LibraryTrack]) -> some View {
+    /// The system menu of the page (ADR 0044 item 45).
+    private func pageMenu(tracks: [LibraryTrack], actions: PageActions) -> some View {
+        PageHeaderMenu(actions: actions,
+                       reverse: show == nil ? trackSection.reverseItem(reversed: reversed) : nil,
+                       canReport: reportSubject != nil,
+                       copyURL: copyURL.map { url in { undoCenter.action(); UIPasteboard.general.string = url } },
+                       removeFromLibrary: release == nil ? nil : { act(.removeFromLibrary, tracks: tracks, wholeRelease: true) },
+                       perform: { menuAction($0, tracks: tracks) })
+    }
+
+    private func menuAction(_ item: PageMenuItem, tracks: [LibraryTrack]) {
+        switch item {
+        case .playNext: act(.playNext, tracks: tracks, wholeRelease: true)
+        case .addToQueue: act(.addToQueue, tracks: tracks, wholeRelease: true)
+        case .download: undoCenter.action(); act(.download, tracks: tracks, wholeRelease: true)
+        case .removeDownloads: act(.removeDownload, tracks: tracks, wholeRelease: true)
+        case .addToPlaylist: undoCenter.action(); act(.addToPlaylist, tracks: tracks, wholeRelease: true)
+        case .select: undoCenter.action(); selection.start()
+        case .reverseOrder: undoCenter.action(); reversed.toggle()
+        case .report: if let reportSubject { report.open(reportSubject) }
+        case .follow, .autoBoost, .supportLinks, .share: break
+        }
+    }
+
+    private func header(tracks: [LibraryTrack], actions: PageActions) -> some View {
         let cover = show?.cover ?? release?.cover
         let subtitle = show.map { PageSubtitle(text: $0.artist, isFallback: false, link: nil) }
         return PageHeaderView(kind: .release, title: pageTitle, isExplicit: show?.isExplicit ?? release?.isExplicit ?? false, subtitle: subtitle, cover: cover,
@@ -131,7 +156,7 @@ struct LibraryReleasePage: View {
                                          release: release, canAdd: false, add: {},
                                          more: { showingMore = true })
                 } else {
-                    MoreButton { showingMore = true }
+                    pageMenu(tracks: tracks, actions: actions).frame(width: MoreButton.width, height: 44)
                 }
             }
         }

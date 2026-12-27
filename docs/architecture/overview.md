@@ -75,6 +75,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `ListSort.swift` | ListSort sorts list items. |
 | `LiveTabModel.swift` | LiveTabModel opens the Live tab and keeps its view (musicindex ADR 0140 R-LIVETAB-1). |
 | `PageHeader.swift` | PageHeader selects the page header content. |
+| `PageMenuGlyph.swift` | PageMenuGlyph gives the glyph of each row of the page menu (musicindex ADR 0166). |
 | `PersonalPlaylists.swift` | PersonalPlaylists stores personal playlists and their tracks. |
 | `QueueContextTitle.swift` | QueueContextTitle gives the name that the saved queue keeps for a Library list, and its text. |
 | `SearchFields.swift` | SearchFields gives the search field list. |

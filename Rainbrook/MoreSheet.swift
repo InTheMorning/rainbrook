@@ -19,11 +19,6 @@ struct MoreSheet: ViewModifier {
     var removeDownloadsWord: String? = nil
     var canAddToPlaylist = false
     var copyURL: String?
-    var select: (() -> Void)? = nil
-    /// ADR 0058 item 35: from 8 tracks, a page with no page menu shows Reverse here. The dialog shows no check mark, so
-    /// the accessible name states the current sequence (musicindex ADR 0054 R-LIST-14 item 3).
-    var reverse: PageReverseItem?
-    var toggleReverse: (() -> Void)?
     /// Nil for an item that the index does not hold (musicindex ADR 0164 R-EXPLICIT-6 item 3).
     var reportSubject: ReportSubject?
     let perform: (MoreAction) -> Void
@@ -52,16 +47,6 @@ struct MoreSheet: ViewModifier {
             if canAddToPlaylist { Button("Add to Playlist…") { performAction(.addToPlaylist) } }
             if let copyURL {
                 Button(PrivateFeedText.copyURL) { undoCenter.action(); UIPasteboard.general.string = copyURL }
-            }
-            if let select {
-                Button("Select") {
-                    undoCenter.action()
-                    select()
-                }
-            }
-            if let reverse, let toggleReverse {
-                Button(reverse.title) { undoCenter.action(); toggleReverse() }
-                    .accessibilityLabel(reverse.accessibleName)
             }
             if canRemove {
                 Button("Remove from Library", role: .destructive) { performAction(.removeFromLibrary) }
@@ -132,6 +117,8 @@ struct MoreButton: View {
             Label("More", systemImage: "ellipsis").labelStyle(.iconOnly).frame(width: Self.width, height: 44)
         }
         .buttonStyle(.borderless)
+        // The text color, on each page. The ⋯ of the page bar keeps the accent.
+        .foregroundStyle(Color.primary)
         // A larger icon goes out of its target.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }

@@ -139,41 +139,80 @@ struct PagePlayButton: View {
 }
 
 struct PageHeaderMenu: View {
+    /// The page items of the crate, and the two actions that only a page of the Library has.
+    private enum Row: Hashable {
+        case page(PageMenuItem), copyURL, removeFromLibrary
+    }
+
     let actions: PageActions
-    var overrideTitle = appText("Auto-boost")
+    /// nil for a page with no **Auto-boost**.
+    var overrideTitle: String?
     /// nil for a page with no Reverse: a short list and a personal playlist (musicindex ADR 0054 R-LIST-14).
     var reverse: PageReverseItem?
     var following: Bool? = nil
     var canReport = false
+    /// ADR 0045 item 18: **Copy RSS URL** of a private item, after **Add to Playlist…**.
+    var copyURL: (() -> Void)?
+    var removeFromLibrary: (() -> Void)?
     let perform: (PageMenuItem) -> Void
 
-    private var items: [PageMenuItem] {
-        actions.menu.filter {
-            $0 != .share && ($0 != .reverseOrder || reverse != nil) && ($0 != .follow || following != nil)
-                && ($0 != .report || canReport)
+    private var rows: [Row] {
+        let items = actions.menu.filter {
+            switch $0 {
+            case .share: false
+            case .autoBoost: overrideTitle != nil
+            case .reverseOrder: reverse != nil
+            case .follow: following != nil
+            case .report: canReport
+            default: true
+            }
         }
+        var rows = items.map(Row.page)
+        if copyURL != nil {
+            let trackActions: [PageMenuItem] = [.playNext, .addToQueue, .download, .removeDownloads, .addToPlaylist]
+            rows.insert(.copyURL, at: items.prefix { trackActions.contains($0) }.count)
+        }
+        if removeFromLibrary != nil { rows.insert(.removeFromLibrary, at: rows.last == .page(.report) ? rows.count - 1 : rows.count) }
+        return rows
     }
 
     var body: some View {
-        let items = items
-        if !items.isEmpty {
+        let rows = rows
+        if !rows.isEmpty {
             Menu {
-                ForEach(items, id: \.self) { item in
-                    if item == .report {
-                        Button { perform(item) } label: { ReportMenuLabel() }
-                    } else if item == .reverseOrder, let reverse {
-                        // The toggle shows the check mark and states its value (ADR 0054 R-LIST-14 item 2).
-                        Toggle(reverse.title, isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) }))
-                            .accessibilityLabel(reverse.accessibleName)
-                    } else if item == .follow, let following {
-                        Toggle(pageFollowWord(following: following, language: appLanguage), isOn: Binding(get: { following }, set: { _ in perform(item) }))
-                    } else if let title = title(item) {
-                        Button(title) { perform(item) }
+                ForEach(rows, id: \.self) { row in
+                    switch row {
+                    case .page(let item): button(item)
+                    case .copyURL:
+                        Button { copyURL?() } label: { Label(PrivateFeedText.copyURL, systemImage: PageMenuGlyph.copyURL) }
+                    case .removeFromLibrary:
+                        Button(role: .destructive) { removeFromLibrary?() } label: {
+                            Label("Remove from Library", systemImage: PageMenuGlyph.removeFromLibrary)
+                        }
                     }
                 }
+                // musicindex ADR 0154 R-SLIDEICON-2 item 2: a glyph has the text color of the menu.
+                .tint(.primary)
             } label: { Image(systemName: "ellipsis") }
             .accessibilityLabel("More")
             .menuOrder(.fixed)
+        }
+    }
+
+    @ViewBuilder
+    private func button(_ item: PageMenuItem) -> some View {
+        let symbol = PageMenuGlyph.symbol(item)
+        if item == .report {
+            Button { perform(item) } label: { ReportMenuLabel() }
+        } else if item == .reverseOrder, let reverse {
+            // The toggle shows the check mark and states its value (ADR 0054 R-LIST-14 item 2).
+            Toggle(reverse.title, systemImage: symbol, isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) }))
+                .accessibilityLabel(reverse.accessibleName)
+        } else if item == .follow, let following {
+            Toggle(pageFollowWord(following: following, language: appLanguage), systemImage: symbol,
+                   isOn: Binding(get: { following }, set: { _ in perform(item) }))
+        } else if let title = title(item) {
+            Button(title, systemImage: symbol) { perform(item) }
         }
     }
 

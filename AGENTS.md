@@ -238,9 +238,11 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - A listener can turn on the "live now" push of a show with a bell in the Live tab, or with the two switches of the
   Settings page **Notifications** (musicindex ADR 0172 R-PUSH-9 and R-PUSH-11,
   [task](docs/tasks/live-push-task-002-bells-and-settings-page.md)). The crate `musicindex-api` holds the choices and the
-  registration. `PushModel` runs their effects, and `PushDriver` connects them to iOS. The project has no
-  `aps-environment` entitlement, so iOS gives no device token and the app sends no registration. Do the steps of R-PUSH-8 before a build with the entitlement ships. The text for the feeds
-  above the limit of the node, the text after a refused permission, and the visual checks are open.
+  registration. `PushModel` runs their effects, and `PushDriver` connects them to iOS. The TestFlight
+  build has the `aps-environment` entitlement (ADR 0059 item 5). An `xtool` build has no such entitlement, so iOS gives
+  it no device token and it sends no registration. Do the steps of R-PUSH-8 before a build with the entitlement ships.
+  The first push on an iPhone, the text for the feeds above the limit of the node, the text after a refused permission,
+  and the visual checks are open.
 - The Settings root ends with the row **About** after **Diagnostics** (musicindex ADR 0145 R-ABOUT-1). It opens
   **Privacy Policy**, **Support**, **Report a Content Concern** (musicindex ADR 0164 R-EXPLICIT-8), **Source Code**
   and **Licenses**. `scripts/build-musicindex-ffi.sh` writes the

@@ -65,8 +65,8 @@ jobs:
       - name: Build the binding
         run: MUSICINDEX_LIB="$RUNNER_TEMP/musicindex-lib" scripts/build-musicindex-ffi.sh
 
-      # The archive has no signature. The export signs the app, so no development certificate and no registered iPhone
-      # is necessary. The API key is not on the runner during this step.
+      # The archive has no certificate signature. The export signs the app, so no development certificate and no
+      # registered iPhone is necessary. The API key is not on the runner during this step.
       - name: Make the archive
         # An annotation is public, and an agent can read it with no GitHub login. GitHub keeps 10 for each step.
         run: |
@@ -80,6 +80,14 @@ jobs:
             grep -E '(^|[ :])error: ' "$log" | sort -u | head -n 10 | sed 's/^/::error::/' || true
             exit 65
           }
+
+      # The export takes the entitlements from the signature of the archived app. With no signature, it drops
+      # aps-environment (ADR 0059 item 5). An ad hoc signature needs no certificate.
+      - name: Put the entitlements in the archive
+        run: |
+          app="$RUNNER_TEMP/Rainbrook.xcarchive/Products/Applications/Rainbrook.app"
+          codesign --force --sign - --timestamp=none --entitlements Configuration/Rainbrook.entitlements "$app"
+          codesign --verify --deep --strict "$app"
 
       - name: Write the API key file
         env:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks the signature of an App Store IPA (ADR 0059). It needs codesign and security, so it runs on macOS.
+"""Checks the signature of an App Store IPA (ADR 0059) and its push entitlement (musicindex ADR 0172). It needs codesign and security, so it runs on macOS.
 
 Usage: check-release-signature.py <Rainbrook.ipa> <team ID>
 
@@ -40,6 +40,10 @@ def problems(team, authorities, entitlements, profile):
         yield "beta-reports-active is not true, so TestFlight cannot use the build"
     if entitlements.get("application-identifier") != f"{team}.{BUNDLE_ID}":
         yield f"application-identifier is not the team ID and {BUNDLE_ID}"
+    if entitlements.get("aps-environment") != "production":
+        yield ("musicindex ADR 0172 R-PUSH-10: aps-environment is not production, so the app cannot register for a push. "
+               "Do the section \"The Push Notifications Capability\" of docs/runbooks/app-store/release-signing.md, and "
+               "examine the workflow step \"Put the entitlements in the archive\"")
     for key in ("ProvisionedDevices", "ProvisionsAllDevices"):
         if key in profile:
             yield f"the profile has {key}, so it is not an App Store profile"

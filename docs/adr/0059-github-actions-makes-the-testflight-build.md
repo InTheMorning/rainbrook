@@ -3,6 +3,8 @@
 - Status: accepted. The workflow made the first TestFlight build on 2026-12-24.
 - Date: 2026-12-24
 - Owner: the operator (choice of 2026-12-24, relayed by the orchestrator session).
+- Operator choice, 2026-12-28, relayed by the orchestrator session: the first push test on an iPhone uses a TestFlight
+  build. Item 5 has the entitlement for it.
 - Bar: opposite choice by mistake. `xtool` makes each other build of the app, and an agent can use it for a release.
   It cannot make an App Store signature. The choice also puts an App Store Connect API key in the repository secrets.
 - Uses: [ADR 0052](0052-the-bundle-id-is-org-musicindex-rainbrook.md) (the bundle ID) and musicindex ADR 0117 R-CORE-7
@@ -36,7 +38,11 @@ Xcode. No source confirms that Xcode reads a `staticLibrary` artifact bundle for
    see or type the key.
 4. The workflow writes the key file only after the archive is complete. The code of the app, the crates and the plugins
    thus runs before the key is on the runner. The last step deletes the file, also after a failure.
-5. The archive has no signature. The export signs it. No development certificate and no registered iPhone is necessary.
+5. The archive has no certificate signature. The export signs it. No development certificate and no registered iPhone
+   is necessary. Before the export, the workflow gives the archived app an ad hoc signature with
+   `Configuration/Rainbrook.entitlements`. An ad hoc signature uses no certificate. The export takes the entitlements
+   from that signature, and it drops them when the archive has no signature. The file has `aps-environment` with the
+   value `production` (musicindex ADR 0172). Only the Release configuration of the app target uses it.
 6. The workflow exports an IPA and examines its signature before the upload (`scripts/check-release-signature.py`).
    The upload signs the same archive again.
 7. The log of a public repository is public. The scripts do not print a secret or the name in the signature.
@@ -60,7 +66,8 @@ Xcode. No source confirms that Xcode reads a `staticLibrary` artifact bundle for
 
 ## How This Decision Is Checked
 
-- Mechanical: `scripts/check-release-signature.py` stops a run whose IPA does not have the correct signature.
+- Mechanical: `scripts/check-release-signature.py` stops a run whose IPA does not have the correct signature, or does not
+  have `aps-environment` with the value `production`.
 - Mechanical: `scripts/check.sh` stops when a configuration of the app target does not have the setting of item 11.
 - Manual: the review of a change to the workflow examines items 2 to 7. No incident exists, so no test reads the
   workflow file.

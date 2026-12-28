@@ -1,7 +1,7 @@
 # Release Signing And Upload To TestFlight
 
 - Status: active. [ADR 0059](../../adr/0059-github-actions-makes-the-testflight-build.md) selects the path. The
-  workflow exists, and no run has passed yet.
+  workflow made the first TestFlight build on 2026-12-24. No run has made a build with the push entitlement yet.
 - Owner of the upload step: [the submission plan](../../plans/app-store-submission-plan.md) item C31.
 - Operator items A1, A2, A3 and R3: `research_notes/client-apps/store-compliance-operator-actions.md` in
   `~/build/musicindex-research`.
@@ -31,8 +31,8 @@ Xcode makes the certificate of the type Apple Distribution and the App Store pro
 
 ## Set Up One Time
 
-The App Store Connect record **Rainbrook** exists from 2026-12-24. It has the explicit App ID `org.musicindex.rainbrook`
-with no capabilities. The Free Apps Agreement is active (report of the orchestrator session).
+The App Store Connect record **Rainbrook** exists from 2026-12-24. It has the explicit App ID `org.musicindex.rainbrook`.
+On 2026-12-24, the App ID had no capabilities. The Free Apps Agreement is active (report of the orchestrator session).
 
 ### The Team ID
 
@@ -41,6 +41,39 @@ Open the membership page and copy the **Team ID**. Do not write it in a tracked 
 ```text
 https://developer.apple.com/account#MembershipDetailsCard
 ```
+
+### The Push Notifications Capability
+
+The Account Holder or an Admin does these steps before the first build with the push entitlement (musicindex ADR 0172).
+
+1. Open the list of identifiers.
+
+   ```text
+   https://developer.apple.com/account/resources/identifiers/list
+   ```
+
+2. Select the App ID `org.musicindex.rainbrook`. If the page shows **Edit**, click it.
+3. Select the checkbox **Push Notifications**.
+4. Click **Save**. If a warning dialog appears, click **Confirm**.
+
+Make no push certificate. The push sender uses an APNs key.
+
+Apple says that this change makes each profile of the App ID invalid. Xcode manages the App Store profile, and that
+profile does not show in the developer account. The export uses `-allowProvisioningUpdates`, so it can get a new
+profile. No run has proved this for push yet. If the export or the signature check fails, give the message to the agent.
+
+### The Tester Group With Only The Operator
+
+A build with the push entitlement goes only to the operator until the steps of musicindex ADR 0172 R-PUSH-8 are done.
+Do these steps before the run, because a group with automatic distribution gets each new build.
+
+1. In App Store Connect, click **Apps**, **Rainbrook**, then **TestFlight**.
+2. Open each group below **Internal Testing** and **External Testing**. Write down its testers and if it gets builds
+   automatically.
+3. If a group with other persons gets builds automatically, stop. Tell the agent before you start a run.
+4. Click the add button (**+**) next to **Internal Testing**. Type the name `Push test`.
+5. Clear the checkbox **Enable automatic distribution**. Click **Create**.
+6. Click **Invite Testers**. Select only your account, then click **Add**.
 
 ### The API Key
 
@@ -90,6 +123,10 @@ https://developer.apple.com/account#MembershipDetailsCard
    [the encryption runbook](encryption.md). Then the build shows **Ready to Submit**. Add no tester in France while
    France is not in the countries of the app.
 7. Read the email messages of Apple. Give each `ITMS` code to the agent.
+8. For a push test, open the group **Push test** and click **Add Builds**. Select the build and click **Next**. Type a
+   text in **What to Test**, then click **Add**. Do not add the build to a different group.
+9. On the iPhone, open the TestFlight app and tap **Rainbrook**. Tap **Install** or **Update**. For a first invitation,
+   open the email message, tap **View in TestFlight**, then tap **Accept**.
 
 ## The Check That Proves The Signature
 
@@ -102,6 +139,7 @@ if one of these conditions is not true:
 - The entitlement `get-task-allow` is false or absent.
 - The entitlement `beta-reports-active` is true. TestFlight needs it.
 - `application-identifier` is the team ID, a period and `org.musicindex.rainbrook`.
+- The entitlement `aps-environment` is `production` (musicindex ADR 0172).
 - The profile has no `ProvisionedDevices` key and no `ProvisionsAllDevices` key.
 - The profile permits each entitlement of the app.
 
@@ -116,6 +154,8 @@ error (plan item C31, operator item R3).
 | Get musicindex-lib, or Build the binding | The pinned commit is not on GitHub. | Push musicindex-lib, then run the workflow again. |
 | Make the archive | The app does not compile with the Xcode of the runner, or the runner has no such Xcode version. | An agent reads the log and corrects the code or `DEVELOPER_DIR`. |
 | Sign and export the app | The key, its role, an open agreement or the team ID is incorrect. | Examine the agreements in the **Business** section of App Store Connect, the role **Admin** and the four values. |
+| Put the entitlements in the archive | The app contains a framework with no signature, or the entitlements file is incorrect. | An agent reads the log and corrects the step. |
+| Check the signature, with `aps-environment` | The App ID has no Push Notifications capability, or the export dropped the entitlement. | Do the section "The Push Notifications Capability". If the capability is on, an agent examines the export. |
 | Check the signature | The export did not give an App Store signature. | An agent reads the message. Do not upload the build by another path. |
 | Upload to App Store Connect, with "Invalid Export Compliance Code" | The plist has `ITSAppUsesNonExemptEncryption` with `YES`, and it has no key value of Apple or an incorrect one. | An agent compares the plists with [the encryption runbook](encryption.md), §The Answers In App Store Connect. |
 | Upload to App Store Connect | The app record is missing, or Apple refuses the binary. | Examine the app record. Give the `ITMS` code to the agent. |
@@ -131,6 +171,22 @@ Open the API page of App Store Connect, find the key and revoke it. Then make a 
 
   ```text
   https://developer.apple.com/help/account/access/roles/
+  ```
+
+- Apple help, read on 2026-12-28: the App ID capabilities and the internal testers. A summary tool read the second page,
+  so compare its control names with the screen.
+
+  ```text
+  https://developer.apple.com/help/account/identifiers/enable-app-capabilities/
+  https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/
+  ```
+
+- The entitlement after an unsigned archive, and the ad hoc signature that keeps it. These are reports of other
+  projects, not statements of Apple.
+
+  ```text
+  https://github.com/BytePioneer-AI/codex-host/pull/2941
+  https://github.com/smirea/procrastimate/pull/293
   ```
 
 - App Store Connect help: upload tools, and the API keys.

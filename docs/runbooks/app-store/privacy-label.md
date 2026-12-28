@@ -1,6 +1,8 @@
-# Draft: App Privacy Label (C13)
+# App Privacy Label (C13)
 
-- Status: draft. The operator has not selected the data types of §The Decision yet. They are a recommendation.
+- Status: the answers are selected. They are not in App Store Connect yet.
+- Operator choice, 2026-12-28, relayed by the orchestrator session: **Device ID** for the device address, **Product
+  Interaction** for the notified feeds, and Yes for "linked to the user".
 - Operator choice, 2026-12-24, relayed by the orchestrator session: the server stops the request log for the API
   routes. Thus the requests to the API give no data type.
 - musicindex ADR 0172 R-PUSH-8 ends the label "Data Not Collected" with the first build that ships and can send a
@@ -16,7 +18,7 @@ time."
 
 ## The Decision
 
-The recommended answer is "Yes, we collect data from this app", with two data types. The push sender of
+The answer is "Yes, we collect data from this app", with two data types. The push sender of
 `api.musicindex.org` keeps these values only after a person turns on a notification. `NSPrivacyCollectedDataTypes` in
 `Rainbrook/PrivacyInfo.xcprivacy` has the same two types.
 
@@ -45,12 +47,6 @@ The reasons, with the words of Apple:
   open (musicindex ADR 0172 open point 2). Some other projects answer No for a token with no account.
 - **Tracking** is the link of the data "with Third-Party Data for targeted advertising or advertising measurement
   purposes", or its transfer to a data broker. The app and the push sender do none of this.
-
-Open for the operator:
-
-1. The two data types. The alternative for the feeds is **Usage Data > Other Usage Data**, "Any other data about user
-   activity in the app". **User Content > Other User Content** is a weaker alternative, because the person writes nothing.
-2. The answer Yes for "linked to the user". It is the careful answer.
 
 If an answer changes, change this file and the manifest in the same commit.
 

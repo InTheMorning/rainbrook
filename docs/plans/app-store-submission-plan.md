@@ -222,7 +222,7 @@ The data that leaves the phone:
   (musicindex ADR 0172).
 
 The app has no analytics and no account. The push sender keeps the registration, so the answer "Data Not Collected" is
-not correct for a build with push. [The label draft](../runbooks/app-store/privacy-label.md) recommends the data types.
+not correct for a build with push. [The label runbook](../runbooks/app-store/privacy-label.md) gives the data types.
 The other requests give no data type while the servers of the operator keep no request data (D4).
 
 ### The review notes
@@ -251,7 +251,7 @@ The reviewer cannot test a boost with no wallet. The notes (maximum 4000 bytes) 
 - D4. **Server logs.** Do `api.musicindex.org` and the relay keep requests or IP addresses? The privacy label and
   the privacy policy depend on the answer.
   Operator choice, 2026-12-24, relayed by the orchestrator session: the server stops the request log for the API
-  routes, so the requests to the API give no data type. [The label draft](../runbooks/app-store/privacy-label.md) has the
+  routes, so the requests to the API give no data type. [The label runbook](../runbooks/app-store/privacy-label.md) has the
   condition, and the data types of the push registration.
 - D5. **France.** File the French encryption declaration, or remove France from the countries of the app (B3).
   Operator choice, 2026-12-24: the first release leaves out France. The operator adds it after the declaration is in
@@ -284,7 +284,7 @@ person or a decision. "Verified" means that this session examined the evidence o
 | C10 | Privacy policy page (B2). Draft: `docs/runbooks/app-store/privacy-policy.md`. Publish it after D4. | Operator | draft |
 | C11 | Settings rows **Privacy Policy**, **Support**, **Source Code** and **Licenses** on one **About** screen (operator choice of 2026-12-16). musicindex ADR 0145 R-ABOUT-1 and R-ABOUT-2 own them. ADR 0048 item 12 changed. The two pages are not published (C10, C30). | Website, agent | done in the app, pages open |
 | C12 | Disclosure near the **Boost message** and **From** fields: the recipients receive this text (Guideline 5.1.2(i)). Operator choice of 2026-12-16: remove the **App name** field, so that a boost always gives the true app name. musicindex ADR 0145 R-ABOUT-5 and R-ABOUT-6 own the words. The field is removed, and ADR 0047 and ADR 0048 changed. | Website, agent | done |
-| C13 | App privacy label (§The privacy label, D4). | Operator | draft: `docs/runbooks/app-store/privacy-label.md` |
+| C13 | App privacy label (§The privacy label, D4). | Operator | answers selected on 2026-12-28, not in App Store Connect yet: `docs/runbooks/app-store/privacy-label.md` |
 | C14 | Permissions. Verified: the camera prompt comes only from the scan action (`WalletSettingsView.swift`). The local network prompt comes only for a local stream. Each Info.plist reason names its use. | Agent | done |
 
 ### Boosts And The Wallet

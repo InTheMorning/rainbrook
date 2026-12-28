@@ -143,6 +143,9 @@ if one of these conditions is not true:
 - The profile has no `ProvisionedDevices` key and no `ProvisionsAllDevices` key.
 - The profile permits each entitlement of the app.
 
+The script reads the exported IPA, not the build in App Store Connect. The upload signs the same archive again with the
+same options (ADR 0059 item 6). The push test on an iPhone is the check for the push entitlement of the uploaded build.
+
 The last check is the upload. App Store Connect accepts the build, and the build shows in TestFlight with no `ITMS`
 error (plan item C31, operator item R3).
 

@@ -183,7 +183,8 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
                                liveItem: reminderItem(guid: reminderGuid(822), title: "Weekly Livestream",
                                                       start: now.addingTimeInterval(40 * 60)))
         case "/podcast/v1/feeds/\(quietShowGuid)":
-            return podcastFeed(guid: quietShowGuid, title: quietShowTitle, liveItem: "")
+            // The link gives the page an Information button. The UI test waits for it as the sign of the feed answer.
+            return podcastFeed(guid: quietShowGuid, title: quietShowTitle, liveItem: "", links: supportLink)
         case "/podcast/v1/live-items":
             switch url.queryItems?.first(where: { $0.name == "view" })?.value {
             case "now":
@@ -237,10 +238,14 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
         }
     }
 
-    private static func podcastFeed(guid: String, title: String, liveItem: String) -> String {
+    private static let supportLink = #"{"entity_id":"quiet","entity_type":"feed","extraction_path":"funding","#
+        + #""link_type":"funding","observed_at":0,"position":0,"source":"rss","url_scheme_added":false,"#
+        + #""url":"https://support.invalid","label":"Support"}"#
+
+    private static func podcastFeed(guid: String, title: String, liveItem: String, links: String = "") -> String {
         object(#"{"feed_guid":"\#(guid)","title":"\#(title)","feed_url":"https://feed.invalid/\#(guid).rss","#
                + #""copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"podcast","tracks":[],"#
-               + #""live_items":[\#(liveItem)]}"#)
+               + #""source_links":[\#(links)],"live_items":[\#(liveItem)]}"#)
     }
 
     private static func reminderGuid(_ suffix: Int) -> String { "a1a1a1a1-0000-4000-8000-000000000\(suffix)" }

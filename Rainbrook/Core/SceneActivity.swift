@@ -27,6 +27,7 @@ extension ListRunner where List: PausableList {
         while true {
             let isActive = await scene.isActive
             guard isActive != sent else { return }
+            setPaused(!isActive)
             send(isActive ? List.appResumed(nowMs: clock(), unixSecs: unixClock()) : List.appPaused)
             sent = isActive
         }

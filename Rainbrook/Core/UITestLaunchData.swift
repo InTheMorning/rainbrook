@@ -267,7 +267,7 @@ public enum UITestLaunchData {
         if let libraryFile, let coverFolder {
             storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases, podcasts: podcasts,
                           artistDownloads: artistDownloadStore != nil, newItems: newItems, animatedCover: animatedCover,
-                          animatedCopy: animatedCopy, defaults: defaults, fileManager: fileManager)
+                          animatedCopy: animatedCopy, liveReminders: liveReminders, defaults: defaults, fileManager: fileManager)
             if singles {
                 var cache = CoverDiskCache(folder: coverFolder)
                 UITestSingles.storeCovers(in: &cache)
@@ -302,7 +302,7 @@ public enum UITestLaunchData {
     }
 
     private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, podcasts: Bool,
-                                      artistDownloads: Bool, newItems: Bool, animatedCover: Bool, animatedCopy: Bool,
+                                      artistDownloads: Bool, newItems: Bool, animatedCover: Bool, animatedCopy: Bool, liveReminders: Bool,
                                       defaults: UserDefaults, fileManager: FileManager) {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
         _ = try? model.update(event: .load(library: nil, follows: nil))
@@ -317,6 +317,9 @@ public enum UITestLaunchData {
         let coverReleases = gif != nil || animatedCopy ? releases + [animatedRelease] : releases
         let events = coverReleases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
             + (podcasts ? podcastEvents : [])
+            + (liveReminders ? [.addRelease(release: LibraryRelease(
+                group: .podcast, feedGuid: UITestIndexHTTP.showGuid, title: UITestIndexHTTP.showTitle, artist: "Test Host",
+                typeWord: "Show", tracks: []))] : [])
             + (newItems ? newItemReleases.map { .addRelease(release: $0) } : [])
         for event in events {
             for effect in (try? model.update(event: event)) ?? [] {

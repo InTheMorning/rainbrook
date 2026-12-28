@@ -67,9 +67,11 @@ The audit of the queue screen leaves out the types `dynamicType` and `textClippe
 of XCTest on an x86sim device. After a change to the queue screen, take a shot of it at the largest text size and
 examine the text.
 
-The audits of **My Stations** and of the **Notifications** page in `LiveRemindersUITests` leave out the type
-`dynamicType`. Its result is not repeatable there: in eight runs, the same texts gave 0 to 5 issues. The cause is not
-known. After a change to one of these screens, take a shot of it at a large text size and examine the text.
+The audits in `LiveRemindersUITests` leave out the type `dynamicType`, but not the audit of **Music**. Its result is not
+repeatable. In eight runs, the same texts gave 0 to 5 issues on **My Stations** and on **Notifications**. The cause is
+not known. After a change to one of these screens, take a shot of it at a large text size and examine the text.
+The audit of **My Stations** also leaves out `elementDetection`. The width of the start time of the row **Next** changes
+the row height, and thus the part of the next section that shows behind the mini player.
 
 Each screen also gives one `AUDIT-COUNT` line. Find the lines in the test log in the `out` folder of the
 `xctest_run` answer, or in the text attachments.

@@ -6,34 +6,22 @@ public struct PlayingStream: Equatable, Sendable {
     public let control: MainControl
     private let feedGuid: String?
     private let liveItemGuid: String?
-    private let sources: Set<String>
+    private let stationSource: String?
 
-    public init(liveItem: LiveTabRow?, station: StationPlay?, control: MainControl) {
+    /// `source` is the address that plays (`PlayerSources.currentURL`).
+    public init(liveItem: LiveTabRow?, source: String?, control: MainControl) {
         self.control = control
         feedGuid = liveItem?.feedGuid
         liveItemGuid = liveItem?.id
-        sources = Set((liveItem?.candidates ?? station?.candidates ?? []).flatMap(\.sources))
+        stationSource = liveItem == nil ? source : nil
     }
 
     /// True when this stream is the stream of the live row (musicindex ADR 0140 R-LIVEROW-1 items 2 and 4). A station
-    /// has no live item GUID here, so an equal source address identifies its stream.
+    /// has no live item GUID here, so the address that plays identifies its stream. The other addresses of the station
+    /// do not count, because two feeds can have an equal alternate address.
     public func plays(_ row: FeedLiveRow, feedGuid: String) -> Bool {
-        if liveItemGuid == row.liveItemGuid, self.feedGuid == feedGuid { return true }
-        return row.stream?.candidates.contains { !sources.isDisjoint(with: $0.sources) } == true
-    }
-}
-
-extension FeedLiveRow {
-    /// The live item for the player, or nil for a row with no stream. The row has no explicit value of the live item,
-    /// so the caller gives the value of the feed.
-    public func playItem(feedGuid: String, group: MediumGroup, feedTitle: String, imageUrl: String?,
-                         isExplicit: Bool) -> LiveTabRow? {
-        guard let stream, let source = stream.candidates.firstSource else { return nil }
-        return LiveTabRow(
-            isExplicit: isExplicit, group: group, status: "live", added: false, id: liveItemGuid, section: .liveNow,
-            feedGuid: feedGuid, title: title, feedTitle: feedTitle, imageUrl: imageUrl, scheduledStart: nil,
-            scheduledEnd: nil, streamUrl: source, candidates: stream.candidates, versions: stream.versions,
-            liveValues: stream.liveValues, showsLiveDot: true, canPlay: true
-        )
+        if let liveItemGuid { return liveItemGuid == row.liveItemGuid && self.feedGuid == feedGuid }
+        guard let stationSource else { return false }
+        return row.candidates.contains { $0.sources.contains(stationSource) }
     }
 }

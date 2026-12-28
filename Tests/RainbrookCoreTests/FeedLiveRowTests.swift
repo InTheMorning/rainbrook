@@ -14,7 +14,7 @@ final class FeedLiveRowTests: XCTestCase {
         let show = try await page(UITestIndexHTTP.showGuid, group: .podcast)
         XCTAssertEqual(show.liveRow?.state, .liveNow)
         XCTAssertEqual(show.liveRow?.title, "Homegrown Test Show 24 Hour Livestream")
-        XCTAssertNotNil(show.liveRow?.stream)
+        XCTAssertEqual(show.liveRow?.playItem?.canPlay, true)
 
         let release = try await page(UITestIndexHTTP.cedarFeedGuid, group: .music)
         XCTAssertEqual(release.liveRow?.state, .liveNow)
@@ -22,7 +22,7 @@ final class FeedLiveRowTests: XCTestCase {
 
         let short = try await page(UITestIndexHTTP.shortShowGuid, group: .podcast)
         guard case .next? = short.liveRow?.state else { return XCTFail("The row does not show the next live item.") }
-        XCTAssertNil(short.liveRow?.stream)
+        XCTAssertNil(short.liveRow?.playItem)
 
         let quiet = try await page(UITestIndexHTTP.quietShowGuid, group: .podcast)
         XCTAssertNil(quiet.liveRow)
@@ -48,37 +48,65 @@ final class FeedLiveRowTests: XCTestCase {
         }
     }
 
-    func testTheRowPlaysWhenItsLiveItemOrItsSourcePlays() async throws {
+    func testTheRowPlaysWhenItsLiveItemOrTheStationSourcePlays() async throws {
         let guid = UITestIndexHTTP.showGuid
         let view = try await page(guid, group: .podcast)
         let row = try XCTUnwrap(view.liveRow)
-        let item = try XCTUnwrap(row.playItem(feedGuid: guid, group: .podcast, feedTitle: "Show", imageUrl: nil,
-                                              isExplicit: false))
+        let item = try XCTUnwrap(row.playItem)
         XCTAssertTrue(item.canPlay)
         XCTAssertEqual(item.id, row.liveItemGuid)
         XCTAssertEqual(item.streamURL?.absoluteString, "https://live.invalid/stream")
-        XCTAssertTrue(PlayingStream(liveItem: item, station: nil, control: .stop).plays(row, feedGuid: guid))
+        XCTAssertTrue(PlayingStream(liveItem: item, source: nil, control: .stop).plays(row, feedGuid: guid))
 
-        func station(_ candidates: [MediaCandidate]) -> PlayingStream {
-            PlayingStream(liveItem: nil, station: StationPlay(id: "s", candidates: candidates, versions: [], liveValues: [],
-                                                              trackInfo: nil, selectedBandwidth: nil), control: .stop)
-        }
-        XCTAssertTrue(station(item.candidates).plays(row, feedGuid: guid))
-        XCTAssertFalse(station([]).plays(row, feedGuid: guid))
+        func station(_ source: String?) -> PlayingStream { PlayingStream(liveItem: nil, source: source, control: .stop) }
+        XCTAssertTrue(station("https://live.invalid/stream").plays(row, feedGuid: guid))
+        XCTAssertFalse(station(nil).plays(row, feedGuid: guid))
+        // The station of a different feed plays its first address. Only its second address is also an address of this row.
+        XCTAssertFalse(station("https://other.invalid/stream").plays(row, feedGuid: guid))
 
         // The same live item GUID in a different feed is a different live item.
         var other = item
         other.feedGuid = "other"
-        other.candidates = []
-        XCTAssertFalse(PlayingStream(liveItem: other, station: nil, control: .stop).plays(row, feedGuid: guid))
+        XCTAssertFalse(PlayingStream(liveItem: other, source: "https://live.invalid/stream", control: .stop).plays(row, feedGuid: guid))
         // An address change of the feed does not end **Playing** of the same live item.
         other.feedGuid = guid
-        XCTAssertTrue(PlayingStream(liveItem: other, station: nil, control: .stop).plays(row, feedGuid: guid))
+        XCTAssertTrue(PlayingStream(liveItem: other, source: "https://live.invalid/stream", control: .stop).plays(row, feedGuid: guid))
     }
 
-    func testARowWithNoStreamHasNoPlayItem() {
-        let row = FeedLiveRow(state: .liveNow, liveItemGuid: "l", title: "Live", stream: nil)
-        XCTAssertNil(row.playItem(feedGuid: "f", group: .music, feedTitle: "F", imageUrl: nil, isExplicit: false))
+    /// A station of My Stations can play the stream of a later start.
+    func testANextRowPlaysWhenTheStationSourcePlays() {
+        let candidate = MediaCandidate(kind: .enclosure, mimeType: nil, sources: ["https://live.invalid/stream"])
+        let row = FeedLiveRow(state: .next(startUnix: 1), liveItemGuid: "l", title: "Live", candidates: [candidate], playItem: nil)
+        let stream = PlayingStream(liveItem: nil, source: "https://live.invalid/stream", control: .stop)
+        XCTAssertTrue(stream.plays(row, feedGuid: "f"))
+    }
+
+    func testAnEmptyFeedTitleGivesNoShowName() async throws {
+        let view = try await page(UITestIndexHTTP.showGuid, group: .podcast)
+        var item = try XCTUnwrap(view.liveRow?.playItem)
+        XCTAssertEqual(item.showName, UITestIndexHTTP.showTitle)
+        for title in [nil, "", "  "] as [String?] {
+            item.feedTitle = title
+            XCTAssertNil(item.showName)
+        }
+    }
+
+    /// musicindex ADR 0125 R-VIEW-3 item 3, with the read of the node options.
+    func testTheNodeOptionsWaitUntilTheAppIsActive() async throws {
+        let http = FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: Data())],
+                                      optionsAnswer: .init(status: 200, retryAfter: nil, body: Data("{}".utf8)))
+        let client = MusicIndexClient(http: http)
+        let runner = ListRunner(list: FeedPage(baseUrl: defaultNode()), http: http)
+        await runner.sendState(of: SceneActivity(isActive: false))
+        await runner.openPage(kind: .release, feedGuid: "f", group: .podcast, explicitItems: .showAll, client: client)
+        try await Task.sleep(for: .milliseconds(50))
+        let paused = await http.requestedURLs()
+        XCTAssertEqual(paused, [])
+        await runner.sendState(of: SceneActivity(isActive: true))
+        try await Task.sleep(for: .milliseconds(50))
+        let resumed = await http.requestedURLs().map(\.absoluteString)
+        XCTAssertEqual(resumed.count, 2)
+        XCTAssertTrue(resumed.contains(nodeOptionsUrl(baseUrl: defaultNode())))
     }
 
     /// musicindex ADR 0125 R-VIEW-3 item 3.

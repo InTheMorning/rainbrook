@@ -37,6 +37,22 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
         }
     }
 
+    /// musicindex ADR 0140 R-STATION-2 item 2: Close, then Open with no wait between them, keeps the reads of the list.
+    @MainActor
+    func testACloseDoesNotEndTheReadsOfALaterOpen() async throws {
+        let store = StationStore(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let model = store.read(baseURL: URL(string: UITestLaunchData.indexBase)!)
+        _ = model.update(event: .addFeed(id: "a", feedGuid: UITestIndexHTTP.showGuid, group: .podcast,
+                                         liveItemGuid: UITestIndexHTTP.showLiveItemGuid, title: "Show", imageUrl: nil))
+        let runner = ListRunner(list: StationIO(model: model, store: store), http: UITestIndexHTTP(liveReminders: true))
+        let commands = StationCommands(runner: runner)
+        _ = commands.send(.close)
+        _ = await commands.send(.open(nowMs: 0, unixSecs: 0)).value
+        try await Task.sleep(for: .milliseconds(100))
+        let update = await commands.send(.select(id: "a")).value
+        XCTAssertEqual(update.stations.rows.first?.rowState, .liveNow)
+    }
+
     func testStoredStreamSelectionSurvivesFailureAndReload() throws {
         let suite = UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!

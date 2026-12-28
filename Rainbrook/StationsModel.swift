@@ -10,9 +10,8 @@ import RainbrookCore
 final class StationsModel {
     static let shared = StationsModel()
     private(set) var view: StationListView
-    private var runner: ListRunner<StationIO>?
     private var observation: Task<Void, Never>?
-    private var commands: Task<StationIO.View, Never>?
+    private var commands: StationCommands?
     private var revision: UInt64 = 0
     /// It gives the times to send Close to the lib (ADR 0053, energy audit item D1).
     private var playRequest = StationPlayRequest()
@@ -23,11 +22,11 @@ final class StationsModel {
     }
 
     func configure(client: MusicIndexClient) {
-        guard runner == nil else { return }
+        guard commands == nil else { return }
         let list = store.read(baseURL: client.base, failed: Self.readFailed)
         view = list.view(language: appLanguage)
         let runner = ListRunner(list: StationIO(model: list, store: store), http: client.http)
-        self.runner = runner
+        commands = StationCommands(runner: runner)
         observation = Task { [weak self] in
             for await update in await runner.views {
                 guard !Task.isCancelled, let self else { break }
@@ -37,15 +36,9 @@ final class StationsModel {
     }
 
     func changeBase(_ base: URL) async {
-        guard let runner else { return }
+        guard let commands else { return }
         playRequest.replaceList()
-        let previous = commands
-        let command = Task {
-            _ = await previous?.value
-            return await runner.changeStationBase(base)
-        }
-        commands = command
-        receive(await command.value)
+        receive(await commands.changeBase(base).value)
     }
 
     private static func readFailed(_ error: any Error) {
@@ -56,14 +49,8 @@ final class StationsModel {
 
     @discardableResult
     func send(_ event: StationEvent) async -> StationResult? {
-        guard let runner else { return nil }
-        let previous = commands
-        let command = Task {
-            _ = await previous?.value
-            return await runner.stationSend(event)
-        }
-        commands = command
-        let update = await command.value
+        guard let commands else { return nil }
+        let update = await commands.send(event).value
         receive(update)
         return update.result
     }
@@ -106,13 +93,13 @@ final class StationsModel {
     func leaveList() { close(playRequest.leaveList()) }
 
     private func close(_ event: StationEvent?) {
-        guard let event else { return }
-        Task { await send(event) }
+        guard let event, let command = commands?.send(event) else { return }
+        Task { receive(await command.value) }
     }
 
     func playSelected() async {
         guard let id = view.selected else { return }
-        guard !Task.isCancelled, runner != nil else { return }
+        guard !Task.isCancelled, commands != nil else { return }
         playRequest.start(id: id, revision: revision)
         await send(.play(id: id, nowMs: SearchListRunner.nowMs(), unixSecs: Self.unixSecs()))
         while playRequest.id == id, !Task.isCancelled {

@@ -48,6 +48,9 @@ public actor ListRunner<List: CrateList> {
     private var pageOptionsTask: Task<Void, Never>?
     /// True until the list has the options that an open event waits for. The tests wait for its end.
     var isReadingPageOptions: Bool { pageOptionsTask != nil }
+    /// The app is not active, so an options read waits (musicindex ADR 0125 R-VIEW-3 item 3).
+    private var isPaused = false
+    private var waitingOptionsRead: (client: MusicIndexClient, event: @Sendable (NodeOptions) -> List.Event)?
     private var position = ListPosition()
     /// Changes at each open and each close of a page. An open that waited can then find a later event.
     private var pageOpening: UInt64 = 0
@@ -117,6 +120,7 @@ public actor ListRunner<List: CrateList> {
     private func send(_ open: List.Event, after first: [List.Event] = [], optionsOf client: MusicIndexClient?,
                       event: @escaping @Sendable (NodeOptions) -> List.Event) async {
         pageOptionsTask?.cancel()
+        waitingOptionsRead = nil
         pageOpening &+= 1
         let opening = pageOpening
         let known = await client?.cachedNodeOptions
@@ -125,12 +129,28 @@ public actor ListRunner<List: CrateList> {
         for item in first { apply(item) }
         send(open)
         guard known == nil, let client else { return }
+        if isPaused {
+            waitingOptionsRead = (client, event)
+        } else {
+            readOptions(of: client, event: event)
+        }
+    }
+
+    private func readOptions(of client: MusicIndexClient, event: @escaping @Sendable (NodeOptions) -> List.Event) {
         pageOptionsTask = Task {
             let options = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
             guard !Task.isCancelled else { return }
             pageOptionsTask = nil
             send(event(options))
         }
+    }
+
+    /// Call it before the pause event or the resume event of the crate list.
+    func setPaused(_ paused: Bool) {
+        isPaused = paused
+        guard !paused, let read = waitingOptionsRead else { return }
+        waitingOptionsRead = nil
+        readOptions(of: read.client, event: read.event)
     }
 
     private func apply(_ event: List.Event) {
@@ -157,6 +177,7 @@ public actor ListRunner<List: CrateList> {
         pageOpening &+= 1
         pageOptionsTask?.cancel()
         pageOptionsTask = nil
+        waitingOptionsRead = nil
         for task in operations.values { task.cancel() }
         operations.removeAll()
     }
@@ -512,6 +533,25 @@ extension ListRunner where List == FeedPage {
                    optionsOf: client) { .nodeOptions(options: $0) }
     }
 
+    /// Reads the page until the task ends, and gives each view. No request goes while the app is not active.
+    public func follow(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup,
+                       explicitItems: PageExplicitItems, client: MusicIndexClient?, scene: SceneActivity,
+                       receive: @MainActor (FeedPageView) -> Void) async {
+        let updates = views
+        await sendState(of: scene)
+        await openPage(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group, explicitItems: explicitItems,
+                       client: client)
+        await withCancellationOffActor {
+            for await view in updates {
+                guard !Task.isCancelled else { break }
+                await receive(view)
+            }
+        } onCancel: {
+            Task { await self.send(.closed) }
+        }
+        send(.closed)
+    }
+
     /// A failed page sends its failed request again. Each other state starts a full read.
     public nonisolated static func refreshEvents(state: ListState, kind: FeedPageKind, feedGuid: String,
                                                 trackGuid: String? = nil, group: MediumGroup) -> [FeedPageEvent] {
@@ -723,6 +763,30 @@ extension ListRunner where List == StationIO {
     public func stationSend(_ event: StationEvent) -> StationIO.View {
         send(event)
         return list.view(language: appLanguage)
+    }
+}
+
+/// Sends the commands of the station list in the order of the calls. A command takes its place at the call, not when a
+/// task runs. Else a late Close can end the reads of a list that opened again (musicindex ADR 0140 R-STATION-2).
+@MainActor
+public final class StationCommands {
+    private let runner: ListRunner<StationIO>
+    private var last: Task<StationIO.View, Never>?
+
+    public init(runner: ListRunner<StationIO>) { self.runner = runner }
+
+    public func send(_ event: StationEvent) -> Task<StationIO.View, Never> { add { await $0.stationSend(event) } }
+
+    public func changeBase(_ base: URL) -> Task<StationIO.View, Never> { add { await $0.changeStationBase(base) } }
+
+    private func add(_ command: @escaping @Sendable (ListRunner<StationIO>) async -> StationIO.View)
+        -> Task<StationIO.View, Never> {
+        let task = Task { [last, runner] in
+            _ = await last?.value
+            return await command(runner)
+        }
+        last = task
+        return task
     }
 }
 

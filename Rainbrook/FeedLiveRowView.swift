@@ -7,10 +7,6 @@ import RainbrookCore
 struct FeedLiveRowView: View {
     let live: FeedLiveRow
     let feedGuid: String
-    let group: MediumGroup
-    let feedTitle: String
-    let imageUrl: String?
-    let isExplicit: Bool
     let player: RadioPlayer
 
     @State private var playing: PlayingStream?
@@ -26,8 +22,7 @@ struct FeedLiveRowView: View {
             .accessibilityElement(children: .combine)
             if let playing {
                 RoundLiveButton(control: playing.control, title: live.title) { player.pause() }
-            } else if let item = live.playItem(feedGuid: feedGuid, group: group, feedTitle: feedTitle, imageUrl: imageUrl,
-                                               isExplicit: isExplicit) {
+            } else if let item = live.playItem {
                 RoundLiveButton(control: .play, title: live.title) { player.playLiveItem(item) }
             }
         }

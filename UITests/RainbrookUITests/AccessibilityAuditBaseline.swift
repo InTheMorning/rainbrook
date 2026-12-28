@@ -249,5 +249,36 @@ enum AccessibilityAuditBaseline {
               element: "48 '' 'Rainbrook sends a notification when a show goes live. The node keeps an address of this phone and "
                 + "the shows that you select. When you turn all of them off, the node deletes them.'"),
         .init(screen: "live-reminders-notifications", type: "textClipped", element: "48 '' 'Test Station'"),
+        // Live look task 003, the show pages. The mini player has the issues of the screen "launch". The word "Show", the
+        // number, the duration and the count of the track list are secondary text. The bell that is off is a glyph in the
+        // secondary color, and the audit examines it as text. The live row has only the issue of its later start.
+        .init(screen: "live-reminders-show", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "live-reminders-show", type: "textClipped", element: "48 '' 'Test Station'"),
+        .init(screen: "live-reminders-show", type: "contrast", element: "48 '' 'Show'"),
+        .init(screen: "live-reminders-show", type: "contrast", element: "40 '' 'Notifications for Homegrown Test Show'"),
+        .init(screen: "live-reminders-show", type: "textClipped", element: "40 '' 'Notifications for Homegrown Test Show'"),
+        .init(screen: "live-reminders-show", type: "contrast", element: "48 '' '1 episode, 10 min'"),
+        .init(screen: "live-reminders-show", type: "contrast", element: "48 '' '1'"),
+        .init(screen: "live-reminders-show", type: "contrast", element: "48 '' '10 minutes'"),
+        .init(screen: "live-reminders-show", type: "textClipped", element: "48 '' '10 minutes'"),
+        // The line of the later start is secondary text. AccessibilityAudit.swift writes TIME for its clock time.
+        // The element with no description shows only on a page with no episode. Probably it is the empty track list.
+        .init(screen: "live-reminders-show-next", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "live-reminders-show-next", type: "textClipped", element: "48 '' 'Test Station'"),
+        .init(screen: "live-reminders-show-next", type: "contrast", element: "48 '' 'Show'"),
+        .init(screen: "live-reminders-show-next", type: "contrast", element: "40 '' 'Notifications for Short Show'"),
+        .init(screen: "live-reminders-show-next", type: "textClipped", element: "40 '' 'Notifications for Short Show'"),
+        .init(screen: "live-reminders-show-next", type: "contrast", element: "48 '' 'Next: TIME'"),
+        .init(screen: "live-reminders-show-next", type: "sufficientElementDescription", element: "1 '' ''"),
+        .init(screen: "live-reminders-show-quiet", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "live-reminders-show-quiet", type: "textClipped", element: "48 '' 'Test Station'"),
+        .init(screen: "live-reminders-show-quiet", type: "contrast", element: "48 '' 'Show'"),
+        .init(screen: "live-reminders-show-quiet", type: "sufficientElementDescription", element: "1 '' ''"),
+        .init(screen: "live-reminders-library-show", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "live-reminders-library-show", type: "textClipped", element: "48 '' 'Test Station'"),
+        .init(screen: "live-reminders-library-show", type: "contrast", element: "48 '' 'Show'"),
+        .init(screen: "live-reminders-library-show", type: "contrast", element: "40 '' 'Notifications for Homegrown Test Show'"),
+        .init(screen: "live-reminders-library-show", type: "textClipped", element: "40 '' 'Notifications for Homegrown Test Show'"),
+        .init(screen: "live-reminders-library-show", type: "contrast", element: "48 '' '0 episodes'"),
     ]
 }

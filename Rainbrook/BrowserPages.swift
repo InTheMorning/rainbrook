@@ -256,9 +256,7 @@ private struct BrowserPage: View {
                         } else { Color.clear }
                     }
                     if let live = page?.liveRow, let open = pageOpen {
-                        FeedLiveRowView(live: live, feedGuid: open.feedGuid, group: open.group,
-                                        feedTitle: page?.header?.title ?? title, imageUrl: page?.header?.imageUrl,
-                                        isExplicit: page?.header?.isExplicit ?? false, player: player)
+                        FeedLiveRowView(live: live, feedGuid: open.feedGuid, player: player)
                     }
                 }
             }
@@ -817,21 +815,12 @@ private struct BrowserPage: View {
                 guard !Task.isCancelled else { return }
                 let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
                 pageRunner = runner
-                let updates = await runner.views
-                await runner.sendState(of: .shared)
-                await runner.openPage(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid,
-                                      group: open.group, explicitItems: explicitItems, client: follows.client)
-                await withTaskCancellationHandler {
-                    for await view in updates {
-                        guard !Task.isCancelled else { break }
-                        page = view
-                        isLoading = view.header == nil && view.state == .loading
-                        if case .failed = view.state { isUnavailable = true } else { isUnavailable = false }
-                    }
-                } onCancel: {
-                    Task { await runner.send(.closed) }
+                await runner.follow(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid, group: open.group,
+                                    explicitItems: explicitItems, client: follows.client, scene: .shared) { view in
+                    page = view
+                    isLoading = view.header == nil && view.state == .loading
+                    if case .failed = view.state { isUnavailable = true } else { isUnavailable = false }
                 }
-                await runner.send(.closed)
                 return
             }
             switch route {

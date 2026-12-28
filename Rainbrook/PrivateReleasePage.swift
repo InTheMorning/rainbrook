@@ -14,6 +14,11 @@ struct LibraryReleasePage: View {
     var show: LibraryShowRow? = nil
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
+    @EnvironmentObject private var follows: FollowsModel
+    @Environment(\.scenePhase) private var scenePhase
+    /// The feed page of a show, for the live row and the bell (musicindex ADR 0140 R-LIVEROW-1).
+    @State private var feedPage: FeedPageView?
+    @State private var feedRunner: ListRunner<FeedPage>?
     @State private var showingMore = false
     @State private var headerTitleVisible = true
     @State private var playlistTracks: [LibraryTrack]?
@@ -36,6 +41,8 @@ struct LibraryReleasePage: View {
     private var selectable: Set<String> { Set(tracks.map(\.id)) }
     /// Nil for an item that the index does not hold (musicindex ADR 0164 R-EXPLICIT-6 item 3).
     private var reportSubject: ReportSubject? { show.flatMap { .page(route: .libraryShow($0), title: pageTitle) } }
+    /// The index holds no feed page of a private feed.
+    private var hasFeedPage: Bool { show != nil && !isPrivateKey(key: feedGuid) }
     private var copyURL: String? {
         guard case .privateFeed(let source) = release?.librarySource else { return nil }
         return source.url
@@ -74,16 +81,25 @@ struct LibraryReleasePage: View {
         .toolbarRole(.editor)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 if selection.isActive {
                     Button(selection.toggleAllTitle(selectable: selectable)) {
                         selection.toggleAll(selectable: selectable)
                     }
                     .frame(minWidth: 44, minHeight: 44)
                 } else {
+                    // musicindex ADR 0172 R-PUSH-11 item 11.
+                    if feedPage?.hasLiveItem == true {
+                        LiveBellButton(feedGuid: feedGuid, title: pageTitle, group: .podcast)
+                    }
                     pageMenu(tracks: tracks, actions: actions)
                 }
             }
+        }
+        .task(id: SavedCatalogFilter.shared.filter) { await readFeedPage() }
+        // musicindex ADR 0125 R-VIEW-3 item 3: the page sends no request while the app is in the background.
+        .onChange(of: scenePhase) {
+            if let feedRunner { Task { await feedRunner.sendState(of: .shared) } }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
@@ -110,6 +126,15 @@ struct LibraryReleasePage: View {
             }
         }
         .contentReportSheet(report)
+    }
+
+    private func readFeedPage() async {
+        guard hasFeedPage else { return }
+        let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
+        feedRunner = runner
+        let explicitItems = PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
+        await runner.follow(kind: .release, feedGuid: feedGuid, group: .podcast, explicitItems: explicitItems,
+                            client: follows.client, scene: .shared) { feedPage = $0 }
     }
 
     /// The system menu of the page (ADR 0044 item 45).
@@ -158,6 +183,9 @@ struct LibraryReleasePage: View {
                 } else {
                     pageMenu(tracks: tracks, actions: actions).frame(width: MoreButton.width, height: 44)
                 }
+            }
+            if let live = feedPage?.liveRow, feedPage?.isWithheld != true {
+                FeedLiveRowView(live: live, feedGuid: feedGuid, player: player)
             }
         }
     }

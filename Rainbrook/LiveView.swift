@@ -231,7 +231,7 @@ private struct LiveStationAddRow: View {
             BrowserArtwork(cover: Cover(row.imageUrl, source: .index), color: ColorTokens.feed, size: Self.iconRowArtwork)
             VStack(alignment: .leading, spacing: 4) {
                 ExplicitTitle(title: Text(row.title).fontWeight(.medium).foregroundStyle(.primary), isExplicit: row.isExplicit)
-                if let feedTitle = row.feedTitle { showLink(feedTitle) }
+                if let feedTitle = row.showName { showLink(feedTitle) }
                 let layout = dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
                 layout {
@@ -243,7 +243,7 @@ private struct LiveStationAddRow: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            if row.showsPlay { player.playLiveItem(row) }
+            if row.canPlay { player.playLiveItem(row) }
         }
     }
 
@@ -268,7 +268,7 @@ private struct LiveStationAddRow: View {
     private var icons: some View {
         // At an accessibility text size, the glyphs fill their targets.
         HStack(spacing: dynamicTypeSize.isAccessibilitySize ? 8 : 0) {
-            if row.showsPlay {
+            if row.canPlay {
                 RoundLiveButton(control: .play, title: row.title) { player.playLiveItem(row) }
             }
             bell
@@ -281,7 +281,7 @@ private struct LiveStationAddRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(spokenName(row.added ? appText("Added") : appText("Add"), row.feedTitle ?? row.title))
+            .accessibilityLabel(spokenName(row.added ? appText("Added") : appText("Add"), row.showName ?? row.title))
             .accessibilityRemoveTraits(row.added ? .isButton : [])
         }
         // The glyph, not its target, is at the right edge of the text column.
@@ -289,7 +289,7 @@ private struct LiveStationAddRow: View {
     }
 
     private var bell: some View {
-        LiveBellButton(feedGuid: row.feedGuid, title: row.feedTitle ?? row.title, group: row.group)
+        LiveBellButton(feedGuid: row.feedGuid, title: row.showName ?? row.title, group: row.group)
     }
 
     private func spokenName(_ control: String, _ title: String) -> Text {
@@ -304,7 +304,7 @@ private struct LiveStationAddRow: View {
             defer { adding = false }
             let result = await StationsModel.shared.send(.addFeed(
                 id: UUID().uuidString, feedGuid: row.feedGuid, group: row.group,
-                liveItemGuid: row.id, title: row.feedTitle ?? row.title, imageUrl: row.imageUrl
+                liveItemGuid: row.id, title: row.showName ?? row.title, imageUrl: row.imageUrl
             ))
             if let failure = result?.error {
                 error = stationErrorText(error: failure, language: appLanguage)
@@ -319,7 +319,7 @@ struct LiveItemPlaybackRow: View {
     let player: RadioPlayer
 
     var body: some View {
-        if row.showsPlay {
+        if row.canPlay {
             Button { player.playLiveItem(row) } label: {
                 LiveItemLabel(row: row)
             }
@@ -339,13 +339,13 @@ struct LiveItemLabel: View {
             BrowserArtwork(cover: Cover(row.imageUrl, source: .index), color: ColorTokens.feed)
             VStack(alignment: .leading, spacing: 4) {
                 ExplicitTitle(title: Text(row.title).foregroundStyle(.primary), isExplicit: row.isExplicit)
-                if let feedTitle = row.feedTitle {
+                if let feedTitle = row.showName {
                     Text(feedTitle).font(.subheadline).foregroundStyle(.secondary)
                 }
                 LiveRowTime(row: row)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if row.showsPlay {
+            if row.canPlay {
                 LivePlayGlyph()
             }
         }
@@ -369,10 +369,6 @@ private struct LiveRowTime: View {
             }
         }
     }
-}
-
-private extension LiveTabRow {
-    var showsPlay: Bool { canPlay && section != .startingSoon }
 }
 
 struct LivePlayGlyph: View {

@@ -16,7 +16,7 @@ extension XCTestCase {
         var found = Set<AuditBaselineEntry>()
         try app.performAccessibilityAudit(for: types) { issue in
             let type = Self.auditTypeName(issue.auditType)
-            let element = issue.element.map { "\($0.elementType.rawValue) '\($0.identifier)' '\($0.label)'" } ?? "none"
+            let element = issue.element.map { "\($0.elementType.rawValue) '\($0.identifier)' '\(Self.stableLabel($0.label))'" } ?? "none"
             // The operator choice of 2026-12-18: a disabled control is not a contrast issue.
             if type == "contrast", let control = issue.element, !control.isEnabled {
                 lines.append("AUDIT-SKIP\t\(screen)\t\(type)\tdisabled\t\(element)")
@@ -45,6 +45,12 @@ extension XCTestCase {
             "musicindex ADR 0148 R-UICHECK-4: the audit did not find \(fixed.count) baseline issues of \(screen). "
                 + "Remove the AUDIT-FIXED lines of the report from AccessibilityAuditBaseline.swift in this commit."
         )
+    }
+
+    /// The label of a later start has the clock time (musicindex ADR 0140 R-LIVEROW-1), so it changes in each run.
+    /// A baseline line names it as "Next: TIME".
+    private static func stableLabel(_ label: String) -> String {
+        label.hasPrefix("Next: ") ? "Next: TIME" : label
     }
 
     private static func auditTypeName(_ type: XCUIAccessibilityAuditType) -> String {

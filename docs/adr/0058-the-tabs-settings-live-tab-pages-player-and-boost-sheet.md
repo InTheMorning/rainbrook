@@ -725,9 +725,9 @@ the parts of Rainbrook.
 
 ### The live row
 
-128. The release page and the show page have the live row of musicindex ADR 0140 R-LIVEROW-1. While the stream plays, the
-    button has the main control of the player for that stream: Pause for HLS and Stop for Icecast (ADR 0035 §Pause and
-    Stop). This is a Rainbrook choice, open for the operator.
+128. The release page and the show page have the live row of musicindex ADR 0140 R-LIVEROW-1. The Library page of a
+    saved show is a show page. While the stream plays, the button has the main control of the player for that stream:
+    Pause for HLS and Stop for Icecast (ADR 0035 §Pause and Stop).
 
 ### Playback of a station
 

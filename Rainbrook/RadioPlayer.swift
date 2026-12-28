@@ -1123,9 +1123,10 @@ final class RadioPlayer: ObservableObject {
 
     /// The live stream that plays now, from a live item or a station, or nil (musicindex ADR 0140 R-LIVEROW-1 item 4).
     var playingStream: AnyPublisher<PlayingStream?, Never> {
-        $state.combineLatest($transport, $liveItem, $stationPlay).map { state, transport, liveItem, station in
+        $state.combineLatest($transport, $liveItem).map { [weak self] state, transport, liveItem in
             guard state == .playing, !transport.isOnDemand else { return nil }
-            return PlayingStream(liveItem: liveItem, station: station,
+            // A change of the source sets the state to connecting, so this address is current.
+            return PlayingStream(liveItem: liveItem, source: self?.playerSources.currentURL,
                                  control: transportMainControl(source: transport, state: state))
         }
         .removeDuplicates()

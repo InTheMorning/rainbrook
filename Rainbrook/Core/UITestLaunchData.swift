@@ -243,6 +243,15 @@ public enum UITestLaunchData {
                 id: "cedar-signal", feedGuid: UITestIndexHTTP.cedarFeedGuid, group: .music,
                 liveItemGuid: UITestIndexHTTP.cedarItemGuid, title: UITestIndexHTTP.cedarTitle, imageUrl: nil
             ))
+            _ = list.update(event: .addFeed(
+                id: "test-show", feedGuid: UITestIndexHTTP.showGuid, group: .podcast,
+                liveItemGuid: UITestIndexHTTP.showLiveItemGuid, title: UITestIndexHTTP.showTitle, imageUrl: nil
+            ))
+            // The feed has no live item, so the station is off air.
+            _ = list.update(event: .addFeed(
+                id: "short-show", feedGuid: UITestIndexHTTP.shortShowGuid, group: .podcast,
+                liveItemGuid: "none", title: UITestIndexHTTP.shortShowTitle, imageUrl: nil
+            ))
             let nodeStore = NodeSettingsStore(defaults: defaults)
             var snapshot = nodeStore.read()
             snapshot.settings.address = indexBase

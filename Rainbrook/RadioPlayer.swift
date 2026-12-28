@@ -1112,6 +1112,15 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
+    /// The ID of the station that plays now, or nil. A station that connects or waits does not play yet.
+    var playingStation: AnyPublisher<String?, Never> {
+        $state.combineLatest($transport, $liveItem, $stationPlay).map { state, transport, liveItem, station in
+            state == .playing && !transport.isOnDemand && liveItem == nil ? station?.id : nil
+        }
+        .removeDuplicates()
+        .eraseToAnyPublisher()
+    }
+
     func stationUnavailable(_ text: String) { fail(text) }
 
     func playStation(_ station: StationPlay) {

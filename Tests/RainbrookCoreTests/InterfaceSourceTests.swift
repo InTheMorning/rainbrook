@@ -60,12 +60,4 @@ final class InterfaceSourceTests: XCTestCase {
             "ADR 0045 item 18: put Copy RSS URL directly after Add to Playlist… in MoreSheet."
         )
     }
-
-    func testStationsFooterGivesTheTwoActions() throws {
-        let footer = try XCTUnwrap(try source("StationsSection.swift").components(separatedBy: "} footer: {").dropFirst().first)
-        XCTAssertTrue(
-            footer.contains("A tap on a station plays it. The more button edits it."),
-            "ADR 0058 item 7: show this text in the footer of Stations."
-        )
-    }
 }

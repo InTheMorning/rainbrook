@@ -23,7 +23,7 @@ The block (plain text, one paragraph on each line):
 Rainbrook plays internet radio stations and music and podcast RSS feeds (Podcasting 2.0). It has no account and no sign-in. It sells nothing and has no in-app purchase.
 
 1. Test without a wallet:
-- Live > Podcasts shows live shows from the public Music Index. Live > My Stations > Add Station, with the stream <TEST STREAM URL>, adds a station.
+- Live > Podcasts shows live shows from the public Music Index. Live > My Stations > the plus button at the right of Stations, with the stream <TEST STREAM URL>, adds a station.
 - Search "<TEST SEARCH WORD>", open a release, play a track, add the release to the Library and download it.
 - Library > Releases > Add Private Feed takes a feed address. The Shortcuts actions are Play Rainbrook and Stop Rainbrook.
 

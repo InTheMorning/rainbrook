@@ -32,25 +32,14 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-playlists", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-releases", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-releases", type: "textClipped", element: "48 '' 'Test Station'"),
-        // The section header and the host line of a station row nearly pass the contrast limit.
+        // The section header nearly passes the contrast limit.
         .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'Stations'"),
-        .init(screen: "live-my-stations", type: "contrast", element: "48 '' 'https://test-station.invalid/stream'"),
         .init(screen: "library-playlists", type: "contrast", element: "48 '' 'Your playlists'"),
-        // The edit button of a station row is smaller than the minimum hit area.
-        .init(screen: "live-my-stations", type: "hitRegion", element: "9 'ellipsis' 'Edit Test Station'"),
-        // The footer of the station section shows in full. It is secondary text on the gray list background and nearly
-        // passes the contrast limit, as the section header does.
-        .init(screen: "live-my-stations", type: "contrast",
-              element: "48 '' 'A tap on a station plays it. The more button edits it.'"),
         // The same screen with the new items test data. The app has a follow, so the "Follow an artist" row does not
         // show. The other issues and their causes are those of "live-my-stations".
         .init(screen: "live-my-stations-new-items", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-my-stations-new-items", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "live-my-stations-new-items", type: "contrast", element: "48 '' 'Stations'"),
-        .init(screen: "live-my-stations-new-items", type: "contrast", element: "48 '' 'https://test-station.invalid/stream'"),
-        .init(screen: "live-my-stations-new-items", type: "hitRegion", element: "9 'ellipsis' 'Edit Test Station'"),
-        .init(screen: "live-my-stations-new-items", type: "contrast",
-              element: "48 '' 'A tap on a station plays it. The more button edits it.'"),
         // Tile task 001, Releases with tiles. The Select button of the toolbar has a contrast below the limit, and it
         // does not change its text size with Dynamic Type.
         .init(screen: "library-releases", type: "contrast", element: "9 '' 'Select'"),
@@ -241,20 +230,14 @@ enum AccessibilityAuditBaseline {
         .init(screen: "live-reminders-music", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "none"),
-        // The station rows have the issues of "live-my-stations". The two small targets are probably the ⋯ buttons of
-        // the two rows. The cause of the dynamic type issues is not known. The texts grow with the text size.
-        // One of four runs did not report "Test Station" and "Stations" for the dynamic type.
-        .init(screen: "live-reminders-stations", type: "hitRegion", element: "none"),
+        // The station rows have the issues of "live-my-stations". The cause of the dynamic type issues is not known. The
+        // texts grow with the text size.
+        // Two of six runs did not report "Test Station" and "Stations" for the dynamic type. Such a run fails.
         .init(screen: "live-reminders-stations", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-stations", type: "contrast", element: "48 '' 'Stations'"),
         .init(screen: "live-reminders-stations", type: "contrast", element: "none"),
-        .init(screen: "live-reminders-stations", type: "contrast",
-              element: "48 '' 'A tap on a station plays it. The more button edits it.'"),
         .init(screen: "live-reminders-stations", type: "dynamicType",
               element: "48 '' 'Follow an artist in Search to see their live items here.'"),
-        .init(screen: "live-reminders-stations", type: "dynamicType",
-              element: "48 '' 'A tap on a station plays it. The more button edits it.'"),
-        .init(screen: "live-reminders-stations", type: "dynamicType", element: "9 'addStation' 'Add Station'"),
         .init(screen: "live-reminders-stations", type: "dynamicType", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-stations", type: "dynamicType", element: "48 '' 'Stations'"),
         .init(screen: "live-reminders-stations", type: "textClipped", element: "48 '' 'Test Station'"),

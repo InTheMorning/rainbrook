@@ -651,22 +651,6 @@
         }
       }
     },
-    "A tap on a station plays it. The more button edits it.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez une station pour la lire. Le bouton Plus permet de la modifier."
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez une station pour la lire. Le bouton Plus permet de la modifier."
-          }
-        }
-      }
-    },
     "A to Z": {
       "localizations": {
         "fr": {
@@ -2381,22 +2365,6 @@
         }
       }
     },
-    "From a feed": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À partir d’un flux"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À partir d’un flux"
-          }
-        }
-      }
-    },
     "Full Screen": {
       "localizations": {
         "fr": {
@@ -2425,6 +2393,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revenir au direct"
+          }
+        }
+      }
+    },
+    "Go to Show": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aller à l’émission"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aller à l’émission"
           }
         }
       }
@@ -3797,6 +3781,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La lecture s’est arrêtée avant le début du flux audio."
+          }
+        }
+      }
+    },
+    "Playing": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lecture"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lecture"
           }
         }
       }

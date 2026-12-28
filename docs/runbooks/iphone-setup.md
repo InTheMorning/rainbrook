@@ -67,7 +67,7 @@ The current package declares an iOS 17 deployment target.
 
 1. Open Rainbrook on the iPhone.
 2. Tap **Live**.
-3. In the **Stations** section, tap **Add Station**.
+3. In **My Stations**, tap the plus button at the right of **Stations**.
 4. Enter the **Name**, the **Stream**, the **Alternate stream**, and the **Live value address**. Only the **Stream** is necessary.
 5. Tap **Save**.
 6. Tap the new station to select it and start playback.

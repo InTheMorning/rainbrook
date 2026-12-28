@@ -20,9 +20,10 @@ final class LiveRemindersUITests: XCTestCase {
         try auditAccessibility(of: app, screen: "live-reminders-music")
 
         app.buttons["My Stations"].firstMatch.tap()
-        let feed = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "From a feed")).firstMatch
-        XCTAssertTrue(feed.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.switches["Notifications for Cedar Signal"].firstMatch.exists)
+        // musicindex ADR 0140 R-STATION-5: a station row has its state and the more button, and it has no bell.
+        XCTAssertTrue(app.buttons["Homegrown Test Show, Live now"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["addStation"].firstMatch.exists)
+        XCTAssertFalse(app.switches["Notifications for Homegrown Test Show"].firstMatch.exists)
         attachShot(of: app, name: "live-reminders-stations")
         try auditAccessibility(of: app, screen: "live-reminders-stations")
 

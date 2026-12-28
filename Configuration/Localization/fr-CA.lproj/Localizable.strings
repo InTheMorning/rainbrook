@@ -22,8 +22,6 @@
 	<string>Une mémoire tampon plus grande résiste à une coupure réseau plus longue, mais vous entendez le flux audio plus tard. S’applique à la prochaine lecture.</string>
 	<key>A link asks to connect this wallet. Relay: %1$@. Wallet: %2$@…</key>
 	<string>Un lien demande de connecter ce portefeuille. Relais : %1$@. Portefeuille : %2$@…</string>
-	<key>A tap on a station plays it. The more button edits it.</key>
-	<string>Touchez une station pour la lire. Le bouton Plus permet de la modifier.</string>
 	<key>A to Z</key>
 	<string>De A à Z</string>
 	<key>About</key>
@@ -220,12 +218,12 @@
 	<string>Suivi</string>
 	<key>Forward 30 seconds</key>
 	<string>Avancer de 30 secondes</string>
-	<key>From a feed</key>
-	<string>À partir d’un flux</string>
 	<key>Full Screen</key>
 	<string>Plein écran</string>
 	<key>Go live</key>
 	<string>Revenir au direct</string>
+	<key>Go to Show</key>
+	<string>Aller à l’émission</string>
 	<key>HLS buffer</key>
 	<string>Mémoire tampon HLS</string>
 	<key>High</key>
@@ -396,6 +394,8 @@
 	<string>Journal de lecture</string>
 	<key>Playback stopped before the stream started.</key>
 	<string>La lecture s’est arrêtée avant le début du flux audio.</string>
+	<key>Playing</key>
+	<string>En lecture</string>
 	<key>Playing#animation</key>
 	<string>En mouvement</string>
 	<key>Playlist</key>

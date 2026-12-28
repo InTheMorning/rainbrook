@@ -59,6 +59,7 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     static let cedarFeedGuid = "a1a1a1a1-0000-4000-8000-000000000801"
     static let cedarItemGuid = "a1a1a1a1-0000-4000-8000-000000000811"
     static let cedarTitle = "Cedar Signal"
+    static let showLiveItemGuid = "a1a1a1a1-0000-4000-8000-000000000821"
     public static let remindersPushBase = "https://push.invalid"
 
     public init(noPodcasts: Bool = false, browseReleases: Bool = false, artistDownloads: Bool = false,
@@ -172,10 +173,17 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
             return object(#"{"feed_guid":"\#(cedarFeedGuid)","title":"\#(cedarTitle)","#
                           + #""feed_url":"https://feed.invalid/cedar.rss","copy_count":0,"created_at":0,"updated_at":0,"#
                           + #""explicit":false,"raw_medium":"music","tracks":[],"live_items":[\#(item)]}"#)
+        case "/podcast/v1/feeds/\(showGuid)":
+            let item = reminderItem(guid: showLiveItemGuid, title: "Homegrown Test Show 24 Hour Livestream", start: nil)
+            return object(show.dropLast() + #","live_items":[\#(item)]}"#)
+        case "/podcast/v1/feeds/\(shortShowGuid)":
+            return object(#"{"feed_guid":"\#(shortShowGuid)","title":"\#(shortShowTitle)","#
+                          + #""feed_url":"https://feed.invalid/short.rss","copy_count":0,"created_at":0,"updated_at":0,"#
+                          + #""explicit":false,"raw_medium":"podcast","tracks":[],"live_items":[]}"#)
         case "/podcast/v1/live-items":
             switch url.queryItems?.first(where: { $0.name == "view" })?.value {
             case "now":
-                return list("[" + reminderRow(feedGuid: showGuid, feed: showTitle, guid: reminderGuid(821),
+                return list("[" + reminderRow(feedGuid: showGuid, feed: showTitle, guid: showLiveItemGuid,
                                               title: "Homegrown Test Show 24 Hour Livestream") + "]")
             case "upcoming":
                 return list("[" + [

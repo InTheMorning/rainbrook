@@ -61,7 +61,8 @@ struct LiveView: View {
         let live = follows.liveTab
         switch live.segment {
         case .myStations:
-            let stations = EarlyCoverRow.rows(StationsModel.shared.view.rows, id: \.id, section: "stations") {
+            let stations = EarlyCoverRow.rows(StationsModel.shared.view.rows, id: \.id, section: "stations",
+                                              width: StationsSection.artwork) {
                 $0.kind == .typed ? nil : Cover($0.imageUrl, source: .index)
             }
             guard !LiveTab.needsFollow(follows.list) else { return stations }

@@ -74,8 +74,9 @@ final class UITestLaunchDataTests: XCTestCase {
 
         let base = try XCTUnwrap(URL(string: UITestLaunchData.indexBase))
         let stations = StationStore(defaults: defaults).read(baseURL: base).view(language: "en")
-        XCTAssertEqual(stations.rows.map(\.name), [UITestLaunchData.stationName, "Cedar Signal"])
-        XCTAssertEqual(stations.rows.last?.kind, .feed(group: .music, feedGuid: UITestIndexHTTP.cedarFeedGuid))
+        XCTAssertEqual(stations.rows.map(\.name), [UITestLaunchData.stationName, "Cedar Signal",
+                                                    UITestIndexHTTP.showTitle, UITestIndexHTTP.shortShowTitle])
+        XCTAssertEqual(stations.rows[1].kind, .feed(group: .music, feedGuid: UITestIndexHTTP.cedarFeedGuid))
 
         let http = UITestIndexHTTP(liveReminders: true)
         let node = NodeSettingsModel(http: http, defaults: defaults)

@@ -21,6 +21,12 @@ struct StationsSection: View {
     private let stations = StationsModel.shared
     private var report = ContentReport()
     @EnvironmentObject private var follows: FollowsModel
+    @Environment(\.openBrowserRoute) private var openRoute
+    @ScaledMetric(relativeTo: .body) private var glyphSize = 20.0
+    @State private var playingID: String?
+
+    /// The cover of a station row, in points.
+    static let artwork: CGFloat = 56
 
     var body: some View {
         Section {
@@ -35,95 +41,109 @@ struct StationsSection: View {
                         Button("Delete Station", role: .destructive) { delete(station) }
                     }
             }
-            Button("Add Station") { openEditor(nil) }
+        } header: {
+            HStack {
+                Text("Stations")
+                Spacer()
+                Button { openEditor(nil) } label: {
+                    Label("Add Station", systemImage: "plus")
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: glyphSize))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
                 .disabled(stations.view.isFull)
                 .accessibilityIdentifier("addStation")
-        } header: {
-            Text("Stations")
+                // The glyph is above the more buttons of the rows, and the target does not make the header higher.
+                .padding(.vertical, -12)
+            }
         } footer: {
-            VStack(alignment: .leading) {
-                Text("A tap on a station plays it. The more button edits it.")
-                if let relayMessage = RelayStatusText.message(for: trackInfo.relayStatus) {
-                    Text(relayMessage)
-                        .accessibilityIdentifier("trackInfoStatus")
-                }
+            if let relayMessage = RelayStatusText.message(for: trackInfo.relayStatus) {
+                Text(relayMessage)
+                    .accessibilityIdentifier("trackInfoStatus")
             }
         }
+        .onReceive(player.playingStation) { playingID = $0 }
         .contentReportSheet(report)
         .task(id: follows.indexBase) { await stations.open() }
         // ADR 0053, energy audit item D1: the feed reads of the list end when the list goes.
         .onDisappear { stations.leaveList() }
     }
 
+    /// musicindex ADR 0140 R-STATION-5. The more button is the only control of the row, and a tap on the row plays.
     private func stationRow(_ station: StationRow) -> some View {
-        let isSelected = station.id == stations.view.selected
-        return HStack {
-            Button {
-                play(station)
-            } label: {
-                HStack {
-                    if case .feed = station.kind {
-                        BrowserArtwork(cover: Cover(station.imageUrl, source: .index),
-                                       color: ColorTokens.feed)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(station.name)
-                            .foregroundStyle(.primary)
-                        switch station.kind {
-                        case .feed:
-                            Text("From a feed")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        case .typed:
-                            if let stream = station.stream {
-                                Text(stream)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                            }
-                        }
-                        if station.showsLiveDot { LiveDot() }
-                        if station.state == .offAir {
-                            Text("Off air").foregroundStyle(.secondary)
-                        }
-                        if case .failed(let text) = station.state {
-                            Text(text).foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer()
-                    if isSelected {
-                        Image(systemName: "checkmark")
-                            .foregroundStyle(.tint)
-                            .accessibilityHidden(true)
-                    }
-                    if station.canPlay { LivePlayGlyph() }
-                }
-                .contentShape(Rectangle())
+        HStack(spacing: 0) {
+            if station.canPlay {
+                Button { play(station) } label: { stationLabel(station) }.buttonStyle(.plain)
+            } else {
+                stationLabel(station).accessibilityElement(children: .combine)
             }
-            .disabled(!station.canPlay)
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-            if station.kind == .typed {
-                Button { openEditor(station) } label: {
-                    Label(appText("Edit %@", station.name), systemImage: "ellipsis")
-                        .labelStyle(.iconOnly)
-                }
-                .buttonStyle(.borderless)
-            } else if case .feed(let group, let feedGuid) = station.kind {
-                LiveBellButton(feedGuid: feedGuid, title: station.name, group: group)
+            switch station.kind {
+            case .typed:
+                Button { openEditor(station) } label: { moreGlyph(Text(verbatim: appText("Edit %@", station.name))) }
+                    .buttonStyle(.borderless)
+            case .feed(let group, let feedGuid):
                 Menu {
-                    Button("Delete Station", role: .destructive) { delete(station) }
+                    // The label for a station of the group music is an open point of musicindex ADR 0140.
+                    if group == .podcast {
+                        Button { openRoute(.feed(feedGuid: feedGuid, title: station.name, group: group)) } label: {
+                            Label("Go to Show", systemImage: "chevron.forward")
+                        }
+                    }
+                    Button(role: .destructive) { delete(station) } label: { Label("Delete Station", systemImage: "trash") }
                     if let subject = ReportSubject.station(station) {
                         Button { report.open(subject) } label: { ReportMenuLabel() }
                     }
                 } label: {
-                    Label("More", systemImage: "ellipsis").labelStyle(.iconOnly)
+                    moreGlyph(Text("More"))
                 }
                 .buttonStyle(.borderless)
                 .menuOrder(.fixed)
             }
         }
+    }
+
+    private func stationLabel(_ station: StationRow) -> some View {
+        let isPlaying = station.id == playingID
+        let isOffAir = !isPlaying && station.state == .offAir
+        return HStack(spacing: 12) {
+            if station.kind == .typed {
+                TypedStationArtwork(size: Self.artwork)
+            } else {
+                BrowserArtwork(cover: Cover(station.imageUrl, source: .index), color: ColorTokens.feed, size: Self.artwork)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    // The second line says that the station plays.
+                    if isPlaying { NowPlayingBars().accessibilityHidden(true) }
+                    Text(station.name).fontWeight(.medium)
+                }
+                .foregroundStyle(isPlaying ? Color.accentColor : isOffAir ? Color.secondary : Color.primary)
+                Group {
+                    if isPlaying {
+                        Text("Playing")
+                    } else if station.showsLiveDot {
+                        LiveDot()
+                    } else if isOffAir {
+                        Text("Off air")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func moreGlyph(_ name: Text) -> some View {
+        Label { name } icon: { Image(systemName: "ellipsis") }
+            .labelStyle(.iconOnly)
+            .font(.system(size: glyphSize))
+            .foregroundStyle(Color.secondary)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
     }
 
     private func openEditor(_ station: StationRow?) {
@@ -150,6 +170,21 @@ struct StationsSection: View {
             undoCenter.removed(Removal(item: .station, title: station.name, count: 1), undo: .station(deletion))
             trackInfo.reloadSettings()
         }
+    }
+}
+
+/// The placeholder cover of a typed station (musicindex ADR 0140 R-STATION-5 item 2).
+private struct TypedStationArtwork: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: "dot.radiowaves.left.and.right")
+            .font(.system(size: size * 0.4))
+            .foregroundStyle(Color.secondary)
+            .frame(width: size, height: size)
+            .background(Color.accentColor.opacity(0.15))
+            .artCorners()
+            .accessibilityHidden(true)
     }
 }
 

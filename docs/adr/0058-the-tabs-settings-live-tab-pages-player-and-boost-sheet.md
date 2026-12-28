@@ -41,6 +41,8 @@
   the row **Your name** (musicindex ADR 0145 R-ABOUT-5).
 - Revised: 2026-12-27, items 12, 82 and 85 and the new items 125 to 127. The rows of the Live tab have a bell, and the
   Settings root has the row **Notifications** (musicindex ADR 0172 R-PUSH-11).
+- Revised: 2026-12-28, items 6 to 8, 85, 87, 88 and 125. A station row has a cover, a state line and only the more
+  button, and the plus is in the section header (musicindex ADR 0140 R-STATION-5, operator choice of 2026-12-28).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -221,12 +223,12 @@ Settings root.
    now**, **Starting soon** and **Recently live** of the followed feeds (item 84). ADR 0057 §The Live tab gives the
    rows of each section except **Stations**. A section with no row does not show, except **Stations**. The Live tab
    has no section **New from your artists** (musicindex ADR 0155 R-NEW-9).
-6. **Stations** has the rows of item 85 and of ADR 0054 §The station list. A mark shows the selected station. A tap
-   on a row with `canPlay` selects the station and plays it (item 86). The more button of a row opens its editor,
-   or for a station from a feed only **Delete Station** (item 88). A swipe to the left on a row deletes the station.
-7. After the rows, **Add Station** opens an empty editor. The footer is "A tap on a station plays it. The more
-   button edits it." The footer also shows the relay status text of `RelayStatusText`, if there is one.
-8. With no station, the section shows "Add a station to play." and **Add Station** (musicindex ADR 0026 R-EMPTY-1).
+6. **Stations** has the rows of item 85 and of ADR 0054 §The station list. A tap on a row with `canPlay` selects the
+   station and plays it (item 86). The more button of a row has the actions of item 88. A swipe to the left on a row
+   deletes the station.
+7. The plus button of the section header opens an empty editor, and its spoken name is **Add Station** (item 87). The
+   footer shows the relay status text of `RelayStatusText`, if there is one.
+8. With no station, the section shows "Add a station to play." and the plus button (musicindex ADR 0026 R-EMPTY-1).
 9. The station editor has **Cancel**, the title and **Save**. Its fields are **Name**, **Stream**, **Alternate
    stream** and **Live value address**, in that sequence. **Save** is not active while the stream field is empty
    (ADR 0054). A station is an item that the listener makes, not a setting, so the editor keeps **Save**.
@@ -686,18 +688,18 @@ the parts of Rainbrook.
     live** of the followed feeds (R-STATION-1 items 1 and 3, musicindex ADR 0155 R-NEW-9). ADR 0057 §The Live tab
     gives the rows of these sections. A section with no row does not show, except the station list.
 85. The station list shows the rows of `StationListView` in its order, with the two kinds in one list (R-STATION-1
-    item 1). A row shows the name. The second line of a typed station is its stream URL. A station from a feed has
-    the second line "From a feed" and the bell of item 125 (musicindex ADR 0172 R-PUSH-11 item 6). It also
-    shows its image, the live dot when `showsLiveDot` is true, **Off air** for the state `OffAir`, and the text of
-    the state `Failed`.
+    item 1). A row has the look of R-STATION-5. The cover is 56 points wide, and a typed station has the symbol
+    `dot.radiowaves.left.and.right` as its placeholder. The player gives the state **Playing**. In the second line,
+    **Live now** has the live dot. This is a Rainbrook choice, open for the operator.
 86. A tap on a row with `canPlay` selects the station and sends `Play`. The app plays the sources of the play result
     (§Playback of a station). A row with the state `OffAir` has no **Play**, and its tap does nothing (R-STATION-2
     item 5).
-87. After the rows, **Add Station** opens an empty editor for a typed station (R-STATION-1 item 4, item 7). The
+87. The plus button of the section header opens an empty editor for a typed station (R-STATION-1 item 4, item 7). The
     editor keeps its fields and its **Save** (item 9). The crate checks the fields, and `stationErrorText` gives
     the error text.
-88. The more button of a typed station opens its editor. The more button of a station from a feed shows only
-    **Delete Station**, because the person types no field of it. This is a Rainbrook choice.
+88. The more button of a typed station opens its editor. The more button of a station from a feed opens the menu of
+    R-STATION-5 item 7. A station of the group `music` has no **Go to Show** in it. The label for that group is an open
+    point of musicindex ADR 0140.
 89. A delete of a station of each kind shows the undo pill of item 10 (R-STATION-1 item 5). **Undo** sends
     `Restore` with the `StationDeletion` of the crate.
 90. When **My Stations** opens, the app sends `Open` to the crate station list, so each station from a feed reads its
@@ -706,8 +708,8 @@ the parts of Rainbrook.
 
 ### The bells
 
-125. A row of **Music** and **Podcasts**, and a station from a feed in **My Stations**, has a bell (musicindex ADR 0172
-    R-PUSH-7 and R-PUSH-11 items 1, 4 and 6). The row has no bell when `PushModel.bell` gives no value. The bell, its
+125. A row of **Music** and **Podcasts** has a bell (musicindex ADR 0172 R-PUSH-7 and R-PUSH-11 items 1 and 4). A
+    station row has no bell (musicindex ADR 0140 R-STATION-1 item 6). The row has no bell when `PushModel.bell` gives no value. The bell, its
     pill and its spoken name use the feed title. This is a Rainbrook choice, open for the operator.
 126. The start time of an upcoming row comes from `startTimeText` of the crate (R-PUSH-11 item 2). The app formats the
     clock and the date in the language of the labels.
@@ -878,8 +880,9 @@ Settings. The two apps keep one place.
 A person must examine these items on an iPhone. Report each item as open until a person completes that check.
 
 - The tab bar shows **Live**, **Library**, **Settings** and **Search**.
-- **My Stations** shows **Stations** first, with **Add Station**, the more button and the swipe delete, and the
+- **My Stations** shows **Stations** first, with the plus in the header, the more button and the swipe delete, and the
   followed sections under the stations.
+- The station that plays has the playing mark, the accent name and **Playing**. After a stop, they go away.
 - The segmented control with three segments on a small phone, and with two segments on a node with no group
   `podcast`.
 - A row with **Add**, and the same row with **Added** after the tap.

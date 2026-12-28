@@ -60,7 +60,7 @@ ADR 0017 had three "Changed by" lines, so this record restates its live rules in
 ### The station list
 
 5. The station list is in the Live tab, in **My Stations** (ADR 0058 items 84 to 90). ADR 0058 items 6 to 10 give
-   the rows, **Add Station**, the more button and **Delete Station**.
+   the rows, the plus button, the more button and **Delete Station**.
 6. A tap on a station selects it and starts its playback.
 7. The editor has **Save**. **Save** is not active while the stream field is empty. If a field is not correct,
    **Save** shows the error and does not save.

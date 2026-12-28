@@ -126,6 +126,38 @@ final class UndoPillsTests: XCTestCase {
         }
     }
 
+    /// A node change makes a new Library model, which has no batch record.
+    func testAReplacedLibraryEndsTheAdditionPillAndKeepsTheItems() {
+        var pills = UndoPills()
+        _ = pills.removed(removal, undo: data, time: .usual, nowMs: 0)
+        let number = pills.nextNumber()
+        let undo = ActionMessage.Undo.addition(number: number)
+        _ = pills.added(Addition(to: .libraryTracks, selected: 3, added: 3), number: number, undo: undo,
+                        time: .usual, nowMs: 4_000)
+        // The pill of the removal comes back for its last 6 seconds, and nothing is put back or discarded.
+        XCTAssertEqual(pills.libraryReplaced(nowMs: 5_000) { $0 == number ? 3 : 0 }, [.schedule(atMs: 11_000)])
+        XCTAssertEqual(pills.view.pill?.text, "Removed \"Night Drive\"")
+        XCTAssertEqual(pills.undo(number: number, nowMs: 5_100), [])
+        XCTAssertEqual(pills.undo(number: 1, nowMs: 5_200), [.putBack(data)])
+    }
+
+    func testAReplacedLibraryKeepsEachPillThatNeedsNoLibraryRecord() {
+        var downloads = UndoPills()
+        let number = downloads.nextNumber()
+        _ = downloads.added(Addition(to: .downloads, selected: 3, added: 3), number: number,
+                            undo: .addition(number: number), time: .usual, nowMs: 0)
+        XCTAssertEqual(downloads.libraryReplaced(nowMs: 1) { _ in 0 }, [])
+        XCTAssertEqual(downloads.undo(number: number, nowMs: 2), [.putBack(.addition(number: number))])
+        var queue = UndoPills()
+        _ = addToQueue(["a", "b"], place: .end, in: &queue, nowMs: 0)
+        XCTAssertEqual(queue.libraryReplaced(nowMs: 1) { _ in 3 }, [])
+        XCTAssertEqual(queue.undo(number: 1, nowMs: 2), [.putBack(.addedToUpNext(ids: ["a", "b"]))])
+        var removed = UndoPills()
+        _ = removed.removed(removal, undo: data, time: .usual, nowMs: 0)
+        XCTAssertEqual(removed.libraryReplaced(nowMs: 1) { _ in 3 }, [])
+        XCTAssertEqual(removed.undo(number: 1, nowMs: 2), [.putBack(data)])
+    }
+
     /// The number of selected items decides if the pill shows, and the text gives the number of added items.
     func testSelectedItemsDecideThePillAndAddedItemsGiveItsText() {
         let cases: [(AddedTo, UInt32, UInt32, String?)] = [

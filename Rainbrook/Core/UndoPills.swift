@@ -49,6 +49,16 @@ public struct UndoPills {
     public mutating func undo(number: UInt64, nowMs: UInt64) -> [UndoEffect] {
         send(.undo(undo: number, nowMs: nowMs))
     }
+    /// Ends the addition pill and keeps its items when a new Library model replaces the model that has the batch record.
+    /// `inLibrary` gives the number of items that the batch added to the Library. An addition with only downloads keeps
+    /// its pill, because the download model stays.
+    public mutating func libraryReplaced(nowMs: UInt64, inLibrary: (UInt64) -> UInt32) -> [UndoEffect] {
+        guard let number = view.pill?.undo, let undo = data[number]?.undo, case .addition(let batch) = undo,
+              inLibrary(batch) > 0 else { return [] }
+        // The crate has no event that ends only a pill with an end time. Its undo event also lets the pill of a removal
+        // come back.
+        return send(.undo(undo: number, nowMs: nowMs)).filter { $0 != .putBack(undo) }
+    }
     public mutating func background() -> [UndoEffect] { send(.background) }
 
     private mutating func send(_ event: PillEvent) -> [UndoEffect] {

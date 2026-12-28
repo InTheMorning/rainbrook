@@ -21,6 +21,8 @@ final class LibraryModel: ObservableObject {
     private var observation: Task<Void, Never>?
     private var effects: Task<Void, Never>?
     private var transport: Task<Void, Never>?
+    /// Runs before a node change replaces the model. The new model has no batch records.
+    var willReplaceModel: (() -> Void)?
 
     init(client: MusicIndexClient, privateFeedHTTP: any PrivateFeedHTTP = URLSessionPrivateFeedHTTP()) {
         privateFeeds = PrivateFeedHTTPRunner(http: privateFeedHTTP)
@@ -53,6 +55,7 @@ final class LibraryModel: ObservableObject {
     func changeBase(client: MusicIndexClient) async {
         await runner.stop()
         observation?.cancel()
+        willReplaceModel?()
         let io = Self.makeIO(base: client.base, store: libraryStore, follows: followStore)
         self.io = io
         model = io.model

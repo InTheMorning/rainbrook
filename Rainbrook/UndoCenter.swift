@@ -24,6 +24,12 @@ final class UndoCenter: ObservableObject {
         self.playlists = playlists
         self.player = player
         self.stationRestored = stationRestored
+        library.willReplaceModel = { [weak self] in self?.libraryReplaced() }
+    }
+
+    private func libraryReplaced() {
+        guard let library else { return }
+        apply(pills.libraryReplaced(nowMs: Self.nowMs) { library.batchCount(number: $0) })
     }
 
     private static var nowMs: UInt64 { UInt64(ProcessInfo.processInfo.systemUptime * 1_000) }

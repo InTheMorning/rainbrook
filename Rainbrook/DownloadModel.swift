@@ -111,36 +111,36 @@ final class DownloadModel: ObservableObject {
     }
 
     private func run(_ effects: [DownloadEffect]) {
-        for effect in effects {
-            switch effect {
-            case .startDownload(let job):
-                // Register the task before another event can reach the model.
-                // A URL that is not HTTP gets no task. The model counts a failed try for it.
-                guard let url = URL(string: job.audioUrl), ["http", "https"].contains(url.scheme?.lowercased()) else {
-                    let id = "unstarted-" + job.trackGuid
-                    run(delegate.update(.taskStarted(trackGuid: job.trackGuid, taskId: id)))
-                    run(delegate.update(.completed(trackGuid: job.trackGuid, taskId: id,
-                                                   outcome: .failed(status: nil, retryAfter: nil), nowMs: Self.now)))
-                    continue
-                }
-                let task = session.downloadTask(with: url)
-                task.taskDescription = job.trackGuid
-                tasks[String(task.taskIdentifier)] = task
-                run(delegate.update(.taskStarted(trackGuid: job.trackGuid, taskId: String(task.taskIdentifier))))
-            case .resumeTask(let id): tasks[id]?.resume()
-            case .cancelTask(let id): tasks.removeValue(forKey: id)?.cancel()
-            case .deleteFiles(let guids): store.delete(trackGuids: Set(guids))
-            case .saveQueue(let json): try? store.writeQueueBytes(json)
-            case .savePendingDeletions(let json): try? store.writePendingDeletionsBytes(json)
-            case .wakeAt(let at):
-                wake?.cancel()
-                wake = Task { [weak self] in
-                    let now = Self.now
-                    let delay = at > now ? at - now : 0
-                    do { try await Task.sleep(for: .milliseconds(delay)) }
-                    catch { return }
-                    self?.send(.wake(nowMs: Self.now))
-                }
+        runDownloadEffects(effects, nowMs: { Self.now }, start: { start($0) }, perform: { perform($0) },
+                           update: { delegate.update($0) })
+    }
+
+    /// Makes a suspended task. A URL that is not HTTP gets no task.
+    private func start(_ job: DownloadJob) -> String? {
+        guard let url = URL(string: job.audioUrl), ["http", "https"].contains(url.scheme?.lowercased()) else { return nil }
+        let task = session.downloadTask(with: url)
+        task.taskDescription = job.trackGuid
+        let id = String(task.taskIdentifier)
+        tasks[id] = task
+        return id
+    }
+
+    private func perform(_ effect: DownloadEffect) {
+        switch effect {
+        case .startDownload: break // `runDownloadEffects` gives each job to `start`.
+        case .resumeTask(let id): tasks[id]?.resume()
+        case .cancelTask(let id): tasks.removeValue(forKey: id)?.cancel()
+        case .deleteFiles(let guids): store.delete(trackGuids: Set(guids))
+        case .saveQueue(let json): try? store.writeQueueBytes(json)
+        case .savePendingDeletions(let json): try? store.writePendingDeletionsBytes(json)
+        case .wakeAt(let at):
+            wake?.cancel()
+            wake = Task { [weak self] in
+                let now = Self.now
+                let delay = at > now ? at - now : 0
+                do { try await Task.sleep(for: .milliseconds(delay)) }
+                catch { return }
+                self?.send(.wake(nowMs: Self.now))
             }
         }
     }

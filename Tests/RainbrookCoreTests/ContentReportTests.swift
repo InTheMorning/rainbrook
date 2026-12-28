@@ -83,11 +83,18 @@ final class ContentReportTests: XCTestCase {
             state: .ready(liveItemGuid: "live", status: "live"), candidates: [], versions: [], liveValues: [],
             stream: nil, alternateStream: nil, trackInfo: nil, canPlay: true, showsLiveDot: true
         )
+        station.liveItemGuid = "live"
         let live = try XCTUnwrap(ReportSubject.station(station))
         XCTAssertEqual(live.kind, .liveItem)
         XCTAssertEqual(live.feedGuid, "feed")
         XCTAssertEqual(live.trackGuid, "live")
+        // A read or a failure keeps the live item of the row.
+        for state in [StationState.loading, .failed(text: "No answer")] {
+            station.state = state
+            XCTAssertEqual(ReportSubject.station(station)?.trackGuid, "live")
+        }
         station.state = .offAir
+        station.liveItemGuid = nil
         XCTAssertEqual(ReportSubject.station(station)?.feedGuid, "feed")
         XCTAssertNil(ReportSubject.station(station)?.trackGuid)
     }

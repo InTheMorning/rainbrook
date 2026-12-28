@@ -59,6 +59,8 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     static let cedarFeedGuid = "a1a1a1a1-0000-4000-8000-000000000801"
     static let cedarItemGuid = "a1a1a1a1-0000-4000-8000-000000000811"
     static let cedarTitle = "Cedar Signal"
+    static let quietShowGuid = "a1a1a1a1-0000-4000-8000-000000000807"
+    static let quietShowTitle = "Quiet Harbor Talk"
     static let showLiveItemGuid = "a1a1a1a1-0000-4000-8000-000000000821"
     public static let remindersPushBase = "https://push.invalid"
 
@@ -177,9 +179,11 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
             let item = reminderItem(guid: showLiveItemGuid, title: "Homegrown Test Show 24 Hour Livestream", start: nil)
             return object(show.dropLast() + #","live_items":[\#(item)]}"#)
         case "/podcast/v1/feeds/\(shortShowGuid)":
-            return object(#"{"feed_guid":"\#(shortShowGuid)","title":"\#(shortShowTitle)","#
-                          + #""feed_url":"https://feed.invalid/short.rss","copy_count":0,"created_at":0,"updated_at":0,"#
-                          + #""explicit":false,"raw_medium":"podcast","tracks":[],"live_items":[]}"#)
+            return podcastFeed(guid: shortShowGuid, title: shortShowTitle,
+                               liveItem: reminderItem(guid: reminderGuid(822), title: "Weekly Livestream",
+                                                      start: now.addingTimeInterval(40 * 60)))
+        case "/podcast/v1/feeds/\(quietShowGuid)":
+            return podcastFeed(guid: quietShowGuid, title: quietShowTitle, liveItem: "")
         case "/podcast/v1/live-items":
             switch url.queryItems?.first(where: { $0.name == "view" })?.value {
             case "now":
@@ -231,6 +235,12 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
         default:
             return nil
         }
+    }
+
+    private static func podcastFeed(guid: String, title: String, liveItem: String) -> String {
+        object(#"{"feed_guid":"\#(guid)","title":"\#(title)","feed_url":"https://feed.invalid/\#(guid).rss","#
+               + #""copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"podcast","tracks":[],"#
+               + #""live_items":[\#(liveItem)]}"#)
     }
 
     private static func reminderGuid(_ suffix: Int) -> String { "a1a1a1a1-0000-4000-8000-000000000\(suffix)" }

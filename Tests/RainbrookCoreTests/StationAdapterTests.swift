@@ -62,7 +62,7 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(defaults.data(forKey: "rainbrook.stations"), saved)
 
         let reopened = StationStore(defaults: UserDefaults(suiteName: suite)!).read(baseURL: base)
-        let play = try XCTUnwrap(reopened.update(event: .play(id: row.id, nowMs: 0)).play)
+        let play = try XCTUnwrap(reopened.update(event: .play(id: row.id, nowMs: 0, unixSecs: 0)).play)
         XCTAssertEqual(play.candidates.map(\.sources), [[alternate], [stream]])
         let reopenedRow = try XCTUnwrap(reopened.view(language: "en").rows.first)
         XCTAssertEqual(reopenedRow.candidates, play.candidates)
@@ -82,7 +82,7 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
         for bandwidth in [Int64(140_800), nil] {
             _ = io.update(event: .selectQuality(id: "a", bandwidth: bandwidth))
             let reopened = StationStore(defaults: UserDefaults(suiteName: suite)!).read(baseURL: base)
-            let play = try XCTUnwrap(reopened.update(event: .play(id: "a", nowMs: 0)).play)
+            let play = try XCTUnwrap(reopened.update(event: .play(id: "a", nowMs: 0, unixSecs: 0)).play)
             XCTAssertEqual(play.selectedBandwidth, bandwidth)
         }
     }
@@ -107,7 +107,7 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
         _ = await runner.stationSend(.addFeed(id: "a", feedGuid: "feed/a", group: .podcast,
                                              liveItemGuid: "kept", title: "Station", imageUrl: nil))
         let views = await runner.views
-        await runner.send(.play(id: "a", nowMs: 0))
+        await runner.send(.play(id: "a", nowMs: 0, unixSecs: 0))
         let finished = try await withThrowingTaskGroup(of: StationIO.View.self) { group in
             group.addTask {
                 for await view in views where view.result?.play != nil { return view }
@@ -134,7 +134,7 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
         _ = await runner.stationSend(.addFeed(id: "a", feedGuid: "f", group: .music,
                                              liveItemGuid: "kept", title: "Station", imageUrl: nil))
         let views = await runner.views
-        await runner.send(.open(nowMs: 0))
+        await runner.send(.open(nowMs: 0, unixSecs: 0))
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
                 for await view in views {
@@ -146,6 +146,30 @@ final class StationAdapterTests: XCTestCase, @unchecked Sendable {
             defer { group.cancelAll() }
             _ = try await group.next()
         }
+    }
+
+    /// ADR 0053, energy audit item D1, and musicindex ADR 0140 R-STATION-2: Close ends the read after 60 s.
+    func testCloseEndsTheWaitForTheNextRound() async throws {
+        let store = StationStore(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let (events, continuation) = AsyncStream.makeStream(of: String.self)
+        let runner = ListRunner(list: StationIO(model: store.read(baseURL: base), store: store),
+                                http: StationHTTP(fails: true), clock: { 0 }, sleep: { time in
+            continuation.yield("wait \(time)")
+            do { try await Task.sleep(for: .seconds(3)) } catch {
+                continuation.yield("cancelled")
+                throw error
+            }
+            continuation.yield("ended")
+        })
+        _ = await runner.stationSend(.addFeed(id: "a", feedGuid: "f", group: .music,
+                                             liveItemGuid: "kept", title: "Station", imageUrl: nil))
+        var iterator = events.makeAsyncIterator()
+        await runner.send(.open(nowMs: 0, unixSecs: 0))
+        let started = await iterator.next()
+        XCTAssertEqual(started, "wait \(Duration.milliseconds(60_000))")
+        _ = await runner.stationSend(.close)
+        let ended = await iterator.next()
+        XCTAssertEqual(ended, "cancelled")
     }
 }
 

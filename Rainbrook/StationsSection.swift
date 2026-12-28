@@ -20,7 +20,6 @@ struct StationsSection: View {
     @Binding var editorTarget: StationEditorTarget?
     private let stations = StationsModel.shared
     private var report = ContentReport()
-    @EnvironmentObject private var follows: FollowsModel
     @Environment(\.openBrowserRoute) private var openRoute
     @ScaledMetric(relativeTo: .body) private var glyphSize = 20.0
     @State private var playingID: String?
@@ -66,9 +65,6 @@ struct StationsSection: View {
         }
         .onReceive(player.playingStation) { playingID = $0 }
         .contentReportSheet(report)
-        .task(id: follows.indexBase) { await stations.open() }
-        // ADR 0053, energy audit item D1: the feed reads of the list end when the list goes.
-        .onDisappear { stations.leaveList() }
     }
 
     /// musicindex ADR 0140 R-STATION-5. The more button is the only control of the row, and a tap on the row plays.
@@ -106,7 +102,7 @@ struct StationsSection: View {
 
     private func stationLabel(_ station: StationRow) -> some View {
         let isPlaying = station.id == playingID
-        let isOffAir = !isPlaying && station.state == .offAir
+        let isOffAir = !isPlaying && station.rowState == .offAir
         return HStack(spacing: 12) {
             if station.kind == .typed {
                 TypedStationArtwork(size: Self.artwork)
@@ -121,13 +117,7 @@ struct StationsSection: View {
                 }
                 .foregroundStyle(isPlaying ? Color.accentColor : isOffAir ? Color.secondary : Color.primary)
                 Group {
-                    if isPlaying {
-                        Text("Playing")
-                    } else if station.showsLiveDot {
-                        LiveDot()
-                    } else if isOffAir {
-                        Text("Off air")
-                    }
+                    if isPlaying { Text("Playing") } else { stationState(station) }
                 }
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -135,6 +125,25 @@ struct StationsSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .contentShape(Rectangle())
+    }
+
+    /// The state line of a station that does not play. Before the first answer of its feed, the row has no line.
+    @ViewBuilder
+    private func stationState(_ station: StationRow) -> some View {
+        switch station.rowState {
+        case .liveNow:
+            LiveDot()
+        case .next(let start):
+            TimelineView(.everyMinute) { context in
+                Text(stationNextText(start: liveStartTime(start: start, now: context.date), language: appLanguage))
+            }
+        case .stream:
+            Text(stationStreamText(language: appLanguage))
+        case .offAir:
+            Text("Off air")
+        case nil:
+            EmptyView()
+        }
     }
 
     private func moreGlyph(_ name: Text) -> some View {

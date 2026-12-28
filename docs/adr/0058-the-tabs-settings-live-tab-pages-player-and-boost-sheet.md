@@ -41,8 +41,9 @@
   the row **Your name** (musicindex ADR 0145 R-ABOUT-5).
 - Revised: 2026-12-27, items 12, 82 and 85 and the new items 125 to 127. The rows of the Live tab have a bell, and the
   Settings root has the row **Notifications** (musicindex ADR 0172 R-PUSH-11).
-- Revised: 2026-12-28, items 6 to 8, 85, 87, 88 and 125. A station row has a cover, a state line and only the more
-  button, and the plus is in the section header (musicindex ADR 0140 R-STATION-5, operator choice of 2026-12-28).
+- Revised: 2026-12-28, items 6 to 8, 85, 87, 88, 90 and 125. The show page has a bell. A station row has a cover, a state
+  line and only the more button, and the plus is in the section header (musicindex ADR 0140 R-STATION-5, operator choice
+  of 2026-12-28).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -689,8 +690,9 @@ the parts of Rainbrook.
     gives the rows of these sections. A section with no row does not show, except the station list.
 85. The station list shows the rows of `StationListView` in its order, with the two kinds in one list (R-STATION-1
     item 1). A row has the look of R-STATION-5. The cover is 56 points wide, and a typed station has the symbol
-    `dot.radiowaves.left.and.right` as its placeholder. The player gives the state **Playing**. In the second line,
-    **Live now** has the live dot. This is a Rainbrook choice, open for the operator.
+    `dot.radiowaves.left.and.right` as its placeholder. The player gives the state **Playing**. The crate
+    gives the other states in `rowState`, and a row with no value has no second line. In the second line, **Live now**
+    has the live dot. This is a Rainbrook choice, open for the operator.
 86. A tap on a row with `canPlay` selects the station and sends `Play`. The app plays the sources of the play result
     (§Playback of a station). A row with the state `OffAir` has no **Play**, and its tap does nothing (R-STATION-2
     item 5).
@@ -703,14 +705,18 @@ the parts of Rainbrook.
 89. A delete of a station of each kind shows the undo pill of item 10 (R-STATION-1 item 5). **Undo** sends
     `Restore` with the `StationDeletion` of the crate.
 90. When **My Stations** opens, the app sends `Open` to the crate station list, so each station from a feed reads its
-    feed (R-STATION-2 item 2). The crate refuses a 21st station of any kind (R-STATION-1 item 2). The app shows the
-    error text of the crate.
+    feed (R-STATION-2 item 2). The crate reads them again each 60 s until the app sends `Close`. The app sends `Close`
+    when the list does not show, also when the app is not active. When a play waits at that time, the app sends `Close`
+    at the end of the wait (`StationPlayRequest`). The crate refuses a 21st station of any kind
+    (R-STATION-1 item 2). The app shows the error text of the crate.
 
 ### The bells
 
 125. A row of **Music** and **Podcasts** has a bell (musicindex ADR 0172 R-PUSH-7 and R-PUSH-11 items 1 and 4). A
-    station row has no bell (musicindex ADR 0140 R-STATION-1 item 6). The row has no bell when `PushModel.bell` gives no value. The bell, its
-    pill and its spoken name use the feed title. This is a Rainbrook choice, open for the operator.
+    station row has no bell (musicindex ADR 0140 R-STATION-1 item 6). The show page has a bell at the left of the
+    information button when `hasLiveItem` of the page view is true (R-PUSH-11 item 11). No bell shows when
+    `PushModel.bell` gives no value. The bell, its pill and its spoken name use the feed title. This is a
+    Rainbrook choice, open for the operator.
 126. The start time of an upcoming row comes from `startTimeText` of the crate (R-PUSH-11 item 2). The app formats the
     clock and the date in the language of the labels.
 127. The page **Notifications** has the parts of R-PUSH-11 items 8 and 9.

@@ -1,6 +1,10 @@
 import XCTest
 
 final class LiveRemindersUITests: XCTestCase {
+    /// The type dynamicType is not repeatable on **My Stations** and on **Notifications**. In eight runs with the same
+    /// texts, it gave 0 to 5 issues (2026-12-28). A shot at a large text size replaces it (docs/runbooks/ui-tests.md).
+    private static let repeatableTypes = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
+
     func testBellAndNotificationsSettings() throws {
         guard let app = try launchApp(extraArguments: ["-RainbrookUITestLiveReminders"]) else { return }
         app.tabBars.buttons["Live"].firstMatch.tap()
@@ -22,10 +26,25 @@ final class LiveRemindersUITests: XCTestCase {
         app.buttons["My Stations"].firstMatch.tap()
         // musicindex ADR 0140 R-STATION-5: a station row has its state and the more button, and it has no bell.
         XCTAssertTrue(app.buttons["Homegrown Test Show, Live now"].firstMatch.waitForExistence(timeout: 10))
+        let next = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Short Show, Next"))
+        XCTAssertTrue(next.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["Quiet Harbor Talk, Off air"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["Test Station, Stream"].firstMatch.exists)
         XCTAssertTrue(app.buttons["addStation"].firstMatch.exists)
         XCTAssertFalse(app.switches["Notifications for Homegrown Test Show"].firstMatch.exists)
         attachShot(of: app, name: "live-reminders-stations")
-        try auditAccessibility(of: app, screen: "live-reminders-stations")
+        try auditAccessibility(of: app, screen: "live-reminders-stations", types: Self.repeatableTypes)
+
+        // musicindex ADR 0172 R-PUSH-11 item 11: the show page has the bell when the feed has a live item.
+        openShow(of: "Homegrown Test Show, Live now", in: app)
+        XCTAssertTrue(app.switches["Notifications for Homegrown Test Show"].firstMatch.waitForExistence(timeout: 10))
+        attachShot(of: app, name: "live-reminders-show")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["addStation"].firstMatch.waitForExistence(timeout: 10))
+        openShow(of: "Quiet Harbor Talk, Off air", in: app)
+        XCTAssertTrue(app.staticTexts["Quiet Harbor Talk"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.switches["Notifications for Quiet Harbor Talk"].firstMatch.exists)
+        app.navigationBars.buttons.firstMatch.tap()
 
         app.tabBars.buttons["Settings"].firstMatch.tap()
         let notifications = app.buttons["settingsRow-Notifications"].firstMatch
@@ -37,7 +56,19 @@ final class LiveRemindersUITests: XCTestCase {
         XCTAssertTrue(app.switches["notificationsStations"].firstMatch.isEnabled)
         XCTAssertTrue(app.switches["notificationsArtists"].firstMatch.isEnabled)
         attachShot(of: app, name: "live-reminders-notifications")
-        try auditAccessibility(of: app, screen: "live-reminders-notifications")
+        try auditAccessibility(of: app, screen: "live-reminders-notifications", types: Self.repeatableTypes)
+    }
+
+    /// Opens the show page from the more button of a station row.
+    private func openShow(of station: String, in app: XCUIApplication) {
+        let row = app.descendants(matching: .any)[station].firstMatch
+        let more = app.buttons.matching(NSPredicate(format: "label == %@", "More")).allElementsBoundByIndex.first {
+            $0.frame.minY <= row.frame.midY && row.frame.midY <= $0.frame.maxY
+        }
+        more?.tap()
+        let entry = app.buttons["Go to Show"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        entry.tap()
     }
 
     private func attachShot(of app: XCUIApplication, name: String) {

@@ -31,7 +31,7 @@ final class LibraryAddTargetTests: XCTestCase {
         let row = FeedPageRow(isExplicit: false, id: 0, feedGuid: "r", trackGuid: "t", title: "Track", titleIsFallback: false, artist: nil,
                              artistIsFallback: false, durationSecs: nil, imageUrl: nil,
                              pending: false, item: item, queueIndex: 0)
-        let page = FeedPageView(isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
+        let page = FeedPageView(hasLiveItem: false, isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
                                 group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: release, rows: [row], canPlay: true)
         XCTAssertThrowsError(try libraryAddItems(target: .releaseFeed(feedGuid: "r", group: .music), page: page)) {
             XCTAssertEqual($0 as? LibraryAddError, .UnplayableRelease)
@@ -53,7 +53,7 @@ final class LibraryAddTargetTests: XCTestCase {
         let row = FeedPageRow(isExplicit: false, id: 0, feedGuid: "r", trackGuid: "t", title: "Track", titleIsFallback: false, artist: nil,
                               artistIsFallback: false, durationSecs: nil, imageUrl: nil,
                               pending: false, item: current, queueIndex: 0)
-        let page = FeedPageView(isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
+        let page = FeedPageView(hasLiveItem: false, isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
                                 group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: release,
                                 rows: [row], canPlay: true)
         let track = try XCTUnwrap(LibraryTrack(item: selected, page: page))

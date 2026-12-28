@@ -247,10 +247,15 @@ public enum UITestLaunchData {
                 id: "test-show", feedGuid: UITestIndexHTTP.showGuid, group: .podcast,
                 liveItemGuid: UITestIndexHTTP.showLiveItemGuid, title: UITestIndexHTTP.showTitle, imageUrl: nil
             ))
-            // The feed has no live item, so the station is off air.
+            // The feed has a live item with a later start.
             _ = list.update(event: .addFeed(
                 id: "short-show", feedGuid: UITestIndexHTTP.shortShowGuid, group: .podcast,
                 liveItemGuid: "none", title: UITestIndexHTTP.shortShowTitle, imageUrl: nil
+            ))
+            // The feed has no live item, so the station is off air.
+            _ = list.update(event: .addFeed(
+                id: "quiet-show", feedGuid: UITestIndexHTTP.quietShowGuid, group: .podcast,
+                liveItemGuid: "none", title: UITestIndexHTTP.quietShowTitle, imageUrl: nil
             ))
             let nodeStore = NodeSettingsStore(defaults: defaults)
             var snapshot = nodeStore.read()

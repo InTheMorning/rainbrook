@@ -70,7 +70,7 @@ final class FeedPageTests: XCTestCase {
             return FeedPageRow(isExplicit: false, id: UInt64(index), feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", titleIsFallback: false, artist: nil, artistIsFallback: false,
                                durationSecs: nil, imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))
         }
-        return FeedPageView(isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
+        return FeedPageView(hasLiveItem: false, isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
                                 group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: nil, rows: rows, canPlay: true)
     }
 

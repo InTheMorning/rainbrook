@@ -76,10 +76,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   the words. The Live tab shows the three segments, **Add** and the stations from a feed. A row of **Podcasts**
   has icons and a link to the show (musicindex ADR 0140 R-LIVETAB-5,
   [task](docs/tasks/live-look-task-001-podcast-rows.md)), and **Music** keeps the words. A station row has a cover, a
-  state line and only the more button (R-STATION-5, [task](docs/tasks/live-look-task-002-station-rows.md)). Its second
-  line shows no start time and no **Stream** yet, because that state needs a change of musicindex-lib. The show page has
-  no bell yet, because the page view of the crate does not say if the feed has a live item (musicindex ADR 0172
-  R-PUSH-11 item 11). The words **Added** and
+  state line and only the more button (R-STATION-5, [task](docs/tasks/live-look-task-002-station-rows.md)). While the
+  list shows, the crate reads the feeds of the stations each 60 s (R-STATION-2). The show page has a bell when its feed
+  has a live item (musicindex ADR 0172 R-PUSH-11 item 11). The release page has no bell, which is open for the
+  operator. The words **Added** and
   **Off air** and the orchestrator choices of musicindex ADR 0140 are open for the operator.
 - The player shows the video of a source with a picture, in the cover square and in full screen (ADR 0058 items 97 to
   100 and item 110, musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-4). A turn to landscape or a tap opens the full screen,

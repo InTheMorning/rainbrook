@@ -14,7 +14,7 @@ final class StationsModel {
     private var observation: Task<Void, Never>?
     private var commands: Task<StationIO.View, Never>?
     private var revision: UInt64 = 0
-    /// ADR 0053, energy audit item D1: the end of this wait sends Close to the lib.
+    /// It gives the times to send Close to the lib (ADR 0053, energy audit item D1).
     private var playRequest = StationPlayRequest()
     private let store = StationStore()
 
@@ -38,7 +38,7 @@ final class StationsModel {
 
     func changeBase(_ base: URL) async {
         guard let runner else { return }
-        playRequest.finish()
+        playRequest.replaceList()
         let previous = commands
         let command = Task {
             _ = await previous?.value
@@ -68,7 +68,14 @@ final class StationsModel {
         return update.result
     }
 
-    func open() async { await send(.open(nowMs: SearchListRunner.nowMs())) }
+    /// The station list shows. The lib reads the feed of each station, and again each 60 s until Close
+    /// (musicindex ADR 0140 R-STATION-2).
+    func open() async {
+        playRequest.openList()
+        await send(.open(nowMs: SearchListRunner.nowMs(), unixSecs: Self.unixSecs()))
+    }
+
+    private static func unixSecs() -> Int64 { Int64(Date().timeIntervalSince1970) }
 
     private func receive(_ update: StationIO.View) {
         if update.revision > revision {
@@ -77,30 +84,29 @@ final class StationsModel {
         }
         guard update.revision > playRequest.revision else { return }
         if let play = update.result?.play, playRequest.id == play.id {
-            playRequest.finish()
+            close(playRequest.finish())
             RadioPlayer.shared.playStation(play)
         } else if let id = playRequest.id, let row = view.rows.first(where: { $0.id == id }) {
             switch row.state {
             case .offAir:
-                playRequest.finish()
+                close(playRequest.finish())
                 RadioPlayer.shared.stationUnavailable(appText("Off air"))
             case .failed(let text):
-                playRequest.finish()
+                close(playRequest.finish())
                 RadioPlayer.shared.stationUnavailable(text)
             default: break
             }
         }
     }
 
-    /// Ends the wait for a station play. A wait that ran sends Close, so that the lib read and its retry end.
-    func cancelPlay() {
-        guard let event = playRequest.cancel() else { return }
-        Task { await send(event) }
-    }
+    /// Ends the wait for a station play.
+    func cancelPlay() { close(playRequest.cancel()) }
 
-    /// The app leaves the station list. Close ends the feed reads of the list, unless a play waits.
-    func leaveList() {
-        guard let event = playRequest.leaveList() else { return }
+    /// The station list does not show now.
+    func leaveList() { close(playRequest.leaveList()) }
+
+    private func close(_ event: StationEvent?) {
+        guard let event else { return }
         Task { await send(event) }
     }
 
@@ -108,7 +114,7 @@ final class StationsModel {
         guard let id = view.selected else { return }
         guard !Task.isCancelled, runner != nil else { return }
         playRequest.start(id: id, revision: revision)
-        await send(.play(id: id, nowMs: SearchListRunner.nowMs()))
+        await send(.play(id: id, nowMs: SearchListRunner.nowMs(), unixSecs: Self.unixSecs()))
         while playRequest.id == id, !Task.isCancelled {
             do { try await Task.sleep(for: .milliseconds(25)) }
             catch { return }

@@ -75,7 +75,8 @@ final class UITestLaunchDataTests: XCTestCase {
         let base = try XCTUnwrap(URL(string: UITestLaunchData.indexBase))
         let stations = StationStore(defaults: defaults).read(baseURL: base).view(language: "en")
         XCTAssertEqual(stations.rows.map(\.name), [UITestLaunchData.stationName, "Cedar Signal",
-                                                    UITestIndexHTTP.showTitle, UITestIndexHTTP.shortShowTitle])
+                                                    UITestIndexHTTP.showTitle, UITestIndexHTTP.shortShowTitle,
+                                                    UITestIndexHTTP.quietShowTitle])
         XCTAssertEqual(stations.rows[1].kind, .feed(group: .music, feedGuid: UITestIndexHTTP.cedarFeedGuid))
 
         let http = UITestIndexHTTP(liveReminders: true)
@@ -86,6 +87,26 @@ final class UITestLaunchDataTests: XCTestCase {
 
         let services = base.appending(path: ".well-known/musicindex.json")
         XCTAssertNil(UITestIndexHTTP.answer(services))
+    }
+
+    /// musicindex ADR 0140 R-STATION-5: the fixture has a row for each state line of the crate.
+    func testLiveRemindersFixtureGivesEachStationState() throws {
+        let domain = "test.station-states.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        UITestLaunchData.reset(defaults: defaults, domain: domain, folders: [], liveReminders: true)
+        let base = try XCTUnwrap(URL(string: UITestLaunchData.indexBase))
+        let now = Date(timeIntervalSince1970: 1_798_300_000)
+        let list = StationStore(defaults: defaults).read(baseURL: base)
+        let opened = list.update(event: .open(nowMs: 0, unixSecs: Int64(now.timeIntervalSince1970)))
+        XCTAssertEqual(list.view(language: "en").rows.map(\.rowState), [.stream, nil, nil, nil, nil])
+        for case .send(let request, let path, nil) in opened.effects {
+            let answer = try XCTUnwrap(UITestIndexHTTP.answer(try XCTUnwrap(URL(string: path)), liveReminders: true, now: now))
+            _ = list.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
+                                             body: Data(answer.body.utf8), nowMs: 10))
+        }
+        XCTAssertEqual(list.view(language: "en").rows.map(\.rowState),
+                       [.stream, .liveNow, .liveNow, .next(startUnix: 1_798_302_400), .offAir])
     }
 
     func testLiveRemindersFixtureGivesFiveRowsWithLocalStartTimes() throws {

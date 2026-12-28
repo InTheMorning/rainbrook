@@ -275,6 +275,10 @@ private struct BrowserPage: View {
                 if selection.isActive {
                     Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
                 } else {
+                    // musicindex ADR 0172 R-PUSH-11 item 11.
+                    if case .podcast(.show(let feedGuid, _)) = route, page?.hasLiveItem == true {
+                        LiveBellButton(feedGuid: feedGuid, title: page?.header?.title ?? title, group: .podcast)
+                    }
                     if actions.information {
                         Button { showingInformation = true } label: {
                             Image(systemName: "info.circle")

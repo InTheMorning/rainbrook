@@ -691,11 +691,12 @@ public final class StationIO: CrateList, @unchecked Sendable {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
-    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event {
+        .clock(nowMs: nowMs, unixSecs: unixSecs)
+    }
     public static func filter(_ filter: ListFilter) -> Event? { nil }
-    // StationList has no close event. No caller sends this placeholder.
-    public static var closed: Event { .clock(nowMs: 0) }
-    public static func isClosed(_ event: Event) -> Bool { false }
+    public static var closed: Event { .close }
+    public static func isClosed(_ event: Event) -> Bool { event == .close }
 }
 
 extension ListRunner where List == StationIO {

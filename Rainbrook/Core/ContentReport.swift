@@ -52,8 +52,7 @@ extension ReportSubject {
 
     public static func station(_ row: StationRow) -> Self? {
         guard case .feed(_, let feedGuid) = row.kind else { return nil }
-        let liveItemGuid: String? = if case .ready(let guid, _) = row.state { guid } else { nil }
-        return indexed(kind: .liveItem, title: row.name, feedGuid: feedGuid, trackGuid: liveItemGuid)
+        return indexed(kind: .liveItem, title: row.name, feedGuid: feedGuid, trackGuid: row.liveItemGuid)
     }
 
     private static func indexed(kind: ReportKind, title: String, feedGuid: String? = nil,

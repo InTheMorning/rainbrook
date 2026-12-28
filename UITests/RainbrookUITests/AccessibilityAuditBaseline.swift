@@ -230,16 +230,13 @@ enum AccessibilityAuditBaseline {
         .init(screen: "live-reminders-music", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "none"),
-        // The station rows have the issues of "live-my-stations". The cause of the dynamic type issues is not known. The
-        // texts grow with the text size.
-        // Two of six runs did not report "Test Station" and "Stations" for the dynamic type. Such a run fails.
+        // The station rows have the issues of "live-my-stations". The test leaves out the dynamic type.
+        // The line about the follows is behind the mini player.
         .init(screen: "live-reminders-stations", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-stations", type: "contrast", element: "48 '' 'Stations'"),
         .init(screen: "live-reminders-stations", type: "contrast", element: "none"),
-        .init(screen: "live-reminders-stations", type: "dynamicType",
+        .init(screen: "live-reminders-stations", type: "contrast",
               element: "48 '' 'Follow an artist in Search to see their live items here.'"),
-        .init(screen: "live-reminders-stations", type: "dynamicType", element: "48 '' 'Test Station'"),
-        .init(screen: "live-reminders-stations", type: "dynamicType", element: "48 '' 'Stations'"),
         .init(screen: "live-reminders-stations", type: "textClipped", element: "48 '' 'Test Station'"),
         // The values and the statement of the Settings root are secondary text. "Show explicit content" shows in full.
         .init(screen: "live-reminders-settings", type: "textClipped", element: "48 '' 'Test Station'"),

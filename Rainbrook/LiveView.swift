@@ -43,6 +43,12 @@ struct LiveView: View {
                 player.updateLiveItemStatus(view.liveNow + view.music.liveNow + view.podcasts.liveNow)
             }
         }
+        // musicindex ADR 0140 R-STATION-2: the station list reads its feeds only while it shows. The page sends the two
+        // events, so a row that scrolls out of view cannot end the reads.
+        .task(id: stationListTask) {
+            if stationListTask.shows { await StationsModel.shared.open() } else { StationsModel.shared.leaveList() }
+        }
+        .onDisappear { StationsModel.shared.leaveList() }
         .task(id: StationsModel.shared.view.feedGuids) { await follows.refreshLiveStations() }
         .task(id: follows.list) { await follows.readFollowedFeeds() }
         .task(id: SavedCatalogFilter.shared.filter) { await follows.readFollowedFeeds() }
@@ -55,6 +61,15 @@ struct LiveView: View {
                 } else if oldPhase == .active { await follows.liveRunner.send(.appPaused) }
             }
         }
+    }
+
+    private struct StationListTask: Equatable {
+        let base: URL
+        let shows: Bool
+    }
+
+    private var stationListTask: StationListTask {
+        StationListTask(base: follows.indexBase, shows: follows.liveTab.segment == .myStations && scenePhase == .active)
     }
 
     private var earlyRows: [EarlyCoverRow] {

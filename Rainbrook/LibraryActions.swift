@@ -17,8 +17,7 @@ func performLibraryAction(
     case .addToLibrary, .download:
         let addition = LibraryAddition(release: release, tracks: tracks, isDownload: action == .download, selected: selected)
         let number = undoCenter.nextNumber()
-        let changed = library.change(events: addition.libraryEvents(
-            number: number, inLibrary: release.map { library.contains(feedGuid: $0.feedGuid) } ?? false))
+        let changed = library.change(events: addition.libraryEvents(number: number))
         guard library.error == nil else { return }
         let automatic = action == .addToLibrary && DownloadWhatYouAddSetting().isEnabled
         downloads.add(addition, number: number, starts: action == .download || (automatic && changed))
@@ -26,7 +25,7 @@ func performLibraryAction(
                                      downloads: downloads.batchCount(number: number))
         if addition.isBatch, result.added > 0 {
             // The addition pill covers the pill of a removal, which comes back (musicindex ADR 0174 R-NOTICE-6 item 11).
-            undoCenter.added(result, number: number, undo: .addition(number: number))
+            undoCenter.added(result, number: number, undo: .addition(number: number, changedLibrary: changed))
         } else {
             undoCenter.action()
         }

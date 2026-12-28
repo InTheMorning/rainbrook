@@ -20,13 +20,10 @@ public struct LibraryAddition {
     /// Only an action on more than one item has an undo.
     public var isBatch: Bool { selected > 1 }
 
-    /// `inLibrary` is true when the Library has the release. The batch then skips the release, and a second event puts the
-    /// new tracks of its page into the Library.
-    public func libraryEvents(number: UInt64, inLibrary: Bool = false) -> [LibraryEvent] {
+    /// A batch also replaces a release that is in the Library, and **Undo** puts the earlier release back.
+    public func libraryEvents(number: UInt64) -> [LibraryEvent] {
         if isBatch {
-            let batch = LibraryEvent.addBatch(
-                undo: number, items: [release.map { .release(release: $0) } ?? .tracks(tracks: tracks)])
-            return [batch] + (inLibrary ? release.map { [.addRelease(release: $0)] } ?? [] : [])
+            return [.addBatch(undo: number, items: [release.map { .release(release: $0) } ?? .tracks(tracks: tracks)])]
         }
         return release.map { [.addRelease(release: $0)] } ?? tracks.map { .addTrack(track: $0) }
     }

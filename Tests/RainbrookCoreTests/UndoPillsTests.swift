@@ -135,7 +135,7 @@ final class UndoPillsTests: XCTestCase {
         _ = pills.added(Addition(to: .libraryTracks, selected: 3, added: 3), number: number, undo: undo,
                         time: .usual, nowMs: 4_000)
         // The pill of the removal comes back for its last 6 seconds, and nothing is put back or discarded.
-        XCTAssertEqual(pills.libraryReplaced(nowMs: 5_000) { $0 == number ? 3 : 0 }, [.schedule(atMs: 11_000)])
+        XCTAssertEqual(pills.libraryReplaced(nowMs: 5_000), [.schedule(atMs: 11_000)])
         XCTAssertEqual(pills.view.pill?.text, "Removed \"Night Drive\"")
         XCTAssertEqual(pills.undo(number: number, nowMs: 5_100), [])
         XCTAssertEqual(pills.undo(number: 1, nowMs: 5_200), [.putBack(data)])
@@ -160,7 +160,7 @@ final class UndoPillsTests: XCTestCase {
         for time in [UndoPillTime.usual, .untilNextAction] {
             var pills = UndoPills()
             _ = pills.removed(heard, undo: .heard(rowId: row), time: time, nowMs: 0)
-            XCTAssertEqual(pills.libraryReplaced(nowMs: 1) { _ in 0 }, [])
+            XCTAssertEqual(pills.libraryReplaced(nowMs: 1), [])
             XCTAssertNil(pills.view.pill)
             XCTAssertNil(pills.view.undo)
         }
@@ -169,13 +169,13 @@ final class UndoPillsTests: XCTestCase {
         _ = hidden.removed(heard, undo: .heard(rowId: row), time: .usual, nowMs: 0)
         _ = hidden.clock(nowMs: 10_000)
         XCTAssertEqual(hidden.view.undo, 1)
-        XCTAssertEqual(hidden.libraryReplaced(nowMs: 10_001) { _ in 0 }, [])
+        XCTAssertEqual(hidden.libraryReplaced(nowMs: 10_001), [])
         XCTAssertNil(hidden.view.undo)
         // A pill that covers it stays, and the covered pill does not come back.
         var covered = UndoPills()
         _ = covered.removed(heard, undo: .heard(rowId: row), time: .usual, nowMs: 0)
         _ = addToQueue(["a", "b"], place: .end, in: &covered, nowMs: 100)
-        XCTAssertEqual(covered.libraryReplaced(nowMs: 200) { _ in 0 }, [])
+        XCTAssertEqual(covered.libraryReplaced(nowMs: 200), [])
         XCTAssertEqual(covered.view.undo, 2)
         XCTAssertEqual(covered.undo(number: 2, nowMs: 300), [.putBack(.addedToUpNext(ids: ["a", "b"]))])
         XCTAssertNil(covered.view.undo)
@@ -185,7 +185,7 @@ final class UndoPillsTests: XCTestCase {
         let number = both.nextNumber()
         _ = both.added(Addition(to: .libraryTracks, selected: 3, added: 3), number: number,
                        undo: .addition(number: number), time: .usual, nowMs: 100)
-        XCTAssertEqual(both.libraryReplaced(nowMs: 200) { _ in 3 }, [])
+        XCTAssertEqual(both.libraryReplaced(nowMs: 200), [])
         XCTAssertNil(both.view.pill)
         XCTAssertNil(both.view.undo)
     }
@@ -194,16 +194,16 @@ final class UndoPillsTests: XCTestCase {
         var downloads = UndoPills()
         let number = downloads.nextNumber()
         _ = downloads.added(Addition(to: .downloads, selected: 3, added: 3), number: number,
-                            undo: .addition(number: number), time: .usual, nowMs: 0)
-        XCTAssertEqual(downloads.libraryReplaced(nowMs: 1) { _ in 0 }, [])
-        XCTAssertEqual(downloads.undo(number: number, nowMs: 2), [.putBack(.addition(number: number))])
+                            undo: .addition(number: number, changedLibrary: false), time: .usual, nowMs: 0)
+        XCTAssertEqual(downloads.libraryReplaced(nowMs: 1), [])
+        XCTAssertEqual(downloads.undo(number: number, nowMs: 2), [.putBack(.addition(number: number, changedLibrary: false))])
         var queue = UndoPills()
         _ = addToQueue(["a", "b"], place: .end, in: &queue, nowMs: 0)
-        XCTAssertEqual(queue.libraryReplaced(nowMs: 1) { _ in 3 }, [])
+        XCTAssertEqual(queue.libraryReplaced(nowMs: 1), [])
         XCTAssertEqual(queue.undo(number: 1, nowMs: 2), [.putBack(.addedToUpNext(ids: ["a", "b"]))])
         var removed = UndoPills()
         _ = removed.removed(removal, undo: data, time: .usual, nowMs: 0)
-        XCTAssertEqual(removed.libraryReplaced(nowMs: 1) { _ in 3 }, [])
+        XCTAssertEqual(removed.libraryReplaced(nowMs: 1), [])
         XCTAssertEqual(removed.undo(number: 1, nowMs: 2), [.putBack(data)])
     }
 

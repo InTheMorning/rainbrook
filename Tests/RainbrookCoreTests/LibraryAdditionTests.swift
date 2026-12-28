@@ -87,17 +87,34 @@ final class LibraryAdditionTests: XCTestCase {
         XCTAssertEqual(all.map { downloads.hasDownload(trackGuid: $0.trackGuid) }, [true, false, false])
     }
 
-    func testDownloadAllPutsANewTrackOfASavedReleaseInTheLibrary() throws {
-        func release(_ tracks: [LibraryTrack]) -> LibraryRelease {
-            LibraryRelease(group: .music, feedGuid: "feed", title: "Release", artist: "Artist", typeWord: "Album", tracks: tracks)
+    /// A batch replaces a saved release, and Undo puts the earlier release back (R-NOTICE-6 items 7 and 9).
+    func testUndoOfDownloadAllPutsTheEarlierReleaseBack() throws {
+        func release(_ title: String, _ tracks: [LibraryTrack]) -> LibraryRelease {
+            LibraryRelease(group: .music, feedGuid: "feed", title: title, artist: "Artist", typeWord: "Album", tracks: tracks)
         }
-        _ = try library.update(event: .addRelease(release: release(tracks(1...1))))
-        let page = release(tracks(1...2))
+        func saved() -> [String] {
+            library.view(language: "en").releases.flatMap { [$0.title] + $0.tracks.map(\.trackGuid) }
+        }
+        _ = try library.update(event: .addRelease(release: release("Earlier", tracks(1...1))))
+        _ = try library.update(event: .addTrack(track: track("t2")))
+        let page = release("Page", tracks(1...3))
         let addition = LibraryAddition(release: page, tracks: page.tracks, isDownload: true)
-        for event in addition.libraryEvents(number: 1, inLibrary: true) { _ = try library.update(event: event) }
-        XCTAssertTrue(library.containsTrack(trackGuid: "t2"))
+        XCTAssertEqual(addition.libraryEvents(number: 1), [.addBatch(undo: 1, items: [.release(release: page)])])
+
+        XCTAssertEqual(try add(addition, number: 1, starts: true), Addition(to: .downloads, selected: 3, added: 3))
+        XCTAssertEqual(library.batchCount(undo: 1), 0)
+        XCTAssertEqual(saved(), ["Page", "t1", "t2", "t3"])
         try undo(1)
-        XCTAssertTrue(library.containsFeed(feedGuid: "feed"))
+        XCTAssertEqual(saved(), ["Earlier", "t1"])
+        XCTAssertEqual(libraryGuids, ["t2"])
+        XCTAssertFalse(page.tracks.contains { downloads.hasDownload(trackGuid: $0.trackGuid) })
+
+        // A later download of a track that only the page has keeps the new release and its downloads.
+        try add(addition, number: 2, starts: true)
+        try add(LibraryAddition(release: nil, tracks: tracks(3...3), isDownload: true), number: 3, starts: true)
+        try undo(2)
+        XCTAssertEqual(saved(), ["Page", "t1", "t2", "t3"])
+        XCTAssertTrue(page.tracks.allSatisfy { downloads.hasDownload(trackGuid: $0.trackGuid) })
     }
 
     func testAPageWithOneTrackThatPlaysKeepsTheSelectedNumber() {

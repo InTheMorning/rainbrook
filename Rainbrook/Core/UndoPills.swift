@@ -50,16 +50,15 @@ public struct UndoPills {
         send(.undo(undo: number, nowMs: nowMs))
     }
     /// Ends each undo whose record is only in the Library model that a new model replaces, and puts nothing back. These
-    /// are the undo of Mark as Heard, and the undo of an addition to the Library.
-    /// `inLibrary` gives the number of items that a batch added to the Library. An addition with only downloads keeps
-    /// its pill, because the download model stays.
-    public mutating func libraryReplaced(nowMs: UInt64, inLibrary: (UInt64) -> UInt32) -> [UndoEffect] {
+    /// are the undo of Mark as Heard, and the undo of an addition that changed the Library. An addition with only
+    /// downloads keeps its pill, because the download model stays.
+    public mutating func libraryReplaced(nowMs: UInt64) -> [UndoEffect] {
         // The crate has no event that ends only one undo. Its undo event also lets the covered pill of a removal come
         // back. An undo of Mark as Heard is older than the addition that covers it, so it ends first and stays away.
         data.sorted { $0.key < $1.key }.flatMap { number, pending -> [UndoEffect] in
             switch pending.undo {
             case .heard: break
-            case .addition(let batch) where inLibrary(batch) > 0: break
+            case .addition(_, changedLibrary: true): break
             default: return []
             }
             return send(.undo(undo: number, nowMs: nowMs)).filter { $0 != .putBack(pending.undo) }

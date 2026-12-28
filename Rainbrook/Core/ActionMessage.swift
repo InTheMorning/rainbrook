@@ -30,8 +30,9 @@ public enum ActionMessage {
         case station(StationDeletion)
         case upNext([IndexedQueueItem])
         case heard(rowId: String)
-        /// The Library batch and the download batch with this undo number.
-        case addition(number: UInt64)
+        /// The Library batch and the download batch with this undo number. `changedLibrary` is false when the Library had
+        /// each item, with the same content.
+        case addition(number: UInt64, changedLibrary: Bool = true)
         case playlistEntries(AddedPlaylistEntries)
         case addedToUpNext(ids: [String])
 

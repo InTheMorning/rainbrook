@@ -28,8 +28,7 @@ final class UndoCenter: ObservableObject {
     }
 
     private func libraryReplaced() {
-        guard let library else { return }
-        apply(pills.libraryReplaced(nowMs: Self.nowMs) { library.batchCount(number: $0) })
+        apply(pills.libraryReplaced(nowMs: Self.nowMs))
     }
 
     private static var nowMs: UInt64 { UInt64(ProcessInfo.processInfo.systemUptime * 1_000) }
@@ -129,7 +128,7 @@ final class UndoCenter: ObservableObject {
                     }
                 case .upNext(let items): player?.restoreUpNext(items)
                 case .heard(let rowId): library?.send(.undoMarkHeard(rowId: rowId))
-                case .addition(let number): undoAddition(number)
+                case .addition(let number, _): undoAddition(number)
                 case .playlistEntries(let added):
                     playlists?.change(.remove(playlistId: added.playlistID, entryIds: added.entryIDs))
                 case .addedToUpNext(let ids): player?.removeAdded(ids)

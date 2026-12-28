@@ -218,10 +218,12 @@ The data that leaves the phone:
 - The encrypted wallet messages go to the Nostr relay of the wallet.
 - The optional **Your name** text goes in each boost to the recipients (`BoostSettings.senderName`).
 - The feed hosts and the stream servers see the IP address of the phone.
+- After a person turns on a notification, the device address and the GUIDs of the notified feeds go to the push sender
+  (musicindex ADR 0172).
 
-The app has no analytics and no account. The answer "Data Not Collected" is correct only if the servers of the
-operator keep no request data longer than the request. That fact depends on the logs of `api.musicindex.org` and
-of the relay (D4).
+The app has no analytics and no account. The push sender keeps the registration, so the answer "Data Not Collected" is
+not correct for a build with push. [The label draft](../runbooks/app-store/privacy-label.md) recommends the data types.
+The other requests give no data type while the servers of the operator keep no request data (D4).
 
 ### The review notes
 
@@ -249,8 +251,8 @@ The reviewer cannot test a boost with no wallet. The notes (maximum 4000 bytes) 
 - D4. **Server logs.** Do `api.musicindex.org` and the relay keep requests or IP addresses? The privacy label and
   the privacy policy depend on the answer.
   Operator choice, 2026-12-24, relayed by the orchestrator session: the server stops the request log for the API
-  routes, and the label is "Data Not Collected". The label is correct only after the operator deploys that change and
-  deletes the old log files. [The label draft](../runbooks/app-store/privacy-label.md) has the condition.
+  routes, so the requests to the API give no data type. [The label draft](../runbooks/app-store/privacy-label.md) has the
+  condition, and the data types of the push registration.
 - D5. **France.** File the French encryption declaration, or remove France from the countries of the app (B3).
   Operator choice, 2026-12-24: the first release leaves out France. The operator adds it after the declaration is in
   App Store Connect. [The encryption runbook](../runbooks/app-store/encryption.md) has the state.

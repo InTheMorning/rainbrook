@@ -35,7 +35,12 @@ public struct UndoPills {
         let number = nextUndo
         nextUndo += 1
         data[number] = PendingUndo(removal: nil, undo: .bell(feedGuid: feedGuid))
-        return send(.bellOn(undo: number, title: title, time: time, nowMs: nowMs))
+        return send(.bellOn(undo: number, feedGuid: feedGuid, title: title, time: time, nowMs: nowMs))
+    }
+
+    /// Call it for each bell that goes off. The crate closes the pill only when it is the bell pill of the same feed.
+    public mutating func bellOff(feedGuid: String, nowMs: UInt64) -> [UndoEffect] {
+        send(.bellOff(feedGuid: feedGuid, nowMs: nowMs))
     }
 
     public mutating func addedToUpNext(place: UpNextPlace, tracks: UInt32, nowMs: UInt64) -> [UndoEffect] {

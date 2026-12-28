@@ -112,6 +112,7 @@ final class UndoPillsTests: XCTestCase {
             { $0.removed(self.removal, undo: self.data, time: .usual, nowMs: 100) },
             { $0.addedToUpNext(place: .next, tracks: 1, nowMs: 100) },
             { $0.clock(nowMs: 10_000) },
+            { $0.bellOff(feedGuid: "feed", nowMs: 100) },
             { $0.background() }
         ]
         for replace in replacements {

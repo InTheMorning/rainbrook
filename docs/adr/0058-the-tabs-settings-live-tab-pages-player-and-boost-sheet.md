@@ -717,6 +717,7 @@ the parts of Rainbrook.
 125. A row of **Music** and **Podcasts** has a bell (musicindex ADR 0172 R-PUSH-7 and R-PUSH-11 items 1 and 4). A
     station row has no bell (musicindex ADR 0140 R-STATION-1 item 6). The show page and the release page
     have a bell at the left of the information button when `hasLiveItem` of the page view is true (R-PUSH-11 item 11).
+    A bell that goes off, there or with **Remove** in **Notifications**, closes its pill (`PushModel.bellOff`).
     No bell shows when `PushModel.bell` gives no value. The bell, its pill and its spoken name use the feed title. This
     is a Rainbrook choice, open for the operator.
 126. The start time of an upcoming row comes from `startTimeText` of the crate (R-PUSH-11 item 2). The app formats the

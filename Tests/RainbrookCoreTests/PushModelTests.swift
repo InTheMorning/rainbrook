@@ -237,6 +237,29 @@ final class PushModelTests: XCTestCase {
         XCTAssertEqual(model.bell(feedGuid: feed), true)
     }
 
+    /// The bell button and **Remove** of the Settings page each close the pill of the bell, and the pill of a different
+    /// show stays (musicindex ADR 0172 R-PUSH-11 items 4 and 11).
+    func testABellThatGoesOffClosesItsPillInEachLocation() async throws {
+        let world = World()
+        let model = try await registered(world)
+        var pills = UndoPills()
+        model.bellOff = { _ = pills.bellOff(feedGuid: $0, nowMs: 100) }
+        let locations: [@MainActor (String) async -> Void] = [
+            { await model.setBell(feedGuid: $0, on: false, group: .podcast, title: "Show") },
+            { await model.removeBell(feedGuid: $0) }
+        ]
+        for goOff in locations {
+            await model.setBell(feedGuid: feed, on: true, group: .podcast, title: "Show")
+            _ = pills.bellOn(feedGuid: feed, title: "Show", time: .usual, nowMs: 0)
+            await goOff("other")
+            let undo = try XCTUnwrap(pills.view.pill?.undo)
+            await goOff(feed)
+            XCTAssertEqual(model.bell(feedGuid: feed), false)
+            XCTAssertNil(pills.view.pill)
+            XCTAssertEqual(pills.undo(number: undo, nowMs: 200), [])
+        }
+    }
+
     /// **Undo** puts back each earlier choice: none, off and on.
     func testUndoPutsBackTheEarlierChoice() async throws {
         let world = World()

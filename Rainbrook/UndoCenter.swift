@@ -24,6 +24,7 @@ final class UndoCenter: ObservableObject {
         self.playlists = playlists
         self.player = player
         self.stationRestored = stationRestored
+        PushDriver.shared.model.bellOff = { [weak self] in self?.bellOff(feedGuid: $0) }
     }
 
     private static var nowMs: UInt64 { UInt64(ProcessInfo.processInfo.systemUptime * 1_000) }
@@ -37,6 +38,10 @@ final class UndoCenter: ObservableObject {
 
     func bellOn(feedGuid: String, title: String) {
         apply(pills.bellOn(feedGuid: feedGuid, title: title, time: undoTime, nowMs: Self.nowMs))
+    }
+
+    private func bellOff(feedGuid: String) {
+        apply(pills.bellOff(feedGuid: feedGuid, nowMs: Self.nowMs))
     }
 
     func addedToUpNext(place: UpNextPlace, tracks: Int) {

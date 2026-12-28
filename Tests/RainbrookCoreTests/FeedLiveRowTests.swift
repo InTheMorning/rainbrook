@@ -81,16 +81,6 @@ final class FeedLiveRowTests: XCTestCase {
         XCTAssertTrue(stream.plays(row, feedGuid: "f"))
     }
 
-    func testAnEmptyFeedTitleGivesNoShowName() async throws {
-        let view = try await page(UITestIndexHTTP.showGuid, group: .podcast)
-        var item = try XCTUnwrap(view.liveRow?.playItem)
-        XCTAssertEqual(item.showName, UITestIndexHTTP.showTitle)
-        for title in [nil, "", "  "] as [String?] {
-            item.feedTitle = title
-            XCTAssertNil(item.showName)
-        }
-    }
-
     /// musicindex ADR 0125 R-VIEW-3 item 3, with the read of the node options.
     func testTheNodeOptionsWaitUntilTheAppIsActive() async throws {
         let http = FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: Data())],

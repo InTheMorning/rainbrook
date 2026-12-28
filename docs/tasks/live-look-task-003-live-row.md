@@ -6,7 +6,7 @@
   rule differ, the rule applies.
 - The bell of the release page: musicindex ADR 0172 R-PUSH-11 item 11.
 - The crate: musicindex-lib `docs/tasks/feed-live-row-task-001.md` and `docs/tasks/feed-live-row-task-002.md`, commit
-  `67df5f5`.
+  `67df5f5`. The pin is now `b6af870` (musicindex-lib `docs/tasks/bell-off-pill-task-001.md`).
 
 ## Goal
 

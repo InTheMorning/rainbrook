@@ -231,7 +231,7 @@ private struct LiveStationAddRow: View {
             BrowserArtwork(cover: Cover(row.imageUrl, source: .index), color: ColorTokens.feed, size: Self.iconRowArtwork)
             VStack(alignment: .leading, spacing: 4) {
                 ExplicitTitle(title: Text(row.title).fontWeight(.medium).foregroundStyle(.primary), isExplicit: row.isExplicit)
-                if let feedTitle = row.showName { showLink(feedTitle) }
+                if let feedTitle = row.feedTitle { showLink(feedTitle) }
                 let layout = dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
                 layout {
@@ -281,7 +281,7 @@ private struct LiveStationAddRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(spokenName(row.added ? appText("Added") : appText("Add"), row.showName ?? row.title))
+            .accessibilityLabel(spokenName(row.added ? appText("Added") : appText("Add"), row.feedTitle ?? row.title))
             .accessibilityRemoveTraits(row.added ? .isButton : [])
         }
         // The glyph, not its target, is at the right edge of the text column.
@@ -289,7 +289,7 @@ private struct LiveStationAddRow: View {
     }
 
     private var bell: some View {
-        LiveBellButton(feedGuid: row.feedGuid, title: row.showName ?? row.title, group: row.group)
+        LiveBellButton(feedGuid: row.feedGuid, title: row.feedTitle ?? row.title, group: row.group)
     }
 
     private func spokenName(_ control: String, _ title: String) -> Text {
@@ -304,7 +304,7 @@ private struct LiveStationAddRow: View {
             defer { adding = false }
             let result = await StationsModel.shared.send(.addFeed(
                 id: UUID().uuidString, feedGuid: row.feedGuid, group: row.group,
-                liveItemGuid: row.id, title: row.showName ?? row.title, imageUrl: row.imageUrl
+                liveItemGuid: row.id, title: row.feedTitle ?? row.title, imageUrl: row.imageUrl
             ))
             if let failure = result?.error {
                 error = stationErrorText(error: failure, language: appLanguage)
@@ -339,7 +339,7 @@ struct LiveItemLabel: View {
             BrowserArtwork(cover: Cover(row.imageUrl, source: .index), color: ColorTokens.feed)
             VStack(alignment: .leading, spacing: 4) {
                 ExplicitTitle(title: Text(row.title).foregroundStyle(.primary), isExplicit: row.isExplicit)
-                if let feedTitle = row.showName {
+                if let feedTitle = row.feedTitle {
                     Text(feedTitle).font(.subheadline).foregroundStyle(.secondary)
                 }
                 LiveRowTime(row: row)

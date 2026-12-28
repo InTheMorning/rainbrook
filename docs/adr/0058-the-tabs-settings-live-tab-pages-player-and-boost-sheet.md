@@ -675,6 +675,8 @@ the parts of Rainbrook.
 82. A row has **Add** when `added` is false, and **Added** when it is true (R-LIVETAB-3 items 2 and 3). **Add** sends
     `AddFeed` to the crate station list with the feed GUID, the group, the live item GUID, the feed title and the image
     of the row. With no feed title, it sends the title of the live item. **Added** is not active. The bell of item 125 is before **Add**.
+    In **Podcasts**, R-LIVETAB-5 gives the look: icons in the third line, and the show name is a link to the show page.
+    **Music** keeps the words.
 83. After each change of the station list, the app sends `Stations` with `StationListView.feedGuids` to `LiveTabList`
     (api task 027, §The Live tab item 8).
 

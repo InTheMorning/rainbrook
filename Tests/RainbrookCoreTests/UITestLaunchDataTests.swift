@@ -97,7 +97,7 @@ final class UITestLaunchDataTests: XCTestCase {
         let effects = list.update(event: .open(feeds: [], nowMs: 100, unixSecs: seconds))
         for case .send(let request, let path, nil) in effects {
             let url = try XCTUnwrap(URL(string: path))
-            guard url.path == "/v1/live-items" else { continue }
+            guard url.path.hasSuffix("/v1/live-items") else { continue }
             XCTAssertNil(UITestIndexHTTP.answer(url))
             let answer = try XCTUnwrap(UITestIndexHTTP.answer(url, liveReminders: true, now: now, timeZone: zone))
             _ = list.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
@@ -113,6 +113,12 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertEqual(view.startingSoon.compactMap(\.scheduledStart), try starts.map {
             Int64(try XCTUnwrap(ISO8601DateFormatter().date(from: $0)).timeIntervalSince1970)
         })
+        let podcasts = list.view(language: "en").podcasts
+        XCTAssertEqual(podcasts.liveNow.map(\.feedGuid), [UITestIndexHTTP.showGuid])
+        XCTAssertTrue(podcasts.liveNow.allSatisfy(\.canPlay))
+        // With no saved filter, the crate hides the explicit row of the fixture (musicindex ADR 0164).
+        XCTAssertEqual(podcasts.startingSoon.map(\.title), ["Weekly Livestream"])
+        XCTAssertTrue((podcasts.liveNow + podcasts.startingSoon).allSatisfy { $0.group == .podcast })
     }
 
     func testStateIdentifierNamesEachValueThatChangesTheAudit() {

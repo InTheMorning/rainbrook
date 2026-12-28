@@ -27,9 +27,9 @@ struct LiveView: View {
                     StationsSection(player: player, trackInfo: trackInfo, editorTarget: $stationEditorTarget)
                     followedSections
                 case .music:
-                    LiveCatalogSections(view: follows.liveTab.music, player: player)
+                    LiveCatalogSections(view: follows.liveTab.music, player: player, controls: .words)
                 case .podcasts:
-                    LiveCatalogSections(view: follows.liveTab.podcasts, player: player)
+                    LiveCatalogSections(view: follows.liveTab.podcasts, player: player, controls: .icons)
                 }
             }
             .earlyCoverList(earlyRows)
@@ -71,8 +71,9 @@ struct LiveView: View {
         case .music, .podcasts:
             let catalog = live.segment == .music ? live.music : live.podcasts
             guard catalog.note == nil else { return [] }
-            return LiveItemsSection.earlyRows(catalog.liveNow, section: "live")
-                + LiveItemsSection.earlyRows(catalog.startingSoon, section: "soon")
+            let width = live.segment == .podcasts ? LiveStationAddRow.iconRowArtwork : 44
+            return LiveItemsSection.earlyRows(catalog.liveNow, section: "live", width: width)
+                + LiveItemsSection.earlyRows(catalog.startingSoon, section: "soon", width: width)
         }
     }
 
@@ -106,6 +107,7 @@ struct LiveView: View {
 private struct LiveCatalogSections: View {
     let view: LiveSegmentView
     let player: RadioPlayer
+    let controls: LiveRowControls
 
     var body: some View {
         if let line = FilterStateText.line(view.filter) {
@@ -118,8 +120,8 @@ private struct LiveCatalogSections: View {
         if let note = view.note {
             Text(note).foregroundStyle(.secondary)
         } else {
-            LiveItemsSection(title: appText("Live now"), rows: view.liveNow, player: player, showsAdd: true)
-            LiveItemsSection(title: appText("Starting soon"), rows: view.startingSoon, player: player, showsAdd: true, earlySection: "soon")
+            LiveItemsSection(title: appText("Live now"), rows: view.liveNow, player: player, controls: controls)
+            LiveItemsSection(title: appText("Starting soon"), rows: view.startingSoon, player: player, controls: controls, earlySection: "soon")
             if LiveTabModel.showsEmptyText(view) {
                 Text("Nothing is live or starting soon.").foregroundStyle(.secondary)
             }
@@ -127,16 +129,24 @@ private struct LiveCatalogSections: View {
     }
 }
 
+/// The controls of a live row. musicindex ADR 0140 R-LIVETAB-5 gives the icons to **Podcasts** only.
+enum LiveRowControls {
+    /// The row plays, and it has no bell and no **Add**.
+    case playOnly
+    case words
+    case icons
+}
+
 @MainActor
 struct LiveItemsSection: View {
     let title: String
     let rows: [LiveTabRow]
     let player: RadioPlayer
-    var showsAdd = false
+    var controls = LiveRowControls.playOnly
     var earlySection = "live"
 
-    static func earlyRows(_ rows: [LiveTabRow], section: String) -> [EarlyCoverRow] {
-        EarlyCoverRow.rows(rows, id: \.id, section: section) { Cover($0.imageUrl, source: .index) }
+    static func earlyRows(_ rows: [LiveTabRow], section: String, width: CGFloat = 44) -> [EarlyCoverRow] {
+        EarlyCoverRow.rows(rows, id: \.id, section: section, width: width) { Cover($0.imageUrl, source: .index) }
     }
 
     var body: some View {
@@ -144,10 +154,10 @@ struct LiveItemsSection: View {
             Section(title) {
                 ForEach(rows) { row in
                     Group {
-                        if showsAdd {
-                            LiveStationAddRow(row: row, player: player)
-                        } else {
+                        if controls == .playOnly {
                             LiveItemPlaybackRow(row: row, player: player)
+                        } else {
+                            LiveStationAddRow(row: row, player: player, showsIcons: controls == .icons)
                         }
                     }
                     .earlyCoverRow(row.id, section: earlySection)
@@ -159,34 +169,126 @@ struct LiveItemsSection: View {
 
 @MainActor
 private struct LiveStationAddRow: View {
+    /// The artwork of a row with icons, in points.
+    static let iconRowArtwork: CGFloat = 56
+
     let row: LiveTabRow
     let player: RadioPlayer
+    let showsIcons: Bool
     @State private var error: String?
     @State private var adding = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.openBrowserRoute) private var openRoute
+    @ScaledMetric(relativeTo: .body) private var glyphSize = 20.0
+    @ScaledMetric(relativeTo: .body) private var playSize = 32.0
 
     var body: some View {
         VStack(alignment: .leading) {
-            // At an accessibility text size, the controls are below the text. Else they break its words.
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-            layout {
-                LiveItemPlaybackRow(row: row, player: player)
-                // The bell target and the padding of Add give the space.
-                HStack(spacing: 0) {
-                    LiveBellButton(feedGuid: row.feedGuid, title: row.feedTitle ?? row.title, group: row.group)
-                    Button(action: add) {
-                        if row.added { Text("Added") } else { Text("Add") }
-                    }
-                    .buttonStyle(.borderless)
-                    .disabled(row.added || adding)
-                    .padding(.leading, 8)
-                }
-            }
+            if showsIcons { iconRow } else { wordRow }
             if let error {
                 Text(error).foregroundStyle(Color.danger)
             }
         }
+    }
+
+    private var wordRow: some View {
+        // At an accessibility text size, the controls are below the text. Else they break its words.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
+            LiveItemPlaybackRow(row: row, player: player)
+            // The bell target and the padding of Add give the space.
+            HStack(spacing: 0) {
+                bell
+                Button(action: add) {
+                    if row.added { Text("Added") } else { Text("Add") }
+                }
+                .buttonStyle(.borderless)
+                .disabled(row.added || adding)
+                .padding(.leading, 8)
+            }
+        }
+    }
+
+    /// musicindex ADR 0140 R-LIVETAB-5. A tap outside the controls and the show name plays, as in the other rows.
+    private var iconRow: some View {
+        HStack(alignment: .top, spacing: 12) {
+            BrowserArtwork(cover: Cover(row.imageUrl, source: .index), color: ColorTokens.feed, size: Self.iconRowArtwork)
+            VStack(alignment: .leading, spacing: 4) {
+                ExplicitTitle(title: Text(row.title).fontWeight(.medium).foregroundStyle(.primary), isExplicit: row.isExplicit)
+                if let feedTitle = row.feedTitle { showLink(feedTitle) }
+                let layout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+                layout {
+                    LiveRowTime(row: row).layoutPriority(1)
+                    icons.frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if row.showsPlay { player.playLiveItem(row) }
+        }
+    }
+
+    private func showLink(_ title: String) -> some View {
+        Button { openRoute(.feed(feedGuid: row.feedGuid, title: title, group: row.group)) } label: {
+            HStack(spacing: 6) {
+                Text(title).multilineTextAlignment(.leading)
+                Image(systemName: "chevron.forward").imageScale(.small).accessibilityHidden(true)
+            }
+            .font(.subheadline)
+            .foregroundStyle(Color.accentColor)
+            // The target is at least 44 points high, and the text lines keep their distance.
+            .padding(.vertical, 14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .padding(.vertical, -14)
+        .accessibilityRemoveTraits(.isButton)
+        .accessibilityAddTraits(.isLink)
+    }
+
+    private var icons: some View {
+        // At an accessibility text size, the glyphs fill their targets.
+        HStack(spacing: dynamicTypeSize.isAccessibilitySize ? 8 : 0) {
+            if row.showsPlay {
+                Button { player.playLiveItem(row) } label: {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: playSize * 0.45))
+                        .foregroundStyle(Color.onAccent)
+                        .frame(width: playSize, height: playSize)
+                        .background(Color.accentColor, in: Circle())
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(spokenName(appText("Play"), row.title))
+            }
+            bell
+            // **Added** stays a button with no action, so a tap on it does not play the row.
+            Button { if !row.added { add() } } label: {
+                Image(systemName: row.added ? "checkmark" : "plus")
+                    .font(.system(size: glyphSize))
+                    .foregroundStyle(row.added ? Color.accentColor : Color.secondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(spokenName(row.added ? appText("Added") : appText("Add"), row.feedTitle ?? row.title))
+            .accessibilityRemoveTraits(row.added ? .isButton : [])
+        }
+        // The glyph, not its target, is at the right edge of the text column.
+        .padding(.trailing, -max(0, (44 - glyphSize) / 2))
+    }
+
+    private var bell: some View {
+        LiveBellButton(feedGuid: row.feedGuid, title: row.feedTitle ?? row.title, group: row.group)
+    }
+
+    private func spokenName(_ control: String, _ title: String) -> Text {
+        Text(verbatim: "\(control), \(title)")
     }
 
     private func add() {
@@ -235,15 +337,7 @@ struct LiveItemLabel: View {
                 if let feedTitle = row.feedTitle {
                     Text(feedTitle).font(.subheadline).foregroundStyle(.secondary)
                 }
-                if row.showsLiveDot {
-                    LiveDot().font(.caption)
-                } else if row.section == .startingSoon, let start = row.scheduledStart {
-                    TimelineView(.everyMinute) { context in
-                        Text(startTimeText(start: liveStartTime(start: start, now: context.date), language: appLanguage))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                    }
-                }
+                LiveRowTime(row: row)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if row.showsPlay {
@@ -252,6 +346,23 @@ struct LiveItemLabel: View {
         }
         .frame(minHeight: ItemRow.height)
         .contentShape(Rectangle())
+    }
+}
+
+/// **Live now** with the live dot, or the start time of an upcoming row.
+private struct LiveRowTime: View {
+    let row: LiveTabRow
+
+    var body: some View {
+        if row.showsLiveDot {
+            LiveDot().font(.caption)
+        } else if row.section == .startingSoon, let start = row.scheduledStart {
+            TimelineView(.everyMinute) { context in
+                Text(startTimeText(start: liveStartTime(start: start, now: context.date), language: appLanguage))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+            }
+        }
     }
 }
 

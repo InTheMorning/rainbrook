@@ -73,8 +73,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   sections and the texts. The visual checks of the operator are open.
 - ADR 0058 items 75 to 95 (the Live tab has three segments and stations from a feed) apply musicindex ADR 0140.
   The crate `musicindex-api` holds the segments and the station rules. Swift keeps only the storage, the player and
-  the words. The Live tab shows the three segments, **Add** and the stations from a feed. The words **Added** and **Off air** and the
-  orchestrator choices of musicindex ADR 0140 are open for the operator.
+  the words. The Live tab shows the three segments, **Add** and the stations from a feed. A row of **Podcasts**
+  has icons and a link to the show (musicindex ADR 0140 R-LIVETAB-5,
+  [task](docs/tasks/live-look-task-001-podcast-rows.md)), and **Music** keeps the words. The words **Added** and
+  **Off air** and the orchestrator choices of musicindex ADR 0140 are open for the operator.
 - The player shows the video of a source with a picture, in the cover square and in full screen (ADR 0058 items 97 to
   100 and item 110, musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-4). A turn to landscape or a tap opens the full screen,
   and a touch shows its controls. The seek row keeps its height for each source (ADR 0035 §The player screen item 4). The

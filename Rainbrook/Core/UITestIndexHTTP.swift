@@ -172,6 +172,22 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
             return object(#"{"feed_guid":"\#(cedarFeedGuid)","title":"\#(cedarTitle)","#
                           + #""feed_url":"https://feed.invalid/cedar.rss","copy_count":0,"created_at":0,"updated_at":0,"#
                           + #""explicit":false,"raw_medium":"music","tracks":[],"live_items":[\#(item)]}"#)
+        case "/podcast/v1/live-items":
+            switch url.queryItems?.first(where: { $0.name == "view" })?.value {
+            case "now":
+                return list("[" + reminderRow(feedGuid: showGuid, feed: showTitle, guid: reminderGuid(821),
+                                              title: "Homegrown Test Show 24 Hour Livestream") + "]")
+            case "upcoming":
+                return list("[" + [
+                    reminderRow(feedGuid: shortShowGuid, feed: shortShowTitle, guid: reminderGuid(822),
+                                title: "Weekly Livestream", start: now.addingTimeInterval(40 * 60)),
+                    reminderRow(feedGuid: reminderGuid(806), feed: "The Long Evening Conversation Show",
+                                guid: reminderGuid(823), title: "The Long Evening Conversation, Episode 165",
+                                start: now.addingTimeInterval(26 * 60 * 60), explicit: true)
+                ].joined(separator: ",") + "]")
+            default:
+                return nil
+            }
         case "/v1/live-items":
             let view = url.queryItems?.first { $0.name == "view" }?.value
             let rows: [String]
@@ -211,18 +227,18 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
 
     private static func reminderGuid(_ suffix: Int) -> String { "a1a1a1a1-0000-4000-8000-000000000\(suffix)" }
 
-    private static func reminderItem(guid: String, title: String, start: Date?) -> String {
+    private static func reminderItem(guid: String, title: String, start: Date?, explicit: Bool = false) -> String {
         let schedule = start.map { #""scheduled_start":\#(Int64($0.timeIntervalSince1970)),"# }
             ?? #""enclosure_url":"https://live.invalid/stream","enclosure_type":"audio/mpeg","#
         let status = start == nil ? "live" : "pending"
         return #"{"live_item_guid":"\#(guid)","title":"\#(title)","status":"\#(status)","#
-            + schedule + #""confirming_relay":false,"explicit":false,"link_scheme_added":false,"#
+            + schedule + #""confirming_relay":false,"explicit":\#(explicit),"link_scheme_added":false,"#
             + #""in_now_view":\#(start == nil),"in_upcoming_view":\#(start != nil),"alternate_enclosures":[],"live_values":[]}"#
     }
 
     private static func reminderRow(feedGuid: String, feed: String, guid: String, title: String,
-                                    start: Date? = nil) -> String {
-        let item = reminderItem(guid: guid, title: title, start: start)
+                                    start: Date? = nil, explicit: Bool = false) -> String {
+        let item = reminderItem(guid: guid, title: title, start: start, explicit: explicit)
         return #"{"feed_guid":"\#(feedGuid)","feed_title":"\#(feed)","# + item.dropFirst()
     }
 

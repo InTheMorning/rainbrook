@@ -21,7 +21,7 @@ final class LibraryModel: ObservableObject {
     private var observation: Task<Void, Never>?
     private var effects: Task<Void, Never>?
     private var transport: Task<Void, Never>?
-    /// Runs before a node change replaces the model. The new model has no batch records.
+    /// Runs before a node change replaces the model. The new model has no record of a batch or of Mark as Heard.
     var willReplaceModel: (() -> Void)?
 
     init(client: MusicIndexClient, privateFeedHTTP: any PrivateFeedHTTP = URLSessionPrivateFeedHTTP()) {

@@ -141,6 +141,55 @@ final class UndoPillsTests: XCTestCase {
         XCTAssertEqual(pills.undo(number: 1, nowMs: 5_200), [.putBack(data)])
     }
 
+    /// The record of Mark as Heard is only in the memory of the Library model that a node change replaces.
+    func testAReplacedLibraryEndsTheUndoOfMarkAsHeard() throws {
+        let row = "curator:list"
+        let follows = Data(#"{"follows":[],"newItems":{"curators":[{"playlistGuid":"list","title":"List","curatorKey":"key","curatorName":"Name","foundAt":1}]}}"#.utf8)
+        func marked() throws -> (model: MusicIndexFFI.LibraryModel, saved: Data) {
+            let model = MusicIndexFFI.LibraryModel()
+            _ = try model.update(event: .load(library: nil, follows: follows))
+            let effects = try model.update(event: .markHeard(rowId: row))
+            return (model, try XCTUnwrap(effects.compactMap { if case .saveFollows(let json) = $0 { json } else { nil } }.first))
+        }
+        XCTAssertFalse(try marked().model.update(event: .undoMarkHeard(rowId: row)).isEmpty)
+        let replaced = MusicIndexFFI.LibraryModel()
+        _ = try replaced.update(event: .load(library: nil, follows: try marked().saved))
+        XCTAssertEqual(try replaced.update(event: .undoMarkHeard(rowId: row)).count, 0)
+
+        let heard = Removal(item: .heard, title: "List", count: 1)
+        for time in [UndoPillTime.usual, .untilNextAction] {
+            var pills = UndoPills()
+            _ = pills.removed(heard, undo: .heard(rowId: row), time: time, nowMs: 0)
+            XCTAssertEqual(pills.libraryReplaced(nowMs: 1) { _ in 0 }, [])
+            XCTAssertNil(pills.view.pill)
+            XCTAssertNil(pills.view.undo)
+        }
+        // The shake undo stays after the pill leaves, so it must end also.
+        var hidden = UndoPills()
+        _ = hidden.removed(heard, undo: .heard(rowId: row), time: .usual, nowMs: 0)
+        _ = hidden.clock(nowMs: 10_000)
+        XCTAssertEqual(hidden.view.undo, 1)
+        XCTAssertEqual(hidden.libraryReplaced(nowMs: 10_001) { _ in 0 }, [])
+        XCTAssertNil(hidden.view.undo)
+        // A pill that covers it stays, and the covered pill does not come back.
+        var covered = UndoPills()
+        _ = covered.removed(heard, undo: .heard(rowId: row), time: .usual, nowMs: 0)
+        _ = addToQueue(["a", "b"], place: .end, in: &covered, nowMs: 100)
+        XCTAssertEqual(covered.libraryReplaced(nowMs: 200) { _ in 0 }, [])
+        XCTAssertEqual(covered.view.undo, 2)
+        XCTAssertEqual(covered.undo(number: 2, nowMs: 300), [.putBack(.addedToUpNext(ids: ["a", "b"]))])
+        XCTAssertNil(covered.view.undo)
+        // An addition to the Library covers it: the two undos end.
+        var both = UndoPills()
+        _ = both.removed(heard, undo: .heard(rowId: row), time: .usual, nowMs: 0)
+        let number = both.nextNumber()
+        _ = both.added(Addition(to: .libraryTracks, selected: 3, added: 3), number: number,
+                       undo: .addition(number: number), time: .usual, nowMs: 100)
+        XCTAssertEqual(both.libraryReplaced(nowMs: 200) { _ in 3 }, [])
+        XCTAssertNil(both.view.pill)
+        XCTAssertNil(both.view.undo)
+    }
+
     func testAReplacedLibraryKeepsEachPillThatNeedsNoLibraryRecord() {
         var downloads = UndoPills()
         let number = downloads.nextNumber()

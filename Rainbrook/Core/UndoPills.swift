@@ -49,16 +49,23 @@ public struct UndoPills {
     public mutating func undo(number: UInt64, nowMs: UInt64) -> [UndoEffect] {
         send(.undo(undo: number, nowMs: nowMs))
     }
-    /// Ends the addition pill and keeps its items when a new Library model replaces the model that has the batch record.
-    /// `inLibrary` gives the number of items that the batch added to the Library. An addition with only downloads keeps
+    /// Ends each undo whose record is only in the Library model that a new model replaces, and puts nothing back. These
+    /// are the undo of Mark as Heard, and the undo of an addition to the Library.
+    /// `inLibrary` gives the number of items that a batch added to the Library. An addition with only downloads keeps
     /// its pill, because the download model stays.
     public mutating func libraryReplaced(nowMs: UInt64, inLibrary: (UInt64) -> UInt32) -> [UndoEffect] {
-        guard let number = view.pill?.undo, let undo = data[number]?.undo, case .addition(let batch) = undo,
-              inLibrary(batch) > 0 else { return [] }
-        // The crate has no event that ends only a pill with an end time. Its undo event also lets the pill of a removal
-        // come back.
-        return send(.undo(undo: number, nowMs: nowMs)).filter { $0 != .putBack(undo) }
+        // The crate has no event that ends only one undo. Its undo event also lets the covered pill of a removal come
+        // back. An undo of Mark as Heard is older than the addition that covers it, so it ends first and stays away.
+        data.sorted { $0.key < $1.key }.flatMap { number, pending -> [UndoEffect] in
+            switch pending.undo {
+            case .heard: break
+            case .addition(let batch) where inLibrary(batch) > 0: break
+            default: return []
+            }
+            return send(.undo(undo: number, nowMs: nowMs)).filter { $0 != .putBack(pending.undo) }
+        }
     }
+
     public mutating func background() -> [UndoEffect] { send(.background) }
 
     private mutating func send(_ event: PillEvent) -> [UndoEffect] {

@@ -8,7 +8,6 @@ struct LiveBellButton: View {
     let title: String
     let group: MediumGroup
 
-    @EnvironmentObject private var undoCenter: UndoCenter
     @ScaledMetric(relativeTo: .body) private var glyphSize = 20.0
     @State private var changing = false
     private let model = PushDriver.shared.model
@@ -34,10 +33,7 @@ struct LiveBellButton: View {
         changing = true
         Task {
             defer { changing = false }
-            if await model.setBell(feedGuid: feedGuid, on: on, group: group, title: title),
-               on, model.bell(feedGuid: feedGuid) == true {
-                undoCenter.bellOn(feedGuid: feedGuid, title: title)
-            }
+            await model.setBell(feedGuid: feedGuid, on: on, group: group, title: title)
         }
     }
 }

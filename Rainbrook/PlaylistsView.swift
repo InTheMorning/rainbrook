@@ -66,7 +66,7 @@ struct PlaylistsView: View {
         }
         .onAppear { library.send(.sort(list: .playlists, sort: sort)) }
         .sheet(isPresented: $creating) {
-            NewPlaylistSheet(tracks: []) {}
+            NewPlaylistSheet(tracks: [], selected: 0) {}
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

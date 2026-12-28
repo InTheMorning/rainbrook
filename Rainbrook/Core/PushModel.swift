@@ -61,9 +61,6 @@ public final class PushModel {
 
     /// Gives `PushView.artistsOn` to the Library.
     @ObservationIgnored public var setLibraryArtists: (Bool) -> Void = { _ in }
-    /// Runs after a bell goes off, in each location of the app, and after **Remove**. It closes the pill of that bell
-    /// (musicindex ADR 0172 R-PUSH-11 item 4).
-    @ObservationIgnored public var bellOff: (_ feedGuid: String) -> Void = { _ in }
     /// Asks iOS for the device token. The answer comes to `receive(deviceToken:)`.
     @ObservationIgnored public var requestToken: () -> Void = {}
 
@@ -176,7 +173,7 @@ public final class PushModel {
     // MARK: - The choices
 
     /// Each change to on asks for the system permission first. It gives false after a refusal, and the choice stays as it
-    /// was. A change to off, `removeBell` and `undoBell` need no permission.
+    /// was. A change to off and `removeBell` need no permission.
     @discardableResult
     public func setStations(_ on: Bool) async -> Bool { await change(.setStations(on: on), on: on) }
 
@@ -185,19 +182,13 @@ public final class PushModel {
 
     @discardableResult
     public func setBell(feedGuid: String, on: Bool, group: MediumGroup, title: String) async -> Bool {
-        let accepted = await change(.setBell(feedGuid: feedGuid, on: on, group: group, title: title), on: on)
-        if !on { bellOff(feedGuid) }
-        return accepted
+        await change(.setBell(feedGuid: feedGuid, on: on, group: group, title: title), on: on)
     }
 
     /// Clears the stored choice of the show. The two switches then control the show again.
     public func removeBell(feedGuid: String) async {
         _ = await change(.removeBell(feedGuid: feedGuid), on: false)
-        bellOff(feedGuid)
     }
-
-    /// Puts back the choice from before the last `setBell` with `on` true, for **Undo** of the bell pill.
-    public func undoBell(feedGuid: String) async { _ = await change(.undoBell(feedGuid: feedGuid), on: false) }
 
     /// The state of the bell, or nil when the row has no bell.
     public func bell(feedGuid: String) -> Bool? {

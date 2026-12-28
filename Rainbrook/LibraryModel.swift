@@ -200,6 +200,11 @@ final class LibraryModel: ObservableObject {
         }
     }
 
+    func batchCount(number: UInt64) -> UInt32 { model.batchCount(undo: number) }
+    func batchKept(number: UInt64, laterDownloads: [String]) -> [String] {
+        model.batchKept(undo: number, laterDownloads: laterDownloads)
+    }
+
     func change(events: [LibraryEvent]) -> Bool {
         let before = contents
         guard send(events) else { return false }

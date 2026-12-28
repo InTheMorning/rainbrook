@@ -5,8 +5,11 @@ import RainbrookCore
 @MainActor
 struct NewPlaylistSheet: View {
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
+    @EnvironmentObject private var undoCenter: UndoCenter
     @Environment(\.dismiss) private var dismiss
     let tracks: [LibraryTrack]
+    /// The number of tracks that the person selected. The app can fail to read some of them.
+    let selected: Int
     let completed: () -> Void
     @State private var name = ""
 
@@ -26,7 +29,8 @@ struct NewPlaylistSheet: View {
     }
 
     private func create() {
-        if playlists.create(name: name, tracks: tracks) {
+        if let added = playlists.create(name: name, tracks: tracks) {
+            undoCenter.added(added, selected: selected)
             completed()
             dismiss()
         }
@@ -49,13 +53,16 @@ private struct PlaylistNameForm: View {
 @MainActor
 struct AddToPlaylistSheet: View {
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
+    @EnvironmentObject private var undoCenter: UndoCenter
     @Environment(\.dismiss) private var dismiss
     let tracks: [LibraryTrack]
+    /// The number of tracks that the person selected. The app can fail to read some of them.
+    let selected: Int
     let completed: () -> Void
     @State private var creating = false
     var body: some View {
         if creating {
-            NewPlaylistSheet(tracks: tracks, completed: completed)
+            NewPlaylistSheet(tracks: tracks, selected: selected, completed: completed)
         } else {
             NavigationStack {
                 List {
@@ -89,7 +96,8 @@ struct AddToPlaylistSheet: View {
     }
 
     private func add(to playlist: PersonalPlaylist) {
-        if playlists.add(tracks, to: playlist.id) {
+        if let added = playlists.add(tracks, to: playlist.id) {
+            undoCenter.added(added, selected: selected)
             completed()
             dismiss()
         }

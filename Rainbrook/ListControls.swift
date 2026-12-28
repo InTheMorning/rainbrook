@@ -576,7 +576,7 @@ struct TrackStateControl<Content: View>: View {
                 let tracks: [LibraryTrack]
                 if case .tracks(let values)? = addTarget { tracks = values }
                 else { tracks = library.contents.allTracks.filter { $0.trackGuid == trackGuid } }
-                _ = downloads.enqueue(tracks)
+                downloads.enqueue(tracks)
             }
         }
     }
@@ -639,7 +639,7 @@ struct ReleaseRowLabel: View {
                 }
             case .more: if let more { more() } else { showingMore = true }
             case .stopDownload: downloads.stop(Set(release?.tracks.map(\.trackGuid) ?? []))
-            case .retryDownload: _ = downloads.enqueue(release?.tracks ?? [])
+            case .retryDownload: downloads.enqueue(release?.tracks ?? [])
             }
         }
     }

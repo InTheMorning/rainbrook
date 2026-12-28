@@ -24,7 +24,6 @@ final class UndoCenter: ObservableObject {
         self.playlists = playlists
         self.player = player
         self.stationRestored = stationRestored
-        PushDriver.shared.model.bellOff = { [weak self] in self?.bellOff(feedGuid: $0) }
     }
 
     private static var nowMs: UInt64 { UInt64(ProcessInfo.processInfo.systemUptime * 1_000) }
@@ -36,17 +35,25 @@ final class UndoCenter: ObservableObject {
                             time: undoTime, nowMs: Self.nowMs))
     }
 
-    func bellOn(feedGuid: String, title: String) {
-        apply(pills.bellOn(feedGuid: feedGuid, title: title, time: undoTime, nowMs: Self.nowMs))
+    func nextNumber() -> UInt64 { pills.nextNumber() }
+
+    func added(_ addition: Addition, number: UInt64, undo: ActionMessage.Undo) {
+        apply(pills.added(addition, number: number, undo: undo, time: undoTime, nowMs: Self.nowMs))
     }
 
-    private func bellOff(feedGuid: String) {
-        apply(pills.bellOff(feedGuid: feedGuid, nowMs: Self.nowMs))
+    func addedToUpNext(place: UpNextPlace, ids: [String], selected: Int) {
+        added(Addition(to: .upNext(place: place), selected: UInt32(clamping: selected),
+                       added: UInt32(clamping: ids.count)), number: nextNumber(),
+              undo: .addedToUpNext(ids: ids))
     }
 
-    func addedToUpNext(place: UpNextPlace, tracks: Int) {
-        apply(pills.addedToUpNext(place: place, tracks: UInt32(clamping: tracks), nowMs: Self.nowMs))
+    /// `selected` is the number of tracks that the person selected.
+    func added(_ entries: AddedPlaylistEntries, selected: Int) {
+        added(Addition(to: .playlist(title: entries.name), selected: UInt32(clamping: selected),
+                       added: UInt32(clamping: entries.entryIDs.count)), number: nextNumber(),
+              undo: .playlistEntries(entries))
     }
+
     func action() {
         reopenPlaylist = nil
         apply(pills.action())
@@ -67,6 +74,17 @@ final class UndoCenter: ObservableObject {
             lhs.value.priority == rhs.value.priority
                 ? lhs.value.order < rhs.value.order : lhs.value.priority < rhs.value.priority
         }?.key == id
+    }
+
+    /// Takes back only what the action added, and keeps an item that the person changed after it (musicindex ADR 0174
+    /// R-NOTICE-6 items 7 to 9). When the Library cannot be saved, the items stay with their downloads.
+    private func undoAddition(_ number: UInt64) {
+        guard let library else { return }
+        let downloads = DownloadModel.shared
+        let later = downloads.laterDownloads(number: number)
+        let kept = library.batchKept(number: number, laterDownloads: later)
+        guard library.send(.undoAddBatch(undo: number, laterDownloads: later)) else { return }
+        downloads.undoBatch(number: number, keep: kept)
     }
 
     private func apply(_ effects: [UndoEffect], removal: Removal? = nil) {
@@ -91,7 +109,7 @@ final class UndoCenter: ObservableObject {
                     DownloadModel.shared.keep(guids)
                 case .download(let guids, let stoppedTracks):
                     DownloadModel.shared.keep(guids)
-                    if !stoppedTracks.isEmpty { _ = DownloadModel.shared.enqueue(stoppedTracks) }
+                    if !stoppedTracks.isEmpty { DownloadModel.shared.enqueue(stoppedTracks) }
                 case .playlists(let before, let reopen):
                     if playlists?.restore(before) == true {
                         reopenPlaylist = reopen
@@ -105,10 +123,10 @@ final class UndoCenter: ObservableObject {
                     }
                 case .upNext(let items): player?.restoreUpNext(items)
                 case .heard(let rowId): library?.send(.undoMarkHeard(rowId: rowId))
-                case .bell(let feedGuid):
-                    Task {
-                        await PushDriver.shared.model.undoBell(feedGuid: feedGuid)
-                    }
+                case .addition(let number): undoAddition(number)
+                case .playlistEntries(let added):
+                    playlists?.change(.remove(playlistId: added.playlistID, entryIds: added.entryIDs))
+                case .addedToUpNext(let ids): player?.removeAdded(ids)
                 }
             case .discard(let data): DownloadModel.shared.commit(data.downloadGuids)
             case .announce(let text): UIAccessibility.post(notification: .announcement, argument: text)

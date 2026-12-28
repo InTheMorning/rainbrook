@@ -126,7 +126,15 @@ final class QueueUITests: XCTestCase {
         XCTAssertEqual(positions, positions.sorted(), "musicindex ADR 0171 R-QUEUESELECT-2 item 2")
         XCTAssertFalse(items[3].isEnabled, "musicindex ADR 0171 R-QUEUESELECT-2 item 8")
         items[1].tap()
-        // The pill can end before XCTest reads it. UndoPillsTests has its text.
+        XCTAssertTrue(undo.waitForExistence(timeout: 5), "musicindex ADR 0174 R-NOTICE-6 item 1: two tracks show no Undo.")
+        undo.tap()
+        checkUpNext(app, ["Private Track 2"])
+
+        app.buttons["Select"].firstMatch.tap()
+        for title in ["Private Track 1,", "Private Track 8,"] { list.buttons.matching(rowPredicate(title)).firstMatch.tap() }
+        actions.tap()
+        XCTAssertTrue(items[1].waitForExistence(timeout: 5))
+        items[1].tap()
         checkUpNext(app, ["Private Track 2", "Private Track 8", "Private Track 1"])
 
         // Cancel changes nothing.

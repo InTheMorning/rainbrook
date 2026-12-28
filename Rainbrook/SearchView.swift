@@ -166,7 +166,7 @@ struct SearchView: View {
                 }
             }
             .sheet(item: $playlistItem) { item in
-                AddToPlaylistSheet(tracks: item.tracks) {}
+                AddToPlaylistSheet(tracks: item.tracks, selected: item.selected) {}
             }
             .onChange(of: scope) { _, shown in
                 Task { await runner?.show(shown) }

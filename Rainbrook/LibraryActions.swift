@@ -9,37 +9,47 @@ import RainbrookCore
 func performLibraryAction(
     _ action: MoreAction, release: LibraryRelease?, tracks: [LibraryTrack], titles: [String],
     unit: CountUnit, library: LibraryModel, downloads: DownloadModel,
-    undoCenter: UndoCenter, artistFeedGuids: Set<String> = [], removedItem: RemovedItem = .download
+    undoCenter: UndoCenter, artistFeedGuids: Set<String> = [], removedItem: RemovedItem = .download,
+    selected: Int? = nil
 ) {
     let before = library.contents
     switch action {
-    case .addToLibrary, .download, .removeFromLibrary:
-        let removing = action == .removeFromLibrary
+    case .addToLibrary, .download:
+        let addition = LibraryAddition(release: release, tracks: tracks, isDownload: action == .download, selected: selected)
+        let number = undoCenter.nextNumber()
+        let changed = library.change(events: addition.libraryEvents(
+            number: number, inLibrary: release.map { library.contains(feedGuid: $0.feedGuid) } ?? false))
+        guard library.error == nil else { return }
+        let automatic = action == .addToLibrary && DownloadWhatYouAddSetting().isEnabled
+        downloads.add(addition, number: number, starts: action == .download || (automatic && changed))
+        let result = addition.result(inLibrary: library.batchCount(number: number),
+                                     downloads: downloads.batchCount(number: number))
+        if addition.isBatch, result.added > 0 {
+            // The addition pill covers the pill of a removal, which comes back (musicindex ADR 0174 R-NOTICE-6 item 11).
+            undoCenter.added(result, number: number, undo: .addition(number: number))
+        } else {
+            undoCenter.action()
+        }
+    case .removeFromLibrary:
         var events: [LibraryEvent] = []
         if let release {
-            events = [removing ? .removeRelease(feedGuid: release.feedGuid) : .addRelease(release: release)]
-        } else if removing, unit == .artist {
+            events = [.removeRelease(feedGuid: release.feedGuid)]
+        } else if unit == .artist {
             events = before.releases.filter { artistFeedGuids.contains($0.feedGuid) }.map { .removeRelease(feedGuid: $0.feedGuid) }
             events += before.singleTracks.filter { artistFeedGuids.contains($0.feedGuid) }.map { .removeTrack(trackGuid: $0.trackGuid) }
-        } else if removing, unit == .release {
+        } else if unit == .release {
             events = Set(tracks.map(\.feedGuid)).map { .removeRelease(feedGuid: $0) }
         } else {
-            events = tracks.map { removing ? .removeTrack(trackGuid: $0.trackGuid) : .addTrack(track: $0) }
+            events = tracks.map { .removeTrack(trackGuid: $0.trackGuid) }
         }
         let changed = library.change(events: events)
-        guard library.error == nil else { return }
-        if removing {
-            guard changed else { return }
-            let removed = Set(before.allTracks.map(\.trackGuid)).subtracting(library.contents.allTracks.map(\.trackGuid))
-            let guids = Set(removed.filter { downloads.hasDownload($0) })
-            downloads.markForDeletion(guids)
-            let item: RemovedItem = unit == .artist ? .artist : unit == .release ? .release : .track
-            undoCenter.removed(Removal(item: item, title: titles.first ?? "", count: UInt32(clamping: titles.count)),
-                               undo: .library(before: before, downloads: guids))
-        } else {
-            let automatic = action == .addToLibrary && DownloadWhatYouAddSetting().isEnabled
-            if action == .download || (automatic && changed) { _ = downloads.enqueue(tracks) }
-        }
+        guard library.error == nil, changed else { return }
+        let removed = Set(before.allTracks.map(\.trackGuid)).subtracting(library.contents.allTracks.map(\.trackGuid))
+        let guids = Set(removed.filter { downloads.hasDownload($0) })
+        downloads.markForDeletion(guids)
+        let item: RemovedItem = unit == .artist ? .artist : unit == .release ? .release : .track
+        undoCenter.removed(Removal(item: item, title: titles.first ?? "", count: UInt32(clamping: titles.count)),
+                           undo: .library(before: before, downloads: guids))
     case .removeDownload:
         var stoppedTracks: [LibraryTrack] = []
         var stoppedGuids: Set<String> = []
@@ -117,6 +127,8 @@ struct LibraryMoreItem: Identifiable {
     let title: String
     let release: LibraryRelease?
     let tracks: [LibraryTrack]
+    /// The number of tracks that the person selected. The app can fail to read some of them.
+    let selected: Int
 
     var id: String { anchorID }
     var copyURL: String? {
@@ -137,6 +149,7 @@ struct LibraryMoreItem: Identifiable {
         title = release.title
         self.release = release
         tracks = release.tracks
+        selected = tracks.count
     }
 
     init(track: LibraryTrack, anchorID: String) {
@@ -144,9 +157,10 @@ struct LibraryMoreItem: Identifiable {
         title = track.title
         release = nil
         tracks = [track]
+        selected = 1
     }
 
-    init(items: LibraryAddItems, anchorID: String) {
+    init(items: LibraryAddItems, anchorID: String, selected: Int? = nil) {
         self.anchorID = anchorID
         switch items {
         case .release(let value):
@@ -158,6 +172,7 @@ struct LibraryMoreItem: Identifiable {
             release = nil
             tracks = values
         }
+        self.selected = selected ?? tracks.count
     }
 }
 
@@ -217,7 +232,7 @@ final class LibraryRowActions: ObservableObject {
 
     func add(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient,
              library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter, download: Bool = false) {
-        start(anchorID: anchorID, key: anchorID, undoCenter: undoCenter, message: { library.error }) {
+        start(anchorID: anchorID, key: anchorID, message: { library.error }) {
             try await addToLibrary(target: target, client: client, library: library,
                                    downloads: downloads, undoCenter: undoCenter, download: download)
         }
@@ -225,7 +240,8 @@ final class LibraryRowActions: ObservableObject {
 
     /// Opens the playlist sheet for an item that the phone does not keep. It reads the tracks first.
     func addToPlaylist(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient, library: LibraryModel, undoCenter: UndoCenter) {
-        start(anchorID: anchorID, key: anchorID, undoCenter: undoCenter, message: { nil }) { [weak self] in
+        undoCenter.action()
+        start(anchorID: anchorID, key: anchorID, message: { nil }) { [weak self] in
             let items = try await client.libraryItems(
                 for: target, explicitItems: PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
             )
@@ -236,14 +252,18 @@ final class LibraryRowActions: ObservableObject {
 
     /// Does **Add to Playlist**, **Add to Library** or **Download** for the items that the crate gives (musicindex ADR 0171
     /// R-QUEUESELECT-3 item 5). It reads each track that the phone does not keep, and continues without a track that it
-    /// cannot use. It shows no message for such a track until ADR 0171 open point 2 has a decision.
-    func batch(_ action: MoreAction, items: [QueueItem], anchorID: String, client: MusicIndexClient,
+    /// cannot use. The text of the addition pill gives the number of tracks that it added. `selected` is the number of rows
+    /// that the person selected, because the crate gives only the items that the action can use.
+    func batch(_ action: MoreAction, items: [QueueItem], selected: Int, anchorID: String, client: MusicIndexClient,
                library: LibraryModel, playlists: PersonalPlaylistsModel, downloads: DownloadModel, undoCenter: UndoCenter) {
         // The screen can have one playlist sheet, so a new batch for it stops the earlier one. Each other batch runs to its
         // end, also when the screen closes.
         let key = action == .addToPlaylist ? "\(anchorID) playlist" : nil
-        if let key { operations.removeValue(forKey: key)?.cancel() }
-        start(anchorID: anchorID, key: key, undoCenter: undoCenter, message: { library.error }) { [weak self] in
+        if let key {
+            operations.removeValue(forKey: key)?.cancel()
+            undoCenter.action()
+        }
+        start(anchorID: anchorID, key: key, message: { library.error }) { [weak self] in
             let batch = items.map {
                 LibraryBatchItem(item: $0.feedPageItem,
                                  kept: keptTrack($0.trackGuid, library: library, playlists: playlists))
@@ -251,21 +271,21 @@ final class LibraryRowActions: ObservableObject {
             let tracks = try await client.libraryBatchTracks(for: batch).tracks
             if tracks.isEmpty { return }
             if action == .addToPlaylist {
-                self?.playlistItem = LibraryMoreItem(items: .tracks(tracks: tracks), anchorID: anchorID)
+                self?.playlistItem = LibraryMoreItem(items: .tracks(tracks: tracks), anchorID: anchorID,
+                                                     selected: selected)
                 return
             }
             performLibraryAction(action, release: nil, tracks: tracks, titles: tracks.map(\.title), unit: .track,
-                                 library: library, downloads: downloads, undoCenter: undoCenter)
+                                 library: library, downloads: downloads, undoCenter: undoCenter, selected: selected)
             if let error = library.error { throw NSError(domain: error, code: 1) }
         }
     }
 
     /// `cancel` stops an operation that has a key.
-    private func start(anchorID: String, key: String?, undoCenter: UndoCenter, message: @escaping @MainActor () -> String?,
+    private func start(anchorID: String, key: String?, message: @escaping @MainActor () -> String?,
                        operation: @escaping @MainActor () async throws -> Void) {
         if let key, operations[key] != nil { return }
         failure = nil
-        undoCenter.action()
         let task = Task { @MainActor in
             // A cancelled operation is no longer in the list. Its key can have a new operation.
             defer { if let key, !Task.isCancelled { operations.removeValue(forKey: key) } }

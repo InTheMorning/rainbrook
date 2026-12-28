@@ -37,9 +37,9 @@ struct SelectionBar: View {
     private var actions: some View {
         HStack(spacing: 0) {
             if !isLibrary {
-                SelectionIcon(title: appText("Add to Library"), symbol: "plus", enabled: canAdd, action: { undoCenter.action(); add() })
+                SelectionIcon(title: appText("Add to Library"), symbol: "plus", enabled: canAdd, action: add)
             }
-            SelectionIcon(title: appText("Download"), symbol: "arrow.down.to.line", enabled: canDownload, action: { undoCenter.action(); download() })
+            SelectionIcon(title: appText("Download"), symbol: "arrow.down.to.line", enabled: canDownload, action: download)
             SelectionIcon(title: appText("Remove Download"), symbol: "icloud.slash", enabled: canRemoveDownload, action: removeDownload)
             SelectionIcon(title: removesFromPlaylist ? appText("Remove from Playlist") : appText("Remove from Library"),
                           symbol: removesFromPlaylist ? "minus" : "trash", enabled: canRemove, action: remove)

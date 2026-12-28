@@ -41,12 +41,14 @@
 - Revised: 2026-12-11. Item 45 gives the **More** sheet to a release row. Before, the tap of item 15 did nothing on
   the release rows of the Library, the artist page and **Live**. It also did nothing on the rows of Search and the
   queue.
-- Revised: 2026-12-11. Items 15, 33, 47 and 48: an addition shows no message. A removal shows the undo pill of
-  ADR 0058 item 59. The files of a removed download go when the undo ends. Source: musicindex ADR 0139.
+- Revised: 2026-12-11. Items 15, 33, 47 and 48: a removal shows the undo pill of ADR 0058 item 59.
+  The files of a removed download go when the undo ends. Source: musicindex ADR 0174.
 - Revised: 2026-12-12. Item 51: at a default text size, the **Follow** control of a row shows only its symbol, in a
   circle of 44 points. The accessibility text sizes keep the control with its word below the row content.
 - Operator choice, 2026-12-12, relayed by the orchestrator session: option B of the two mockups, because the button
   with its word cut the name of a label in Search to "Test Recor…".
+- Revised: 2026-12-28. Items 47 to 49: an addition of more than one item shows the addition pill with **Undo**.
+  Source: musicindex ADR 0174 R-NOTICE-6.
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Revised: 2026-12-18. Item 17 cites musicindex ADR 0166 R-PAGEHEADER-4 item 1 for a page: the page has no
@@ -218,7 +220,7 @@
 32. **Auto-download** in Settings › Library is off by default. When it is on, each **Add to Library** also
     downloads the items.
 33. After a **Remove Download** or a **Remove from Library**, the app deletes the files when the undo ends
-    (musicindex ADR 0139 R-NOTICE-2 item 7). The end of the pill is not the end of the undo. **Undo** before that
+    (musicindex ADR 0174 R-NOTICE-2 item 7). The end of the pill is not the end of the undo. **Undo** before that
     time keeps the files. If the app stops before that time, it deletes the files at the next start.
 34. An auto-boost of a track that plays from a file uses the trigger of ADR 0047. Without the network, the payment
     follows ADR 0047 §The retry and §The failure reason.
@@ -279,12 +281,15 @@
 ### The messages
 
 47. **Remove Download**, **Remove from Library**, **Remove from Playlist** and **Delete Playlist** show the undo
-    pill of ADR 0058 item 59. **Play Next** and **Add to Queue** show the short pill. musicindex-lib gives each text.
-    **Add to Library**, **Download**, **Add to Playlist…**, **New Playlist** and a move show no message.
+    pill of ADR 0058 item 59. **Add to Library**, **Download**, **Add to Playlist…**, **Play Next** and **Add to
+    Queue** show the addition pill for more than one item (musicindex ADR 0174 R-NOTICE-6). For one item, **Play Next**
+    and **Add to Queue** show the short pill, and the other three show no message. musicindex-lib gives each text.
+    **New Playlist** with no tracks and a move show no message.
 48. A pill gives the title of one item, or the count for more than one. **Remove from Library** counts the tracks,
     the releases or the artists of the action. **Remove Download** counts its tracks, or names its release.
-    **Remove from Playlist** counts the tracks.
+    **Remove from Playlist** counts the tracks. An addition pill counts the items that the action added.
 49. **Undo** gives back the state before the change. **Undo** of **Delete Playlist** also opens the page again.
+    **Undo** of an addition takes back only what the action added (musicindex ADR 0174 R-NOTICE-6 items 7 to 9).
 
 ### The item rows
 

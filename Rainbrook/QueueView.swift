@@ -232,11 +232,11 @@ private struct QueueSelectionBar: View {
         switch result {
         case .removed(let items):
             undoCenter.removedFromQueue(items)
-        case .copied(let place, let tracks):
-            undoCenter.addedToUpNext(place: place, tracks: Int(tracks))
+        case .copied(let place, _, let ids):
+            undoCenter.addedToUpNext(place: place, ids: ids, selected: ids.count)
         case .runBatch(let action, let items):
             guard let action = MoreAction(action) else { return }
-            libraryActions?.batch(action, items: items, anchorID: Self.anchorID, client: follows.client, library: library,
+            libraryActions?.batch(action, items: items, selected: rows.count, anchorID: Self.anchorID, client: follows.client, library: library,
                                   playlists: playlists, downloads: downloads, undoCenter: undoCenter)
         case .none, .play, .restart, .playStation, .cue, .endOfQueue:
             break

@@ -46,6 +46,8 @@
   of 2026-12-28).
 - Revised: 2026-12-28, item 125 and the new item 128. The release page has a bell, and the release page and the show page
   have a live row (musicindex ADR 0172 R-PUSH-11 item 11 and ADR 0140 R-LIVEROW-1).
+- Revised: 2026-12-28, items 59 to 61, 63, 65 and 125. An addition of more than one item shows a pill with **Undo**, and
+  a bell shows no pill (musicindex ADR 0174 R-NOTICE-6 and ADR 0172 R-PUSH-11 item 4).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -71,7 +73,7 @@
   - [ADR 0056](0056-the-node-address-setting.md) and musicindex ADR 0157: the row **Node** and its page.
   - musicindex ADR 0117 R-CORE-1 (the crates own the client logic), musicindex ADR 0121 R-IO-1 and R-IO-2, and
     musicindex ADR 0125 R-VIEW-1 (the step function and the time event).
-  - musicindex ADR 0139 R-NOTICE-2 (the pill of a removal).
+  - musicindex ADR 0174 R-NOTICE-2, R-NOTICE-4 and R-NOTICE-6 (the pills of a removal and of an addition).
   - musicindex ADR 0165 (`docs/adr/0165-the-phone-apps-show-video-and-let-the-listener-select-a-source.md` in
     musicindex), R-VIDEO-1 to R-VIDEO-4: items 97 to 100 and item 110. R-SELECT-1 to R-SELECT-6: items 111
     to 116.
@@ -133,8 +135,8 @@
 - Operator choice, 2026-12-10, relayed by the orchestrator session: on the boost sheet, **Auto-boost** is above
   **Payments**. Item 52 gives the sequence.
 - Operator choice, 2026-12-11, relayed by the orchestrator session: option A of the drawings of musicindex ADR 0139,
-  the small pill. **Play Next** and **Add to Queue** show the same pill with a short text for approximately 3 seconds
-  and with no **Undo**. A removal shows the undo pill (items 59 to 65).
+  the small pill. For one track, **Play Next** and **Add to Queue** show the same pill with a short text for
+  approximately 3 seconds and with no **Undo**. A removal shows the undo pill (items 59 to 65).
 - Operator choice, 2026-12-11, relayed by the orchestrator session: in Search, the mini player must not move up
   above the keyboard. It stays above the tabs, and the keyboard covers it, as in the system music apps. Item 2
   gives the rule.
@@ -577,8 +579,8 @@ Items 112, 113, 115 and 116 are choices of this session, open for the operator (
 
 ### The pill of an action
 
-musicindex ADR 0139 R-NOTICE-2 and R-NOTICE-4 give the pill, its position, its time and its texts. These items give
-the parts of Rainbrook.
+musicindex ADR 0174 R-NOTICE-2, R-NOTICE-4 and R-NOTICE-6 give the pills, their position, their time and their texts.
+These items give the parts of Rainbrook.
 
 59. These removals show the undo pill:
     - **Remove from Library**, **Remove Download**, **Remove from Playlist** and **Delete Playlist**.
@@ -586,19 +588,21 @@ the parts of Rainbrook.
     - **Clear** of **Queue**, and the swipe delete of an item of **Queue** (ADR 0034 §Start, add and remove
       item 4).
 
-    **Play Next** and **Add to Queue** show the short pill.
-60. An addition, a move and **New Playlist** show no message. The state icon or the row shows the result. A failure
+    An addition of more than one item shows the addition pill. **Play Next** and **Add to Queue** for one track show
+    the short pill.
+60. Each other addition of one item, a move and a bell show no message. The state icon or the row shows the result. A failure
     shows its text at the row of the action, or in the line below the header buttons, until the next tap.
-61. musicindex-lib keeps the one pending undo and gives the text of each pill (`PillModel`, musicindex ADR 0117
+61. musicindex-lib keeps the pending undo of a removal and of an addition, and gives the text of each pill (`PillModel`, musicindex ADR 0117
     R-CORE-1 item 4). One undo center of the app keeps the data that **Undo** puts back, the timer and the change to
     the background.
 62. The root screen, the player and the **Queue** sheet each show the pill. On the player and in the sheet, the pill
     floats above the lower edge of the screen.
-63. The shake undo of iPhone does the pending undo, also after the pill left (R-NOTICE-2 item 8). Its menu names the
+63. The shake undo of iPhone does the undo of the addition pill while that pill shows. Else it does the pending undo of
+    a removal, also after the pill left (R-NOTICE-2 item 8, R-NOTICE-6 item 10). Its menu names the
     text of the pill.
 64. When the scene phase becomes the background, the undo ends. The app then deletes the files of a removed download
     (ADR 0044 item 33).
-65. VoiceOver announces a pill one time for each pill number. With VoiceOver, the undo pill stays until the next
+65. VoiceOver announces a pill one time for each pill number. With VoiceOver, the undo pill and the addition pill stay until the next
     action: a tab change, or an action of a **More** sheet or of the selection bar. **Undo** is a button with the
     name "Undo".
 
@@ -717,8 +721,8 @@ the parts of Rainbrook.
 125. A row of **Music** and **Podcasts** has a bell (musicindex ADR 0172 R-PUSH-7 and R-PUSH-11 items 1 and 4). A
     station row has no bell (musicindex ADR 0140 R-STATION-1 item 6). The show page and the release page
     have a bell at the left of the information button when `hasLiveItem` of the page view is true (R-PUSH-11 item 11).
-    A bell that goes off, there or with **Remove** in **Notifications**, closes its pill (`PushModel.bellOff`).
-    No bell shows when `PushModel.bell` gives no value. The bell, its pill and its spoken name use the feed title. This
+    A bell shows no pill (R-PUSH-11 item 4).
+    No bell shows when `PushModel.bell` gives no value. The spoken name of the bell uses the feed title. This
     is a Rainbrook choice, open for the operator.
 126. The start time of an upcoming row comes from `startTimeText` of the crate (R-PUSH-11 item 2). The app formats the
     clock and the date in the language of the labels.

@@ -81,7 +81,7 @@ struct PersonalPlaylistPage: View {
         }
         .sheet(isPresented: Binding(get: { addingTracks != nil }, set: { if !$0 { addingTracks = nil } })) {
             if let addingTracks {
-                AddToPlaylistSheet(tracks: addingTracks) {}
+                AddToPlaylistSheet(tracks: addingTracks, selected: addingTracks.count) {}
             }
         }
     }

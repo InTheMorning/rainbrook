@@ -16,8 +16,7 @@ A listener can start the push of a show with a bell in the Live tab. The Setting
    `PushDriver.shared.model.bell(feedGuid:)`. With `nil`, it shows nothing.
    - The glyph is `bell` when off, in the secondary color. It is `bell.fill` when on, in the accent color. The glyph has 20 points and scales with the
      text size. The target is 44 x 44 points or more. The button style is `.borderless`.
-   - A tap calls `setBell(feedGuid:on:group:title:)` with the opposite state. When the result is true and the bell changed to on,
-     it calls `UndoCenter.bellOn(...)`. A change to off shows no pill. A second tap has no effect while the first one
+   - A tap calls `setBell(feedGuid:on:group:title:)` with the opposite state. It shows no pill (R-PUSH-11 item 4). A second tap has no effect while the first one
      waits.
    - VoiceOver reads it as a switch with the name `pushBellLabel(title:language:)` of the crate. Use
      `accessibilityRepresentation` with a `Toggle`.
@@ -31,11 +30,7 @@ A listener can start the push of a show with a bell in the Live tab. The Setting
    - The line is 15 points semibold (`.subheadline.weight(.semibold)`) in the primary color. The row grows with
      its lines. A `TimelineView(.everyMinute)` around the line keeps "in 40 min" correct.
    - The text has no year. This applies to each upcoming row, also in **My Stations**.
-4. `UndoPills.bellOn(...)` sends `PillEvent.bellOn(undo:title:time:nowMs:)` with a number from `nextUndo`.
-   `UndoEnd.putBack` gives `.putBack(.bell(feedGuid:))`, a new case of `ActionMessage.Undo`. `UndoCenter` then calls
-   `undoBell(feedGuid:)`, which puts back the choice from before the tap. The end of a bell undo gives no `discard`. Thus `UndoPills` removes the data of a bell when its pill
-   is no longer the pill in the view and its undo did not run. A pending removal keeps its data.
-   `UndoCenter.bellOn` uses the same time selection as `removed` (VoiceOver).
+4. A change of a bell has no undo (R-PUSH-11 item 4 and musicindex ADR 0174 R-NOTICE-2 item 11).
 5. `StationsSection.stationRow`: a station from a feed has the second line "From a feed". A typed station has its full
    stream URL there, on one line, with the middle cut when it is too long. The label ends with the play glyph of
    `LiveItemLabel` (`play.fill`, secondary, hidden for VoiceOver) when `canPlay` is true. A station from a feed then has
@@ -94,8 +89,6 @@ Each new text goes through `appText` or a SwiftUI literal, as `scripts/check-str
 | Component | Status | Location | Reason |
 | --- | --- | --- | --- |
 | Push model | reuse | Rainbrook/Core/PushModel.swift | It has the state and the changes of each bell and switch. |
-| Undo pills | extend | Rainbrook/Core/UndoPills.swift | They get the pill of a bell. |
-| Undo center | extend | Rainbrook/UndoCenter.swift | It puts a bell back. |
 | Live rows | extend | Rainbrook/LiveView.swift | They get the bell and the start time. |
 | Station rows | extend | Rainbrook/StationsSection.swift | They get the second line and the bell. |
 | Date format | extend | Rainbrook/Core/PageHeaderText.swift | Its private format function becomes shared. |
@@ -109,7 +102,7 @@ Each new text goes through `appText` or a SwiftUI literal, as `scripts/check-str
 
 Each choice is open for the operator.
 
-- The bell and its pill name the feed, because the push is for the feed (R-PUSH-7 item 2). The mockup has the feed title
+- The bell names the feed, because the push is for the feed (R-PUSH-7 item 2). The mockup has the feed title
   in some rows and the item title in others.
 - **Add** gives the new station the feed title. Before this task, it gave the title of the live item. The mockup shows
   the feed title in **My Stations**, and the bell of the station then has the correct name. A stored station keeps its
@@ -123,13 +116,11 @@ Tests in `Tests/RainbrookCoreTests/` prove items 1 to 5. A person or an agent ru
 
 1. The `StartTime` has the correct clock, date and offsets, also across a change to summer time. The three forms of the
    text are correct in `en-GB` and `fr`.
-2. A bell pill has the title, and its undo gives `.putBack(.bell(...))` one time. A new bell, a removal and an Up Next pill end the bell undo.
-   A pending removal keeps its undo after a bell pill.
+2. A bell gives no pill. The compiler checks this, because the pill model has no event for a bell.
 3. The Settings root has the row and the groups in the correct sequence.
 4. The fixed answers give the five live rows and the push base only with the argument.
 5. `PushModel` removes a bell with the permission off, and it shows no permission question. After **Remove**, the switch
    controls the show again. A bell that is off stays stronger than the switch.
-   **Undo** puts back the earlier choice: none, on or off.
 6. `scripts/check-strings.py` gives no error, and gives an error when a push key is absent.
 
 ## Visual acceptance criteria

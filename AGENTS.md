@@ -180,8 +180,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   plays a live item on the station path. A `musicindex` live value gives the URLs of its document (ADR 0032 items 13
   to 15). **Live** also has the **Stations** section (ADR 0058 items 5 to 10). **Library** has the segments **Artists**, **Releases** and **Tracks**, with the sort
   and the view of each list (ADR 0044). A Library list and the **Tracks** of a page have **Select** and the selection bar.
-  A release page, a playlist page and each track row have **More**. A removal shows one pill with **Undo**, and **Play Next**
-  and **Add to Queue** show a short pill (ADR 0058 items 59 to 65, musicindex ADR 0139). **Download** keeps the audio files on the phone, and a track with a file plays from it
+  A release page, a playlist page and each track row have **More**. A removal, and an addition of more than one
+  item, show one pill with **Undo**. **Play Next** and **Add to Queue** for one track show a short pill (ADR 0058 items 59
+  to 65, musicindex ADR 0174). The visual checks of musicindex ADR 0174 are open. **Download** keeps the audio files on the phone, and a track with a file plays from it
   ([mockup task 009](docs/tasks/mockup-task-009-download-views.md) §Operator choices). **Playlists** shows the followed
   curators and playlists. A track row
   has **Play Next** and **Add to Queue**, Search has the type **Live**, and the page of a followed artist shows its

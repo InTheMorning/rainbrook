@@ -24,7 +24,8 @@ struct MoreSheet: ViewModifier {
     let perform: (MoreAction) -> Void
 
     private func performAction(_ action: MoreAction) {
-        if ![MoreAction.playNext, .addToQueue, .removeFromLibrary, .removeDownload,
+        // These actions show a pill, or end the pill themselves.
+        if ![MoreAction.playNext, .addToQueue, .addToLibrary, .download, .removeFromLibrary, .removeDownload,
              .deletePlaylist, .removeFromPlaylist].contains(action) { undoCenter.action() }
         perform(action)
     }
@@ -124,17 +125,19 @@ struct MoreButton: View {
     }
 }
 
+/// `selected` is the number of tracks that the person selected. Nil means that `items` has each selected track.
 @MainActor
-func addToUpNext(_ action: MoreAction, items: [QueueItem], player: RadioPlayer, undoCenter: UndoCenter) {
+func addToUpNext(_ action: MoreAction, items: [QueueItem], selected: Int? = nil, player: RadioPlayer,
+                 undoCenter: UndoCenter) {
     guard !items.isEmpty else { return }
     let inserted = items.map { $0.withNewID() }
     switch action {
     case .playNext:
         player.playNext(inserted)
-        undoCenter.addedToUpNext(place: .next, tracks: inserted.count)
+        undoCenter.addedToUpNext(place: .next, ids: inserted.map(\.id), selected: selected ?? items.count)
     case .addToQueue:
         player.addToQueue(inserted)
-        undoCenter.addedToUpNext(place: .end, tracks: inserted.count)
+        undoCenter.addedToUpNext(place: .end, ids: inserted.map(\.id), selected: selected ?? items.count)
     default: break
     }
 }

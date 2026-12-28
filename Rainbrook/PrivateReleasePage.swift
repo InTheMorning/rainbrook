@@ -122,7 +122,7 @@ struct LibraryReleasePage: View {
                             perform: { act($0, tracks: tracks, wholeRelease: true) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
-                AddToPlaylistSheet(tracks: playlistTracks) {}
+                AddToPlaylistSheet(tracks: playlistTracks, selected: playlistTracks.count) {}
             }
         }
         .contentReportSheet(report)
@@ -151,7 +151,7 @@ struct LibraryReleasePage: View {
         switch item {
         case .playNext: act(.playNext, tracks: tracks, wholeRelease: true)
         case .addToQueue: act(.addToQueue, tracks: tracks, wholeRelease: true)
-        case .download: undoCenter.action(); act(.download, tracks: tracks, wholeRelease: true)
+        case .download: act(.download, tracks: tracks, wholeRelease: true)
         case .removeDownloads: act(.removeDownload, tracks: tracks, wholeRelease: true)
         case .addToPlaylist: undoCenter.action(); act(.addToPlaylist, tracks: tracks, wholeRelease: true)
         case .select: undoCenter.action(); selection.start()

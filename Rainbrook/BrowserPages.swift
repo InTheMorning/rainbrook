@@ -113,7 +113,7 @@ private struct BrowserPage: View {
     @EnvironmentObject private var follows: FollowsModel
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var library: LibraryModel
-    @State private var playlistTracks: [LibraryTrack]?
+    @State private var playlistItem: LibraryMoreItem?
     @State private var selection = ListSelection()
     @State private var failure: String?
     @State private var showingMore = false
@@ -329,10 +329,8 @@ private struct BrowserPage: View {
                             reportSubject: reportSubject,
                             perform: { act($0, rows: pageRows, anchorID: nil) }))
         .contentReportSheet(report)
-        .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
-            if let playlistTracks {
-                AddToPlaylistSheet(tracks: playlistTracks) {}
-            }
+        .sheet(item: $playlistItem) { item in
+            AddToPlaylistSheet(tracks: item.tracks, selected: item.selected) {}
         }
         // musicindex ADR 0125 R-VIEW-3 item 3: the page sends no request while the app is in the background.
         .onChange(of: scenePhase) {
@@ -762,10 +760,13 @@ private struct BrowserPage: View {
         let pageRelease = anchorID == nil ? release : nil
         // The page can change while **More** is open. Do not save a part of a release or of a playlist.
         if !moreAllows(action, anchorID: anchorID) { return }
+        // The person selected each row, also a row that is in the Library or that the app cannot play (musicindex ADR 0174
+        // R-NOTICE-6 item 3). For Add to Library, one release is one item (item 2).
+        let selected = pageRelease != nil && action == .addToLibrary ? 1 : rows.count
         operation = Task { @MainActor in
             guard !Task.isCancelled else { return }
             if action == .playNext || action == .addToQueue {
-                addToUpNext(action, items: items, player: player, undoCenter: undoCenter)
+                addToUpNext(action, items: items, selected: selected, player: player, undoCenter: undoCenter)
                 return
             }
             let removing = action == .removeFromLibrary
@@ -788,14 +789,15 @@ private struct BrowserPage: View {
                 }
                 try Task.checkCancellation()
                 if action == .addToPlaylist {
-                    playlistTracks = tracks
+                    playlistItem = LibraryMoreItem(items: .tracks(tracks: tracks), anchorID: anchorID ?? title,
+                                                   selected: selected)
                     return
                 }
                 performLibraryAction(action, release: pageRelease, tracks: tracks,
                                                titles: pageRelease.map { [$0.title] } ?? affected.map(\.title),
                                                unit: pageRelease == nil ? .track : .release,
                                                library: library, downloads: downloads, undoCenter: undoCenter,
-                                               removedItem: removedItem)
+                                               removedItem: removedItem, selected: selected)
             } catch {
                 if !Task.isCancelled { failure = appText("musicindex is not available") }
             }
@@ -1013,7 +1015,7 @@ struct ReleaseLibraryAction: View {
             case .addToLibrary: add()
             case .more: more()
             case .stopDownload: downloads.stop(Set(release?.tracks.map(\.trackGuid) ?? []))
-            case .retryDownload: _ = downloads.enqueue(release?.tracks ?? [])
+            case .retryDownload: downloads.enqueue(release?.tracks ?? [])
             }
         } label: {
             LibraryStatePicture(state: state).accessibilityHidden(true)

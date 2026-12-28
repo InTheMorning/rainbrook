@@ -13,7 +13,7 @@ final class UndoPillsTests: XCTestCase {
         let text = try XCTUnwrap(pills.view.pill?.text)
         XCTAssertEqual(effects, [.announce(text), .schedule(atMs: 10_100)])
         let number = pills.view.pill?.number
-        XCTAssertEqual(pills.addedToUpNext(place: .next, tracks: 1, nowMs: 1_100),
+        XCTAssertEqual(addToQueue(["a"], place: .next, in: &pills, nowMs: 1_100),
                        [.announce("Plays next"), .schedule(atMs: 4_100)])
         XCTAssertNil(pills.view.pill?.undo)
         XCTAssertEqual(pills.clock(nowMs: 4_100), [.schedule(atMs: 13_100)])
@@ -72,8 +72,8 @@ final class UndoPillsTests: XCTestCase {
 
     func testShortPillHasNoUndoAndEndsAfterThreeSeconds() {
         var pills = UndoPills()
-        XCTAssertEqual(pills.addedToUpNext(place: .end, tracks: 3, nowMs: 7),
-                       [.announce("Added 3 tracks to Queue"), .schedule(atMs: 3_007)])
+        XCTAssertEqual(addToQueue(["a"], place: .end, in: &pills, nowMs: 7),
+                       [.announce("Added to Queue"), .schedule(atMs: 3_007)])
         XCTAssertNil(pills.view.undo)
         XCTAssertNil(pills.view.pill?.undo)
         XCTAssertEqual(pills.clock(nowMs: 3_006), [])
@@ -92,43 +92,62 @@ final class UndoPillsTests: XCTestCase {
         XCTAssertEqual(pills.undo(number: 1, nowMs: 20_000), [.putBack(data)])
     }
 
-    func testBellUndoRestoresTheBellOnceAndKeepsTheRemoval() throws {
+    func testAdditionUndoOperatesOnceAndKeepsTheRemoval() throws {
         var pills = UndoPills()
         let removalUndo = data
         _ = pills.removed(removal, undo: removalUndo, time: .usual, nowMs: 0)
-        let effects = pills.bellOn(feedGuid: "feed", title: "Cedar Signal", time: .usual, nowMs: 100)
-        XCTAssertEqual(effects, [.announce("Notifications on for Cedar Signal"), .schedule(atMs: 10_100)])
-        let bell = try XCTUnwrap(pills.view.pill?.undo)
+        let number = pills.nextNumber()
+        let effects = pills.added(Addition(to: .downloads, selected: 12, added: 12), number: number,
+                                  undo: .addition(number: number), time: .usual, nowMs: 100)
+        XCTAssertEqual(effects, [.announce("Added 12 tracks to downloads"), .schedule(atMs: 10_100)])
+        XCTAssertEqual(pills.view.undo, number)
+        XCTAssertNil(pills.removal(number: number))
+        XCTAssertEqual(pills.undo(number: number, nowMs: 200).first, .putBack(.addition(number: number)))
+        XCTAssertEqual(pills.undo(number: number, nowMs: 300), [])
         XCTAssertEqual(pills.view.undo, 1)
-        XCTAssertNil(pills.removal(number: bell))
-        XCTAssertEqual(pills.undo(number: bell, nowMs: 200).first, .putBack(.bell(feedGuid: "feed")))
-        XCTAssertEqual(pills.undo(number: bell, nowMs: 300), [])
         XCTAssertEqual(pills.undo(number: 1, nowMs: 300), [.putBack(removalUndo)])
     }
 
-    func testBellUndoEndsWithItsPill() throws {
+    func testAdditionUndoEndsWithItsPillAndDiscardsNothing() {
         let replacements: [(inout UndoPills) -> [UndoEffect]] = [
-            { $0.bellOn(feedGuid: "other", title: "Other", time: .usual, nowMs: 100) },
+            { $0.added(Addition(to: .downloads, selected: 2, added: 2), number: $0.nextNumber(),
+                       undo: .addition(number: 2), time: .usual, nowMs: 100) },
             { $0.removed(self.removal, undo: self.data, time: .usual, nowMs: 100) },
-            { $0.addedToUpNext(place: .next, tracks: 1, nowMs: 100) },
+            { self.addToQueue(["later"], place: .next, in: &$0, nowMs: 100) },
             { $0.clock(nowMs: 10_000) },
-            { $0.bellOff(feedGuid: "feed", nowMs: 100) },
             { $0.background() }
         ]
         for replace in replacements {
             var pills = UndoPills()
-            _ = pills.bellOn(feedGuid: "feed", title: "Cedar Signal", time: .usual, nowMs: 0)
-            let bell = try XCTUnwrap(pills.view.pill?.undo)
+            _ = addToQueue(["a", "b"], place: .end, in: &pills, nowMs: 0)
+            XCTAssertEqual(pills.view.pill?.undo, 1)
             XCTAssertFalse(replace(&pills).contains { if case .discard = $0 { true } else { false } })
-            XCTAssertEqual(pills.undo(number: bell, nowMs: 11_000), [])
+            XCTAssertEqual(pills.undo(number: 1, nowMs: 11_000), [])
         }
+    }
 
-        var pills = UndoPills()
-        _ = pills.bellOn(feedGuid: "feed", title: "Cedar Signal", time: .untilNextAction, nowMs: 0)
-        let bell = try XCTUnwrap(pills.view.pill?.undo)
-        XCTAssertNil(pills.view.pill?.endsAtMs)
-        XCTAssertEqual(pills.action(), [])
-        XCTAssertEqual(pills.undo(number: bell, nowMs: 100), [])
+    /// The number of selected items decides if the pill shows, and the text gives the number of added items.
+    func testSelectedItemsDecideThePillAndAddedItemsGiveItsText() {
+        let cases: [(AddedTo, UInt32, UInt32, String?)] = [
+            (.libraryTracks, 12, 1, "Added 1 track to Library"),
+            (.playlist(title: "Night Drive"), 12, 12, "Added 12 tracks to \"Night Drive\""),
+            (.downloads, 1, 1, nil), (.libraryReleases, 1, 1, nil), (.playlist(title: "Night Drive"), 1, 1, nil),
+            (.downloads, 12, 0, nil)
+        ]
+        for (to, selected, added, text) in cases {
+            var pills = UndoPills()
+            let number = pills.nextNumber()
+            _ = pills.added(Addition(to: to, selected: selected, added: added), number: number,
+                            undo: .addition(number: number), time: .usual, nowMs: 0)
+            XCTAssertEqual(pills.view.pill?.text, text)
+            XCTAssertEqual(pills.undo(number: number, nowMs: 1), text == nil ? [] : [.putBack(.addition(number: number))])
+        }
+    }
+
+    private func addToQueue(_ ids: [String], place: UpNextPlace, in pills: inout UndoPills, nowMs: UInt64) -> [UndoEffect] {
+        let count = UInt32(ids.count)
+        return pills.added(Addition(to: .upNext(place: place), selected: count, added: count), number: pills.nextNumber(),
+                           undo: .addedToUpNext(ids: ids), time: .usual, nowMs: nowMs)
     }
 
     func testLibraryRestorationKeepsLaterAdditionsAndCurrentItems() throws {

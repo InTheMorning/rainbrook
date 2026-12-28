@@ -84,15 +84,15 @@ final class DownloadModel: ObservableObject {
     func hasDownload(_ guid: String) -> Bool { model.hasDownload(trackGuid: guid) }
     func playsFromFile(_ guid: String) -> Bool { model.playsFromFile(trackGuid: guid) }
 
-    func enqueue(_ tracks: [LibraryTrack]) -> Set<String> {
-        let jobs = tracks.filter { model.canDownload(trackGuid: $0.trackGuid) }.compactMap { track -> DownloadJob? in
-            guard var job = try? downloadJob(track: track) else { return nil }
-            // musicindex ADR 0150 R-SOURCEORDER-3 item 5: the queue tries only the sources that the app can play.
-            job.candidates = TrackSources.playable(job.candidates)
-            return job
-        }
-        send(.enqueue(jobs: jobs, nowMs: Self.now))
-        return Set(jobs.map(\.trackGuid))
+    func enqueue(_ tracks: [LibraryTrack]) { send(.enqueue(jobs: downloadJobs(tracks), nowMs: Self.now)) }
+
+    func add(_ addition: LibraryAddition, number: UInt64, starts: Bool) {
+        if let event = addition.downloadEvent(number: number, starts: starts, nowMs: Self.now) { send(event) }
+    }
+    func batchCount(number: UInt64) -> UInt32 { model.batchCount(undo: number) }
+    func laterDownloads(number: UInt64) -> [String] { model.laterDownloads(undo: number) }
+    func undoBatch(number: UInt64, keep: [String]) {
+        send(.undoEnqueueBatch(undo: number, keep: keep, nowMs: Self.now))
     }
 
     func markForDeletion(_ guids: Set<String>) { send(.markForDeletion(trackGuids: Array(guids))) }

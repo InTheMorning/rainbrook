@@ -7,7 +7,7 @@ public enum UndoEffect: Equatable, Sendable {
     case schedule(atMs: UInt64)
 }
 
-/// Keeps app data for the pending undo of musicindex ADR 0139.
+/// Keeps app data for the pending undo of musicindex ADR 0174.
 public struct UndoPills {
     private let model = PillModel()
     private var nextUndo: UInt64 = 1
@@ -24,28 +24,26 @@ public struct UndoPills {
 
     public mutating func removed(_ removal: Removal, undo: ActionMessage.Undo,
                                  time: UndoPillTime, nowMs: UInt64) -> [UndoEffect] {
-        let number = nextUndo
-        nextUndo += 1
+        let number = nextNumber()
         data[number] = PendingUndo(removal: removal, undo: undo)
         return send(.removed(undo: number, removal: removal, time: time, nowMs: nowMs))
     }
 
-    public mutating func bellOn(feedGuid: String, title: String,
-                                time: UndoPillTime, nowMs: UInt64) -> [UndoEffect] {
-        let number = nextUndo
-        nextUndo += 1
-        data[number] = PendingUndo(removal: nil, undo: .bell(feedGuid: feedGuid))
-        return send(.bellOn(undo: number, feedGuid: feedGuid, title: title, time: time, nowMs: nowMs))
+    /// Reserves the undo number of an addition. The Library and the download model need it before the pill shows.
+    public mutating func nextNumber() -> UInt64 {
+        defer { nextUndo += 1 }
+        return nextUndo
     }
 
-    /// Call it for each bell that goes off. The crate closes the pill only when it is the bell pill of the same feed.
-    public mutating func bellOff(feedGuid: String, nowMs: UInt64) -> [UndoEffect] {
-        send(.bellOff(feedGuid: feedGuid, nowMs: nowMs))
+    /// The crate selects the addition pill, the short pill or no pill (R-NOTICE-4 and R-NOTICE-6).
+    public mutating func added(_ addition: Addition, number: UInt64, undo: ActionMessage.Undo,
+                               time: UndoPillTime, nowMs: UInt64) -> [UndoEffect] {
+        data[number] = PendingUndo(removal: nil, undo: undo)
+        let effects = send(.added(undo: number, addition: addition, time: time, nowMs: nowMs))
+        if view.pill?.undo != number { data.removeValue(forKey: number) }
+        return effects
     }
 
-    public mutating func addedToUpNext(place: UpNextPlace, tracks: UInt32, nowMs: UInt64) -> [UndoEffect] {
-        send(.addedToUpNext(place: place, tracks: tracks, nowMs: nowMs))
-    }
     public mutating func clock(nowMs: UInt64) -> [UndoEffect] { send(.clock(nowMs: nowMs)) }
     public mutating func action() -> [UndoEffect] { send(.action) }
     public mutating func undo(number: UInt64, nowMs: UInt64) -> [UndoEffect] {
@@ -56,18 +54,16 @@ public struct UndoPills {
     private mutating func send(_ event: PillEvent) -> [UndoEffect] {
         let previousPill = view.pill
         var effects: [UndoEffect] = []
-        if let end = model.update(event: event) {
+        for end in model.update(event: event) {
             switch end {
             case .putBack(let number):
                 if let undo = data.removeValue(forKey: number) { effects.append(.putBack(undo.undo)) }
             case .discard(let number):
                 if let undo = data.removeValue(forKey: number) { effects.append(.discard(undo.undo)) }
+            case .keepAddition(let number): data.removeValue(forKey: number)
             }
         }
         let pill = view.pill
-        if let number = previousPill?.undo, number != pill?.undo, data[number]?.removal == nil {
-            data.removeValue(forKey: number)
-        }
         if let pill {
             if pill.number > announced {
                 announced = pill.number

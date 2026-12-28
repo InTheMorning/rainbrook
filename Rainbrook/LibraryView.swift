@@ -111,7 +111,7 @@ private struct LibraryPodcastsList: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $playlistItem) { item in
-            AddToPlaylistSheet(tracks: item.tracks) {}
+            AddToPlaylistSheet(tracks: item.tracks, selected: item.selected) {}
         }
     }
 
@@ -247,7 +247,7 @@ private struct LibraryItemsView: View {
             } footer: { Text(footer) }
         }
         .sheet(item: $playlistItem) { item in
-            AddToPlaylistSheet(tracks: item.tracks) {}
+            AddToPlaylistSheet(tracks: item.tracks, selected: item.selected) {}
         }
         .onAppear { library.send(.sort(list: list.libraryList, sort: sort)); showAddedFeed() }
         .onChange(of: addedFeedID) { _, _ in showAddedFeed() }
@@ -433,7 +433,7 @@ struct LibraryReleaseRow: View {
                          stateTap: selecting ? nil : { tap in
                              switch tap {
                              case .stopDownload: downloads.stop(Set(release.tracks.map(\.trackGuid)))
-                             case .retryDownload: _ = downloads.enqueue(release.tracks)
+                             case .retryDownload: downloads.enqueue(release.tracks)
                              case .more: showingMore = true
                              case .addToLibrary: break
                              }
@@ -492,7 +492,7 @@ struct LibraryTrackRow: View {
                                          switch tap {
                                          case .more: showingMore = true
                                          case .stopDownload: downloads.stop([track.trackGuid])
-                                         case .retryDownload: _ = downloads.enqueue([track])
+                                         case .retryDownload: downloads.enqueue([track])
                                          case .addToLibrary: break
                                          }
                                      }, mutedPart: track.fallbackCredit, isPrivate: track.isPrivate, trackTile: trackTile)

@@ -520,6 +520,11 @@ final class RadioPlayer: ObservableObject {
         updateQueue(.restoreUpNext(items: items))
     }
 
+    /// Takes back the added items that are still in **Queue**.
+    func removeAdded(_ ids: [String]) {
+        updateQueue(.removeAdded(ids: ids))
+    }
+
     func clearUpNext() {
         updateQueue(.clearUpNext)
     }

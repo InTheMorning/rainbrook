@@ -6,7 +6,7 @@
   rule differ, the rule applies.
 - The bell of the release page: musicindex ADR 0172 R-PUSH-11 item 11.
 - The crate: musicindex-lib `docs/tasks/feed-live-row-task-001.md` and `docs/tasks/feed-live-row-task-002.md`, commit
-  `67df5f5`. The pin is now `b6af870` (musicindex-lib `docs/tasks/bell-off-pill-task-001.md`).
+  `67df5f5`.
 
 ## Goal
 
@@ -39,7 +39,7 @@ A release page and a show page show the live item of the feed, and the person ca
 | Live dot | extend | Rainbrook/LiveDot.swift | It takes its words from the crate. |
 | Playing mark | reuse | Rainbrook/ListControls.swift | `NowPlayingBars` is the mark of a station row. |
 | Start time | reuse | Rainbrook/Core/LiveStartTime.swift | It gives the input of `stationNextText`. |
-| Bell | reuse | Rainbrook/LiveBell.swift | It has the action, the pill and the spoken name. |
+| Bell | reuse | Rainbrook/LiveBell.swift | It has the action and the spoken name. |
 | Live row | new | Rainbrook/FeedLiveRowView.swift | Searched Rainbrook/LiveView.swift and Rainbrook/StationsSection.swift. Their rows have a cover, and a tap on them plays. The round **Play** of LiveView.swift moved here. |
 | Stream match | new | Rainbrook/Core/FeedLiveRow.swift | Searched Rainbrook/RadioPlayer.swift and Rainbrook/Core/LiveTab.swift. No code compares a stream with a live item. |
 

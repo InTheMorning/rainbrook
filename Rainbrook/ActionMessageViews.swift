@@ -19,7 +19,7 @@ private struct LibraryRowActionsHost: ViewModifier {
     func body(content: Content) -> some View {
         content.environment(\.libraryRowActions, actions)
             .sheet(item: $actions.playlistItem) { item in
-                AddToPlaylistSheet(tracks: item.tracks) {}
+                AddToPlaylistSheet(tracks: item.tracks, selected: item.selected) {}
             }
             .onDisappear { actions.cancel(); actions.failure = nil }
     }

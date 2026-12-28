@@ -33,13 +33,22 @@ final class PersonalPlaylistsModel: ObservableObject {
         }
     }
 
-    func create(name: String, tracks: [LibraryTrack]) -> Bool {
-        change(.create(id: UUID().uuidString, name: name, entries: entries(tracks),
-                       nowMs: UInt64(Date().timeIntervalSince1970 * 1_000))) != nil
+    /// Gives the first entries of the new playlist, or nil when the app cannot save it.
+    func create(name: String, tracks: [LibraryTrack]) -> AddedPlaylistEntries? {
+        let id = UUID().uuidString
+        let entries = entries(tracks)
+        return added(entries, to: id, by: .create(id: id, name: name, entries: entries,
+                                                  nowMs: UInt64(Date().timeIntervalSince1970 * 1_000)))
     }
 
-    func add(_ tracks: [LibraryTrack], to id: String) -> Bool {
-        change(.add(playlistId: id, entries: entries(tracks))) != nil
+    func add(_ tracks: [LibraryTrack], to id: String) -> AddedPlaylistEntries? {
+        let entries = entries(tracks)
+        return added(entries, to: id, by: .add(playlistId: id, entries: entries))
+    }
+
+    private func added(_ entries: [PersonalPlaylistEntry], to id: String, by event: PlaylistsEvent) -> AddedPlaylistEntries? {
+        guard change(event) != nil, let playlist = contents.playlists.first(where: { $0.id == id }) else { return nil }
+        return AddedPlaylistEntries(playlistID: id, name: playlist.name, entryIDs: entries.map(\.id))
     }
 
     private func entries(_ tracks: [LibraryTrack]) -> [PersonalPlaylistEntry] {

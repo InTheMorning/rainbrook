@@ -8,7 +8,20 @@ public enum ActionMessageText {
     }
 }
 
-/// The app data for one pending undo (musicindex ADR 0139).
+/// The entries that one action added to a personal playlist.
+public struct AddedPlaylistEntries: Equatable, Sendable {
+    public let playlistID: String
+    public let name: String
+    public let entryIDs: [String]
+
+    public init(playlistID: String, name: String, entryIDs: [String]) {
+        self.playlistID = playlistID
+        self.name = name
+        self.entryIDs = entryIDs
+    }
+}
+
+/// The app data for one pending undo (musicindex ADR 0174).
 public enum ActionMessage {
     public enum Undo: Equatable, Sendable {
         case playlists(before: PlaylistsSnapshot, reopen: String?)
@@ -17,7 +30,10 @@ public enum ActionMessage {
         case station(StationDeletion)
         case upNext([IndexedQueueItem])
         case heard(rowId: String)
-        case bell(feedGuid: String)
+        /// The Library batch and the download batch with this undo number.
+        case addition(number: UInt64)
+        case playlistEntries(AddedPlaylistEntries)
+        case addedToUpNext(ids: [String])
 
         public var downloadGuids: Set<String> {
             switch self {

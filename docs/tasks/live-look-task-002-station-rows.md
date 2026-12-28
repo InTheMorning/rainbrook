@@ -34,7 +34,7 @@ has a live item.
 | Player | extend | Rainbrook/RadioPlayer.swift | It gives the station that plays. |
 | Start time | reuse | Rainbrook/Core/LiveStartTime.swift | It gives the input of `stationNextText`. |
 | Play wait | extend | Rainbrook/Core/StationPlayRequest.swift | It gives each time to send `Close`. |
-| Bell | reuse | Rainbrook/LiveBell.swift | It has the action, the pill and the spoken name. |
+| Bell | reuse | Rainbrook/LiveBell.swift | It has the action and the spoken name. |
 | Show route | reuse | Rainbrook/Core/BrowserRoute.swift | `BrowserRoute.feed` gives the show page. |
 | UI test data | extend | Rainbrook/Core/UITestLaunchData.swift | It gets four stations from a feed. |
 

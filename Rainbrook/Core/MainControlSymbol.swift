@@ -10,12 +10,21 @@ extension MainControl {
         }
     }
 
-    /// The symbol of the main control on the full screen video, which has its own dark circle behind it.
+    /// The symbol of the main control on a circle of the view: the full screen video and the live row of a page.
     public var plainSymbol: String {
         switch self {
         case .play: "play.fill"
         case .pause: "pause.fill"
         case .stop: "stop.fill"
+        }
+    }
+
+    /// The spoken name of the main control.
+    public var spokenName: String {
+        switch self {
+        case .play: appText("Play")
+        case .pause: appText("Pause")
+        case .stop: appText("Stop")
         }
     }
 }

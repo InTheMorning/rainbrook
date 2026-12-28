@@ -283,7 +283,7 @@ private struct MiniPlayer: View {
                     .symbolEffect(.pulse, options: .repeating, isActive: model.isConnecting)
             }
             .disabled(!model.isControlEnabled)
-            .accessibilityLabel(Self.controlLabel(model.control))
+            .accessibilityLabel(model.control.spokenName)
             .accessibilityValue(model.isConnecting ? "Connecting" : "")
             .accessibilityIdentifier("miniPlaybackButton")
         }
@@ -306,14 +306,6 @@ private struct MiniPlayer: View {
         }
         .artCorners()
         .accessibilityHidden(true)
-    }
-
-    private static func controlLabel(_ control: MainControl) -> String {
-        switch control {
-        case .play: appText("Play")
-        case .pause: appText("Pause")
-        case .stop: appText("Stop")
-        }
     }
 }
 

@@ -38,12 +38,29 @@ final class LiveRemindersUITests: XCTestCase {
         // musicindex ADR 0172 R-PUSH-11 item 11: the show page has the bell when the feed has a live item.
         openShow(of: "Homegrown Test Show, Live now", in: app)
         XCTAssertTrue(app.switches["Notifications for Homegrown Test Show"].firstMatch.waitForExistence(timeout: 10))
+        // musicindex ADR 0140 R-LIVEROW-1: the live row has a label, the title and Play, or no button for a later start.
+        let liveTitle = "Homegrown Test Show 24 Hour Livestream"
+        let live = app.descendants(matching: .any)["Live now, \(liveTitle)"].firstMatch
+        let playLive = app.buttons["Play, \(liveTitle)"].firstMatch
+        XCTAssertTrue(live.waitForExistence(timeout: 10))
+        XCTAssertTrue(playLive.exists)
+        XCTAssertGreaterThan(live.frame.minY, app.buttons["Shuffle"].firstMatch.frame.maxY)
         attachShot(of: app, name: "live-reminders-show")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["addStation"].firstMatch.waitForExistence(timeout: 10))
+        openShow(of: next.firstMatch.label, in: app)
+        let nextRow = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Next", "Weekly Livestream"))
+        XCTAssertTrue(nextRow.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Play, Weekly Livestream"].firstMatch.exists)
+        attachShot(of: app, name: "live-reminders-show-next")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["addStation"].firstMatch.waitForExistence(timeout: 10))
         openShow(of: "Quiet Harbor Talk, Off air", in: app)
         XCTAssertTrue(app.staticTexts["Quiet Harbor Talk"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.switches["Notifications for Quiet Harbor Talk"].firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Live now", "Next:")).firstMatch.exists)
         app.navigationBars.buttons.firstMatch.tap()
 
         app.tabBars.buttons["Settings"].firstMatch.tap()

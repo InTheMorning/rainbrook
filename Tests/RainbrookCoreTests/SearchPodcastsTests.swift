@@ -252,7 +252,7 @@ final class UITestIndexHTTPTests: XCTestCase {
                 guard case .send(let request, let url, _) = effect else { continue }
                 let answer = try await http.get(URL(string: url)!)
                 pending += page.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
-                                                        body: answer.body, nowMs: 0))
+                                                        body: answer.body, nowMs: 0, unixSecs: 0))
             }
             let view = page.view(language: "en")
             XCTAssertEqual(view.state, .idle)

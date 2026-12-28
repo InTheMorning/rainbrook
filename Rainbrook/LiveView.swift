@@ -196,7 +196,6 @@ private struct LiveStationAddRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openBrowserRoute) private var openRoute
     @ScaledMetric(relativeTo: .body) private var glyphSize = 20.0
-    @ScaledMetric(relativeTo: .body) private var playSize = 32.0
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -270,17 +269,7 @@ private struct LiveStationAddRow: View {
         // At an accessibility text size, the glyphs fill their targets.
         HStack(spacing: dynamicTypeSize.isAccessibilitySize ? 8 : 0) {
             if row.showsPlay {
-                Button { player.playLiveItem(row) } label: {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: playSize * 0.45))
-                        .foregroundStyle(Color.onAccent)
-                        .frame(width: playSize, height: playSize)
-                        .background(Color.accentColor, in: Circle())
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(spokenName(appText("Play"), row.title))
+                RoundLiveButton(control: .play, title: row.title) { player.playLiveItem(row) }
             }
             bell
             // **Added** stays a button with no action, so a tap on it does not play the row.

@@ -48,7 +48,6 @@ Each choice is open for the operator.
   first entry is an open point of musicindex ADR 0140.
 - A swipe to the left still deletes a station.
 - The reads of the list also stop while the app is not active, as in the other lists of the app.
-- The release page has no bell.
 
 ## Mechanical acceptance criteria
 

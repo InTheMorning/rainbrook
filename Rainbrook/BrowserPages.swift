@@ -107,6 +107,7 @@ private struct BrowserPage: View {
     private var report = ContentReport()
     @EnvironmentObject private var undoCenter: UndoCenter
     @Environment(\.openBrowserRoute) private var openBrowserRoute
+    @Environment(\.scenePhase) private var scenePhase
     let route: BrowserRoute
     let player: RadioPlayer
     @EnvironmentObject private var follows: FollowsModel
@@ -254,6 +255,11 @@ private struct BrowserPage: View {
                             BrowserFollowButton(follow: follow, circular: true)
                         } else { Color.clear }
                     }
+                    if let live = page?.liveRow, let open = pageOpen {
+                        FeedLiveRowView(live: live, feedGuid: open.feedGuid, group: open.group,
+                                        feedTitle: page?.header?.title ?? title, imageUrl: page?.header?.imageUrl,
+                                        isExplicit: page?.header?.isExplicit ?? false, player: player)
+                    }
                 }
             }
             if let page, page.isWithheld {
@@ -276,8 +282,8 @@ private struct BrowserPage: View {
                     Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
                 } else {
                     // musicindex ADR 0172 R-PUSH-11 item 11.
-                    if case .podcast(.show(let feedGuid, _)) = route, page?.hasLiveItem == true {
-                        LiveBellButton(feedGuid: feedGuid, title: page?.header?.title ?? title, group: .podcast)
+                    if let open = pageOpen, open.kind == .release, open.trackGuid == nil, page?.hasLiveItem == true {
+                        LiveBellButton(feedGuid: open.feedGuid, title: page?.header?.title ?? title, group: open.group)
                     }
                     if actions.information {
                         Button { showingInformation = true } label: {
@@ -329,6 +335,10 @@ private struct BrowserPage: View {
             if let playlistTracks {
                 AddToPlaylistSheet(tracks: playlistTracks) {}
             }
+        }
+        // musicindex ADR 0125 R-VIEW-3 item 3: the page sends no request while the app is in the background.
+        .onChange(of: scenePhase) {
+            if let pageRunner { Task { await pageRunner.sendState(of: .shared) } }
         }
         .onDisappear {
             operation?.cancel()
@@ -808,6 +818,7 @@ private struct BrowserPage: View {
                 let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
                 pageRunner = runner
                 let updates = await runner.views
+                await runner.sendState(of: .shared)
                 await runner.openPage(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid,
                                       group: open.group, explicitItems: explicitItems, client: follows.client)
                 await withTaskCancellationHandler {

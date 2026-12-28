@@ -1121,6 +1121,17 @@ final class RadioPlayer: ObservableObject {
         .eraseToAnyPublisher()
     }
 
+    /// The live stream that plays now, from a live item or a station, or nil (musicindex ADR 0140 R-LIVEROW-1 item 4).
+    var playingStream: AnyPublisher<PlayingStream?, Never> {
+        $state.combineLatest($transport, $liveItem, $stationPlay).map { state, transport, liveItem, station in
+            guard state == .playing, !transport.isOnDemand else { return nil }
+            return PlayingStream(liveItem: liveItem, station: station,
+                                 control: transportMainControl(source: transport, state: state))
+        }
+        .removeDuplicates()
+        .eraseToAnyPublisher()
+    }
+
     func stationUnavailable(_ text: String) { fail(text) }
 
     func playStation(_ station: StationPlay) {

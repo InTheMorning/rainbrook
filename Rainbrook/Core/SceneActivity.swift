@@ -65,6 +65,13 @@ extension LiveTabList: PausableList {
     }
 }
 
+extension FeedPage: PausableList {
+    public static var appPaused: Event { .appPaused }
+    public static func appResumed(nowMs: UInt64, unixSecs: Int64) -> Event {
+        .appResumed(nowMs: nowMs, unixSecs: unixSecs)
+    }
+}
+
 extension TrackInformation: PausableList {
     public static var appPaused: Event { .appPaused }
     public static func appResumed(nowMs: UInt64, unixSecs: Int64) -> Event { .appResumed(nowMs: nowMs) }

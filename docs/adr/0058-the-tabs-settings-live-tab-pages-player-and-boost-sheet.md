@@ -44,6 +44,8 @@
 - Revised: 2026-12-28, items 6 to 8, 85, 87, 88, 90 and 125. The show page has a bell. A station row has a cover, a state
   line and only the more button, and the plus is in the section header (musicindex ADR 0140 R-STATION-5, operator choice
   of 2026-12-28).
+- Revised: 2026-12-28, item 125 and the new item 128. The release page has a bell, and the release page and the show page
+  have a live row (musicindex ADR 0172 R-PUSH-11 item 11 and ADR 0140 R-LIVEROW-1).
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -713,13 +715,19 @@ the parts of Rainbrook.
 ### The bells
 
 125. A row of **Music** and **Podcasts** has a bell (musicindex ADR 0172 R-PUSH-7 and R-PUSH-11 items 1 and 4). A
-    station row has no bell (musicindex ADR 0140 R-STATION-1 item 6). The show page has a bell at the left of the
-    information button when `hasLiveItem` of the page view is true (R-PUSH-11 item 11). No bell shows when
-    `PushModel.bell` gives no value. The bell, its pill and its spoken name use the feed title. This is a
-    Rainbrook choice, open for the operator.
+    station row has no bell (musicindex ADR 0140 R-STATION-1 item 6). The show page and the release page
+    have a bell at the left of the information button when `hasLiveItem` of the page view is true (R-PUSH-11 item 11).
+    No bell shows when `PushModel.bell` gives no value. The bell, its pill and its spoken name use the feed title. This
+    is a Rainbrook choice, open for the operator.
 126. The start time of an upcoming row comes from `startTimeText` of the crate (R-PUSH-11 item 2). The app formats the
     clock and the date in the language of the labels.
 127. The page **Notifications** has the parts of R-PUSH-11 items 8 and 9.
+
+### The live row
+
+128. The release page and the show page have the live row of musicindex ADR 0140 R-LIVEROW-1. While the stream plays, the
+    button has the main control of the player for that stream: Pause for HLS and Stop for Icecast (ADR 0035 §Pause and
+    Stop). This is a Rainbrook choice, open for the operator.
 
 ### Playback of a station
 
@@ -863,6 +871,8 @@ Settings. The two apps keep one place.
   failed and one part unknown.
 - `BoostHistoryTests`: the history model gives each of the four results of item 57, with its mark.
 - A Core test: a delete of a station and its **Undo** give back the station list and the selection.
+- `FeedLiveRowTests`: the states of the live row, the match with the stream that plays, and no request while the app is
+  not active (item 128).
 - `UndoPillsTests`: a removal stores the data of its undo, and **Undo** gives the same data back. A new removal and the
   background give the data of the old undo for the deletion of its files. A pill is announced one time for each number
   (items 59, 61, 64 and 65).

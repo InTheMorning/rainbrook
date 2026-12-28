@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 /// ADR 0035 §The player screen items 5 and 6: the live dot with the words Live now.
@@ -14,7 +15,7 @@ struct LiveDot: View {
                 .frame(width: LiveDotStyle.sizePoints, height: LiveDotStyle.sizePoints)
                 .accessibilityHidden(true)
 
-            Text("Live now")
+            Text(stationLiveNowText(language: appLanguage))
                 .foregroundStyle(.primary)
         }
         .accessibilityElement(children: .combine)

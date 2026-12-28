@@ -7,7 +7,8 @@ public protocol CrateList: Sendable {
     associatedtype View: Sendable
     func update(event: Event) -> [ListEffect]
     func view(language: String) -> View
-    static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event
+    static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                         unixSecs: Int64) -> Event
     static func networkFailed(request: UInt64) -> Event
     static func clock(nowMs: UInt64, unixSecs: Int64) -> Event
     static func filter(_ filter: ListFilter) -> Event?
@@ -186,7 +187,8 @@ public actor ListRunner<List: CrateList> {
                     guard !Task.isCancelled else { return }
                     operations[token] = nil
                     send(List.response(request: request, status: UInt16(clamping: response.status),
-                                   retryAfter: response.retryAfter, body: response.body, nowMs: clock()))
+                                   retryAfter: response.retryAfter, body: response.body, nowMs: clock(),
+                                   unixSecs: unixClock()))
                 } catch {
                     guard !Task.isCancelled else { return }
                     operations[token] = nil
@@ -288,7 +290,8 @@ extension ListRunner where List == ArtistBrowseList {
 extension SearchList: CrateList {
     public typealias Event = SearchListEvent
     public typealias View = SearchListView
-    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
@@ -307,7 +310,8 @@ extension SearchList: CrateList {
 extension RecentFeedsList: CrateList {
     public typealias Event = RecentFeedsEvent
     public typealias View = RecentFeedsView
-    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
@@ -324,7 +328,8 @@ extension RecentFeedsList: CrateList {
 extension ArtistNamesList: CrateList {
     public typealias Event = ArtistNamesEvent
     public typealias View = ArtistNamesView
-    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
@@ -337,7 +342,8 @@ extension ArtistNamesList: CrateList {
 extension ArtistBrowseList: CrateList {
     public typealias Event = ArtistBrowseEvent
     public typealias View = ArtistBrowseView
-    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
@@ -355,7 +361,8 @@ extension ArtistBrowseList: CrateList {
 extension RecentTracksList: CrateList {
     public typealias Event = RecentTracksEvent
     public typealias View = RecentTracksView
-    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
@@ -372,7 +379,8 @@ extension RecentTracksList: CrateList {
 extension LiveTabList: CrateList {
     public typealias Event = LiveTabEvent
     public typealias View = LiveTabView
-    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
@@ -445,11 +453,12 @@ extension SearchListScopeView {
 extension FeedPage: CrateList {
     public typealias Event = FeedPageEvent
     public typealias View = FeedPageView
-    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
-        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> Event {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs, unixSecs: unixSecs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
-    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .clock(nowMs: nowMs, unixSecs: unixSecs) }
     public static func filter(_ filter: ListFilter) -> Event? { nil }
     public static var closed: Event { .closed }
     public static func isClosed(_ event: Event) -> Bool { if case .closed = event { true } else { false } }
@@ -465,7 +474,8 @@ extension ListRunner where List == TrackInformation {
 extension TrackInformation: CrateList {
     public typealias Event = TrackInformationEvent
     public typealias View = TrackInformationView
-    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
@@ -641,7 +651,8 @@ public struct LibraryIO: CrateList {
         catch { failed(error); return [] }
     }
     public func view(language: String) -> View { model.view(language: language) }
-    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }
@@ -687,7 +698,8 @@ public final class StationIO: CrateList, @unchecked Sendable {
         return result.effects
     }
     public func view(language: String) -> View { View(stations: model.view(language: language), revision: revision, result: result) }
-    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> Event {
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> Event {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
     public static func networkFailed(request: UInt64) -> Event { .networkFailed(request: request) }

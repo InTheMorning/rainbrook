@@ -7,7 +7,8 @@ private struct EpisodeSongsIO: CrateList {
     func update(event: EpisodeSongsEvent) -> [ListEffect] { model.update(event: event) }
     func view(language: String) {}
 
-    static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64) -> EpisodeSongsEvent {
+    static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                         unixSecs: Int64) -> EpisodeSongsEvent {
         .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
     }
 

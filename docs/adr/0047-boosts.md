@@ -408,6 +408,9 @@ The app pays each part in sequence over one NWC connection:
   - `ts` is the playback position in full seconds, for a track and for an episode. A manual boost has the position when
     the boost sheet opened. An auto-boost has the last position of the play. A station, a live item and a song in an
     episode have no `ts`.
+    Operator choice, 2026-12-26, relayed by the orchestrator session: the record keeps `ts` while a version of a track
+    plays (musicindex ADR 0165). The app does not correct the position for a version that does not agree with the main
+    recording.
   - `url` is the RSS URL of the feed that `guid` names. The app starts the index read when the item, the song or the
     live payload plays, and a boost does not wait for it. Without a complete read, the record has no `url`. An example
     is a song in an episode with a value read that ends after the song. A private item has no `url`, and the app

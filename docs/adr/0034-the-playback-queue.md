@@ -2,7 +2,7 @@
 
 - Status: accepted. `PlaybackQueue`, its file store, the queue screen and the queue actions have code (app task 005
   and app task 008). The new rules of §The Play button of a page, §Shuffle on a page and §Shuffle on
-  the queue screen have no code. The visual acceptance criteria are open.
+  the queue screen, and §Add a random album, have no code. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Revised: 2026-12-07. §The end of the queue item 2: the switch **Then play the station** becomes the setting
@@ -36,6 +36,11 @@
 - Operator decision, 2026-12-29, relayed by the orchestrator session: these three changes, except the parts that the
   section "Open points" names. Operator words: "Add shuffle where it is missing" and "A shuffle button on
   the queue view should shuffle the queue."
+- Revised: 2026-12-29. **Shuffle** of the queue screen is a text button in the header of **Queue**. The button "Play N
+  Singles" also removes the items of **Queue**. §Add a random album is new.
+- Operator decision, 2026-12-29, relayed by the orchestrator session: these three changes, except the parts that the
+  section "Open points" names. The random album replaces the idea to mix full albums. Operator words: "just a single
+  album at a time with proper visual feedback that allows a user to click it a few times".
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -121,7 +126,8 @@ page, in the same sequence.
    **Queue** is empty, no pill shows.
 6. **Play Next** and **Add to Queue** show the pill of the same actions in ⋯ (musicindex ADR 0174 R-NOTICE-4 and
    R-NOTICE-6). When nothing plays, they also start the playback. musicindex-lib gives the item that starts. ⋯ keeps its
-   two actions, and they do not start the playback.
+   two actions, and they do not start the playback. "Nothing plays" means that the queue has no current item or that the
+   queue ended. With a paused track or a station that plays, the two actions only add.
 7. The setting is in the screen **Playback** of Settings, after **At end of queue**. Its values are **Play**,
    **Play Next** and **Add to Queue**. A change applies immediately, on each page. The line below its name is:
    "Sets what a tap on the large button of a page does. Press and hold the button to choose Play, Play Next or Add to
@@ -129,12 +135,15 @@ page, in the same sequence.
 8. When the page cannot play, the Play button is not available, and it opens no menu.
 9. musicindex-lib holds the queue rules of the three actions and the undo (musicindex ADR 0117 R-CORE-1). The apps hold
    no copy of them.
+10. The button "Play N Singles" on the page of a group of singles is not the Play button. A tap makes the singles the
+    new context and removes all items of **Queue**, with the undo pill of item 5. The button has no menu, and the
+    setting **Play button** does not change it.
 
 ### Shuffle on a page
 
 This section applies to Rainbrook and to Rainbrook for Android.
 
-1. Each page that has the Play button also has **Shuffle**. The page of a group of singles is one of these pages.
+1. Each page that has the Play button also has **Shuffle**. The page of a group of singles also has **Shuffle**.
 2. **Shuffle** mixes the tracks of the page one time and makes them the new context. The first track of the new sequence
    plays. **Shuffle** is an action, not a mode of the player.
 3. **Shuffle** removes all items of **Queue**, with the undo pill of §The Play button of a page item 5.
@@ -149,8 +158,23 @@ This section applies to Rainbrook and to Rainbrook for Android.
 
 1. The queue screen has a **Shuffle** action for **Queue**. It mixes the items of **Queue** one time, with the order
    rule of §Shuffle on a page item 5. It is an action, not a mode.
+   It is a text button in the header of **Queue**, at the left of **Clear**. **Next from** and the top bar have no
+   **Shuffle**.
 2. The current item, **Next from** and **History** do not change.
 3. musicindex-lib holds the event. The app holds no rule for it.
+
+### Add a random album
+
+This section applies to Rainbrook and to Rainbrook for Android.
+
+1. One tap on **Add a Random Album** adds one random album of the Library at the end of **Queue**. The tracks of the
+   album keep their sequence.
+2. The Library is the only source. musicindex-lib selects the album. It does not select an album that is in **Queue** or
+   that is the context.
+3. Each tap shows the addition pill (musicindex ADR 0174 R-NOTICE-6) with the title and the cover of the album. This
+   applies also to an album with one track. musicindex-lib gives the text.
+4. The control keeps its position after a tap, and it stays available for the next tap. The pill does not cover it.
+5. When no album can be added, the control is not available.
 
 ### The end of the queue
 
@@ -212,10 +236,11 @@ selected it on 2026-12-12.
 
 The queue shows these words: **Queue**, **Next from: TITLE** or **Next** with no title (musicindex ADR 0171
 R-QUEUELOOK-2), **Play Next**, **Add to Queue**, **Clear**, **History**, **At end of queue**, **Stop**, **Play selected
-station** and **Repeat**. §The Play button of a page adds **Play button** and its line, and the queue screen
-adds **Shuffle**. Each word needs a glossary row, or an entry in "Shown Words With No Row", before it ships (musicindex
-ADR 0087 R-WORD-13). The glossary of musicindex has the words of the sections and their actions. The words of the
-settings **At end of queue** and **Play button** are open until musicindex records them.
+station** and **Repeat**. §The Play button of a page adds **Play button** and its line, and the queue screen adds
+**Shuffle** and **Add a Random Album**. Each word needs a glossary row, or an entry in "Shown Words With No Row", before
+it ships (musicindex ADR 0087 R-WORD-13). The glossary of musicindex has the words of the sections and their actions.
+The words of the settings **At end of queue** and **Play button**, and **Add a Random Album**, are open until musicindex
+records them.
 
 ### The shared interface rules
 
@@ -254,12 +279,14 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 
 These rules apply while this decision is current. `PlaybackQueueTests` enforces each rule, except the two rules on a
 station and on the end of the queue. The app task that starts a station or the end of the queue tests them. The rules
-on the Play button and on **Shuffle** have no test until their code exists:
+on the Play button, on **Shuffle** and on the random album have no test until their code exists:
 
 - **Queue** plays before the next item of the context.
 - A context that starts from a tap on one track keeps **Queue**.
-- **Play** of the Play button and **Shuffle** on a page remove all items of **Queue**, and **Undo** puts them back.
+- **Play** of the Play button, "Play N Singles" and **Shuffle** on a page remove all items of **Queue**, and **Undo**
+  puts them back.
 - **Shuffle** for **Queue** on the queue screen changes only the sequence of **Queue**.
+- **Add a Random Album** never adds an album that is in **Queue** or that is the context.
 - A station or a live item does not enter the queue, and it does not change the queue.
 - At the end of the queue, **Stop** stops playback, **Play selected station** starts the station and **Repeat**
   plays the first item of the context.
@@ -283,7 +310,10 @@ and 2). No test executes `AVPlayer`, so the visual checks below replace a test f
 - A musicindex-lib test: a start of a context that clears **Queue** gives the removed items, and the undo puts back each
   item at its position. A start from one track keeps **Queue**.
 - A musicindex-lib test: **Play Next** and **Add to Queue** of the Play button start the playback when nothing plays,
-  and only then.
+  and only then. A paused track and a station that plays do not give this result.
+- A musicindex-lib test: the random album comes from the Library and goes to the end of **Queue** in its track sequence.
+  It is not in **Queue**, and it is not the context. With no such album, the result says that the control is not
+  available.
 - A musicindex-lib test: the mixed sequence has each track one time. It has no two adjacent tracks with the same artist
   or the same release when the tracks permit it.
 - A musicindex-lib test: **Shuffle** for **Queue** keeps the current item, **Next from** and **History**.
@@ -306,6 +336,10 @@ A person must examine these items on an iPhone. Report each item as open until a
   undo pill.
 - With nothing that plays and the tap set to **Add to Queue**, a tap on the Play button starts the playback.
 - **Shuffle** on the queue screen mixes **Queue**, and the current track continues with no interruption.
+- **Shuffle** in the header of **Queue** is readable and not cut on a small phone and with large text.
+- With two items in **Queue**, a tap on "Play N Singles" plays the singles and shows the undo pill.
+- Two taps on **Add a Random Album**, one immediately after the other, add two albums. Each tap shows the title and the
+  cover of its album, and the control does not move.
 - **Clear** in **Queue**: the pill floats above the lower edge of the sheet. **Undo** puts back the items.
 - A station that starts and stops leaves the queue as it was.
 - With **At end of queue** set to **Stop**, playback stops at the end of the queue.
@@ -319,21 +353,20 @@ A person must examine these items on an iPhone. Report each item as open until a
 
 ## Open points
 
-On 2026-12-29 the operator kept the present text of a tap on one track in a list (it keeps **Queue**), and of the button
-"Play N Singles" (its text, its tap and **Queue** stay, and it has no menu). The operator also kept the text of the
-pill. These points are open for the operator:
+On 2026-12-29 the operator kept the present rule of a tap on one track in a list (it keeps **Queue**), and the text of
+the pill. These points are open for the operator:
 
 1. The name **Play button**, the line below it and its place after **At end of queue**. The operator examines them on
    the screenshots.
 2. **Play Next** and **Add to Queue** from the menu of the Play button start the playback when nothing plays, the same
    as the tap. The operator decided only the tap. Choice of the app session.
-3. The meaning of "nothing plays" for a track that is paused, and for a station that plays. musicindex-lib gives the
-   result.
-4. A second **Shuffle** on the queue screen, for **Next from**. Operator words of 2026-12-29: "We should also provide a
-   way to shuffle entire albums perhaps". The operator did not decide it. The words can also mean a mixed sequence of
-   albums, in which each album keeps the sequence of its tracks.
-5. The place of **Shuffle** on the queue screen. The operator selects it from screenshots. musicindex ADR 0171 owns the
-   top bar of that screen.
-6. **Shuffle** on the page of a group of singles removes the items of **Queue**, but "Play N Singles" keeps them. The
-   two buttons of one page then have different rules. Recommendation: "Play N Singles" also removes them, with the undo
-   pill.
+3. The meaning of "nothing plays" in §The Play button of a page item 6. Choice of the orchestrator session.
+4. The position of **Add a Random Album**. The operator selects it from screenshots. The candidates are the first row of
+   **Queue**, a bar at the lower edge of the queue screen, and a ⋯ menu in **Releases** of the Library. Recommendation:
+   the bar, because it does not move when **Queue** changes.
+5. The releases that are an album for **Add a Random Album**. Recommendation: albums and EPs, and no singles and no
+   shows.
+6. **Add a Random Album** when nothing plays. Recommendation: it only adds, and it does not start the playback.
+7. The undo after two taps on **Add a Random Album**. **Undo** removes only the last album, because a new pill ends the
+   undo of the pill before it (musicindex ADR 0174 R-NOTICE-6 item 10). Recommendation: keep this rule.
+8. An undo for **Shuffle** of **Queue**. The musicindex-lib session gives the answer.

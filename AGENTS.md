@@ -201,8 +201,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   two tasks are open.
 - The Play button of a page has the actions **Play**, **Play Next** and **Add to Queue**, and a setting selects the
   action of the tap (ADR 0034 §The Play button of a page). **Shuffle** is on each page with a Play button and on the
-  queue screen (ADR 0034 §Shuffle on a page and §Shuffle on the queue screen). The new rules of these three sections
-  have no code. They wait for the queue change of musicindex-lib.
+  queue screen (ADR 0034 §Shuffle on a page and §Shuffle on the queue screen). **Add a Random Album** adds one album of
+  the Library to **Queue** (ADR 0034 §Add a random album). The new rules of these four sections have no code. They wait
+  for the queue change of musicindex-lib.
 - A tap on a row of the queue screen plays that row, and a row of **Next from: TITLE** and **History** has the actions
   of a track row (musicindex ADR 0170). A row shows no state icon and no duration, and **Select** starts a Select mode
   with batch actions (musicindex ADR 0171). The human visual checks of the two records are open.

@@ -128,8 +128,13 @@ final class LibraryModel: ObservableObject {
     private func send(_ events: [LibraryEvent]) -> Bool {
         do {
             let work = try io.apply(events)
-            contents = model.view(language: appLanguage)
-            error = nil
+            let next = model.view(language: appLanguage)
+            let onlyPlayTime = events.allSatisfy(\.isPlayTime)
+            // The play time of a track arrives each 5 seconds. It must not draw the screens again with the same content.
+            if !onlyPlayTime || next != contents { contents = next }
+            if error != nil { error = nil }
+            // The runner sends a view also for empty work, and that view draws the screens again.
+            if onlyPlayTime, work.isEmpty { return true }
             let previous = transport
             let runner = runner
             transport = Task {
@@ -220,5 +225,9 @@ final class LibraryModel: ObservableObject {
     func restore(_ before: MusicIndexFFI.LibraryView) {
         send(libraryRestorationEvents(before: before, current: contents))
     }
+}
+
+private extension LibraryEvent {
+    var isPlayTime: Bool { if case .played = self { true } else { false } }
 }
 #endif

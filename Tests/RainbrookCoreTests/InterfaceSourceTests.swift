@@ -60,4 +60,33 @@ final class InterfaceSourceTests: XCTestCase {
             "ADR 0045 item 18: put Copy RSS URL directly after Add to Playlist… in MoreSheet."
         )
     }
+
+    /// On 2026-12-29 each second of audio drew the queue again and made an open menu pulse.
+    func testRadioPlayerPublishesNoValueThatChangesEachSecond() throws {
+        let player = try source("RadioPlayer.swift")
+        let radioPlayer = try XCTUnwrap(player.components(separatedBy: "final class RadioPlayer: ObservableObject {").last)
+        for name in ["window", "position", "plays"] {
+            XCTAssertNil(
+                radioPlayer.range(of: "@Published [^\\n]*var \(name)\\b", options: .regularExpression),
+                "RadioPlayer.swift: publish \(name) on PlaybackProgress. On RadioPlayer, it draws each list and each open "
+                    + "menu again each second."
+            )
+        }
+        XCTAssertTrue(
+            try source("PageHeaderView.swift").contains("struct OpenBrowserRoute: Equatable"),
+            "PageHeaderView.swift: keep OpenBrowserRoute Equatable. Without it, each new closure in the environment draws "
+                + "an open menu again."
+        )
+    }
+
+    /// On 2026-12-29 a scroll of a queue with 667 rows made each row, because a condition was at the top of the row.
+    func testQueueRowIsOneContainer() throws {
+        let queue = try source("QueueView.swift")
+        let row = try XCTUnwrap(queue.components(separatedBy: "private struct QueueTrackRow: View {").last)
+        XCTAssertNotNil(
+            row.range(of: #"HStack\(spacing: 0\) \{\s*if selection\.isActive"#, options: .regularExpression),
+            "QueueView.swift: keep the condition of QueueTrackRow in one HStack. With a condition or a Group at the top, "
+                + "the List makes each row of the queue and not only the visible rows."
+        )
+    }
 }

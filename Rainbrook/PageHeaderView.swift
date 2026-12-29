@@ -497,10 +497,15 @@ private enum GrainImage {
 }
 
 /// Opens a page in the navigation stack of the tab. `BrowserTabRoot` sets it.
-struct OpenBrowserRoute {
+/// A closure has no equality, so a new one in the environment draws each reader again, and an open menu then pulses. The
+/// comparison uses `owner`, the view that sets the action. The action must read only the state of that view.
+struct OpenBrowserRoute: Equatable {
+    var owner = ""
     var action: @MainActor @Sendable (BrowserRoute) -> Void = { _ in }
 
     @MainActor func callAsFunction(_ route: BrowserRoute) { action(route) }
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.owner == rhs.owner }
 }
 
 private struct OpenBrowserRouteKey: EnvironmentKey {

@@ -8,6 +8,7 @@ import RainbrookCore
 struct PlayerView: View {
     @EnvironmentObject private var undoCenter: UndoCenter
     @ObservedObject var player: RadioPlayer
+    @ObservedObject private var progress: PlaybackProgress
     @ObservedObject var trackInfo: TrackInfoModel
     /// ADR 0054 §The station list: Play is active only with a selected station.
     private var selectedStation: StationRow? { StationsModel.shared.selected }
@@ -34,6 +35,7 @@ struct PlayerView: View {
 
     init(player: RadioPlayer, trackInfo: TrackInfoModel) {
         self.player = player
+        self.progress = player.progress
         self.trackInfo = trackInfo
     }
 
@@ -121,7 +123,7 @@ struct PlayerView: View {
             }
             .fullScreenCover(isPresented: Binding(get: { fullScreen.isOpen }, set: { if !$0 { handleFullScreen(.close) } }),
                              onDismiss: { fullScreenHasPicture = false }) {
-                FullScreenVideo(player: player, onTurn: turn)
+                FullScreenVideo(player: player, progress: player.progress, onTurn: turn)
             }
             .onChange(of: player.hasPicture) { _, hasPicture in
                 if !hasPicture { handleFullScreen(.pictureEnded) }

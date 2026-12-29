@@ -88,7 +88,7 @@ struct RootView: View {
         }
         .sheet(isPresented: $showingPlayer) {
             PlayerView(player: player, trackInfo: trackInfo)
-                .environment(\.openBrowserRoute, OpenBrowserRoute { openRoute($0) })
+                .environment(\.openBrowserRoute, OpenBrowserRoute(owner: "player") { openRoute($0) })
         }
         // musicindex ADR 0172 R-PUSH-1 item 5: a tap on a notification opens the show and starts no playback.
         .onChange(of: PushDriver.shared.model.tappedShow, initial: true) { _, show in
@@ -140,6 +140,7 @@ struct RootView: View {
             if hasSelectedStation || player.queueView.current != nil || player.liveItem != nil {
                 MiniPlayer(
                     player: player,
+                    progress: player.progress,
                     trackInfo: trackInfo,
                     hasSelectedStation: hasSelectedStation,
                     openPlayer: { showingPlayer = true }
@@ -182,7 +183,7 @@ private struct BrowserTabRoot<MiniPlayerView: View>: View {
                 .modifier(BrowserDestinations(player: player, miniPlayer: miniPlayer))
                 .navigationTitle(title)
         }
-        .environment(\.openBrowserRoute, OpenBrowserRoute { path.append($0) })
+        .environment(\.openBrowserRoute, OpenBrowserRoute(owner: "\(tab)") { path.append($0) })
         .onChange(of: request, initial: true) { _, request in
             guard let request, request.tab == tab, request.id != previousRequestID else { return }
             previousRequestID = request.id
@@ -199,6 +200,7 @@ private struct BrowserTabRoot<MiniPlayerView: View>: View {
 @MainActor
 private struct MiniPlayer: View {
     @ObservedObject var player: RadioPlayer
+    @ObservedObject var progress: PlaybackProgress
     @ObservedObject var trackInfo: TrackInfoModel
     let hasSelectedStation: Bool
     let openPlayer: () -> Void

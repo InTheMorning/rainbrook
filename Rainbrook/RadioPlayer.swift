@@ -37,6 +37,17 @@ private struct PlaybackStream: Sendable {
     }
 }
 
+/// The values that change each second while audio plays. A view that observes only `RadioPlayer` does not draw again for
+/// them, so a list keeps its frame rate and an open menu does not pulse (operator report of 2026-12-29).
+@MainActor
+final class PlaybackProgress: ObservableObject {
+    /// ADR 0035 §The HLS window: the seek range of the item, or nil when the item has no window.
+    @Published fileprivate(set) var window: HlsWindow?
+    /// The play position in seconds, or nil when the source has no seek range.
+    @Published fileprivate(set) var position: Double?
+    @Published fileprivate(set) var plays = OnDemandPlays().view()
+}
+
 @MainActor
 final class RadioPlayer: ObservableObject {
     static let shared = RadioPlayer()
@@ -68,11 +79,18 @@ final class RadioPlayer: ObservableObject {
     @Published private(set) var songList = EpisodeSongList()
     /// The songs of the current queue item, with its ID. A different current item removes them.
     private var episodeSongs: (itemID: String, songs: any EpisodePlayerSongs)?
-    /// ADR 0035 §The HLS window: the seek range of the item, or nil when the item has no window.
-    @Published private(set) var window: HlsWindow?
-    /// The play position in seconds, or nil when the source has no seek range.
-    @Published private(set) var position: Double? {
-        didSet { updateShownSong() }
+    /// A view that shows one of these values observes this object.
+    let progress = PlaybackProgress()
+    private(set) var window: HlsWindow? {
+        get { progress.window }
+        set { progress.window = newValue }
+    }
+    private(set) var position: Double? {
+        get { progress.position }
+        set {
+            progress.position = newValue
+            updateShownSong()
+        }
     }
     /// ADR 0035 and ADR 0047: the clock of the audio. A pause stops it, and a seek moves it.
     /// `audioClockChanges` sends each new value after the change.
@@ -92,7 +110,10 @@ final class RadioPlayer: ObservableObject {
     @Published private(set) var canShuffleUpNext = false
     @Published private(set) var queueFeedGuids: [String] = []
     private let playCounter = OnDemandPlays()
-    @Published private(set) var plays = OnDemandPlays().view()
+    private(set) var plays: OnDemandView {
+        get { progress.plays }
+        set { progress.plays = newValue }
+    }
     let boostMoments = PassthroughSubject<(OnDemandResult, String, QueueItem), Never>()
     let episodePositions = PassthroughSubject<(String, Double), Never>()
 

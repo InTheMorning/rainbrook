@@ -222,7 +222,7 @@ final class TrackInfoModel: ObservableObject {
         boost.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &subscriptions)
-        player.$plays
+        player.progress.$plays
             .sink { [weak self] plays in
                 guard let self else { return }
                 // ADR 0047 §Manual boost: a new play, or the end of a play, changes the manual target.

@@ -75,6 +75,7 @@ private struct BlurredCover: View {
 /// ADR 0058 item 99: the picture on the full screen. The interface turns with the phone.
 struct FullScreenVideo: View {
     @ObservedObject var player: RadioPlayer
+    @ObservedObject var progress: PlaybackProgress
     let onTurn: (_ isLandscape: Bool) -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dismiss) private var dismiss

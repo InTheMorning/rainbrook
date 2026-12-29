@@ -354,9 +354,11 @@ private struct QueueTrackRow: View {
             place: place, state: state, selecting: selection.isActive, playable: true,
             privateFeed: item.reportSubject == nil, hasGuids: subject != nil
         ), language: appLanguage)
-        Group {
+        // One container, so the List knows that the row is one view. With a condition at the top, the List makes each row of
+        // the queue to count its views, also the rows that do not show.
+        HStack(spacing: 0) {
             if selection.isActive {
-                selectButton.moveDisabled(true)
+                selectButton
             } else if row.section == .upNext {
                 ReorderRow(handleEdge: .trailing) {
                     playButton.accessibilityAdjustableAction(adjust)
@@ -373,6 +375,7 @@ private struct QueueTrackRow: View {
                 .libraryRowFailure(anchorID: row.id)
             }
         }
+        .moveDisabled(selection.isActive)
         .trackRowActions(actions, title: item.title, isPresented: $showingMore,
                          reportSubject: item.reportSubject, informationSubject: subject, perform: perform)
     }

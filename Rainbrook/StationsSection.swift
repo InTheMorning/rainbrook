@@ -87,7 +87,9 @@ struct StationsSection: View {
                             Label("Go to Show", systemImage: "chevron.forward")
                         }
                     }
-                    Button(role: .destructive) { delete(station) } label: { Label("Delete Station", systemImage: "trash") }
+                    Button(role: .destructive) { delete(station) } label: {
+                        ActionLabel(appText("Delete Station"), glyph: RemovalAction.deleteStation.glyph)
+                    }
                     if let subject = ReportSubject.station(station) {
                         Button { report.open(subject) } label: { ReportMenuLabel() }
                     }

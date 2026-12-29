@@ -74,7 +74,7 @@ private struct LibraryNewRow: View {
         }
         .libraryRowFailure(anchorID: row.id)
         .trackRowActions(actions, title: row.title, isPresented: $showingMore, reportSubject: reportSubject,
-                         informationSubject: subject) { action in
+                         informationSubject: subject, isPrivate: track?.isPrivate == true) { action in
             if action == .markHeard {
                 guard library.contents.lists.new.sections.contains(where: { $0.rows.contains { $0.id == row.id } }),
                       library.send(.markHeard(rowId: row.id)) else { return }

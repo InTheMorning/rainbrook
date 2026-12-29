@@ -7,11 +7,11 @@ final class PageMenuGlyphTests: XCTestCase {
     func testEachPageActionHasItsOwnGlyph() {
         let items: [PageMenuItem] = [.playNext, .addToQueue, .download, .removeDownloads, .addToPlaylist, .follow,
                                      .autoBoost, .supportLinks, .select, .reverseOrder, .share, .report]
-        let symbols = items.map(PageMenuGlyph.symbol) + [PageMenuGlyph.copyURL, PageMenuGlyph.removeFromLibrary]
+        let symbols = items.map(PageMenuGlyph.glyph) + [PageMenuGlyph.copyURL]
         XCTAssertEqual(Set(symbols).count, symbols.count, "musicindex ADR 0166 R-PAGEHEADER-1: two actions have one glyph.")
-        XCTAssertEqual(PageMenuGlyph.symbol(.select), "checkmark.circle")
-        XCTAssertEqual(PageMenuGlyph.symbol(.reverseOrder), "arrow.up.arrow.down")
-        XCTAssertEqual(PageMenuGlyph.symbol(.playNext), SlideGlyph.forAction(.playNext).symbol)
-        XCTAssertEqual(PageMenuGlyph.removeFromLibrary, "minus")
+        XCTAssertEqual(PageMenuGlyph.glyph(.select), .symbol("checkmark.circle"))
+        XCTAssertEqual(PageMenuGlyph.glyph(.reverseOrder), .symbol("arrow.up.arrow.down"))
+        XCTAssertEqual(PageMenuGlyph.glyph(.playNext), SlideGlyph.forAction(.playNext, isPrivate: false).glyph)
+        XCTAssertEqual(PageMenuGlyph.removeFromLibrary, .text)
     }
 }

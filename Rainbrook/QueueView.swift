@@ -486,7 +486,7 @@ private struct QueueTrackRow: View {
         }
         .moveDisabled(selection.isActive)
         .trackRowActions(actions, title: item.title, isPresented: $showingMore,
-                         reportSubject: item.reportSubject, informationSubject: subject, perform: perform)
+                         reportSubject: item.reportSubject, informationSubject: subject, isPrivate: item.isPrivate, perform: perform)
     }
 
     /// A part of the empty space at the right of the last icon. The target goes into the margin of the row there, so the

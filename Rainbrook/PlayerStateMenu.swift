@@ -29,6 +29,7 @@ struct PlayerStateMenu: View {
                         // `playable` and `privateFeed` have no effect in the player.
                         place: .player, state: state, selecting: false, playable: true, privateFeed: false, hasGuids: false
                     ), language: appLanguage).menu,
+                    isPrivate: trackGuid.map { isPrivateKey(key: $0) } == true,
                     addTarget: addTarget, perform: perform
                 )
                 .equatable()
@@ -51,19 +52,20 @@ struct PlayerStateMenu: View {
 @MainActor
 private struct StateMenu: View, Equatable {
     let items: [TrackRowItem]
+    let isPrivate: Bool
     let addTarget: LibraryAddTarget?
     let perform: (TrackRowAction) -> Void
 
     /// The closure is not compared. It uses the song of `addTarget`, which is compared.
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.items == rhs.items && lhs.addTarget == rhs.addTarget
+        lhs.items == rhs.items && lhs.isPrivate == rhs.isPrivate && lhs.addTarget == rhs.addTarget
     }
 
     var body: some View {
         Menu {
             ForEach(items, id: \.action) { item in
                 Button { perform(item.action) } label: {
-                    Label(item.label, systemImage: SlideGlyph.forAction(item.action).symbol)
+                    ActionLabel(item.label, glyph: SlideGlyph.forAction(item.action, isPrivate: isPrivate).glyph)
                 }
             }
         } label: {

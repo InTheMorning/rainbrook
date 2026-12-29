@@ -81,8 +81,8 @@ final class PlaybackQueueTests: XCTestCase {
         XCTAssertEqual(settings.playButton, .play)
         let cases: [(PlayButtonAction, String, String)] = [
             (.play, "Play", "play.fill"),
-            (.playNext, "Play Next", PageMenuGlyph.symbol(.playNext)),
-            (.addToQueue, "Add to Queue", PageMenuGlyph.symbol(.addToQueue))
+            (.playNext, "Play Next", SlideGlyph.playNextSymbol),
+            (.addToQueue, "Add to Queue", SlideGlyph.addToQueueSymbol)
         ]
         for (action, title, symbol) in cases {
             settings.playButton = action

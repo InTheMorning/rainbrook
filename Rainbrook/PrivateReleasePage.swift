@@ -106,7 +106,8 @@ struct LibraryReleasePage: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
-                SelectionBar(count: selected.count, unit: .track, isLibrary: true, canAdd: false,
+                SelectionBar(count: selected.count, unit: .track, isLibrary: true,
+                             removal: .fromLibrary(isPrivate: true), canAdd: false,
                              canRemove: !selected.isEmpty,
                              canDownload: selected.contains { downloads.canDownload($0.trackGuid) },
                              canRemoveDownload: selected.contains { downloads.hasDownload($0.trackGuid) },

@@ -27,7 +27,7 @@ struct ContentReport: DynamicProperty {
 
 struct ReportMenuLabel: View {
     var body: some View {
-        Label(reportLabel(language: appLanguage), systemImage: SlideGlyph.forAction(.report).symbol)
+        ActionLabel(reportLabel(language: appLanguage), glyph: PageMenuGlyph.glyph(.report))
     }
 }
 

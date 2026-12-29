@@ -309,7 +309,7 @@ private struct BrowserPage: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
-                SelectionBar(count: selection.selected.count, unit: .track,
+                SelectionBar(count: selection.selected.count, unit: .track, removal: .fromLibrary(isPrivate: false),
                              canAdd: selectedRows.contains { row in
                                  row.row.item.map { !library.contains(trackGuid: $0.trackGuid) } ?? false
                              },
@@ -1087,7 +1087,7 @@ private struct BrowserTrackRow: View {
         .foregroundStyle(row.item == nil ? .secondary : .primary)
         .trackRowActions(actions, title: text.title, isPresented: $showingMore,
                          reportSubject: row.item?.reportSubject ?? subject?.reportSubject(title: text.title),
-                         informationSubject: subject, isEnabled: { action in
+                         informationSubject: subject, isPrivate: track?.isPrivate == true, isEnabled: { action in
             addTarget != nil || !(action == .addToLibrary || (action == .download && state == .notInLibrary))
         }) { action in
             let anchorID = String(row.id)

@@ -254,7 +254,8 @@ private struct LibraryItemsView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
                 SelectionBar(count: selection.selected.count, unit: actionUnit,
-                             isLibrary: true, canAdd: false, canRemove: !selection.selected.isEmpty,
+                             isLibrary: true, removal: .fromLibrary(isPrivate: selectionHasPrivateItem),
+                             canAdd: false, canRemove: !selection.selected.isEmpty,
                              canDownload: selectedDownloadTracks.contains { downloads.canDownload($0.trackGuid) },
                              canRemoveDownload: selectedDownloadTracks.contains { downloads.hasDownload($0.trackGuid) },
                              download: { actOnSelection(.download) },
@@ -316,6 +317,11 @@ private struct LibraryItemsView: View {
             return releases.filter { selection.selected.contains($0.id) }.flatMap(\.tracks)
         }
         return tracks.filter { selection.selected.contains($0.id) }
+    }
+
+    private var selectionHasPrivateItem: Bool {
+        selectedDownloadTracks.contains(where: \.isPrivate)
+            || (list == .releases && releases.contains { selection.selected.contains($0.id) && $0.isPrivate })
     }
 
     private func actOnSelection(_ action: MoreAction) {
@@ -506,7 +512,8 @@ struct LibraryTrackRow: View {
         }
         .libraryRowFailure(anchorID: track.id)
         .trackRowActions(actions, title: track.title, isPresented: $showingMore,
-                         reportSubject: track.reportSubject, informationSubject: subject, accessibleMenu: trackTile) { action in
+                         reportSubject: track.reportSubject, informationSubject: subject, isPrivate: track.isPrivate,
+                         accessibleMenu: trackTile) { action in
             performLibraryTrackRowAction(action, track: track, anchorID: track.id, actions: libraryActions,
                                          client: follows.client, library: library, downloads: downloads,
                                          undoCenter: undoCenter, perform: perform)

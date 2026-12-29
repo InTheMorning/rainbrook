@@ -15,8 +15,8 @@ public enum PlayButtonAction: String, CaseIterable, Sendable {
     public var symbol: String {
         switch self {
         case .play: "play.fill"
-        case .playNext: PageMenuGlyph.symbol(.playNext)
-        case .addToQueue: PageMenuGlyph.symbol(.addToQueue)
+        case .playNext: SlideGlyph.playNextSymbol
+        case .addToQueue: SlideGlyph.addToQueueSymbol
         }
     }
 }

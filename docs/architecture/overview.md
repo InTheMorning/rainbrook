@@ -55,6 +55,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 
 | Component | Responsibility |
 | --- | --- |
+| `ActionGlyph.swift` | ActionGlyph gives the glyph of an action. RemovalAction gives the glyph of each removal for all surfaces (musicindex ADR 0154). |
 | `ActionMessage.swift` | ActionMessage holds the undo state. ActionMessageText gets count text from `boostCountText` through MusicIndexFFI. |
 | `MusicIndexFFI` boost functions | musicindex-api gives the count text, routes, manual preview, routing fee estimate and sheet texts (ADR 0047 and ADR 0058). |
 | `BoostSheet.swift` | BoostSheet shows the lib values and sends manual boosts through BoostModel. |
@@ -85,6 +86,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `SettingsRoot.swift` | SettingsRoot selects the groups, rows and icon tiles of the Settings root. |
 | `StationList.swift` | StationList selects station list actions. |
 | `TrackSection.swift` | TrackSection selects the visible track rows. |
+| `ActionLabel.swift` | ActionLabel shows an action with its glyph. SlashedSymbol draws the slash of a removal. |
 | `ActionMessageViews.swift` | ActionMessageViews shows action messages and Undo. |
 | `BoostSheetSections.swift` | BoostSheetSections shows auto-boost, boost payments and history. |
 | `BoostsSettingsView.swift` | BoostsSettingsView shows boost settings and history. |

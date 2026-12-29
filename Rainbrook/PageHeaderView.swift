@@ -256,15 +256,17 @@ struct PageHeaderMenu: View {
                     switch row {
                     case .page(let item): button(item)
                     case .copyURL:
-                        Button { copyURL?() } label: { Label(PrivateFeedText.copyURL, systemImage: PageMenuGlyph.copyURL) }
+                        Button { copyURL?() } label: { ActionLabel(PrivateFeedText.copyURL, glyph: PageMenuGlyph.copyURL) }
                     case .removeFromLibrary:
                         Button(role: .destructive) { removeFromLibrary?() } label: {
-                            Label("Remove from Library", systemImage: PageMenuGlyph.removeFromLibrary)
+                            ActionLabel(appText("Remove from Library"), glyph: PageMenuGlyph.removeFromLibrary)
                         }
                     }
                 }
                 // musicindex ADR 0154 R-SLIDEICON-2 item 2: a glyph has the text color of the menu.
                 .tint(.primary)
+                // The top bar gives the large scale, but a system menu draws its SF Symbols with the medium scale.
+                .imageScale(.medium)
             } label: { Image(systemName: "ellipsis") }
             .accessibilityLabel("More")
             .menuOrder(.fixed)
@@ -273,18 +275,19 @@ struct PageHeaderMenu: View {
 
     @ViewBuilder
     private func button(_ item: PageMenuItem) -> some View {
-        let symbol = PageMenuGlyph.symbol(item)
+        let glyph = PageMenuGlyph.glyph(item)
         if item == .report {
             Button { perform(item) } label: { ReportMenuLabel() }
         } else if item == .reverseOrder, let reverse {
             // The toggle shows the check mark and states its value (ADR 0054 R-LIST-14 item 2).
-            Toggle(reverse.title, systemImage: symbol, isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) }))
+            Toggle(isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) })) { ActionLabel(reverse.title, glyph: glyph) }
                 .accessibilityLabel(reverse.accessibleName)
         } else if item == .follow, let following {
-            Toggle(pageFollowWord(following: following, language: appLanguage), systemImage: symbol,
-                   isOn: Binding(get: { following }, set: { _ in perform(item) }))
+            Toggle(isOn: Binding(get: { following }, set: { _ in perform(item) })) {
+                ActionLabel(pageFollowWord(following: following, language: appLanguage), glyph: glyph)
+            }
         } else if let title = title(item) {
-            Button(title, systemImage: symbol) { perform(item) }
+            Button { perform(item) } label: { ActionLabel(title, glyph: glyph) }
         }
     }
 

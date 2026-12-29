@@ -17,6 +17,7 @@ private struct TrackRowActionsModifier: ViewModifier {
     @Binding var isPresented: Bool
     let reportSubject: ReportSubject?
     let informationSubject: TrackInformationSubject?
+    let isPrivate: Bool
     let accessibleMenu: Bool
     let isEnabled: (TrackRowAction) -> Bool
     let perform: (TrackRowAction) -> Void
@@ -107,18 +108,19 @@ private struct TrackRowActionsModifier: ViewModifier {
             default: true
             }
         }, id: \.action) { item in
-            let glyph = SlideGlyph.forAction(item.action)
+            let style = SlideGlyph.forAction(item.action, isPrivate: isPrivate)
             let button = Button(role: slide && item.destructive ? .destructive : nil) {
                 select(item.action)
             } label: {
-                Label(item.label, systemImage: glyph.symbol)
+                ActionLabel(item.label, glyph: style.glyph)
             }
             .disabled(!isEnabled(item.action))
 
             if slide {
-                button
-                    .labelStyle(.iconOnly)
-                    .tint(glyph.tint.map { Color(token: $0) })
+                Group {
+                    if style.glyph == .text { button.labelStyle(.titleOnly) } else { button.labelStyle(.iconOnly) }
+                }
+                .tint(style.tint.map { Color(token: $0) })
             } else {
                 button
             }
@@ -155,7 +157,7 @@ struct SearchTrackActions<Label: View>: View {
             MoreButton { showingMore = true }
         }
         .trackRowActions(actions, title: title, isPresented: $showingMore,
-                         reportSubject: subject.reportSubject(title: title), informationSubject: subject, perform: perform)
+                         reportSubject: subject.reportSubject(title: title), informationSubject: subject, isPrivate: false, perform: perform)
     }
 
     private func perform(_ action: TrackRowAction) {
@@ -173,12 +175,12 @@ struct SearchTrackActions<Label: View>: View {
 extension View {
     @MainActor func trackRowActions(_ actions: TrackRowActions, title: String, isPresented: Binding<Bool>,
                          reportSubject: ReportSubject?, informationSubject: TrackInformationSubject?,
-                         accessibleMenu: Bool = false,
+                         isPrivate: Bool, accessibleMenu: Bool = false,
                          isEnabled: @escaping (TrackRowAction) -> Bool = { _ in true },
                          perform: @escaping (TrackRowAction) -> Void) -> some View {
         modifier(TrackRowActionsModifier(actions: actions, title: title, isPresented: isPresented,
                                          reportSubject: reportSubject, informationSubject: informationSubject,
-                                         accessibleMenu: accessibleMenu,
+                                         isPrivate: isPrivate, accessibleMenu: accessibleMenu,
                                          isEnabled: isEnabled, perform: perform))
     }
 }

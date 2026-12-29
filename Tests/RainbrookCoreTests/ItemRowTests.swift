@@ -242,7 +242,7 @@ final class ItemRowTests: XCTestCase {
     }
 
     func testTrackInformationUsesTheMenuAndHasNoSwipeAction() {
-        XCTAssertEqual(SlideGlyph.forAction(.information).symbol, "info.circle")
+        XCTAssertEqual(SlideGlyph.forAction(.information, isPrivate: false).glyph, .symbol("info.circle"))
         XCTAssertNil(MoreAction(.information))
         for place in [TrackRowPlace.list, .new, .playlist, .upNext] {
             let actions = trackRowActions(input: TrackRowInput(place: place, state: .inLibrary,

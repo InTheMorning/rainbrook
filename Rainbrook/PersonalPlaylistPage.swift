@@ -206,7 +206,7 @@ private struct PersonalSelectionBar: View {
 
     var body: some View {
         let tracks = selected.map(\.entry.track)
-        SelectionBar(count: selected.count, unit: .track, removesFromPlaylist: true,
+        SelectionBar(count: selected.count, unit: .track, removal: .fromPlaylist,
                      canAdd: tracks.contains { !library.contains(trackGuid: $0.trackGuid) },
                      canRemove: !selected.isEmpty,
                      canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
@@ -244,7 +244,8 @@ private struct PersonalTrackRow: View {
             } else { label(showsMore: !actions.menu.isEmpty) }
         }
         .libraryRowFailure(anchorID: row.id)
-        .trackRowActions(actions, title: track.title, isPresented: $showingMore, reportSubject: track.reportSubject, informationSubject: subject) { action in
+        .trackRowActions(actions, title: track.title, isPresented: $showingMore, reportSubject: track.reportSubject,
+                         informationSubject: subject, isPrivate: track.isPrivate) { action in
             if action == .copyRssUrl {
                 UIPasteboard.general.string = LibraryMoreItem(track: track, anchorID: row.id).copyURL
             } else if let mapped = MoreAction(action) {

@@ -48,7 +48,10 @@ struct PlaybackSettingsView: View {
             }
         }
         .onChange(of: chimeEnabled) { _, value in ChimeSetting().isEnabled = value }
-        .onChange(of: endAction) { _, value in QueueSettings().endAction = value }
+        .onChange(of: endAction) { _, value in
+            QueueSettings().endAction = value
+            RadioPlayer.shared.endActionChanged()
+        }
         .onChange(of: streamQuality) { _, value in StreamQualitySetting().quality = value }
         .onChange(of: hlsBuffer) { _, value in HLSBufferSetting().buffer = value }
         .navigationTitle("Playback")

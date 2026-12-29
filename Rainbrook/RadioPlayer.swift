@@ -240,6 +240,22 @@ final class RadioPlayer: ObservableObject {
     private var launchPlaybackID: UUID?
     private var queueEnded = false
 
+    private let audioCache = AudioCachePlayback.shared
+    private var earlyLoad: (itemID: String, url: URL)?
+    private var earlyLoadRevision: Int?
+    private var usesDirectTrackSource = false
+    @Published private var trackMoodbarSource: MoodbarSource?
+
+    var moodbarSource: MoodbarSource? {
+        guard !hasPicture, PlayerLayout.SeekSlot(source: transport) == .track else { return nil }
+        if let trackMoodbarSource { return trackMoodbarSource }
+        // Before the first play, the bar shows the colors of a downloaded track.
+        guard player?.currentItem == nil, let item = queueView.current, let source = URL(string: item.audioUrl),
+              DownloadModel.shared.playsFromFile(item.trackGuid),
+              let file = DownloadStore.standard.file(trackGuid: item.trackGuid) else { return nil }
+        return .file(file, source: source)
+    }
+
     private let audioSession = AVAudioSession.sharedInstance()
     private var player: AVQueuePlayer?
     /// The item that `installPlayerItem` started. `AVQueuePlayer` can leave a failed item without a call of this class,
@@ -291,6 +307,7 @@ final class RadioPlayer: ObservableObject {
     private var sessionSubscriptions = Set<AnyCancellable>()
     private var itemSubscriptions = Set<AnyCancellable>()
     private var connectionTimeout: Task<Void, Never>?
+    private var connectionDeadline: ContinuousClock.Instant?
     private var targetDurationTask: Task<Void, Never>?
     private var resumeDurationTask: Task<Void, Never>?
     /// The time that a connection or a stall can take before playback stops with an error.
@@ -373,6 +390,7 @@ final class RadioPlayer: ObservableObject {
     private var resumeID = UUID()
 
     private init() {
+        audioCache.start()
         updateOutput()
         observeAudioSession()
         installRemoteCommands()
@@ -727,8 +745,12 @@ final class RadioPlayer: ObservableObject {
             return
         }
         request.stop()
+        audioCache.cache.use(current: audioURL.isFileURL ? nil : audioURL)
+        if earlyLoad?.url != audioURL { audioCache.cache.loadEarly(nil) }
+        earlyLoad = nil
+        earlyLoadRevision = nil
         let preloaded = takePreload(itemID: current.id, url: audioURL)
-        releasePlayer(advancingTo: preloaded)
+        releasePlayer(keeping: preloaded, startingTrack: true)
         playerSources = start.sources
         sourceTrial = start.trial
         noAudioSeconds = start.first?.noAudioSeconds
@@ -794,13 +816,29 @@ final class RadioPlayer: ObservableObject {
     /// Puts the next queue item after the current item in `player`, near the end of the current item. It changes no
     /// play, no position and no queue.
     private func preloadNextItemIfDue() {
-        guard preload == nil, preloadRevision != queueRevision, lastSource == .track, state == .playing,
-              let player, let currentItem, player.currentItem === currentItem,
-              QueuePreload.starts(position: currentTrackPosition, duration: trackDuration,
+        guard lastSource == .track, state == .playing,
+              let player, let currentItem, player.currentItem === currentItem else { return }
+        let position = currentTrackPosition
+        if earlyLoad == nil, earlyLoadRevision != queueRevision {
+            let fullyLoaded: Bool
+            if case .cached(let source) = trackMoodbarSource {
+                fullyLoaded = audioCache.cache.isFullyLoaded(source)
+            } else {
+                fullyLoaded = false
+            }
+            if QueuePreload.startsEarlyLoad(position: position, duration: trackDuration, isFullyLoaded: fullyLoaded) {
+                earlyLoadRevision = queueRevision
+                if let next = nextQueueItem(), let url = trackStart(of: next).url { loadEarly(url, itemID: next.id) }
+            }
+        }
+        guard preload == nil, preloadRevision != queueRevision,
+              QueuePreload.starts(position: position, duration: trackDuration,
                                   bufferedAhead: bufferedAheadSeconds()) else { return }
         preloadRevision = queueRevision
         guard let next = nextQueueItem(), let url = trackStart(of: next).url else { return }
-        let item = AVPlayerItem(url: url)
+        // The cache loads only the current item and the early item, so a local item needs the early load.
+        loadEarly(url, itemID: next.id)
+        let item = AVPlayerItem(url: audioCache.itemURL(for: url))
         item.preferredForwardBufferDuration = QueuePreload.forwardBufferSeconds
         guard player.canInsert(item, after: currentItem) else { return }
         player.insert(item, after: currentItem)
@@ -808,12 +846,35 @@ final class RadioPlayer: ObservableObject {
         PlaybackDiagnostics.record("Preload started")
     }
 
-    private func dropPreloadIfNextItemChanged() {
-        guard let preload, nextQueueItem()?.id != preload.itemID else { return }
-        dropPreload()
+    private func loadEarly(_ url: URL, itemID: String) {
+        guard AudioCache.accepts(url), earlyLoad?.itemID != itemID || earlyLoad?.url != url else { return }
+        earlyLoad = (itemID, url)
+        audioCache.cache.loadEarly(url)
     }
 
-    private func dropPreload() {
+    /// The end action can change the next item with no change of the queue.
+    func endActionChanged() {
+        dropPreloadIfNextItemChanged()
+        earlyLoadRevision = nil
+        preloadRevision = nil
+    }
+
+    private func dropPreloadIfNextItemChanged() {
+        guard preload != nil || earlyLoad != nil else { return }
+        let nextID = nextQueueItem()?.id
+        if let preload, preload.itemID != nextID {
+            dropPreload()
+        } else if let earlyLoad, earlyLoad.itemID != nextID {
+            dropPreload()
+        }
+    }
+
+    private func dropPreload(stopEarlyLoad: Bool = true) {
+        if stopEarlyLoad {
+            audioCache.cache.loadEarly(nil)
+            earlyLoad = nil
+            earlyLoadRevision = nil
+        }
         preloadRevision = nil
         guard let preload else { return }
         player?.remove(preload.item)
@@ -915,6 +976,7 @@ final class RadioPlayer: ObservableObject {
         // ADR 0035 §Pause and Stop item 3: a pause is not a connection, so no time limit, no drop and no chime.
         connectionTimeout?.cancel()
         connectionTimeout = nil
+        connectionDeadline = nil
         endDrop()
         limits.send(LimitsEvent.pause)
         seekWait.audioPlayed()
@@ -949,6 +1011,7 @@ final class RadioPlayer: ObservableObject {
         let rawStart = item.seekableTimeRanges.last?.timeRangeValue.start.seconds
         let left = window.map { !$0.contains(position: current) } ?? rawStart.map { current < $0 } ?? false
         if item.status == .failed || (transportHasWindow(source: transport) && left) {
+            if item.status == .failed, !hasPlayed, handleLocalItemFailure() { return }
             newItemAfterPause()
             return
         }
@@ -1462,7 +1525,15 @@ final class RadioPlayer: ObservableObject {
 
     private func startPlayer(stream: PlaybackStream, expectedID: UUID) {
         if let variant = stream.variant, stream.targetDuration == nil { readTargetDuration(of: variant) }
-        let item = AVPlayerItem(url: stream.url)
+        var url = stream.url
+        if lastSource == .track {
+            if !usesDirectTrackSource {
+                audioCache.cache.use(current: url)
+                url = audioCache.itemURL(for: url)
+            }
+            if url == stream.url { audioCache.cache.use(current: nil) }
+        }
+        let item = AVPlayerItem(url: url)
         if lastSource == .track, trackResumePosition > 0, trackDuration == nil {
             // The player reads the audio length before it seeks to the stored position.
             resumeDurationTask = Task { @MainActor [weak self] in
@@ -1506,12 +1577,25 @@ final class RadioPlayer: ObservableObject {
             player?.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
         }
         guard let newPlayer = player else { return }
-        // A preloaded item is already the current item of the player.
+        let localItem = isLocalCacheItem(item, source: stream.url)
+        newPlayer.allowsExternalPlayback = localItem ? AudioCachePlayback.allowsExternalPlaybackForLocalItem : true
         if newPlayer.currentItem !== item {
-            newPlayer.removeAllItems()
-            newPlayer.insert(item, after: nil)
+            if newPlayer.items().contains(item) {
+                newPlayer.advanceToNextItem()
+            } else {
+                newPlayer.removeAllItems()
+                newPlayer.insert(item, after: nil)
+            }
         }
         currentItem = item
+        if localItem {
+            trackMoodbarSource = .cached(stream.url)
+        } else if lastSource == .track {
+            audioCache.cache.use(current: nil)
+            if stream.url.isFileURL, let source = queueView.current.flatMap({ URL(string: $0.audioUrl) }) {
+                trackMoodbarSource = .file(stream.url, source: source)
+            }
+        }
         newPlayer.automaticallyWaitsToMinimizeStalling = true
         if lastSource == .track, trackResumePosition > 0 {
             seekItem(to: trackResumePosition)
@@ -1615,6 +1699,7 @@ final class RadioPlayer: ObservableObject {
         if currentItem?.status == .failed {
             let error = currentItem?.error as NSError?
             PlaybackDiagnostics.record("Item failed: \(error?.domain ?? "none") \(error?.code ?? 0)")
+            if handleLocalItemFailure() { return }
             // ADR 0021 §The stall budget: in the played phase, an item failure is a drop.
             if hasPlayed {
                 startDrop(newItem: true)
@@ -1647,6 +1732,7 @@ final class RadioPlayer: ObservableObject {
             state = .playing
             connectionTimeout?.cancel()
             connectionTimeout = nil
+            connectionDeadline = nil
         } else if hasPlayed {
             pauseTrackPlay()
             if excusedBySeek(expectedID: expectedID) { return }
@@ -1663,13 +1749,15 @@ final class RadioPlayer: ObservableObject {
     }
 
     /// The 20-second limit of the start phase. ADR 0021 §Two phases: it does not run in the played phase.
-    private func startConnectionTimeout() {
+    private func startConnectionTimeout(until previousDeadline: ContinuousClock.Instant? = nil) {
         guard connectionTimeout == nil, !hasPlayed else { return }
         let expectedID = sessionID
         let seconds = noAudioSeconds ?? Self.connectionTimeoutSeconds
+        let deadline = previousDeadline ?? ContinuousClock.now.advanced(by: .seconds(seconds))
+        connectionDeadline = deadline
         connectionTimeout = Task { @MainActor [weak self] in
             do {
-                try await Task.sleep(nanoseconds: UInt64(seconds) * 1_000_000_000)
+                try await Task.sleep(until: deadline)
             } catch {
                 return
             }
@@ -1677,6 +1765,28 @@ final class RadioPlayer: ObservableObject {
                   self.request.wantsPlayback, !self.hasPlayed else { return }
             self.streamFailed(.noResponse(seconds: UInt32(seconds)), failure: .noAudio)
         }
+    }
+
+    private func isLocalCacheItem(_ item: AVPlayerItem?, source: URL) -> Bool {
+        guard lastSource == .track, let url = (item?.asset as? AVURLAsset)?.url else { return false }
+        return url != source
+    }
+
+    /// A local item starts one time with the source URL. The time limit of the source continues.
+    private func handleLocalItemFailure() -> Bool {
+        guard let stream = currentStream, isLocalCacheItem(currentItem, source: stream.url) else { return false }
+        audioCache.restart()
+        guard !hasPlayed, !usesDirectTrackSource else { return false }
+        let deadline = connectionDeadline
+        usesDirectTrackSource = true
+        audioCache.cache.use(current: nil)
+        releaseItem()
+        position = trackResumePosition
+        state = .connecting
+        updateNowPlaying()
+        startConnectionTimeout(until: deadline)
+        startChangedSource(stream, expectedID: sessionID)
+        return true
     }
 
     /// The player tells if the item has a picture. The media type does not decide it, because an HLS stream can have
@@ -1715,6 +1825,8 @@ final class RadioPlayer: ObservableObject {
                     }
                     let error = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
                     PlaybackDiagnostics.record("Item end: \(notification.name.rawValue), \(error?.domain ?? "none") \(error?.code ?? 0)")
+                    if notification.name == AVPlayerItem.failedToPlayToEndTimeNotification,
+                       self.handleLocalItemFailure() { return }
                     // ADR 0021 §The stall budget: in the played phase, an item failure or an end of the stream is a drop.
                     if self.hasPlayed {
                         self.startDrop(newItem: true)
@@ -1948,6 +2060,8 @@ final class RadioPlayer: ObservableObject {
         // ADR 0021 §Two phases: a next source starts a new start phase. An action of the old drop does not end it.
         endDrop(discardsActions: true)
         hasPlayed = false
+        usesDirectTrackSource = false
+        dropPreload()
         releaseItem()
         if hasPicture { pictureAspect = nil }
         playerSources.started(next)
@@ -1960,6 +2074,7 @@ final class RadioPlayer: ObservableObject {
         startConnectionTimeout()
         let expectedID = sessionID
         if lastSource == .track {
+            audioCache.cache.use(current: next.url)
             startChangedSource(PlaybackStream.plain(next.url), expectedID: expectedID)
         } else if sourceReadings[next.url] != nil {
             startChangedSource(playbackStream(for: next), expectedID: expectedID)
@@ -1994,8 +2109,15 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
-    /// Ends the playback request and removes the item and the active station. `advancingTo` is a preload that stays.
-    private func releasePlayer(advancingTo preloaded: AVPlayerItem? = nil) {
+    /// Ends the playback request and removes the item and the active station.
+    private func releasePlayer(keeping preloaded: AVPlayerItem? = nil, startingTrack: Bool = false) {
+        if !startingTrack {
+            audioCache.cache.use(current: nil)
+            audioCache.cache.loadEarly(nil)
+            earlyLoad = nil
+            earlyLoadRevision = nil
+        }
+        usesDirectTrackSource = false
         // ADR 0021 §Two phases: Stop, a new Play and an interruption end the played phase.
         // endDrop() runs before the new playbackID, so that a delayed action of the drop does nothing after it.
         endDrop()
@@ -2005,7 +2127,7 @@ final class RadioPlayer: ObservableObject {
         resumeID = UUID()
         audioClock.resume(at: Self.uptime)
         hasPlayed = false
-        releaseItem(advancingTo: preloaded)
+        releaseItem(keeping: preloaded)
         activeStationID = nil
         activeURL = nil
         currentStream = nil
@@ -2027,8 +2149,8 @@ final class RadioPlayer: ObservableObject {
         }
     }
 
-    /// Removes the item and its observers. It sets a new session identifier. `advancingTo` is a preload that stays.
-    private func releaseItem(advancingTo preloaded: AVPlayerItem? = nil) {
+    /// Removes the item and its observers. It sets a new session identifier.
+    private func releaseItem(keeping preloaded: AVPlayerItem? = nil) {
         finishTrackPlayTime()
         updatePlays(.pause)
         trackPlayPaused = true
@@ -2040,6 +2162,7 @@ final class RadioPlayer: ObservableObject {
         resumeDurationTask = nil
         connectionTimeout?.cancel()
         connectionTimeout = nil
+        connectionDeadline = nil
         targetDurationTask?.cancel()
         targetDurationTask = nil
         seekRecheck?.cancel()
@@ -2057,13 +2180,10 @@ final class RadioPlayer: ObservableObject {
         playbackObservation = nil
         itemSubscriptions.removeAll()
         player?.pause()
-        dropPreload()
-        if let preloaded, player?.items().contains(preloaded) == true {
-            if player?.currentItem !== preloaded { player?.advanceToNextItem() }
-        } else {
-            player?.removeAllItems()
-        }
+        dropPreload(stopEarlyLoad: false)
+        if preloaded == nil { player?.removeAllItems() }
         currentItem = nil
+        trackMoodbarSource = nil
         icyReader = nil
         icyText = nil
     }
@@ -2173,6 +2293,8 @@ final class RadioPlayer: ObservableObject {
         // Energy audit item D1: a station read that waits ends with Close.
         StationsModel.shared.cancelPlay()
         keepTrackPosition()
+        audioCache.cache.use(current: nil)
+        dropPreload()
         releaseItem()
         if sourceMenu != nil { sourceMenu = nil }
         if hasPicture { pictureAspect = nil }
@@ -2198,6 +2320,7 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0021 §The stall budget: a satisfied path during a drop starts playback at once.
     private func networkPathChanged(satisfied: Bool) {
         pathSatisfied = satisfied
+        if satisfied { audioCache.cache.retry() }
         logPosition("Path change")
         updateWaitingForNetwork()
         guard satisfied, dropTask != nil, request.wantsPlayback else { return }
@@ -2281,6 +2404,8 @@ final class RadioPlayer: ObservableObject {
     private func startNewItemIfDue() {
         guard newItemWaitsForPath, pathSatisfied, request.wantsPlayback, let stream = currentStream else { return }
         let now = dropSeconds ?? 0
+        // The drop calls this again each second. The cache server is usually ready then.
+        if lastSource == .track, audioCache.isStarting, now < 3 { return }
         if let lastNewItemSecond, now - lastNewItemSecond < Self.newItemIntervalSeconds {
             return
         }

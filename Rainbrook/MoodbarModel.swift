@@ -4,31 +4,9 @@ import MusicIndexFFI
 import SwiftUI
 import RainbrookCore
 
-/// The downloaded file that a moodbar shows, with the source URL of its record.
-struct MoodbarFile: Hashable {
-    let file: URL
-    let source: URL
-}
-
-extension RadioPlayer {
-    /// musicindex ADR 0176 R-AUDIOCACHE-3 item 2: the file of the current track. Nil while the track plays from the
-    /// network, because that audio can differ from the file.
-    var moodbarFile: MoodbarFile? {
-        guard PlayerLayout.SeekSlot(source: transport) == .track, let item = queueView.current,
-              let source = URL(string: item.audioUrl) else { return nil }
-        let file: URL
-        if let current = videoPlayer?.currentItem {
-            // The player can still have the item of the track before.
-            guard let url = (current.asset as? AVURLAsset)?.url, url.isFileURL,
-                  downloadTrackGuid(fileName: url.lastPathComponent) == item.trackGuid else { return nil }
-            file = url
-        } else {
-            guard DownloadModel.shared.playsFromFile(item.trackGuid),
-                  let url = DownloadStore.standard.file(trackGuid: item.trackGuid) else { return nil }
-            file = url
-        }
-        return MoodbarFile(file: file, source: source)
-    }
+enum MoodbarSource: Hashable, Sendable {
+    case file(URL, source: URL)
+    case cached(URL)
 }
 
 /// The colors of the current track as images with a height of one pixel.
@@ -64,15 +42,48 @@ struct MoodbarImages: @unchecked Sendable {
 final class MoodbarModel {
     private(set) var images: MoodbarImages?
 
-    /// Shows the colors of `file` until the task ends or is canceled.
-    func show(_ file: MoodbarFile?) async {
+    /// Shows the colors of the source until the task ends or is canceled.
+    func show(_ source: MoodbarSource?) async {
+        guard !Task.isCancelled else { return }
         images = nil
-        guard let file else { return }
-        // R-MOODBAR-3 item 4: a video source keeps the plain bar.
-        let video = try? await AVURLAsset(url: file.file).loadTracks(withMediaType: .video)
-        guard video?.isEmpty != false, !Task.isCancelled else { return }
-        await MoodbarCalculation.start(file: file.file, source: file.source, records: .standard) { colors in
-            await self.set(MoodbarImages(colors))
+        guard let source else { return }
+        switch source {
+        case .file(let file, let url):
+            let video = try? await AVURLAsset(url: file).loadTracks(withMediaType: .video)
+            guard video?.isEmpty != false, !Task.isCancelled else { return }
+            await MoodbarCalculation.start(file: file, source: url, records: .standard) { colors in
+                await self.set(MoodbarImages(colors))
+            }
+        case .cached(let url):
+            await Self.showCached(url, cache: AudioCachePlayback.shared.cache) { colors in
+                await self.set(MoodbarImages(colors))
+            }
+        }
+    }
+
+    @concurrent
+    private nonisolated static func showCached(_ url: URL, cache: AudioCache,
+                                   show: @Sendable (MoodbarColors) async -> Void) async {
+        var previous: AudioCache.Snapshot?
+        var calculation: MoodbarCalculation?
+        while !Task.isCancelled {
+            let snapshot = cache.snapshot(of: url)
+            if let snapshot, snapshot != previous {
+                if snapshot.generation != previous?.generation || snapshot.length != previous?.length {
+                    let generation = snapshot.generation
+                    calculation = MoodbarCalculation(source: url, length: UInt64(snapshot.length), records: .standard) {
+                        try cache.read(url, generation: generation, range: Int($0.lowerBound)..<Int($0.upperBound))
+                    }
+                }
+                let loaded = snapshot.loaded.map { UInt64($0.lowerBound)..<UInt64($0.upperBound) }
+                if await calculation?.calculate(loaded: loaded, show: show) == false { calculation = nil }
+                if snapshot.isComplete, cache.snapshot(of: url) == snapshot { return }
+            } else if snapshot == nil, previous != nil {
+                calculation = nil
+                await show(MoodbarColors(parts: []))
+            }
+            previous = snapshot
+            try? await Task.sleep(for: .seconds(1))
         }
     }
 

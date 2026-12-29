@@ -2,8 +2,7 @@ import MusicIndexFFI
 
 /// Does the effects of one event in sequence. Then it reports each new task to the model, and does the effects of that
 /// report after all earlier effects. Thus an older `saveQueue` cannot replace a newer one.
-/// `start` makes a suspended task and gives its ID. It gives nil for a URL that gets no task, and the model then counts
-/// a failed try.
+/// `start` gives the ID of a new task. It gives nil for an invalid URL.
 public func runDownloadEffects(
     _ effects: [DownloadEffect], nowMs: () -> UInt64, start: (DownloadJob) -> String?,
     perform: (DownloadEffect) -> Void, update: (DownloadEvent) -> [DownloadEffect]

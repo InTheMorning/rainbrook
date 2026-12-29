@@ -22,6 +22,14 @@ public enum QueuePreload {
         return item
     }
 
+    /// musicindex ADR 0176 R-AUDIOCACHE-4 item 2 gives the two conditions that start the cache load.
+    public static func startsEarlyLoad(position: Double, duration: Double?, isFullyLoaded: Bool) -> Bool {
+        if isFullyLoaded { return true }
+        guard let duration, duration.isFinite, position.isFinite else { return false }
+        let remaining = duration - position
+        return remaining > 0 && remaining <= 60
+    }
+
     /// The current item loads first, so that the preload does not take its network capacity.
     public static func starts(position: Double, duration: Double?, bufferedAhead: Double) -> Bool {
         guard let duration, duration.isFinite, position.isFinite else { return false }

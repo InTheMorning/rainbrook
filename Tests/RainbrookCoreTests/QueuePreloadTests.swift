@@ -62,6 +62,14 @@ final class QueuePreloadTests: XCTestCase {
         XCTAssertTrue(QueuePreload.starts(position: 190, duration: 200, bufferedAhead: 2))
     }
 
+    func testTheEarlyLoadStartsWhenFullOrWithSixtySecondsLeft() {
+        XCTAssertTrue(QueuePreload.startsEarlyLoad(position: 5, duration: 200, isFullyLoaded: true))
+        XCTAssertTrue(QueuePreload.startsEarlyLoad(position: 5, duration: nil, isFullyLoaded: true))
+        XCTAssertFalse(QueuePreload.startsEarlyLoad(position: 139, duration: 200, isFullyLoaded: false))
+        XCTAssertTrue(QueuePreload.startsEarlyLoad(position: 140, duration: 200, isFullyLoaded: false))
+        XCTAssertFalse(QueuePreload.startsEarlyLoad(position: 5, duration: nil, isFullyLoaded: false))
+    }
+
     func testNoPreloadWithNoUsableDuration() {
         XCTAssertFalse(QueuePreload.starts(position: 5, duration: nil, bufferedAhead: 60))
         XCTAssertFalse(QueuePreload.starts(position: 5, duration: .infinity, bufferedAhead: 60))

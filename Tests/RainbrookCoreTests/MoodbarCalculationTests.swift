@@ -98,6 +98,47 @@ final class MoodbarCalculationTests: XCTestCase {
         XCTAssertLessThan(next.all.map(\.count).reduce(0, +), data.count)
     }
 
+    func testRemovedRangesKeepTheirColorsAndAreNotReadAgain() async throws {
+        let data = try Data(contentsOf: tones())
+        let end = UInt64(data.count)
+        let reads = Reads(), shown = Shown(), source = source, records = records!
+        let part = MoodbarCalculation(source: source, length: end, records: records, showInterval: .zero) { range in
+            reads.add(range)
+            return data.subdata(in: Int(range.lowerBound)..<Int(range.upperBound))
+        }
+        let task = Task {
+            await part.calculate(loaded: [0..<end]) { colors in
+                await shown.add(colors)
+                if colors.stepCount > 0 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+        }
+        await task.value
+        let before = reads.all
+        let colors = await shown.colors.last
+        XCTAssertGreaterThan(try XCTUnwrap(colors).stepCount, 0)
+
+        let next = Shown()
+        await part.calculate(loaded: []) { await next.add($0) }
+        let remainingColors = await next.colors.last
+        XCTAssertEqual(reads.all, before)
+        XCTAssertEqual(remainingColors, colors)
+    }
+
+    func testARemovedRecordStartsANewCalculation() async throws {
+        let data = try Data(contentsOf: tones())
+        let loaded = [0..<UInt64(data.count)]
+        let old = calculation(data, reads: Reads())
+        await old.calculate(loaded: loaded) { _ in }
+        let record = records.record(for: source)
+
+        records.remove(source)
+        records.store(try XCTUnwrap(record.data), for: source, revision: record.revision)
+        XCTAssertNil(records.record(for: source).data)
+        let reads = Reads()
+        await calculation(data, reads: reads).calculate(loaded: loaded) { _ in }
+        XCTAssertFalse(reads.all.isEmpty)
+    }
+
     func testAFileThatTheCrateCannotDecodeAndAMissingFileGiveNoColors() async throws {
         let shown = Shown()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -110,16 +151,16 @@ final class MoodbarCalculationTests: XCTestCase {
         XCTAssertEqual(colors.last?.stepCount, 0)
     }
 
-    func testTheRecordWithTheOldestPlayGoesFirst() async throws {
+    func testTheRecordWithTheOldestPlayGoesFirst() {
         let small = MoodbarRecords(folder: folder.appendingPathComponent("small"), maximumBytes: 2_500)
         let urls = (0..<3).map { URL(string: "https://example.org/\($0)")! }
-        await small.store(Data(count: 1_000), for: urls[0])
-        await small.store(Data(count: 1_000), for: urls[1])
-        let played = await small.record(for: urls[0])
-        XCTAssertNotNil(played)
-        await small.store(Data(count: 1_000), for: urls[2])
-        let kept = [await small.record(for: urls[0]), await small.record(for: urls[1]), await small.record(for: urls[2])]
-        XCTAssertEqual(kept.map { $0 != nil }, [true, false, true])
+        for url in urls.prefix(2) {
+            small.store(Data(count: 1_000), for: url, revision: small.record(for: url).revision)
+        }
+        XCTAssertNotNil(small.record(for: urls[0]).data)
+        small.store(Data(count: 1_000), for: urls[2], revision: small.record(for: urls[2]).revision)
+        let kept = urls.map { small.record(for: $0).data != nil }
+        XCTAssertEqual(kept, [true, false, true])
     }
 
     func testAPartWithNoColorsStaysEmptyInTheStepsAndInTheColumns() {

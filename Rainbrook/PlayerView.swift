@@ -140,7 +140,9 @@ struct PlayerView: View {
         }
         // The lens is above the navigation bar, so it has space also on a phone in landscape.
         .overlay { SeekLensOverlay(model: seekPress, moodbar: moodbar) }
-        .task(id: player.moodbarFile, priority: .utility) { await moodbar.show(player.moodbarFile) }
+        .task(id: player.moodbarSource, priority: .utility) { [source = player.moodbarSource] in
+            await moodbar.show(source)
+        }
     }
 
     /// ADR 0058 item 99. A turn below a sheet does not open the full screen.

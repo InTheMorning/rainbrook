@@ -60,21 +60,35 @@ public struct MoodbarColors: Equatable, Sendable {
 
 /// musicindex ADR 0176 R-MOODCRATE-1 items 3 to 5: the records of the levels, one for each source URL. The cache folder
 /// is not in a backup.
-public actor MoodbarRecords {
+public final class MoodbarRecords: @unchecked Sendable {
     public static let standard = MoodbarRecords(
         folder: (FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory).appendingPathComponent("Moodbars", isDirectory: true)
     )
+    private let lock = NSLock()
     private var disk: CoverDiskCache
+    private var revisions: [URL: UInt64] = [:]
 
     public init(folder: URL, maximumBytes: Int = 20 * 1024 * 1024) {
         disk = CoverDiskCache(folder: folder, maximumBytes: maximumBytes)
     }
 
-    func record(for source: URL) -> Data? { disk.read(source)?.data }
+    func record(for source: URL) -> (data: Data?, revision: UInt64) {
+        lock.withLock { (disk.read(source)?.data, revisions[source, default: 0]) }
+    }
 
-    func store(_ record: Data, for source: URL) {
-        disk.write(record, for: source, etag: nil, lastModified: nil, checkedAt: Date())
+    func store(_ record: Data, for source: URL, revision: UInt64) {
+        lock.withLock {
+            guard revision == revisions[source, default: 0] else { return }
+            disk.write(record, for: source, etag: nil, lastModified: nil, checkedAt: Date())
+        }
+    }
+
+    public func remove(_ source: URL) {
+        lock.withLock {
+            revisions[source, default: 0] &+= 1
+            disk.remove(source)
+        }
     }
 }
 
@@ -89,6 +103,8 @@ public actor MoodbarCalculation {
     private let showInterval: Duration
     private let read: Read
     private var moodbar: Moodbar?
+    private var recordRevision: UInt64?
+    private var loaded: [Range<UInt64>] = []
 
     /// `read` gives the bytes of a part of a loaded range.
     public init(source: URL, length: UInt64, records: MoodbarRecords, showInterval: Duration = .milliseconds(500),
@@ -110,18 +126,30 @@ public actor MoodbarCalculation {
         }.calculate(loaded: [0..<length], show: show)
     }
 
-    /// Calculates the colors of `loaded` and gives them to `show` while they change. An error of the crate gives no
-    /// colors (R-MOODBAR-3 item 3). A canceled task stores a part record, and the next calculation continues it.
-    public func calculate(loaded: [Range<UInt64>], show: @Sendable (MoodbarColors) async -> Void) async {
+    /// Calculates the colors of `loaded` and gives them to `show` while they change.
+    /// An error gives no colors (R-MOODBAR-3 item 3).
+    /// A canceled task stores a record of its colors. The next task uses that record.
+    /// The result is false after an error of the crate.
+    @discardableResult
+    public func calculate(loaded: [Range<UInt64>], show: @Sendable (MoodbarColors) async -> Void) async -> Bool {
         let moodbar: Moodbar
         if let current = self.moodbar {
             moodbar = current
         } else {
-            let record = await records.record(for: source)
-            moodbar = self.moodbar ?? Moodbar(fileLength: length, record: record)
+            let record = records.record(for: source)
+            moodbar = Moodbar(fileLength: length, record: record.data)
+            recordRevision = record.revision
             self.moodbar = moodbar
         }
-        for range in loaded { moodbar.addLoaded(start: range.lowerBound, end: range.upperBound) }
+        let ranges = Set(loaded)
+        for range in self.loaded where !ranges.contains(range) {
+            moodbar.removeLoaded(start: range.lowerBound, end: range.upperBound)
+        }
+        let previous = Set(self.loaded)
+        for range in loaded where !previous.contains(range) {
+            moodbar.addLoaded(start: range.lowerBound, end: range.upperBound)
+        }
+        self.loaded = loaded
         await show(MoodbarColors(parts: moodbar.parts()))
         let clock = ContinuousClock()
         var lastShow = clock.now
@@ -130,7 +158,8 @@ public actor MoodbarCalculation {
             do {
                 guard try giveNextRange(to: moodbar) else { break }
             } catch is MoodbarError {
-                return await show(MoodbarColors(parts: []))
+                await show(MoodbarColors(parts: []))
+                return false
             } catch {
                 break
             }
@@ -140,9 +169,10 @@ public actor MoodbarCalculation {
                 lastShow = clock.now
             }
         }
-        guard changed else { return }
-        await records.store(moodbar.record(), for: source)
+        guard changed, let recordRevision else { return true }
+        records.store(moodbar.record(), for: source, revision: recordRevision)
         await show(MoodbarColors(parts: moodbar.parts()))
+        return true
     }
 
     /// Gives false when no loaded range is left.

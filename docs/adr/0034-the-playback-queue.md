@@ -41,6 +41,8 @@
 - Operator decision, 2026-12-29, relayed by the orchestrator session: these three changes, except the parts that the
   section "Open points" names. The random album replaces the idea to mix full albums. Operator words: "just a single
   album at a time with proper visual feedback that allows a user to click it a few times".
+- Operator decision, 2026-12-29, relayed by the orchestrator session: **Add a Random Album** is in a bar at the lower
+  edge of the queue screen. The operator selected it from screenshots of three positions.
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -168,12 +170,15 @@ This section applies to Rainbrook and to Rainbrook for Android.
 This section applies to Rainbrook and to Rainbrook for Android.
 
 1. One tap on **Add a Random Album** adds one random album of the Library at the end of **Queue**. The tracks of the
-   album keep their sequence.
+   album keep their sequence. An album is a release of the type album or EP. A single and a show are not an album. The
+   tap only adds. It does not start the playback when nothing plays.
 2. The Library is the only source. musicindex-lib selects the album. It does not select an album that is in **Queue** or
    that is the context.
 3. Each tap shows the addition pill (musicindex ADR 0174 R-NOTICE-6) with the title and the cover of the album. This
    applies also to an album with one track. musicindex-lib gives the text.
-4. The control keeps its position after a tap, and it stays available for the next tap. The pill does not cover it.
+   **Undo** removes only the album of the last tap (R-NOTICE-6 item 10).
+4. The control is in a bar at the lower edge of the queue screen, and the pill floats above the bar. The control keeps
+   its position after a tap, and it stays available for the next tap.
 5. When no album can be added, the control is not available.
 
 ### The end of the queue
@@ -209,6 +214,27 @@ selects the item and the time. `RadioPlayer` holds the item in one `AVQueuePlaye
 7. An item that starts at a stored position does not use the preload.
 
 Operator choice, open: the values 30, 10 and 10 seconds in item 2. The app session selected them on 2026-12-29.
+
+### The audio cache
+
+musicindex ADR 0176 R-AUDIOCACHE-1 to R-AUDIOCACHE-4 own the audio cache. This section states how Rainbrook does them.
+
+1. `AudioCache` in `Rainbrook/Core/` holds the bytes. `AudioCachePlayback` gives them to the player through an HTTP
+   server on `127.0.0.1`. The player gets a local address, and the cache makes the only load from the source. Do not
+   use `AVAssetResourceLoaderDelegate`. The loader probe on iOS 27.2.1 selected the server.
+2. The early load of the next item starts when the current item is fully loaded, or when 60 seconds or less remain. The
+   preload of the player keeps its own time (§The preload of the next item).
+3. A source that the cache cannot hold plays as before. Examples are a source with no ranges, a playlist and a video.
+   The local server then answers with a redirect to the source. A local item that fails before its first audio starts
+   again one time with the address of the source.
+4. Set the remote commands and the Now Playing data before each track change. On a locked iPhone, iOS refuses a start
+   in the background with no Now Playing data.
+5. A local item does not permit external playback, because an AirPlay device cannot open an address of the iPhone. The
+   sound goes to AirPlay as audio. One constant in `AudioCachePlayback` holds this value.
+6. The app writes no address of a source in a log.
+
+Choices of the app session, open for the operator: the local item with no external playback, and the full load with
+Low Data Mode or mobile data (musicindex ADR 0176, open points).
 
 ### Persistence
 
@@ -307,13 +333,15 @@ and 2). No test executes `AVPlayer`, so the visual checks below replace a test f
   that plays (item 4).
 - `QueuePreloadTests`: the preload follows each change of the queue and does not change the queue. It starts only at the
   times of item 2.
+- `AudioCacheTests` and `AudioCacheHTTPTests` prove the mechanical checks of musicindex ADR 0176 for the audio cache.
+  Their transport records each load. `QueuePreloadTests` proves the time of the early load.
 - A musicindex-lib test: a start of a context that clears **Queue** gives the removed items, and the undo puts back each
   item at its position. A start from one track keeps **Queue**.
 - A musicindex-lib test: **Play Next** and **Add to Queue** of the Play button start the playback when nothing plays,
   and only then. A paused track and a station that plays do not give this result.
 - A musicindex-lib test: the random album comes from the Library and goes to the end of **Queue** in its track sequence.
-  It is not in **Queue**, and it is not the context. With no such album, the result says that the control is not
-  available.
+  It is an album or an EP. It is not in **Queue**, and it is not the context. With no such album, the result says that
+  the control is not available.
 - A musicindex-lib test: the mixed sequence has each track one time. It has no two adjacent tracks with the same artist
   or the same release when the tracks permit it.
 - A musicindex-lib test: **Shuffle** for **Queue** keeps the current item, **Next from** and **History**.
@@ -348,6 +376,7 @@ A person must examine these items on an iPhone. Report each item as open until a
 - On a good network, each track of a playlist follows the track before it with no loading state and no chime. Do this
   check also with the phone locked.
 - On a bad network, the current track does not stop because of the preload.
+- A track that plays from the audio cache continues on an AirPlay speaker, and the next track follows.
 - A video track that follows a different track shows its picture.
 - A station and a live item play as before.
 
@@ -361,12 +390,6 @@ the pill. These points are open for the operator:
 2. **Play Next** and **Add to Queue** from the menu of the Play button start the playback when nothing plays, the same
    as the tap. The operator decided only the tap. Choice of the app session.
 3. The meaning of "nothing plays" in §The Play button of a page item 6. Choice of the orchestrator session.
-4. The position of **Add a Random Album**. The operator selects it from screenshots. The candidates are the first row of
-   **Queue**, a bar at the lower edge of the queue screen, and a ⋯ menu in **Releases** of the Library. Recommendation:
-   the bar, because it does not move when **Queue** changes.
-5. The releases that are an album for **Add a Random Album**. Recommendation: albums and EPs, and no singles and no
-   shows.
-6. **Add a Random Album** when nothing plays. Recommendation: it only adds, and it does not start the playback.
-7. The undo after two taps on **Add a Random Album**. **Undo** removes only the last album, because a new pill ends the
-   undo of the pill before it (musicindex ADR 0174 R-NOTICE-6 item 10). Recommendation: keep this rule.
-8. An undo for **Shuffle** of **Queue**. The musicindex-lib session gives the answer.
+4. Three rules of §Add a random album: the types of an album, a tap that only adds, and **Undo** for only the last
+   album. The operator saw these recommendations of the app session and did not object.
+5. An undo for **Shuffle** of **Queue**. The musicindex-lib session gives the answer.

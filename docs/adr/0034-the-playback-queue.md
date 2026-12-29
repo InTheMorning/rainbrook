@@ -34,8 +34,8 @@
   items of **Queue**, the same as **Play**. When nothing plays, **Play Next** and **Add to Queue** of the Play button
   start the playback. Before this change, they did not start it.
 - Operator decision, 2026-12-29, relayed by the orchestrator session: these three changes, except the parts that the
-  section "Open points" names. Operator words: "Add shuffle where it is missing" and "add shuffle button to scramble the
-  queue".
+  section "Open points" names. Operator words: "Add shuffle where it is missing" and "A shuffle button on
+  the queue view should shuffle the queue."
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -147,9 +147,9 @@ This section applies to Rainbrook and to Rainbrook for Android.
 
 This section applies to Rainbrook and to Rainbrook for Android.
 
-1. The queue screen has one **Shuffle** action. It mixes the tracks of **Next from** one time, with the order rule of
-   §Shuffle on a page item 5. It is an action, not a mode.
-2. The current item, **Queue** and **History** do not change.
+1. The queue screen has a **Shuffle** action for **Queue**. It mixes the items of **Queue** one time, with the order
+   rule of §Shuffle on a page item 5. It is an action, not a mode.
+2. The current item, **Next from** and **History** do not change.
 3. musicindex-lib holds the event. The app holds no rule for it.
 
 ### The end of the queue
@@ -259,7 +259,7 @@ on the Play button and on **Shuffle** have no test until their code exists:
 - **Queue** plays before the next item of the context.
 - A context that starts from a tap on one track keeps **Queue**.
 - **Play** of the Play button and **Shuffle** on a page remove all items of **Queue**, and **Undo** puts them back.
-- **Shuffle** on the queue screen changes only the sequence of **Next from**.
+- **Shuffle** for **Queue** on the queue screen changes only the sequence of **Queue**.
 - A station or a live item does not enter the queue, and it does not change the queue.
 - At the end of the queue, **Stop** stops playback, **Play selected station** starts the station and **Repeat**
   plays the first item of the context.
@@ -286,7 +286,7 @@ and 2). No test executes `AVPlayer`, so the visual checks below replace a test f
   and only then.
 - A musicindex-lib test: the mixed sequence has each track one time. It has no two adjacent tracks with the same artist
   or the same release when the tracks permit it.
-- A musicindex-lib test: **Shuffle** on the queue screen keeps the current item, **Queue** and **History**.
+- A musicindex-lib test: **Shuffle** for **Queue** keeps the current item, **Next from** and **History**.
 - A Core test: the setting **Play button** has the default **Play**. Each value gives its action, text and glyph.
 - `scripts/check.sh` passes.
 
@@ -305,7 +305,7 @@ A person must examine these items on an iPhone. Report each item as open until a
 - With two items in **Queue**, a tap on **Shuffle** of a playlist plays the playlist in a mixed sequence and shows the
   undo pill.
 - With nothing that plays and the tap set to **Add to Queue**, a tap on the Play button starts the playback.
-- **Shuffle** on the queue screen mixes **Next from**, and the current track continues with no interruption.
+- **Shuffle** on the queue screen mixes **Queue**, and the current track continues with no interruption.
 - **Clear** in **Queue**: the pill floats above the lower edge of the sheet. **Undo** puts back the items.
 - A station that starts and stops leaves the queue as it was.
 - With **At end of queue** set to **Stop**, playback stops at the end of the queue.
@@ -329,7 +329,9 @@ pill. These points are open for the operator:
    as the tap. The operator decided only the tap. Choice of the app session.
 3. The meaning of "nothing plays" for a track that is paused, and for a station that plays. musicindex-lib gives the
    result.
-4. **Shuffle** on the queue screen keeps the sequence of **Queue**. Choice of the orchestrator session.
+4. A second **Shuffle** on the queue screen, for **Next from**. Operator words of 2026-12-29: "We should also provide a
+   way to shuffle entire albums perhaps". The operator did not decide it. The words can also mean a mixed sequence of
+   albums, in which each album keeps the sequence of its tracks.
 5. The place of **Shuffle** on the queue screen. The operator selects it from screenshots. musicindex ADR 0171 owns the
    top bar of that screen.
 6. **Shuffle** on the page of a group of singles removes the items of **Queue**, but "Play N Singles" keeps them. The

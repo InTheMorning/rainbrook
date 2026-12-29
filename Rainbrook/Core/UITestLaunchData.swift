@@ -135,7 +135,7 @@ public enum UITestLaunchData {
         func episode(_ title: String, show: String, feed: String, guid: String, date: String) -> LibraryTrack {
             var track = LibraryTrack(
                 group: .podcast, feedGuid: feed, trackGuid: guid, title: title, artist: host, releaseTitle: show,
-                typeWord: "Show", durationSeconds: 6130,
+                typeWord: "Episode", durationSeconds: 6130,
                 audioURL: URL(string: "https://private.invalid/\(guid).mp3")!
             )
             track.pubDate = dates.date(from: "\(date)T12:00:00Z").map { Int64($0.timeIntervalSince1970) }

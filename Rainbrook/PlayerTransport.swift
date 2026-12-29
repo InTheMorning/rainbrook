@@ -65,6 +65,9 @@ struct TrackSeekRow: View {
     var onDragChanged: (Bool) -> Void = { _ in }
     /// Opens the song list. Nil gives no button (item 12).
     var onShowSongs: (() -> Void)?
+    /// The player screen shows the bar of musicindex ADR 0176 with its lens. Nil gives the system slider of full screen
+    /// (R-MOODBAR-2 item 5).
+    var press: SeekPressModel?
     @State private var seekDraft: Double?
     @State private var isDragging = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -72,43 +75,28 @@ struct TrackSeekRow: View {
     var body: some View {
         VStack(spacing: 0) {
             if let row, let duration = player.trackDuration {
-                Slider(
-                    value: Binding(
-                        get: {
-                            playerSeekRow(position: seekDraft ?? row.fraction * duration, durationSeconds: duration, language: appLanguage).fraction * duration
-                        },
-                        set: { seekDraft = $0 }
-                    ),
-                    in: 0...duration
-                ) { editing in
-                    if !editing, let draft = seekDraft {
-                        player.seekTrack(to: draft)
+                bar(row: row, duration: duration)
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Position")
+                    .accessibilityValue(row.spokenValue)
+                    .accessibilityAdjustableAction { direction in
+                        let position = row.fraction * duration
+                        switch direction {
+                        case .increment:
+                            player.seekTrack(to: position + 15)
+                            onUse()
+                        case .decrement:
+                            player.seekTrack(to: position - 15)
+                            onUse()
+                        @unknown default: break
+                        }
+                    }
+                    .accessibilityIdentifier("trackSeekBar")
+                    .id(player.queueView.current?.id)
+                    .onDisappear {
                         seekDraft = nil
+                        setDragging(false)
                     }
-                    setDragging(editing)
-                }
-                .frame(minHeight: 44)
-                .overlay { SongMarks(fractions: songs.marks) }
-                .accessibilityLabel("Position")
-                .accessibilityValue(row.spokenValue)
-                .accessibilityAdjustableAction { direction in
-                    let position = row.fraction * duration
-                    switch direction {
-                    case .increment:
-                        player.seekTrack(to: position + 15)
-                        onUse()
-                    case .decrement:
-                        player.seekTrack(to: position - 15)
-                        onUse()
-                    @unknown default: break
-                    }
-                }
-                .accessibilityIdentifier("trackSeekBar")
-                .id(player.queueView.current?.id)
-                .onDisappear {
-                    seekDraft = nil
-                    setDragging(false)
-                }
             } else {
                 Color.clear.frame(height: 44)
             }
@@ -127,11 +115,48 @@ struct TrackSeekRow: View {
         }
     }
 
+    @ViewBuilder
+    private func bar(row: SeekRow, duration: Double) -> some View {
+        if let press {
+            let touched = player.queueView.current?.id
+            MoodSeekBar(model: press, position: row.fraction * duration, duration: duration) {
+                // The player can go to the next track before SwiftUI removes this bar.
+                guard player.queueView.current?.id == touched else { return }
+                player.seekTrack(to: $0)
+            }
+                .overlay { SongMarks(fractions: songs.marks, inset: 0, height: 4, offset: 18) }
+                .accessibilityElement()
+        } else {
+            Slider(
+                value: Binding(
+                    get: {
+                        playerSeekRow(position: seekDraft ?? row.fraction * duration, durationSeconds: duration, language: appLanguage).fraction * duration
+                    },
+                    set: { seekDraft = $0 }
+                ),
+                in: 0...duration
+            ) { editing in
+                if !editing, let draft = seekDraft {
+                    player.seekTrack(to: draft)
+                    seekDraft = nil
+                }
+                setDragging(editing)
+            }
+            .overlay { SongMarks(fractions: songs.marks) }
+        }
+    }
+
+    /// The times follow the touch on the bar of the player screen.
+    private var shownRow: SeekRow? {
+        guard let position = press?.press?.position, let duration = player.trackDuration else { return row }
+        return playerSeekRow(position: position, durationSeconds: duration, language: appLanguage)
+    }
+
     private var times: some View {
         HStack {
-            time(row?.elapsed)
+            time(shownRow?.elapsed)
             Spacer()
-            time(row?.remaining)
+            time(shownRow?.remaining)
         }
     }
 
@@ -164,17 +189,19 @@ struct TrackSeekRow: View {
 private struct SongMarks: View {
     let fractions: [Double]
     /// The center of the thumb of the system slider moves between two positions at this distance from the ends.
-    private let thumbInset: CGFloat = 14
+    var inset: CGFloat = 14
+    var height: CGFloat = 10
+    /// The mark is below the track, so the thumb does not hide it.
+    var offset: CGFloat = 13
 
     var body: some View {
         GeometryReader { geometry in
-            let width = geometry.size.width - thumbInset * 2
+            let width = geometry.size.width - inset * 2
             ForEach(fractions.indices, id: \.self) { index in
                 Capsule()
                     .fill(.tint)
-                    .frame(width: 2, height: 10)
-                    // The mark is below the track, so the thumb does not hide it.
-                    .position(x: thumbInset + width * fractions[index], y: geometry.size.height / 2 + 13)
+                    .frame(width: 2, height: height)
+                    .position(x: inset + width * fractions[index], y: geometry.size.height / 2 + offset)
             }
         }
         .allowsHitTesting(false)
@@ -254,6 +281,7 @@ struct WindowSeekRow: View {
 struct SeekSlotView: View {
     let player: RadioPlayer
     let model: PlayerScreenView
+    let press: SeekPressModel
     let onShowSongs: () -> Void
     @ScaledMetric(relativeTo: .subheadline) private var textLine = 20.0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -268,7 +296,8 @@ struct SeekSlotView: View {
             .overlay(alignment: .top) {
                 switch PlayerLayout.SeekSlot(source: player.transport) {
                 case .track:
-                    TrackSeekRow(player: player, row: model.seekRow, songs: player.songList, onShowSongs: onShowSongs)
+                    TrackSeekRow(player: player, row: model.seekRow, songs: player.songList, onShowSongs: onShowSongs,
+                                 press: press)
                 case .window:
                     WindowSeekRow(player: player, row: model.windowRow)
                 case .empty:

@@ -80,6 +80,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `QueueContextTitle.swift` | QueueContextTitle gives the name that the saved queue keeps for a Library list, and its text. |
 | `SearchFields.swift` | SearchFields gives the search field list. |
 | `SearchListRunner.swift` | ListRunner runs the effects of each crate list and gives its view (musicindex ADR 0125). |
+| `SeekPress.swift` | SeekPress holds one touch on the track seek bar. SeekLens gives the content of the lens (musicindex ADR 0176). |
 | `SettingsRoot.swift` | SettingsRoot selects the groups, rows and icon tiles of the Settings root. |
 | `StationList.swift` | StationList selects station list actions. |
 | `TrackSection.swift` | TrackSection selects the visible track rows. |
@@ -91,6 +92,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `LibraryActions.swift` | LibraryActions applies Library and queue actions. |
 | `LibraryModel.swift` | LibraryModel connects the Library store to views. |
 | `ListControls.swift` | ListControls shows list sort and view controls. |
+| `MoodSeekBar.swift` | MoodSeekBar shows the track seek bar of the player screen. SeekLensOverlay shows its lens (musicindex ADR 0176). |
 | `MoreSheet.swift` | MoreSheet shows the available item actions. |
 | `PageHeaderView.swift` | PageHeaderView shows the page header and its glow. |
 | `PersonalPlaylistPage.swift` | PersonalPlaylistPage shows and edits a personal playlist. |

@@ -25,6 +25,8 @@
   section in the queue screen and a list in place of the cover.
 - Bar: crosses modules. The controls of each source set the player screen, the lock screen commands, Now Playing,
   the stall rules and the auto-boost moment.
+- Revised: 2026-12-29. §The songs of an episode item 7 and §The seek of an on-demand item: the player screen has the
+  seek bar and the lens of musicindex ADR 0176 in place of the system slider.
 - Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
   Stop button". The screen adds the controls of §The sources and §The player screen. It also adds the live line of
   §The HLS window and the auto-boost line of ADR 0036 §The signals.
@@ -119,8 +121,9 @@ track. A private item with no known medium is an episode.
 5. **Previous** goes to the start of the current song when the position is more than 3 s after that start. Else it
    goes to the start of the song before it. Before the first song, it goes to the start of the episode.
 6. **Next** goes to the start of the next song. After the last song, it plays the next item of the queue.
-7. The seek bar shows one mark at the start of each song, also on the full screen video. The marks are not a control. A
-   list of the songs opens from the player. A tap on a row goes to the start of that song.
+7. The seek bar shows one mark at the start of each song, also on the full screen video. The marks are not a control. On
+   the player screen, they are below the bar. A list of the songs opens from the player. A tap on a row goes to the
+   start of that song.
 8. The player, the mini player and Now Playing show the title, the artist and the cover of a song in its payable range.
    Outside each payable range, and for a song that musicindex cannot resolve, they show the episode.
 9. A song with no image shows the cover of the episode. A song with no artist shows no artist line.
@@ -139,7 +142,11 @@ track. A private item with no known medium is an episode.
 
 1. The seek bar shows the elapsed time at the left side and the remaining time at the right side.
 2. A drag moves the position when the listener releases the bar. Playback continues in the state that it had.
-3. The times have the form of musicindex ADR 0085 R-DATE-1.
+3. The times have the form of musicindex ADR 0085 R-DATE-1. During a touch, they show the position of the touch.
+4. On the player screen, musicindex ADR 0176 owns the look of the bar (R-MOODBAR-2, R-MOODBAR-3) and the lens of a long
+   press (R-SEEKZOOM-1). Each track has the gray bar until the app has the colors. The full screen video keeps the
+   system slider (R-MOODBAR-2 item 5).
+5. A drag that starts on the bar does not move the sheet of the player.
 
 ### The HLS window
 
@@ -292,6 +299,8 @@ Manual check: the lock screen commands that `RadioPlayer` enables follow `transp
 - The case files of the crate and `TransportControlsTests` test each invariant above.
 - The transport model exposes four values for each of the five sources: the main control, the Previous and Next
   action, the seek range and the lock screen commands. A test reads each value.
+- `SeekPressTests` tests the hold, the drag, the release position and the texts of the lens (musicindex ADR 0176
+  R-SEEKZOOM-1). A canceled touch has no test, because UIKit reports it to the view.
 - The song list model exposes one song for each value time split with a remote item. The end of each song is the
   start of the next song. A test uses the 14 splits of the Two For Tunestr episode "Digital Disk"
   (feed `fafd2bfc-98ac-5010-9fcb-7403abfd420a`, track `a1715b0b-adb8-568b-acda-5e7e3528fd00`).

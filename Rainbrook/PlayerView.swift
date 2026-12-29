@@ -11,6 +11,8 @@ struct PlayerView: View {
     @ObservedObject var trackInfo: TrackInfoModel
     /// ADR 0054 §The station list: Play is active only with a selected station.
     private var selectedStation: StationRow? { StationsModel.shared.selected }
+    /// musicindex ADR 0176 R-SEEKZOOM-1: the touch on the seek bar and the lens.
+    @State private var seekPress = SeekPressModel()
     @State private var showingQueue = false
     @State private var showingSongs = false
     @State private var editedStation: StationEditorTarget?
@@ -135,6 +137,8 @@ struct PlayerView: View {
                 }
             }
         }
+        // The lens is above the navigation bar, so it has space also on a phone in landscape.
+        .overlay { SeekLensOverlay(model: seekPress) }
     }
 
     /// ADR 0058 item 99. A turn below a sheet does not open the full screen.
@@ -238,7 +242,7 @@ struct PlayerView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
             // The space below the slot has the touch area of the songs button.
-            SeekSlotView(player: player, model: model) { showingSongs = true }
+            SeekSlotView(player: player, model: model, press: seekPress) { showingSongs = true }
                 .padding(.bottom, 20)
 
             HStack(spacing: 32) {

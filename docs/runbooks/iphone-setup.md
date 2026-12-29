@@ -385,6 +385,7 @@ Complete these checks before normal use of the automation.
 | App task 002, item 2: Pull the track seek bar and lift your finger. | The position changes and no chime plays. |
 | App task 002, item 3: Use **Next** and **Previous** before and after 3 seconds. | **Next** plays the next track. **Previous** returns to the start after 3 seconds, or plays the prior track at the start. |
 | App task 002, item 4: Play the last track to its end. | Playback stops on that track and the primary control shows **Play**. |
+| Hold the track seek bar for a moment, move your finger, then lift it. | The phone vibrates and a lens opens above the bar. The position moves slowly. The track continues at the time that the lens showed (musicindex ADR 0176). |
 | App task 002, item 5: Use track controls on the lock screen. | Elapsed time and total time show. **Previous**, **Next** and the seek bar operate. |
 | App task 002, item 6: Play a station, stop it, then play a track. | The station stops the track. Station **Play** starts the station, and a track tap starts the track. |
 | App task 002, item 7: Start the app again after a track play. | The mini player shows the last track stopped. **Play** continues at its position. |

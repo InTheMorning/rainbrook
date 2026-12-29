@@ -10,6 +10,8 @@ struct PlayerView: View {
     @ObservedObject var player: RadioPlayer
     @ObservedObject private var progress: PlaybackProgress
     @ObservedObject var trackInfo: TrackInfoModel
+    /// Opens the page of the title of the top bar.
+    private let openPage: (PlayerPage) -> Void
     /// ADR 0054 §The station list: Play is active only with a selected station.
     private var selectedStation: StationRow? { StationsModel.shared.selected }
     /// musicindex ADR 0176 R-SEEKZOOM-1: the touch on the seek bar and the lens.
@@ -34,17 +36,19 @@ struct PlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(player: RadioPlayer, trackInfo: TrackInfoModel) {
+    init(player: RadioPlayer, trackInfo: TrackInfoModel, openPage: @escaping (PlayerPage) -> Void) {
         self.player = player
         self.progress = player.progress
         self.trackInfo = trackInfo
+        self.openPage = openPage
     }
 
     private var sourceName: SourceName {
         MusicIndexFFI.sourceName(
             liveItem: player.liveItem,
             queueContextTitle: player.transport.isOnDemand ? QueueContextTitle.shown(player.queueView.contextTitle) : nil,
-            stationName: selectedStation?.name, appName: StationLines.unknownTitle
+            stationName: selectedStation?.name, appName: StationLines.unknownTitle,
+            queueContextPage: player.queueView.contextPage, station: selectedStation?.kind
         )
     }
 
@@ -88,17 +92,7 @@ struct PlayerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    VStack(spacing: 2) {
-                        Text(sourceName.title)
-                            .font(.headline)
-                        if let subtitle = sourceName.subtitle {
-                            Text(subtitle)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .lineLimit(1)
-                    .accessibilityElement(children: .combine)
+                    PlayerBarTitle(source: sourceName, open: openPage)
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Button { dismiss() } label: {
@@ -179,8 +173,9 @@ struct PlayerView: View {
     private var controls: some View {
         let model = player.playerScreenModel
         let links = trackInfo.playerLines
-        let album = trackInfo.albumText
-        let reservesAlbum = PlayerLayout.reservesAlbumLine(source: player.transport, group: player.queueView.current?.group)
+        // ADR 0019: the album of a track or the show of an episode.
+        let thirdLine = trackInfo.albumText ?? links.showTitle
+        let reservesThirdLine = PlayerLayout.reservesThirdLine(source: player.transport, item: player.queueView.current)
         return VStack(spacing: 4) {
             ZStack(alignment: .top) {
                 // R-VIDEO-4 item 2: the source line of an HLS source does not make the cover smaller.
@@ -188,35 +183,34 @@ struct PlayerView: View {
                     Color.clear.frame(height: titleLine + artistLine + sourceLine + 2 * textSpacing)
                 }
                 VStack(spacing: textSpacing) {
-                    Text(trackInfo.lines.title)
-                        .font(.title2.bold())
-                        .lineLimit(1)
-                        // SwiftUI gives a tap near a small button to that button. The title takes its own taps, because it
-                        // opens no page (musicindex ADR 0173 §Open Points item 1).
-                        .contentShape(Rectangle())
-                        .onTapGesture {}
+                    // The touch area of the title is above it, on the cover. A picture in the cover has its own tap.
+                    PlayerLine(text: trackInfo.lines.title, route: links.title?.route, isAccent: links.titleAccent,
+                               font: .title2.bold(), color: .primary, height: titleLine,
+                               touchHeight: player.hasPicture ? PlayerLayout.minimumTouchHeight : PlayerLayout.touchHeight,
+                               touchEdge: .top)
+                        .accessibilityIdentifier("playerTitleLine")
                     if let artist = trackInfo.lines.artist {
-                        PlayerLine(text: artist, route: links.artist?.browserRoute, isAccent: links.artistAccent,
-                                   font: .title3, height: artistLine, touchHeight: PlayerLayout.minimumTouchHeight, touchEdge: .top)
+                        PlayerLine(text: artist, route: links.artist?.route, isAccent: links.artistAccent,
+                                   font: .title3, height: artistLine, touchHeight: PlayerLayout.minimumTouchHeight, touchEdge: nil)
                             .accessibilityIdentifier("playerArtistLine")
                     }
                     if let selection = player.sourceMenu {
-                        // The touch area is above the line, so the line uses only the height of its text. Below an
-                        // artist line with a page, it is below the line. Between the artist line and the album line,
-                        // the line has the minimum touch height, and it covers no other line.
-                        let touchEdge: VerticalEdge? = album != nil || reservesAlbum ? nil : links.artist == nil ? .top : .bottom
+                        // The touch area is above the line, so the line uses only the height of its text. Below a
+                        // line with a page, it is below the line. Between the artist line and the third line, the line
+                        // has the minimum touch height, and it covers no other line.
+                        let isBelowLink = trackInfo.lines.artist == nil ? links.title != nil : links.artist != nil
+                        let touchEdge: VerticalEdge? = thirdLine != nil || reservesThirdLine ? nil : isBelowLink ? .bottom : .top
                         PlayerSourceMenu(selection: selection, touchEdge: touchEdge, select: player.selectSource,
                                          selectQuality: player.selectQuality)
                             .equatable()
                             .padding(touchEdge == .top ? .top : .bottom,
                                      touchEdge == nil ? 0 : min(0, sourceLine - PlayerLayout.touchHeight))
                     }
-                    // ADR 0019: show the album below the artist. No line when there is no album.
-                    if let album {
-                        PlayerLine(text: album, route: links.release?.browserRoute, isAccent: links.releaseAccent,
+                    if let thirdLine {
+                        PlayerLine(text: thirdLine, route: links.release?.browserRoute, isAccent: links.releaseAccent,
                                    font: .subheadline, height: albumLine, touchHeight: PlayerLayout.touchHeight, touchEdge: .bottom)
                             .accessibilityIdentifier("playerAlbumLine")
-                    } else if reservesAlbum {
+                    } else if reservesThirdLine {
                         // The feed answer gives the text later, and then no line below it moves.
                         Color.clear.frame(height: albumLine)
                     }
@@ -361,17 +355,54 @@ struct PlayerView: View {
     }
 }
 
-/// The artist line or the album line (musicindex ADR 0173 R-PLAYERLINK-1 and R-PLAYERLINK-2). With a route, the line is
-/// a button. Its touch area continues over the text at `touchEdge`, which has no action.
+/// The title of the top bar (musicindex ADR 0173 R-PLAYERLINK-5). With a page, it is a button.
+private struct PlayerBarTitle: View {
+    let source: SourceName
+    let open: (PlayerPage) -> Void
+
+    var body: some View {
+        Group {
+            if let page = source.playerPage {
+                Button { open(page) } label: {
+                    text
+                        .frame(minWidth: PlayerLayout.touchHeight, minHeight: PlayerLayout.touchHeight)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                text.accessibilityElement(children: .combine)
+            }
+        }
+        .accessibilityIdentifier("playerBarTitle")
+    }
+
+    private var text: some View {
+        VStack(spacing: 2) {
+            Text(source.title)
+                .font(.headline)
+                .foregroundStyle(source.pageAccent ? Color.accentColor : Color.primary)
+            if let subtitle = source.subtitle {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+    }
+}
+
+/// The title line, the artist line or the third line (musicindex ADR 0173 R-PLAYERLINK-1 and R-PLAYERLINK-2). With a
+/// route, the line is a button. Its touch area continues at `touchEdge`, or at the two edges with nil.
 private struct PlayerLine: View {
     let text: String
     let route: BrowserRoute?
     let isAccent: Bool
     let font: Font
+    var color = Color.secondary
     let height: Double
-    /// The artist line uses the minimum of musicindex ADR 0068 R-TARGET-1, so a tap on the title opens no page.
+    /// The artist line uses the minimum of musicindex ADR 0068 R-TARGET-1, because it is between two other links.
     let touchHeight: Double
-    let touchEdge: VerticalEdge
+    let touchEdge: VerticalEdge?
     @Environment(\.openBrowserRoute) private var openBrowserRoute
 
     var body: some View {
@@ -379,11 +410,12 @@ private struct PlayerLine: View {
             Button { openBrowserRoute(route) } label: {
                 label
                     .frame(minWidth: PlayerLayout.touchHeight, minHeight: touchHeight,
-                           alignment: touchEdge == .top ? .bottom : .top)
+                           alignment: touchEdge == .top ? .bottom : touchEdge == .bottom ? .top : .center)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(touchEdge == .top ? .top : .bottom, min(0, height - touchHeight))
+            .padding(touchEdge == .top ? .top : touchEdge == .bottom ? .bottom : .vertical,
+                     min(0, height - touchHeight) / (touchEdge == nil ? 2 : 1))
         } else {
             label
         }
@@ -392,7 +424,7 @@ private struct PlayerLine: View {
     private var label: some View {
         Text(text)
             .font(font)
-            .foregroundStyle(isAccent ? Color.accentColor : Color.secondary)
+            .foregroundStyle(isAccent ? Color.accentColor : color)
             .lineLimit(1)
             .frame(minHeight: height)
     }

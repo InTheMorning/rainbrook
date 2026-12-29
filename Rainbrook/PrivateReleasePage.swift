@@ -30,6 +30,9 @@ struct LibraryReleasePage: View {
         if show != nil { return library.showEpisodes(feedGuid: feedGuid) }
         return release?.tracks ?? []
     }
+    private var queuePage: QueuePage? {
+        (show == nil ? QueueContextPage.privateRelease(feedGuid: feedGuid) : .libraryShow(feedGuid: feedGuid)).queuePage
+    }
     private var pageTitle: String { release?.title ?? title }
     /// ADR 0058 item 35: from 8 tracks, the page has Reverse, as a public release page has. The page shows each track.
     private var trackSection: TrackSection { TrackSection(kind: .release, count: release?.tracks.count ?? 0) }
@@ -171,10 +174,11 @@ struct LibraryReleasePage: View {
                               titleVisible: $headerTitleVisible) {
             PageActionRow(playState: tracks.isEmpty ? .notAvailable : .available,
                           play: { action in
-                performPagePlay(action, items: tracks.map(\.queueItem), title: pageTitle,
+                performPagePlay(action, items: tracks.map(\.queueItem), title: pageTitle, page: queuePage,
                                 player: player, undoCenter: undoCenter)
             }, shuffle: {
-                playPageItems(shuffledQueueItems(tracks.map(\.queueItem)), title: pageTitle, player: player, undoCenter: undoCenter)
+                playPageItems(shuffledQueueItems(tracks.map(\.queueItem)), title: pageTitle, page: queuePage,
+                              player: player, undoCenter: undoCenter)
             }) {
                 if let release {
                     ReleaseLibraryAction(state: downloads.state(release: release, library: library),
@@ -195,7 +199,7 @@ struct LibraryReleasePage: View {
                         selecting: selection.isActive, selected: selection.selected.contains(track.id),
                         toggle: { selection.toggle(track.id, selectable: selectable) },
                         perform: { act($0, tracks: [track], wholeRelease: false) },
-                        contextTitle: pageTitle)
+                        contextTitle: pageTitle, contextPage: queuePage)
     }
 
     private func act(_ action: MoreAction, tracks affected: [LibraryTrack], wholeRelease: Bool) {

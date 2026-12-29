@@ -137,7 +137,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   because the stream title does not change at a jingle. The screen shows the track
   image or else the station image (ADR 0028). The playback log records the size and the times of each
   artwork download. The visual checks of ADR 0028 are open.
-- ADR 0031 puts the publication date of an episode below the album. It adds a **Support links** button between
+- ADR 0031 puts the publication date of an episode below the title of its show. It adds a **Support links** button between
   AirPlay and a larger **Boost** button. `TrackActions` gives the states of the two buttons from one display state.
   The operator completed the visual checks of ADR 0031 on an iPhone on 2026-11-26.
 - An address of the form `/event?event_id=ID` can name a musicindex relay or curiohoster. The app reads the relay
@@ -209,6 +209,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - A tap on a row of the queue screen plays that row, and a row of **Next from: TITLE** and **History** has the actions
   of a track row (musicindex ADR 0170). A row shows no state icon and no duration, and **Select** starts a Select mode
   with batch actions (musicindex ADR 0171). The human visual checks of the two records are open.
+- The title of the top bar and each text line of the player open their pages, and an episode has a third line with the
+  title of its show (musicindex ADR 0173 and ADR 0019). `QueueContextPage` names a page of a queue context that only the
+  app can open. The human visual checks are open.
 - Each episode row of a show page, of **Library** and of Search shows its publish date (musicindex ADR 0175). The human
   visual check is open.
 - The AppIcon `icon.png` is a copy of `brand/rainbrook-icon-square-1024.png` of musicindex-assets. `scripts/check.sh`

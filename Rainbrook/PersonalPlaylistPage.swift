@@ -78,11 +78,11 @@ private struct PersonalPlaylistContent: View, Equatable {
                                metadata: PageHeaderText.metadata(playlistMetadataLine(updated: nil, language: appLanguage)),
                                titleVisible: $headerTitleVisible) {
                     PageActionRow(playState: actions.play, play: { action in
-                        performPagePlay(action, items: rows.map { $0.entry.track.queueItem }, title: playlist.name,
+                        performPagePlay(action, items: rows.map { $0.entry.track.queueItem }, title: playlist.name, page: queuePage,
                                         player: player, undoCenter: undoCenter)
                     }, shuffle: {
                         let items = shuffledQueueItems(rows.map { $0.entry.track.queueItem })
-                        playPageItems(items, title: playlist.name, player: player, undoCenter: undoCenter)
+                        playPageItems(items, title: playlist.name, page: queuePage, player: player, undoCenter: undoCenter)
                     }) { Color.clear }
                 }
 
@@ -160,8 +160,10 @@ private struct PersonalPlaylistContent: View, Equatable {
     }
 
     private func play(at index: Int) {
-        player.playContext(rows.map { $0.entry.track.queueItem }, at: index, title: playlist?.name ?? name)
+        player.playContext(rows.map { $0.entry.track.queueItem }, at: index, title: playlist?.name ?? name, page: queuePage)
     }
+
+    private var queuePage: QueuePage? { QueueContextPage.personalPlaylist(id: id).queuePage }
 
     private func move(_ source: IndexSet, _ destination: Int) {
         undoCenter.action()

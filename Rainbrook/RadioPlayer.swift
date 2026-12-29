@@ -541,13 +541,14 @@ final class RadioPlayer: ObservableObject {
 
     /// ADR 0034 §Start, add and remove item 1: starts the selected context item.
     @discardableResult
-    func playContext(_ items: [QueueItem], at index: Int, title: String? = nil,
+    func playContext(_ items: [QueueItem], at index: Int, title: String? = nil, page: QueuePage?,
                      clearUpNext: Bool = false) -> [IndexedQueueItem] {
         guard items.indices.contains(index) else { return [] }
         if plays.current?.itemId != items[index].id { leaveTrackPlay(ended: false) }
         stop()
         updatePlays(.seek(position: 0))
-        let result = updateQueue(.startContext(items: items, index: UInt32(index), title: title, clearUpNext: clearUpNext))
+        let result = updateQueue(.startContext(items: items, index: UInt32(index), title: title, clearUpNext: clearUpNext,
+                                               page: page))
         startTrack()
         if case .removed(let items) = result { return items }
         return []

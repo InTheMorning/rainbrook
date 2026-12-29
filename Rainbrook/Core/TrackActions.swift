@@ -87,6 +87,8 @@ public struct TrackActions: Equatable, Sendable {
     public let song: TrackSong?
     /// The feed of the song of a live stream (musicindex ADR 0173 R-PLAYERLINK-4). Nil for a queue track.
     public let songFeed: PlayerSongFeed?
+    /// The track GUID of the same song (musicindex ADR 0173 R-PLAYERLINK-6).
+    public let songTrack: String?
     /// The title of the track of a live stream, also when no boost is possible. Nil for a queue track.
     public let songTitle: String?
 
@@ -113,6 +115,7 @@ public struct TrackActions: Equatable, Sendable {
             boostTarget = nil
             song = nil
             songFeed = nil
+            songTrack = nil
             songTitle = nil
             return
         }
@@ -122,6 +125,7 @@ public struct TrackActions: Equatable, Sendable {
         songTitle = track.title
         song = trackSongSelect(queue: nil, title: track.title, payload: payload)
         songFeed = playerSongFeed(queue: nil, payload: payload)
+        songTrack = playerSongTrack(queue: nil, payload: payload)
     }
 
     /// A queue track plays. `target` is the manual target of the play: `BoostPlayValues.manualTarget` gives it
@@ -131,6 +135,7 @@ public struct TrackActions: Equatable, Sendable {
         self.episodeBoost = episodeBoost
         song = nil
         songFeed = nil
+        songTrack = nil
         songTitle = nil
         boostTarget = target
         supportLinks = infoMenuSupportLinks(queuePlay: true, track: nil, valueEnded: false)

@@ -247,11 +247,12 @@ private struct BrowserPage: View {
                                   play: { action in
                         withPagePlayItems { items, title in
                             performPagePlay(action, items: items, selected: headerKind == .artist ? nil : pageRows.count,
-                                            title: title, player: player, undoCenter: undoCenter)
+                                            title: title, page: route.queuePage(title: title), player: player, undoCenter: undoCenter)
                         }
                     }, shuffle: {
                         withPagePlayItems { items, title in
-                            playPageItems(shuffledQueueItems(items), title: title, player: player, undoCenter: undoCenter)
+                            playPageItems(shuffledQueueItems(items), title: title, page: route.queuePage(title: title),
+                                          player: player, undoCenter: undoCenter)
                         }
                     }) {
                         if actions.right == .library, let guid = route.libraryFeedGuid {
@@ -423,7 +424,8 @@ private struct BrowserPage: View {
                     clear()
                     if selection.isActive { selection.toggle(track.id, selectable: selectable) }
                     else if let queue = page.queue(startingAt: track.row.id) {
-                        player.playContext(queue.items, at: queue.start, title: page.header?.title ?? title)
+                        let pageTitle = page.header?.title ?? title
+                        player.playContext(queue.items, at: queue.start, title: pageTitle, page: route.queuePage(title: pageTitle))
                     }
                 },
                 perform: { action, track in act(action, rows: [track], anchorID: track.id) }

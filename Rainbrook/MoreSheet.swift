@@ -143,17 +143,17 @@ func addToUpNext(_ action: MoreAction, items: [QueueItem], selected: Int? = nil,
 }
 
 @MainActor
-func playPageItems(_ items: [QueueItem], title: String, player: RadioPlayer, undoCenter: UndoCenter) {
-    let removed = player.playContext(items, at: 0, title: title, clearUpNext: true)
+func playPageItems(_ items: [QueueItem], title: String, page: QueuePage?, player: RadioPlayer, undoCenter: UndoCenter) {
+    let removed = player.playContext(items, at: 0, title: title, page: page, clearUpNext: true)
     undoCenter.removedFromQueue(removed)
 }
 
 @MainActor
 func performPagePlay(_ action: PlayButtonAction, items: [QueueItem], selected: Int? = nil, title: String,
-                     player: RadioPlayer, undoCenter: UndoCenter) {
+                     page: QueuePage?, player: RadioPlayer, undoCenter: UndoCenter) {
     switch action {
     case .play:
-        playPageItems(items, title: title, player: player, undoCenter: undoCenter)
+        playPageItems(items, title: title, page: page, player: player, undoCenter: undoCenter)
     case .playNext:
         addToUpNext(.playNext, items: items, selected: selected, player: player, undoCenter: undoCenter,
                     startIfIdle: true)

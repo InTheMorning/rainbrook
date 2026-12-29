@@ -119,6 +119,8 @@ final class PlayerLinesTests: XCTestCase {
         pairing.receive(payload: payload("block"), audioAt: nil, liveAt: nil)
         XCTAssertEqual(TrackActions(track: track, valueEnded: false, pairing: pairing).songFeed,
                        PlayerSongFeed(feedGuid: "song-feed", group: .music))
+        XCTAssertEqual(TrackActions(track: track, valueEnded: false, pairing: pairing).songTrack, "song-item")
+        XCTAssertNil(TrackActions(track: track, valueEnded: true, pairing: pairing).songTrack)
         XCTAssertNil(TrackActions(track: track, valueEnded: true, pairing: pairing).songFeed)
         XCTAssertNil(TrackActions(onDemandTarget: nil).songFeed)
         pairing.receive(payload: payload("dead", dead: true), audioAt: nil, liveAt: nil)
@@ -195,6 +197,77 @@ final class PlayerLinesTests: XCTestCase {
         XCTAssertNil(album(feed("a", title: "")))
         XCTAssertNil(album(feed("a"), group: .podcast))
         XCTAssertNil(album(feed("a"), song: true))
+    }
+
+    private func queueLines(_ group: MediumGroup, feedGuid: String = "a", song: Bool = false, feed: PlayFeed?) -> PlayerLines {
+        let item = QueueItem(group: group, feedGuid: feedGuid, trackGuid: "t", title: "Item",
+                             audioURL: URL(string: "https://example.com/song.mp3")!)
+        return playerLines(input: .queue(item: item, title: song ? "Song" : "Item", artist: "Host", hasShownSong: song, feed: feed))
+    }
+
+    func testTheLinesOfAnEpisodeOpenTheEpisodeAndTheShow() {
+        let lines = queueLines(.podcast, feed: feed("a", title: "Show"))
+        XCTAssertEqual(lines.title?.route, .podcast(target: .episode(feedGuid: "a", trackGuid: "t", title: "Item")))
+        XCTAssertEqual(lines.artist?.route, .podcast(target: .show(feedGuid: "a", title: "Show")))
+        XCTAssertEqual(lines.showTitle, "Show")
+        XCTAssertEqual(lines.release?.browserRoute, .podcast(target: .show(feedGuid: "a", title: "Show")))
+        XCTAssertFalse(lines.titleAccent || lines.artistAccent || lines.releaseAccent)
+    }
+
+    func testASongOfAnEpisodeHasOnlyTheLinkOfTheShow() {
+        let lines = queueLines(.podcast, song: true, feed: feed("a", title: "Show"))
+        XCTAssertNil(lines.title)
+        XCTAssertNil(lines.artist)
+        XCTAssertEqual(lines.showTitle, "Show")
+        XCTAssertNotNil(lines.release)
+    }
+
+    func testTheTitleOfATrackOpensItsReleaseAndAPrivateTrackHasNoLink() {
+        XCTAssertEqual(queueLines(.music, feed: nil).title?.route, .release(feedGuid: "a", title: "Item", trackGuid: "t"))
+        let hidden = queueLines(.music, feedGuid: "private:a", feed: nil)
+        XCTAssertNil(hidden.title)
+        XCTAssertNil(hidden.release)
+    }
+
+    /// musicindex ADR 0173 R-PLAYERLINK-5. The queue gives the page back after a store and a load.
+    func testTheTitleOfTheTopBarOpensThePageOfTheContext() throws {
+        func opened(_ page: QueuePage?) throws -> PlayerPage? {
+            let queue = PlaybackQueue()
+            let item = QueueItem(group: .music, feedGuid: "a", trackGuid: "t", title: "T", audioURL: URL(string: "https://example.com/a.mp3")!)
+            _ = queue.update(event: .startContext(items: [item], index: 0, title: "Context", clearUpNext: false, page: page))
+            let stored = PlaybackQueue.read(bytes: queue.toJson()).view()
+            return sourceName(liveItem: nil, queueContextTitle: stored.contextTitle, stationName: "Station", appName: "App",
+                              queueContextPage: stored.contextPage).playerPage
+        }
+        let same: [BrowserRoute] = [
+            .artistName(key: "k", name: "N"), .artistPublisher(feedGuid: "p", name: "N"), .curator(feedGuid: "c", name: "C"),
+            .release(feedGuid: "r", title: "Context"), .playlist(feedGuid: "l", title: "Context"),
+            .podcast(target: .show(feedGuid: "s", title: "Context")), .personalPlaylist(id: "id \"1\"", name: "Context"),
+            .privateRelease(feedGuid: "private:r", title: "Context"),
+        ]
+        for route in same { XCTAssertEqual(try opened(route.queuePage(title: "Context")), .route(route)) }
+        XCTAssertEqual(try opened(BrowserRoute.release(feedGuid: "r", title: "Old", trackGuid: "t").queuePage(title: "Context")),
+                       .route(.release(feedGuid: "r", title: "Context")))
+        XCTAssertEqual(try opened(BrowserRoute.podcast(target: .episode(feedGuid: "s", trackGuid: "e", title: "E")).queuePage(title: "Context")),
+                       .route(.podcast(target: .show(feedGuid: "s", title: "Context"))))
+        XCTAssertEqual(try opened(QueueContextPage.singlesOfArtist(feedGuid: "p").queuePage),
+                       .route(.artistPublisher(feedGuid: "p", name: "Context", section: .singles)))
+        XCTAssertEqual(try opened(QueueContextPage.singlesOfName(key: "k").queuePage),
+                       .route(.artistName(key: "k", name: "Context", section: .singles)))
+        XCTAssertEqual(try opened(QueueContextPage.library.queuePage), .library)
+        XCTAssertEqual(try opened(QueueContextPage.libraryShow(feedGuid: "s").queuePage), .libraryShow(feedGuid: "s", title: "Context"))
+        XCTAssertNil(try opened(nil))
+        XCTAssertNil(try opened(.app(value: "a value of a later version")))
+    }
+
+    func testAStationFromAFeedOpensItsPageAndATypedStationDoesNot() {
+        func source(_ kind: StationKind) -> SourceName {
+            sourceName(liveItem: nil, queueContextTitle: nil, stationName: "Station", appName: "App", station: kind)
+        }
+        let feed = source(.feed(group: .music, feedGuid: "f"))
+        XCTAssertEqual(feed.playerPage, .route(.release(feedGuid: "f", title: "Station")))
+        XCTAssertTrue(feed.pageAccent)
+        XCTAssertNil(source(.typed).playerPage)
     }
 
     func testTheRoutesOpenTheirPages() {

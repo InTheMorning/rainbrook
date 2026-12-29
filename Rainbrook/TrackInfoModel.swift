@@ -43,18 +43,20 @@ final class TrackInfoModel: ObservableObject {
                 supportLinks: boost.actions.supportLinks, station: station)
     }
 
-    /// The pages and the colors of the artist line and the album line. The crate gives them (musicindex ADR 0173).
+    /// The pages and the colors of the text lines. The crate gives them (musicindex ADR 0173).
     var playerLines: PlayerLines {
-        let isLiveStream = !displaySource.isOnDemand
-        let item = isLiveStream ? nil : queueItem
-        return MusicIndexFFI.playerLines(input: PlayerLinesInput(
-            song: isLiveStream ? liveSongFeed.source : playerSongFeed(queue: item, payload: nil),
-            title: item?.title ?? lines.title, artistText: lines.artist ?? "", isLiveStream: isLiveStream,
-            feed: isLiveStream ? liveSongFeed.feed : infoFeed.feed
+        guard displaySource.isOnDemand else {
+            return MusicIndexFFI.playerLines(input: PlayerLinesInput(
+                song: liveSongFeed.source, title: lines.title, artistText: lines.artist ?? "", isLiveStream: true,
+                feed: liveSongFeed.feed, trackGuid: boost.actions.songTrack
+            ))
+        }
+        return MusicIndexFFI.playerLines(input: .queue(
+            item: queueItem, title: lines.title, artist: lines.artist, hasShownSong: shownSong != nil, feed: infoFeed.feed
         ))
     }
 
-    /// The text of the album line. For a live stream, only the relay track gives it (ADR 0019).
+    /// The album of the current track, also for the queue screen. For a live stream, only the relay track gives it (ADR 0019).
     var albumText: String? {
         guard displaySource.isOnDemand, let item = queueItem else { return lines.album }
         return PlayerLayout.queueAlbum(item: item, hasShownSong: shownSong != nil, feed: infoFeed.feed)

@@ -61,7 +61,7 @@
 
 ### The date line
 
-6. `TrackLines` has an optional date. The player screen shows it below the album, on one line, in a smaller
+6. `TrackLines` has an optional date. The player screen shows it below the title of the show, on one line, in a smaller
    secondary style than the album.
 7. The line has the date only, with no label. The app formats the day in the medium date style of the iPhone
    language, for example "Nov 12, 2026". The format uses the Gregorian calendar in UTC, so the shown day is the day
@@ -159,7 +159,7 @@ item as open until a person completes that check.
 
 The operator completed each item on an iPhone with build `e42763d` on 2026-11-26.
 
-- While an episode plays, the date shows below the album, for example "Nov 12, 2026". While a song plays, no date
+- While an episode plays, the date shows below the title of the show, for example "Nov 12, 2026". While a song plays, no date
   line shows.
 - The button row shows AirPlay, **Support links** and **Boost**, in that sequence. The **Boost** button is the
   largest of the three.

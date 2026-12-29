@@ -463,6 +463,7 @@ struct LibraryTrackRow: View {
     let toggle: () -> Void
     let perform: (MoreAction) -> Void
     var contextTitle = QueueContextTitle.tracks.rawValue
+    var contextPage = QueueContextPage.library.queuePage
     @State private var showingMore = false
 
     var body: some View {
@@ -476,7 +477,7 @@ struct LibraryTrackRow: View {
             Button {
                 if selecting { toggle() }
                 else if let index = tracks.firstIndex(where: { $0.id == track.id }) {
-                    player.playContext(tracks.map(\.queueItem), at: index, title: contextTitle)
+                    player.playContext(tracks.map(\.queueItem), at: index, title: contextTitle, page: contextPage)
                 }
             } label: {
                 HStack {

@@ -87,7 +87,7 @@ struct RootView: View {
             }
         }
         .sheet(isPresented: $showingPlayer) {
-            PlayerView(player: player, trackInfo: trackInfo)
+            PlayerView(player: player, trackInfo: trackInfo, openPage: openPage)
                 .environment(\.openBrowserRoute, OpenBrowserRoute(owner: "player") { openRoute($0) })
         }
         // musicindex ADR 0172 R-PUSH-1 item 5: a tap on a notification opens the show and starts no playback.
@@ -106,6 +106,25 @@ struct RootView: View {
         .environmentObject(DownloadModel.shared)
         // musicindex ADR 0141: the rows mark the track that plays now. The value changes only with the track.
         .environment(\.nowPlayingTrackGuid, player.transport.isOnDemand ? player.queueView.current?.trackGuid : nil)
+    }
+
+    /// musicindex ADR 0173 R-PLAYERLINK-5: the page of the title of the top bar of the player.
+    private func openPage(_ page: PlayerPage) {
+        switch page {
+        case .route(let route): openRoute(route)
+        case .library:
+            showingPlayer = false
+            select(.library)
+            libraryRootReset += 1
+        case .libraryShow(let guid, let title):
+            if let show = library.contents.lists.podcasts.shows.first(where: { $0.feedGuid == guid }) {
+                openRoute(.libraryShow(show))
+            } else if isPrivateKey(key: guid) {
+                openRoute(.privateRelease(feedGuid: guid, title: title))
+            } else {
+                openRoute(.podcast(target: .show(feedGuid: guid, title: title)))
+            }
+        }
     }
 
     private func openRoute(_ route: BrowserRoute) {

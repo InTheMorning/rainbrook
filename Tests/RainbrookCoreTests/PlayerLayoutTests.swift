@@ -24,4 +24,18 @@ final class PlayerLayoutTests: XCTestCase {
         XCTAssertTrue(PlayerLayout.reservesSourceLine(source: .hlsStation))
         XCTAssertFalse(PlayerLayout.reservesSourceLine(source: .track))
     }
+
+    /// ADR 0019: the text of the third line comes later, and no line below it moves.
+    func testAnItemWithAnIndexFeedKeepsTheSpaceOfTheThirdLine() {
+        func reserves(_ source: TransportSource, _ group: MediumGroup, feed: String = "feed") -> Bool {
+            PlayerLayout.reservesThirdLine(source: source, item: QueueItem(
+                group: group, feedGuid: feed, trackGuid: "t", title: "T", audioURL: URL(string: "https://example.com/a.mp3")!
+            ))
+        }
+        XCTAssertTrue(reserves(.track, .music))
+        XCTAssertTrue(reserves(.episode, .podcast))
+        XCTAssertFalse(reserves(.episode, .podcast, feed: "private:feed"))
+        XCTAssertFalse(reserves(.icecastStation, .music))
+        XCTAssertFalse(PlayerLayout.reservesThirdLine(source: .track, item: nil))
+    }
 }

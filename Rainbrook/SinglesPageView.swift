@@ -91,7 +91,7 @@ struct SinglesPageView: View {
             if items.isEmpty { failure = true }
             else {
                 playPageItems(shuffled ? shuffledQueueItems(items) : items, title: page.artist,
-                              player: player, undoCenter: undoCenter)
+                              page: BrowserRoute.singles(route).queuePage(title: page.artist), player: player, undoCenter: undoCenter)
             }
         }
     }

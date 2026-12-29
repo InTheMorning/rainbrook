@@ -34,14 +34,15 @@ public enum PlayerLayout {
     /// an Icecast source cannot.
     public static func reservesSourceLine(source: TransportSource) -> Bool { !source.isOnDemand }
 
-    /// A music queue item keeps the space of the album line, because its text comes with the feed answer
-    /// (musicindex ADR 0173).
-    public static func reservesAlbumLine(source: TransportSource, group: MediumGroup?) -> Bool {
-        source.isOnDemand && group == .music
+    /// A queue item keeps the space of the third line, because its text comes with the feed answer (ADR 0019). The app
+    /// reads no index feed for a private item, so that item keeps no space.
+    public static func reservesThirdLine(source: TransportSource, item: QueueItem?) -> Bool {
+        guard source.isOnDemand, let item else { return false }
+        return !isPrivateKey(key: item.feedGuid)
     }
 
     /// The album line of a queue item: the title of its feed. An episode, a song in an item and an answer of a
-    /// different feed have no album line (ADR 0019).
+    /// different feed have no album (ADR 0019).
     public static func queueAlbum(item: QueueItem, hasShownSong: Bool, feed: PlayFeed?) -> String? {
         guard item.group == .music, !hasShownSong, let feed, feed.feedGuid == item.feedGuid,
               let title = feed.title, !title.isEmpty else { return nil }

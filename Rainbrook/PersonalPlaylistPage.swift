@@ -3,41 +3,73 @@ import SwiftUI
 import MusicIndexFFI
 import RainbrookCore
 
+/// Reads the models, and draws the page again only when a value of the page changed. The Library model changes at each
+/// text in Search, also while this page is open in another tab.
 @MainActor
 struct PersonalPlaylistPage: View {
-    @EnvironmentObject private var undoCenter: UndoCenter
     let id: String
     let name: String
     let player: RadioPlayer
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
-    @State private var selection = ListSelection()
-    @State private var addingTracks: [LibraryTrack]?
-    @State private var showsAll = false
-    @State private var headerTitleVisible = true
 
-    private var playlist: PersonalPlaylist? { playlists.contents.playlist(id: id) }
-    private var rows: [PersonalEntryRow] { playlist?.entries.map { PersonalEntryRow(entry: $0) } ?? [] }
-    /// The listener edits the order of a personal playlist, so the crate gives no Reverse (task 015 §Operator choices).
-    private var trackSection: TrackSection { TrackSection(kind: .personalPlaylist, count: rows.count) }
-    private var shownRows: [PersonalEntryRow] {
-        trackSection.indexes(showsAll: showsAll, reversed: false).map { rows[$0] }
+    var body: some View {
+        let playlist = playlists.contents.playlist(id: id)
+        PersonalPlaylistContent(
+            input: .init(id: id, name: name, playlist: playlist, actions: actions(playlist),
+                         errors: [playlists.error, library.error].compactMap { $0 }),
+            player: player, playlists: playlists, library: library, downloads: downloads
+        )
+        .equatable()
     }
-    private var selectable: Set<String> { Set(rows.map(\.id)) }
-    private var selected: [PersonalEntryRow] { rows.filter { selection.selected.contains($0.id) } }
 
-    private var actions: PageActions {
-        let tracks: [String?] = rows.map { $0.entry.track.trackGuid }
+    private func actions(_ playlist: PersonalPlaylist?) -> PageActions {
+        let tracks: [String?] = playlist?.entries.map { $0.track.trackGuid } ?? []
         let states = pageDownloads(trackGuids: tracks, trackCount: tracks.count) {
             downloads.state(trackGuid: $0, library: library)
         }
         return pageActions(kind: .personalPlaylist, canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
                            trackCount: UInt32(clamping: tracks.count), downloads: states, privateFeed: false, language: appLanguage)
     }
+}
+
+private struct PersonalPlaylistContent: View, Equatable {
+    struct Input: Equatable, Sendable {
+        let id: String
+        let name: String
+        let playlist: PersonalPlaylist?
+        let actions: PageActions
+        let errors: [String]
+    }
+
+    @EnvironmentObject private var undoCenter: UndoCenter
+    let input: Input
+    let player: RadioPlayer
+    // This view does not observe the models. `input` has each value that it shows.
+    let playlists: PersonalPlaylistsModel
+    let library: LibraryModel
+    let downloads: DownloadModel
+    @State private var selection = ListSelection()
+    @State private var addingTracks: [LibraryTrack]?
+    @State private var showsAll = false
+    @State private var headerTitleVisible = true
+
+    nonisolated static func == (left: Self, right: Self) -> Bool { left.input == right.input }
+
+    private var id: String { input.id }
+    private var name: String { input.name }
+    private var playlist: PersonalPlaylist? { input.playlist }
+    private var rows: [PersonalEntryRow] { playlist?.entries.map { PersonalEntryRow(entry: $0) } ?? [] }
+    private var selectable: Set<String> { Set(rows.map(\.id)) }
+    private var selected: [PersonalEntryRow] { rows.filter { selection.selected.contains($0.id) } }
 
     var body: some View {
-        let actions = actions
+        let actions = input.actions
+        let rows = rows
+        // The listener edits the order of a personal playlist, so the crate gives no Reverse (task 015 §Operator choices).
+        let section = TrackSection(kind: .personalPlaylist, count: rows.count)
+        let shownRows = section.indexes(showsAll: showsAll, reversed: false).map { rows[$0] }
         List {
             if let playlist {
                 PageHeaderView(kind: .personalPlaylist, title: playlist.name, isExplicit: false, subtitle: nil,
@@ -54,9 +86,8 @@ struct PersonalPlaylistPage: View {
                     }) { Color.clear }
                 }
 
-                if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
-                if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
-                tracksSection(playlist)
+                ForEach(input.errors, id: \.self) { Text($0).foregroundStyle(Color(token: ColorTokens.danger)) }
+                tracksSection(playlist, rows: rows, shownRows: shownRows, showAllTitle: showsAll ? nil : section.showAllTitle)
             } else {
                 Text("This playlist was deleted.").foregroundStyle(.secondary)
             }
@@ -79,7 +110,9 @@ struct PersonalPlaylistPage: View {
         .navigationBarTitleDisplayMode(.inline)
         .libraryRowActions(player: player)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if playlist != nil, selection.isActive { selectionBar }
+            if playlist != nil, selection.isActive {
+                PersonalSelectionBar(selected: selected, perform: { act($0, on: selected) }, done: { selection.end() })
+            }
         }
         .sheet(isPresented: Binding(get: { addingTracks != nil }, set: { if !$0 { addingTracks = nil } })) {
             if let addingTracks {
@@ -88,7 +121,8 @@ struct PersonalPlaylistPage: View {
         }
     }
 
-    private func tracksSection(_ playlist: PersonalPlaylist) -> some View {
+    private func tracksSection(_ playlist: PersonalPlaylist, rows: [PersonalEntryRow], shownRows: [PersonalEntryRow],
+                               showAllTitle: String?) -> some View {
         Section {
             ForEach(shownRows) { row in
                 PersonalTrackRow(row: row, entries: playlist.entries, selecting: selection.isActive,
@@ -101,8 +135,8 @@ struct PersonalPlaylistPage: View {
                     .moveDisabled(playlist.entries.count < 2)
             }
             .onMove(perform: move)
-            if !showsAll, let title = trackSection.showAllTitle {
-                Button(title) { showsAll = true }.frame(minHeight: 44)
+            if let showAllTitle {
+                Button(showAllTitle) { showsAll = true }.frame(minHeight: 44)
             }
         } footer: {
             if let total = pageTotalText(durations: rows.map { $0.entry.track.durationSeconds }, language: appLanguage) {
@@ -123,20 +157,6 @@ struct PersonalPlaylistPage: View {
         case .follow, .report: break
         default: break
         }
-    }
-
-    private var selectionBar: some View {
-        let tracks = selected.map(\.entry.track)
-        return SelectionBar(count: selected.count, unit: .track, removesFromPlaylist: true,
-                            canAdd: tracks.contains { !library.contains(trackGuid: $0.trackGuid) },
-                            canRemove: !selected.isEmpty,
-                            canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
-                            canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
-                            download: { act(.download, on: selected) },
-                            removeDownload: { act(.removeDownload, on: selected) },
-                            done: { selection.end() },
-                            add: { act(.addToLibrary, on: selected) },
-                            remove: { act(.removeFromPlaylist, on: selected) })
     }
 
     private func play(at index: Int) {
@@ -173,6 +193,28 @@ struct PersonalPlaylistPage: View {
 private struct PersonalEntryRow: Identifiable, Sendable {
     let entry: PersonalPlaylistEntry
     var id: String { entry.id }
+}
+
+private struct PersonalSelectionBar: View {
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var downloads: DownloadModel
+    let selected: [PersonalEntryRow]
+    let perform: (MoreAction) -> Void
+    let done: () -> Void
+
+    var body: some View {
+        let tracks = selected.map(\.entry.track)
+        SelectionBar(count: selected.count, unit: .track, removesFromPlaylist: true,
+                     canAdd: tracks.contains { !library.contains(trackGuid: $0.trackGuid) },
+                     canRemove: !selected.isEmpty,
+                     canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
+                     canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
+                     download: { perform(.download) },
+                     removeDownload: { perform(.removeDownload) },
+                     done: done,
+                     add: { perform(.addToLibrary) },
+                     remove: { perform(.removeFromPlaylist) })
+    }
 }
 
 private struct PersonalTrackRow: View {

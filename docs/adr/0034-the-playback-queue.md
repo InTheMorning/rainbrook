@@ -1,7 +1,7 @@
 # ADR 0034: The playback queue
 
 - Status: accepted. `PlaybackQueue`, its file store, the queue screen and the queue actions have code (app task 005
-  and app task 008). The visual acceptance criteria are open.
+  and app task 008). §The Play button of a page has no code. The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Revised: 2026-12-07. §The end of the queue item 2: the switch **Then play the station** becomes the setting
@@ -25,6 +25,10 @@
   the row, the words and Select mode.
 - Revised: 2026-12-29. §The preload of the next item is new. Operator words of 2026-12-29: "rainbrook should also
   preload playlist songs in advance to avoid stalling between each track".
+- Revised: 2026-12-29. §The Play button of a page is new. A tap on the large Play button of a page removes the items of
+  **Queue**. Before this change, each new context kept **Queue**. A tap on one track still keeps it.
+- Operator decision, 2026-12-29, relayed by the orchestrator session: items 1 to 6 of §The Play button of a page, except
+  the parts that the section "Open points" names.
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -80,13 +84,43 @@ empty, the next item of the context plays.
 ### Start, add and remove
 
 1. A tap on a track of an album or a playlist makes that list the context. The tapped track is the current item.
-   The new context replaces the old context. **Queue** stays.
+   The new context replaces the old context. **Queue** stays. §The Play button of a page gives the start of a full page.
 2. **Play Next** puts an item at the start of **Queue**. **Add to Queue** puts an item at the end of **Queue**.
 3. The listener can reorder **Queue** and remove an item from it. The queue screen uses the shared list rules
    below.
 4. **Clear** removes all items of **Queue**. The context stays. **Clear** and the swipe delete of an item show the
    undo pill of ADR 0058 item 59. **Undo** puts back each removed item at its position. An item that plays at that
    time does not come back.
+
+### The Play button of a page
+
+This section applies to Rainbrook and to Rainbrook for Android. The **Play button** is the large button in the center of
+the action row (musicindex ADR 0166 R-PAGEHEADER-3). A release page, a show page, an artist page, a public playlist page
+and a personal playlist page have this button. The **tracks of the page** are the tracks that **Play** starts on that
+page, in the same sequence.
+
+1. The Play button has three actions:
+   - **Play** makes the tracks of the page the new context and removes all items of **Queue**. The first track of the
+     page plays.
+   - **Play Next** puts the tracks of the page at the start of **Queue** (§Start, add and remove item 2).
+   - **Add to Queue** puts the tracks of the page at the end of **Queue** (§Start, add and remove item 2).
+2. A tap does the action that the setting **Play button** selects. The default is **Play**.
+3. A long press opens a menu with the three actions, in the sequence of item 1. The menu is the same for each value of
+   the setting. A screen reader gives the three actions without a long press.
+4. The button shows the text and the glyph of the selected action. The glyphs of **Play Next** and **Add to Queue** are
+   the glyphs of the same actions in ⋯ (musicindex ADR 0166 R-PAGEHEADER-1 item 3).
+5. When **Play** removes one item or more, the undo pill shows (musicindex ADR 0174 R-NOTICE-2). Its text is the text of
+   **Clear**. **Undo** puts back each removed item at its position in **Queue**. The new context continues to play. When
+   **Queue** is empty, no pill shows.
+6. **Play Next** and **Add to Queue** show the pill of the same actions in ⋯ (musicindex ADR 0174 R-NOTICE-4 and
+   R-NOTICE-6). They do not start the playback. ⋯ keeps its two actions.
+7. The setting is in the screen **Playback** of Settings, after **At end of queue**. Its values are **Play**,
+   **Play Next** and **Add to Queue**. A change applies immediately, on each page. The line below its name is:
+   "Sets what a tap on the large button of a page does. Press and hold the button to choose Play, Play Next or Add to
+   Queue."
+8. When the page cannot play, the Play button is not available, and it opens no menu.
+9. musicindex-lib holds the queue rule of **Play** and its undo (musicindex ADR 0117 R-CORE-1). The apps hold no copy of
+   it.
 
 ### The end of the queue
 
@@ -147,10 +181,11 @@ selected it on 2026-12-12.
 ### The words
 
 The queue shows these words: **Queue**, **Next from: TITLE** or **Next** with no title (musicindex ADR 0171
-R-QUEUELOOK-2), **Play Next**, **Add to Queue**, **Clear**, **History**, **At end of queue**, **Stop**,
-**Play selected station** and **Repeat**. Each word needs a glossary row, or an entry in "Shown Words With No Row",
-before it ships (musicindex ADR 0087 R-WORD-13). The glossary of musicindex has the words of the sections and their
-actions. The words of the setting **At end of queue** are open until musicindex records them.
+R-QUEUELOOK-2), **Play Next**, **Add to Queue**, **Clear**, **History**, **At end of queue**, **Stop**, **Play selected
+station** and **Repeat**. §The Play button of a page adds **Play button** and its line. Each word needs a glossary row,
+or an entry in "Shown Words With No Row", before it ships (musicindex ADR 0087 R-WORD-13). The glossary of musicindex
+has the words of the sections and their actions. The words of the settings **At end of queue** and **Play button** are
+open until musicindex records them.
 
 ### The shared interface rules
 
@@ -172,6 +207,8 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 - **A second `AVPlayer` for the next item.** The video layer, the observers and the background sound of the app use one
   player. A change of the player at each track must move all of them.
 - **Preload the full next track.** It uses mobile data for a track that the listener possibly does not play.
+- **Keep Queue after a tap on the Play button.** The items of **Queue** then play after the first track of the release.
+  The operator decided against it on 2026-12-29.
 - **Play the station at the end by default.** A radio app can do that, but a stream that starts by itself uses data
   and can surprise the listener. The operator approved the default off.
 
@@ -185,11 +222,13 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 
 ## Invariants
 
-These rules apply while this decision is current. `PlaybackQueueTests` enforces each rule, except the two rules on
-a station and on the end of the queue. The app task that starts a station or the end of the queue tests them:
+These rules apply while this decision is current. `PlaybackQueueTests` enforces each rule, except the two rules on a
+station and on the end of the queue. The app task that starts a station or the end of the queue tests them. The rule on
+the Play button has no test until its code exists:
 
 - **Queue** plays before the next item of the context.
-- A new context keeps **Queue**.
+- A context that starts from a tap on one track keeps **Queue**.
+- **Play** of the Play button removes all items of **Queue**, and **Undo** puts them back.
 - A station or a live item does not enter the queue, and it does not change the queue.
 - At the end of the queue, **Stop** stops playback, **Play selected station** starts the station and **Repeat**
   plays the first item of the context.
@@ -210,6 +249,9 @@ and 2). No test executes `AVPlayer`, so the visual checks below replace a test f
   that plays (item 4).
 - `QueuePreloadTests`: the preload follows each change of the queue and does not change the queue. It starts only at the
   times of item 2.
+- A musicindex-lib test: a start of a context that clears **Queue** gives the removed items, and the undo puts back each
+  item at its position. A start from one track keeps **Queue**.
+- A Core test: the setting **Play button** has the default **Play**. Each value gives its action, text and glyph.
 - `scripts/check.sh` passes.
 
 ### Visual
@@ -219,6 +261,11 @@ A person must examine these items on an iPhone. Report each item as open until a
 - A tap on a track of an album plays that track, and the next track of the album follows.
 - **Play Next** and **Add to Queue** put the item in the correct position of **Queue**.
 - A drag from the handle at the right side reorders **Queue**, with an insertion line.
+- With two items in **Queue**, a tap on **Play** of a release plays the release and shows the undo pill. **Undo** puts
+  the two items back, and the release continues to play.
+- A long press on the Play button shows **Play**, **Play Next** and **Add to Queue**. Each one does its action.
+- For each value of the setting **Play button**, the button shows that text, and a tap does that action. The text is not
+  cut on a small phone.
 - **Clear** in **Queue**: the pill floats above the lower edge of the sheet. **Undo** puts back the items.
 - A station that starts and stops leaves the queue as it was.
 - With **At end of queue** set to **Stop**, playback stops at the end of the queue.
@@ -229,3 +276,18 @@ A person must examine these items on an iPhone. Report each item as open until a
 - On a bad network, the current track does not stop because of the preload.
 - A video track that follows a different track shows its picture.
 - A station and a live item play as before.
+
+## Open points
+
+These points are open for the operator. The app session selected the present value of items 3 to 6 on 2026-12-29.
+
+1. A tap on one track in a list keeps **Queue**. The operator did not decide if it must remove the items, as the Play
+   button does.
+2. **Shuffle** in the action row starts a new context and keeps **Queue**. The operator did not decide it.
+   Recommendation: the same rule as **Play**, because the two buttons start the full page.
+3. With **Play Next** or **Add to Queue** as the tap action, and with nothing that plays, a tap starts no playback. The
+   tracks wait in **Queue**.
+4. The button of a page with a group of singles ("Play N Singles", musicindex ADR 0169 R-SINGLES-6) keeps its text, its
+   tap and **Queue**. It has no menu.
+5. The name **Play button**, the line below it and its place after **At end of queue**.
+6. The pill of **Play** uses the text of **Clear**, for example `Removed 3 tracks`. It does not name **Queue**.

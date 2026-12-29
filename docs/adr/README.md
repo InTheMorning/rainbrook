@@ -31,7 +31,7 @@ ADR from number 0024 has a `- Bar:` line or a `- Supersedes:` line.
 | [ADR 0031](0031-episode-date-and-support-links.md) | The episode date and the support links | accepted. The visual checks passed on 2026-11-26. |
 | [ADR 0032](0032-curiohoster-socket-io-live-value.md) | The curiohoster Socket.IO live value | accepted. ADR 0038 changes its timing and adds the auto-boost. musicindex ADR 0150 changes the order of the live values. The visual acceptance criteria are open. |
 | [ADR 0033](0033-early-artwork-download.md) | The early artwork download | accepted. The visual acceptance criteria are open. |
-| [ADR 0034](0034-the-playback-queue.md) | The playback queue | accepted. The queue, its screen and its actions have code. The visual acceptance criteria are open. |
+| [ADR 0034](0034-the-playback-queue.md) | The playback queue | accepted. The queue, its screen and its actions have code. §The Play button of a page has no code. The visual acceptance criteria are open. |
 | [ADR 0035](0035-transport-seek-and-the-hls-window.md) | Transport, seek and the HLS window | accepted. Each source has code. The visual acceptance criteria are open. |
 | [ADR 0038](0038-socket-io-timing-and-auto-boost.md) | The timing and the auto-boost of a Socket.IO source | accepted. The visual acceptance criteria are open. |
 | [ADR 0039](0039-a-custom-daily-limit-and-no-limit.md) | A custom daily limit and no limit | accepted. The visual acceptance criteria are open. |

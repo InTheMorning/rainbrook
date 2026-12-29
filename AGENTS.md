@@ -199,6 +199,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   code. The human visual checks of that record are open. `LiveDot` shows the live dot of `tokens.json`, and
   `scripts/check.sh` compares the copy of that file with musicindex-assets (app task 006). The visual checks of the
   two tasks are open.
+- The Play button of a page has the actions **Play**, **Play Next** and **Add to Queue**, and a setting selects the
+  action of the tap (ADR 0034 §The Play button of a page). This section has no code. It waits for the queue change of
+  musicindex-lib.
 - A tap on a row of the queue screen plays that row, and a row of **Next from: TITLE** and **History** has the actions
   of a track row (musicindex ADR 0170). A row shows no state icon and no duration, and **Select** starts a Select mode
   with batch actions (musicindex ADR 0171). The human visual checks of the two records are open.

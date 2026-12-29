@@ -29,8 +29,12 @@ private struct LibraryRowFailure: ViewModifier {
     @Environment(\.libraryRowActions) private var actions
     let anchorID: String
     func body(content: Content) -> some View {
-        if let actions { LibraryRowFailureContent(actions: actions, anchorID: anchorID, content: content) }
-        else { content }
+        // One container for each row. With the condition at the top, a List makes each of its rows and not only the
+        // visible rows.
+        HStack(spacing: 0) {
+            if let actions { LibraryRowFailureContent(actions: actions, anchorID: anchorID, content: content) }
+            else { content }
+        }
     }
 }
 

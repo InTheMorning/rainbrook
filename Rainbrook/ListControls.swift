@@ -830,11 +830,13 @@ struct LibraryRouteLink<Label: View>: View {
     @Environment(\.openBrowserRoute) private var openRoute
 
     var body: some View {
-        if view == .tiles {
-            Button { openRoute(route) } label: { label() }
-                .buttonStyle(.plain)
-        } else {
-            RowLink(route: route, label: label)
+        HStack(spacing: 0) {
+            if view == .tiles {
+                Button { openRoute(route) } label: { label() }
+                    .buttonStyle(.plain)
+            } else {
+                RowLink(route: route, label: label)
+            }
         }
     }
 }

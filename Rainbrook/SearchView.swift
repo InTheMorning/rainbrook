@@ -547,7 +547,7 @@ private struct SearchResults: View {
             Section("In your Library") {
                 if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 ForEach(rows) { row in
-                    Group {
+                    HStack(spacing: 0) {
                         switch row {
                         case .release(_, let release, let matchedTrack):
                             LibraryReleaseRow(release: release, view: .rows, selecting: false, selected: false,

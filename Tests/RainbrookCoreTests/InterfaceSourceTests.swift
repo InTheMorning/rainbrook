@@ -80,13 +80,27 @@ final class InterfaceSourceTests: XCTestCase {
     }
 
     /// On 2026-12-29 a scroll of a queue with 667 rows made each row, because a condition was at the top of the row.
-    func testQueueRowIsOneContainer() throws {
-        let queue = try source("QueueView.swift")
-        let row = try XCTUnwrap(queue.components(separatedBy: "private struct QueueTrackRow: View {").last)
-        XCTAssertNotNil(
-            row.range(of: #"HStack\(spacing: 0\) \{\s*if selection\.isActive"#, options: .regularExpression),
-            "QueueView.swift: keep the condition of QueueTrackRow in one HStack. With a condition or a Group at the top, "
-                + "the List makes each row of the queue and not only the visible rows."
-        )
+    /// The lists of the Library, of a playlist and of Search had the same defect.
+    func testListRowIsOneContainer() throws {
+        let rows = [
+            ("QueueView.swift", "struct QueueTrackRow: View {", #"if selection\.isActive"#),
+            ("ActionMessageViews.swift", "struct LibraryRowFailure: ViewModifier {", "if let actions"),
+            ("LibraryView.swift", "struct LibraryArtistRowView: View {", "if selecting"),
+            ("LibraryView.swift", "struct LibraryReleaseRow: View {", "if selecting"),
+            ("ListControls.swift", "struct LibraryRouteLink<Label: View>: View {", #"if view == \.tiles"#),
+            ("SearchView.swift", "var librarySection: some View {", "switch row"),
+            ("SearchBrowseView.swift", "struct NewestBrowseList<", #"label\(row\)"#),
+        ]
+        for (file, declaration, condition) in rows {
+            let parts = try source(file).components(separatedBy: declaration)
+            XCTAssertEqual(parts.count, 2, "\(file): \(declaration) has a new name. Give the new name to this test.")
+            // The text up to the next declaration of a type.
+            let body = parts.last?.components(separatedBy: "\nstruct ").first?.components(separatedBy: "\nprivate struct ").first
+            XCTAssertNotNil(
+                body?.range(of: #"HStack\(spacing: 0\) \{\s*"# + condition, options: .regularExpression),
+                "\(file): keep the condition of \(declaration) in one HStack. With a condition or a Group at the top of a "
+                    + "row, a List makes each of its rows and not only the visible rows."
+            )
+        }
     }
 }

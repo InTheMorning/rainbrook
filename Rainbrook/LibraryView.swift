@@ -361,7 +361,7 @@ private struct LibraryArtistRowView: View {
     let toggle: () -> Void
 
     var body: some View {
-        Group {
+        HStack(spacing: 0) {
             if selecting {
                 Button(action: toggle) {
                     HStack {
@@ -406,7 +406,7 @@ struct LibraryReleaseRow: View {
     @State private var showingMore = false
 
     var body: some View {
-        Group {
+        HStack(spacing: 0) {
             if selecting {
                 Button(action: toggle) {
                     HStack {

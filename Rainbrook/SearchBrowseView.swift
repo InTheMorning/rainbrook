@@ -139,7 +139,7 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View where Row.
 
     /// A list that does not show loads no page: the ZStack of SearchBrowseView keeps each list.
     private func item(_ row: Row) -> some View {
-        label(row)
+        HStack(spacing: 0) { label(row) }
             .onAppear {
                 if sourceCount != nil {
                     demand.setRows(rows.map(\.id), laterEdgeCount: 3)

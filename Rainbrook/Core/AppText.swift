@@ -29,6 +29,13 @@ public func unitWord(_ text: String) -> String {
     text.firstIndex(of: "|").map { String(text[text.index(after: $0)...]) } ?? text
 }
 
+/// The lines of a menu item. A line break in the text of the catalog starts the second, smaller line, so each language
+/// selects if a name has its own line (ADR 0034 §Add more from the album or the artist item 8).
+public func menuLines(_ text: String) -> (title: String, detail: String?) {
+    let lines = text.split(separator: "\n", maxSplits: 1).map(String.init)
+    return (lines.first ?? text, lines.count > 1 ? lines[1] : nil)
+}
+
 /// The language of the labels (ADR 0162 R-LANG-5 item 5). It is not always the language of the system.
 public var appLanguage: String { Bundle.main.preferredLocalizations.first ?? "en" }
 

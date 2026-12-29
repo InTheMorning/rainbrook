@@ -113,18 +113,24 @@ private struct QueueToolBar: View {
     private var moreItems: some View {
         if let album = more?.album {
             Button { addRest(of: album) } label: {
-                Label {
-                    Text(album.title.map { appText("More from “%@”", $0) } ?? appText("More from This Album"))
-                } icon: {
-                    Image(uiImage: AlbumIcon.image(side: 22))
-                }
+                menuItem(album.title.map { appText("More from “%@”", $0) } ?? appText("More from This Album"),
+                         icon: Image(uiImage: AlbumIcon.image(side: 22)))
             }
         }
         if let release = more?.artistRelease {
             Button { add(release.tracks, of: release) } label: {
-                Label(appText("More from %@", release.artist), systemImage: "music.microphone")
+                menuItem(appText("More from %@", release.artist), icon: Image(systemName: "music.microphone"))
             }
         }
+    }
+
+    /// iOS shows the second text of a menu item as a smaller line.
+    @ViewBuilder
+    private func menuItem(_ text: String, icon: Image) -> some View {
+        let lines = menuLines(text)
+        Text(lines.title)
+        if let detail = lines.detail { Text(detail) }
+        icon
     }
 
     private func addAlbum() {

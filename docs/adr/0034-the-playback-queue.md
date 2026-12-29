@@ -47,6 +47,8 @@
 - Operator decision, 2026-12-29, relayed by the orchestrator session: the bar with three tools. The operator selected it
   from screenshots of four layouts. Operator words: "I agree with 2. Make the album icon have a cd/vinyl circle inside
   the square". The parts that the section "Open points" names are not a part of this decision.
+- Operator decision, 2026-12-29, relayed by the orchestrator session: the French texts of **More from…**. "Plus de" can
+  mean "no more", and a preposition before a name gives incorrect French for many names (d’Indochine, de Les Doerfels).
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -205,6 +207,9 @@ This section applies to Rainbrook and to Rainbrook for Android.
    adds. It does not start the playback.
 7. An episode and an item of a private show have no items. A track of a private feed has the album item only when the
    Library has the release.
+8. In French, the name has its own line and no preposition. The album item is **Du même album**, with **« ALBUM »** as a
+   second, smaller line. With no known title, it has no second line. The artist item is **Du même artiste**, with the
+   artist name as the second line. The tool is **Du même…**. VoiceOver reads the two lines as one label.
 
 ### The tool bar of the queue screen
 

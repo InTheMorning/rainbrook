@@ -2914,13 +2914,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus de %@"
+            "value": "Du même artiste\n%@"
           }
         },
         "fr-CA": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus de %@"
+            "value": "Du même artiste\n%@"
           }
         }
       }
@@ -2930,13 +2930,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus de cet album"
+            "value": "Du même album"
           }
         },
         "fr-CA": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus de cet album"
+            "value": "Du même album"
           }
         }
       }
@@ -2946,13 +2946,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus de « %@ »"
+            "value": "Du même album\n« %@ »"
           }
         },
         "fr-CA": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus de « %@ »"
+            "value": "Du même album\n« %@ »"
           }
         }
       }
@@ -2962,13 +2962,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus de…"
+            "value": "Du même…"
           }
         },
         "fr-CA": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus de…"
+            "value": "Du même…"
           }
         }
       }

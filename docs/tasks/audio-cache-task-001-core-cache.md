@@ -1,6 +1,8 @@
 # Audio cache task 001: The byte cache in Core
 
 - Decision: musicindex ADR 0176 R-AUDIOCACHE-1, R-AUDIOCACHE-2 and R-AUDIOCACHE-4.
+- Correction, 2026-12-29: rule 7 accepts a full file with 200. RFC 9110 permits this answer to a range request.
+  Cloudflare gives it for a range that covers the full file, so tracks of `music.hostmyownmusic.com` had no colors.
 - Owner of the design: this file and Rainbrook ADR 0034 §The preload of the next item.
 
 ## Goal
@@ -97,6 +99,9 @@ public final class AudioCacheServerCore: @unchecked Sendable {
 7. The answer must be 206. Its `Content-Range` starts at the requested byte and gives the total length. It has no
    content encoding except `identity`. Its content type is not `video/*`, `text/*` or a playlist (`mpegurl`).
 
+   Exception: 200 is correct when the request starts at byte 0 and covers the full file, `Accept-Ranges` is `bytes` and
+   `Content-Length` is more than 0. The answer is then the full file.
+
    Each other first answer gives a **direct** entry: the item plays with no cache. A failed first load, with no loaded
    byte in the entry, also gives a direct entry. A direct entry lasts until the next `use(current:)` or `loadEarly`
    that starts the URL again after it was not in use.
@@ -144,7 +149,8 @@ change the file. Time in tests: give the retry delays to `AudioCache.init` or ca
 5. A different file after a break gives no answer with bytes of two files. The old path gives 404.
 6. The limit removes the oldest play and keeps the current item and the early item.
 7. A large item obeys rule 11.
-8. 200, 404, `video/mp4`, a playlist type, gzip and a failed first load give 307 to the source URL.
+8. 200 with no exception of rule 7, 404, `video/mp4`, a playlist type, gzip and a failed first load give 307 to the
+   source URL.
 9. A write error gives a direct entry. A removed segment loads again.
 10. The parser gives the results of rules 13 and 14, also for a request that comes in parts.
 

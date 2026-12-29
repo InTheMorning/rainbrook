@@ -21,6 +21,9 @@ final class AudioCachePlayback {
         cache = AudioCache(folder: folder, transport: AudioRangeTransport())
         server = AudioCacheServerCore(cache: cache, secret: UUID().uuidString)
         cache.onFileChanged = { MoodbarRecords.standard.remove($0) }
+        cache.onDirect = { reason in
+            Task { @MainActor in PlaybackDiagnostics.record("Audio cache not used: \(reason)") }
+        }
     }
 
     /// The listener has no port yet, so `itemURL` gives the source.
@@ -36,7 +39,11 @@ final class AudioCachePlayback {
     }
 
     func itemURL(for source: URL) -> URL {
-        guard let port, let path = server.path(for: source) else { return source }
+        guard let port else {
+            PlaybackDiagnostics.record("Audio cache not used: no local server")
+            return source
+        }
+        guard let path = server.path(for: source) else { return source }
         return URL(string: "http://127.0.0.1:\(port.rawValue)\(path)") ?? source
     }
 
@@ -212,8 +219,11 @@ private final class AudioRangeDelegate: NSObject, URLSessionDataDelegate, @unche
             contentType: response.value(forHTTPHeaderField: "Content-Type"),
             contentEncoding: response.value(forHTTPHeaderField: "Content-Encoding"),
             etag: response.value(forHTTPHeaderField: "ETag"),
-            lastModified: response.value(forHTTPHeaderField: "Last-Modified"))))
-        completionHandler(response.statusCode == 206 ? .allow : .cancel)
+            lastModified: response.value(forHTTPHeaderField: "Last-Modified"),
+            contentLength: response.value(forHTTPHeaderField: "Content-Length"),
+            acceptRanges: response.value(forHTTPHeaderField: "Accept-Ranges"))))
+        // The cache cancels the task of an answer that it does not use.
+        completionHandler(response.statusCode == 206 || response.statusCode == 200 ? .allow : .cancel)
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {

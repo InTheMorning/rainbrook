@@ -46,15 +46,20 @@ final class MoodbarModel {
     func show(_ source: MoodbarSource?) async {
         guard !Task.isCancelled else { return }
         images = nil
-        guard let source else { return }
+        guard let source else {
+            PlaybackDiagnostics.record("Moodbar: no source")
+            return
+        }
         switch source {
         case .file(let file, let url):
+            PlaybackDiagnostics.record("Moodbar: reads the downloaded file")
             let video = try? await AVURLAsset(url: file).loadTracks(withMediaType: .video)
             guard video?.isEmpty != false, !Task.isCancelled else { return }
             await MoodbarCalculation.start(file: file, source: url, records: .standard) { colors in
                 await self.set(MoodbarImages(colors))
             }
         case .cached(let url):
+            PlaybackDiagnostics.record("Moodbar: reads the audio cache")
             await Self.showCached(url, cache: AudioCachePlayback.shared.cache) { colors in
                 await self.set(MoodbarImages(colors))
             }
@@ -76,7 +81,10 @@ final class MoodbarModel {
                     }
                 }
                 let loaded = snapshot.loaded.map { UInt64($0.lowerBound)..<UInt64($0.upperBound) }
-                if await calculation?.calculate(loaded: loaded, show: show) == false { calculation = nil }
+                if await calculation?.calculate(loaded: loaded, show: show) == false {
+                    calculation = nil
+                    await PlaybackDiagnostics.record("Moodbar: the crate cannot read the file")
+                }
                 if snapshot.isComplete, cache.snapshot(of: url) == snapshot { return }
             } else if snapshot == nil, previous != nil {
                 calculation = nil
@@ -89,7 +97,9 @@ final class MoodbarModel {
 
     /// A canceled task must not change the colors of the next track.
     private func set(_ images: MoodbarImages?) {
-        if !Task.isCancelled { self.images = images }
+        guard !Task.isCancelled else { return }
+        if self.images == nil, images != nil { PlaybackDiagnostics.record("Moodbar: the first colors show") }
+        self.images = images
     }
 }
 #endif

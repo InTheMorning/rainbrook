@@ -21,15 +21,20 @@ public struct AudioLoadResponse: Sendable {
     public let contentEncoding: String?
     public let etag: String?
     public let lastModified: String?
+    public let contentLength: String?
+    public let acceptRanges: String?
 
     public init(status: Int, contentRange: String? = nil, contentType: String? = nil,
-                contentEncoding: String? = nil, etag: String? = nil, lastModified: String? = nil) {
+                contentEncoding: String? = nil, etag: String? = nil, lastModified: String? = nil,
+                contentLength: String? = nil, acceptRanges: String? = nil) {
         self.status = status
         self.contentRange = contentRange
         self.contentType = contentType
         self.contentEncoding = contentEncoding
         self.etag = etag
         self.lastModified = lastModified
+        self.contentLength = contentLength
+        self.acceptRanges = acceptRanges
     }
 }
 
@@ -131,10 +136,17 @@ public final class AudioCache: @unchecked Sendable {
     private var early: URL?
     private var lastID: UInt64 = 0
     private var fileChanged: (@Sendable (URL) -> Void)?
+    private var wentDirect: (@Sendable (String) -> Void)?
 
     public var onFileChanged: (@Sendable (URL) -> Void)? {
         get { onQueue { fileChanged } }
         set { onQueue { fileChanged = newValue } }
+    }
+
+    /// Gives the reason when a source plays with no cache. The reason has no URL.
+    public var onDirect: (@Sendable (String) -> Void)? {
+        get { onQueue { wentDirect } }
+        set { onQueue { wentDirect = newValue } }
     }
 
     public init(folder: URL, transport: any AudioTransport, limits: AudioCacheLimits = .init(),
@@ -479,7 +491,7 @@ public final class AudioCache: @unchecked Sendable {
             entry.written = 0
             return true
         } catch {
-            makeDirect(entry)
+            makeDirect(entry, "the cache files gave an error")
             return false
         }
     }
@@ -491,7 +503,8 @@ public final class AudioCache: @unchecked Sendable {
         save(entry)
     }
 
-    private func makeDirect(_ entry: Entry) {
+    private func makeDirect(_ entry: Entry, _ reason: String) {
+        if !entry.direct { wentDirect?(reason) }
         let task = entry.load?.task
         entry.load = nil
         task?.cancel()
@@ -625,7 +638,7 @@ public final class AudioCache: @unchecked Sendable {
             for number in segments { try files.removeSegment(entry.url, number: number) }
             return true
         } catch {
-            makeDirect(entry)
+            makeDirect(entry, "the cache files gave an error")
             return false
         }
     }
@@ -666,7 +679,9 @@ public final class AudioCache: @unchecked Sendable {
         }
         guard load.responseEnd == nil,
               let (end, length) = Self.validRange(response, request: load.request) else {
-            if !entry.answered || entry.loaded.isEmpty { makeDirect(entry) } else { fail(entry) }
+            if !entry.answered || entry.loaded.isEmpty {
+                makeDirect(entry, "status \(response.status), type \(response.contentType ?? "none")")
+            } else { fail(entry) }
             return
         }
         entry.answered = true
@@ -678,14 +693,14 @@ public final class AudioCache: @unchecked Sendable {
             publish(entry)
             entry.watches.removeAll()
             if entry.changes >= 2 {
-                makeDirect(entry)
+                makeDirect(entry, "the file changed two times")
                 fileChanged?(entry.url)
                 return
             }
         }
         if old == nil || changed {
             do { try files.remove(entry.url) } catch {
-                makeDirect(entry)
+                makeDirect(entry, "the cache files gave an error")
                 if changed { fileChanged?(entry.url) }
                 return
             }
@@ -713,7 +728,7 @@ public final class AudioCache: @unchecked Sendable {
         entry.loaded = IndexSet()
         entry.written = 0
         do { try files.remove(entry.url) } catch { entry.changes = 2 }
-        if entry.changes >= 2 { makeDirect(entry) } else { pump(entry) }
+        if entry.changes >= 2 { makeDirect(entry, "the file changed two times") } else { pump(entry) }
         fileChanged?(entry.url)
     }
 
@@ -733,10 +748,17 @@ public final class AudioCache: @unchecked Sendable {
     private static func validRange(_ response: AudioLoadResponse, request: AudioLoadRequest) -> (Int, Int)? {
         let type = response.contentType?.lowercased().trimmingCharacters(in: .whitespaces) ?? ""
         let encoding = response.contentEncoding?.lowercased().trimmingCharacters(in: .whitespaces)
-        guard response.status == 206, encoding == nil || encoding == "identity",
+        guard encoding == nil || encoding == "identity",
               !type.hasPrefix("video/"), !type.hasPrefix("text/"), !type.contains("mpegurl"),
-              response.contentType?.utf8.allSatisfy({ $0 >= 32 && $0 != 127 }) ?? true,
-              let header = response.contentRange, header.lowercased().hasPrefix("bytes ") else { return nil }
+              response.contentType?.utf8.allSatisfy({ $0 >= 32 && $0 != 127 }) ?? true else { return nil }
+        if response.status == 200 {
+            // A server can answer a range that covers the full file with 200 and the full file.
+            guard request.start == 0, response.acceptRanges?.lowercased() == "bytes",
+                  let length = response.contentLength.flatMap({ audioByteNumber(Substring($0)) }), length > 0,
+                  length - 1 <= request.end ?? Int.max else { return nil }
+            return (length, length)
+        }
+        guard response.status == 206, let header = response.contentRange, header.lowercased().hasPrefix("bytes ") else { return nil }
         let fields = header.dropFirst(6).split(separator: "/", omittingEmptySubsequences: false)
         guard fields.count == 2, let length = audioByteNumber(fields[1]) else { return nil }
         let span = fields[0].split(separator: "-", omittingEmptySubsequences: false)
@@ -779,13 +801,13 @@ public final class AudioCache: @unchecked Sendable {
                 }
             }
         } catch {
-            makeDirect(entry)
+            makeDirect(entry, "the cache files gave an error")
         }
     }
 
     private func fail(_ entry: Entry) {
         guard !entry.loaded.isEmpty else {
-            makeDirect(entry)
+            makeDirect(entry, "the first load failed")
             return
         }
         cancel(entry)

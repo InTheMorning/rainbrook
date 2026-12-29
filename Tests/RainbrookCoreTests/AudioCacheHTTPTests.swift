@@ -150,6 +150,10 @@ final class AudioCacheHTTPTests: XCTestCase {
     func testUnsupportedAnswersAndFailedFirstLoadRedirect() throws {
         let answers: [AudioLoadResponse?] = [
             AudioLoadResponse(status: 200), AudioLoadResponse(status: 404),
+            // The limits of the rig ask for the first 16 bytes.
+            AudioLoadResponse(status: 200, contentLength: "16"),
+            AudioLoadResponse(status: 200, contentLength: "17", acceptRanges: "bytes"),
+            AudioLoadResponse(status: 200, contentType: "text/html", contentLength: "16", acceptRanges: "bytes"),
             AudioLoadResponse(status: 206, contentRange: "bytes 0-15/32", contentType: "video/mp4"),
             AudioLoadResponse(status: 206, contentRange: "bytes 0-15/32", contentType: "text/html"),
             AudioLoadResponse(status: 206, contentRange: "bytes 0-15/32", contentType: "application/vnd.apple.mpegurl"),

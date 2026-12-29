@@ -99,6 +99,13 @@ final class AudioCacheTestRig {
     }
 }
 
+private final class DirectReasons: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String] = []
+    var all: [String] { lock.withLock { values } }
+    func add(_ value: String) { lock.withLock { values.append(value) } }
+}
+
 final class AudioCacheTests: XCTestCase {
     func testCompleteFileSurvivesCacheRestart() throws {
         let rig = AudioCacheTestRig()
@@ -116,6 +123,29 @@ final class AudioCacheTests: XCTestCase {
         reopened.use(current: rig.first)
         XCTAssertTrue(reopened.isFullyLoaded(rig.first))
         XCTAssertTrue(transport.calls.isEmpty)
+    }
+
+    /// A host sent 200 with the full file for a range that covers the file. The cache did not use it, and the seek bar
+    /// stayed gray.
+    func testFullFileAnswerFillsTheCache() throws {
+        let rig = AudioCacheTestRig()
+        let reasons = DirectReasons()
+        rig.cache.onDirect = { reasons.add($0) }
+        rig.cache.use(current: rig.first)
+        rig.cache.queue.sync {
+            let call = rig.transport.calls[0]
+            call.receive(.response(AudioLoadResponse(status: 200, contentType: "audio/mpeg", contentLength: "12",
+                                                     acceptRanges: "bytes")))
+            rig.transport.bytes(call, to: 12)
+            rig.transport.finish(call)
+        }
+        XCTAssertTrue(rig.cache.isFullyLoaded(rig.first))
+        XCTAssertEqual(rig.transport.calls.count, 1)
+        XCTAssertEqual(reasons.all, [])
+
+        rig.cache.use(current: rig.second)
+        rig.cache.queue.sync { rig.transport.calls[1].receive(.response(AudioLoadResponse(status: 200))) }
+        XCTAssertEqual(reasons.all, ["status 200, type none"])
     }
 
     func testCompleteFileCanBeWrittenAndRemovedAfterStorage() throws {

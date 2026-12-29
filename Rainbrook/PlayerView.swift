@@ -15,6 +15,7 @@ struct PlayerView: View {
     /// musicindex ADR 0176 R-SEEKZOOM-1: the touch on the seek bar and the lens.
     @State private var seekPress = SeekPressModel()
     @State private var moodbar = MoodbarModel()
+    @AppStorage(SeekBarLook.key) private var seekBarLook = SeekBarLook.initial
     @State private var showingQueue = false
     @State private var showingSongs = false
     @State private var editedStation: StationEditorTarget?
@@ -142,7 +143,8 @@ struct PlayerView: View {
         }
         // The lens is above the navigation bar, so it has space also on a phone in landscape.
         .overlay { SeekLensOverlay(model: seekPress, moodbar: moodbar) }
-        .task(id: player.moodbarSource, priority: .utility) { [source = player.moodbarSource] in
+        .task(id: seekBarLook.colorSource(player.moodbarSource), priority: .utility) {
+            [source = seekBarLook.colorSource(player.moodbarSource)] in
             await moodbar.show(source)
         }
     }

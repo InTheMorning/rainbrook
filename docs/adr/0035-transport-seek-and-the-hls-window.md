@@ -28,9 +28,9 @@
 - Revised: 2026-12-29. §The songs of an episode item 7 and §The seek of an on-demand item: the player screen has the
   seek bar and the lens of musicindex ADR 0176 in place of the system slider.
 - Operator decision, 2026-12-29, relayed by the orchestrator session: the look of the seek bar is a setting (§The seek
-  of an on-demand item item 6). Choices of the orchestrator session, open for the operator: the name, the two values,
-  the French texts, and the calculation of the colors with **Plain**. Choice of the app sessions, also open: the line
-  below the name and the place on the screen **Playback**.
+  of an on-demand item item 6), and its default is **Plain**. Choices of the orchestrator session, open for the
+  operator: the name, the two values, the French texts, and no calculation of the colors with **Plain**. Choice of the
+  app sessions, also open: the line below the name and the place on the screen **Playback**.
 - Operator decision, 2026-12-29, relayed by the orchestrator session: a pull up opens the lens, and a hold opens nothing
   (§The seek of an on-demand item item 7).
 - Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
@@ -153,10 +153,11 @@ track. A private item with no known medium is an episode.
    pull up (R-SEEKZOOM-1). Each track has the gray bar until the app has the colors. The full screen video keeps the
    system slider (R-MOODBAR-2 item 5).
 5. A drag that starts on the bar does not move the sheet of the player.
-6. The setting **Seek bar** has the values **Colors** and **Plain**. The default is **Colors**, the look of item 4. With
-   **Plain**, each track on the player screen has the slider of a station, and the bar and the lens show no colors. The
-   touch and the lens of item 4 do not change. The app continues to calculate the colors and to use the audio cache. A
-   change applies immediately.
+6. The setting **Seek bar** has the values **Colors** and **Plain**. The default is **Plain** (musicindex ADR 0176
+   R-MOODBAR-4). **Colors** gives the look of item 4. With **Plain**, each track on the player screen has the slider of a
+   station, and the bar and the lens show no colors. The touch and the lens of item 4 do not
+   change. The app then calculates no colors, but the audio cache operates and the stored color records stay. A change
+   applies immediately, and **Colors** starts the calculation for the current track.
 7. The visible bar is 28 points high. The limits of R-SEEKZOOM-1 thus start 12 points above and below it, also with
    **Plain**. The bar of a station and the bar of the full screen video are system sliders. They have no lens and no
    release without a seek.

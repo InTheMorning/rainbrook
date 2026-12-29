@@ -6,7 +6,7 @@ import RainbrookCore
 /// ADR 0058 items 22 and 23: the Playback screen. Each change is stored at once (item 16).
 struct PlaybackSettingsView: View {
     @AppStorage(QueueSettings.playButtonKey) private var playButton = PlayButtonAction.play
-    @AppStorage(SeekBarLook.key) private var seekBarLook = SeekBarLook.colors
+    @AppStorage(SeekBarLook.key) private var seekBarLook = SeekBarLook.initial
     @State private var chimeEnabled = ChimeSetting().isEnabled
     @State private var endAction = QueueSettings().endAction
     @State private var streamQuality = StreamQualitySetting().quality

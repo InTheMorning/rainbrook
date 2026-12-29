@@ -69,7 +69,7 @@ struct TrackSeekRow: View {
     /// (R-MOODBAR-2 item 5).
     var press: SeekPressModel?
     var moodbar: MoodbarModel?
-    @AppStorage(SeekBarLook.key) private var look = SeekBarLook.colors
+    @AppStorage(SeekBarLook.key) private var look = SeekBarLook.initial
     @State private var seekDraft: Double?
     @State private var isDragging = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

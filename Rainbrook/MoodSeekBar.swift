@@ -192,7 +192,7 @@ private struct LensFrame: View {
 struct SeekLensOverlay: View {
     let model: SeekPressModel
     let moodbar: MoodbarModel
-    @AppStorage(SeekBarLook.key) private var look = SeekBarLook.colors
+    @AppStorage(SeekBarLook.key) private var look = SeekBarLook.initial
     /// The line of the times below the bar. It does not become dim.
     @ScaledMetric(relativeTo: .footnote) private var timesHeight = 28.0
     private static let sideSpace: CGFloat = 12

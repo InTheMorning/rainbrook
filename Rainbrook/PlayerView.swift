@@ -117,7 +117,7 @@ struct PlayerView: View {
                 }
             }
             .sheet(isPresented: $showingQueue) {
-                QueueView(player: player)
+                QueueView(player: player, albumTitle: trackInfo.albumText)
             }
             .sheet(isPresented: $showingSongs) {
                 EpisodeSongSheet(player: player)

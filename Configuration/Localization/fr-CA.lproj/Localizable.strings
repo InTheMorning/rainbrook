@@ -286,6 +286,14 @@
 	<string>Durée minimale de lecture</string>
 	<key>More</key>
 	<string>Plus</string>
+	<key>More from %@</key>
+	<string>Plus de %@</string>
+	<key>More from This Album</key>
+	<string>Plus de cet album</string>
+	<key>More from “%@”</key>
+	<string>Plus de « %@ »</string>
+	<key>More from…</key>
+	<string>Plus de…</string>
 	<key>Move Down</key>
 	<string>Descendre</string>
 	<key>Move Up</key>
@@ -444,6 +452,8 @@
 	<string>Rainbrook est un logiciel libre sous licence GNU AGPL 3.0.</string>
 	<key>Rainbrook sends a notification when a show goes live. The node keeps an address of this phone and the shows that you select. When you turn all of them off, the node deletes them.</key>
 	<string>Rainbrook envoie une notification quand une émission passe en direct. Le nœud conserve une adresse de ce téléphone et les émissions que vous choisissez. Quand vous les désactivez toutes, le nœud les supprime.</string>
+	<key>Random Album</key>
+	<string>Album au hasard</string>
 	<key>Recently live</key>
 	<string>Récemment en direct</string>
 	<key>Recipient</key>
@@ -640,6 +650,8 @@
 	<string>Ce nœud n’envoie pas de notifications.</string>
 	<key>This playlist was deleted.</key>
 	<string>Cette liste de lecture a été supprimée.</string>
+	<key>This release has no other tracks.</key>
+	<string>Cette sortie n’a pas d’autres pistes.</string>
 	<key>This wallet does not support keysend. Streaming payments need keysend.</key>
 	<string>Ce portefeuille ne prend pas en charge keysend. Les paiements en streaming nécessitent keysend.</string>
 	<key>Tiles</key>

@@ -2909,6 +2909,70 @@
         }
       }
     },
+    "More from %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de %@"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de %@"
+          }
+        }
+      }
+    },
+    "More from This Album": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de cet album"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de cet album"
+          }
+        }
+      }
+    },
+    "More from “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de « %@ »"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de « %@ »"
+          }
+        }
+      }
+    },
+    "More from…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de…"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de…"
+          }
+        }
+      }
+    },
     "Move Down": {
       "localizations": {
         "fr": {
@@ -4187,6 +4251,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rainbrook envoie une notification quand une émission passe en direct. Le nœud conserve une adresse de ce téléphone et les émissions que vous choisissez. Quand vous les désactivez toutes, le nœud les supprime."
+          }
+        }
+      }
+    },
+    "Random Album": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album au hasard"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album au hasard"
           }
         }
       }
@@ -5767,6 +5847,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cette liste de lecture a été supprimée."
+          }
+        }
+      }
+    },
+    "This release has no other tracks.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette sortie n’a pas d’autres pistes."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette sortie n’a pas d’autres pistes."
           }
         }
       }

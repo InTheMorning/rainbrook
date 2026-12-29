@@ -42,6 +42,11 @@
   album at a time with proper visual feedback that allows a user to click it a few times".
 - Operator decision, 2026-12-29, relayed by the orchestrator session: **Add a Random Album** is in a bar at the lower
   edge of the queue screen. The operator selected it from screenshots of three positions.
+- Revised: 2026-12-29. §The tool bar of the queue screen and §Add more from the album or the artist are new. **History**
+  moves from the list of the queue screen to its own sheet.
+- Operator decision, 2026-12-29, relayed by the orchestrator session: the bar with three tools. The operator selected it
+  from screenshots of four layouts. Operator words: "I agree with 2. Make the album icon have a cd/vinyl circle inside
+  the square". The parts that the section "Open points" names are not a part of this decision.
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -168,7 +173,7 @@ This section applies to Rainbrook and to Rainbrook for Android.
 
 This section applies to Rainbrook and to Rainbrook for Android.
 
-1. One tap on **Add a Random Album** adds one random album of the Library at the end of **Queue**. The tracks of the
+1. One tap on **Random Album** adds one random album of the Library at the end of **Queue**. The tracks of the
    album keep their sequence. An album is a release of the type album or EP. A single and a show are not an album. The
    tap only adds. It does not start the playback when nothing plays.
 2. The Library is the only source. musicindex-lib selects the album. It does not select an album that is in **Queue** or
@@ -176,9 +181,42 @@ This section applies to Rainbrook and to Rainbrook for Android.
 3. Each tap shows the addition pill (musicindex ADR 0174 R-NOTICE-6) with the title and the cover of the album. This
    applies also to an album with one track. musicindex-lib gives the text.
    **Undo** removes only the album of the last tap (R-NOTICE-6 item 10).
-4. The control is in a bar at the lower edge of the queue screen, and the pill floats above the bar. The control keeps
-   its position after a tap, and it stays available for the next tap.
+4. The control is in the bar of §The tool bar of the queue screen. It keeps its position after a tap, and it stays
+   available for the next tap.
 5. When no album can be added, the control is not available.
+
+### Add more from the album or the artist
+
+This section applies to Rainbrook and to Rainbrook for Android.
+
+1. The tool **More from…** opens a menu for the current track. The menu has **More from “ALBUM”**, then **More from
+   ARTIST**. An item that can add nothing does not show. With no item, the tool is not available.
+2. **More from “ALBUM”** adds each other track of the album of the current track at the end of **Queue**, in the sequence
+   of the album. When the title is not known, the item is **More from This Album**.
+3. The album item does not show when the album itself plays, because **Next from** has its other tracks. An album plays
+   when the context has more than one track and each track is of that album.
+4. When the Library does not have the album, the tap reads the album from musicindex. A failure shows its text at the top
+   of the bar. When the album has no other track, the text is "This release has no other tracks."
+5. **More from ARTIST** adds one release of the artist of the current track. It is the first release in the Library that
+   is not in **Queue** and not in the context. The next tap adds the next release.
+6. Each tap shows the addition pill with the title and the cover, the same as §Add a random album item 3. The tap only
+   adds. It does not start the playback.
+7. An episode has no items. A track of a private feed has the album item only when the Library has the release.
+
+### The tool bar of the queue screen
+
+This section applies to Rainbrook and to Rainbrook for Android.
+
+1. A bar at the lower edge of the queue screen has three tools with the same width, from left to right: **Random Album**,
+   **More from…** and **History**. Each tool has an icon above its text.
+2. The icon of **Random Album** is a die. The icon of **More from…** and of its album item is a disc in a square. The icon
+   of **History** is a clock with an arrow.
+3. The bar keeps its position, and a pill floats above it. A tool that is not available stays in its place and is gray.
+4. The list has the current track, **Queue** and **Next from** as one long list. It has no **History**.
+5. **History** opens a sheet with the history, newest first. A tap on a row plays it, and ⋯ has the actions of a row of
+   **Next from**. The sheet has no Select mode. With no history, the tool is not available.
+6. In Select mode, the bar of the batch actions replaces this bar. **Select** is not available when **Queue** and
+   **Next from** have no row.
 
 ### The end of the queue
 
@@ -262,8 +300,10 @@ selected it on 2026-12-12.
 The queue shows these words: **Queue**, **Next from: TITLE** or **Next** with no title (musicindex ADR 0171
 R-QUEUELOOK-2), **Play Next**, **Add to Queue**, **Clear**, **History**, **At end of queue**, **Stop**, **Play selected
 station** and **Repeat**. §The Play button of a page adds **Play button** and its line, and the queue screen adds
-**Shuffle** and **Add a Random Album**. Each word needs a glossary row, or an entry in "Shown Words With No Row", before
-it ships (musicindex ADR 0087 R-WORD-13). The glossary of musicindex has these words.
+**Shuffle**, **Random Album** and **More from…**. The menu adds **More from “ALBUM”**, **More from This Album** and
+**More from ARTIST**. VoiceOver says "Add a Random Album" for **Random Album**. Each word needs a glossary row, or an
+entry in "Shown Words With No Row", before it ships (musicindex ADR 0087 R-WORD-13). The glossary of musicindex does not
+have **Random Album** and the words of **More from…** at this time. The website session owns those rows.
 
 ### The shared interface rules
 
@@ -309,7 +349,9 @@ musicindex-lib enforce the rules on **Shuffle** for **Queue** and on the random 
 - **Play** of the Play button, "Play N Singles" and **Shuffle** on a page remove all items of **Queue**, and **Undo**
   puts them back.
 - **Shuffle** for **Queue** on the queue screen changes only the sequence of **Queue**.
-- **Add a Random Album** never adds an album that is in **Queue** or that is the context.
+- **Random Album** never adds an album that is in **Queue** or that is the context.
+- **More from…** never adds the current track, and it has no album item when the album itself plays. `QueueMoreTests`
+  enforces this rule.
 - A station or a live item does not enter the queue, and it does not change the queue.
 - At the end of the queue, **Stop** stops playback, **Play selected station** starts the station and **Repeat**
   plays the first item of the context.
@@ -339,6 +381,7 @@ and 2). No test executes `AVPlayer`, so the visual checks below replace a test f
 - A musicindex-lib test: the random album comes from the Library and goes to the end of **Queue** in its track sequence.
   It is an album or an EP. It is not in **Queue**, and it is not the context. With no such album, the result says that
   the control is not available.
+- `QueueMoreTests`: the rules of §Add more from the album or the artist items 1 to 3, 5 and 7.
 - A musicindex-lib test: the mixed sequence has each track one time. It has no two adjacent tracks with the same artist
   or the same release when the tracks permit it.
 - A musicindex-lib test: **Shuffle** for **Queue** keeps the current item, **Next from** and **History**.
@@ -363,7 +406,11 @@ A person must examine these items on an iPhone. Report each item as open until a
 - **Shuffle** on the queue screen mixes **Queue**, and the current track continues with no interruption.
 - **Shuffle** in the header of **Queue** is readable and not cut on a small phone and with large text.
 - With two items in **Queue**, a tap on "Play N Singles" plays the singles and shows the undo pill.
-- Two taps on **Add a Random Album**, one immediately after the other, add two albums. Each tap shows the title and the
+- **More from…** of a track in a playlist adds the other tracks of its album. Do this check also with an album that the
+  Library does not have.
+- **History** opens its sheet, and a tap on a row plays that track.
+- The three tools are readable and not cut on a small phone, in English and in French, and with large text.
+- Two taps on **Random Album**, one immediately after the other, add two albums. Each tap shows the title and the
   cover of its album, and the control does not move.
 - **Clear** in **Queue**: the pill floats above the lower edge of the sheet. **Undo** puts back the items.
 - A station that starts and stops leaves the queue as it was.
@@ -392,3 +439,8 @@ the pill. These points are open for the operator:
 5. **Shuffle** of **Queue** has no undo. Choice of the orchestrator session.
 6. When **Play Next** or **Add to Queue** of the Play button starts the playback, no pill shows, and **Undo** is not
    available. Item 6 of §The Play button of a page asks for the pill in each case. Choice of the orchestrator session.
+7. §Add more from the album or the artist: no album item when the album itself plays, and the item adds all other tracks.
+   Choice of the orchestrator session. A second tap adds the same tracks again.
+8. §Add more from the album or the artist items 4 and 5: the read of an album that the Library does not have, and one
+   release of the artist for each tap, only from the Library. Choice of the app session.
+9. **History** has no Select mode, because it is not in the list. Choice of the app session.

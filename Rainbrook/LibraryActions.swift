@@ -249,6 +249,18 @@ final class LibraryRowActions: ObservableObject {
         }
     }
 
+    /// Reads an item that the phone does not keep, then uses it. `use` gives the text of a failure or `nil`.
+    func read(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient, library: LibraryModel,
+              use: @escaping @MainActor (LibraryAddItems) -> String?) {
+        start(anchorID: anchorID, key: anchorID, message: { nil }) { [weak self] in
+            let items = try await client.libraryItems(
+                for: target, explicitItems: PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
+            )
+            try Task.checkCancellation()
+            if let text = use(items) { self?.failure = Failure(anchorID: anchorID, text: text) }
+        }
+    }
+
     /// Does **Add to Playlist**, **Add to Library** or **Download** for the items that the crate gives (musicindex ADR 0171
     /// R-QUEUESELECT-3 item 5). It reads each track that the phone does not keep, and continues without a track that it
     /// cannot use. The text of the addition pill gives the number of tracks that it added. `selected` is the number of rows

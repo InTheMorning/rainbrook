@@ -8,6 +8,8 @@ import RainbrookCore
 @MainActor
 struct QueueView: View {
     @ObservedObject var player: RadioPlayer
+    /// The title of the album of the current track, when the app knows it.
+    let albumTitle: String?
     @Environment(\.dismiss) private var dismiss
     @State private var selection = ListSelection()
 
@@ -16,8 +18,9 @@ struct QueueView: View {
             QueueList(player: player, selection: $selection)
                 .undoPill(priority: 2)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    RandomAlbumBar(player: player, isVisible: !selection.isActive)
+                    QueueToolBar(player: player, albumTitle: albumTitle, isVisible: !selection.isActive)
                 }
+                .libraryRowActions(player: player)
                 .navigationTitle("Queue")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -25,7 +28,7 @@ struct QueueView: View {
                         Button(selection.isActive ? "Cancel" : "Select") {
                             if selection.isActive { selection.end() } else { selection.start() }
                         }
-                        .disabled(!selection.isActive && player.queueRows.isEmpty)
+                        .disabled(!selection.isActive && !player.queueRows.contains { $0.section != .history })
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }
@@ -36,46 +39,151 @@ struct QueueView: View {
     }
 }
 
-private struct RandomAlbumBar: View {
+/// The tools that fill the queue, and **History** (ADR 0034 §The tool bar of the queue screen). The bar keeps its
+/// position, and it hides in Select mode.
+private struct QueueToolBar: View {
+    /// The place of a failure of **More from…**.
+    static let anchorID = "queueToolBar"
+
     private struct Inputs: Equatable {
+        let queue: MusicIndexFFI.QueueView
+        let albumTitle: String?
         let feedGuids: [String]
         let releases: [LibraryRelease]
     }
 
     @ObservedObject var player: RadioPlayer
+    let albumTitle: String?
     let isVisible: Bool
     @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var follows: FollowsModel
     @EnvironmentObject private var undoCenter: UndoCenter
+    @Environment(\.libraryRowActions) private var libraryActions
+    @ScaledMetric(relativeTo: .title3) private var iconSide = 24.0
     @State private var canAddAlbum = false
+    @State private var more: QueueMore?
+    @State private var showingHistory = false
 
     var body: some View {
         Group {
             if isVisible {
-                Button(action: addAlbum) {
-                    Label("Add a Random Album", systemImage: "dice")
-                        .labelStyle(.titleAndIcon)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
+                VStack(spacing: 0) {
+                    LibraryRowFailureLine(anchorID: Self.anchorID)
+                    HStack(alignment: .top, spacing: 4) {
+                        Button(action: addAlbum) { tool(Text("Random Album"), icon: Image(systemName: "dice")) }
+                            .disabled(!canAddAlbum)
+                            .accessibilityLabel("Add a Random Album")
+                            .accessibilityIdentifier("addRandomAlbumButton")
+                        Menu { moreItems } label: { tool(Text("More from…"), icon: Image(uiImage: AlbumIcon.image(side: iconSide))) }
+                            // The menu opens above the button, and iOS then puts the first item at the bottom.
+                            .menuOrder(.fixed)
+                            .disabled(more?.isEmpty != false)
+                            .accessibilityIdentifier("queueMoreFromButton")
+                        Button { showingHistory = true } label: {
+                            tool(Text("History"), icon: Image(systemName: "clock.arrow.circlepath"))
+                        }
+                        .disabled(!player.queueRows.contains { $0.section == .history })
+                        .accessibilityIdentifier("queueHistoryButton")
+                    }
                 }
+                .padding(.horizontal, 8)
                 .background(.bar)
-                .disabled(!canAddAlbum)
-                .accessibilityIdentifier("addRandomAlbumButton")
             }
         }
-        .onChange(of: Inputs(feedGuids: player.queueFeedGuids, releases: library.contents.releases), initial: true) {
-            canAddAlbum = library.randomAlbum(queueFeedGuids: player.queueFeedGuids, seed: 0) != nil
+        .sheet(isPresented: $showingHistory) { QueueHistory(player: player) }
+        .onChange(of: Inputs(queue: player.queueView, albumTitle: albumTitle, feedGuids: player.queueFeedGuids,
+                             releases: library.contents.releases), initial: true) { _, inputs in
+            canAddAlbum = library.randomAlbum(queueFeedGuids: inputs.feedGuids, seed: 0) != nil
+            more = QueueMore(queue: inputs.queue, albumTitle: inputs.albumTitle, queueFeedGuids: inputs.feedGuids,
+                             releases: inputs.releases)
+        }
+    }
+
+    private func tool(_ title: Text, icon: Image) -> some View {
+        VStack(spacing: 3) {
+            icon.font(.title3).frame(height: iconSide)
+            title.font(.caption2).multilineTextAlignment(.center)
+        }
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .contentShape(Rectangle())
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    @ViewBuilder
+    private var moreItems: some View {
+        if let album = more?.album {
+            Button { addRest(of: album) } label: {
+                Label {
+                    Text(album.title.map { appText("More from “%@”", $0) } ?? appText("More from This Album"))
+                } icon: {
+                    Image(uiImage: AlbumIcon.image(side: 22))
+                }
+            }
+        }
+        if let release = more?.artistRelease {
+            Button { add(release.tracks, of: release) } label: {
+                Label(appText("More from %@", release.artist), systemImage: "music.microphone")
+            }
         }
     }
 
     private func addAlbum() {
         let seed = UInt64.random(in: .min ... .max)
         guard let album = library.randomAlbum(queueFeedGuids: player.queueFeedGuids, seed: seed) else { return }
-        let items = album.tracks.map(\.queueItem)
+        add(album.tracks, of: album)
+    }
+
+    private func addRest(of album: QueueMore.Album) {
+        let trackGuid = more?.trackGuid
+        if let release = album.release {
+            add(QueueMore.rest(of: release, without: trackGuid), of: release)
+        } else {
+            libraryActions?.read(.releaseFeed(feedGuid: album.feedGuid, group: .music), anchorID: Self.anchorID,
+                                 client: follows.client, library: library) { items in
+                guard case .release(let release) = items else { return nil }
+                let rest = QueueMore.rest(of: release, without: trackGuid)
+                guard !rest.isEmpty else { return appText("This release has no other tracks.") }
+                add(rest, of: release)
+                return nil
+            }
+        }
+    }
+
+    private func add(_ tracks: [LibraryTrack], of album: LibraryRelease) {
+        let items = tracks.map(\.queueItem)
         player.addToQueue(items)
         undoCenter.addedAlbumToQueue(album, ids: items.map(\.id))
+    }
+}
+
+/// The history of the queue. A row plays on a tap, and its menu is that of a row of **Next from**.
+private struct QueueHistory: View {
+    @ObservedObject var player: RadioPlayer
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let rows = player.queueRows.filter { $0.section == .history }
+        NavigationStack {
+            List {
+                ForEach(rows, id: \.id) { row in
+                    QueueTrackRow(player: player, row: row, selection: .constant(ListSelection())) {}
+                        .earlyCoverRow(row.id, section: "rows")
+                }
+            }
+            .listStyle(.plain)
+            .earlyCoverList(EarlyCoverRow.rows(rows, id: \.id, section: "rows") { $0.item.cover })
+            .undoPill(priority: 3)
+            .libraryRowActions(player: player)
+            .navigationTitle("History")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+            }
+        }
     }
 }
 
@@ -99,7 +207,6 @@ private struct QueueList: View {
         let rows = player.queueRows
         let upNext = rows.filter { $0.section == .upNext }
         let context = rows.filter { $0.section == .context }
-        let history = rows.filter { $0.section == .history }
         return List {
             Section {
                 if let current {
@@ -122,16 +229,11 @@ private struct QueueList: View {
             } header: {
                 Text(QueueContextTitle.header(player.queueView.contextTitle)).textCase(nil)
             }
-            Section {
-                trackRows(history)
-            } header: {
-                Text("History").textCase(nil)
-            }
         }
         .listStyle(.plain)
         .earlyCoverList(
             EarlyCoverRow.rows([current].compactMap { $0 }, id: \.id, section: "current", cover: \.cover)
-            + EarlyCoverRow.rows(rows, id: \.id, section: "rows") { $0.item.cover }
+            + EarlyCoverRow.rows(upNext + context, id: \.id, section: "rows") { $0.item.cover }
         )
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
@@ -145,7 +247,6 @@ private struct QueueList: View {
         .onReceive(player.$queueRows) { _ in
             if selection.isActive { selection.keep(player.queueSelection(selectedRows).rows) }
         }
-        .libraryRowActions(player: player)
     }
 
     @ViewBuilder

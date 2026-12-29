@@ -190,7 +190,8 @@ This section applies to Rainbrook and to Rainbrook for Android.
 This section applies to Rainbrook and to Rainbrook for Android.
 
 1. The tool **More from…** opens a menu for the current track. The menu has **More from “ALBUM”**, then **More from
-   ARTIST**. An item that can add nothing does not show. With no item, the tool is not available.
+   ARTIST**. An item with no track that the app can play does not show. With no item, the tool is not available.
+   `queueMore` of the Library model in musicindex-lib gives the items (musicindex ADR 0117 R-CORE-1).
 2. **More from “ALBUM”** adds each other track of the album of the current track at the end of **Queue**, in the sequence
    of the album. When the title is not known, the item is **More from This Album**.
 3. The album item does not show when the album itself plays, because **Next from** has its other tracks. An album plays
@@ -198,10 +199,12 @@ This section applies to Rainbrook and to Rainbrook for Android.
 4. When the Library does not have the album, the tap reads the album from musicindex. A failure shows its text at the top
    of the bar. When the album has no other track, the text is "This release has no other tracks."
 5. **More from ARTIST** adds one release of the artist of the current track. It is the first release in the Library that
-   is not in **Queue** and not in the context. The next tap adds the next release.
+   is not in **Queue** and not in the context. The next tap adds the next release. The names compare as in the list
+   **Artists** of the Library, so letter case and more spaces make no difference.
 6. Each tap shows the addition pill with the title and the cover, the same as §Add a random album item 3. The tap only
    adds. It does not start the playback.
-7. An episode has no items. A track of a private feed has the album item only when the Library has the release.
+7. An episode and an item of a private show have no items. A track of a private feed has the album item only when the
+   Library has the release.
 
 ### The tool bar of the queue screen
 
@@ -350,8 +353,8 @@ musicindex-lib enforce the rules on **Shuffle** for **Queue** and on the random 
   puts them back.
 - **Shuffle** for **Queue** on the queue screen changes only the sequence of **Queue**.
 - **Random Album** never adds an album that is in **Queue** or that is the context.
-- **More from…** never adds the current track, and it has no album item when the album itself plays. `QueueMoreTests`
-  enforces this rule.
+- **More from…** never adds the current track, and it has no album item when the album itself plays. The cases
+  `queue_more` of musicindex-lib enforce this rule.
 - A station or a live item does not enter the queue, and it does not change the queue.
 - At the end of the queue, **Stop** stops playback, **Play selected station** starts the station and **Repeat**
   plays the first item of the context.
@@ -381,7 +384,7 @@ and 2). No test executes `AVPlayer`, so the visual checks below replace a test f
 - A musicindex-lib test: the random album comes from the Library and goes to the end of **Queue** in its track sequence.
   It is an album or an EP. It is not in **Queue**, and it is not the context. With no such album, the result says that
   the control is not available.
-- `QueueMoreTests`: the rules of §Add more from the album or the artist items 1 to 3, 5 and 7.
+- The cases `queue_more` of musicindex-lib: the rules of §Add more from the album or the artist items 1 to 3, 5 and 7.
 - A musicindex-lib test: the mixed sequence has each track one time. It has no two adjacent tracks with the same artist
   or the same release when the tracks permit it.
 - A musicindex-lib test: **Shuffle** for **Queue** keeps the current item, **Next from** and **History**.

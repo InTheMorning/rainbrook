@@ -77,7 +77,7 @@ private struct QueueToolBar: View {
                         Menu { moreItems } label: { tool(Text("More from…"), icon: Image(uiImage: AlbumIcon.image(side: iconSide))) }
                             // The menu opens above the button, and iOS then puts the first item at the bottom.
                             .menuOrder(.fixed)
-                            .disabled(more?.isEmpty != false)
+                            .disabled(more?.album == nil && more?.artistRelease == nil)
                             .accessibilityIdentifier("queueMoreFromButton")
                         Button { showingHistory = true } label: {
                             tool(Text("History"), icon: Image(systemName: "clock.arrow.circlepath"))
@@ -94,8 +94,7 @@ private struct QueueToolBar: View {
         .onChange(of: Inputs(queue: player.queueView, albumTitle: albumTitle, feedGuids: player.queueFeedGuids,
                              releases: library.contents.releases), initial: true) { _, inputs in
             canAddAlbum = library.randomAlbum(queueFeedGuids: inputs.feedGuids, seed: 0) != nil
-            more = QueueMore(queue: inputs.queue, albumTitle: inputs.albumTitle, queueFeedGuids: inputs.feedGuids,
-                             releases: inputs.releases)
+            more = player.queueMore(in: library, albumTitle: inputs.albumTitle)
         }
     }
 
@@ -134,15 +133,17 @@ private struct QueueToolBar: View {
         add(album.tracks, of: album)
     }
 
-    private func addRest(of album: QueueMore.Album) {
-        let trackGuid = more?.trackGuid
+    private func addRest(of album: QueueMoreAlbum) {
+        func rest(of release: LibraryRelease) -> [LibraryTrack] {
+            (try? queueMoreTracks(tracks: release.tracks, trackGuid: album.trackGuid)) ?? []
+        }
         if let release = album.release {
-            add(QueueMore.rest(of: release, without: trackGuid), of: release)
+            add(rest(of: release), of: release)
         } else {
             libraryActions?.read(.releaseFeed(feedGuid: album.feedGuid, group: .music), anchorID: Self.anchorID,
                                  client: follows.client, library: library) { items in
                 guard case .release(let release) = items else { return nil }
-                let rest = QueueMore.rest(of: release, without: trackGuid)
+                let rest = rest(of: release)
                 guard !rest.isEmpty else { return appText("This release has no other tracks.") }
                 add(rest, of: release)
                 return nil
@@ -171,6 +172,7 @@ private struct QueueHistory: View {
                         .earlyCoverRow(row.id, section: "rows")
                 }
             }
+            .accessibilityIdentifier("queueHistoryList")
             .listStyle(.plain)
             .earlyCoverList(EarlyCoverRow.rows(rows, id: \.id, section: "rows") { $0.item.cover })
             .undoPill(priority: 3)

@@ -559,6 +559,11 @@ final class RadioPlayer: ObservableObject {
         addQueueItems(.playNext(items: items, startIfIdle: startIfIdle ? state : nil))
     }
 
+    /// ADR 0034 §Add more from the album or the artist.
+    func queueMore(in library: LibraryModel, albumTitle: String?) -> QueueMore {
+        library.queueMore(queue: queue, albumTitle: albumTitle)
+    }
+
     @discardableResult
     func addToQueue(_ items: [QueueItem], startIfIdle: Bool = false) -> QueueResult {
         addQueueItems(.addToQueue(items: items, startIfIdle: startIfIdle ? state : nil))

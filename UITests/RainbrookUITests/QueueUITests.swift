@@ -26,15 +26,19 @@ final class QueueUITests: XCTestCase {
         attach(app, "queue-tap-queue")
 
         let contextRow = button(app, "Private Track 5,")
-        checkActions(app, row: contextRow, shot: "next-from")
+        checkActions(app, row: contextRow, in: queueList(app), shot: "next-from")
 
-        // History: track 1 is there. Next from still starts at track 5, and Queue does not change.
-        let history = button(app, "Private Track 1,")
-        for _ in 0..<4 where !(history.exists && history.isHittable) { app.swipeUp() }
-        XCTAssertTrue(history.isHittable, "History shows no Private Track 1.")
-        checkActions(app, row: history, shot: "history")
+        // History has its own sheet, with track 1 in it. Next from still starts at track 5, and Queue does not change.
+        XCTAssertFalse(queueList(app).buttons.matching(rowPredicate("Private Track 1,")).firstMatch.exists,
+                       "ADR 0034 §The tool bar of the queue screen item 4: the list shows the history.")
+        app.buttons["queueHistoryButton"].firstMatch.tap()
+        let historyList = app.collectionViews["queueHistoryList"].firstMatch
+        let history = historyList.buttons.matching(rowPredicate("Private Track 1,")).firstMatch
+        XCTAssertTrue(history.waitForExistence(timeout: 5), "History shows no Private Track 1.")
+        checkActions(app, row: history, in: historyList, shot: "history")
         history.tap()
-        for _ in 0..<4 { app.swipeDown(velocity: .slow); if app.otherElements["queueCurrentRow"].firstMatch.isHittable { break } }
+        app.navigationBars["History"].buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(historyList.waitForNonExistence(timeout: 5))
         checkCurrent(app, "Private Track 1")
         checkUpNext(app, ["Private Track 2"])
         // The pages below the sheet also have track rows, so only a row that a tap can reach counts. The first one below
@@ -55,13 +59,13 @@ final class QueueUITests: XCTestCase {
         guard let app = try launchApp() else { return }
         openQueue(app)
         let list = queueList(app)
-        // Track 7 leaves one row in Next from, so the rows of the three sections show without a scroll.
+        // Track 6 leaves two rows in Next from, so the rows of the two sections show without a scroll.
         // The list has no current row to find it by after a scroll.
-        var context: XCUIElement? { app.buttons.matching(rowPredicate("Private Track 7,")).allElementsBoundByIndex.first(where: \.isHittable) }
+        var context: XCUIElement? { app.buttons.matching(rowPredicate("Private Track 6,")).allElementsBoundByIndex.first(where: \.isHittable) }
         for _ in 0..<4 where context == nil { app.swipeUp(velocity: .slow) }
         try XCTUnwrap(context).tap()
         for _ in 0..<4 where !app.otherElements["queueCurrentRow"].firstMatch.isHittable { app.swipeDown(velocity: .slow) }
-        checkCurrent(app, "Private Track 7")
+        checkCurrent(app, "Private Track 6")
         checkUpNext(app, ["Private Track 2", "Private Track 3"])
         checkRowParts(list)
 
@@ -73,20 +77,22 @@ final class QueueUITests: XCTestCase {
         }
         XCTAssertEqual(list.images.matching(identifier: "Reorder").count, 0,
                        "musicindex ADR 0171 R-QUEUESELECT-1 item 5: Select mode shows the handle.")
+        XCTAssertFalse(app.buttons["queueHistoryButton"].exists,
+                       "ADR 0034 §The tool bar of the queue screen: Select mode shows the tools.")
         let remove = app.buttons["queueSelectionRemove"].firstMatch
         let actions = app.buttons["Actions"].firstMatch
         XCTAssertFalse(remove.isEnabled)
         XCTAssertFalse(actions.isEnabled)
 
         // The first row is one of Next from. Remove is not active until a row of Queue is selected.
-        for (title, count) in [("Private Track 8", 1), ("Private Track 1", 2), ("Private Track 3", 3)] {
+        for (title, count) in [("Private Track 8", 1), ("Private Track 7", 2), ("Private Track 3", 3)] {
             let row = list.buttons.matching(rowPredicate(title + ",")).firstMatch
             XCTAssertTrue(row.isHittable, "The screen does not show \(title).")
             row.tap()
             XCTAssertTrue(app.staticTexts["\(count) selected"].waitForExistence(timeout: 5))
             XCTAssertTrue(row.isSelected)
             XCTAssertEqual(remove.isEnabled, count == 3, "musicindex ADR 0171 R-QUEUESELECT-2 item 4")
-            checkCurrent(app, "Private Track 7")
+            checkCurrent(app, "Private Track 6")
         }
         app.otherElements["queueCurrentRow"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["3 selected"].exists, "musicindex ADR 0171 R-QUEUESELECT-1 item 2")
@@ -102,14 +108,14 @@ final class QueueUITests: XCTestCase {
         checkUpNext(app, ["Private Track 2", "Private Track 3"])
 
         app.buttons["Select"].firstMatch.tap()
-        for title in ["Private Track 8,", "Private Track 1,", "Private Track 3,"] {
+        for title in ["Private Track 8,", "Private Track 7,", "Private Track 3,"] {
             list.buttons.matching(rowPredicate(title)).firstMatch.tap()
         }
         remove.tap()
         XCTAssertTrue(app.buttons["Select"].firstMatch.waitForExistence(timeout: 5),
                       "musicindex ADR 0171 R-QUEUESELECT-2 item 9: Remove does not end Select mode.")
         checkUpNext(app, ["Private Track 2"])
-        for title in ["Private Track 8,", "Private Track 1,"] {
+        for title in ["Private Track 8,", "Private Track 7,"] {
             XCTAssertTrue(list.buttons.matching(rowPredicate(title)).firstMatch.exists,
                           "musicindex ADR 0171 R-QUEUESELECT-2 item 3: Remove removes \(title)")
         }
@@ -117,7 +123,7 @@ final class QueueUITests: XCTestCase {
 
         // Add to Queue adds the copies in the sequence of the screen.
         app.buttons["Select"].firstMatch.tap()
-        for title in ["Private Track 1,", "Private Track 8,"] { list.buttons.matching(rowPredicate(title)).firstMatch.tap() }
+        for title in ["Private Track 8,", "Private Track 7,"] { list.buttons.matching(rowPredicate(title)).firstMatch.tap() }
         actions.tap()
         let items = ["Play Next", "Add to Queue", "Add to Playlist…", "Add to Library", "Download"].map { app.buttons[$0].firstMatch }
         XCTAssertTrue(items[0].waitForExistence(timeout: 5))
@@ -131,18 +137,18 @@ final class QueueUITests: XCTestCase {
         checkUpNext(app, ["Private Track 2"])
 
         app.buttons["Select"].firstMatch.tap()
-        for title in ["Private Track 1,", "Private Track 8,"] { list.buttons.matching(rowPredicate(title)).firstMatch.tap() }
+        for title in ["Private Track 8,", "Private Track 7,"] { list.buttons.matching(rowPredicate(title)).firstMatch.tap() }
         actions.tap()
         XCTAssertTrue(items[1].waitForExistence(timeout: 5))
         items[1].tap()
-        checkUpNext(app, ["Private Track 2", "Private Track 8", "Private Track 1"])
+        checkUpNext(app, ["Private Track 2", "Private Track 7", "Private Track 8"])
 
         // Cancel changes nothing.
         app.buttons["Select"].firstMatch.tap()
         list.buttons.matching(rowPredicate("Private Track 2,")).firstMatch.tap()
         app.buttons["Cancel"].firstMatch.tap()
-        checkUpNext(app, ["Private Track 2", "Private Track 8", "Private Track 1"])
-        checkCurrent(app, "Private Track 7")
+        checkUpNext(app, ["Private Track 2", "Private Track 7", "Private Track 8"])
+        checkCurrent(app, "Private Track 6")
     }
 
     /// The private tracks are in the Library, so another track row shows the state "In Library" and the time.
@@ -211,7 +217,7 @@ final class QueueUITests: XCTestCase {
     }
 
     /// The slide to the right shows Play Next and Add to Queue, and More shows the menu of a list row.
-    private func checkActions(_ app: XCUIApplication, row: XCUIElement, shot: String) {
+    private func checkActions(_ app: XCUIApplication, row: XCUIElement, in list: XCUIElement, shot: String) {
         slideRight(row)
         XCTAssertTrue(app.buttons["Play Next"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Add to Queue"].firstMatch.isHittable)
@@ -219,7 +225,7 @@ final class QueueUITests: XCTestCase {
         slideLeft(row)
 
         let middle = row.frame.midY
-        let more = app.buttons.matching(identifier: "More").allElementsBoundByIndex
+        let more = list.buttons.matching(identifier: "More").allElementsBoundByIndex
             .first { abs($0.frame.midY - middle) < 12 }
         guard let more else { return XCTFail("musicindex ADR 0170 R-QUEUEROW-2 item 1: the row has no More.") }
         more.tap()

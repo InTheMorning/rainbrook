@@ -214,7 +214,6 @@ enum AccessibilityAuditBaseline {
         .init(screen: "queue", type: "contrast", element: "48 '' 'Test Artist'"),
         .init(screen: "queue", type: "contrast", element: "48 '' 'Queue'"),
         .init(screen: "queue", type: "contrast", element: "48 '' 'Next from: Private Test Release'"),
-        .init(screen: "queue", type: "contrast", element: "48 '' 'History'"),
         .init(screen: "queue", type: "contrast", element: "9 '' 'Select'"),
         .init(screen: "queue", type: "contrast", element: "9 '' 'Done'"),
         // Select mode has the same colors. Remove is the danger color of the tokens on the bar.
@@ -222,7 +221,6 @@ enum AccessibilityAuditBaseline {
         .init(screen: "queue-select", type: "contrast", element: "48 '' 'Test Artist'"),
         .init(screen: "queue-select", type: "contrast", element: "48 '' 'Queue'"),
         .init(screen: "queue-select", type: "contrast", element: "48 '' 'Next from: Private Test Release'"),
-        .init(screen: "queue-select", type: "contrast", element: "48 '' 'History'"),
         .init(screen: "queue-select", type: "contrast", element: "9 '' 'Cancel'"),
         .init(screen: "queue-select", type: "contrast", element: "9 '' 'Done'"),
         .init(screen: "queue-select", type: "contrast", element: "9 'queueSelectionRemove' 'Remove'"),

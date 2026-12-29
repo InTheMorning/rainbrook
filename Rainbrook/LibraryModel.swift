@@ -120,6 +120,7 @@ final class LibraryModel: ObservableObject {
     func randomAlbum(queueFeedGuids: [String], seed: UInt64) -> LibraryRelease? {
         model.randomAlbum(queueFeedGuids: queueFeedGuids, seed: seed)
     }
+    func queueMore(queue: PlaybackQueue, albumTitle: String?) -> QueueMore { model.queueMore(queue: queue, albumTitle: albumTitle) }
 
     @discardableResult
     func send(_ event: LibraryEvent) -> Bool { send([event]) }

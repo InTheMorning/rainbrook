@@ -3,76 +3,100 @@ import XCTest
 
 /// musicindex ADR 0176 R-SEEKZOOM-1.
 final class SeekPressTests: XCTestCase {
+    /// The visible bar is from 100 to 128, so the touch area is from 88 to 140.
+    private static let onBar = 114.0
+
     private func press(x: Double) throws -> SeekPress {
-        try XCTUnwrap(SeekPress(x: x, y: 20, width: 300, duration: 600))
+        try XCTUnwrap(SeekPress(x: x, width: 300, bar: 100...128, duration: 600))
     }
 
-    func testATapAndADragUseTheScaleOfTheFullTrack() throws {
+    /// A press at `x` with the finger pulled up, so the lens is open.
+    private func pulledUp(x: Double) throws -> SeekPress {
+        var press = try press(x: x)
+        press.move(x: x, y: 50, playback: 90)
+        XCTAssertNotNil(press.lens)
+        return press
+    }
+
+    func testATapAndADragUseTheScaleOfTheFullTrackAndOpenNoLens() throws {
         var press = try press(x: 150)
-        XCTAssertEqual(press.position, 300)
-        press.move(x: 200, y: 20)
-        XCTAssertEqual(press.position, 400)
-        press.move(x: 900, y: 20)
-        XCTAssertEqual(press.position, 600)
-        press.move(x: -5, y: 20)
-        XCTAssertEqual(press.position, 0)
-        XCTAssertNil(press.lensStart)
+        XCTAssertEqual(press.releasePosition, 300)
+        for (x, position) in [(150.0, 300.0), (200, 400), (900, 600), (-5, 0)] {
+            press.move(x: x, y: Self.onBar, playback: 90)
+            XCTAssertEqual(press.releasePosition, position)
+            XCTAssertNil(press.lens)
+        }
     }
 
-    func testAPressInTheMoveLimitOpensTheLensAtItsPosition() throws {
+    func testTheLensOpensMoreThan28PointsAboveTheArea() throws {
         var press = try press(x: 150)
-        press.move(x: 158, y: 20)
-        XCTAssertTrue(press.hold())
-        XCTAssertEqual(try XCTUnwrap(press.lensStart), 316, accuracy: 0.000_1)
-        XCTAssertEqual(press.position, 316, accuracy: 0.000_1)
-        XCTAssertFalse(press.hold(), "The lens opens one time.")
+        press.move(x: 160, y: 60, playback: 90)
+        XCTAssertNil(press.lens)
+        press.move(x: 160, y: 59.9, playback: 90)
+        XCTAssertEqual(press.lens, SeekLens(position: 320, start: 90, duration: 600))
+        XCTAssertEqual(press.releasePosition, 320)
     }
 
-    func testAPressThatMovedMoreOpensNoLensAlsoAfterItComesBack() throws {
-        var across = try press(x: 150)
-        across.move(x: 158.5, y: 20)
-        across.move(x: 150, y: 20)
-        XCTAssertFalse(across.hold())
-        XCTAssertNil(across.lensStart)
-        var down = try press(x: 150)
-        down.move(x: 150, y: 29)
-        XCTAssertFalse(down.hold())
+    func testTheLensClosesLessThan6PointsAboveTheAreaAndTheDragContinues() throws {
+        var press = try pulledUp(x: 150)
+        press.move(x: 200, y: 82, playback: 91)
+        XCTAssertEqual(press.releasePosition, 305)
+        XCTAssertNotNil(press.lens)
+        press.move(x: 200, y: 82.1, playback: 91)
+        XCTAssertNil(press.lens)
+        XCTAssertEqual(press.releasePosition, 400)
+        press.move(x: 210, y: 50, playback: 92)
+        XCTAssertEqual(press.lens, SeekLens(position: 420, start: 92, duration: 600), "The lens opens again.")
+    }
+
+    func testAReleaseMoreThan60PointsBelowTheAreaGivesNoSeek() throws {
+        var press = try press(x: 150)
+        press.move(x: 160, y: 200, playback: 90)
+        XCTAssertFalse(press.isCanceled)
+        XCTAssertEqual(press.releasePosition, 320)
+        press.move(x: 160, y: 200.1, playback: 90)
+        XCTAssertTrue(press.isCanceled)
+        XCTAssertNil(press.releasePosition)
+        press.move(x: 170, y: Self.onBar, playback: 90)
+        XCTAssertFalse(press.isCanceled)
+        XCTAssertEqual(press.releasePosition, 340)
+    }
+
+    func testAFastMoveFromTheLensToFarBelowClosesTheLens() throws {
+        var press = try pulledUp(x: 150)
+        press.move(x: 150, y: 300, playback: 90)
+        XCTAssertNil(press.lens)
+        XCTAssertNil(press.releasePosition)
     }
 
     func testTheWidthOfTheBarIsThirtySecondsInTheLens() throws {
-        var press = try press(x: 150)
-        XCTAssertTrue(press.hold())
-        press.move(x: 160, y: 60)
-        XCTAssertEqual(press.position, 301, accuracy: 0.000_1)
-        press.move(x: 0, y: 20)
-        XCTAssertEqual(press.position, 285, accuracy: 0.000_1)
-        XCTAssertEqual(press.lensStart, 300)
+        var press = try pulledUp(x: 150)
+        press.move(x: 160, y: 20, playback: 95)
+        XCTAssertEqual(try XCTUnwrap(press.releasePosition), 301, accuracy: 0.000_1)
+        press.move(x: 0, y: 50, playback: 95)
+        XCTAssertEqual(try XCTUnwrap(press.releasePosition), 285, accuracy: 0.000_1)
+        XCTAssertEqual(press.lens?.start, 90)
     }
 
     func testThePositionStaysInTheTrackInTheLens() throws {
-        var first = try press(x: 2)
-        XCTAssertTrue(first.hold())
-        first.move(x: -200, y: 20)
-        XCTAssertEqual(first.position, 0)
-        var last = try press(x: 299)
-        XCTAssertTrue(last.hold())
-        last.move(x: 400, y: 20)
-        XCTAssertEqual(last.position, 600)
+        var first = try pulledUp(x: 2)
+        first.move(x: -200, y: 50, playback: 90)
+        XCTAssertEqual(first.releasePosition, 0)
+        var last = try pulledUp(x: 299)
+        last.move(x: 400, y: 50, playback: 90)
+        XCTAssertEqual(last.releasePosition, 600)
     }
 
     func testABarWithNoDurationOrNoWidthTakesNoPress() {
-        XCTAssertNil(SeekPress(x: 10, y: 0, width: 300, duration: 0))
-        XCTAssertNil(SeekPress(x: 10, y: 0, width: 300, duration: .infinity))
-        XCTAssertNil(SeekPress(x: 10, y: 0, width: 0, duration: 60))
+        XCTAssertNil(SeekPress(x: 10, width: 300, bar: 0...28, duration: 0))
+        XCTAssertNil(SeekPress(x: 10, width: 300, bar: 0...28, duration: .infinity))
+        XCTAssertNil(SeekPress(x: 10, width: 0, bar: 0...28, duration: 60))
     }
 
-    /// The app stopped on 2026-12-29 when a track ended during a hold and the next track was shorter.
+    /// The app stopped on 2026-12-29 when a track ended during a press and the next track was shorter.
     func testTheLensKeepsTheDurationOfTheTouchedTrack() throws {
-        var press = try press(x: 270)
-        XCTAssertNil(press.lens)
-        XCTAssertTrue(press.hold())
-        let lens = try XCTUnwrap(press.lens)
-        XCTAssertEqual(lens, SeekLens(position: 540, start: 540, duration: 600))
+        let lens = try XCTUnwrap(pulledUp(x: 270).lens)
+        XCTAssertEqual(lens, SeekLens(position: 540, start: 90, duration: 600))
         XCTAssertEqual(lens.frame, 0.875...0.925)
     }
 

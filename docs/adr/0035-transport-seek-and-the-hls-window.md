@@ -31,6 +31,8 @@
   of an on-demand item item 6). Choices of the orchestrator session, open for the operator: the name, the two values,
   the French texts, and the calculation of the colors with **Plain**. Choice of the app sessions, also open: the line
   below the name and the place on the screen **Playback**.
+- Operator decision, 2026-12-29, relayed by the orchestrator session: a pull up opens the lens, and a hold opens nothing
+  (§The seek of an on-demand item item 7).
 - Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
   Stop button". The screen adds the controls of §The sources and §The player screen. It also adds the live line of
   §The HLS window and the auto-boost line of ADR 0036 §The signals.
@@ -147,14 +149,17 @@ track. A private item with no known medium is an episode.
 1. The seek bar shows the elapsed time at the left side and the remaining time at the right side.
 2. A drag moves the position when the listener releases the bar. Playback continues in the state that it had.
 3. The times have the form of musicindex ADR 0085 R-DATE-1. During a touch, they show the position of the touch.
-4. On the player screen, musicindex ADR 0176 owns the look of the bar (R-MOODBAR-2, R-MOODBAR-3) and the lens of a long
-   press (R-SEEKZOOM-1). Each track has the gray bar until the app has the colors. The full screen video keeps the
+4. On the player screen, musicindex ADR 0176 owns the look of the bar (R-MOODBAR-2, R-MOODBAR-3) and the lens of a
+   pull up (R-SEEKZOOM-1). Each track has the gray bar until the app has the colors. The full screen video keeps the
    system slider (R-MOODBAR-2 item 5).
 5. A drag that starts on the bar does not move the sheet of the player.
 6. The setting **Seek bar** has the values **Colors** and **Plain**. The default is **Colors**, the look of item 4. With
    **Plain**, each track on the player screen has the slider of a station, and the bar and the lens show no colors. The
    touch and the lens of item 4 do not change. The app continues to calculate the colors and to use the audio cache. A
    change applies immediately.
+7. The visible bar is 28 points high. The limits of R-SEEKZOOM-1 thus start 12 points above and below it, also with
+   **Plain**. The bar of a station and the bar of the full screen video are system sliders. They have no lens and no
+   release without a seek.
 
 ### The HLS window
 
@@ -307,8 +312,8 @@ Manual check: the lock screen commands that `RadioPlayer` enables follow `transp
 - The case files of the crate and `TransportControlsTests` test each invariant above.
 - The transport model exposes four values for each of the five sources: the main control, the Previous and Next
   action, the seek range and the lock screen commands. A test reads each value.
-- `SeekPressTests` tests the hold, the drag, the release position and the texts of the lens (musicindex ADR 0176
-  R-SEEKZOOM-1). A canceled touch has no test, because UIKit reports it to the view.
+- `SeekPressTests` tests the two sides of each limit, the drag, the release position and the texts of the lens
+  (musicindex ADR 0176 R-SEEKZOOM-1). A canceled touch has no test, because UIKit reports it to the view.
 - The song list model exposes one song for each value time split with a remote item. The end of each song is the
   start of the next song. A test uses the 14 splits of the Two For Tunestr episode "Digital Disk"
   (feed `fafd2bfc-98ac-5010-9fcb-7403abfd420a`, track `a1715b0b-adb8-568b-acda-5e7e3528fd00`).

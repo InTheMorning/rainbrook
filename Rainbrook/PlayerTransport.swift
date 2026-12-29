@@ -109,7 +109,7 @@ struct TrackSeekRow: View {
                     songsButton(onShowSongs)
                 } else {
                     // The touch area continues below the slot, so the button does not change the height of the slot.
-                    times.overlay(alignment: .top) { songsButton(onShowSongs) }
+                    times.overlay(alignment: .top) { songsButton(onShowSongs).opacity(isSeekCanceled ? 0 : 1) }
                 }
             } else {
                 times
@@ -153,9 +153,12 @@ struct TrackSeekRow: View {
         }
     }
 
+    /// musicindex ADR 0176 R-SEEKZOOM-1 item 4: the finger is far below the bar.
+    private var isSeekCanceled: Bool { press?.press?.isCanceled == true }
+
     /// The times follow the touch on the bar of the player screen.
     private var shownRow: SeekRow? {
-        guard let position = press?.press?.position, let duration = player.trackDuration else { return row }
+        guard let position = press?.press?.releasePosition, let duration = player.trackDuration else { return row }
         return playerSeekRow(position: position, durationSeconds: duration, language: appLanguage)
     }
 
@@ -164,6 +167,16 @@ struct TrackSeekRow: View {
             time(shownRow?.elapsed)
             Spacer()
             time(shownRow?.remaining)
+        }
+        .opacity(isSeekCanceled ? 0 : 1)
+        .overlay {
+            if isSeekCanceled {
+                Text("Release: no seek")
+                    .font(.footnote)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .accessibilityHidden(true)
+            }
         }
     }
 

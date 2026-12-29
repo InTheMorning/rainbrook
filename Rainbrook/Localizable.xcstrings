@@ -4239,6 +4239,22 @@
         }
       }
     },
+    "Release: no seek": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relâcher : position inchangée"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relâcher : position inchangée"
+          }
+        }
+      }
+    },
     "Releases": {
       "localizations": {
         "fr": {

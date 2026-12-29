@@ -9,34 +9,30 @@ final class SeekPressModel {
     private(set) var press: SeekPress?
     /// The bar in global coordinates, for the place of the lens.
     var barFrame = CGRect.zero
-    @ObservationIgnored private var holdTask: Task<Void, Never>?
     @ObservationIgnored private let vibration = UIImpactFeedbackGenerator(style: .medium)
 
-    fileprivate func begin(at point: CGPoint, width: CGFloat, duration: Double) -> Bool {
-        holdTask?.cancel()
-        press = SeekPress(x: point.x, y: point.y, width: width, duration: duration)
+    fileprivate func begin(at point: CGPoint, in bounds: CGRect, duration: Double) -> Bool {
+        let halfHeight = MoodSeekBar.height / 2
+        press = SeekPress(x: point.x, width: bounds.width, bar: bounds.midY - halfHeight...bounds.midY + halfHeight,
+                          duration: duration)
         guard press != nil else { return false }
         vibration.prepare()
-        holdTask = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(SeekPress.holdSeconds)) } catch { return }
-            guard let self, self.press?.hold() == true else { return }
-            self.vibration.impactOccurred()
-        }
         return true
     }
 
-    fileprivate func move(to point: CGPoint) {
-        press?.move(x: point.x, y: point.y)
+    fileprivate func move(to point: CGPoint, playback: Double) {
+        let hadLens = press?.lens != nil
+        press?.move(x: point.x, y: point.y, playback: playback)
+        if !hadLens, press?.lens != nil { vibration.impactOccurred() }
     }
 
-    /// Ends the touch and gives the position of a release.
+    /// Ends the touch and gives the position of a release. Nil gives no seek.
     fileprivate func end() -> Double? {
-        holdTask?.cancel()
         defer { press = nil }
-        return press?.position
+        return press?.releasePosition
     }
 
-    fileprivate func cancel() { _ = end() }
+    fileprivate func cancel() { press = nil }
 }
 
 /// musicindex ADR 0176 R-MOODBAR-2: the seek bar of a track on the player screen.
@@ -48,13 +44,13 @@ struct MoodSeekBar: View {
     let duration: Double
     let onSeek: (Double) -> Void
 
-    private static let height: CGFloat = 28
+    fileprivate static let height: CGFloat = 28
     private static let cursorSize = CGSize(width: 18, height: 40)
 
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
-            let shown = model.press?.position ?? position
+            let shown = model.press?.releasePosition ?? position
             switch look {
             case .colors:
                 MoodBarFill(images: moodbar.images, range: 0...duration, duration: duration, split: shown)
@@ -80,7 +76,7 @@ struct MoodSeekBar: View {
         }
         .frame(height: PlayerLayout.touchHeight)
         .overlay {
-            SeekTouchArea(model: model, duration: duration, onSeek: onSeek)
+            SeekTouchArea(model: model, position: position, duration: duration, onSeek: onSeek)
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.barFrame = $0 }
         .onDisappear { model.cancel() }
@@ -323,27 +319,29 @@ private struct LensTail: Shape {
 /// item 4).
 private struct SeekTouchArea: UIViewRepresentable {
     let model: SeekPressModel
+    /// The playback position.
+    let position: Double
     let duration: Double
     let onSeek: (Double) -> Void
 
     func makeUIView(context: Context) -> SeekTouchControl { SeekTouchControl() }
 
     func updateUIView(_ view: SeekTouchControl, context: Context) {
-        view.begin = { model.begin(at: $0, width: $1, duration: duration) }
-        view.move = { model.move(to: $0) }
+        view.begin = { model.begin(at: $0, in: $1, duration: duration) }
+        view.move = { model.move(to: $0, playback: position) }
         view.release = { if let position = model.end() { onSeek(position) } }
         view.cancel = { model.cancel() }
     }
 }
 
 private final class SeekTouchControl: UIControl {
-    var begin: (CGPoint, CGFloat) -> Bool = { _, _ in false }
+    var begin: (CGPoint, CGRect) -> Bool = { _, _ in false }
     var move: (CGPoint) -> Void = { _ in }
     var release: () -> Void = {}
     var cancel: () -> Void = {}
 
     override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        begin(touch.location(in: self), bounds.width)
+        begin(touch.location(in: self), bounds)
     }
 
     override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {

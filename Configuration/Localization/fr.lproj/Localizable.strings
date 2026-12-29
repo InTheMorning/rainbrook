@@ -450,6 +450,8 @@
 	<string>Destinataire</string>
 	<key>Relay</key>
 	<string>Relais</string>
+	<key>Release: no seek</key>
+	<string>Relâcher : position inchangée</string>
 	<key>Releases</key>
 	<string>Sorties</string>
 	<key>Relevance</key>

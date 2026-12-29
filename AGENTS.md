@@ -192,7 +192,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - `RadioPlayer` plays a queue of on-demand tracks with one `AVQueuePlayer` and keeps the queue in `queue.json`. Near the
   end of a track, it preloads the next track (ADR 0034 §The preload of the next item). The check of the preload on a
   phone is open. A track
-  has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). A long press on the bar
+  has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). A pull up from the bar
   of the player screen opens a lens of 30 s (musicindex ADR 0176 R-SEEKZOOM-1). The bar and the lens show the
   colors of a downloaded track and of the loaded parts of a streamed track. `MoodbarCalculation` calls the crate
   function, and `MoodbarRecords` keeps the records. A streamed track plays from `AudioCache` through a local HTTP server

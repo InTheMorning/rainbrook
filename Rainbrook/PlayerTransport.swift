@@ -68,6 +68,7 @@ struct TrackSeekRow: View {
     /// The player screen shows the bar of musicindex ADR 0176 with its lens. Nil gives the system slider of full screen
     /// (R-MOODBAR-2 item 5).
     var press: SeekPressModel?
+    var moodbar: MoodbarModel?
     @State private var seekDraft: Double?
     @State private var isDragging = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -117,9 +118,9 @@ struct TrackSeekRow: View {
 
     @ViewBuilder
     private func bar(row: SeekRow, duration: Double) -> some View {
-        if let press {
+        if let press, let moodbar {
             let touched = player.queueView.current?.id
-            MoodSeekBar(model: press, position: row.fraction * duration, duration: duration) {
+            MoodSeekBar(model: press, moodbar: moodbar, position: row.fraction * duration, duration: duration) {
                 // The player can go to the next track before SwiftUI removes this bar.
                 guard player.queueView.current?.id == touched else { return }
                 player.seekTrack(to: $0)
@@ -282,6 +283,7 @@ struct SeekSlotView: View {
     let player: RadioPlayer
     let model: PlayerScreenView
     let press: SeekPressModel
+    let moodbar: MoodbarModel
     let onShowSongs: () -> Void
     @ScaledMetric(relativeTo: .subheadline) private var textLine = 20.0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -297,7 +299,7 @@ struct SeekSlotView: View {
                 switch PlayerLayout.SeekSlot(source: player.transport) {
                 case .track:
                     TrackSeekRow(player: player, row: model.seekRow, songs: player.songList, onShowSongs: onShowSongs,
-                                 press: press)
+                                 press: press, moodbar: moodbar)
                 case .window:
                     WindowSeekRow(player: player, row: model.windowRow)
                 case .empty:

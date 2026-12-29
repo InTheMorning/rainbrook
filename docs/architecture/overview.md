@@ -74,6 +74,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `ListSelection.swift` | ListSelection holds the selected list items. |
 | `ListSort.swift` | ListSort sorts list items. |
 | `LiveTabModel.swift` | LiveTabModel opens the Live tab and keeps its view (musicindex ADR 0140 R-LIVETAB-1). |
+| `MoodbarCalculation.swift` | MoodbarCalculation gives the colors of an audio file. MoodbarRecords keeps the records (musicindex ADR 0176). |
 | `PageHeader.swift` | PageHeader selects the page header content. |
 | `PageMenuGlyph.swift` | PageMenuGlyph gives the glyph of each row of the page menu (musicindex ADR 0166). |
 | `PersonalPlaylists.swift` | PersonalPlaylists stores personal playlists and their tracks. |
@@ -92,6 +93,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `LibraryActions.swift` | LibraryActions applies Library and queue actions. |
 | `LibraryModel.swift` | LibraryModel connects the Library store to views. |
 | `ListControls.swift` | ListControls shows list sort and view controls. |
+| `MoodbarModel.swift` | MoodbarModel gives the colors of the current track as images (musicindex ADR 0176). |
 | `MoodSeekBar.swift` | MoodSeekBar shows the track seek bar of the player screen. SeekLensOverlay shows its lens (musicindex ADR 0176). |
 | `MoreSheet.swift` | MoreSheet shows the available item actions. |
 | `PageHeaderView.swift` | PageHeaderView shows the page header and its glow. |

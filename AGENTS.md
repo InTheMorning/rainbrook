@@ -193,10 +193,12 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   end of a track, it preloads the next track (ADR 0034 §The preload of the next item). The check of the preload on a
   phone is open. A track
   has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). A long press on the bar
-  of the player screen opens a lens of 30 s (musicindex ADR 0176 R-SEEKZOOM-1). The bar is gray, because the audio
-  cache and the colors of ADR 0176 have no code. The human visual checks of that record are open. `LiveDot` shows the
-  live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file with musicindex-assets (app task
-  006). The visual checks of the two tasks are open.
+  of the player screen opens a lens of 30 s (musicindex ADR 0176 R-SEEKZOOM-1). The bar and the lens show the
+  colors of a track that plays from its downloaded file. `MoodbarCalculation` calls the crate function, and
+  `MoodbarRecords` keeps the records. The bar of a streamed track is gray, because the audio cache of ADR 0176 has no
+  code. The human visual checks of that record are open. `LiveDot` shows the live dot of `tokens.json`, and
+  `scripts/check.sh` compares the copy of that file with musicindex-assets (app task 006). The visual checks of the
+  two tasks are open.
 - A tap on a row of the queue screen plays that row, and a row of **Next from: TITLE** and **History** has the actions
   of a track row (musicindex ADR 0170). A row shows no state icon and no duration, and **Select** starts a Select mode
   with batch actions (musicindex ADR 0171). The human visual checks of the two records are open.

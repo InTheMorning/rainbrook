@@ -42,6 +42,7 @@ final class SeekPressModel {
 /// musicindex ADR 0176 R-MOODBAR-2: the seek bar of a track on the player screen.
 struct MoodSeekBar: View {
     let model: SeekPressModel
+    let moodbar: MoodbarModel
     let position: Double
     let duration: Double
     let onSeek: (Double) -> Void
@@ -53,7 +54,7 @@ struct MoodSeekBar: View {
         GeometryReader { geometry in
             let size = geometry.size
             let shown = model.press?.position ?? position
-            MoodBarFill(range: 0...duration, duration: duration, split: shown)
+            MoodBarFill(images: moodbar.images, range: 0...duration, duration: duration, split: shown)
                 .frame(height: Self.height)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .frame(maxHeight: .infinity)
@@ -77,10 +78,14 @@ struct MoodSeekBar: View {
 
 /// The colors of a part of the track. The parts with no colors are gray (R-MOODBAR-3 item 1).
 private struct MoodBarFill: View {
+    let images: MoodbarImages?
     let range: ClosedRange<Double>
     let duration: Double
     /// The part before this position is at full strength.
     let split: Double
+
+    /// R-MOODBAR-2 item 1.
+    private static let laterStrength = 0.42
 
     var body: some View {
         Canvas { context, size in
@@ -88,12 +93,47 @@ private struct MoodBarFill: View {
             func x(_ seconds: Double) -> CGFloat { size.width * (seconds - range.lowerBound) / length }
             let first = x(max(0, range.lowerBound)), last = x(min(duration, range.upperBound))
             let middle = min(max(x(split), first), last)
-            context.fill(Path(CGRect(x: first, y: 0, width: middle - first, height: size.height)),
-                         with: .color(Color(uiColor: .systemGray)))
-            context.fill(Path(CGRect(x: middle, y: 0, width: last - middle, height: size.height)),
-                         with: .color(Color(uiColor: .systemGray3)))
+            let colors = colorImage
+            let parts: [(from: CGFloat, to: CGFloat, gray: UIColor, strength: Double)] = [
+                (first, middle, .systemGray, 1), (middle, last, .systemGray3, Self.laterStrength)
+            ]
+            for part in parts where part.to > part.from {
+                let rect = CGRect(x: part.from, y: 0, width: part.to - part.from, height: size.height)
+                let place = colors.map {
+                    CGRect(x: x($0.start), y: 0, width: x($0.end) - x($0.start), height: size.height)
+                }
+                context.drawLayer { layer in
+                    layer.clip(to: Path(rect))
+                    if let colors, let place {
+                        layer.draw(colors.image, in: place)
+                        // The later part is darker, not transparent. Thus silence does not look like a gray part.
+                        layer.blendMode = .sourceAtop
+                        layer.fill(Path(rect), with: .color(.black.opacity(1 - part.strength)))
+                    }
+                    layer.blendMode = .destinationOver
+                    layer.fill(Path(rect), with: .color(Color(uiColor: part.gray)))
+                }
+            }
         }
         .accessibilityHidden(true)
+    }
+
+    /// The image of the shown part and its times in seconds. A part of the track uses the image with all steps.
+    private var colorImage: (image: Image, start: Double, end: Double)? {
+        guard let images else { return nil }
+        if range.lowerBound <= 0, range.upperBound >= duration {
+            return (Self.image(images.bar), 0, images.seconds)
+        }
+        let step = MoodbarColors.stepSeconds
+        let start = max(0, Int((range.lowerBound / step).rounded(.down)))
+        let end = min(images.steps.width, Int((range.upperBound / step).rounded(.up)))
+        guard start < end,
+              let part = images.steps.cropping(to: CGRect(x: start, y: 0, width: end - start, height: 1)) else { return nil }
+        return (Self.image(part), Double(start) * step, Double(end) * step)
+    }
+
+    private static func image(_ image: CGImage) -> Image {
+        Image(decorative: image, scale: 1).interpolation(.none)
     }
 }
 
@@ -144,6 +184,7 @@ private struct LensFrame: View {
 /// (R-SEEKZOOM-1 items 5 and 6).
 struct SeekLensOverlay: View {
     let model: SeekPressModel
+    let moodbar: MoodbarModel
     /// The line of the times below the bar. It does not become dim.
     @ScaledMetric(relativeTo: .footnote) private var timesHeight = 28.0
     private static let sideSpace: CGFloat = 12
@@ -170,7 +211,8 @@ struct SeekLensOverlay: View {
                         .transition(.opacity)
                     let width = bar.width + 2 * Self.sideSpace
                     let tail = bar.width * min(max(lens.position / lens.duration, 0), 1) + Self.sideSpace
-                    SeekLensPanel(lens: lens, tail: min(max(tail, SeekLensPanel.tailInset), width - SeekLensPanel.tailInset))
+                    SeekLensPanel(lens: lens, images: moodbar.images,
+                                  tail: min(max(tail, SeekLensPanel.tailInset), width - SeekLensPanel.tailInset))
                         .frame(width: width)
                         // The panel has a maximum height, so it stays below the top edge of the screen.
                         .frame(height: max(0, bar.minY - Self.gap), alignment: .bottom)
@@ -189,6 +231,7 @@ struct SeekLensOverlay: View {
 
 private struct SeekLensPanel: View {
     let lens: SeekLens
+    let images: MoodbarImages?
     /// The distance of the tail from the leading edge.
     let tail: CGFloat
     private static let padding: CGFloat = 12
@@ -208,7 +251,7 @@ private struct SeekLensPanel: View {
                     .foregroundStyle(.secondary)
             }
             .lineLimit(1)
-            MoodBarFill(range: lens.window, duration: lens.duration, split: lens.position)
+            MoodBarFill(images: images, range: lens.window, duration: lens.duration, split: lens.position)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .padding(.vertical, 6)
                 .overlay { SeekCursor(cornerRadius: 7).frame(width: 22) }

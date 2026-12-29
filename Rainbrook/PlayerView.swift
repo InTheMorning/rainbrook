@@ -13,6 +13,7 @@ struct PlayerView: View {
     private var selectedStation: StationRow? { StationsModel.shared.selected }
     /// musicindex ADR 0176 R-SEEKZOOM-1: the touch on the seek bar and the lens.
     @State private var seekPress = SeekPressModel()
+    @State private var moodbar = MoodbarModel()
     @State private var showingQueue = false
     @State private var showingSongs = false
     @State private var editedStation: StationEditorTarget?
@@ -138,7 +139,8 @@ struct PlayerView: View {
             }
         }
         // The lens is above the navigation bar, so it has space also on a phone in landscape.
-        .overlay { SeekLensOverlay(model: seekPress) }
+        .overlay { SeekLensOverlay(model: seekPress, moodbar: moodbar) }
+        .task(id: player.moodbarFile, priority: .utility) { await moodbar.show(player.moodbarFile) }
     }
 
     /// ADR 0058 item 99. A turn below a sheet does not open the full screen.
@@ -242,7 +244,7 @@ struct PlayerView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
             // The space below the slot has the touch area of the songs button.
-            SeekSlotView(player: player, model: model, press: seekPress) { showingSongs = true }
+            SeekSlotView(player: player, model: model, press: seekPress, moodbar: moodbar) { showingSongs = true }
                 .padding(.bottom, 20)
 
             HStack(spacing: 32) {

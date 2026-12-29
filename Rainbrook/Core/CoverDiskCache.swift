@@ -1,6 +1,6 @@
 import Foundation
 
-/// Stores cover bytes and validators. Only the owning CoverStore changes this value.
+/// Stores cover bytes and validators. MoodbarRecords also stores its records in one. Only the owner changes this value.
 public struct CoverDiskCache: Sendable {
     struct Entry: Codable, Sendable {
         let address: String

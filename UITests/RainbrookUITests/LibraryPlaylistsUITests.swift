@@ -218,6 +218,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
 
         app.buttons["Episodes"].firstMatch.tap()
         checkOrder(["Alpha Episode New", "Beta Episode Middle", "Alpha Episode Old"].map(row), position: \.midY)
+        XCTAssertTrue(row("Alpha Episode New").label.contains("Jun 1, 2026 · Test Host · Alpha Test Show"), "ADR 0175: no date.")
         attach(app, "library-podcasts-episodes")
         try auditAccessibility(of: app, screen: "library-podcasts-episodes")
 
@@ -226,6 +227,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         alpha.tap()
         checkOrder(["Alpha Episode New", "Alpha Episode Old"].map(row), position: \.midY)
         XCTAssertTrue(app.staticTexts["2 episodes"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(row("Alpha Episode New").label.contains("Jun 1, 2026"), "ADR 0175: no date.")
         attach(app, "library-podcast-show-page")
         try auditAccessibility(of: app, screen: "library-podcast-show-page")
     }
@@ -498,6 +500,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         let episode = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Homegrown Test Episode")).firstMatch
         XCTAssertTrue(show.waitForExistence(timeout: 10))
         XCTAssertTrue(episode.exists)
+        XCTAssertTrue(episode.label.contains("Episode · Sep 14, 2023 · Test Host"), "ADR 0175: no date.")
         // The audit gave other issues while the keyboard went away, so it waits until no keyboard shows.
         expectation(for: NSPredicate(format: "count == 0"), evaluatedWith: app.keyboards)
         waitForExpectations(timeout: 10)
@@ -512,6 +515,9 @@ final class LibraryPlaylistsUITests: XCTestCase {
         show.tap()
         let showFooter = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "1 episode")).firstMatch
         XCTAssertTrue(showFooter.waitForExistence(timeout: 10), "R-PODSEARCH-1 item 5: the show page did not open.")
+        let datedRow = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Sep 14, 2023, 10 minutes")).firstMatch
+        XCTAssertTrue(datedRow.waitForExistence(timeout: 5), "ADR 0175: the row of the show page has no date.")
+        attach(app, "podcast-show")
         try auditAccessibility(of: app, screen: "podcast-show")
         app.navigationBars.buttons.firstMatch.tap()
         // R-PODSEARCH-1 item 7: the row moves the selected segment into view, and the label is not cut.

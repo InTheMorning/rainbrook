@@ -82,14 +82,17 @@ enum AccessibilityAuditBaseline {
         // The secondary line of a result row and the section header nearly pass the contrast limit. The audit reports
         // the episode title, the show title and one element with no label as clipped, but the screenshots show the
         // complete text. The cause is not known. The show row has Add since df4a84b, and the first UI run after that
-        // commit gave the report for the show title.
+        // commit gave the report for the show title. The line of the episode is cut, and the screenshots show it: the
+        // publish date comes before the author, and the row is too narrow (musicindex ADR 0175 R-EPISODEDATE-3).
         .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Show · Test Host'"),
-        .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Episode · Test Host'"),
+        .init(screen: "search-all-podcasts", type: "contrast", element: "48 '' 'Episode · Sep 14, 2023 · Test Host'"),
+        .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Episode · Sep 14, 2023 · Test Host'"),
         .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Episode'"),
         .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Show'"),
         .init(screen: "search-all-podcasts", type: "textClipped", element: "49 '' ''"),
         .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'Show · Test Host'"),
-        .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'Episode · Test Host'"),
+        .init(screen: "search-podcasts", type: "contrast", element: "48 '' 'Episode · Sep 14, 2023 · Test Host'"),
+        .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Episode · Sep 14, 2023 · Test Host'"),
         .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Episode'"),
         .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Show'"),
         .init(screen: "search-podcasts", type: "textClipped", element: "49 '' ''"),
@@ -99,16 +102,16 @@ enum AccessibilityAuditBaseline {
         // clipped, but the screenshot shows "10:00" complete. The cause is not known.
         .init(screen: "podcast-show", type: "contrast", element: "48 '' 'Show'"),
         .init(screen: "podcast-show", type: "contrast", element: "48 '' '1'"),
-        .init(screen: "podcast-show", type: "contrast", element: "48 '' '10 minutes'"),
+        .init(screen: "podcast-show", type: "contrast", element: "48 '' 'Sep 14, 2023, 10 minutes'"),
         .init(screen: "podcast-show", type: "contrast", element: "48 '' '1 episode, 10 min'"),
         .init(screen: "podcast-show", type: "dynamicType", element: "48 '' '1 episode, 10 min'"),
-        .init(screen: "podcast-show", type: "textClipped", element: "48 '' '10 minutes'"),
+        .init(screen: "podcast-show", type: "textClipped", element: "48 '' 'Sep 14, 2023, 10 minutes'"),
         .init(screen: "podcast-episode", type: "contrast", element: "48 '' 'Show'"),
         .init(screen: "podcast-episode", type: "contrast", element: "48 '' '1'"),
-        .init(screen: "podcast-episode", type: "contrast", element: "48 '' '10 minutes'"),
+        .init(screen: "podcast-episode", type: "contrast", element: "48 '' 'Sep 14, 2023, 10 minutes'"),
         .init(screen: "podcast-episode", type: "contrast", element: "48 '' '1 episode, 10 min'"),
         .init(screen: "podcast-episode", type: "dynamicType", element: "48 '' '1 episode, 10 min'"),
-        .init(screen: "podcast-episode", type: "textClipped", element: "48 '' '10 minutes'"),
+        .init(screen: "podcast-episode", type: "textClipped", element: "48 '' 'Sep 14, 2023, 10 minutes'"),
         // boost no wallet task 001: the wallet page of the Settings sheet, opened from the mini player and from the
         // player. Its Done button is on the translucent bar, and the help text is secondary text. Cause: open defects.
         .init(screen: "boost-no-wallet-mini-player-wallet", type: "contrast", element: "9 '' 'Done'"),
@@ -259,8 +262,8 @@ enum AccessibilityAuditBaseline {
         .init(screen: "live-reminders-show", type: "textClipped", element: "40 '' 'Notifications for Homegrown Test Show'"),
         .init(screen: "live-reminders-show", type: "contrast", element: "48 '' '1 episode, 10 min'"),
         .init(screen: "live-reminders-show", type: "contrast", element: "48 '' '1'"),
-        .init(screen: "live-reminders-show", type: "contrast", element: "48 '' '10 minutes'"),
-        .init(screen: "live-reminders-show", type: "textClipped", element: "48 '' '10 minutes'"),
+        .init(screen: "live-reminders-show", type: "contrast", element: "48 '' 'Sep 14, 2023, 10 minutes'"),
+        .init(screen: "live-reminders-show", type: "textClipped", element: "48 '' 'Sep 14, 2023, 10 minutes'"),
         // The line of the later start is secondary text. AccessibilityAudit.swift writes TIME for its clock time.
         // The element with no description shows only on a page with no episode. Probably it is the empty track list.
         .init(screen: "live-reminders-show-next", type: "contrast", element: "48 '' 'Test Station'"),

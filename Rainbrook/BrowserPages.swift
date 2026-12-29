@@ -1062,12 +1062,13 @@ private struct BrowserTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, isExplicit: row.isExplicit, subtitle: text.subtitle,
                                   cover: Cover(row.imageUrl, source: .index), duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
-                                  layout: text.layout, pending: showsLoading, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
+                                  layout: text.layout, episodeDate: text.date, pending: showsLoading, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: { showingMore = true }, selecting: selecting)
                 }
             }
             .buttonStyle(.plain)
-            .newTrackAccessibilityLabel(isNew: isNew, isExplicit: row.isExplicit, title: text.title, subtitle: text.subtitle,
+            .newTrackAccessibilityLabel(isNew: isNew, isExplicit: row.isExplicit, title: text.title,
+                                        subtitle: [text.subtitle, text.date ?? ""].filter { !$0.isEmpty }.joined(separator: ", "),
                                         duration: row.durationSecs)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .disabled(row.item == nil)

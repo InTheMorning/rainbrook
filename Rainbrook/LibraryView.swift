@@ -495,7 +495,8 @@ struct LibraryTrackRow: View {
                                          case .retryDownload: downloads.enqueue([track])
                                          case .addToLibrary: break
                                          }
-                                     }, mutedPart: track.fallbackCredit, isPrivate: track.isPrivate, trackTile: trackTile)
+                                     }, episodeDate: EpisodeRowText.date(group: track.group, pubDate: track.pubDate),
+                                     mutedPart: track.fallbackCredit, isPrivate: track.isPrivate, trackTile: trackTile)
                 }
             }
             .buttonStyle(.plain)

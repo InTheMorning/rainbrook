@@ -312,7 +312,7 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
         + #""episode_count":1,"medium":"podcast"}"#
     private static let episodeRow = #"{"entity_type":"track","entity_id":"\#(episodeGuid)","quality_score":70,"#
         + #""rank":-7.2,"feed_guid":"\#(showGuid)","href":"/podcast/v1/feeds/\#(showGuid)/tracks/\#(episodeGuid)","#
-        + #""title":"\#(episodeTitle)","feed_title":"\#(showTitle)","pub_date":1694656819,"track_artist":"Test Host"}"#
+        + #""title":"\#(episodeTitle)","feed_title":"\#(showTitle)","pub_date":1694692800,"track_artist":"Test Host"}"#
     private static let recentShow = #"{"feed_guid":"\#(showGuid)","title":"\#(showTitle)","#
         + #""feed_url":"https://feed.invalid/rss","copy_count":0,"created_at":0,"updated_at":0,"explicit":false}"#
     private static let shortRecentShow = #"{"feed_guid":"\#(shortShowGuid)","title":"\#(shortShowTitle)","#
@@ -334,5 +334,5 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
         + #""tracks":[{"track_guid":"\#(episodeGuid)","title":"\#(episodeTitle)"}]}"#
     private static let episode = #"{"feed_guid":"\#(showGuid)","track_guid":"\#(episodeGuid)","title":"\#(episodeTitle)","#
         + #""feed_title":"\#(showTitle)","created_at":0,"updated_at":0,"explicit":false,"track_artist":"Test Host","#
-        + #""duration_secs":600,"enclosure_url":"https://audio.invalid/episode.mp3"}"#
+        + #""pub_date":1694692800,"duration_secs":600,"enclosure_url":"https://audio.invalid/episode.mp3"}"#
 }

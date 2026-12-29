@@ -60,16 +60,19 @@ public struct TrackRowLines: Equatable, Sendable {
     public let number: Int?
     /// The artist part of the second line. A row of one release has no artist part.
     public let artist: String?
+    /// The publish date of a podcast episode. Only a row of one show has it.
+    public let date: String?
     public let duration: String?
 
-    public init(layout: TrackRowLayout, number: Int?, artist: String?, durationSeconds: Int?) {
+    public init(layout: TrackRowLayout, number: Int?, artist: String?, date: String? = nil, durationSeconds: Int?) {
         self.number = layout == .oneRelease ? number : nil
         self.artist = layout == .manyReleases ? artist.flatMap { $0.isEmpty ? nil : $0 } : nil
+        self.date = layout == .oneRelease ? date : nil
         duration = durationSeconds.map { playTimeText(seconds: Double($0)) }
     }
 
-    /// The second line, for example "Artist · 3:05".
-    public var secondLine: String { [artist, duration].compactMap { $0 }.joined(separator: Self.separator) }
+    /// The second line, for example "Artist · 3:05" or "Nov 27, 2026 · 1:42:10".
+    public var secondLine: String { [artist, date, duration].compactMap { $0 }.joined(separator: Self.separator) }
 
     /// The minimum height of the row in points. A title on two lines makes a row of one release taller.
     public static func minHeight(_ layout: TrackRowLayout?) -> Double {
@@ -80,7 +83,7 @@ public struct TrackRowLines: Equatable, Sendable {
     public static func titleLines(_ layout: TrackRowLayout?) -> Int { layout == nil ? 1 : 2 }
 
     /// R-TRACKROW-3 item 1.2: a long second line of a playlist row wraps, so the duration stays in view. The second
-    /// line of a release row is only the duration.
+    /// line of a release row is the duration, with the publish date before it for an episode.
     public static func secondLineLimit(_ layout: TrackRowLayout?) -> Int? { layout == .manyReleases ? nil : 1 }
 }
 

@@ -260,7 +260,7 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertEqual(episodes.map(\.group), [.podcast, .podcast, .podcast])
         let dates = ISO8601DateFormatter()
         XCTAssertEqual(episodes.map { $0.pubDate.map { dates.string(from: Date(timeIntervalSince1970: Double($0))) } },
-                       ["2026-06-01T00:00:00Z", "2026-03-01T00:00:00Z", "2026-01-01T00:00:00Z"])
+                       ["2026-06-01T12:00:00Z", "2026-03-01T12:00:00Z", "2026-01-01T12:00:00Z"])
         XCTAssertEqual(episodes.map { $0.audioURL.host }, Array(repeating: "private.invalid", count: 3))
         let alpha = try XCTUnwrap(shows.first)
         XCTAssertEqual(model.showEpisodes(feedGuid: alpha.feedGuid).map(\.title), ["Alpha Episode New", "Alpha Episode Old"])

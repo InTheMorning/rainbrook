@@ -196,6 +196,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - A tap on a row of the queue screen plays that row, and a row of **Next from: TITLE** and **History** has the actions
   of a track row (musicindex ADR 0170). A row shows no state icon and no duration, and **Select** starts a Select mode
   with batch actions (musicindex ADR 0171). The human visual checks of the two records are open.
+- Each episode row of a show page, of **Library** and of Search shows its publish date (musicindex ADR 0175). The human
+  visual check is open.
 - The AppIcon `icon.png` is a copy of `brand/rainbrook-icon-square-1024.png` of musicindex-assets. `scripts/check.sh`
   runs `check.py compare` on `Rainbrook/` and on the tokens copy (musicindex ADR 0147 R-ASSETS-4). A new icon meaning
   in the app goes into `icons/map.json` of musicindex-assets in the same change (R-ASSETS-3 item 6). Send the meaning

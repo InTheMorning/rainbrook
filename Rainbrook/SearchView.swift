@@ -690,7 +690,7 @@ private struct BrowserResultRow: View {
         let color = ColorTokens.entity(row.dot)
         if let trackGuid = row.trackGuid ?? TrackInformationSubject(target: addTarget)?.trackGuid {
             TrackRowLabel(trackGuid: trackGuid, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "",
-                          cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) }, color: color,
+                          cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) }, episodeDate: episodeDate, color: color,
                           typeWord: row.typeWord ?? "", showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
                           showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
                           addTarget: addTarget, anchorID: row.id, more: more)
@@ -703,5 +703,9 @@ private struct BrowserResultRow: View {
     }
     private var addTarget: LibraryAddTarget? { row.libraryAdd }
 
+    private var episodeDate: String? {
+        guard case .episode = row.target else { return nil }
+        return EpisodeRowText.date(group: .podcast, pubDate: row.pubDate)
+    }
 }
 #endif

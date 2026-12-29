@@ -224,6 +224,8 @@ struct LibraryItemLabel: View {
     /// musicindex ADR 0141: the track row of a release or of a list of tracks from many releases. With nil, the row
     /// has the duration column of ADR 0044 item 51.
     var layout: TrackRowLayout?
+    /// musicindex ADR 0175: the publish date of an episode. It is an item of the second line of a row.
+    var episodeDate: String?
     /// musicindex ADR 0141: the row of the track that plays now.
     var isPlaying = false
     /// Search shows the type word before the subtitle (musicindex ADR 0122 R-CLIENT-4).
@@ -288,7 +290,7 @@ struct LibraryItemLabel: View {
                     if isPrivate { Text(privateFeedRowMark(language: appLanguage)).font(.caption).foregroundStyle(.secondary) }
                     if let lines {
                         trackLine(lines).font(.caption).lineLimit(wrapsText ? nil : TrackRowLines.secondLineLimit(layout))
-                    } else if showsTypeDotInRows || !subtitle.isEmpty || (showsTypeWordInRows && !typeWord.isEmpty) {
+                    } else if showsTypeDotInRows || !subtitle.isEmpty || episodeDate != nil || (showsTypeWordInRows && !typeWord.isEmpty) {
                         HStack(alignment: wrapsText ? .firstTextBaseline : .center, spacing: 6) {
                             if let subtitleSymbol { Image(systemName: subtitleSymbol).foregroundStyle(.secondary).accessibilityHidden(true) }
                             if showsTypeDotInRows && marker != .none {
@@ -349,7 +351,7 @@ struct LibraryItemLabel: View {
     }
 
     private var lines: TrackRowLines? {
-        layout.map { TrackRowLines(layout: $0, number: number, artist: subtitle, durationSeconds: duration) }
+        layout.map { TrackRowLines(layout: $0, number: number, artist: subtitle, date: episodeDate, durationSeconds: duration) }
     }
 
     private var shownNumber: Int? {
@@ -369,20 +371,25 @@ struct LibraryItemLabel: View {
         }
     }
 
-    /// musicindex ADR 0141: "artist · duration" as one text, or the duration of a track of one release. A long line
-    /// wraps, so the duration stays in view. A fallback artist has the muted color (musicindex ADR 0122 R-CLIENT-3
-    /// item 3).
+    /// musicindex ADR 0141: "artist · duration" as one text, or the duration of a track of one release. An
+    /// episode has its publish date before the duration. A long line wraps, so the duration stays in view. A fallback
+    /// artist has the muted color (musicindex ADR 0122 R-CLIENT-3 item 3).
     private func trackLine(_ lines: TrackRowLines) -> some View {
-        var text = lines.artist.map(creditText)
-        if let duration = lines.duration, !pending {
-            let part = Text(duration).monospacedDigit().foregroundStyle(.secondary)
-            text = text.map { $0 + Text(TrackRowLines.separator).foregroundStyle(.secondary) + part } ?? part
-        }
-        let spoken = [lines.artist, pending ? nil : duration.map { playTimeSpoken(seconds: Double($0), language: appLanguage) }]
+        let duration = pending ? nil : lines.duration
+        let parts = [lines.artist.map(creditText), lines.date.map { Text($0).foregroundStyle(.secondary) },
+                     duration.map { Text($0).monospacedDigit().foregroundStyle(.secondary) }].compactMap { $0 }
+        let text = joined(parts)
+        let spoken = [lines.artist, lines.date, pending ? nil : self.duration.map { playTimeSpoken(seconds: Double($0), language: appLanguage) }]
             .compactMap { $0 }.joined(separator: ", ")
         return HStack(spacing: 6) {
             if let text { text.accessibilityLabel(spoken) }
             if pending { ProgressView().controlSize(.mini).accessibilityLabel("Loading") }
+        }
+    }
+
+    private func joined(_ parts: [Text]) -> Text? {
+        parts.dropFirst().reduce(parts.first) { line, part in
+            line.map { $0 + Text(TrackRowLines.separator).foregroundStyle(.secondary) + part }
         }
     }
 
@@ -410,10 +417,15 @@ struct LibraryItemLabel: View {
     }
 
     private var subtitleLine: Text {
-        let credit = creditText(subtitle)
-        guard showsTypeWordInRows, !typeWord.isEmpty else { return credit }
-        let word = Text(typeWord).foregroundStyle(typeWordStyle)
-        return subtitle.isEmpty ? word : word + Text(" · ").foregroundStyle(.secondary) + credit
+        let parts = EpisodeRowText.items(typeWord: showsTypeWordInRows ? typeWord : nil, date: episodeDate, credit: subtitle)
+            .map { item in
+                switch item {
+                case .typeWord(let text): Text(text).foregroundStyle(typeWordStyle)
+                case .date(let text): Text(text).foregroundStyle(.secondary)
+                case .credit(let text): creditText(text)
+                }
+            }
+        return joined(parts) ?? Text(verbatim: "")
     }
 
     @ViewBuilder
@@ -480,6 +492,7 @@ struct TrackRowLabel: View {
     let duration: Int?
     var number: Int?
     var layout: TrackRowLayout?
+    var episodeDate: String?
     var pending = false
     var color = ColorTokens.track
     var typeWord = appText("Track")
@@ -519,7 +532,7 @@ struct TrackRowLabel: View {
             title: title, isExplicit: isExplicit, subtitle: subtitle,
             cover: cover, typeWord: typeWord, color: color, date: nil,
             view: .rows, showsTypeDotInRows: showsTypeDotInRows, marker: marker, duration: duration, pending: pending,
-            state: state, stateTap: tap, number: number, layout: layout,
+            state: state, stateTap: tap, number: number, layout: layout, episodeDate: episodeDate,
             isPlaying: layout != nil && trackGuid != nil && trackGuid == nowPlayingTrackGuid,
             showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
             mutedPart: mutedPart, isPrivate: isPrivate || privateTrack != nil

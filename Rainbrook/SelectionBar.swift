@@ -42,7 +42,7 @@ struct SelectionBar: View {
             SelectionIcon(title: appText("Download"), symbol: "arrow.down.to.line", enabled: canDownload, action: download)
             SelectionIcon(title: appText("Remove Download"), symbol: "icloud.slash", enabled: canRemoveDownload, action: removeDownload)
             SelectionIcon(title: removesFromPlaylist ? appText("Remove from Playlist") : appText("Remove from Library"),
-                          symbol: removesFromPlaylist ? "minus" : "trash", enabled: canRemove, action: remove)
+                          symbol: removesFromPlaylist ? "trash" : "minus", enabled: canRemove, action: remove)
                 .tint(Color(token: ColorTokens.danger))
         }
     }

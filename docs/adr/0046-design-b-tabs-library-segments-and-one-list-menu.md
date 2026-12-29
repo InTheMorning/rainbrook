@@ -189,8 +189,8 @@ match and a Kotlin match can give different rows. musicindex ADR 0117 R-CORE-1 p
   no **Select**.
 - Operator choice, selected by Rainbrook, 2026-12-09: the empty states of items 13 and 18, and the limit of five
   rows of item 26. The boards do not show them.
-- Operator choice, selected by Rainbrook, 2026-12-09: the personal playlist page has no **Shuffle**. The board P3
-  shows **Shuffle**, but no item of the README of design B names it.
+- Operator decision, 2026-12-29: each page with a Play button has **Shuffle**, also the personal playlist page
+  (ADR 0034 §Shuffle on a page).
 - The new shown words need a glossary row before they ship (musicindex ADR 0087 R-WORD-13): **Sort and View**,
   **Show**, **All releases**, **Downloaded only**, **Private feeds only**, **Rows**, **Tiles**, **Show All
   Releases**, **Add Private Feed…**, **Your playlists**, **+ New**, **Curators you follow**, **Public playlists**,

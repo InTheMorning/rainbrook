@@ -115,8 +115,8 @@
 - Operator choice, 2026-12-06: the edit button of a station row shows three dots (`ellipsis`, with no circle
   since musicindex ADR 0154 R-GLYPH-1), not the info symbol. The operator rejected the wrench and the pencil. The
   cause: the player uses the info button for a menu, and the gear is the Settings button of the tab.
-- Revised: 2026-12-29, items 22, 32 and 59. The Play button of a page has a menu and a setting, and it can remove the
-  items of **Queue** (ADR 0034 §The Play button of a page).
+- Revised: 2026-12-29, items 22, 32 and 59. The Play button of a page has a menu and a setting. The Play button and
+  **Shuffle** can remove the items of **Queue** (ADR 0034 §The Play button of a page and §Shuffle on a page).
 - Operator choice, 2026-12-06: the mini player shows the track title and the artist of item 39, not the name of
   the source. Item 2 points to item 39, and item 40 names only the navigation bar.
 - Operator choice, 2026-12-06: the Boosts screen keeps a **Boost history** row (item 28).
@@ -360,9 +360,10 @@ Settings root.
     - The type word of musicindex ADR 0067, for example **Album** or **Artist**.
 32. Below the header is one row of actions, in this sequence. Each action shows only on the pages that this list
     names:
-    1. **Play**, the main action, with the prominent style. On a release page, a playlist page and a personal
-       playlist page, when the page has a track that can play (ADR 0057 §The sources of a context item 3). ADR 0034
-       §The Play button of a page gives its actions, its menu and its text.
+    1. **Play**, the main action, with the prominent style. On a release page, a playlist page and a personal playlist
+       page, when the page has a track that can play (ADR 0057 §The sources of a context item 3). ADR 0034 §The Play
+       button of a page gives its actions, its menu and its text. **Shuffle** is at its left (ADR 0034 §Shuffle on a
+       page).
     2. The Library action of ADR 0044, on a release page.
     3. **Follow**, or **Following** when the listener follows the page, on an artist page, a playlist page and a
        curator page (ADR 0057 §Follows).
@@ -590,7 +591,8 @@ These items give the parts of Rainbrook.
     - A deleted station (item 10).
     - **Clear** of **Queue**, and the swipe delete of an item of **Queue** (ADR 0034 §Start, add and remove
       item 4).
-    - The items of **Queue** that the Play button of a page removes (ADR 0034 §The Play button of a page item 5).
+    - The items of **Queue** that the Play button or **Shuffle** of a page removes (ADR 0034 §The Play button of a page
+      item 5 and §Shuffle on a page item 3).
 
     An addition of more than one item shows the addition pill. **Play Next** and **Add to Queue** for one track show
     the short pill.

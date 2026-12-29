@@ -137,6 +137,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `StationEditorView` | Adds a station or changes a station (ADR 0054). |
 | `PlaybackState` | Names the playback states and their status titles. |
 | `ChimeSetting` | Stores the chime setting and selects the states that play the chime. |
+| `QueuePreload` | Selects the next queue item to preload and the time of the preload (ADR 0034 §The preload of the next item). |
 | `LoadedAudio` | Measures the loaded audio ahead of the play position, for the display delay. |
 | `PlayerScreenModel` | Selects the status text and the Play or Stop control for the player screen. |
 | `StreamAddress` | Validates the URL before storage or playback. |
@@ -144,7 +145,7 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `StationStore` | Reads and writes the station list and the selected station in UserDefaults (ADR 0054). |
 | `PlaybackRequest` | Controls if playback can continue after an interruption. |
 | `RadioURLAction` | Accepts the Play and Stop control URLs. |
-| `RadioPlayer` | Owns AVPlayer, the audio session, observers, and remote controls. It plays the alternate stream when the primary stream fails (ADR 0054). |
+| `RadioPlayer` | Owns one AVQueuePlayer, the audio session, observers, and remote controls. It plays the alternate stream when the primary stream fails (ADR 0054). |
 | `PlayRadioIntent` | Starts the selected station and waits for playback. |
 | `StopRadioIntent` | Stops playback and cancels pending connection work. |
 | `RadioShortcuts` | Makes the Play and Stop actions discoverable. |

@@ -189,7 +189,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   live items (app task 008). The visual checks of app task 003, app task 004, app task 005 and app task 008 are open. While a station is selected, a live item plays or
   the queue has a current item, a mini player shows above the tab bar and opens the player in a sheet. The visual
   checks of app task 001 are open.
-- `RadioPlayer` plays a queue of on-demand tracks with one `AVPlayer` and keeps the queue in `queue.json`. A track
+- `RadioPlayer` plays a queue of on-demand tracks with one `AVQueuePlayer` and keeps the queue in `queue.json`. Near the
+  end of a track, it preloads the next track (ADR 0034 §The preload of the next item). The check of the preload on a
+  phone is open. A track
   has Previous, Next and a seek bar on the player screen and on the lock screen (app task 002). `LiveDot` shows the
   live dot of `tokens.json`, and `scripts/check.sh` compares the copy of that file with musicindex-assets (app task
   006). The visual checks of the two tasks are open.

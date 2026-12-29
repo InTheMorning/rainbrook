@@ -23,6 +23,8 @@
   **Next from: TITLE**. The handle is at the right side of a row, and the queue screen has a Select mode.
   musicindex ADR 0171 (`~/build/musicindex/docs/adr/0171-the-phone-queue-has-short-rows-and-a-select-mode.md`) owns
   the row, the words and Select mode.
+- Revised: 2026-12-29. §The preload of the next item is new. Operator words of 2026-12-29: "rainbrook should also
+  preload playlist songs in advance to avoid stalling between each track".
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -99,6 +101,27 @@ empty, the next item of the context plays.
 3. The app moves the stored value of the earlier switch **Then play the station** one time: on gives
    **Play selected station**, and off gives **Stop**.
 
+### The preload of the next item
+
+A preload is an item that loads its first audio before the current item ends. `QueuePreload` in `Rainbrook/Core/`
+selects the item and the time. `RadioPlayer` holds the item in one `AVQueuePlayer`, after the current item.
+
+1. The app preloads only the item that plays next. A station and a live item have no preload, and a station that
+   starts at the end of the queue has no preload.
+2. The preload starts in the last 30 seconds of the current item, after the current item is fully loaded. In the last
+   10 seconds, it starts in each case. The player gets a preferred forward buffer of 10 seconds for the preload. This
+   value is a request to iOS, and iOS can load more.
+3. A preload is not a play. It changes no resume position, no play count, no boost state and no queue.
+4. The app drops the preload when a different item becomes the next item. It also drops the preload when a drop of the
+   current item starts (ADR 0021), so that the current item gets the full network capacity.
+5. At the track change, a loaded item starts with no `connecting` state and no chime. An item that is not loaded
+   starts with the `connecting` state. The time limit for the first audio applies to the two.
+6. The preload uses the first source of the item (musicindex ADR 0150 R-SOURCEORDER-2), or the downloaded file. When
+   the preload fails, the usual source trial starts at the track change, from its first source.
+7. An item that starts at a stored position does not use the preload.
+
+Operator choice, open: the values 30, 10 and 10 seconds in item 2. The app session selected them on 2026-12-29.
+
 ### Persistence
 
 The app stores the queue in a file in its Application Support folder. After a restart of the app, the queue shows
@@ -146,6 +169,9 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 - **A station as a queue item that never ends.** Each item after it never plays. A listener who adds an item after
   the station sees an item that cannot start.
 - **Clear the queue when a station starts.** The listener loses the album and **Queue** for a short station check.
+- **A second `AVPlayer` for the next item.** The video layer, the observers and the background sound of the app use one
+  player. A change of the player at each track must move all of them.
+- **Preload the full next track.** It uses mobile data for a track that the listener possibly does not play.
 - **Play the station at the end by default.** A radio app can do that, but a stream that starts by itself uses data
   and can surprise the listener. The operator approved the default off.
 
@@ -170,6 +196,9 @@ a station and on the end of the queue. The app task that starts a station or the
 - An item from **Queue** does not change the context position.
 - The history keeps a maximum of 50 items.
 
+`QueuePreloadTests` enforces the selection of the item and the start time (§The preload of the next item items 1
+and 2). No test executes `AVPlayer`, so the visual checks below replace a test for items 3 to 7.
+
 ## Acceptance criteria
 
 ### Mechanical
@@ -179,6 +208,8 @@ a station and on the end of the queue. The app task that starts a station or the
 - A test stores a queue in a file, reads it again and gets the same items and position.
 - `PlaybackQueueTests`: the undo of **Clear** and of one delete puts back each item at its position, and not the item
   that plays (item 4).
+- `QueuePreloadTests`: the preload follows each change of the queue and does not change the queue. It starts only at the
+  times of item 2.
 - `scripts/check.sh` passes.
 
 ### Visual
@@ -193,3 +224,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - With **At end of queue** set to **Stop**, playback stops at the end of the queue.
 - With **Play selected station**, the selected station starts at the end of the queue.
 - With **Repeat**, the first track of the context starts at the end of the queue.
+- On a good network, each track of a playlist follows the track before it with no loading state and no chime. Do this
+  check also with the phone locked.
+- On a bad network, the current track does not stop because of the preload.
+- A video track that follows a different track shows its picture.
+- A station and a live item play as before.

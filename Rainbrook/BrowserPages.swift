@@ -244,7 +244,16 @@ private struct BrowserPage: View {
                            titleVisible: $headerTitleVisible) {
                 if page?.isWithheld != true {
                     PageActionRow(playState: actions.play, loading: artistLoading,
-                                  play: { playPage(shuffled: false) }, shuffle: { playPage(shuffled: true) }) {
+                                  play: { action in
+                        withPagePlayItems { items, title in
+                            performPagePlay(action, items: items, selected: headerKind == .artist ? nil : pageRows.count,
+                                            title: title, player: player, undoCenter: undoCenter)
+                        }
+                    }, shuffle: {
+                        withPagePlayItems { items, title in
+                            playPageItems(shuffledQueueItems(items), title: title, player: player, undoCenter: undoCenter)
+                        }
+                    }) {
                         if actions.right == .library, let guid = route.libraryFeedGuid {
                             ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
                                                  ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: []),
@@ -650,17 +659,14 @@ private struct BrowserPage: View {
         }
     }
 
-    private func playPage(shuffled: Bool) {
-        guard !artistLoading else { return }
-        clear()
-        let start: ([QueueItem]) -> Void = { items in
-            let ordered = shuffled
-                ? shuffleOrder(count: UInt32(items.count), seed: UInt64.random(in: .min ... .max)).map { items[Int($0)] }
-                : items
-            player.playContext(ordered, at: 0, title: page?.header?.title ?? title)
+    private func withPagePlayItems(_ perform: @escaping ([QueueItem], String) -> Void) {
+        let pageTitle = page?.header?.title ?? title
+        if headerKind == .artist {
+            loadArtistItems { perform($0, pageTitle) }
+        } else {
+            clear()
+            perform(page?.items ?? [], pageTitle)
         }
-        if headerKind == .artist { loadArtistItems(perform: start) }
-        else { start(page?.items ?? []) }
     }
 
     private func loadArtistItems(perform: @escaping ([QueueItem]) -> Void) {

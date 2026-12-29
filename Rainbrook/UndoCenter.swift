@@ -40,6 +40,11 @@ final class UndoCenter: ObservableObject {
                             time: undoTime, nowMs: Self.nowMs))
     }
 
+    func removedFromQueue(_ items: [IndexedQueueItem]) {
+        guard let first = items.first else { return }
+        removed(Removal(item: .track, title: first.item.title, count: UInt32(clamping: items.count)), undo: .upNext(items))
+    }
+
     func nextNumber() -> UInt64 { pills.nextNumber() }
 
     func added(_ addition: Addition, number: UInt64, undo: ActionMessage.Undo) {
@@ -50,6 +55,19 @@ final class UndoCenter: ObservableObject {
         added(Addition(to: .upNext(place: place), selected: UInt32(clamping: selected),
                        added: UInt32(clamping: ids.count)), number: nextNumber(),
               undo: .addedToUpNext(ids: ids))
+    }
+
+    func addedAlbumToQueue(_ album: LibraryRelease, ids: [String]) {
+        let count = UInt32(clamping: ids.count)
+        let number = nextNumber()
+        apply(pills.added(Addition(to: .upNextAlbum(title: album.title), selected: count, added: count),
+                          number: number, undo: .addedToUpNext(ids: ids),
+                          artwork: album.cover.map(EntityCoverArtwork.image) ?? .placeholder,
+                          time: undoTime, nowMs: Self.nowMs))
+    }
+
+    func artwork(for pill: Pill) -> EntityCoverArtwork? {
+        pill.undo.flatMap { pills.artwork(number: $0) }
     }
 
     /// `selected` is the number of tracks that the person selected.

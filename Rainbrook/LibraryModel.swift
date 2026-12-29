@@ -117,6 +117,9 @@ final class LibraryModel: ObservableObject {
     func contains(_ follow: Follow) -> Bool { model.isFollowed(kind: follow.kind, key: follow.key) }
     func fieldNames(for fields: SearchFields) -> [LibraryNameRow] { fields.libraryNames(in: model) }
     func showEpisodes(feedGuid: String) -> [LibraryTrack] { model.showEpisodes(feedGuid: feedGuid) }
+    func randomAlbum(queueFeedGuids: [String], seed: UInt64) -> LibraryRelease? {
+        model.randomAlbum(queueFeedGuids: queueFeedGuids, seed: seed)
+    }
 
     @discardableResult
     func send(_ event: LibraryEvent) -> Bool { send([event]) }

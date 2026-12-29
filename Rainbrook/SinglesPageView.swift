@@ -8,6 +8,7 @@ struct SinglesPageView: View {
     let player: RadioPlayer
     @EnvironmentObject private var follows: FollowsModel
     @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var undoCenter: UndoCenter
     @Environment(\.openBrowserRoute) private var openBrowserRoute
     @Environment(\.dismiss) private var dismiss
     @State private var titleVisible = true
@@ -29,7 +30,15 @@ struct SinglesPageView: View {
                            metadata: PageHeaderText.singlesSpan(oldest: page.oldestDate, newest: page.newestDate),
                            titleVisible: $titleVisible) {
                 VStack(spacing: 8) {
-                    PagePlayButton(title: page.playLabel, playState: .available, loading: operation != nil, play: play)
+                    HStack {
+                        PageShuffleButton(disabled: operation != nil) { play(shuffled: true) }
+                        Spacer(minLength: 12)
+                        PagePlayButton(title: page.playLabel, playState: .available, loading: operation != nil) {
+                            play(shuffled: false)
+                        }
+                        Spacer(minLength: 12)
+                        Color.clear.frame(width: 64, height: 44).accessibilityHidden(true)
+                    }
                     Button { openBrowserRoute(route.allRoute) } label: {
                         Text(allLabel ?? page.allLabel)
                             .frame(minWidth: 100, minHeight: 44)
@@ -71,7 +80,7 @@ struct SinglesPageView: View {
         .onDisappear { operation?.cancel() }
     }
 
-    private func play() {
+    private func play(shuffled: Bool) {
         guard operation == nil else { return }
         failure = false
         operation = Task {
@@ -80,7 +89,10 @@ struct SinglesPageView: View {
             guard !Task.isCancelled else { return }
             let items = releases.flatMap(\.items).compactMap(QueueItem.init)
             if items.isEmpty { failure = true }
-            else { player.playContext(items, at: 0, title: page.artist) }
+            else {
+                playPageItems(shuffled ? shuffledQueueItems(items) : items, title: page.artist,
+                              player: player, undoCenter: undoCenter)
+            }
         }
     }
 }

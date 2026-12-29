@@ -170,11 +170,11 @@ struct LibraryReleasePage: View {
                                   : appText("Show", context: "podcast"),
                               titleVisible: $headerTitleVisible) {
             PageActionRow(playState: tracks.isEmpty ? .notAvailable : .available,
-                          play: { player.playContext(tracks.map(\.queueItem), at: 0, title: pageTitle) },
-                          shuffle: {
-                let items = tracks.map(\.queueItem)
-                let order = shuffleOrder(count: UInt32(items.count), seed: UInt64.random(in: .min ... .max))
-                player.playContext(order.map { items[Int($0)] }, at: 0, title: pageTitle)
+                          play: { action in
+                performPagePlay(action, items: tracks.map(\.queueItem), title: pageTitle,
+                                player: player, undoCenter: undoCenter)
+            }, shuffle: {
+                playPageItems(shuffledQueueItems(tracks.map(\.queueItem)), title: pageTitle, player: player, undoCenter: undoCenter)
             }) {
                 if let release {
                     ReleaseLibraryAction(state: downloads.state(release: release, library: library),

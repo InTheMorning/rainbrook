@@ -225,6 +225,26 @@ final class UndoPillsTests: XCTestCase {
         }
     }
 
+    func testRandomAlbumArtworkBelongsToItsPill() throws {
+        var pills = UndoPills()
+        let cover = try XCTUnwrap(Cover("https://example.org/album.jpg", source: .index))
+        let album = Addition(to: .upNextAlbum(title: "Low Tide"), selected: 1, added: 1)
+        let first = pills.nextNumber()
+        _ = pills.added(album, number: first, undo: .addedToUpNext(ids: ["first"]), artwork: .image(cover), time: .usual, nowMs: 0)
+        XCTAssertEqual(pills.view.pill?.text, "Added \"Low Tide\" to Queue")
+        XCTAssertEqual(pills.view.pill?.undo, first)
+        XCTAssertEqual(pills.artwork(number: first), .image(cover))
+
+        let second = pills.nextNumber()
+        let undo = ActionMessage.Undo.addedToUpNext(ids: ["second"])
+        _ = pills.added(album, number: second, undo: undo, time: .usual, nowMs: 1)
+        XCTAssertEqual(pills.view.pill?.undo, second)
+        XCTAssertNil(pills.artwork(number: second))
+        XCTAssertNil(pills.artwork(number: first))
+        XCTAssertEqual(pills.undo(number: first, nowMs: 2), [])
+        XCTAssertEqual(pills.undo(number: second, nowMs: 2), [.putBack(undo)])
+    }
+
     private func addToQueue(_ ids: [String], place: UpNextPlace, in pills: inout UndoPills, nowMs: UInt64) -> [UndoEffect] {
         let count = UInt32(ids.count)
         return pills.added(Addition(to: .upNext(place: place), selected: count, added: count), number: pills.nextNumber(),

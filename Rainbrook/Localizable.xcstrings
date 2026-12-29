@@ -763,6 +763,22 @@
         }
       }
     },
+    "Add a Random Album": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un album au hasard"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un album au hasard"
+          }
+        }
+      }
+    },
     "Add a release or a track with More or Select.": {
       "localizations": {
         "fr": {
@@ -3721,6 +3737,22 @@
         }
       }
     },
+    "Play button": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bouton de lecture"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bouton de lecture"
+          }
+        }
+      }
+    },
     "Play the stream saved in Rainbrook.": {
       "localizations": {
         "fr": {
@@ -4587,6 +4619,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Définit un débit fixe pour les flux HLS. S’applique à la prochaine lecture."
+          }
+        }
+      }
+    },
+    "Sets what a tap on the large button of a page does. Press and hold the button to choose Play, Play Next or Add to Queue.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Définit l’action du grand bouton d’une page. Maintenez le bouton appuyé pour choisir Lire, Lire ensuite ou Ajouter à la file d’attente."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Définit l’action du grand bouton d’une page. Maintenez le bouton appuyé pour choisir Lire, Lire ensuite ou Ajouter à la file d’attente."
           }
         }
       }

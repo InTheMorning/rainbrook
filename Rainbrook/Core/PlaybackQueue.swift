@@ -1,6 +1,11 @@
 import Foundation
 import MusicIndexFFI
 
+public func shuffledQueueItems(_ items: [QueueItem], seed: UInt64 = UInt64.random(in: .min ... .max)) -> [QueueItem] {
+    let keys = items.map { ShuffleKey(artist: $0.artist, release: $0.feedGuid) }
+    return shuffleOrder(keys: keys, seed: seed).map { items[Int($0)] }
+}
+
 extension QueueItem {
     /// The credit line of a queue row (musicindex ADR 0122 R-CLIENT-3 items 1 and 3).
     public var creditLine: RowCreditLine? {

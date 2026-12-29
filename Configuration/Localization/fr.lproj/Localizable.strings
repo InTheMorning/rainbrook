@@ -36,6 +36,8 @@
 	<string>Ajouter un flux privé…</string>
 	<key>Add Station</key>
 	<string>Ajouter une station</string>
+	<key>Add a Random Album</key>
+	<string>Ajouter un album au hasard</string>
 	<key>Add a release or a track with More or Select.</key>
 	<string>Ajoutez une sortie ou une piste avec Plus ou Sélectionner.</string>
 	<key>Add a show or an episode with More.</key>
@@ -386,6 +388,8 @@
 	<string>Lire ensuite et Ajouter à la file d’attente placent une piste ici.</string>
 	<key>Play Rainbrook</key>
 	<string>Écouter Rainbrook</string>
+	<key>Play button</key>
+	<string>Bouton de lecture</string>
 	<key>Play the stream saved in Rainbrook.</key>
 	<string>Lit le flux audio enregistré dans Rainbrook.</string>
 	<key>Playback</key>
@@ -494,6 +498,8 @@
 	<string>Configurer un portefeuille pour envoyer un boost.</string>
 	<key>Sets one fixed bitrate for HLS streams. Applies at the next Play.</key>
 	<string>Définit un débit fixe pour les flux HLS. S’applique à la prochaine lecture.</string>
+	<key>Sets what a tap on the large button of a page does. Press and hold the button to choose Play, Play Next or Add to Queue.</key>
+	<string>Définit l’action du grand bouton d’une page. Maintenez le bouton appuyé pour choisir Lire, Lire ensuite ou Ajouter à la file d’attente.</string>
 	<key>Settings</key>
 	<string>Réglages</string>
 	<key>Share</key>

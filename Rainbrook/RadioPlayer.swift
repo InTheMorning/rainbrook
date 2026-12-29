@@ -89,6 +89,8 @@ final class RadioPlayer: ObservableObject {
     /// The rows of **Queue**, **Next from** and **History** in the sequence of the queue screen. Each row has an ID that
     /// stays the same while the row is in its section (musicindex ADR 0171 R-QUEUESELECT-3 item 2).
     @Published private(set) var queueRows: [QueueRow] = []
+    @Published private(set) var canShuffleUpNext = false
+    @Published private(set) var queueFeedGuids: [String] = []
     private let playCounter = OnDemandPlays()
     @Published private(set) var plays = OnDemandPlays().view()
     let boostMoments = PassthroughSubject<(OnDemandResult, String, QueueItem), Never>()
@@ -102,9 +104,10 @@ final class RadioPlayer: ObservableObject {
             episodeSongs = nil
             updateShownSong()
         }
+        let previous = queueView
         queueView = view
         // The playback position does not change the rows.
-        if case .setResumeSeconds = event {} else { queueRows = queue.rows() }
+        if case .setResumeSeconds = event {} else { updateQueueRows(previous: previous) }
         updateOnDemandTransport()
         queueRevision &+= 1
         saveQueue()
@@ -114,6 +117,19 @@ final class RadioPlayer: ObservableObject {
         default: dropPreloadIfNextItemChanged()
         }
         return result
+    }
+
+    private func updateQueueRows(previous: MusicIndexFFI.QueueView) {
+        let rows = queue.rows()
+        if rows != queueRows {
+            queueRows = rows
+            let canShuffle = queue.canShuffleUpNext()
+            if canShuffle != canShuffleUpNext { canShuffleUpNext = canShuffle }
+        } else if previous.current == queueView.current && previous.context == queueView.context {
+            return
+        }
+        let guids = queue.feedGuids()
+        if guids != queueFeedGuids { queueFeedGuids = guids }
     }
 
     private func updatePlays(_ event: OnDemandEvent) {
@@ -402,8 +418,9 @@ final class RadioPlayer: ObservableObject {
             let source = await launchSourceStore.load()
             guard let self, self.queueRevision == 0 else { return }
             self.queue = stored
+            let previous = self.queueView
             self.queueView = stored.view()
-            self.queueRows = stored.rows()
+            self.updateQueueRows(previous: previous)
             guard self.playbackID == initialPlayback else { return }
             self.launchSource = source
             self.launchPlaybackID = initialPlayback
@@ -502,29 +519,37 @@ final class RadioPlayer: ObservableObject {
     }
 
     /// ADR 0034 §Start, add and remove item 1: starts the selected context item.
-    func playContext(_ items: [QueueItem], at index: Int, title: String? = nil) {
-        guard items.indices.contains(index) else { return }
+    @discardableResult
+    func playContext(_ items: [QueueItem], at index: Int, title: String? = nil,
+                     clearUpNext: Bool = false) -> [IndexedQueueItem] {
+        guard items.indices.contains(index) else { return [] }
         if plays.current?.itemId != items[index].id { leaveTrackPlay(ended: false) }
         stop()
         updatePlays(.seek(position: 0))
-        updateQueue(.startContext(items: items, index: UInt32(index), title: title))
+        let result = updateQueue(.startContext(items: items, index: UInt32(index), title: title, clearUpNext: clearUpNext))
         startTrack()
+        if case .removed(let items) = result { return items }
+        return []
     }
 
-    func playNext(_ item: QueueItem) {
-        updateQueue(.playNext(items: [item]))
+    @discardableResult
+    func playNext(_ items: [QueueItem], startIfIdle: Bool = false) -> QueueResult {
+        addQueueItems(.playNext(items: items, startIfIdle: startIfIdle ? state : nil))
     }
 
-    func addToQueue(_ item: QueueItem) {
-        updateQueue(.addToQueue(items: [item]))
+    @discardableResult
+    func addToQueue(_ items: [QueueItem], startIfIdle: Bool = false) -> QueueResult {
+        addQueueItems(.addToQueue(items: items, startIfIdle: startIfIdle ? state : nil))
     }
 
-    func playNext(_ items: [QueueItem]) {
-        updateQueue(.playNext(items: items))
+    private func addQueueItems(_ event: QueueEvent) -> QueueResult {
+        let result = updateQueue(event)
+        if case .play(let item) = result { startQueueItem(item) }
+        return result
     }
 
-    func addToQueue(_ items: [QueueItem]) {
-        updateQueue(.addToQueue(items: items))
+    func shuffleUpNext() {
+        updateQueue(.shuffleUpNext(seed: UInt64.random(in: .min ... .max)))
     }
 
     func moveUpNext(from source: IndexSet, to destination: Int) {
@@ -555,14 +580,14 @@ final class RadioPlayer: ObservableObject {
         updateQueue(.removeAdded(ids: ids))
     }
 
-    func clearUpNext() {
-        updateQueue(.clearUpNext)
-    }
-
     /// musicindex ADR 0170 R-QUEUEROW-1: plays a tapped row of the queue. `index` is the index in the full list of
     /// `queueView` for the section. The crate changes the queue. A source that is not the queue stops here.
     func playRow(section: QueueSection, index: Int) {
         guard case .play(let item) = updateQueue(.playRow(section: section, index: UInt32(clamping: index))) else { return }
+        startQueueItem(item)
+    }
+
+    private func startQueueItem(_ item: QueueItem) {
         // ADR 0047: a new start of the same item continues its play, as in `playContext`.
         if plays.current?.itemId != item.id { leaveTrackPlay(ended: false) }
         stop(keepingTrackPosition: false)

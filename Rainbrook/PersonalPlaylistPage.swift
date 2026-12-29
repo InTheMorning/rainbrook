@@ -45,10 +45,12 @@ struct PersonalPlaylistPage: View {
                                covers: rows.compactMap { $0.entry.track.cover },
                                metadata: PageHeaderText.metadata(playlistMetadataLine(updated: nil, language: appLanguage)),
                                titleVisible: $headerTitleVisible) {
-                    PageActionRow(playState: actions.play, play: { play(at: 0) }, shuffle: {
-                        let items = rows.map { $0.entry.track.queueItem }
-                        let order = shuffleOrder(count: UInt32(items.count), seed: UInt64.random(in: .min ... .max))
-                        player.playContext(order.map { items[Int($0)] }, at: 0, title: playlist.name)
+                    PageActionRow(playState: actions.play, play: { action in
+                        performPagePlay(action, items: rows.map { $0.entry.track.queueItem }, title: playlist.name,
+                                        player: player, undoCenter: undoCenter)
+                    }, shuffle: {
+                        let items = shuffledQueueItems(rows.map { $0.entry.track.queueItem })
+                        playPageItems(items, title: playlist.name, player: player, undoCenter: undoCenter)
                     }) { Color.clear }
                 }
 

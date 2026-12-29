@@ -6,10 +6,15 @@ import MusicIndexFFI
 
 struct UndoPillView: View {
     let pill: Pill
+    let artwork: EntityCoverArtwork?
     let undo: (UInt64) -> Void
 
     var body: some View {
         HStack(spacing: 12) {
+            if let artwork {
+                EntityArtworkView(artwork: artwork, color: ColorTokens.feed, size: 32)
+                    .accessibilityHidden(true)
+            }
             if !pill.text.isEmpty {
                 Text(pill.text)
                     .fixedSize(horizontal: false, vertical: true)
@@ -39,7 +44,7 @@ private struct UndoPillHost: ViewModifier {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if center.isFront(id), let pill = center.view.pill {
-                    UndoPillView(pill: pill, undo: center.undo)
+                    UndoPillView(pill: pill, artwork: center.artwork(for: pill), undo: center.undo)
                 }
             }
             // A sheet resigns the first responder below it, so the front host holds the shake undo.

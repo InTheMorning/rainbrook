@@ -62,4 +62,3 @@ public struct DownloadTaskDescription: Equatable, Sendable {
 
     public var encoded: String { "rb-download-v1/\(taskID)/\(rangeTasks)/\(trackGuid)" }
 }
-

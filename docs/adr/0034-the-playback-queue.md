@@ -1,8 +1,7 @@
 # ADR 0034: The playback queue
 
-- Status: accepted. `PlaybackQueue`, its file store, the queue screen and the queue actions have code (app task 005
-  and app task 008). The new rules of §The Play button of a page, §Shuffle on a page and §Shuffle on
-  the queue screen, and §Add a random album, have no code. The visual acceptance criteria are open.
+- Status: accepted. `PlaybackQueue`, its file store, the queue screen and the queue actions have code (app task 005,
+  app task 008 and [queue play task 001](../tasks/queue-play-task-001-play-button-shuffle-random-album.md)). The visual acceptance criteria are open.
 - Date: 2026-12-02
 - Changed by: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md)
 - Revised: 2026-12-07. §The end of the queue item 2: the switch **Then play the station** becomes the setting
@@ -264,9 +263,7 @@ The queue shows these words: **Queue**, **Next from: TITLE** or **Next** with no
 R-QUEUELOOK-2), **Play Next**, **Add to Queue**, **Clear**, **History**, **At end of queue**, **Stop**, **Play selected
 station** and **Repeat**. §The Play button of a page adds **Play button** and its line, and the queue screen adds
 **Shuffle** and **Add a Random Album**. Each word needs a glossary row, or an entry in "Shown Words With No Row", before
-it ships (musicindex ADR 0087 R-WORD-13). The glossary of musicindex has the words of the sections and their actions.
-The words of the settings **At end of queue** and **Play button**, and **Add a Random Album**, are open until musicindex
-records them.
+it ships (musicindex ADR 0087 R-WORD-13). The glossary of musicindex has these words.
 
 ### The shared interface rules
 
@@ -304,8 +301,8 @@ These musicindex rules name only musicindex.org, Studio and HitIt. This record a
 ## Invariants
 
 These rules apply while this decision is current. `PlaybackQueueTests` enforces each rule, except the two rules on a
-station and on the end of the queue. The app task that starts a station or the end of the queue tests them. The rules
-on the Play button, on **Shuffle** and on the random album have no test until their code exists:
+station and on the end of the queue. The app task that starts a station or the end of the queue tests them. The tests of
+musicindex-lib enforce the rules on **Shuffle** for **Queue** and on the random album:
 
 - **Queue** plays before the next item of the context.
 - A context that starts from a tap on one track keeps **Queue**.
@@ -392,4 +389,6 @@ the pill. These points are open for the operator:
 3. The meaning of "nothing plays" in §The Play button of a page item 6. Choice of the orchestrator session.
 4. Three rules of §Add a random album: the types of an album, a tap that only adds, and **Undo** for only the last
    album. The operator saw these recommendations of the app session and did not object.
-5. An undo for **Shuffle** of **Queue**. The musicindex-lib session gives the answer.
+5. **Shuffle** of **Queue** has no undo. Choice of the orchestrator session.
+6. When **Play Next** or **Add to Queue** of the Play button starts the playback, no pill shows, and **Undo** is not
+   available. Item 6 of §The Play button of a page asks for the pill in each case. Choice of the orchestrator session.

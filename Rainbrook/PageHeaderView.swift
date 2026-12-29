@@ -90,31 +90,86 @@ private struct PageSubtitleView: View {
 }
 
 struct PageActionRow<Right: View>: View {
+    @AppStorage(QueueSettings.playButtonKey) private var action = PlayButtonAction.play
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let playState: PagePlay
     var loading = false
-    let play: () -> Void
+    let play: (PlayButtonAction) -> Void
     let shuffle: () -> Void
     @ViewBuilder let right: () -> Right
 
+    private var disabled: Bool { playState != .available || loading }
+
     var body: some View {
-        HStack {
-            if playState != .none {
-                Button(action: shuffle) {
-                    Image(systemName: "shuffle").frame(width: 44, height: 44)
+        if playState != .none, dynamicTypeSize.isAccessibilitySize {
+            // "Add to Queue" does not fit between the two round buttons at these sizes.
+            VStack(spacing: 12) {
+                playButton.buttonBorderShape(.roundedRectangle(radius: 24))
+                HStack {
+                    PageShuffleButton(disabled: disabled, action: shuffle)
+                    Spacer(minLength: 12)
+                    rightButton
                 }
-                .buttonStyle(.round)
-                .accessibilityLabel("Shuffle")
-                .disabled(playState != .available || loading)
-                .frame(width: 64)
-                Spacer(minLength: 12)
-                PagePlayButton(title: appText("Play"), playState: playState, loading: loading, play: play)
-                Spacer(minLength: 12)
-            } else {
-                Spacer()
             }
-            right().fixedSize(horizontal: false, vertical: true).frame(width: 64).frame(minHeight: 64)
-            if playState == .none { Spacer() }
+        } else {
+            HStack {
+                if playState != .none {
+                    PageShuffleButton(disabled: disabled, action: shuffle)
+                    Spacer(minLength: 12)
+                    playButton
+                    Spacer(minLength: 12)
+                } else {
+                    Spacer()
+                }
+                rightButton
+                if playState == .none { Spacer() }
+            }
         }
+    }
+
+    private var rightButton: some View {
+        right().fixedSize(horizontal: false, vertical: true).frame(width: 64).frame(minHeight: 64)
+    }
+
+    private var playButton: some View {
+        Menu {
+            ForEach(PlayButtonAction.allCases, id: \.self) { choice in
+                Button { play(choice) } label: {
+                    Label(choice.title, systemImage: choice.symbol)
+                }
+            }
+        } label: {
+            PagePlayLabel(title: action.title, symbol: action.symbol, loading: loading)
+        } primaryAction: {
+            play(action)
+        }
+        .menuOrder(.fixed)
+        .menuIndicator(.hidden)
+        .buttonStyle(.borderedProminent)
+        .disabled(disabled)
+        .accessibilityIdentifier("pagePlayButton")
+        .accessibilityActions {
+            if !disabled {
+                ForEach(PlayButtonAction.allCases, id: \.self) { choice in
+                    Button(choice.title) { play(choice) }
+                }
+            }
+        }
+    }
+}
+
+struct PageShuffleButton: View {
+    let disabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "shuffle").frame(width: 44, height: 44)
+        }
+        .buttonStyle(.round)
+        .accessibilityLabel("Shuffle")
+        .disabled(disabled)
+        .frame(width: 64)
     }
 }
 
@@ -126,15 +181,32 @@ struct PagePlayButton: View {
 
     var body: some View {
         Button(action: play) {
-            HStack {
-                if loading { ProgressView().tint(Color.onAccent) }
-                Label(title, systemImage: "play.fill").labelStyle(.titleAndIcon)
-            }
-            .frame(minWidth: 100, minHeight: 44)
-            .foregroundStyle(Color.onAccent)
+            PagePlayLabel(title: title, symbol: "play.fill", loading: loading)
         }
         .buttonStyle(.borderedProminent)
         .disabled(playState != .available || loading)
+    }
+}
+
+private struct PagePlayLabel: View {
+    let title: String
+    let symbol: String
+    let loading: Bool
+
+    var body: some View {
+        HStack {
+            if loading { ProgressView().tint(Color.onAccent) }
+            Label {
+                Text(title)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: symbol)
+            }
+            .labelStyle(.titleAndIcon)
+        }
+        .frame(minWidth: 100, minHeight: 44)
+        .foregroundStyle(Color.onAccent)
     }
 }
 

@@ -128,17 +128,38 @@ struct MoreButton: View {
 /// `selected` is the number of tracks that the person selected. Nil means that `items` has each selected track.
 @MainActor
 func addToUpNext(_ action: MoreAction, items: [QueueItem], selected: Int? = nil, player: RadioPlayer,
-                 undoCenter: UndoCenter) {
+                 undoCenter: UndoCenter, startIfIdle: Bool = false) {
     guard !items.isEmpty else { return }
     let inserted = items.map { $0.withNewID() }
     switch action {
     case .playNext:
-        player.playNext(inserted)
+        if case .play = player.playNext(inserted, startIfIdle: startIfIdle) { return }
         undoCenter.addedToUpNext(place: .next, ids: inserted.map(\.id), selected: selected ?? items.count)
     case .addToQueue:
-        player.addToQueue(inserted)
+        if case .play = player.addToQueue(inserted, startIfIdle: startIfIdle) { return }
         undoCenter.addedToUpNext(place: .end, ids: inserted.map(\.id), selected: selected ?? items.count)
     default: break
+    }
+}
+
+@MainActor
+func playPageItems(_ items: [QueueItem], title: String, player: RadioPlayer, undoCenter: UndoCenter) {
+    let removed = player.playContext(items, at: 0, title: title, clearUpNext: true)
+    undoCenter.removedFromQueue(removed)
+}
+
+@MainActor
+func performPagePlay(_ action: PlayButtonAction, items: [QueueItem], selected: Int? = nil, title: String,
+                     player: RadioPlayer, undoCenter: UndoCenter) {
+    switch action {
+    case .play:
+        playPageItems(items, title: title, player: player, undoCenter: undoCenter)
+    case .playNext:
+        addToUpNext(.playNext, items: items, selected: selected, player: player, undoCenter: undoCenter,
+                    startIfIdle: true)
+    case .addToQueue:
+        addToUpNext(.addToQueue, items: items, selected: selected, player: player, undoCenter: undoCenter,
+                    startIfIdle: true)
     }
 }
 #endif

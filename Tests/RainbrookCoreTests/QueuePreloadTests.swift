@@ -17,12 +17,12 @@ final class QueuePreloadTests: XCTestCase {
     func testNextItemFollowsTheQueueAndDoesNotChangeIt() {
         let queue = PlaybackQueue()
         XCTAssertNil(next(queue))
-        _ = queue.update(event: .startContext(items: [item("A"), item("B"), item("C")], index: 0, title: nil))
+        _ = queue.update(event: .startContext(items: [item("A"), item("B"), item("C")], index: 0, title: nil, clearUpNext: false))
         let before = queue.view()
         XCTAssertEqual(next(queue), "B")
         XCTAssertEqual(queue.view(), before)
 
-        _ = queue.update(event: .addToQueue(items: [item("X"), item("Y")]))
+        _ = queue.update(event: .addToQueue(items: [item("X"), item("Y")], startIfIdle: nil))
         XCTAssertEqual(next(queue), "X")
         _ = queue.update(event: .moveUpNext(from: [1], to: 0))
         XCTAssertEqual(next(queue), "Y")
@@ -34,7 +34,7 @@ final class QueuePreloadTests: XCTestCase {
 
     func testTheNextItemHasTheIDOfTheItemThatThenPlays() {
         let queue = PlaybackQueue()
-        _ = queue.update(event: .startContext(items: [item("A"), item("B")], index: 0, title: nil))
+        _ = queue.update(event: .startContext(items: [item("A"), item("B")], index: 0, title: nil, clearUpNext: false))
         let preloaded = QueuePreload.nextItem(in: queue, endAction: .stop, hasStation: false)
         _ = queue.update(event: .next(endAction: .stop, hasStation: false))
         XCTAssertNotNil(preloaded)
@@ -43,7 +43,7 @@ final class QueuePreloadTests: XCTestCase {
 
     func testTheLastItemHasAPreloadOnlyWithRepeat() {
         let queue = PlaybackQueue()
-        _ = queue.update(event: .startContext(items: [item("A"), item("B")], index: 1, title: nil))
+        _ = queue.update(event: .startContext(items: [item("A"), item("B")], index: 1, title: nil, clearUpNext: false))
         XCTAssertNil(next(queue, .stop))
         XCTAssertNil(next(queue, .playStation))
         XCTAssertEqual(next(queue, .repeatContext), "A")

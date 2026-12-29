@@ -14,6 +14,7 @@ public struct UndoPills {
     private struct PendingUndo {
         let removal: Removal?
         let undo: ActionMessage.Undo
+        var artwork: EntityCoverArtwork? = nil
     }
     private var data: [UInt64: PendingUndo] = [:]
     private var announced: UInt64 = 0
@@ -21,6 +22,7 @@ public struct UndoPills {
     public init() {}
     public var view: PillView { model.view(language: appLanguage) }
     public func removal(number: UInt64) -> Removal? { data[number]?.removal }
+    public func artwork(number: UInt64) -> EntityCoverArtwork? { data[number]?.artwork }
 
     public mutating func removed(_ removal: Removal, undo: ActionMessage.Undo,
                                  time: UndoPillTime, nowMs: UInt64) -> [UndoEffect] {
@@ -37,8 +39,8 @@ public struct UndoPills {
 
     /// The crate selects the addition pill, the short pill or no pill (R-NOTICE-4 and R-NOTICE-6).
     public mutating func added(_ addition: Addition, number: UInt64, undo: ActionMessage.Undo,
-                               time: UndoPillTime, nowMs: UInt64) -> [UndoEffect] {
-        data[number] = PendingUndo(removal: nil, undo: undo)
+                               artwork: EntityCoverArtwork? = nil, time: UndoPillTime, nowMs: UInt64) -> [UndoEffect] {
+        data[number] = PendingUndo(removal: nil, undo: undo, artwork: artwork)
         let effects = send(.added(undo: number, addition: addition, time: time, nowMs: nowMs))
         if view.pill?.undo != number { data.removeValue(forKey: number) }
         return effects

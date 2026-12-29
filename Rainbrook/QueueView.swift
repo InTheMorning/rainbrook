@@ -15,6 +15,9 @@ struct QueueView: View {
         NavigationStack {
             QueueList(player: player, selection: $selection)
                 .undoPill(priority: 2)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    RandomAlbumBar(player: player, isVisible: !selection.isActive)
+                }
                 .navigationTitle("Queue")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -30,6 +33,49 @@ struct QueueView: View {
                     }
                 }
         }
+    }
+}
+
+private struct RandomAlbumBar: View {
+    private struct Inputs: Equatable {
+        let feedGuids: [String]
+        let releases: [LibraryRelease]
+    }
+
+    @ObservedObject var player: RadioPlayer
+    let isVisible: Bool
+    @EnvironmentObject private var library: LibraryModel
+    @EnvironmentObject private var undoCenter: UndoCenter
+    @State private var canAddAlbum = false
+
+    var body: some View {
+        Group {
+            if isVisible {
+                Button(action: addAlbum) {
+                    Label("Add a Random Album", systemImage: "dice")
+                        .labelStyle(.titleAndIcon)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .background(.bar)
+                .disabled(!canAddAlbum)
+                .accessibilityIdentifier("addRandomAlbumButton")
+            }
+        }
+        .onChange(of: Inputs(feedGuids: player.queueFeedGuids, releases: library.contents.releases), initial: true) {
+            canAddAlbum = library.randomAlbum(queueFeedGuids: player.queueFeedGuids, seed: 0) != nil
+        }
+    }
+
+    private func addAlbum() {
+        let seed = UInt64.random(in: .min ... .max)
+        guard let album = library.randomAlbum(queueFeedGuids: player.queueFeedGuids, seed: seed) else { return }
+        let items = album.tracks.map(\.queueItem)
+        player.addToQueue(items)
+        undoCenter.addedAlbumToQueue(album, ids: items.map(\.id))
     }
 }
 
@@ -69,15 +115,7 @@ private struct QueueList: View {
                     trackRows(upNext).onMove(perform: player.moveUpNext)
                 }
             } header: {
-                HStack {
-                    Text("Queue")
-                    Spacer()
-                    if !upNext.isEmpty && !selection.isActive {
-                        Button("Clear") { remove(upNext) }
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                }
-                .textCase(nil)
+                queueHeader(upNext).textCase(nil)
             }
             Section {
                 trackRows(context)
@@ -110,6 +148,39 @@ private struct QueueList: View {
         .libraryRowActions(player: player)
     }
 
+    @ViewBuilder
+    private func queueHeader(_ rows: [QueueRow]) -> some View {
+        if rows.isEmpty || selection.isActive {
+            Text("Queue")
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text("Queue")
+                    Spacer()
+                    queueHeaderActions(rows)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Queue")
+                    queueHeaderActions(rows).frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+        }
+    }
+
+    private func queueHeaderActions(_ rows: [QueueRow]) -> some View {
+        HStack(spacing: 16) {
+            Button { player.shuffleUpNext() } label: {
+                Text("Shuffle").frame(minWidth: 44, minHeight: 44)
+            }
+            .disabled(!player.canShuffleUpNext)
+            .accessibilityIdentifier("queueShuffleButton")
+            Button { remove(rows) } label: {
+                Text("Clear").frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .buttonStyle(.borderless)
+    }
+
     private func trackRows(_ rows: [QueueRow]) -> some DynamicViewContent {
         ForEach(rows, id: \.id) { row in
             QueueTrackRow(player: player, row: row, selection: $selection) { remove([row]) }
@@ -125,13 +196,6 @@ private struct QueueList: View {
         guard !items.isEmpty else { return }
         player.removeUpNext(at: IndexSet(items.map { Int($0.index) }))
         undoCenter.removedFromQueue(items)
-    }
-}
-
-private extension UndoCenter {
-    func removedFromQueue(_ items: [IndexedQueueItem]) {
-        guard let first = items.first else { return }
-        removed(Removal(item: .track, title: first.item.title, count: UInt32(clamping: items.count)), undo: .upNext(items))
     }
 }
 

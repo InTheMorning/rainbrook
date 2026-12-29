@@ -5,6 +5,7 @@ import RainbrookCore
 
 /// ADR 0058 items 22 and 23: the Playback screen. Each change is stored at once (item 16).
 struct PlaybackSettingsView: View {
+    @AppStorage(QueueSettings.playButtonKey) private var playButton = PlayButtonAction.play
     @State private var chimeEnabled = ChimeSetting().isEnabled
     @State private var endAction = QueueSettings().endAction
     @State private var streamQuality = StreamQualitySetting().quality
@@ -27,6 +28,15 @@ struct PlaybackSettingsView: View {
                     Text("What plays after the last track of the queue.")
                 }
                 .accessibilityIdentifier("queueEndPicker")
+                Picker(selection: $playButton) {
+                    ForEach(PlayButtonAction.allCases, id: \.self) { action in
+                        Text(action.title).tag(action)
+                    }
+                } label: {
+                    Text("Play button")
+                    Text("Sets what a tap on the large button of a page does. Press and hold the button to choose Play, Play Next or Add to Queue.")
+                }
+                .accessibilityIdentifier("playButtonPicker")
                 Picker(selection: $streamQuality) {
                     ForEach(StreamQuality.allCases, id: \.self) { quality in
                         Text(quality.label).tag(quality)

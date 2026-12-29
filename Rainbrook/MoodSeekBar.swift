@@ -43,6 +43,7 @@ final class SeekPressModel {
 struct MoodSeekBar: View {
     let model: SeekPressModel
     let moodbar: MoodbarModel
+    let look: SeekBarLook
     let position: Double
     let duration: Double
     let onSeek: (Double) -> Void
@@ -54,18 +55,28 @@ struct MoodSeekBar: View {
         GeometryReader { geometry in
             let size = geometry.size
             let shown = model.press?.position ?? position
-            MoodBarFill(images: moodbar.images, range: 0...duration, duration: duration, split: shown)
-                .frame(height: Self.height)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .frame(maxHeight: .infinity)
+            switch look {
+            case .colors:
+                MoodBarFill(images: moodbar.images, range: 0...duration, duration: duration, split: shown)
+                    .frame(height: Self.height)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .frame(maxHeight: .infinity)
+            case .plain:
+                // The slider of a station. `SeekTouchArea` takes the touch, so the lens stays available.
+                Slider(value: .constant(min(max(shown, 0), duration)), in: 0...duration)
+                    .frame(maxHeight: .infinity)
+                    .allowsHitTesting(false)
+            }
             if let frame = model.press?.lens?.frame {
                 LensFrame()
                     .frame(width: max(4, size.width * (frame.upperBound - frame.lowerBound)), height: Self.height + 6)
                     .position(x: size.width * (frame.lowerBound + frame.upperBound) / 2, y: size.height / 2)
             }
-            SeekCursor(cornerRadius: 6)
-                .frame(width: Self.cursorSize.width, height: Self.cursorSize.height)
-                .position(x: size.width * min(max(shown / duration, 0), 1), y: size.height / 2)
+            if look == .colors {
+                SeekCursor(cornerRadius: 6)
+                    .frame(width: Self.cursorSize.width, height: Self.cursorSize.height)
+                    .position(x: size.width * min(max(shown / duration, 0), 1), y: size.height / 2)
+            }
         }
         .frame(height: PlayerLayout.touchHeight)
         .overlay {
@@ -185,6 +196,7 @@ private struct LensFrame: View {
 struct SeekLensOverlay: View {
     let model: SeekPressModel
     let moodbar: MoodbarModel
+    @AppStorage(SeekBarLook.key) private var look = SeekBarLook.colors
     /// The line of the times below the bar. It does not become dim.
     @ScaledMetric(relativeTo: .footnote) private var timesHeight = 28.0
     private static let sideSpace: CGFloat = 12
@@ -211,7 +223,7 @@ struct SeekLensOverlay: View {
                         .transition(.opacity)
                     let width = bar.width + 2 * Self.sideSpace
                     let tail = bar.width * min(max(lens.position / lens.duration, 0), 1) + Self.sideSpace
-                    SeekLensPanel(lens: lens, images: moodbar.images,
+                    SeekLensPanel(lens: lens, images: look == .colors ? moodbar.images : nil,
                                   tail: min(max(tail, SeekLensPanel.tailInset), width - SeekLensPanel.tailInset))
                         .frame(width: width)
                         // The panel has a maximum height, so it stays below the top edge of the screen.

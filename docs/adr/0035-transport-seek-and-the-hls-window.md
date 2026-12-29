@@ -27,6 +27,10 @@
   the stall rules and the auto-boost moment.
 - Revised: 2026-12-29. §The songs of an episode item 7 and §The seek of an on-demand item: the player screen has the
   seek bar and the lens of musicindex ADR 0176 in place of the system slider.
+- Operator decision, 2026-12-29, relayed by the orchestrator session: the look of the seek bar is a setting (§The seek
+  of an on-demand item item 6). Choices of the orchestrator session, open for the operator: the name, the two values,
+  the French texts, and the calculation of the colors with **Plain**. Choice of the app sessions, also open: the line
+  below the name and the place on the screen **Playback**.
 - Changes: [ADR 0014](../archive/adr/0014-player-screen-with-boost-button.md) §Decision items "One status line" and "One Play or
   Stop button". The screen adds the controls of §The sources and §The player screen. It also adds the live line of
   §The HLS window and the auto-boost line of ADR 0036 §The signals.
@@ -147,6 +151,10 @@ track. A private item with no known medium is an episode.
    press (R-SEEKZOOM-1). Each track has the gray bar until the app has the colors. The full screen video keeps the
    system slider (R-MOODBAR-2 item 5).
 5. A drag that starts on the bar does not move the sheet of the player.
+6. The setting **Seek bar** has the values **Colors** and **Plain**. The default is **Colors**, the look of item 4. With
+   **Plain**, each track on the player screen has the slider of a station, and the bar and the lens show no colors. The
+   touch and the lens of item 4 do not change. The app continues to calculate the colors and to use the audio cache. A
+   change applies immediately.
 
 ### The HLS window
 
@@ -319,6 +327,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - On the HLS station, **Back 15 s** goes back, and the player shows the time behind live. **Go live** comes back to
   the offset with no stall.
 - A seek on HLS does not play the chime.
+- With **Seek bar** set to **Plain**, a track shows the slider of a station. A tap, a drag and the lens operate, and no
+  color shows. With **Colors**, the colors show again immediately.
 - Change a typed station with two streams from HLS to Icecast in the source line. The cover, the title and the buttons
   do not move.
 - On a live item, the live dot and **Live now** show at the offset, in light mode and in dark mode. A station shows

@@ -69,6 +69,7 @@ struct TrackSeekRow: View {
     /// (R-MOODBAR-2 item 5).
     var press: SeekPressModel?
     var moodbar: MoodbarModel?
+    @AppStorage(SeekBarLook.key) private var look = SeekBarLook.colors
     @State private var seekDraft: Double?
     @State private var isDragging = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -120,12 +121,17 @@ struct TrackSeekRow: View {
     private func bar(row: SeekRow, duration: Double) -> some View {
         if let press, let moodbar {
             let touched = player.queueView.current?.id
-            MoodSeekBar(model: press, moodbar: moodbar, position: row.fraction * duration, duration: duration) {
+            MoodSeekBar(model: press, moodbar: moodbar, look: look, position: row.fraction * duration, duration: duration) {
                 // The player can go to the next track before SwiftUI removes this bar.
                 guard player.queueView.current?.id == touched else { return }
                 player.seekTrack(to: $0)
             }
-                .overlay { SongMarks(fractions: songs.marks, inset: 0, height: 4, offset: 18) }
+                .overlay {
+                    switch look {
+                    case .colors: SongMarks(fractions: songs.marks, inset: 0, height: 4, offset: 18)
+                    case .plain: SongMarks(fractions: songs.marks)
+                    }
+                }
                 .accessibilityElement()
         } else {
             Slider(

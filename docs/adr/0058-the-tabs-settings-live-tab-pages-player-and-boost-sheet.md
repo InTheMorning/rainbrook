@@ -117,7 +117,7 @@
   cause: the player uses the info button for a menu, and the gear is the Settings button of the tab.
 - Revised: 2026-12-29, items 22, 32 and 59. The Play button of a page has a menu and a setting. The Play button, "Play N
   Singles" and **Shuffle** can remove the items of **Queue** (ADR 0034 §The Play button of a page and §Shuffle on a
-  page).
+  page). Item 22 has the row **Seek bar** (ADR 0035 §The seek of an on-demand item item 6).
 - Operator choice, 2026-12-06: the mini player shows the track title and the artist of item 39, not the name of
   the source. Item 2 points to item 39, and item 40 names only the navigation bar.
 - Operator choice, 2026-12-06: the Boosts screen keeps a **Boost history** row (item 28).
@@ -300,7 +300,7 @@ Settings root.
 
 22. The **Library** screen has one row: **Auto-download** (ADR 0044). The **Playback** screen has these
     rows, in this sequence: **Chime while connecting**, **At end of queue** and **Play button** (ADR 0034),
-    **Stream quality** and **HLS buffer** (ADR 0020).
+    **Seek bar** (ADR 0035), **Stream quality** and **HLS buffer** (ADR 0020).
 23. Each row has one short line below its name. The line tells what the row does and, if it is not at once, when a
     change applies. The screen has no footer.
 

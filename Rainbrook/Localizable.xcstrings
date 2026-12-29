@@ -1601,6 +1601,38 @@
         }
       }
     },
+    "Colors": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleurs"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleurs"
+          }
+        }
+      }
+    },
+    "Colors shows the sound of the track in the seek bar.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleurs montre le son de la piste dans la barre de lecture."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleurs montre le son de la piste dans la barre de lecture."
+          }
+        }
+      }
+    },
     "Connect": {
       "localizations": {
         "fr": {
@@ -3673,6 +3705,22 @@
         }
       }
     },
+    "Plain": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple"
+          }
+        }
+      }
+    },
     "Play": {
       "localizations": {
         "fr": {
@@ -4555,6 +4603,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rechercher et Direct masquent chaque résultat que ce filtre retire. Bibliothèque affiche chaque élément enregistré. Mettez un signe moins devant chaque terme. Exemple : -host:wavlake.com masque les sorties de wavlake.com. Effacez le champ pour afficher tous les résultats."
+          }
+        }
+      }
+    },
+    "Seek bar": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barre de lecture"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barre de lecture"
           }
         }
       }

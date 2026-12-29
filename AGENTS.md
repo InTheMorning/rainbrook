@@ -196,7 +196,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   of the player screen opens a lens of 30 s (musicindex ADR 0176 R-SEEKZOOM-1). The bar and the lens show the
   colors of a downloaded track and of the loaded parts of a streamed track. `MoodbarCalculation` calls the crate
   function, and `MoodbarRecords` keeps the records. A streamed track plays from `AudioCache` through a local HTTP server
-  (ADR 0034 §The audio cache). A download uses the cached parts. The human visual checks of that record are open.
+  (ADR 0034 §The audio cache). A download uses the cached parts. The human visual checks of items 3 and 4 of that record
+  are open. The setting **Seek bar** selects **Colors** or **Plain** (ADR 0035 §The seek of an on-demand item).
   `LiveDot` shows the live dot of `tokens.json`, and
   `scripts/check.sh` compares the copy of that file with musicindex-assets (app task 006). The visual checks of the
   two tasks are open.

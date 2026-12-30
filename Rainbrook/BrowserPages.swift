@@ -116,7 +116,6 @@ private struct BrowserPage: View {
     @State private var playlistItem: LibraryMoreItem?
     @State private var selection = ListSelection()
     @State private var failure: String?
-    @State private var showingMore = false
     @State private var operation: Task<Void, Never>?
     @State private var showingOverride = false
     @State private var overrideChoice: BoostOverrideChoice?
@@ -256,11 +255,13 @@ private struct BrowserPage: View {
                         }
                     }) {
                         if actions.right == .library, let guid = route.libraryFeedGuid {
-                            ReleaseLibraryAction(state: release.map { downloads.state(release: $0, library: library) }
-                                                 ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: []),
-                                                 release: release, canAdd: page?.canAddRelease == true,
-                                                 add: { act(.addToLibrary, rows: pageRows, anchorID: nil) },
-                                                 more: { openMore() })
+                            let state = release.map { downloads.state(release: $0, library: library) }
+                                ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: [])
+                            ReleaseStateIcon(state: state) {
+                                let notice = releaseStateText(state: state, trackCount: UInt32(clamping: pageTrackCount),
+                                                              menu: actions.menu, sign: .horizontal, language: appLanguage)
+                                undoCenter.notice(notice.text, spoken: notice.spoken)
+                            }
                         } else if actions.right == .follow, let follow = route.follow {
                             BrowserFollowButton(follow: follow, circular: true)
                         } else { Color.clear }
@@ -329,15 +330,6 @@ private struct BrowserPage: View {
                              remove: { act(.removeFromLibrary, rows: selectedRows, anchorID: selectedRows.first?.id) })
             }
         }
-        .modifier(MoreSheet(title: title, isPresented: $showingMore,
-                            canPlay: !pageRows.compactMap(\.row.item).isEmpty,
-                            canAdd: canAddMore, canRemove: canRemoveMore,
-                            canDownload: moreAllows(.download, anchorID: nil)
-                                && moreTracks.contains { downloads.canDownload($0.trackGuid, isExplicit: $0.isExplicit) },
-                            canRemoveDownload: moreTracks.contains { downloads.hasDownload($0.trackGuid) },
-                            canAddToPlaylist: moreAllows(.addToPlaylist, anchorID: nil) && !moreTracks.isEmpty,
-                            reportSubject: reportSubject,
-                            perform: { act($0, rows: pageRows, anchorID: nil) }))
         .contentReportSheet(report)
         .sheet(item: $playlistItem) { item in
             AddToPlaylistSheet(tracks: item.tracks, selected: item.selected) {}
@@ -544,22 +536,37 @@ private struct BrowserPage: View {
             return pageActions(kind: .artist, canPlay: page.map { $0.header?.actions.play == .available } ?? !links.isEmpty,
                                hasFunding: !supportLinks.isEmpty, hasInformation: page?.header?.information != nil,
                                trackCount: UInt32(clamping: summary.trackCount),
-                               downloads: summary.downloads, privateFeed: false, language: appLanguage)
+                               downloads: summary.downloads, library: nil, privateFeed: false, language: appLanguage)
         }
         if let page, let header = page.header {
             guard header.kind == .release || header.kind == .publicPlaylist else { return header.actions }
-            let trackCount = page.rows.count
+            let trackCount = pageTrackCount
             let tracks = page.rows.filter { !$0.pending }.map { ($0.item?.trackGuid, $0.playBlock) }
             let states = pageDownloads(tracks: tracks, trackCount: trackCount) {
                 downloads.state(trackGuid: $0, library: library)
             }
             return pageActions(kind: header.kind, canPlay: page.canPlay, hasFunding: !header.fundingLinks.isEmpty,
                                hasInformation: header.information != nil,
-                               trackCount: UInt32(clamping: trackCount), downloads: states, privateFeed: false, language: appLanguage)
+                               trackCount: UInt32(clamping: trackCount), downloads: states,
+                               library: pageLibrary, privateFeed: false, language: appLanguage)
+        }
+        // With no answer of the index, a release of the Library keeps its removal and download actions.
+        let saved = release.map { release in
+            pageDownloads(tracks: release.tracks.map { ($0.trackGuid, playBlock(isExplicit: $0.isExplicit)) },
+                          trackCount: release.tracks.count) { downloads.state(trackGuid: $0, library: library) }
         }
         return pageActions(kind: headerKind, canPlay: false,
-                           hasFunding: !supportLinks.isEmpty, hasInformation: false, trackCount: UInt32(clamping: pageRows.count),
-                           downloads: nil, privateFeed: false, language: appLanguage)
+                           hasFunding: !supportLinks.isEmpty, hasInformation: false, trackCount: UInt32(clamping: pageTrackCount),
+                           downloads: saved, library: pageLibrary, privateFeed: false, language: appLanguage)
+    }
+
+    private var pageTrackCount: Int { page?.header == nil ? release?.tracks.count ?? pageRows.count : pageRows.count }
+
+    /// Nil for a page that is not a public release page (musicindex ADR 0166 R-PAGEHEADER-1 item 3).
+    private var pageLibrary: PageLibrary? {
+        route.libraryFeedGuid.map {
+            PageLibrary(inLibrary: library.contains(feedGuid: $0), canAdd: page?.canAddRelease == true)
+        }
     }
 
     private var artistDownloads: (trackCount: Int, downloads: PageDownloads) {
@@ -643,6 +650,9 @@ private struct BrowserPage: View {
                 act(.removeDownload, rows: pageRows, anchorID: nil,
                     removedItem: pageRows.count > 1 ? .allDownloads : .download)
             }
+        case .addToLibrary: act(.addToLibrary, rows: pageRows, anchorID: nil)
+        case .stopDownloads: clear(); downloads.stop(pageTrackGuids)
+        case .removeFromLibrary: act(.removeFromLibrary, rows: pageRows, anchorID: nil)
         case .supportLinks: clear(); showingSupportLinks = true
         case .select: clear(); selection.start()
         case .reverseOrder: reversed.toggle()
@@ -730,38 +740,19 @@ private struct BrowserPage: View {
         guard page?.isWithheld != true, let guid = route.libraryFeedGuid else { return nil }
         return .forActions(feedGuid: guid, page: page, library: library.contents.releases)
     }
-    /// The tracks that the actions of **More** use. A release in the Library has them before its page is complete.
-    private var moreTracks: [(trackGuid: String, isExplicit: Bool)] {
-        if let release { return release.tracks.map { ($0.trackGuid, $0.isExplicit) } }
-        return pageRows.compactMap { page in page.row.item.map { ($0.trackGuid, page.row.isExplicit) } }
+    /// The tracks of the page. A release in the Library has them before its page is complete.
+    private var pageTrackGuids: Set<String> {
+        if let release { return Set(release.tracks.map(\.trackGuid)) }
+        return Set(pageRows.compactMap { $0.row.item?.trackGuid })
     }
     /// **More** of one track has no limit. **More** of the header can need the full track list.
     private func moreAllows(_ action: MoreAction, anchorID: String?) -> Bool {
         anchorID != nil || FeedPageView.headerAllows(action, page: page, release: release)
     }
-    private var canAddMore: Bool {
-        if !moreAllows(.addToLibrary, anchorID: nil) { return false }
-        if let release { return !library.contains(feedGuid: release.feedGuid) }
-        if page?.canAddRelease == true { return true }
-        return pageRows.contains { row in
-            row.row.item.map { !library.contains(trackGuid: $0.trackGuid) } ?? false
-        }
-    }
-    private var canRemoveMore: Bool {
-        if let release { return library.contains(feedGuid: release.feedGuid) }
-        return pageRows.contains { row in
-            row.row.item.map { library.contains(trackGuid: $0.trackGuid) } ?? false
-        }
-    }
 
     private func clear() {
         operation?.cancel()
         failure = nil
-    }
-
-    private func openMore() {
-        clear()
-        showingMore = true
     }
 
     /// The page hides explicit tracks, so the app reads the release again to save each track (musicindex ADR 0164
@@ -1017,12 +1008,46 @@ private struct PageTracksSection: View {
     }
 }
 
+/// The state icon of a public release page. A tap only shows a text (musicindex ADR 0126 R-LIBRARY-7).
+private struct ReleaseStateIcon: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric private var pictureHeight = 20.0
+    let state: LibraryItemState
+    let tap: () -> Void
+
+    var body: some View {
+        Button(action: tap) {
+            // Each state has the line of the count, so the row keeps one height. The empty line above puts the icon in
+            // the center, in one line with Play. At an accessibility size, Play has its own line (`PageActionRow`).
+            VStack(spacing: 4) {
+                if !dynamicTypeSize.isAccessibilitySize { countLine }
+                LibraryStatePicture(state: state, showsStop: false).frame(height: pictureHeight)
+                countLine.overlay {
+                    if let count = state.countText {
+                        Text(count).font(.caption).monospacedDigit().lineLimit(1).fixedSize().foregroundStyle(state.color)
+                    }
+                }
+            }
+            // At the largest standard sizes, the count goes a few points into the space below the row. Thus the row
+            // keeps its height and does not move the tracks down.
+            .frame(width: 64, height: dynamicTypeSize.isAccessibilitySize ? nil : 64)
+            .frame(minHeight: 64)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(libraryItemWord(state: state, language: appLanguage))
+        .accessibilityIdentifier("releaseState")
+    }
+
+    /// The height of the count. It is hidden, so accessibility tools find no empty text.
+    private var countLine: some View { Text(" ").font(.caption).hidden() }
+}
+
+/// The Library button of a private release page.
 struct ReleaseLibraryAction: View {
     @EnvironmentObject private var downloads: DownloadModel
     let state: LibraryItemState
-    let release: LibraryRelease?
-    let canAdd: Bool
-    let add: () -> Void
+    let release: LibraryRelease
     let more: () -> Void
 
     var body: some View {
@@ -1045,10 +1070,11 @@ struct ReleaseLibraryAction: View {
     private var button: some View {
         Button {
             switch libraryItemTap(state: state) {
-            case .addToLibrary: add()
+            // The page shows only a release that is in the Library.
+            case .addToLibrary: break
             case .more: more()
-            case .stopDownload: downloads.stop(Set(release?.tracks.map(\.trackGuid) ?? []))
-            case .retryDownload: downloads.enqueue(release?.tracks ?? [])
+            case .stopDownload: downloads.stop(Set(release.tracks.map(\.trackGuid)))
+            case .retryDownload: downloads.enqueue(release.tracks)
             }
         } label: {
             LibraryStatePicture(state: state).accessibilityHidden(true)
@@ -1057,7 +1083,6 @@ struct ReleaseLibraryAction: View {
         .buttonStyle(.round)
         .accessibilityLabel(libraryItemWord(state: state, language: appLanguage))
         .accessibilityHint(libraryItemTap(state: state).hint)
-        .disabled(state == .notInLibrary && !canAdd)
     }
 }
 

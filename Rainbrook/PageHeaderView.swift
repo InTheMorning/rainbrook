@@ -211,7 +211,7 @@ private struct PagePlayLabel: View {
 }
 
 struct PageHeaderMenu: View {
-    /// The page items of the crate, and the two actions that only a page of the Library has.
+    /// The page items of the crate, and the two actions that only a private release page has.
     private enum Row: Hashable {
         case page(PageMenuItem), copyURL, removeFromLibrary
     }
@@ -241,7 +241,7 @@ struct PageHeaderMenu: View {
         }
         var rows = items.map(Row.page)
         if copyURL != nil {
-            let trackActions: [PageMenuItem] = [.playNext, .addToQueue, .download, .removeDownloads, .addToPlaylist]
+            let trackActions: [PageMenuItem] = [.playNext, .addToQueue, .download, .stopDownloads, .removeDownloads, .addToPlaylist]
             rows.insert(.copyURL, at: items.prefix { trackActions.contains($0) }.count)
         }
         if removeFromLibrary != nil { rows.insert(.removeFromLibrary, at: rows.last == .page(.report) ? rows.count - 1 : rows.count) }
@@ -259,7 +259,7 @@ struct PageHeaderMenu: View {
                         Button { copyURL?() } label: { ActionLabel(PrivateFeedText.copyURL, glyph: PageMenuGlyph.copyURL) }
                     case .removeFromLibrary:
                         Button(role: .destructive) { removeFromLibrary?() } label: {
-                            ActionLabel(appText("Remove from Library"), glyph: PageMenuGlyph.removeFromLibrary)
+                            ActionLabel(appText("Remove from Library"), glyph: PageMenuGlyph.removePrivateFromLibrary)
                         }
                     }
                 }
@@ -278,6 +278,8 @@ struct PageHeaderMenu: View {
         let glyph = PageMenuGlyph.glyph(item)
         if item == .report {
             Button { perform(item) } label: { ReportMenuLabel() }
+        } else if item == .removeFromLibrary {
+            Button(role: .destructive) { perform(item) } label: { ActionLabel(appText("Remove from Library"), glyph: glyph) }
         } else if item == .reverseOrder, let reverse {
             // The toggle shows the check mark and states its value (ADR 0054 R-LIST-14 item 2).
             Toggle(isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) })) { ActionLabel(reverse.title, glyph: glyph) }
@@ -295,7 +297,9 @@ struct PageHeaderMenu: View {
         switch item {
         case .playNext: appText("Play Next")
         case .addToQueue: appText("Add to Queue")
+        case .addToLibrary: appText("Add to Library")
         case .download: actions.downloadWord
+        case .stopDownloads: actions.stopDownloadsWord
         case .removeDownloads: actions.removeDownloadsWord
         case .addToPlaylist: appText("Add to Playlist…")
         case .autoBoost: overrideTitle
@@ -304,7 +308,7 @@ struct PageHeaderMenu: View {
         case .reverseOrder: reverse?.title ?? appText("Reverse")
         case .follow: pageFollowWord(following: following ?? false, language: appLanguage)
         case .share: appText("Share")
-        case .report: nil
+        case .removeFromLibrary, .report: nil
         }
     }
 }

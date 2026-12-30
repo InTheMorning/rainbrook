@@ -32,7 +32,8 @@ struct PersonalPlaylistPage: View {
             downloads.state(trackGuid: $0, library: library)
         }
         return pageActions(kind: .personalPlaylist, canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
-                           trackCount: UInt32(clamping: tracks.count), downloads: states, privateFeed: false, language: appLanguage)
+                           trackCount: UInt32(clamping: tracks.count), downloads: states, library: nil, privateFeed: false,
+                           language: appLanguage)
     }
 }
 

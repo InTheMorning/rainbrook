@@ -57,7 +57,8 @@ struct LibraryReleasePage: View {
             downloads.state(trackGuid: $0, library: library)
         }
         let actions = pageActions(kind: .release, canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
-                                  trackCount: UInt32(clamping: tracks.count), downloads: states, privateFeed: release?.isPrivate == true,
+                                  trackCount: UInt32(clamping: tracks.count), downloads: states, library: nil,
+                                  privateFeed: release?.isPrivate == true,
                                   language: appLanguage)
         List {
             if release != nil || show != nil { header(tracks: tracks, actions: actions) }
@@ -156,12 +157,13 @@ struct LibraryReleasePage: View {
         case .playNext: act(.playNext, tracks: tracks, wholeRelease: true)
         case .addToQueue: act(.addToQueue, tracks: tracks, wholeRelease: true)
         case .download: act(.download, tracks: tracks, wholeRelease: true)
+        case .stopDownloads: undoCenter.action(); downloads.stop(Set(tracks.map(\.trackGuid)))
         case .removeDownloads: act(.removeDownload, tracks: tracks, wholeRelease: true)
         case .addToPlaylist: undoCenter.action(); act(.addToPlaylist, tracks: tracks, wholeRelease: true)
         case .select: undoCenter.action(); selection.start()
         case .reverseOrder: undoCenter.action(); reversed.toggle()
         case .report: if let reportSubject { report.open(reportSubject) }
-        case .follow, .autoBoost, .supportLinks, .share: break
+        case .addToLibrary, .removeFromLibrary, .follow, .autoBoost, .supportLinks, .share: break
         }
     }
 
@@ -183,8 +185,7 @@ struct LibraryReleasePage: View {
             }) {
                 if let release {
                     ReleaseLibraryAction(state: downloads.state(release: release, library: library),
-                                         release: release, canAdd: false, add: {},
-                                         more: { showingMore = true })
+                                         release: release, more: { showingMore = true })
                 } else {
                     pageMenu(tracks: tracks, actions: actions).frame(width: MoreButton.width, height: 44)
                 }

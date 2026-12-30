@@ -67,9 +67,11 @@ final class UndoCenter: ObservableObject {
     }
 
     /// Shows the reason why a control is not available (musicindex ADR 0174 R-NOTICE-8).
-    func notice(_ text: String) {
-        apply(pills.notice(text, time: undoTime, nowMs: Self.nowMs))
+    func notice(_ text: String, spoken: String? = nil) {
+        apply(pills.notice(text, spoken: spoken, time: undoTime, nowMs: Self.nowMs))
     }
+
+    var spoken: String? { pills.spoken }
 
     func artwork(for pill: Pill) -> EntityCoverArtwork? {
         pill.undo.flatMap { pills.artwork(number: $0) }

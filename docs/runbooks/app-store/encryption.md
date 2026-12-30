@@ -9,6 +9,8 @@
   has one new use of SHA-256 that encrypts nothing.
 - Examined again on 2026-12-29 with the lib pin `e9d63cf`: `Cargo.toml` and `Cargo.lock` are the same as with the pin
   `f342652`.
+- Examined again on 2026-12-30 with the lib pin `22df047`: `Cargo.toml`, `Cargo.lock` and `nwc/` are the same as with the
+  pin `e9d63cf`.
 - The declaration to ANSSI has the number 36327001. A change of the cryptography is a stop
   (§Stop: A Change Of The Cryptography).
 

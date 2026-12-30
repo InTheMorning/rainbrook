@@ -107,6 +107,17 @@ final class UndoPillsTests: XCTestCase {
         XCTAssertEqual(pills.view.pill?.text, "Plays next")
     }
 
+    /// musicindex ADR 0126 R-LIBRARY-7 item 5
+    func testNoticeAnnouncesItsSpokenText() {
+        var pills = UndoPills()
+        XCTAssertEqual(pills.notice("Use ⋯ to add it.", spoken: "Use More to add it.", time: .usual, nowMs: 0).first,
+                       .announce("Use More to add it."))
+        XCTAssertEqual(pills.view.pill?.text, "Use ⋯ to add it.")
+        XCTAssertEqual(pills.spoken, "Use More to add it.")
+        XCTAssertEqual(pills.notice("Play a track first.", time: .usual, nowMs: 100).first, .announce("Play a track first."))
+        XCTAssertNil(pills.spoken)
+    }
+
     func testVoiceOverPillEndsAtActionAndUndoStays() {
         var pills = UndoPills()
         XCTAssertEqual(pills.removed(removal, undo: data, time: .untilNextAction, nowMs: 0),

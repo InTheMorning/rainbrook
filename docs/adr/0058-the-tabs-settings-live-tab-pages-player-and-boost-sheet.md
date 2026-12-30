@@ -365,7 +365,7 @@ Settings root.
        page, when the page has a track that can play (ADR 0057 §The sources of a context item 3). ADR 0034 §The Play
        button of a page gives its actions, its menu and its text. **Shuffle** is at its left (ADR 0034 §Shuffle on a
        page).
-    2. The Library action of ADR 0044, on a release page.
+    2. The state icon of ADR 0044 item 16, on a release page.
     3. **Follow**, or **Following** when the listener follows the page, on an artist page, a playlist page and a
        curator page (ADR 0057 §Follows).
     4. **Auto-boost**, on a release page. It shows the override, for example "Auto-boost: 200 sats" or "Auto-boost:
@@ -921,7 +921,7 @@ A person must examine these items on an iPhone. Report each item as open until a
 - A change of **Stream quality** stays after the screen closes and after a restart of the app.
 - An invalid **Boost amount** shows the error. After the screen closes and opens again, the field shows the last
   valid amount.
-- A release page shows the header with grain, then **Play**, the Library action, **Auto-boost** and **More**. An artist page has no **Auto-boost**.
+- A release page shows the header with grain, then **Play**, the state icon, **Auto-boost** and **More**. An artist page has no **Auto-boost**.
 - Delete a station from the player. The pill `Deleted "NAME"` with **Undo** floats above the lower edge of the
   player. After **Undo**, the station is back and selected, and it does not play.
 - Remove a track from a personal playlist. The row leaves, and the pill floats above the mini player. The list does

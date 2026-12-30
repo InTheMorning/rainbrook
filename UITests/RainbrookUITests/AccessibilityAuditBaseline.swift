@@ -142,6 +142,11 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-new", type: "textClipped", element: "48 '' 'Test Artist · Album · 3 tracks'"),
         .init(screen: "library-new-release-track", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-new-release-track", type: "dynamicType", element: "48 '' '1 track, 4 min'"),
+        // The text of the track row grows. At accessibility sizes the header keeps space for the download count, and the
+        // row moves behind the mini player. With a fixed header row of 64 points, these three issues do not come.
+        .init(screen: "library-new-release-track", type: "dynamicType", element: "48 '' '1'"),
+        .init(screen: "library-new-release-track", type: "dynamicType", element: "48 '' 'New Test Track'"),
+        .init(screen: "library-new-release-track", type: "dynamicType", element: "48 '' '3 minutes 45 seconds'"),
         .init(screen: "library-new-release-track", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-new-release-track", type: "textClipped", element: "48 '' '3 minutes 45 seconds'"),
         // The mini player title has the issues of the other screens. The footer and the duration have text issues.

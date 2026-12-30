@@ -19,6 +19,10 @@ final class ExplicitTrackUITests: XCTestCase {
         XCTAssertTrue(blocked.isEnabled, "musicindex ADR 0164 R-EXPLICIT-3 item 8: the row does not accept a tap.")
         try auditAccessibility(of: app, screen: "release-explicit-track")
 
+        let state = app.buttons["releaseState"].firstMatch
+        let height = state.frame.height
+        checkStateIcon(app, label: "In Library", text: "In your Library. Use More to download or remove it.")
+
         blocked.tap()
         let reason = app.staticTexts["Explicit content is off in Settings."].firstMatch
         XCTAssertTrue(reason.waitForExistence(timeout: 3), "musicindex ADR 0164 R-EXPLICIT-3 item 8: a tap shows no reason.")
@@ -39,6 +43,7 @@ final class ExplicitTrackUITests: XCTestCase {
         XCTAssertTrue(blocked.label.contains("In Library"),
                       "musicindex ADR 0164 R-EXPLICIT-3 item 7: a download starts: \(blocked.label)")
         attach(app, "explicit-track-download-all")
+        XCTAssertEqual(state.frame.height, height, accuracy: 0.5, "Rainbrook ADR 0044 item 16: the height of the row changes.")
 
         // Play of the page puts only the two other tracks in the queue.
         let play = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Play", "miniPlaybackButton"))
@@ -54,6 +59,18 @@ final class ExplicitTrackUITests: XCTestCase {
         XCTAssertFalse(list.buttons.matching(starts("Explicit Track 2")).firstMatch.exists,
                        "musicindex ADR 0164 R-EXPLICIT-3 item 4: Play puts the explicit track in the queue.")
         attach(app, "explicit-track-queue")
+    }
+
+    /// musicindex ADR 0126 R-LIBRARY-7 items 1 and 5: a tap shows the text and changes no state.
+    private func checkStateIcon(_ app: XCUIApplication, label: String, text: String) {
+        let icon = app.buttons["releaseState"].firstMatch
+        XCTAssertEqual(icon.label, label)
+        icon.tap()
+        let notice = app.staticTexts[text].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 3), "musicindex ADR 0126 R-LIBRARY-7 item 3: a tap shows no text.")
+        attach(app, "release-state-text")
+        XCTAssertEqual(icon.label, label, "musicindex ADR 0126 R-LIBRARY-7 item 1: the tap changes the state.")
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 8))
     }
 
     private let titles = ["Clean Track 1", "Explicit Track 2", "Clean Track 3"]

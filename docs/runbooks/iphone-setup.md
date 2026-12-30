@@ -315,7 +315,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 003, visual item 4: With VoiceOver on, delete a station. | VoiceOver reads the message. |
 | Mockup task 005, visual item 1: Open the app. | The tab bar shows **Live**, **Library**, **Playlists** and **Search**. |
 | Mockup task 005, visual item 2: Examine the Library segments in both themes. | Their tray and selected look follow ADR 0041 items 7 and 9. |
-| Mockup task 005, visual item 3: On a release page, tap **Add to Library**. | The row changes to **In Library**. The release is in **Releases**, and its tracks are in **Tracks**. |
+| Mockup task 005, visual item 3: On a release page, tap ⋯, then **Add to Library**. | The state icon changes to the check mark. The release is in **Releases**, and its tracks are in **Tracks**. |
 | Mockup task 005, visual item 4: Tap a track in **Tracks**. | It plays, and **Next** plays the next track of the shown list. |
 | Mockup task 005, visual item 5: Select **A to Z** in **Releases**. | Letter sections show. Close the app and open it. The sort and the view stay. |
 | Mockup task 005, visual item 6: Swipe **Remove from Library** on a track of a release. | The release leaves **Releases**. Its other tracks stay in **Tracks**. |
@@ -323,7 +323,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 005, visual item 8: Turn on VoiceOver and open **Library**. | Each segment, each view icon and the state **In Library** read their names. |
 | Mockup task 007, visual item 1: In **Tracks**, tap **Select**, select two tracks and tap **Remove from Library**. | The first row shows `Removed 2 tracks from the Library.` with **Undo**. The second row leaves. Tap **Undo**. The two tracks come back. |
 | Mockup task 007, visual item 2: Change the selection. | The selection bar keeps its size. The download controls reflect the selected tracks (mockup task 009). |
-| Mockup task 007, visual item 3: On a release page, tap **More**, then **Add to Library**. | The line below **Play** and **More** shows `Added "TITLE" to the Library.` Tap another control. The line goes. |
+| Mockup task 007, visual item 3: On a release page, tap **More**, then **Add to Library**. | The state icon changes to the check mark. No message shows (musicindex ADR 0174 R-NOTICE-6 item 2). |
 | Mockup task 007, visual item 4: On a playlist page, tap **More** on a track, then **Add to Library**. | The row shows the message. The track is in **Tracks** of the Library with the date of its release. |
 | Mockup task 007, visual item 5: Tap **More** on a track, then **Play Next**. | The row shows `"TITLE" plays next.` Tap **Undo**. The track leaves **Queue**. |
 | Mockup task 007, visual item 6: On a release in the Library, tap **In Library**. | The **More** sheet opens. |
@@ -350,7 +350,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 013, visual item 6: Select **A to Z** in the sort menu. | The rows of the scope sort by name. |
 | ADR 0042, the role filter: Type `role:curator` in Search and tap Search. | Four curators show. On 2026-12-05 the live node gives four publisher feeds with the role `curator`. |
 | Mockup task 016, visual item 1: Open a release with colorful art. | The header shows the glow of the art with grain, the art, **Album** with its dot, the title and the artist link. Compare it with the same release on musicindex.org. |
-| Mockup task 016, visual item 2: The page shows **Play**, the Library action, **Auto-boost** and **More**. | An artist page has no **Auto-boost**. |
+| Mockup task 016, visual item 2: The page shows **Play**, the state icon, **Auto-boost** and **More**. | An artist page has no **Auto-boost**. |
 | Mockup task 016, visual item 3: Open a release with black and white art. | The glow has the entity color. |
 | Mockup task 016, visual item 4: Examine the title and subtitle in both themes. | They are easy to read on the glow. |
 | Mockup task 016, visual item 5: Turn on Reduce Transparency. | The grain does not show. |

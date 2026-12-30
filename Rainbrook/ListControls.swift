@@ -746,6 +746,8 @@ struct LibraryStateIcon: View {
 struct LibraryStatePicture: View {
     @ScaledMetric private var iconSize = 16.0
     let state: LibraryItemState
+    /// False for an icon with no action. The square looks like a stop control.
+    var showsStop = true
 
     var body: some View {
         Group {
@@ -757,7 +759,7 @@ struct LibraryStatePicture: View {
                         Circle().trim(from: 0, to: min(1, max(0, fraction)))
                             .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
                             .rotationEffect(.degrees(-90))
-                        Rectangle().frame(width: iconSize * 0.3, height: iconSize * 0.3)
+                        if showsStop { Rectangle().frame(width: iconSize * 0.3, height: iconSize * 0.3) }
                     }
                 }
                 .frame(width: iconSize, height: iconSize)

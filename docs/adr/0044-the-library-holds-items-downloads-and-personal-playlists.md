@@ -35,6 +35,8 @@
   musicindex `b0ec05b`). The plus shows on each track row and each release row. When a row has no track data, the
   app reads the feed first and then adds.
 - Revised: 2026-12-11. Item 51 gives the rows complete text on more than one line at the accessibility text sizes.
+- Revised: 2026-12-30, items 16 and 45. The state icon of a public release page only shows the state, and ⋯ has the
+  Library actions and **Stop Downloads** (musicindex ADR 0126 R-LIBRARY-7, ADR 0166 R-PAGEHEADER-1 item 3).
 - Operator choice, 2026-12-11, relayed by the orchestrator session: at the very large text sizes, the text of a list
   row wraps and is not cut, in the two phone apps. The operator saw a sketch of the track row and said: "yes. i am
   not very concerned with row height when it improves legibility".
@@ -181,9 +183,16 @@
     - In a list of rows, each icon is at the same horizontal position. The icon has one frame of 44 points or more,
       with a tap or with no tap. The count of a partly downloaded release is at the left of the ring. In a list that
       has rows with **More**, the arrow of a link row with a state icon has the width of **More**.
-16. On a release page, the Library action of ADR 0058 item 32 shows the state icon of item 15 for the release, with
-    the word **Add to Library**, **In Library**, **Queued**, **Downloading**, **Partly downloaded**, **Downloaded**
-    or **Download failed**. Its tap is the tap of item 15.
+16. The action row of a release page (ADR 0058 item 32) shows the state icon of item 15 for the release. VoiceOver says
+    **Not in Library**, **In Library**, **Queued**, **Downloading**, **Partly downloaded**, **Downloaded** or
+    **Download failed**.
+    - On a public release page, the icon only shows the state, and ⋯ has the actions (musicindex ADR 0126 R-LIBRARY-7).
+      A tap shows the text of the state in the pill of musicindex ADR 0174 R-NOTICE-8.
+    - That icon has no round button shape (musicindex ADR 0126 open point 5). Orchestrator choice, open for the operator.
+    - In that icon, the ring of **Downloading** has no square, because the square looks like a stop control. The row has
+      one height in each state, with the count inside that height. Operator choices, 2026-12-30, relayed by the
+      orchestrator session.
+    - On a private release page, the icon is a button, and its tap is the tap of item 15.
 
 ### Selection
 
@@ -265,8 +274,10 @@
 45. **More** is on a release page, a playlist page, a personal playlist page and a track row. On a page, it opens the
     system menu of musicindex ADR 0166 R-PAGEHEADER-1 item 3, with one glyph on each row. That item owns the
     sequence. The page of a private release adds **Copy RSS URL** (ADR 0045 item 18) and **Remove from Library** to
-    that menu. On a track row, **More** opens a sheet with the name of the item. The state icon of a release row or a
-    track row opens the same sheet at the row (item 15).
+    that menu. The glyph of **Stop Downloads** is `stop.fill` (musicindex ADR 0166 open point 7). **Add to Library** and
+    **Follow** have the same plus until the operator closes musicindex ADR 0166 open point 8. The two are choices of the
+    Rainbrook session, open for the operator. On a track row, **More** opens a sheet with the name of the item. The
+    state icon of a release row or a track row opens the same sheet at the row (item 15).
     The sheet has these actions, in this sequence:
     1. **Play Next** and **Add to Queue**. For a list, they take each track that can play, in the list sequence.
     2. **Add to Playlist…**.

@@ -4,14 +4,17 @@ import MusicIndexFFI
 /// keeps the glyph of the slide button (musicindex ADR 0154 R-SLIDEICON-2).
 public enum PageMenuGlyph {
     public static let copyURL = trackGlyph(.copyRssUrl)
-    /// Only the page of a private release has this row.
-    public static let removeFromLibrary = RemovalAction.fromLibrary(isPrivate: true).glyph
+    /// The row of a private release page.
+    public static let removePrivateFromLibrary = RemovalAction.fromLibrary(isPrivate: true).glyph
 
     public static func glyph(_ item: PageMenuItem) -> ActionGlyph {
         switch item {
         case .playNext: trackGlyph(.playNext)
         case .addToQueue: trackGlyph(.addToQueue)
+        case .addToLibrary: trackGlyph(.addToLibrary)
+        case .removeFromLibrary: RemovalAction.fromLibrary(isPrivate: false).glyph
         case .download: trackGlyph(.download)
+        case .stopDownloads: .symbol("stop.fill")
         case .removeDownloads: RemovalAction.download.glyph
         case .addToPlaylist: trackGlyph(.addToPlaylist)
         case .report: trackGlyph(.report)

@@ -16,6 +16,7 @@ struct LibraryReleasePage: View {
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var follows: FollowsModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dismiss) private var dismiss
     /// The feed page of a show, for the live row and the bell (musicindex ADR 0140 R-LIVEROW-1).
     @State private var feedPage: FeedPageView?
     @State private var feedRunner: ListRunner<FeedPage>?
@@ -99,6 +100,10 @@ struct LibraryReleasePage: View {
                     pageMenu(tracks: tracks, actions: actions)
                 }
             }
+        }
+        // ADR 0045 item 18: the page of a removed release has no content, so it closes. A show page stays.
+        .onChange(of: release == nil) { _, removed in
+            if removed, show == nil { dismiss() }
         }
         .task(id: SavedCatalogFilter.shared.filter) { await readFeedPage() }
         // musicindex ADR 0125 R-VIEW-3 item 3: the page sends no request while the app is in the background.

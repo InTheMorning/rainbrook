@@ -97,8 +97,8 @@ These facts are from Rainbrook at `e2f08a7` and musicindex-lib at `16077c6`:
 12. The button opens a sheet with **Cancel**, the title **Add Feed by URL** and **Add**. The sheet has one field
     **Feed URL**. **Add** is not active while the field is empty.
 13. During the fetch, **Add** shows a progress indicator, and **Cancel** stops the fetch.
-14. After a successful add, the sheet closes. The row of the new item shows the message of ADR 0058 §The message of
-    an action: "Added NAME to the Library.", with **Undo**.
+14. After a successful add, the sheet closes. The app shows no message, because the new row shows the result
+    (musicindex ADR 0174 R-NOTICE-6 item 2).
 15. When the add fails, the sheet stays open with the URL in the field. The app shows the alert **Rainbrook cannot
     add this feed** with the text of the error. The texts are in the brief §Screen Words.
 
@@ -106,7 +106,9 @@ These facts are from Rainbrook at `e2f08a7` and musicindex-lib at `16077c6`:
 
 18. **More** on a private release, a show and a private track adds **Copy RSS URL** after **Add to Playlist…**
     (ADR 0044 item 45). It copies the feed URL (musicindex ADR 0124 R-PRIVATE-3 item 3). **Remove from Library**
-    of a private release or a show removes the feed and its fetch values.
+    of a private release or a show removes the feed and its fetch values. The page of a private release then closes,
+    and the previous screen shows **Undo** (musicindex ADR 0174 R-NOTICE-2 item 5). The page also closes when the
+    listener removes its last track. This close is an orchestrator choice of 2026-12-30, open for the operator.
 
 ### The refresh
 

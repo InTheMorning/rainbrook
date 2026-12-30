@@ -35,8 +35,7 @@ The crate tells if the Library can add the release of a page. The app does not c
   On a public playlist page, a row that ended without a track does not stop the action.
 
   The orchestrator selected this behavior. The operator did not examine it.
-- Open: the retry of a failed page. A person can pull the page down, or go back and open the page again. The page
-  shows no text and no button for the retry.
+- The retry of a failed page. A person can use **Try Again**, pull the page down, or go back and open the page again.
   - On an iPhone, the pull sends the failed request again and keeps the loaded rows. The simulator check proved this.
   - On an iPad, the app runs as an iPhone app, because `UIDeviceFamily` contains only 1. The same code applies.
     No test used an iPad.
@@ -45,7 +44,8 @@ The crate tells if the Library can add the release of a page. The app does not c
     used a Mac.
   - The app has no keyboard shortcut for the refresh. Command-R sent no request in the simulator.
 
-  Options: no change, a hint in the failure text, or a **Try Again** button in the failure row. No control was added.
+  Orchestrator choice, 2026-12-30: the page has **Try Again** below its error line (ADR 0058 item 129). The operator
+  did not examine it.
 - Orchestrator choice, 2026-12-10: on a public playlist page that is not complete, **More** of the header has no
   **Add to Library** and no **Download**. They use the rule of **Add to Playlist…**. The operator did not examine it.
 

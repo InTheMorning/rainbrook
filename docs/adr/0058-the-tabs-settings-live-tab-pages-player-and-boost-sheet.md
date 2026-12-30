@@ -48,6 +48,7 @@
   have a live row (musicindex ADR 0172 R-PUSH-11 item 11 and ADR 0140 R-LIVEROW-1).
 - Revised: 2026-12-28, items 59 to 61, 63, 65 and 125. An addition of more than one item shows a pill with **Undo**, and
   a bell shows no pill (musicindex ADR 0174 R-NOTICE-6 and ADR 0172 R-PUSH-11 item 4).
+- Revised: 2026-12-30, the new item 129. The error line of a page has **Try Again**.
 - Supersedes: [ADR 0048](../archive/adr/0048-the-tabs-settings-pages-player-and-boost-sheet.md) and
   [ADR 0051](../archive/adr/0051-the-live-tab-has-three-segments-and-stations-from-a-feed.md).
   - ADR 0048, The tabs, Settings, the pages, the player and the boost sheet, had three "Changed by" lines (ADR 0051,
@@ -154,6 +155,9 @@
   what you add** (items 12 and 22). The cause: the listener did not find the download setting in the row
   **Playback** (operator finding of 2026-12-20, "Open Findings" of
   `research_notes/client-apps/rainbrook-port-status.md` in musicindex-research).
+- Orchestrator choice, 2026-12-30: each page of the index has **Try Again** below its error line (item 129). The
+  reasons: Rainbrook for Android has the control, nothing on the page tells the listener about the pull down, and
+  the pull down is difficult with VoiceOver. The choice is open for the operator.
 - Closes: musicindex ADR 0128 "What This Record Leaves Open" item 2, for the iPhone app.
 - Class: situational. Supersede this record when the app gets a different tab set, a different save method for
   settings, a different Live tab design or a different primary screen.
@@ -393,6 +397,9 @@ Settings root.
 37. **Support links** on a public playlist page or a curator page opens the sheet of ADR 0031 items 14 to 16. The page and the player use the same
     sheet. The sheet names the page: "Links of TITLE".
 38. ADR 0031 item 20 still applies to the player button. The player reads its links only from the display state.
+129. When a read of the index fails, the page shows the reason and **Try Again** below it, as a browse list of Search
+    does. **Try Again** and the pull down have the same action: a failed feed page sends its failed request again and
+    keeps its loaded rows. The page does not read again without an action of the listener.
 
 ### The information sheet
 
@@ -836,6 +843,7 @@ Settings. The two apps keep one place.
   ADR 0111 and ADR 0120 do not name Rainbrook in their scope. **Save** is not active without a stream (ADR 0054).
 - The glossary row for **Saved filter** and "Off" (musicindex ADR 0087 R-WORD-13). The glossary is in the
   musicindex repository.
+- **Try Again** on each page of the index (item 129) is an orchestrator choice and is open for the operator.
 - The words **Added** and **Off air**, and the eight orchestrator choices of musicindex ADR 0140, are open for the
   operator.
 - The empty text of item 79 and the more button of item 88 are open for the operator.
@@ -874,6 +882,8 @@ Settings. The two apps keep one place.
 - A Core test: the page header model gives the actions of item 32 in that sequence for each page kind. The test
   includes a page with and without a track that can play, and with and without funding links. The artist page has
   no **Auto-boost**.
+- `BatchTrackReadTests`: a failed page gives the text of the error row, and its refresh sends only the failed request.
+  Each other state gives no error row (item 129).
 - A Core test: the funding link read of item 36 keeps only `funding` rows, at most three, in the sequence of
   `position`.
 - A Core test: the info menu model gives the groups and the entries of item 49 for a release track, a live item and
@@ -923,6 +933,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - An invalid **Boost amount** shows the error. After the screen closes and opens again, the field shows the last
   valid amount.
 - A release page shows the header with grain, then **Play**, the state icon, **Auto-boost** and **More**. An artist page has no **Auto-boost**.
+- With no network, open a release page and an artist page. Each page shows "musicindex is not available" and
+  **Try Again**. Connect the network and tap **Try Again**. The page loads.
 - Delete a station from the player. The pill `Deleted "NAME"` with **Undo** floats above the lower edge of the
   player. After **Undo**, the station is back and selected, and it does not play.
 - Remove a track from a personal playlist. The row leaves, and the pill floats above the mini player. The list does

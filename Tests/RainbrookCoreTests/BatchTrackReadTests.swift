@@ -170,6 +170,7 @@ final class BatchTrackReadTests: XCTestCase {
                 XCTAssertEqual(view.rows.count, 102)
                 XCTAssertTrue(view.rows.suffix(2).allSatisfy(\.pending))
                 XCTAssertTrue(view.rows.allSatisfy { !$0.showsLoading(state: view.state) })
+                XCTAssertNotNil(view.state.failureText, "ADR 0058 item 129: a failed page must show the error row with Try Again.")
                 let events = ListRunner<FeedPage>.refreshEvents(state: view.state, kind: kind, feedGuid: "f", group: .music)
                 XCTAssertEqual(events.count, 1)
                 guard case .open = events[0] else { return XCTFail("Expected open") }
@@ -188,6 +189,7 @@ final class BatchTrackReadTests: XCTestCase {
             XCTAssertEqual(history.filter { $0.url.path == "/v1/feeds/f" }.count, 1)
         }
         for state in [ListState.idle, .loading, .paused(untilMs: 100)] {
+            XCTAssertNil(state.failureText)
             let events = ListRunner<FeedPage>.refreshEvents(state: state, kind: .release, feedGuid: "f", group: .music)
             XCTAssertEqual(events.count, 2)
             guard case .closed = events[0], case .open = events[1] else { return XCTFail("Expected closed and open") }

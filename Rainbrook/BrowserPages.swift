@@ -366,37 +366,43 @@ private struct BrowserPage: View {
             if let overrideTarget { BoostOverrideSheet(targets: [overrideTarget]) }
         }
         .task(id: LoadID(filter: SavedCatalogFilter.shared.filter, revision: loadRevision)) { refreshOverride(); await load() }
-        .refreshable {
-            if let open = pageOpen {
-                // A failed page sends its failed request again. Each other state starts a full read.
-                // With no runner, the load task has not started the page yet.
-                guard let pageRunner else { return }
-                for event in ListRunner<FeedPage>.refreshEvents(state: page?.state ?? .idle, kind: open.kind,
-                                                                feedGuid: open.feedGuid, trackGuid: open.trackGuid,
-                                                                group: open.group) {
-                    if case .open = event {
-                        await pageRunner.openPage(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid,
-                                                  group: open.group, explicitItems: explicitItems, client: follows.client)
-                    } else { await pageRunner.send(event) }
-                }
-                return
+        .refreshable { await refresh() }
+    }
+
+    /// The action of the pull down and of **Try Again** (ADR 0058 item 129).
+    private func refresh() async {
+        if let open = pageOpen {
+            // A failed page sends its failed request again. Each other state starts a full read.
+            // With no runner, the load task has not started the page yet.
+            guard let pageRunner else { return }
+            for event in ListRunner<FeedPage>.refreshEvents(state: page?.state ?? .idle, kind: open.kind,
+                                                            feedGuid: open.feedGuid, trackGuid: open.trackGuid,
+                                                            group: open.group) {
+                if case .open = event {
+                    await pageRunner.openPage(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid,
+                                              group: open.group, explicitItems: explicitItems, client: follows.client)
+                } else { await pageRunner.send(event) }
             }
-            switch route {
-            case .artistName(let key, _, _):
-                guard let artistRunner else { loadRevision += 1; return }
-                await artistRunner.send(.closed)
-                await artistRunner.send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
-            default: await load()
-            }
+            return
         }
+        switch route {
+        case .artistName(let key, _, _):
+            guard let artistRunner else { loadRevision += 1; return }
+            await artistRunner.send(.closed)
+            await artistRunner.send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
+        default: await load()
+        }
+    }
+
+    /// The reason of a failed index read. The error row shows it with **Try Again**.
+    private var loadFailure: String? {
+        page?.state.failureText ?? (isUnavailable ? appText("musicindex is not available") : nil)
     }
 
     @ViewBuilder
     private var pageContent: some View {
         if let view = artistView, let line = FilterStateText.line(view.filter) { Text(line).foregroundStyle(.textMuted) }
-        if let page, case .failed(let text) = page.state {
-            Text(text).foregroundStyle(.textMuted)
-        } else if isUnavailable { Text("musicindex is not available").foregroundStyle(.textMuted) }
+        if let loadFailure { LoadFailureRow(text: loadFailure) { Task { await refresh() } } }
 
         if let failure { Text(failure).onAppear { AccessibilityNotification.Announcement(failure).post() } }
         if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }

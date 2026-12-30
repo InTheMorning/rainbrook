@@ -225,13 +225,13 @@ private struct BrowseLoadState: View {
     var body: some View {
         if state == .loading {
             ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search")
-        } else if case .failed(let text) = state {
+        } else if let text = state.failureText {
             // The accessibility audit found the text of this row below the results, also with accessibilityHidden or
             // hidden(). The row stays in the list and keeps its height, so the list does not move. Without the VStack,
             // the list makes a second row and keeps the cell of the first one.
             VStack(alignment: .leading, spacing: 0) {
                 if isShown {
-                    failure(text)
+                    LoadFailureRow(text: text, retry: retry)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { failureHeight = $0 }
                 } else {
                     Color.clear.frame(height: failureHeight)
@@ -239,8 +239,14 @@ private struct BrowseLoadState: View {
             }
         }
     }
+}
 
-    private func failure(_ text: String) -> some View {
+/// The error row of a page or a browse list: the reason and **Try Again** (ADR 0058 item 129).
+struct LoadFailureRow: View {
+    let text: String
+    var retry: (() -> Void)?
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(text).foregroundStyle(.textMuted)
             if let retry {

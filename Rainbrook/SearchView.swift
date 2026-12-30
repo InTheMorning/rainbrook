@@ -458,8 +458,7 @@ private struct SearchResults: View {
         return search?.allStates ?? []
     }
     private var failure: String? {
-        for state in states { if case .failed(let text) = state { return text } }
-        return nil
+        states.lazy.compactMap(\.failureText).first
     }
     private var isEmpty: Bool {
         if let selected { return selected.rows.isEmpty }

@@ -633,6 +633,15 @@ extension [FeedPageRow] {
     }
 }
 
+extension ListState {
+    /// The reason of a failed read, or nil in each other state. The error row of a page shows it with **Try Again**
+    /// (ADR 0058 item 129).
+    public var failureText: String? {
+        if case .failed(let text) = self { return text }
+        return nil
+    }
+}
+
 extension FeedPageRow {
     /// A failed page has no open request, so its pending rows show no loading sign.
     public func showsLoading(state: ListState) -> Bool {

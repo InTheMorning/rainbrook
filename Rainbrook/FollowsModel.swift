@@ -116,13 +116,7 @@ final class FollowsModel: ObservableObject {
 
     func contains(_ follow: Follow) -> Bool { library.contains(follow) }
 
-    func liveRows(for follow: Follow) -> [LiveTabRow] {
-        guard contains(follow), let feeds = library.contents.followedFeedsByFollow.first(where: {
-            $0.kind == follow.kind && $0.key == follow.key
-        })?.feedGuids else { return [] }
-        let guids = Set(feeds)
-        return (liveTab.liveNow + liveTab.startingSoon).filter { guids.contains($0.feedGuid) }
-    }
+    func liveRows(for follow: Follow) -> [LiveTabRow] { library.liveRows(follow: follow, liveTab: liveTab) }
 
     func toggle(_ follow: Follow) {
         guard isLoaded else { return }

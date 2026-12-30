@@ -125,6 +125,8 @@ final class LibraryModel: ObservableObject {
     func contains(feedGuid: String) -> Bool { model.containsFeed(feedGuid: feedGuid) }
     func contains(trackGuid: String) -> Bool { model.containsTrack(trackGuid: trackGuid) }
     func contains(_ follow: Follow) -> Bool { model.isFollowed(kind: follow.kind, key: follow.key) }
+    /// The rows of the **Live** section of an artist page (ADR 0058 item 34). Call it only for an artist follow.
+    func liveRows(follow: Follow, liveTab: LiveTabView) -> [LiveTabRow] { model.liveRows(follow: follow, liveTab: liveTab) }
     func fieldNames(for fields: SearchFields) -> [LibraryNameRow] { fields.libraryNames(in: model) }
     func showEpisodes(feedGuid: String) -> [LibraryTrack] { model.showEpisodes(feedGuid: feedGuid) }
     func randomAlbum(queueFeedGuids: [String], seed: UInt64) -> RandomAlbum {

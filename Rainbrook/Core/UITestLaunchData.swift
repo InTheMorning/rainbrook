@@ -80,6 +80,25 @@ public enum UITestLaunchData {
         }
     }
 
+    /// With `argument`, this launch argument adds `explicitRelease` to the Library. The setting **Show explicit content** is
+    /// off, because the test data has no settings.
+    public static let explicitTrackArgument = "-RainbrookUITestExplicitTrack"
+    /// A release with an explicit track between two other tracks (musicindex ADR 0164 R-EXPLICIT-3 item 8).
+    static var explicitRelease: LibraryRelease {
+        let guid = "a1a1a1a1-0000-4000-8000-000000000106"
+        let title = "One Explicit Track"
+        let tracks = ["Clean Track 1", "Explicit Track 2", "Clean Track 3"].enumerated().map { index, name in
+            var track = LibraryTrack(group: .music, feedGuid: guid, trackGuid: "a1a1a1a1-0000-4000-8000-00000000072\(index)",
+                                     title: name, artist: "Test Artist", releaseTitle: title, typeWord: "Album",
+                                     durationSeconds: 225, artworkURL: wideCover,
+                                     audioURL: URL(string: "https://test-track.invalid/track-\(index).mp3")!, medium: "music")
+            track.isExplicit = index == 1
+            return track
+        }
+        return LibraryRelease(group: .music, feedGuid: guid, title: title, artist: "Test Artist", typeWord: "Album",
+                              artworkURL: wideCover, tracks: tracks, releaseKind: "album", trackCount: tracks.count)
+    }
+
     public static let newItemsArgument = "-RainbrookUITestNewItems"
     static let newArtist = "Test Artist"
     static let newArtistKey = "test artist"
@@ -227,7 +246,7 @@ public enum UITestLaunchData {
                              coverFolder: URL? = nil, manyReleases: Bool = false, playlistStore: PersonalPlaylistStore? = nil,
                              podcasts: Bool = false, artistDownloadStore: DownloadStore? = nil, newItems: Bool = false,
                              animatedCover: Bool = false, animatedCopy: Bool = false, singles: Bool = false,
-                             liveReminders: Bool = false, queueState: UITestQueueState? = nil, queueFile: URL? = nil,
+                             explicitTrack: Bool = false, liveReminders: Bool = false, queueState: UITestQueueState? = nil, queueFile: URL? = nil,
                              fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
@@ -269,7 +288,7 @@ public enum UITestLaunchData {
         if let libraryFile, let coverFolder {
             storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases, podcasts: podcasts,
                           artistDownloads: artistDownloadStore != nil, newItems: newItems, animatedCover: animatedCover,
-                          animatedCopy: animatedCopy, liveReminders: liveReminders, queueState: queueState,
+                          animatedCopy: animatedCopy, explicitTrack: explicitTrack, liveReminders: liveReminders, queueState: queueState,
                           defaults: defaults, fileManager: fileManager)
             if singles {
                 var cache = CoverDiskCache(folder: coverFolder)
@@ -309,7 +328,8 @@ public enum UITestLaunchData {
     }
 
     private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, podcasts: Bool,
-                                      artistDownloads: Bool, newItems: Bool, animatedCover: Bool, animatedCopy: Bool, liveReminders: Bool,
+                                      artistDownloads: Bool, newItems: Bool, animatedCover: Bool, animatedCopy: Bool,
+                                      explicitTrack: Bool, liveReminders: Bool,
                                       queueState: UITestQueueState?,
                                       defaults: UserDefaults, fileManager: FileManager) {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
@@ -325,6 +345,7 @@ public enum UITestLaunchData {
         let coverReleases = gif != nil || animatedCopy ? releases + [animatedRelease] : releases
         let events = queueState?.releases.map { LibraryEvent.addRelease(release: $0) } ?? coverReleases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
             + (podcasts ? podcastEvents : [])
+            + (explicitTrack ? [.addRelease(release: explicitRelease)] : [])
             + (liveReminders ? [.addRelease(release: LibraryRelease(
                 group: .podcast, feedGuid: UITestIndexHTTP.showGuid, title: UITestIndexHTTP.showTitle, artist: "Test Host",
                 typeWord: "Show", tracks: []))] : [])

@@ -42,7 +42,7 @@ final class QueueToolTests: XCTestCase {
     }
 
     /// musicindex ADR 0148 R-UICHECK-9 item 2: a state of the UI test has the name, the data and the result of a case of
-    /// musicindex-lib `3e4b694`.
+    /// musicindex-lib `bef4e18`.
     func testTheUIStatesAgreeWithTheSharedCases() throws {
         let lists = try object("library-list-cases")
         var tested: Set<QueueToolReason> = []

@@ -257,7 +257,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   [task](docs/tasks/saved-filter-task-002-settings-adr.md)). The human visual checks are open.
 - The Settings root has the toggle **Show explicit content** below **Saved filter**. It starts with off, and the crate
   hides the explicit items of the lists and pages (musicindex ADR 0164, ADR 0058 §The explicit items,
-  [task](docs/tasks/explicit-task-001-setting-and-pages.md)). An explicit item that shows has a mark, and the ⋯ menus
+  [task](docs/tasks/explicit-task-001-setting-and-pages.md)). With the toggle off, a saved explicit track stays in the
+  Library as a gray row. It does not play or download, and a tap gives the reason (R-EXPLICIT-3, `PlayBlocks.swift`).
+  An explicit item that shows has a mark, and the ⋯ menus
   have **Report This Content**. A statement for live shows is below the toggle ([task](docs/tasks/explicit-task-002-marks-and-report.md)). The human visual checks are
   open. The lists of Search and Live hide or mark an item only when the node gives its flag, and the live node does not
   give it yet.

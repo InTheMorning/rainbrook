@@ -4,12 +4,12 @@ import MusicIndexFFI
 /// Fetches page data. The binding selects the items of a Library add and the open events of the pages that it reads
 /// (musicindex ADR 0149 R-PODSEARCH-5, ADR 0117 R-CORE-1).
 extension MusicIndexClient {
-    public func libraryItems(for target: LibraryAddTarget, explicitItems: PageExplicitItems) async throws -> LibraryAddItems {
+    /// The Library saves each track of a release, also an explicit track that the page hides (musicindex ADR 0164
+    /// R-EXPLICIT-3 item 10).
+    public func libraryItems(for target: LibraryAddTarget) async throws -> LibraryAddItems {
         var page: FeedPageView?
         if let open = try libraryAddPageOpen(target: target) {
-            let items: PageExplicitItems
-            if case .track = target { items = .showAll } else { items = explicitItems }
-            page = try await libraryPage(open: open, explicitItems: items)
+            page = try await libraryPage(open: open, explicitItems: .showAll)
         }
         return try libraryAddItems(target: target, page: page)
     }

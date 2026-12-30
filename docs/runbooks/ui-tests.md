@@ -67,6 +67,9 @@ The audit of the queue screen leaves out the types `dynamicType` and `textClippe
 of XCTest on an x86sim device. After a change to the queue screen, take a shot of it at the largest text size and
 examine the text.
 
+The audit in `ExplicitTrackUITests` leaves out the type `dynamicType` because of the same limit. The audit
+`animated-cover-release` does that check on the same page.
+
 The audits in `LiveRemindersUITests` leave out the type `dynamicType`, but not the audit of **Music**. Its result is not
 repeatable. In eight runs, the same texts gave 0 to 5 issues on **My Stations** and on **Notifications**. The cause is
 not known. After a change to one of these screens, take a shot of it at a large text size and examine the text.

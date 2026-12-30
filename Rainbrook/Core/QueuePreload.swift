@@ -13,9 +13,13 @@ public enum QueuePreload {
     static let loadedToleranceSeconds = 1.0
 
     /// Gives the item that plays after the current item, or nil when the queue ends or a station starts.
-    /// The function reads a copy, so the queue does not change.
-    public static func nextItem(in queue: PlaybackQueue, endAction: QueueEndAction, hasStation: Bool) -> QueueItem? {
+    /// The function reads a copy, so the queue does not change. The stored form of a queue does not have the explicit
+    /// setting, so the copy gets it here.
+    public static func nextItem(
+        in queue: PlaybackQueue, endAction: QueueEndAction, hasStation: Bool, showExplicit: Bool
+    ) -> QueueItem? {
         let copy = PlaybackQueue.read(bytes: queue.toJson())
+        _ = copy.update(event: .explicitItems(show: showExplicit, playing: false))
         guard case .play(let item) = copy.update(event: .next(endAction: endAction, hasStation: hasStation)) else {
             return nil
         }

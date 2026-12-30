@@ -72,6 +72,7 @@ private struct LibraryNewRow: View {
             if !actions.menu.isEmpty { MoreButton { showingMore = true } }
             LibraryNewDot()
         }
+        .grayRow(row.kind == .track && playBlock(isExplicit: row.isExplicit) != nil)
         .libraryRowFailure(anchorID: row.id)
         .trackRowActions(actions, title: row.title, isPresented: $showingMore, reportSubject: reportSubject,
                          informationSubject: subject, isPrivate: track?.isPrivate == true) { action in
@@ -94,7 +95,7 @@ private struct LibraryNewRow: View {
     private func actions(for track: LibraryTrack?, subject: TrackInformationSubject?) -> TrackRowActions {
         guard row.kind == .track else { return .newRow(menu: row.menu) }
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
-            place: .new, state: track.map { downloads.state(trackGuid: $0.trackGuid, library: library) } ?? .notInLibrary,
+            playBlock: playBlock(isExplicit: row.isExplicit), place: .new, state: track.map { downloads.state(trackGuid: $0.trackGuid, library: library) } ?? .notInLibrary,
             selecting: false, playable: track != nil, privateFeed: track?.isPrivate == true, hasGuids: subject != nil
         ), language: appLanguage)
         if track != nil { return actions }

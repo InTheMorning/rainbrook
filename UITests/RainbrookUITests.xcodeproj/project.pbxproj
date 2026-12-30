@@ -16,16 +16,18 @@
 		A1000000000000000000000A /* CoverDisplayUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B; };
 		A1000000000000000000000B /* CoverDisplayUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverDisplayUITests.swift; sourceTree = "<group>"; };
 		A1000000000000000000000C /* QueueUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000D; };
+		A100000000000000000000E0 /* ExplicitTrackUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E1; };
 		A10000000000000000000F03 /* LiveRemindersUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F04; };
 		A10000000000000000000F01 /* PlayerLineUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F02; };
 		A1000000000000000000000D /* QueueUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueUITests.swift; sourceTree = "<group>"; };
+		A100000000000000000000E1 /* ExplicitTrackUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplicitTrackUITests.swift; sourceTree = "<group>"; };
 		A10000000000000000000F04 /* LiveRemindersUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveRemindersUITests.swift; sourceTree = "<group>"; };
 		A10000000000000000000F02 /* PlayerLineUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerLineUITests.swift; sourceTree = "<group>"; };
 		A10000000000000000000003 /* RainbrookUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RainbrookUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000010 = {isa = PBXGroup; children = (A10000000000000000000011, A10000000000000000000012); sourceTree = "<group>"; };
-		A10000000000000000000011 /* RainbrookUITests */ = {isa = PBXGroup; children = (A10000000000000000000002, A10000000000000000000005, A10000000000000000000007, A10000000000000000000009, A1000000000000000000000B, A1000000000000000000000D, A10000000000000000000F02, A10000000000000000000F04); path = RainbrookUITests; sourceTree = "<group>"; };
+		A10000000000000000000011 /* RainbrookUITests */ = {isa = PBXGroup; children = (A10000000000000000000002, A10000000000000000000005, A10000000000000000000007, A10000000000000000000009, A1000000000000000000000B, A1000000000000000000000D, A100000000000000000000E1, A10000000000000000000F02, A10000000000000000000F04); path = RainbrookUITests; sourceTree = "<group>"; };
 		A10000000000000000000012 /* Products */ = {isa = PBXGroup; children = (A10000000000000000000003); name = Products; sourceTree = "<group>"; };
-		A10000000000000000000020 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000004, A10000000000000000000006, A10000000000000000000008, A1000000000000000000000A, A1000000000000000000000C, A10000000000000000000F01, A10000000000000000000F03); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000020 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000004, A10000000000000000000006, A10000000000000000000008, A1000000000000000000000A, A1000000000000000000000C, A100000000000000000000E0, A10000000000000000000F01, A10000000000000000000F03); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000030 /* RainbrookUITests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000050;

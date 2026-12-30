@@ -52,7 +52,7 @@ final class MediumGroupTests: XCTestCase {
                        .open(kind: .release, feedGuid: "s1", trackGuid: "e1", group: .podcast))
 
         let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
-        _ = try? await MusicIndexClient(http: http).libraryItems(for: target, explicitItems: .showAll)
+        _ = try? await MusicIndexClient(http: http).libraryItems(for: target)
         let paths = await pagePaths(http)
         XCTAssertFalse(paths.isEmpty)
         XCTAssertTrue(paths.allSatisfy { $0.hasPrefix("/podcast/v1/") },

@@ -435,11 +435,14 @@ final class RadioPlayer: ObservableObject {
         installRemoteCommands()
         observeNetworkPath()
         observeLimits()
+        // This event does not go through `updateQueue`, because the queue of the file replaces only an unchanged queue.
+        _ = queue.update(event: .explicitItems(show: SavedCatalogFilter.shared.showExplicit, playing: false))
         let initialPlayback = playbackID
-        Task { @MainActor [weak self, queueStore, launchSourceStore] in
+        let load = Task { @MainActor [weak self, queueStore, launchSourceStore] in
             let stored = await queueStore.load()
             let source = await launchSourceStore.load()
             guard let self, self.queueRevision == 0 else { return }
+            _ = stored.update(event: .explicitItems(show: SavedCatalogFilter.shared.showExplicit, playing: false))
             self.queue = stored
             let previous = self.queueView
             self.queueView = stored.view()
@@ -460,6 +463,7 @@ final class RadioPlayer: ObservableObject {
             self.transport = self.onDemandTransport
             self.updateNowPlaying()
         }
+        observeExplicitSetting(after: load)
         NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -475,6 +479,30 @@ final class RadioPlayer: ObservableObject {
                 }
             }
             .store(in: &sessionSubscriptions)
+    }
+
+    /// Gives each change of the explicit setting to the queue, after the queue of the file is loaded.
+    private func observeExplicitSetting(after load: Task<Void, Never>) {
+        var (filter, changes) = SavedCatalogFilter.shared.subscription()
+        Task { @MainActor [weak self] in
+            await load.value
+            for await next in changes {
+                let changed = next.showExplicit != filter.showExplicit
+                filter = next
+                if changed { self?.explicitSettingChanged(show: next.showExplicit) }
+            }
+        }
+    }
+
+    /// musicindex ADR 0164 R-EXPLICIT-3 item 11: when the setting goes to off, an explicit track that plays stops and the
+    /// next track that can play starts.
+    private func explicitSettingChanged(show: Bool) {
+        let trackIsShown = lastSource == .track && stationRequestTask == nil
+        let playing = trackIsShown && (state == .playing || state == .connecting)
+        let result = updateQueue(.explicitItems(show: show, playing: playing))
+        guard trackIsShown, result != .none else { return }
+        leaveTrackPlay(ended: false)
+        startAfterQueueMove(result)
     }
 
     func playFromControls() {
@@ -541,19 +569,17 @@ final class RadioPlayer: ObservableObject {
         deactivateSession()
     }
 
-    /// ADR 0034 §Start, add and remove item 1: starts the selected context item.
+    /// ADR 0034 §Start, add and remove item 1: starts the selected context item, or the next item that the explicit
+    /// setting lets play. `.notPlayable` changes nothing, and the audio continues.
     @discardableResult
     func playContext(_ items: [QueueItem], at index: Int, title: String? = nil, page: QueuePage?,
-                     clearUpNext: Bool = false) -> [IndexedQueueItem] {
-        guard items.indices.contains(index) else { return [] }
-        if plays.current?.itemId != items[index].id { leaveTrackPlay(ended: false) }
-        stop()
-        updatePlays(.seek(position: 0))
+                     clearUpNext: Bool = false) -> QueueResult {
+        guard items.indices.contains(index) else { return .none }
         let result = updateQueue(.startContext(items: items, index: UInt32(index), title: title, clearUpNext: clearUpNext,
                                                page: page))
-        startTrack()
-        if case .removed(let items) = result { return items }
-        return []
+        if case .notPlayable = result { return result }
+        if let current = queueView.current { startQueueItem(current) }
+        return result
     }
 
     @discardableResult
@@ -616,9 +642,11 @@ final class RadioPlayer: ObservableObject {
 
     /// musicindex ADR 0170 R-QUEUEROW-1: plays a tapped row of the queue. `index` is the index in the full list of
     /// `queueView` for the section. The crate changes the queue. A source that is not the queue stops here.
-    func playRow(section: QueueSection, index: Int) {
-        guard case .play(let item) = updateQueue(.playRow(section: section, index: UInt32(clamping: index))) else { return }
-        startQueueItem(item)
+    @discardableResult
+    func playRow(section: QueueSection, index: Int) -> QueueResult {
+        let result = updateQueue(.playRow(section: section, index: UInt32(clamping: index)))
+        if case .play(let item) = result { startQueueItem(item) }
+        return result
     }
 
     private func startQueueItem(_ item: QueueItem) {
@@ -668,7 +696,13 @@ final class RadioPlayer: ObservableObject {
     private func startNextItem() {
         guard queueView.current != nil else { return }
         leaveTrackPlay(ended: false)
-        switch updateQueue(.next(endAction: QueueSettings().endAction, hasStation: StationsModel.shared.selected != nil)) {
+        startAfterQueueMove(updateQueue(.next(endAction: QueueSettings().endAction,
+                                              hasStation: StationsModel.shared.selected != nil)))
+    }
+
+    /// Does the result of a queue event that left the current item.
+    private func startAfterQueueMove(_ result: QueueResult) {
+        switch result {
         case .play:
             startTrack()
         case .cue(let item):
@@ -800,7 +834,8 @@ final class RadioPlayer: ObservableObject {
             trackDuration = validDuration(current.durationSeconds)
             nowPlayingImage = nil
             stop(keepingTrackPosition: false)
-            state = .failed(message: appText("Rainbrook has no audio that it can play for this item."))
+            state = .failed(message: start.block.map { playBlockText(reason: $0, language: appLanguage) }
+                ?? appText("Rainbrook has no audio that it can play for this item."))
             return
         }
         request.stop()
@@ -847,21 +882,24 @@ final class RadioPlayer: ObservableObject {
         if preloaded != nil, sessionActive { begin() } else { activateSessionThen(begin) }
     }
 
-    /// The first source of a queue item. `trial` and `first` are nil for a downloaded file.
+    /// The first source of a queue item. `trial` and `first` are nil for a downloaded file. `block` is the reason why the
+    /// item does not play from any source.
     private func trackStart(
         of item: QueueItem
-    ) -> (url: URL?, sources: PlayerSources, trial: SourceTrial?, first: TrialSource?) {
+    ) -> (url: URL?, sources: PlayerSources, trial: SourceTrial?, first: TrialSource?, block: PlayBlock?) {
         let source = playbackSource(item: item, downloaded:
-            DownloadModel.shared.playsFromFile(item.trackGuid) ? [item.trackGuid] : [])
+            DownloadModel.shared.playsFromFile(item.trackGuid) ? [item.trackGuid] : [],
+            showExplicit: SavedCatalogFilter.shared.showExplicit)
         var sources = playerSources
         sources.begin(item: .track, candidates: item.candidates, versions: item.versions)
         switch source {
-        case .file(let guid): return (DownloadStore.standard.file(trackGuid: guid), sources, nil, nil)
+        case .file(let guid): return (DownloadStore.standard.file(trackGuid: guid), sources, nil, nil, nil)
+        case .notPlayable(let reason): return (nil, sources, nil, nil, reason)
         case .stream:
             // musicindex ADR 0150 R-SOURCEORDER-2: the crate gives the first source and each next source.
             let trial = sources.usualTrial()
             let first = TrackSources.start(trial)
-            return (first?.url, sources, trial, first)
+            return (first?.url, sources, trial, first, nil)
         }
     }
 
@@ -869,7 +907,8 @@ final class RadioPlayer: ObservableObject {
 
     private func nextQueueItem() -> QueueItem? {
         QueuePreload.nextItem(in: queue, endAction: QueueSettings().endAction,
-                              hasStation: StationsModel.shared.selected != nil)
+                              hasStation: StationsModel.shared.selected != nil,
+                              showExplicit: SavedCatalogFilter.shared.showExplicit)
     }
 
     /// Puts the next queue item after the current item in `player`, near the end of the current item. It changes no

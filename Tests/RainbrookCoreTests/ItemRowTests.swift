@@ -228,7 +228,7 @@ final class ItemRowTests: XCTestCase {
         ]
         for (state, actions) in expected {
             let menu = trackRowActions(input: TrackRowInput(
-                place: .player, state: state, selecting: false, playable: true, privateFeed: false, hasGuids: false
+                playBlock: nil, place: .player, state: state, selecting: false, playable: true, privateFeed: false, hasGuids: false
             ), language: "en").menu
             XCTAssertEqual(menu.map(\.action), actions, "musicindex ADR 0126 R-LIBRARY-6: \(state)")
             XCTAssertEqual(playerItemTap(state: state), .more)
@@ -245,7 +245,7 @@ final class ItemRowTests: XCTestCase {
         XCTAssertEqual(SlideGlyph.forAction(.information, isPrivate: false).glyph, .symbol("info.circle"))
         XCTAssertNil(MoreAction(.information))
         for place in [TrackRowPlace.list, .new, .playlist, .upNext] {
-            let actions = trackRowActions(input: TrackRowInput(place: place, state: .inLibrary,
+            let actions = trackRowActions(input: TrackRowInput(playBlock: nil, place: place, state: .inLibrary,
                                                               selecting: false, playable: true,
                                                               privateFeed: false, hasGuids: true), language: "en")
             XCTAssertEqual(Array(actions.menu.map(\.action).suffix(2)), [.information, .report])
@@ -266,7 +266,7 @@ final class ItemRowTests: XCTestCase {
         XCTAssertNil(TrackInformationSubject(feedGuid: "f", trackGuid: "", group: .music))
         XCTAssertNil(TrackInformationSubject(feedGuid: nil, trackGuid: "t", group: .music))
         for (privateFeed, hasGuids) in [(true, true), (false, false)] {
-            let actions = trackRowActions(input: TrackRowInput(place: .list, state: .inLibrary,
+            let actions = trackRowActions(input: TrackRowInput(playBlock: nil, place: .list, state: .inLibrary,
                                                               selecting: false, playable: true,
                                                               privateFeed: privateFeed, hasGuids: hasGuids), language: "en")
             XCTAssertFalse(actions.menu.map(\.action).contains(.information))

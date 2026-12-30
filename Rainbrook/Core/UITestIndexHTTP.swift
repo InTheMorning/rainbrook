@@ -54,6 +54,7 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     public let newItems: Bool
     public let animatedCover: Bool
     public let singles: Bool
+    public let explicitTrack: Bool
     public let liveReminders: Bool
 
     static let cedarFeedGuid = "a1a1a1a1-0000-4000-8000-000000000801"
@@ -65,13 +66,15 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     public static let remindersPushBase = "https://push.invalid"
 
     public init(noPodcasts: Bool = false, browseReleases: Bool = false, artistDownloads: Bool = false,
-                newItems: Bool = false, animatedCover: Bool = false, singles: Bool = false, liveReminders: Bool = false) {
+                newItems: Bool = false, animatedCover: Bool = false, singles: Bool = false, explicitTrack: Bool = false,
+                liveReminders: Bool = false) {
         self.noPodcasts = noPodcasts
         self.browseReleases = browseReleases
         self.artistDownloads = artistDownloads
         self.newItems = newItems
         self.animatedCover = animatedCover
         self.singles = singles
+        self.explicitTrack = explicitTrack
         self.liveReminders = liveReminders
     }
 
@@ -79,7 +82,7 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
         if noPodcasts, url.path == "/v1/live-items" { try await Task.sleep(for: Self.liveDelay) }
         guard let answer = Self.answer(url, noPodcasts: noPodcasts, browseReleases: browseReleases,
                                        artistDownloads: artistDownloads, newItems: newItems, animatedCover: animatedCover,
-                                       singles: singles, liveReminders: liveReminders) else {
+                                       singles: singles, explicitTrack: explicitTrack, liveReminders: liveReminders) else {
             throw URLError(.cannotFindHost)
         }
         return (answer.status, nil, Data(answer.body.utf8))
@@ -92,7 +95,8 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
     /// The status and the body for `url`, or nil for a request that fails.
     static func answer(_ url: URL, noPodcasts: Bool = false,
                        browseReleases: Bool = false, artistDownloads: Bool = false, newItems: Bool = false,
-                       animatedCover: Bool = false, singles: Bool = false, liveReminders: Bool = false,
+                       animatedCover: Bool = false, singles: Bool = false, explicitTrack: Bool = false,
+                       liveReminders: Bool = false,
                        now: Date = Date(), timeZone: TimeZone = .current) -> (status: Int, body: String)? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               "\(components.scheme ?? "")://\(components.host ?? "")" == UITestLaunchData.indexBase else { return nil }
@@ -106,7 +110,12 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
         }
         if singles, let answer = UITestSingles.answer(components) { return (200, answer) }
         if newItems, let answer = newItemsAnswer(path: components.path) { return (200, answer) }
-        if animatedCover, let answer = animatedCoverAnswer(path: components.path) { return (200, answer) }
+        if animatedCover, let answer = releaseAnswer(UITestLaunchData.animatedRelease, path: components.path) {
+            return (200, answer)
+        }
+        if explicitTrack, let answer = releaseAnswer(UITestLaunchData.explicitRelease, path: components.path) {
+            return (200, answer)
+        }
         switch components.path {
         case "/v1/node/capabilities" where artistDownloads:
             return (200, #"{"capabilities":["artist_newest","artist_role_filter","artist_row_release_artist"]}"#)
@@ -142,28 +151,26 @@ public struct UITestIndexHTTP: MusicIndexHTTP {
         }
     }
 
-    private static func animatedCoverAnswer(path: String) -> String? {
-        let release = UITestLaunchData.animatedRelease
+    /// The answers of the page of `release` and of each of its tracks.
+    private static func releaseAnswer(_ release: LibraryRelease, path: String) -> String? {
         let feedPath = "/v1/feeds/\(release.feedGuid)"
-        guard let track = release.tracks.first else { return nil }
-        let image = UITestLaunchData.animatedCover.absoluteString
-        let item = #"{"feed_guid":"\#(release.feedGuid)","track_guid":"\#(track.trackGuid)","title":"\#(track.title)","#
-            + #""feed_title":"\#(release.title)","created_at":0,"updated_at":0,"explicit":false,"#
-            + #""track_artist":"\#(track.artist)","duration_secs":225,"image_url":"\#(image)","#
-            + #""enclosure_url":"https://test-track.invalid/track.mp3"}"#
-        switch path {
-        case feedPath:
+        let image = release.artworkUrl ?? ""
+        let items = release.tracks.map { track in
+            #"{"feed_guid":"\#(release.feedGuid)","track_guid":"\#(track.trackGuid)","title":"\#(track.title)","#
+                + #""feed_title":"\#(release.title)","created_at":0,"updated_at":0,"explicit":\#(track.isExplicit),"#
+                + #""track_artist":"\#(track.artist)","duration_secs":225,"image_url":"\#(image)","#
+                + #""enclosure_url":"\#(track.audioUrl)"}"#
+        }
+        if path == feedPath {
             return object(
                 #"{"feed_guid":"\#(release.feedGuid)","title":"\#(release.title)","#
                     + #""feed_url":"https://feed.invalid/\#(release.feedGuid).rss","copy_count":0,"created_at":0,"updated_at":0,"#
                     + #""explicit":false,"raw_medium":"music","release_kind":"album","release_artist":"\#(release.artist)","#
-                    + #""release_artist_source":"itunes_author","image_url":"\#(image)","episode_count":1,"tracks":[\#(item)]}"#
+                    + #""release_artist_source":"itunes_author","image_url":"\#(image)","episode_count":\#(items.count),"#
+                    + #""tracks":[\#(items.joined(separator: ","))]}"#
             )
-        case "\(feedPath)/tracks/\(track.trackGuid)":
-            return object(item)
-        default:
-            return nil
         }
+        return zip(release.tracks, items).first { path == "\(feedPath)/tracks/\($0.0.trackGuid)" }.map { object($0.1) }
     }
 
     private static func liveRemindersAnswer(_ url: URLComponents, now: Date, timeZone: TimeZone) -> String? {

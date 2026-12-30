@@ -214,9 +214,11 @@ extension FeedPageView {
         }
     }
 
-    /// A playlist row that ended without a track does not make the list incomplete.
+    /// A playlist row that ended without a track does not make the list incomplete. A release page that hides explicit
+    /// tracks gives no release, but its actions can use the tracks that show (musicindex ADR 0164 R-EXPLICIT-3 item 4).
     private static func hasAllTracks(page: FeedPageView?, release: LibraryRelease?) -> Bool {
         if let release { return !release.tracks.isEmpty }
+        if let page, page.canAddRelease { return true }
         guard let page, page.kind == .publicPlaylist, page.state == .idle else { return false }
         return !page.items.isEmpty && !page.rows.contains(where: \.pending)
     }

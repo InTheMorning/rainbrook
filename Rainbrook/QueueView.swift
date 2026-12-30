@@ -193,8 +193,9 @@ private struct QueueToolBar: View {
 
     private func add(_ tracks: [LibraryTrack], of album: LibraryRelease) {
         let items = tracks.map(\.queueItem)
-        player.addToQueue(items)
-        undoCenter.addedAlbumToQueue(album, ids: items.map(\.id))
+        if case .notPlayable(let reason) = player.addToQueue(items) { undoCenter.notice(reason); return }
+        let added = items.filter { playBlock(isExplicit: $0.isExplicit) == nil }
+        undoCenter.addedAlbumToQueue(album, ids: added.map(\.id))
     }
 }
 
@@ -268,7 +269,7 @@ private struct QueueList: View {
         return List {
             Section {
                 if let current {
-                    CurrentQueueRow(item: current).earlyCoverRow(current.id, section: "current")
+                    CurrentQueueRow(item: current, playBlock: player.queueView.currentBlock).earlyCoverRow(current.id, section: "current")
                 }
             }
             Section {
@@ -365,9 +366,11 @@ private struct QueueList: View {
 /// item 3, ADR 0171 R-QUEUESELECT-1 item 2).
 private struct CurrentQueueRow: View {
     let item: QueueItem
+    let playBlock: PlayBlock?
 
     var body: some View {
         QueueItemLabel(item: item)
+            .grayRow(playBlock != nil)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("queueCurrentRow")
     }
@@ -464,6 +467,8 @@ private struct QueueSelectionBar: View {
             guard let action = MoreAction(action) else { return }
             libraryActions?.batch(action, items: items, selected: rows.count, anchorID: Self.anchorID, client: follows.client, library: library,
                                   playlists: playlists, downloads: downloads, undoCenter: undoCenter)
+        case .notPlayable(let reason):
+            undoCenter.notice(reason)
         case .none, .play, .restart, .playStation, .cue, .endOfQueue:
             break
         }
@@ -513,7 +518,7 @@ private struct QueueTrackRow: View {
         let state = downloads.state(trackGuid: item.trackGuid, library: library)
         let subject = item.informationSubject
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
-            place: place, state: state, selecting: selection.isActive, playable: true,
+            playBlock: row.playBlock, place: place, state: state, selecting: selection.isActive, playable: true,
             privateFeed: item.reportSubject == nil, hasGuids: subject != nil
         ), language: appLanguage)
         // One container, so the List knows that the row is one view. With a condition at the top, the List makes each row of
@@ -537,6 +542,7 @@ private struct QueueTrackRow: View {
                 .libraryRowFailure(anchorID: row.id)
             }
         }
+        .grayRow(row.playBlock != nil)
         .moveDisabled(selection.isActive)
         .trackRowActions(actions, title: item.title, isPresented: $showingMore,
                          reportSubject: item.reportSubject, informationSubject: subject, isPrivate: item.isPrivate, perform: perform)
@@ -548,11 +554,13 @@ private struct QueueTrackRow: View {
 
     private var playButton: some View {
         Button {
-            if let index { player.playRow(section: row.section, index: index) }
+            guard let index else { return }
+            if case .notPlayable(let reason) = player.playRow(section: row.section, index: index) { undoCenter.notice(reason) }
         } label: {
             QueueItemLabel(item: item)
         }
         .buttonStyle(.plain)
+        .blockedValue(row.playBlock)
     }
 
     private var selectButton: some View {

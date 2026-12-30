@@ -53,7 +53,7 @@ struct LibraryReleasePage: View {
 
     var body: some View {
         let tracks = tracks
-        let states = pageDownloads(trackGuids: tracks.map(\.trackGuid), trackCount: tracks.count) {
+        let states = pageDownloads(tracks: tracks.map { ($0.trackGuid, playBlock(isExplicit: $0.isExplicit)) }, trackCount: tracks.count) {
             downloads.state(trackGuid: $0, library: library)
         }
         let actions = pageActions(kind: .release, canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
@@ -109,7 +109,7 @@ struct LibraryReleasePage: View {
                 SelectionBar(count: selected.count, unit: .track, isLibrary: true,
                              removal: .fromLibrary(isPrivate: true), canAdd: false,
                              canRemove: !selected.isEmpty,
-                             canDownload: selected.contains { downloads.canDownload($0.trackGuid) },
+                             canDownload: selected.contains { downloads.canDownload($0) },
                              canRemoveDownload: selected.contains { downloads.hasDownload($0.trackGuid) },
                              download: { act(.download, tracks: selected, wholeRelease: false) },
                              removeDownload: { act(.removeDownload, tracks: selected, wholeRelease: false) },

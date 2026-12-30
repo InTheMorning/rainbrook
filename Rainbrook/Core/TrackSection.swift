@@ -4,20 +4,25 @@ import MusicIndexFFI
 /// The download states of the tracks of a page for `pageActions` (musicindex ADR 0153 R-GROUPDL-4). A nil GUID or a
 /// nil state is a state that the app does not know. `complete` is false when the page has more tracks than GUIDs.
 public func pageDownloads(
-    trackGuids: [String?], trackCount: Int, state: (String) -> LibraryItemState?
+    tracks: [(trackGuid: String?, playBlock: PlayBlock?)], trackCount: Int, state: (String) -> LibraryItemState?
 ) -> PageDownloads {
-    PageDownloads(complete: trackGuids.count == trackCount, states: trackGuids.map { $0.flatMap(state) })
+    PageDownloads(complete: tracks.count == trackCount, states: tracks.map {
+        PageTrackDownload(state: $0.trackGuid.flatMap(state), playBlock: $0.playBlock)
+    })
 }
 
 public func artistPageDownloads(
-    releaseGuids: [String], releases: [LibraryRelease], state: (String) -> LibraryItemState?
+    releaseGuids: [String], releases: [LibraryRelease], playBlock: (LibraryTrack) -> PlayBlock?,
+    state: (String) -> LibraryItemState?
 ) -> (trackCount: Int, downloads: PageDownloads) {
     let listed = releaseGuids.compactMap { guid in releases.first { $0.feedGuid == guid } }
-    let trackGuids = listed.flatMap { $0.tracks.map(\.trackGuid) }
+    let tracks = listed.flatMap(\.tracks)
     let complete = listed.count == releaseGuids.count && listed.allSatisfy {
         $0.trackCount == Int64($0.tracks.count)
     }
-    return (trackGuids.count, PageDownloads(complete: complete, states: trackGuids.map(state)))
+    return (tracks.count, PageDownloads(complete: complete, states: tracks.map {
+        PageTrackDownload(state: state($0.trackGuid), playBlock: playBlock($0))
+    }))
 }
 
 /// ADR 0058 item 35: the sequence and the limit of the Tracks section. The crate gives Reverse, the order and the

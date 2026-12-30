@@ -10,7 +10,7 @@ final class DownloadEffectsTests: XCTestCase {
     private var given: [DownloadEffect] = []
 
     private func job(_ guid: String, url: String) -> DownloadJob {
-        DownloadJob(feedGuid: "feed-\(guid)", trackGuid: guid, audioUrl: url, candidates: [], source: 0)
+        DownloadJob(isExplicit: false, feedGuid: "feed-\(guid)", trackGuid: guid, audioUrl: url, candidates: [], source: 0)
     }
 
     private func update(_ event: DownloadEvent) -> [DownloadEffect] {

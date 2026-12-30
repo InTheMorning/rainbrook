@@ -73,7 +73,7 @@ private struct LibraryItemMoreSheet: ViewModifier {
         content.modifier(MoreSheet(
             title: item?.title ?? "", isPresented: $isPresented, canPlay: !tracks.isEmpty,
             canAdd: false, canRemove: true,
-            canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
+            canDownload: tracks.contains { downloads.canDownload($0) },
             canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
             canAddToPlaylist: !tracks.isEmpty, copyURL: item?.copyURL,
             reportSubject: item?.reportSubject, perform: perform
@@ -125,27 +125,36 @@ struct MoreButton: View {
     }
 }
 
-/// `selected` is the number of tracks that the person selected. Nil means that `items` has each selected track.
+/// `selected` is the number of tracks that the person selected. Nil means that `items` has each selected track. The queue
+/// takes no item that the explicit setting blocks (musicindex ADR 0164 R-EXPLICIT-3 item 10), so the pill does not count it.
 @MainActor
 func addToUpNext(_ action: MoreAction, items: [QueueItem], selected: Int? = nil, player: RadioPlayer,
                  undoCenter: UndoCenter, startIfIdle: Bool = false) {
     guard !items.isEmpty else { return }
     let inserted = items.map { $0.withNewID() }
+    let place: UpNextPlace
+    let result: QueueResult
     switch action {
-    case .playNext:
-        if case .play = player.playNext(inserted, startIfIdle: startIfIdle) { return }
-        undoCenter.addedToUpNext(place: .next, ids: inserted.map(\.id), selected: selected ?? items.count)
-    case .addToQueue:
-        if case .play = player.addToQueue(inserted, startIfIdle: startIfIdle) { return }
-        undoCenter.addedToUpNext(place: .end, ids: inserted.map(\.id), selected: selected ?? items.count)
-    default: break
+    case .playNext: (place, result) = (.next, player.playNext(inserted, startIfIdle: startIfIdle))
+    case .addToQueue: (place, result) = (.end, player.addToQueue(inserted, startIfIdle: startIfIdle))
+    default: return
+    }
+    switch result {
+    case .play: return
+    case .notPlayable(let reason): undoCenter.notice(reason)
+    default:
+        let added = inserted.filter { playBlock(isExplicit: $0.isExplicit) == nil }
+        undoCenter.addedToUpNext(place: place, ids: added.map(\.id), selected: selected ?? added.count)
     }
 }
 
 @MainActor
 func playPageItems(_ items: [QueueItem], title: String, page: QueuePage?, player: RadioPlayer, undoCenter: UndoCenter) {
-    let removed = player.playContext(items, at: 0, title: title, page: page, clearUpNext: true)
-    undoCenter.removedFromQueue(removed)
+    switch player.playContext(items, at: 0, title: title, page: page, clearUpNext: true) {
+    case .removed(let removed): undoCenter.removedFromQueue(removed)
+    case .notPlayable(let reason): undoCenter.notice(reason)
+    default: break
+    }
 }
 
 @MainActor

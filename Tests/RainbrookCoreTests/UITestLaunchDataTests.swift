@@ -299,12 +299,13 @@ final class UITestLaunchDataTests: XCTestCase {
         }
         XCTAssertEqual(list.view(language: "en").rows.map(\.title), ["Wide Cover", "Tall Cover"])
         let stored = store.downloadedTrackGuids()
-        let page = artistPageDownloads(releaseGuids: list.view(language: "en").rows.map(\.feedGuid), releases: library.releases) {
+        let page = artistPageDownloads(releaseGuids: list.view(language: "en").rows.map(\.feedGuid), releases: library.releases,
+                                       playBlock: { _ in nil }) {
             stored.contains($0) ? .downloaded : .inLibrary
         }
         XCTAssertEqual(page.trackCount, 2)
         XCTAssertTrue(page.downloads.complete)
-        XCTAssertEqual(page.downloads.states, [.downloaded, .inLibrary])
+        XCTAssertEqual(page.downloads.states.map(\.state), [.downloaded, .inLibrary])
     }
 
     private static func bitmapSize(_ data: Data) -> [Int] {

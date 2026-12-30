@@ -17,6 +17,11 @@ struct PlayerStateMenu: View {
     let trackGuid: String?
     let addTarget: LibraryAddTarget?
 
+    /// The mark of a track that the phone keeps. A song that the phone does not keep has no mark here.
+    private var isExplicit: Bool {
+        trackGuid.flatMap { keptTrack($0, library: library, playlists: playlists) }?.isExplicit == true
+    }
+
     var body: some View {
         let state = trackGuid.map { downloads.state(trackGuid: $0, library: library) } ?? .notInLibrary
         // The menu does not hold the icon, so the progress and its word do not draw an open menu again.
@@ -27,7 +32,7 @@ struct PlayerStateMenu: View {
                 StateMenu(
                     items: MusicIndexFFI.trackRowActions(input: TrackRowInput(
                         // `playable` and `privateFeed` have no effect in the player.
-                        place: .player, state: state, selecting: false, playable: true, privateFeed: false, hasGuids: false
+                        playBlock: playBlock(isExplicit: isExplicit), place: .player, state: state, selecting: false, playable: true, privateFeed: false, hasGuids: false
                     ), language: appLanguage).menu,
                     isPrivate: trackGuid.map { isPrivateKey(key: $0) } == true,
                     addTarget: addTarget, perform: perform

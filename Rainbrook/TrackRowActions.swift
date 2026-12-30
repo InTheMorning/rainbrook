@@ -149,11 +149,13 @@ struct SearchTrackActions<Label: View>: View {
 
     var body: some View {
         let state = downloads.state(trackGuid: subject.trackGuid, library: library)
+        let block = libraryTrack.flatMap { playBlock(isExplicit: $0.isExplicit) }
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
-            place: .list, state: state, selecting: false, playable: libraryTrack != nil, privateFeed: false, hasGuids: true
+            playBlock: block, place: .list, state: state, selecting: false, playable: libraryTrack != nil, privateFeed: false, hasGuids: true
         ), language: appLanguage)
         HStack {
             label { showingMore = true }
+                .grayRow(block != nil)
                 .navigationLinkIndicatorVisibility(.hidden)
             MoreButton { showingMore = true }
         }

@@ -23,7 +23,7 @@ final class PlayerFileTests: XCTestCase {
     func testQueueFromSwiftEncoder() throws {
         let queue = PlaybackQueue.read(bytes: try bytes("iphone-queue"))
         XCTAssertEqual(queue.view(), MusicIndexFFI.QueueView(
-            context: [item(3), item(4)], contextTitle: "Second context", contextPosition: 0,
+            currentBlock: nil, context: [item(3), item(4)], contextTitle: "Second context", contextPosition: 0,
             upNext: [item(6)], history: [item(3), item(2), item(1)], current: item(5),
             currentOrigin: .upNext, resumeSeconds: 12.3456789012345
         ))
@@ -32,7 +32,7 @@ final class PlayerFileTests: XCTestCase {
     func testQueueWithoutContextTitleFromSwiftEncoder() throws {
         let queue = PlaybackQueue.read(bytes: try bytes("iphone-queue-no-context-title"))
         XCTAssertEqual(queue.view(), MusicIndexFFI.QueueView(
-            context: [], contextTitle: nil, contextPosition: nil, upNext: [], history: [],
+            currentBlock: nil, context: [], contextTitle: nil, contextPosition: nil, upNext: [], history: [],
             current: nil, currentOrigin: nil, resumeSeconds: 0
         ))
     }

@@ -39,7 +39,7 @@ final class EpisodeRowTextTests: XCTestCase {
             let item = FeedPageItem(isExplicit: false, group: group, feedGuid: "f", trackGuid: "t", title: "T", artist: nil,
                                     imageUrl: nil, audioUrl: "https://example.org/a.mp3", candidates: [], versions: [],
                                     durationSecs: nil, pubDate: time)
-            let row = FeedPageRow(isExplicit: false, id: 0, feedGuid: "f", trackGuid: "t", title: "T", titleIsFallback: false,
+            let row = FeedPageRow(playBlock: nil, isExplicit: false, id: 0, feedGuid: "f", trackGuid: "t", title: "T", titleIsFallback: false,
                                   artist: nil, artistIsFallback: false, durationSecs: nil, imageUrl: nil, pending: false,
                                   item: item, queueIndex: 0)
             return FeedPageRowText(row: row, kind: kind, locale: us, timeZone: utc).date

@@ -5,13 +5,16 @@ import XCTest
 
 /// ADR 0034 §The preload of the next item.
 final class QueuePreloadTests: XCTestCase {
-    private func item(_ name: String) -> QueueItem {
-        QueueItem(group: .music, feedGuid: "feed", trackGuid: name, title: name,
+    private func item(_ name: String, isExplicit: Bool = false) -> QueueItem {
+        var item = QueueItem(group: .music, feedGuid: "feed", trackGuid: name, title: name,
                   audioURL: URL(string: "https://example.com/\(name).mp3")!)
+        item.isExplicit = isExplicit
+        return item
     }
 
-    private func next(_ queue: PlaybackQueue, _ action: QueueEndAction = .stop, hasStation: Bool = true) -> String? {
-        QueuePreload.nextItem(in: queue, endAction: action, hasStation: hasStation)?.trackGuid
+    private func next(_ queue: PlaybackQueue, _ action: QueueEndAction = .stop, hasStation: Bool = true,
+                      showExplicit: Bool = false) -> String? {
+        QueuePreload.nextItem(in: queue, endAction: action, hasStation: hasStation, showExplicit: showExplicit)?.trackGuid
     }
 
     func testNextItemFollowsTheQueueAndDoesNotChangeIt() {
@@ -35,10 +38,20 @@ final class QueuePreloadTests: XCTestCase {
     func testTheNextItemHasTheIDOfTheItemThatThenPlays() {
         let queue = PlaybackQueue()
         _ = queue.update(event: .startContext(items: [item("A"), item("B")], index: 0, title: nil, clearUpNext: false))
-        let preloaded = QueuePreload.nextItem(in: queue, endAction: .stop, hasStation: false)
+        let preloaded = QueuePreload.nextItem(in: queue, endAction: .stop, hasStation: false, showExplicit: false)
         _ = queue.update(event: .next(endAction: .stop, hasStation: false))
         XCTAssertNotNil(preloaded)
         XCTAssertEqual(preloaded?.id, queue.view().current?.id)
+    }
+
+    /// musicindex ADR 0164 R-EXPLICIT-3 items 7 and 11: the track came into the queue while the setting was on.
+    func testThePreloadGoesPastAnExplicitItemWithTheSettingOff() {
+        let queue = PlaybackQueue()
+        _ = queue.update(event: .explicitItems(show: true, playing: false))
+        _ = queue.update(event: .startContext(items: [item("A"), item("B", isExplicit: true), item("C")], index: 0, title: nil,
+                                              clearUpNext: false))
+        XCTAssertEqual(next(queue, showExplicit: true), "B")
+        XCTAssertEqual(next(queue), "C")
     }
 
     func testTheLastItemHasAPreloadOnlyWithRepeat() {

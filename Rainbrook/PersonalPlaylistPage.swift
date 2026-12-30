@@ -25,8 +25,10 @@ struct PersonalPlaylistPage: View {
     }
 
     private func actions(_ playlist: PersonalPlaylist?) -> PageActions {
-        let tracks: [String?] = playlist?.entries.map { $0.track.trackGuid } ?? []
-        let states = pageDownloads(trackGuids: tracks, trackCount: tracks.count) {
+        let tracks: [(trackGuid: String?, playBlock: PlayBlock?)] = playlist?.entries.map {
+            ($0.track.trackGuid, playBlock(isExplicit: $0.track.isExplicit))
+        } ?? []
+        let states = pageDownloads(tracks: tracks, trackCount: tracks.count) {
             downloads.state(trackGuid: $0, library: library)
         }
         return pageActions(kind: .personalPlaylist, canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
@@ -160,7 +162,8 @@ private struct PersonalPlaylistContent: View, Equatable {
     }
 
     private func play(at index: Int) {
-        player.playContext(rows.map { $0.entry.track.queueItem }, at: index, title: playlist?.name ?? name, page: queuePage)
+        playTrackRow(rows.map { $0.entry.track.queueItem }, at: index, title: playlist?.name ?? name, page: queuePage,
+                     player: player, undoCenter: undoCenter)
     }
 
     private var queuePage: QueuePage? { QueueContextPage.personalPlaylist(id: id).queuePage }
@@ -209,7 +212,7 @@ private struct PersonalSelectionBar: View {
         SelectionBar(count: selected.count, unit: .track, removal: .fromPlaylist,
                      canAdd: tracks.contains { !library.contains(trackGuid: $0.trackGuid) },
                      canRemove: !selected.isEmpty,
-                     canDownload: tracks.contains { downloads.canDownload($0.trackGuid) },
+                     canDownload: tracks.contains { downloads.canDownload($0) },
                      canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
                      download: { perform(.download) },
                      removeDownload: { perform(.removeDownload) },
@@ -235,14 +238,16 @@ private struct PersonalTrackRow: View {
         let track = row.entry.track
         let state = downloads.state(trackGuid: track.trackGuid, library: library)
         let subject = track.informationSubject
+        let block = playBlock(isExplicit: track.isExplicit)
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
-            place: .playlist, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate, hasGuids: subject != nil
+            playBlock: block, place: .playlist, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate, hasGuids: subject != nil
         ), language: appLanguage)
         Group {
             if entries.count >= 2 {
-                ReorderRow { label(showsMore: !actions.menu.isEmpty) }
-            } else { label(showsMore: !actions.menu.isEmpty) }
+                ReorderRow { label(showsMore: !actions.menu.isEmpty, block: block) }
+            } else { label(showsMore: !actions.menu.isEmpty, block: block) }
         }
+        .grayRow(block != nil)
         .libraryRowFailure(anchorID: row.id)
         .trackRowActions(actions, title: track.title, isPresented: $showingMore, reportSubject: track.reportSubject,
                          informationSubject: subject, isPrivate: track.isPrivate) { action in
@@ -256,7 +261,7 @@ private struct PersonalTrackRow: View {
 
     private var index: Int? { entries.firstIndex { $0.id == row.entry.id } }
 
-    private func label(showsMore: Bool) -> some View {
+    private func label(showsMore: Bool, block: PlayBlock?) -> some View {
         HStack {
             Button(action: play) {
                 HStack {
@@ -271,6 +276,7 @@ private struct PersonalTrackRow: View {
                 }
             }
             .buttonStyle(.plain)
+            .blockedValue(block)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityActions {
                 if entries.count >= 2 {

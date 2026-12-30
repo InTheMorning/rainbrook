@@ -13,6 +13,20 @@ func performLibraryAction(
     selected: Int? = nil
 ) {
     let before = library.contents
+    var tracks = tracks
+    var selected = selected
+    if action == .download {
+        // musicindex ADR 0164 R-EXPLICIT-3 item 7: a blocked track does not download. A release keeps each track in the
+        // Library, and the download model starts no job for a blocked track.
+        let blocks = tracks.compactMap { playBlock(isExplicit: $0.isExplicit) }
+        if let reason = blocks.first {
+            guard blocks.count < tracks.count else { undoCenter.notice(reason); return }
+            if release == nil {
+                tracks.removeAll { playBlock(isExplicit: $0.isExplicit) != nil }
+                selected = selected.map { max(tracks.count, $0 - blocks.count) }
+            }
+        }
+    }
     switch action {
     case .addToLibrary, .download:
         let addition = LibraryAddition(release: release, tracks: tracks, isDownload: action == .download, selected: selected)
@@ -191,9 +205,7 @@ func performMoreAction(_ action: MoreAction, item: LibraryMoreItem, player: Radi
 func addToLibrary(target: LibraryAddTarget, client: MusicIndexClient,
                   library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter,
                   download: Bool = false) async throws {
-    let items = try await client.libraryItems(
-        for: target, explicitItems: PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
-    )
+    let items = try await client.libraryItems(for: target)
     try Task.checkCancellation()
     let release: LibraryRelease?
     let tracks: [LibraryTrack]
@@ -241,9 +253,7 @@ final class LibraryRowActions: ObservableObject {
     func addToPlaylist(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient, library: LibraryModel, undoCenter: UndoCenter) {
         undoCenter.action()
         start(anchorID: anchorID, key: anchorID, message: { nil }) { [weak self] in
-            let items = try await client.libraryItems(
-                for: target, explicitItems: PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
-            )
+            let items = try await client.libraryItems(for: target)
             try Task.checkCancellation()
             self?.playlistItem = LibraryMoreItem(items: items, anchorID: anchorID)
         }
@@ -253,9 +263,7 @@ final class LibraryRowActions: ObservableObject {
     func read(_ target: LibraryAddTarget, anchorID: String, client: MusicIndexClient, library: LibraryModel,
               use: @escaping @MainActor (LibraryAddItems) -> String?) {
         start(anchorID: anchorID, key: anchorID, message: { nil }) { [weak self] in
-            let items = try await client.libraryItems(
-                for: target, explicitItems: PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
-            )
+            let items = try await client.libraryItems(for: target)
             try Task.checkCancellation()
             if let text = use(items) { self?.failure = Failure(anchorID: anchorID, text: text) }
         }

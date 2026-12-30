@@ -256,7 +256,7 @@ private struct LibraryItemsView: View {
                 SelectionBar(count: selection.selected.count, unit: actionUnit,
                              isLibrary: true, removal: .fromLibrary(isPrivate: selectionHasPrivateItem),
                              canAdd: false, canRemove: !selection.selected.isEmpty,
-                             canDownload: selectedDownloadTracks.contains { downloads.canDownload($0.trackGuid) },
+                             canDownload: selectedDownloadTracks.contains { downloads.canDownload($0) },
                              canRemoveDownload: selectedDownloadTracks.contains { downloads.hasDownload($0.trackGuid) },
                              download: { actOnSelection(.download) },
                              removeDownload: { actOnSelection(.removeDownload) },
@@ -476,14 +476,16 @@ struct LibraryTrackRow: View {
         let trackTile = view == .tiles
         let state = downloads.state(trackGuid: track.trackGuid, library: library)
         let subject = track.informationSubject
+        let block = playBlock(isExplicit: track.isExplicit)
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
-            place: .list, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate, hasGuids: subject != nil
+            playBlock: block, place: .list, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate, hasGuids: subject != nil
         ), language: appLanguage)
         HStack {
             Button {
                 if selecting { toggle() }
                 else if let index = tracks.firstIndex(where: { $0.id == track.id }) {
-                    player.playContext(tracks.map(\.queueItem), at: index, title: contextTitle, page: contextPage)
+                    playTrackRow(tracks.map(\.queueItem), at: index, title: contextTitle, page: contextPage,
+                                 player: player, undoCenter: undoCenter)
                 }
             } label: {
                 HStack {
@@ -507,9 +509,11 @@ struct LibraryTrackRow: View {
                 }
             }
             .buttonStyle(.plain)
+            .blockedValue(block)
             .accessibilityAddTraits(selected ? .isSelected : [])
             if !trackTile && !actions.menu.isEmpty { MoreButton { showingMore = true } }
         }
+        .grayRow(block != nil)
         .libraryRowFailure(anchorID: track.id)
         .trackRowActions(actions, title: track.title, isPresented: $showingMore,
                          reportSubject: track.reportSubject, informationSubject: subject, isPrivate: track.isPrivate,

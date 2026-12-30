@@ -246,7 +246,7 @@ private struct BrowserPage: View {
                     PageActionRow(playState: actions.play, loading: artistLoading,
                                   play: { action in
                         withPagePlayItems { items, title in
-                            performPagePlay(action, items: items, selected: headerKind == .artist ? nil : pageRows.count,
+                            performPagePlay(action, items: items, selected: headerKind == .artist ? nil : pageRows.count { $0.row.playBlock == nil },
                                             title: title, page: route.queuePage(title: title), player: player, undoCenter: undoCenter)
                         }
                     }, shuffle: {
@@ -317,7 +317,7 @@ private struct BrowserPage: View {
                                  row.row.item.map { library.contains(trackGuid: $0.trackGuid) } ?? false
                              },
                              canDownload: selectedRows.contains { row in
-                                 row.row.item.map { downloads.canDownload($0.trackGuid) } ?? false
+                                 row.row.item.map { downloads.canDownload($0.trackGuid, isExplicit: row.row.isExplicit) } ?? false
                              },
                              canRemoveDownload: selectedRows.contains { row in
                                  row.row.item.map { downloads.hasDownload($0.trackGuid) } ?? false
@@ -333,9 +333,9 @@ private struct BrowserPage: View {
                             canPlay: !pageRows.compactMap(\.row.item).isEmpty,
                             canAdd: canAddMore, canRemove: canRemoveMore,
                             canDownload: moreAllows(.download, anchorID: nil)
-                                && moreTrackGuids.contains { downloads.canDownload($0) },
-                            canRemoveDownload: moreTrackGuids.contains { downloads.hasDownload($0) },
-                            canAddToPlaylist: moreAllows(.addToPlaylist, anchorID: nil) && !moreTrackGuids.isEmpty,
+                                && moreTracks.contains { downloads.canDownload($0.trackGuid, isExplicit: $0.isExplicit) },
+                            canRemoveDownload: moreTracks.contains { downloads.hasDownload($0.trackGuid) },
+                            canAddToPlaylist: moreAllows(.addToPlaylist, anchorID: nil) && !moreTracks.isEmpty,
                             reportSubject: reportSubject,
                             perform: { act($0, rows: pageRows, anchorID: nil) }))
         .contentReportSheet(report)
@@ -423,6 +423,7 @@ private struct BrowserPage: View {
                 play: { track in
                     clear()
                     if selection.isActive { selection.toggle(track.id, selectable: selectable) }
+                    else if let reason = track.row.playBlock { undoCenter.notice(reason) }
                     else if let queue = page.queue(startingAt: track.row.id) {
                         let pageTitle = page.header?.title ?? title
                         player.playContext(queue.items, at: queue.start, title: pageTitle, page: route.queuePage(title: pageTitle))
@@ -548,8 +549,8 @@ private struct BrowserPage: View {
         if let page, let header = page.header {
             guard header.kind == .release || header.kind == .publicPlaylist else { return header.actions }
             let trackCount = page.rows.count
-            let trackGuids = page.rows.filter { !$0.pending }.map(\.item?.trackGuid)
-            let states = pageDownloads(trackGuids: trackGuids, trackCount: trackCount) {
+            let tracks = page.rows.filter { !$0.pending }.map { ($0.item?.trackGuid, $0.playBlock) }
+            let states = pageDownloads(tracks: tracks, trackCount: trackCount) {
                 downloads.state(trackGuid: $0, library: library)
             }
             return pageActions(kind: header.kind, canPlay: page.canPlay, hasFunding: !header.fundingLinks.isEmpty,
@@ -562,7 +563,8 @@ private struct BrowserPage: View {
     }
 
     private var artistDownloads: (trackCount: Int, downloads: PageDownloads) {
-        artistPageDownloads(releaseGuids: listedArtistReleaseGuids, releases: library.contents.releases) {
+        artistPageDownloads(releaseGuids: listedArtistReleaseGuids, releases: library.contents.releases,
+                            playBlock: { playBlock(isExplicit: $0.isExplicit) }) {
             downloads.state(trackGuid: $0, library: library)
         }
     }
@@ -729,9 +731,9 @@ private struct BrowserPage: View {
         return .forActions(feedGuid: guid, page: page, library: library.contents.releases)
     }
     /// The tracks that the actions of **More** use. A release in the Library has them before its page is complete.
-    private var moreTrackGuids: [String] {
-        if let release { return release.tracks.map(\.trackGuid) }
-        return pageRows.compactMap(\.row.item?.trackGuid)
+    private var moreTracks: [(trackGuid: String, isExplicit: Bool)] {
+        if let release { return release.tracks.map { ($0.trackGuid, $0.isExplicit) } }
+        return pageRows.compactMap { page in page.row.item.map { ($0.trackGuid, page.row.isExplicit) } }
     }
     /// **More** of one track has no limit. **More** of the header can need the full track list.
     private func moreAllows(_ action: MoreAction, anchorID: String?) -> Bool {
@@ -740,6 +742,7 @@ private struct BrowserPage: View {
     private var canAddMore: Bool {
         if !moreAllows(.addToLibrary, anchorID: nil) { return false }
         if let release { return !library.contains(feedGuid: release.feedGuid) }
+        if page?.canAddRelease == true { return true }
         return pageRows.contains { row in
             row.row.item.map { !library.contains(trackGuid: $0.trackGuid) } ?? false
         }
@@ -761,6 +764,20 @@ private struct BrowserPage: View {
         showingMore = true
     }
 
+    /// The page hides explicit tracks, so the app reads the release again to save each track (musicindex ADR 0164
+    /// R-EXPLICIT-3 item 10).
+    private func addWholeRelease(feedGuid: String, group: MediumGroup) {
+        operation = Task { @MainActor in
+            do {
+                try await addToLibrary(target: .releaseFeed(feedGuid: feedGuid, group: group), client: follows.client,
+                                       library: library, downloads: downloads, undoCenter: undoCenter)
+            } catch {
+                // The page shows the error of the Library itself.
+                if !Task.isCancelled, library.error == nil { failure = appText("musicindex is not available") }
+            }
+        }
+    }
+
     private func act(_ action: MoreAction, rows: [PageTrack], anchorID: String?, removedItem: RemovedItem = .download) {
         clear()
         selection.end()
@@ -769,8 +786,14 @@ private struct BrowserPage: View {
         // The page can change while **More** is open. Do not save a part of a release or of a playlist.
         if !moreAllows(action, anchorID: anchorID) { return }
         // The person selected each row, also a row that is in the Library or that the app cannot play (musicindex ADR 0174
-        // R-NOTICE-6 item 3). For Add to Library, one release is one item (item 2).
-        let selected = pageRelease != nil && action == .addToLibrary ? 1 : rows.count
+        // R-NOTICE-6 item 3). For Add to Library, one release is one item (item 2). The queue takes no blocked track.
+        let selected = pageRelease != nil && action == .addToLibrary ? 1
+            : action == .playNext || action == .addToQueue ? rows.count { $0.row.playBlock == nil } : rows.count
+        if action == .addToLibrary, anchorID == nil, pageRelease == nil, let page, page.canAddRelease,
+           let feedGuid = route.libraryFeedGuid {
+            addWholeRelease(feedGuid: feedGuid, group: page.group)
+            return
+        }
         operation = Task { @MainActor in
             guard !Task.isCancelled else { return }
             if action == .playNext || action == .addToQueue {
@@ -1061,7 +1084,7 @@ private struct BrowserTrackRow: View {
         let subject = TrackInformationSubject(feedGuid: row.feedGuid, trackGuid: row.trackGuid,
                                               group: row.item?.group ?? group, isPrivate: track?.isPrivate == true)
         let actions = MusicIndexFFI.trackRowActions(input: TrackRowInput(
-            place: .list, state: state, selecting: selecting,
+            playBlock: row.playBlock, place: .list, state: state, selecting: selecting,
             playable: row.item.flatMap(QueueItem.init) != nil, privateFeed: track?.isPrivate == true, hasGuids: subject != nil
         ), language: appLanguage)
         HStack {
@@ -1080,11 +1103,12 @@ private struct BrowserTrackRow: View {
                                         duration: row.durationSecs)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .disabled(row.item == nil)
+            .blockedValue(row.playBlock)
             if !actions.menu.isEmpty { MoreButton { showingMore = true } }
             if isNew { LibraryNewDot() }
         }
         .libraryRowFailure(anchorID: String(row.id))
-        .foregroundStyle(row.item == nil ? .secondary : .primary)
+        .grayRow(row.item == nil || row.playBlock != nil)
         .trackRowActions(actions, title: text.title, isPresented: $showingMore,
                          reportSubject: row.item?.reportSubject ?? subject?.reportSubject(title: text.title),
                          informationSubject: subject, isPrivate: track?.isPrivate == true, isEnabled: { action in

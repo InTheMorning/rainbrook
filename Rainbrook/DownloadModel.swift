@@ -43,6 +43,9 @@ final class DownloadModel: ObservableObject {
         self.model = model
         delegate = DownloadSessionDelegate(model: model, cache: cache)
         delegate.owner = self
+        // The setting comes first, so the launch starts no job of a track that it blocks (musicindex ADR 0164
+        // R-EXPLICIT-3 item 7).
+        send(.explicitItems(show: SavedCatalogFilter.shared.showExplicit, nowMs: Self.now))
         send(.launch(queue: store.readQueueBytes(), pendingDeletions: store.readPendingDeletionsBytes(),
                      downloaded: Array(store.downloadedTrackGuids())))
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
@@ -65,6 +68,18 @@ final class DownloadModel: ObservableObject {
             recovered = true
             send(.recovered(tasks: recoveredTasks, nowMs: Self.now))
             deliverBackgroundEvents()
+        }
+        observeExplicitSetting()
+    }
+
+    private func observeExplicitSetting() {
+        var (filter, changes) = SavedCatalogFilter.shared.subscription()
+        Task { [weak self] in
+            for await next in changes {
+                let changed = next.showExplicit != filter.showExplicit
+                filter = next
+                if changed { self?.send(.explicitItems(show: next.showExplicit, nowMs: Self.now)) }
+            }
         }
     }
 
@@ -111,7 +126,10 @@ final class DownloadModel: ObservableObject {
         if model.trackState(trackGuid: guid, inLibrary: true) != before { revision &+= 1 }
     }
 
-    func canDownload(_ guid: String) -> Bool { model.canDownload(trackGuid: guid) }
+    func canDownload(_ guid: String, isExplicit: Bool) -> Bool {
+        playBlock(isExplicit: isExplicit) == nil && model.canDownload(trackGuid: guid)
+    }
+    func canDownload(_ track: LibraryTrack) -> Bool { canDownload(track.trackGuid, isExplicit: track.isExplicit) }
     func hasDownload(_ guid: String) -> Bool { model.hasDownload(trackGuid: guid) }
     func playsFromFile(_ guid: String) -> Bool { model.playsFromFile(trackGuid: guid) }
 
@@ -365,7 +383,8 @@ private final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegat
         let failure = DownloadOutcome.failed(status: response.map { UInt16(clamping: $0.statusCode) },
                                              retryAfter: response?.value(forHTTPHeaderField: "Retry-After"))
         guard let description = info.description, let url = info.url, let response else { return .complete(failure) }
-        let job = DownloadJob(feedGuid: "", trackGuid: description.trackGuid, audioUrl: url.absoluteString,
+        // This job only stores the file, and the model already let its task start.
+        let job = DownloadJob(isExplicit: false, feedGuid: "", trackGuid: description.trackGuid, audioUrl: url.absoluteString,
                               candidates: TrackSources.candidates(audioURL: url.absoluteString), source: 0)
         let status = response.statusCode
         if status == 200 || (description.rangeTasks == 0 && (201...299).contains(status) && status != 206) {

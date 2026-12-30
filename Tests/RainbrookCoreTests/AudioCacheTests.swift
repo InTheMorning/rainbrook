@@ -157,7 +157,7 @@ final class AudioCacheTests: XCTestCase {
         let file = rig.folder.appendingPathComponent("download")
         try rig.cache.writeDownload(rig.first, generation: snapshot.generation, to: file)
         let store = DownloadStore(folder: rig.folder.appendingPathComponent("Downloads"))
-        let job = DownloadJob(feedGuid: "feed", trackGuid: "track", audioUrl: rig.first.absoluteString,
+        let job = DownloadJob(isExplicit: false, feedGuid: "feed", trackGuid: "track", audioUrl: rig.first.absoluteString,
                               candidates: TrackSources.candidates(audioURL: rig.first.absoluteString), source: 0)
         let stored = try store.store(file, job: job)
         rig.cache.removeAfterDownload(rig.first)

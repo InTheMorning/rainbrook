@@ -38,19 +38,21 @@ final class TrackSectionTests: XCTestCase {
     }
 
     func testPageDownloadsKeepsUnknownStatesAndChecksTheTrackCount() {
-        let trackGuids = ["downloaded", nil, "unknown", "waiting"]
+        let tracks: [(trackGuid: String?, playBlock: PlayBlock?)] =
+            [("downloaded", nil), (nil, nil), ("unknown", .explicitSetting), ("waiting", nil)]
         let states: [String: LibraryItemState] = ["downloaded": .downloaded, "waiting": .queued]
-        let complete = pageDownloads(trackGuids: trackGuids, trackCount: 4) { states[$0] }
+        let complete = pageDownloads(tracks: tracks, trackCount: 4) { states[$0] }
         XCTAssertTrue(complete.complete)
-        XCTAssertEqual(complete.states, [.downloaded, nil, nil, .queued])
+        XCTAssertEqual(complete.states.map(\.state), [.downloaded, nil, nil, .queued])
+        XCTAssertEqual(complete.states.map(\.playBlock), [nil, nil, .explicitSetting, nil])
 
-        let incomplete = pageDownloads(trackGuids: trackGuids, trackCount: 5) { states[$0] }
+        let incomplete = pageDownloads(tracks: tracks, trackCount: 5) { states[$0] }
         XCTAssertFalse(incomplete.complete)
         XCTAssertEqual(incomplete.states, complete.states)
     }
 
     func testPartlyDownloadedReleaseOffersBothDownloadEntries() {
-        let downloads = pageDownloads(trackGuids: ["first", "second"], trackCount: 2) {
+        let downloads = pageDownloads(tracks: [("first", nil), ("second", nil)], trackCount: 2) {
             $0 == "first" ? .downloaded : .inLibrary
         }
         let actions = pageActions(kind: .release, canPlay: true, hasFunding: true, hasInformation: false, trackCount: 2, downloads: downloads, privateFeed: false, language: "en")
@@ -60,7 +62,7 @@ final class TrackSectionTests: XCTestCase {
     }
 
     func testDownloadedPublicPlaylistOffersOnlyTheRemoveEntry() {
-        let downloads = pageDownloads(trackGuids: ["first", "second"], trackCount: 2) { _ in .downloaded }
+        let downloads = pageDownloads(tracks: [("first", nil), ("second", nil)], trackCount: 2) { _ in .downloaded }
         let actions = pageActions(kind: .publicPlaylist, canPlay: true, hasFunding: false, hasInformation: false,
                                   trackCount: 2, downloads: downloads, privateFeed: false, language: "en")
         XCTAssertFalse(actions.menu.contains(.download))
@@ -70,7 +72,7 @@ final class TrackSectionTests: XCTestCase {
     }
 
     func testIncompletePersonalPlaylistOffersBothDownloadEntries() {
-        let downloads = pageDownloads(trackGuids: ["first"], trackCount: 2) { _ in .downloaded }
+        let downloads = pageDownloads(tracks: [("first", nil)], trackCount: 2) { _ in .downloaded }
         let actions = pageActions(kind: .personalPlaylist, canPlay: true, hasFunding: false, hasInformation: false,
                                   trackCount: 2, downloads: downloads, privateFeed: false, language: "en")
         XCTAssertEqual(actions.menu.filter { $0 == .download || $0 == .removeDownloads }, [.download, .removeDownloads])
@@ -98,7 +100,8 @@ final class TrackSectionTests: XCTestCase {
             ([unrelated], [], false, [.download, .removeDownloads]),
         ]
         for (releases, states, complete, menu) in cases {
-            let result = artistPageDownloads(releaseGuids: ["first", "second"], releases: releases) { guid in
+            let result = artistPageDownloads(releaseGuids: ["first", "second"], releases: releases,
+                                             playBlock: { _ in nil }) { guid in
                 switch guid {
                 case "first-track": .downloaded
                 case "second-track": states.last
@@ -107,11 +110,26 @@ final class TrackSectionTests: XCTestCase {
             }
             XCTAssertEqual(result.trackCount, states.count)
             XCTAssertEqual(result.downloads.complete, complete)
-            XCTAssertEqual(result.downloads.states, states.map(Optional.some))
+            XCTAssertEqual(result.downloads.states.map(\.state), states.map(Optional.some))
             let actions = pageActions(kind: .artist, canPlay: true, hasFunding: false, hasInformation: false,
                                       trackCount: UInt32(result.trackCount), downloads: result.downloads, privateFeed: false, language: "en")
             XCTAssertEqual(actions.menu.filter { $0 == .download || $0 == .removeDownloads }, menu)
         }
+    }
+
+    /// musicindex ADR 0164 R-EXPLICIT-3 item 7: a blocked track does not make **Download All** show.
+    func testABlockedTrackDoesNotOfferDownloadAll() {
+        func menu(_ tracks: [(trackGuid: String?, playBlock: PlayBlock?)]) -> [PageMenuItem] {
+            let downloads = pageDownloads(tracks: tracks, trackCount: tracks.count) {
+                $0 == "downloaded" ? .downloaded : .inLibrary
+            }
+            return pageActions(kind: .release, canPlay: true, hasFunding: false, hasInformation: false,
+                               trackCount: UInt32(tracks.count), downloads: downloads, privateFeed: false, language: "en")
+                .menu.filter { $0 == .download || $0 == .removeDownloads }
+        }
+        XCTAssertEqual(menu([("downloaded", nil), ("blocked", .explicitSetting)]), [.removeDownloads])
+        XCTAssertEqual(menu([("open", nil), ("blocked", .explicitSetting)]), [.download])
+        XCTAssertEqual(menu([("blocked", .explicitSetting)]), [])
     }
 
     /// musicindex ADR 0054 R-LIST-14 items 1 to 3: the visible word is "Reverse". The name of the sequence is only the

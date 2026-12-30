@@ -40,6 +40,7 @@ final class FollowsModel: ObservableObject {
                               animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument)
                                   || arguments.contains(UITestLaunchData.animatedCopyArgument),
                               singles: arguments.contains(UITestLaunchData.singlesArgument),
+                              explicitTrack: arguments.contains(UITestLaunchData.explicitTrackArgument),
                               liveReminders: liveReminders)
             : BrowserHTTP()
         #else

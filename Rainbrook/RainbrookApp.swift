@@ -36,6 +36,7 @@ struct RainbrookApp: App {
                 animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument),
                 animatedCopy: arguments.contains(UITestLaunchData.animatedCopyArgument),
                 singles: arguments.contains(UITestLaunchData.singlesArgument),
+                explicitTrack: arguments.contains(UITestLaunchData.explicitTrackArgument),
                 liveReminders: arguments.contains(UITestLaunchData.liveRemindersArgument),
                 queueState: .requested,
                 queueFile: PlaybackQueueFileStore.defaultFileURL()

@@ -107,6 +107,11 @@ public final class SavedCatalogFilter {
         for subscriber in subscribers.values { subscriber.yield(next) }
     }
 
+    /// The reason why a track with this mark does not play, or nil (musicindex ADR 0164 R-EXPLICIT-3 item 7).
+    public func playBlock(isExplicit: Bool) -> PlayBlock? {
+        MusicIndexFFI.playBlock(isExplicit: isExplicit, showExplicit: showExplicit)
+    }
+
     /// Gives the current filter and the stream of its changes.
     public func subscription() -> (ListFilter, AsyncStream<ListFilter>) {
         let id = UUID()

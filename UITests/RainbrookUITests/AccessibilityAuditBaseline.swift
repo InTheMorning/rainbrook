@@ -206,6 +206,14 @@ enum AccessibilityAuditBaseline {
         .init(screen: "animated-cover-release", type: "dynamicType", element: "48 '' '1 track, 4 min'"),
         .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' '3 minutes 45 seconds'"),
         .init(screen: "animated-cover-release", type: "textClipped", element: "48 '' 'Test Station'"),
+        // musicindex ADR 0164 R-EXPLICIT-3, the same release page with the gray row of an explicit track. The mini player
+        // and the header have the issues of "animated-cover-release". The audit gives no element for the issues "none".
+        // Probably they are the row numbers, the durations, and the gray title and mark of the explicit track.
+        .init(screen: "release-explicit-track", type: "contrast", element: "48 '' '3 tracks, 11 min'"),
+        .init(screen: "release-explicit-track", type: "contrast", element: "48 '' 'Album'"),
+        .init(screen: "release-explicit-track", type: "contrast", element: "48 '' 'Test Station'"),
+        .init(screen: "release-explicit-track", type: "contrast", element: "none"),
+        .init(screen: "release-explicit-track", type: "textClipped", element: "48 '' 'Test Station'"),
 
         // musicindex ADR 0170 and ADR 0171, the queue screen. The secondary lines and the section headers use the shared
         // secondary text color, which nearly passes the contrast limit. The Select button and the Done

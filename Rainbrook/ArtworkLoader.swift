@@ -60,6 +60,15 @@ actor ArtworkLoader {
         }
     }
 
+    /// The player image of `cover` in the memory cache, or nil: the original, else the copy.
+    nonisolated func cachedPlaybackImage(for cover: Cover) -> UIImage? {
+        let originalKey = Self.playbackKey(.url(url: cover.address), url: cover.url, source: cover.source)
+        if let original = loads.cachedValue(for: originalKey) { return original }
+        guard let key = copyKey(for: CoverRequest(cover: cover, side: CoverSide.player)),
+              let url = key.request.downloadURL(imageCache: key.imageCache) else { return nil }
+        return loads.cachedValue(for: Self.playbackCopyKey(url))
+    }
+
     nonisolated func setImageCache(_ base: String?) {
         store.setImageCache(base)
     }
@@ -123,7 +132,7 @@ actor ArtworkLoader {
               loads.cachedValue(for: originalKey) == nil,
               await !store.hasPlayerOriginal(at: cover.url),
               loads.cachedValue(for: originalKey) == nil else { return nil }
-        return await loads.value(for: "copy:\(url.absoluteString)") { [store] in
+        return await loads.value(for: Self.playbackCopyKey(url)) { [store] in
             guard let file = await store.copy(for: key.request, use: .playback, matching: url) else { return nil }
             let image = await Self.decodeCover(file.data, side: ArtworkFrames.stillMaximumSide)
             if image == nil && !Task.isCancelled { await store.remove(file, for: url) }
@@ -137,6 +146,8 @@ actor ArtworkLoader {
         let artwork = if case .url = artwork { RelayArtwork.url(url: url.absoluteString) } else { artwork }
         return "\(source):\(ArtworkPolicy.cacheKey(for: artwork))"
     }
+
+    private static func playbackCopyKey(_ url: URL) -> String { "copy:\(url.absoluteString)" }
 
     func sample(for cover: Cover) async -> HeaderGlow.Sample? {
         let (stream, continuation) = AsyncStream<HeaderGlow.Sample?>.makeStream(bufferingPolicy: .bufferingNewest(1))

@@ -1160,7 +1160,8 @@ final class TrackInfoModel: ObservableObject {
             queueArtworkID = item.id
             artworkTask?.cancel()
             removeSongImage()
-            trackImage = nil
+            // A cover in the memory cache shows at once, with no placeholder between two items of one album.
+            trackImage = item.cover.flatMap { loader.cachedPlaybackImage(for: $0) }
             showImage()
             loadQueueArtwork(item)
         }

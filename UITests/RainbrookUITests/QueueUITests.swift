@@ -49,10 +49,7 @@ final class QueueUITests: XCTestCase {
         XCTAssertEqual(nextRow?.label.hasPrefix("Private Track 5,"), true,
                        "musicindex ADR 0170 R-QUEUEROW-1 item 2: Next from starts at \(nextRow?.label ?? "no row").")
         attach(app, "queue-tap-history")
-        // The types dynamicType and textClipped do not finish in the time limit of XCTest on an x86sim device
-        // (2026-12-26). A shot at the largest text size replaces them (docs/runbooks/ui-tests.md).
-        try auditAccessibility(of: app, screen: "queue",
-                               types: [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait])
+        try auditAccessibility(of: app, screen: "queue", timeLimit: 60)
     }
 
     func testSelectModeRemovesOnlyTheRowsOfQueueAndDoesNotPlay() throws {
@@ -97,8 +94,7 @@ final class QueueUITests: XCTestCase {
         app.otherElements["queueCurrentRow"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["3 selected"].exists, "musicindex ADR 0171 R-QUEUESELECT-1 item 2")
         attach(app, "queue-select")
-        try auditAccessibility(of: app, screen: "queue-select",
-                               types: [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait])
+        try auditAccessibility(of: app, screen: "queue-select", timeLimit: 60)
 
         // The pill can end before slow checks do, so Undo comes first. The second Remove is for the other checks.
         remove.tap()

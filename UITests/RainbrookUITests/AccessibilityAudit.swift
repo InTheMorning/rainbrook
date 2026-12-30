@@ -14,9 +14,12 @@ extension XCTestCase {
     /// `dynamicType` also has its own pass, because the other types in the same pass make its result random. Alone, it
     /// can also give an issue for each text of a screen that has no defect (2026-12-30). Thus a new issue of this type
     /// fails the test only when `dynamicTypePasses` passes in sequence give it.
+    /// `timeLimit` is for a screen that needs more than the 15 s that XCTest gives to one pass.
     func auditAccessibility(
-        of app: XCUIApplication, screen: String, types: XCUIAccessibilityAuditType = .all
+        of app: XCUIApplication, screen: String, types: XCUIAccessibilityAuditType = .all, timeLimit: TimeInterval? = nil
     ) throws {
+        let restoreTimeLimit = try timeLimit.map(Self.setAuditTimeLimit)
+        defer { restoreTimeLimit?() }
         var lines: [String] = []
         var found = Set<AuditBaselineEntry>()
         // The new `dynamicType` issues that each pass until now gave. It is nil before the first pass.
@@ -84,6 +87,31 @@ extension XCTestCase {
     }
 
     private static let dynamicTypePasses = 3
+
+    private struct NoTimeLimitSetting: Error {}
+
+    /// Changes the time limit of each audit pass, and gives the function that restores it.
+    /// The public audit call has no parameter for the limit. XCTest sends it in `XCAXAuditConfiguration`, a private
+    /// class. An Xcode version without this class fails the test here, and only the audits with `timeLimit` use it.
+    private static func setAuditTimeLimit(_ limit: TimeInterval) throws -> () -> Void {
+        typealias Encode = @convention(c) (NSObject, Selector, NSCoder) -> Void
+        let encode = NSSelectorFromString("encodeWithCoder:")
+        guard let configuration = NSClassFromString("XCAXAuditConfiguration"),
+              class_getInstanceMethod(configuration, NSSelectorFromString("setTimeout:")) != nil,
+              let method = class_getInstanceMethod(configuration, encode) else { throw NoTimeLimitSetting() }
+        let original = method_getImplementation(method)
+        let send = unsafeBitCast(original, to: Encode.self)
+        let replacement: @convention(block) (NSObject, NSCoder) -> Void = {
+            $0.setValue(limit, forKey: "timeout")
+            send($0, encode, $1)
+        }
+        let block = imp_implementationWithBlock(replacement)
+        method_setImplementation(method, block)
+        return {
+            method_setImplementation(method, original)
+            imp_removeBlock(block)
+        }
+    }
 
     /// The label of a later start has the date or the clock time (musicindex ADR 0140 R-LIVEROW-1), so it changes in
     /// each run. A baseline line names it as "Next: TIME", or as "DATE TIME" for a label such as "Tue, Jan 5 9:00 PM".

@@ -78,9 +78,10 @@ The cause in XCTest is not known. Each issue line gives the frame of the element
 screen. Use the two to measure the pixels of a contrast issue. The audit does not calculate the contrast of text on glass
 correctly, and it also examines a row that is behind the mini player. The comments of the baseline name these two causes.
 
-The audit of the queue screen leaves out the types `dynamicType` and `textClipped`. They stop at the 15 s limit
-of XCTest on an x86sim device. After a change to the queue screen, take a shot of it at the largest text size and
-examine the text.
+XCTest stops each pass after 15 s, and the `dynamicType` pass of the queue screen needs more on an x86sim device. The
+parameter `timeLimit` of `auditAccessibility` gives a screen a longer limit. XCTest has no public setting for this limit.
+Thus the harness changes the private XCTest class `XCAXAuditConfiguration`, only in the test runner. If a new Xcode
+version does not have this class, the test stops with the error `NoTimeLimitSetting`.
 
 The audit of **My Stations** in `LiveRemindersUITests` leaves out `elementDetection`. The width of the start time of the
 row **Next** changes the row height. Thus the part of the next section that shows behind the mini player also changes.

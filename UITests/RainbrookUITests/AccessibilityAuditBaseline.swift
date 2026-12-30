@@ -168,6 +168,17 @@ enum AccessibilityAuditBaseline {
         // Select mode, Cancel and Done: GLASS.
         .init(screen: "queue-select", type: "contrast", element: "9 '' 'Cancel'"),
         .init(screen: "queue-select", type: "contrast", element: "9 '' 'Done'"),
+        // The system limits the text size of the buttons at the top. The app limits the text of the three tools to
+        // `accessibility2` (`tool` in QueueView.swift).
+        .init(screen: "queue", type: "dynamicType", element: "9 '' 'Select'"),
+        .init(screen: "queue", type: "dynamicType", element: "9 '' 'Done'"),
+        .init(screen: "queue", type: "dynamicType", element: "48 '' 'Random Album'"),
+        .init(screen: "queue", type: "dynamicType", element: "48 '' 'More from…'"),
+        .init(screen: "queue", type: "dynamicType", element: "48 '' 'History'"),
+        .init(screen: "queue-select", type: "dynamicType", element: "9 '' 'Cancel'"),
+        .init(screen: "queue-select", type: "dynamicType", element: "9 '' 'Done'"),
+        // The heading grows, but at the largest text size it is below the screen.
+        .init(screen: "queue-select", type: "dynamicType", element: "48 '' 'Next from: Private Test Release'"),
 
         // Live push task 002, frames 2 to 9 of the live reminders. In the four screens, the mini player has the issues
         // of the screen "launch". On **Music**, the row of North Window FM: COVERED. AccessibilityAudit.swift writes

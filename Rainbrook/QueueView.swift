@@ -246,12 +246,19 @@ private struct QueueHistorySheet: View {
     }
 }
 
+private extension DynamicTypeSize {
+    /// The texts of a row of controls do not fit on one line in French from this size. `AnyLayout` keeps the same views
+    /// at each size. The accessibility audit does not follow a text into the other copy of a `ViewThatFits`.
+    var stacksQueueControls: Bool { self >= .xxxLarge }
+}
+
 /// The list of the queue (ADR 0034) with its Select mode (musicindex ADR 0171).
 @MainActor
 private struct QueueList: View {
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var undoCenter: UndoCenter
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject var player: RadioPlayer
     @Binding var selection: ListSelection
 
@@ -316,16 +323,11 @@ private struct QueueList: View {
         if rows.isEmpty || selection.isActive {
             Text("Queue").foregroundStyle(.textMuted)
         } else {
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    Text("Queue").foregroundStyle(.textMuted)
-                    Spacer()
-                    queueHeaderActions(rows)
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Queue").foregroundStyle(.textMuted)
-                    queueHeaderActions(rows).frame(maxWidth: .infinity, alignment: .trailing)
-                }
+            let layout = dynamicTypeSize.stacksQueueControls
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout())
+            layout {
+                Text("Queue").foregroundStyle(.textMuted)
+                queueHeaderActions(rows).frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
     }
@@ -398,30 +400,23 @@ private struct QueueSelectionBar: View {
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
     @EnvironmentObject private var undoCenter: UndoCenter
     @Environment(\.libraryRowActions) private var libraryActions
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let player: RadioPlayer
     let rows: [QueueSelectedRow]
     let selection: QueueSelection
     let end: () -> Void
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
+        // At a large text size, the count is above the two buttons.
+        let layout = dynamicTypeSize.stacksQueueControls ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(ZStackLayout())
+        layout {
+            count
             HStack {
                 removeButton
-                Spacer()
-                count
-                Spacer()
+                Spacer(minLength: 0)
                 menu
             }
-            // At a large text size, the count is above the two buttons.
-            VStack(spacing: 0) {
-                count
-                HStack {
-                    removeButton
-                    Spacer(minLength: 0)
-                    menu
-                }
-                .minimumScaleFactor(0.5)
-            }
+            .minimumScaleFactor(0.5)
         }
         .lineLimit(1)
         .padding(.horizontal)

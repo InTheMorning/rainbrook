@@ -61,7 +61,8 @@ ADR 0017 had three "Changed by" lines, so this record restates its live rules in
 
 5. The station list is in the Live tab, in **My Stations** (ADR 0058 items 84 to 90). ADR 0058 items 6 to 10 give
    the rows, the plus button, the more button and **Delete Station**.
-6. A tap on a station selects it and starts its playback.
+6. A tap on a station selects it and starts its playback. A station from a feed waits for the read of its feed. A
+   failure of the source that played before does not end this wait.
 7. The editor has **Save**. **Save** is not active while the stream field is empty. If a field is not correct,
    **Save** shows the error and does not save.
 8. A delete of the selected station stops the playback, and no station is selected.
@@ -164,5 +165,8 @@ A person must examine these items on an iPhone. Report each item as open until a
 - A tap on a station plays it. The artwork and the title of that station show.
 - Give a station a first stream that does not play. The station plays the second stream after a maximum of 15
   seconds.
+- Tap a station with a stream that does not play. Immediately tap a station from a feed that answers slowly. The second
+  station plays when its feed answers. A test cannot make this check, because `RadioPlayer` is not in `Rainbrook/Core/`
+  and the data of the UI tests has no slow feed answer.
 - The HLS stream shows the title and the artwork of the track.
 - Siri and the Shortcuts **Play** action play the selected station.

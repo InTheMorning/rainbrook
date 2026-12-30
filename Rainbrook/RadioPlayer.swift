@@ -249,9 +249,7 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0057 §A live item item 1: uses the station playback path.
     func playLiveItem(_ row: LiveTabRow) {
         guard row.canPlay else { return }
-        stationRequestTask?.cancel()
-        stationRequestTask = nil
-        StationsModel.shared.cancelPlay()
+        endStationRequest()
         // ADR 0053 §The pause limit item 7: a deadline in the past applies before Play.
         limits.beforePlay()
         if paused, liveItem?.id == row.id, activeURL == row.streamURL {
@@ -544,10 +542,20 @@ final class RadioPlayer: ObservableObject {
         stop(keepingTrackPosition: true)
     }
 
-    private func stop(keepingTrackPosition: Bool) {
+    /// Ends the wait for the feed read of a station play.
+    private func endStationRequest() {
         stationRequestTask?.cancel()
         stationRequestTask = nil
         StationsModel.shared.cancelPlay()
+    }
+
+    private func stop(keepingTrackPosition: Bool) {
+        endStationRequest()
+        stopSource(keepingTrackPosition: keepingTrackPosition)
+    }
+
+    /// Stops the source that plays. A station play that waits continues.
+    private func stopSource(keepingTrackPosition: Bool) {
         pauseTrackPlay()
         if keepingTrackPosition { keepTrackPosition() }
         if playerSources.versionPosition != nil {
@@ -849,9 +857,7 @@ final class RadioPlayer: ObservableObject {
         sourceTrial = start.trial
         noAudioSeconds = start.first?.noAudioSeconds
         queueEnded = false
-        stationRequestTask?.cancel()
-        stationRequestTask = nil
-        StationsModel.shared.cancelPlay()
+        endStationRequest()
         stationPlay = nil
         liveItem = nil
         liveItemIsLiveNow = false
@@ -1374,11 +1380,16 @@ final class RadioPlayer: ObservableObject {
         .eraseToAnyPublisher()
     }
 
-    func stationUnavailable(_ text: String) { fail(text) }
+    func stationUnavailable(_ text: String) {
+        endStationRequest()
+        fail(text)
+    }
 
     func playStation(_ station: StationPlay) {
-        do { try play(station: station) }
-        catch { fail(error.localizedDescription) }
+        do { try play(station: station) } catch {
+            endStationRequest()
+            fail(error.localizedDescription)
+        }
     }
 
     private func play(liveRow: LiveTabRow? = nil, station: StationPlay? = nil) throws {
@@ -2288,8 +2299,9 @@ final class RadioPlayer: ObservableObject {
 
     private func fail(_ message: String) { fail(.failed(message: message)) }
 
+    /// ADR 0054 §The station list: the failed source must not end the wait of a station that the person tapped later.
     private func fail(_ failure: PlaybackState) {
-        stop()
+        stopSource(keepingTrackPosition: true)
         state = failure
     }
 

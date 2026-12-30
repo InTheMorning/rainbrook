@@ -106,9 +106,10 @@ These facts are from Rainbrook at `e2f08a7` and musicindex-lib at `16077c6`:
 
 18. **More** on a private release, a show and a private track adds **Copy RSS URL** after **Add to Playlist…**
     (ADR 0044 item 45). It copies the feed URL (musicindex ADR 0124 R-PRIVATE-3 item 3). **Remove from Library**
-    of a private release or a show removes the feed and its fetch values. The page of a private release then closes,
-    and the previous screen shows **Undo** (musicindex ADR 0174 R-NOTICE-2 item 5). The page also closes when the
-    listener removes its last track. This close is an orchestrator choice of 2026-12-30, open for the operator.
+    of a private release or a show removes the feed and its fetch values. The page of the private release or the
+    private show then closes, and the previous screen shows **Undo** (musicindex ADR 0174 R-NOTICE-2 item 5). The page
+    also closes when the listener removes its last track or its last episode. This close is an orchestrator choice of
+    2026-12-30, open for the operator.
 
 ### The refresh
 

@@ -101,9 +101,9 @@ struct LibraryReleasePage: View {
                 }
             }
         }
-        // ADR 0045 item 18: the page of a removed release has no content, so it closes. A show page stays.
+        // ADR 0045 item 18: the page of a removed private release or private show has no content, so it closes.
         .onChange(of: release == nil) { _, removed in
-            if removed, show == nil { dismiss() }
+            if removed, show == nil || isPrivateKey(key: feedGuid) { dismiss() }
         }
         .task(id: SavedCatalogFilter.shared.filter) { await readFeedPage() }
         // musicindex ADR 0125 R-VIEW-3 item 3: the page sends no request while the app is in the background.

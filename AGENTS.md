@@ -53,7 +53,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   of packets 1 and 2 are done, and their human visual checks are open
   ([review 1](docs/reviews/2026-12-09-design-b-packet-1.md), [review 2](docs/reviews/2026-12-09-design-b-packet-2.md)). Packet 3 gives the Library matches of Search from musicindex-lib
   ([task](docs/tasks/design-b-task-003-library-matches-in-search.md)). Its agent checks used recorded Index
-  answers, because the simulator has no network route. The check with a live network and the human visual checks
+  answers, which give the same result each time. The check with a live network and the human visual checks
   are open ([review 3](docs/reviews/2026-12-09-design-b-packet-3.md)).
 - ADR 0050 (the browse tabs of Search) is accepted. It also applies to Rainbrook for Android. The iPhone
   has the browse tabs **Releases**, **Artists**, **Tracks**, **Podcasts** and **Backstage**, in the sequence of

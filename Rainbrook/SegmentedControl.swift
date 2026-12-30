@@ -98,7 +98,7 @@ struct SegmentedControl<Value: Hashable>: View {
                 Button { selection = segment.value } label: {
                     label(segment.title, fixedWidths: fixedWidths)
                         .font(.subheadline.weight(selection == segment.value ? .semibold : .medium))
-                        .foregroundStyle(selection == segment.value ? .primary : .secondary)
+                        .foregroundStyle(selection == segment.value ? Color.primary : Color.textMuted)
                         .frame(maxWidth: fixedWidths ? .infinity : nil, minHeight: 44)
                         .background {
                             if selection == segment.value { SelectedSegmentFill() }

@@ -36,7 +36,7 @@ struct PlaylistsView: View {
                     curators
                 case .publicList:
                     if let line = FilterStateText.line(library.contents.publicFilter) {
-                        Text(line).foregroundStyle(.secondary)
+                        Text(line).foregroundStyle(.textMuted)
                     }
                     publicLists
                 }

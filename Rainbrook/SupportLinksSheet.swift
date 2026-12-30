@@ -49,13 +49,13 @@ struct ExternalInformationLink: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).foregroundStyle(.primary).multilineTextAlignment(.leading)
                     if let subtitle {
-                        Text(subtitle).font(.footnote).foregroundStyle(.secondary)
+                        Text(subtitle).font(.footnote).foregroundStyle(.textMuted)
                     }
                 }
                 .breaksWithNoHyphen()
                 Spacer()
                 Image(systemName: "arrow.up.right")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textMuted)
                     .accessibilityHidden(true)
             }
         }

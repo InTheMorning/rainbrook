@@ -10,12 +10,19 @@ extension XCTestCase {
     /// "AUDIT", the screen and the issue type, so a person or a script can count them.
     /// A test that leaves out a type gives the reason and the check that replaces it.
     /// In one pass of all types, the issue of a disabled control can have no element (2026-12-29, the button Play of a
-    /// release page). Then this check cannot see that it is disabled. `contrastAlone` examines contrast in its own pass.
+    /// release page). Then this check cannot see that it is disabled. Thus contrast has its own pass.
+    /// `dynamicType` also has its own pass, because the other types in the same pass make its result random. Alone, it
+    /// can also give an issue for each text of a screen that has no defect (2026-12-30). Thus a new issue of this type
+    /// fails the test only when `dynamicTypePasses` passes in sequence give it.
     func auditAccessibility(
-        of app: XCUIApplication, screen: String, types: XCUIAccessibilityAuditType = .all, contrastAlone: Bool = false
+        of app: XCUIApplication, screen: String, types: XCUIAccessibilityAuditType = .all
     ) throws {
         var lines: [String] = []
         var found = Set<AuditBaselineEntry>()
+        // The new `dynamicType` issues that each pass until now gave. It is nil before the first pass.
+        var repeated: Set<AuditBaselineEntry>?
+        var inThisPass = Set<AuditBaselineEntry>()
+        var isLastPass = true
         let check: (XCUIAccessibilityAuditIssue) throws -> Bool = { issue in
             let type = Self.auditTypeName(issue.auditType)
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.identifier)' '\(Self.stableLabel($0.label))'" } ?? "none"
@@ -26,14 +33,38 @@ extension XCTestCase {
             }
             let entry = AuditBaselineEntry(screen: screen, type: type, element: element)
             let known = AccessibilityAuditBaseline.entries.contains(entry)
-            if known { found.insert(entry) }
-            lines.append("\(known ? "AUDIT" : "AUDIT-NEW")\t\(screen)\t\(type)\t\(issue.compactDescription)\t\(element)")
+            if type == "dynamicType", !known {
+                inThisPass.insert(entry)
+                if !isLastPass || repeated?.contains(entry) == false { return true }
+            }
+            // A repeated pass gives a baseline issue again. The report has it one time.
+            if known, !found.insert(entry).inserted { return true }
+            let frame = issue.element.map { "\t\($0.frame.integral)" } ?? ""
+            lines.append("\(known ? "AUDIT" : "AUDIT-NEW")\t\(screen)\t\(type)\t\(issue.compactDescription)\t\(element)\(frame)")
             // A baseline issue passes. A new issue fails the test (musicindex ADR 0148 R-UICHECK-4).
             return known
         }
-        for part in contrastAlone ? [types.intersection(.contrast), types.subtracting(.contrast)] : [types] {
-            try app.performAccessibilityAudit(for: part, check)
+        // With the frame of an issue, the picture shows the pixels that the audit examined.
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = "accessibility-audit-\(screen)"
+        picture.lifetime = .keepAlways
+        add(picture)
+        if types.contains(.contrast) { try app.performAccessibilityAudit(for: .contrast, check) }
+        if types.contains(.dynamicType) {
+            for pass in 1...Self.dynamicTypePasses {
+                inThisPass = []
+                isLastPass = pass == Self.dynamicTypePasses
+                try app.performAccessibilityAudit(for: .dynamicType, check)
+                let stays = repeated.map(inThisPass.intersection) ?? inThisPass
+                for entry in (repeated ?? []).subtracting(stays) {
+                    lines.append("AUDIT-RANDOM\t\(screen)\t\(entry.type)\tnot in pass \(pass)\t\(entry.element)")
+                }
+                repeated = stays
+                if stays.isEmpty { break }
+            }
         }
+        let rest = types.subtracting([.contrast, .dynamicType])
+        if !rest.isEmpty { try app.performAccessibilityAudit(for: rest, check) }
         let fixed = AccessibilityAuditBaseline.entries.filter { $0.screen == screen && !found.contains($0) }
         for entry in fixed.sorted(by: { "\($0)" < "\($1)" }) {
             lines.append("AUDIT-FIXED\t\(screen)\t\(entry.type)\t\(entry.element)")
@@ -52,10 +83,14 @@ extension XCTestCase {
         )
     }
 
-    /// The label of a later start has the clock time (musicindex ADR 0140 R-LIVEROW-1), so it changes in each run.
-    /// A baseline line names it as "Next: TIME".
+    private static let dynamicTypePasses = 3
+
+    /// The label of a later start has the date or the clock time (musicindex ADR 0140 R-LIVEROW-1), so it changes in
+    /// each run. A baseline line names it as "Next: TIME", or as "DATE TIME" for a label such as "Tue, Jan 5 9:00 PM".
     private static func stableLabel(_ label: String) -> String {
-        label.hasPrefix("Next: ") ? "Next: TIME" : label
+        if label.hasPrefix("Next: ") { return "Next: TIME" }
+        let date = #"^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}\s\d{1,2}:\d{2}\s[AP]M$"#
+        return label.range(of: date, options: .regularExpression) == nil ? label : "DATE TIME"
     }
 
     private static func auditTypeName(_ type: XCUIAccessibilityAuditType) -> String {

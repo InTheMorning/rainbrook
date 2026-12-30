@@ -20,15 +20,15 @@ struct BoostHistoryList: View {
                 DisclosureGroup(isExpanded: $listOpen) {
                     entries
                 } label: {
-                    Text("Boost history").frame(minHeight: 44, alignment: .leading)
+                    Text("Boost history").foregroundStyle(.textMuted).frame(minHeight: 44, alignment: .leading)
                 }
             } else {
                 entries
             }
         } header: {
-            if !closedRow { Text("Boost history") }
+            if !closedRow { Text("Boost history").foregroundStyle(.textMuted) }
         } footer: {
-            Text(boostHistoryFooter(language: appLanguage))
+            Text(boostHistoryFooter(language: appLanguage)).foregroundStyle(.textMuted)
         }
         .onChange(of: openedEntryID, initial: true) { _, id in
             guard let id else { return }
@@ -40,7 +40,7 @@ struct BoostHistoryList: View {
 
     @ViewBuilder private var entries: some View {
         if boost.history.isEmpty {
-            Text("No boosts yet.").foregroundStyle(.secondary)
+            Text("No boosts yet.").foregroundStyle(.textMuted)
         }
         ForEach(boost.history, id: \.id) { entry in
             DisclosureGroup(isExpanded: Binding(
@@ -87,8 +87,8 @@ private struct BoostHistoryRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(entry.title).font(.headline)
-            if let artist = entry.artist { Text(artist).foregroundStyle(.secondary) }
-            Text(Date(timeIntervalSince1970: TimeInterval(entry.dateSeconds)), format: .dateTime.locale(appLocale)).foregroundStyle(.secondary)
+            if let artist = entry.artist { Text(artist).foregroundStyle(.textMuted) }
+            Text(Date(timeIntervalSince1970: TimeInterval(entry.dateSeconds)), format: .dateTime.locale(appLocale)).foregroundStyle(.textMuted)
             HStack {
                 Text(entry.kind == .auto ? "Auto" : "Manual")
                 Spacer()
@@ -119,12 +119,12 @@ private struct BoostHistoryPayments: View {
                         Text(boostHistoryPartMark(result: part.result)).foregroundStyle(Color.boostResult(part.result))
                         Text(boostHistoryPartLabel(result: part.result, language: appLanguage))
                     }
-                    Text(boostHistoryPathText(part: part, language: appLanguage)).foregroundStyle(.secondary)
+                    Text(boostHistoryPathText(part: part, language: appLanguage)).foregroundStyle(.textMuted)
                     if let reason = boostHistoryReasonText(part: part, language: appLanguage) {
-                        Text(reason).foregroundStyle(.secondary)
+                        Text(reason).foregroundStyle(.textMuted)
                     }
                     if part.attempts > 1 {
-                        Text(appText("%lld attempts", count: Int(part.attempts))).foregroundStyle(.secondary)
+                        Text(appText("%lld attempts", count: Int(part.attempts))).foregroundStyle(.textMuted)
                     }
                 }
             }

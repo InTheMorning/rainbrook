@@ -227,7 +227,7 @@ struct PlayerView: View {
                     if let date = trackInfo.lines.dateText() {
                         Text(date)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.textMuted)
                             .lineLimit(1)
                             .accessibilityLabel(trackInfo.lines.dateAccessibilityLabel() ?? date)
                             .accessibilityIdentifier("publicationDate")
@@ -240,7 +240,7 @@ struct PlayerView: View {
                     if let status = model.status {
                         Text(status)
                             .font(.body)
-                            .foregroundStyle(player.state.errorMessage == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.danger))
+                            .foregroundStyle(player.state.errorMessage == nil ? AnyShapeStyle(.textMuted) : AnyShapeStyle(Color.danger))
                             .multilineTextAlignment(.center)
                             // The cover takes the height first. It becomes smaller, so the full text shows.
                             .fixedSize(horizontal: false, vertical: true)
@@ -300,7 +300,7 @@ struct PlayerView: View {
                         )
                     }
                     // ADR 0047 §The signals item 6: with no wallet, the heart is gray but active.
-                    .tint(boostState == .openWallet ? Color.secondary : nil)
+                    .tint(boostState == .openWallet ? Color.textMuted : nil)
                     .disabled(boostState == .inactive)
                     .accessibilityLabel("Boost")
                     .accessibilityHint(boostState == .openWallet ? Text("Set up a wallet to boost.") : Text(""))
@@ -393,7 +393,7 @@ private struct PlayerBarTitle: View {
             if let subtitle = source.subtitle {
                 Text(subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textMuted)
             }
         }
         .lineLimit(1)
@@ -407,7 +407,7 @@ private struct PlayerLine: View {
     let route: BrowserRoute?
     let isAccent: Bool
     let font: Font
-    var color = Color.secondary
+    var color = Color.textMuted
     let height: Double
     /// The artist line uses the minimum of musicindex ADR 0068 R-TARGET-1, because it is between two other links.
     let touchHeight: Double
@@ -594,7 +594,7 @@ private struct PlayerSourceMenu: View, Equatable {
             }
             .font(.footnote)
             // The hierarchical style gives the tint color in a menu label.
-            .foregroundStyle(Color.secondary)
+            .foregroundStyle(Color.textMuted)
             .lineLimit(1)
             .frame(minWidth: 44, minHeight: touchEdge == nil ? PlayerLayout.minimumTouchHeight : PlayerLayout.touchHeight,
                    alignment: touchEdge == nil ? .center : touchEdge == .top ? .bottom : .top)

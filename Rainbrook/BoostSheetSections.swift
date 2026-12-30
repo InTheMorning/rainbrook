@@ -29,9 +29,9 @@ struct BoostPaymentsSection: View {
                 }
             }
         } header: {
-            Text("Payments")
+            Text("Payments").foregroundStyle(.textMuted)
         } footer: {
-            Text(footer)
+            Text(footer).foregroundStyle(.textMuted)
         }
     }
 }
@@ -50,7 +50,7 @@ struct InformationPaymentRoutes: View {
                 PaymentRecipientRow(row: row, labels: labels)
             }
         }
-        if let feeNote = routes.feeNote { Text(feeNote).font(.footnote).foregroundStyle(.secondary) }
+        if let feeNote = routes.feeNote { Text(feeNote).font(.footnote).foregroundStyle(.textMuted) }
     }
 }
 
@@ -64,7 +64,7 @@ private struct PaymentRoutesSummary: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityName)
         Text(namesLine)
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.callout).foregroundStyle(.textMuted)
             .accessibilityHidden(true)
     }
 }
@@ -74,8 +74,8 @@ private struct PaymentGroupHeading: View {
     let emptyText: String?
 
     var body: some View {
-        Text(title.uppercased()).font(.footnote.bold()).tracking(0.6).foregroundStyle(.secondary)
-        if let emptyText { Text(emptyText).foregroundStyle(.secondary) }
+        Text(title.uppercased()).font(.footnote.bold()).tracking(0.6).foregroundStyle(.textMuted)
+        if let emptyText { Text(emptyText).foregroundStyle(.textMuted) }
     }
 }
 
@@ -209,10 +209,10 @@ private struct PaymentRecipientRow: View {
                     if !stacks { Spacer(minLength: 8) }
                     InformationCopyButton(address: row.fullAddress, label: labels.copy)
                 }
-                LabeledContent(labels.type, value: row.typeText)
+                LabeledContent(labels.type, mutedValue: row.typeText)
                 Text(row.sharesText)
-                if let key = row.customKey { LabeledContent(labels.customKey, value: key) }
-                if let value = row.customValue { LabeledContent(labels.customValue, value: value).breaksWithNoHyphen() }
+                if let key = row.customKey { LabeledContent(labels.customKey, mutedValue: key) }
+                if let value = row.customValue { LabeledContent(labels.customValue, mutedValue: value).breaksWithNoHyphen() }
                 if let feeText { Text(feeText) }
             }
             .font(.callout)
@@ -238,7 +238,7 @@ private struct PaymentRecipientRow: View {
                         .frame(width: stacks ? nil : 90, alignment: .trailing)
                 }
                 HStack {
-                    Text(row.shortAddress).font(.callout.monospaced()).foregroundStyle(.secondary).breaksWithNoHyphen()
+                    Text(row.shortAddress).font(.callout.monospaced()).foregroundStyle(.textMuted).breaksWithNoHyphen()
                         .lineLimit(stacks ? nil : 1).truncationMode(.tail).help(row.fullAddress)
                     if let satsText {
                         Spacer(minLength: 8)
@@ -321,7 +321,7 @@ struct BoostAutoBoostSection: View {
                 Button { sheet = .override(target) } label: {
                     LabeledContent(
                         boostOverrideTitle(target: target.target, language: appLanguage),
-                        value: boostOverrideValue(choice: overrides.first { $0.target == target.target }?.choice, language: appLanguage)
+                        mutedValue: boostOverrideValue(choice: overrides.first { $0.target == target.target }?.choice, language: appLanguage)
                     )
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -329,15 +329,15 @@ struct BoostAutoBoostSection: View {
                 .buttonStyle(.plain)
             }
             Button { sheet = .settings } label: {
-                LabeledContent("Auto-boost settings", value: settingsValue)
+                LabeledContent(appText("Auto-boost settings"), mutedValue: settingsValue)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         } header: {
-            Text("Auto-boost")
+            Text("Auto-boost").foregroundStyle(.textMuted)
         } footer: {
-            Text(boostAutoBoostFooter(language: appLanguage))
+            Text(boostAutoBoostFooter(language: appLanguage)).foregroundStyle(.textMuted)
         }
     }
 }

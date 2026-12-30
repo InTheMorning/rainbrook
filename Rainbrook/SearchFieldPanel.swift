@@ -53,7 +53,7 @@ struct SearchFieldPanel: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let line = namesLine {
-                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                    Text(line).font(.subheadline).foregroundStyle(.textMuted)
                 }
                 ForEach(current.rows.map(SearchFieldPanelRow.init)) { item in
                     Button {
@@ -65,10 +65,10 @@ struct SearchFieldPanel: View {
                     .accessibilityLabel(item.accessibilityName)
                 }
                 if let namesFailure {
-                    Text(namesFailure).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 8)
+                    Text(namesFailure).font(.subheadline).foregroundStyle(.textMuted).padding(.vertical, 8)
                 }
                 if let error = current.error {
-                    Text(error).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 8)
+                    Text(error).font(.subheadline).foregroundStyle(.textMuted).padding(.vertical, 8)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -158,15 +158,10 @@ private struct SearchFieldPanelRow: Identifiable {
     let values: String
     let detail: String
     var example = ""
-    var exampleIsPlaceholder = false
 
-    /// musicindex ADR 0118 R-QUERY-11 item 2: an example with a placeholder has the muted text color.
     var secondaryText: Text {
-        guard case .field = row else { return Text(detail).foregroundStyle(.secondary) }
-        let line = Text(values).foregroundStyle(.secondary)
-        guard !example.isEmpty else { return line }
-        let style = exampleIsPlaceholder ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
-        return line + Text(" · ").foregroundStyle(.secondary) + Text(verbatim: example).foregroundStyle(style)
+        guard case .field = row else { return Text(detail).foregroundStyle(.textMuted) }
+        return Text(verbatim: example.isEmpty ? values : "\(values) · \(example)").foregroundStyle(.textMuted)
     }
 
     var isExplicit: Bool {
@@ -191,7 +186,6 @@ private struct SearchFieldPanelRow: Identifiable {
             values = field.valuesText
             detail = field.description
             example = field.example
-            exampleIsPlaceholder = field.placeholder != nil
         case .value(let token, let value):
             id = "value:\(token):\(value.word)"
             title = value.word
@@ -221,7 +215,7 @@ struct SearchExamples: View {
                 .buttonStyle(.plain)
             }
         } header: {
-            Text("Examples").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Examples").font(.subheadline.weight(.semibold)).foregroundStyle(.textMuted)
         }
     }
 }

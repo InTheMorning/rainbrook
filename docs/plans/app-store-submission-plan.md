@@ -326,7 +326,7 @@ iOS 27.2. The audit also did a check at the largest text size on the Boosts scre
 | A1 | The Boost message field had no VoiceOver label. | Corrected: the field has the label "Boost message". |
 | A2 | The Boost message field accepted text with no wallet (ADR 0048 item 26). | Corrected: the field takes no input with no wallet. VoiceOver does not say "dimmed" for it. |
 | A3 | The audit found a hidden control near the Library "Sort and View" button. It is probably a copy of that button. | Open: a person must check it with VoiceOver. |
-| A4 | Footers and secondary text have a contrast of 2.93:1 to 3.97:1. These are system secondary colors. | Open: decide if the app keeps the system colors. |
+| A4 | Footers and secondary text have a contrast of 2.93:1 to 3.97:1. These were system secondary colors. | Corrected: all secondary text uses `text-muted` (ADR 0041 item 6, operator choice of 2026-12-30). |
 | A5 | Some touch targets are smaller than 44 points. The Copy button of the version line was 40 × 20 points. Select, Sort and View, Paste and the Search field are system controls. | Copy corrected. The system controls stay. |
 
 ### Store Metadata
@@ -344,6 +344,6 @@ iOS 27.2. The audit also did a check at the largest text size on the Boosts scre
 3. The `website` session writes one musicindex ADR for the legal rows and the boost disclosure of both apps (C7,
    C11, C12). The orchestrator gave it the operator choices of 2026-12-16.
 4. The operator publishes the privacy policy and the support page (C10, C30) after D4.
-5. A person checks A3 with VoiceOver, and the operator decides A4.
+5. A person checks A3 with VoiceOver.
 6. The operator gets the test wallet (C18) and the station permissions (C20), and records the video (C17).
 7. Upload to TestFlight (C31). Then write the store text and the screenshots, and submit.

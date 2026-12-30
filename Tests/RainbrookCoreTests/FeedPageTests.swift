@@ -86,16 +86,13 @@ final class FeedPageTests: XCTestCase {
         XCTAssertEqual(notIndexed.title, "Track not indexed")
         XCTAssertTrue(notIndexed.titleIsMuted)
         XCTAssertEqual(notIndexed.subtitle, "Unknown artist")
-        XCTAssertTrue(notIndexed.subtitleIsMuted)
 
         let indexed = FeedPageRowText(
             row: row(title: "Song", titleIsFallback: false, artist: "Band", artistIsFallback: false), kind: .publicPlaylist)
         XCTAssertFalse(indexed.titleIsMuted)
-        XCTAssertFalse(indexed.subtitleIsMuted)
 
         let release = FeedPageRowText(
             row: row(title: "Song", titleIsFallback: false, artist: "Unknown artist", artistIsFallback: true), kind: .release)
         XCTAssertEqual(release.subtitle, "")
-        XCTAssertFalse(release.subtitleIsMuted)
     }
 }

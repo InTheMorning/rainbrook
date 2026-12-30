@@ -11,7 +11,6 @@ extension LibraryTrack: Identifiable {
         trackCreditLine(medium: group == .podcast ? "podcast" : medium, trackArtist: artist.isEmpty ? nil : artist, language: appLanguage)
     }
     /// The text of the credit line when it is a fallback. The app shows it in its muted color.
-    public var fallbackCredit: String? { creditLine.flatMap { $0.fallback ? $0.text : nil } }
     public var queueItem: QueueItem {
         QueueItem(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title,
                   artist: artist.isEmpty ? nil : artist, imageAddress: artworkUrl, audioURL: audioURL, candidates: candidates,

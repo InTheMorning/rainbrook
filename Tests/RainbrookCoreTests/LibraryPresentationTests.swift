@@ -58,11 +58,9 @@ final class LibraryPresentationTests: XCTestCase {
         track.medium = "music"
         XCTAssertEqual(track.creditLine?.text, "Unknown artist")
         XCTAssertEqual(track.creditLine?.fallback, true)
-        XCTAssertEqual(track.fallbackCredit, "Unknown artist")
         XCTAssertNil(track.queueItem.artist)
         track.artist = "Artist"
         XCTAssertEqual(track.creditLine?.text, "Artist")
-        XCTAssertNil(track.fallbackCredit)
         XCTAssertEqual(track.queueItem.artist, "Artist")
         track.artist = ""
         track.group = .podcast

@@ -63,23 +63,27 @@ R-UICHECK-5). The gate is a ratchet ([UI check task 002](../tasks/ui-check-task-
   line in the same commit.
 - A line `AUDIT-SKIP` is a contrast issue of a disabled control, and it does not fail the test.
 
-In one pass of all types, a contrast issue can have no element. Then the test cannot name the control, and it cannot see
-that the control is disabled. The cause in XCTest is not known. The parameter `contrastAlone` examines contrast in its
-own pass and gives the element. The audits of the pages with a disabled **Play** button use it. On six other screens, a
-baseline line with the element `none` hides the names of such issues.
+The harness runs `contrast` and `dynamicType` in two passes of their own, and the other types in a third pass:
+
+- With all types in one pass, a contrast issue can have no element. Then the test cannot name the control, and it cannot
+  see that the control is disabled.
+- With other types in the same pass, `dynamicType` gave 0 or 5 issues at random on an artist page that did not change
+  (2026-12-30).
+
+Alone, `dynamicType` can also give an issue for each text of a screen that has no defect. Thus the harness does this pass
+again when it finds a new issue, with a maximum of three passes. A new issue fails the test only when each pass gives it.
+A line `AUDIT-RANDOM` is an issue that did not come again, and it does not fail the test.
+
+The cause in XCTest is not known. Each issue line gives the frame of the element, and each audit stores a picture of the
+screen. Use the two to measure the pixels of a contrast issue. The audit does not calculate the contrast of text on glass
+correctly, and it also examines a row that is behind the mini player. The comments of the baseline name these two causes.
 
 The audit of the queue screen leaves out the types `dynamicType` and `textClipped`. They stop at the 15 s limit
 of XCTest on an x86sim device. After a change to the queue screen, take a shot of it at the largest text size and
 examine the text.
 
-The audit in `ExplicitTrackUITests` leaves out the type `dynamicType` because of the same limit. The audit
-`animated-cover-release` does that check on the same page.
-
-The audits in `LiveRemindersUITests` leave out the type `dynamicType`, but not the audit of **Music**. Its result is not
-repeatable. In eight runs, the same texts gave 0 to 5 issues on **My Stations** and on **Notifications**. The cause is
-not known. After a change to one of these screens, take a shot of it at a large text size and examine the text.
-The audit of **My Stations** also leaves out `elementDetection`. The width of the start time of the row **Next** changes
-the row height, and thus the part of the next section that shows behind the mini player.
+The audit of **My Stations** in `LiveRemindersUITests` leaves out `elementDetection`. The width of the start time of the
+row **Next** changes the row height. Thus the part of the next section that shows behind the mini player also changes.
 
 Each screen also gives one `AUDIT-COUNT` line. Find the lines in the test log in the `out` folder of the
 `xctest_run` answer, or in the text attachments.

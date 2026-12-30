@@ -44,7 +44,7 @@ struct FeedLiveRowView: View {
             TimelineView(.everyMinute) { context in
                 Text(stationNextText(start: liveStartTime(start: start, now: context.date), language: appLanguage))
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.textMuted)
         } else {
             LiveDot()
         }

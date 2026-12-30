@@ -12,10 +12,10 @@ struct LibraryNewView: View {
             if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
             if view.count == 0 {
                 Text("No new music yet. Follow an artist, a release or a playlist, and new items show here.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textMuted)
             }
             ForEach(view.sections, id: \.heading) { section in
-                Section(section.headingText) {
+                Section(mutedTitle: section.headingText) {
                     ForEach(section.rows, id: \.id) { row in
                         LibraryNewRow(row: row)
                             .earlyCoverRow(row.id, section: String(describing: section.heading))

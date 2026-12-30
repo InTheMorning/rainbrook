@@ -21,7 +21,7 @@ struct ReorderRow<Content: View>: View {
     private var handle: some View {
         Image(systemName: "line.3.horizontal")
             .font(.body)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.textMuted)
             .frame(width: 44, height: 44)
             // A larger icon goes out of its target.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)

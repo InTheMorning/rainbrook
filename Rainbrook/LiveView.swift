@@ -104,13 +104,13 @@ struct LiveView: View {
     @ViewBuilder
     private var followedSections: some View {
         if let line = FilterStateText.line(follows.liveTab.filter) {
-            Text(line).foregroundStyle(.secondary)
+            Text(line).foregroundStyle(.textMuted)
         }
         if LiveTab.needsFollow(follows.list) {
             Text("Follow an artist in Search to see their live items here.")
         } else {
             if case .failed(let text) = follows.liveTab.state {
-                Text(text).foregroundStyle(.secondary)
+                Text(text).foregroundStyle(.textMuted)
             }
             LiveItemsSection(title: appText("Live now"), rows: follows.liveTab.liveNow, player: player)
             LiveItemsSection(title: appText("Starting soon"), rows: follows.liveTab.startingSoon, player: player, earlySection: "soon")
@@ -127,19 +127,19 @@ private struct LiveCatalogSections: View {
 
     var body: some View {
         if let line = FilterStateText.line(view.filter) {
-            Text(line).foregroundStyle(.secondary)
+            Text(line).foregroundStyle(.textMuted)
         }
         if case .failed(let text) = view.state {
-            Text(text).foregroundStyle(.secondary)
+            Text(text).foregroundStyle(.textMuted)
         }
         // musicindex ADR 0140 R-LIVETAB-1 item 4: after a 404 of the group podcast, the note replaces the rows.
         if let note = view.note {
-            Text(note).foregroundStyle(.secondary)
+            Text(note).foregroundStyle(.textMuted)
         } else {
             LiveItemsSection(title: appText("Live now"), rows: view.liveNow, player: player, controls: controls)
             LiveItemsSection(title: appText("Starting soon"), rows: view.startingSoon, player: player, controls: controls, earlySection: "soon")
             if LiveTabModel.showsEmptyText(view) {
-                Text("Nothing is live or starting soon.").foregroundStyle(.secondary)
+                Text("Nothing is live or starting soon.").foregroundStyle(.textMuted)
             }
         }
     }
@@ -167,7 +167,7 @@ struct LiveItemsSection: View {
 
     var body: some View {
         if !rows.isEmpty {
-            Section(title) {
+            Section(mutedTitle: title) {
                 ForEach(rows) { row in
                     Group {
                         if controls == .playOnly {
@@ -276,7 +276,7 @@ private struct LiveStationAddRow: View {
             Button { if !row.added { add() } } label: {
                 Image(systemName: row.added ? "checkmark" : "plus")
                     .font(.system(size: glyphSize))
-                    .foregroundStyle(row.added ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(row.added ? Color.accentColor : Color.textMuted)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -340,7 +340,7 @@ struct LiveItemLabel: View {
             VStack(alignment: .leading, spacing: 4) {
                 ExplicitTitle(title: Text(row.title).foregroundStyle(.primary), isExplicit: row.isExplicit)
                 if let feedTitle = row.feedTitle {
-                    Text(feedTitle).font(.subheadline).foregroundStyle(.secondary)
+                    Text(feedTitle).font(.subheadline).foregroundStyle(.textMuted)
                 }
                 LiveRowTime(row: row)
             }
@@ -374,7 +374,7 @@ private struct LiveRowTime: View {
 struct LivePlayGlyph: View {
     var body: some View {
         Image(systemName: "play.fill")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.textMuted)
             .accessibilityHidden(true)
     }
 }

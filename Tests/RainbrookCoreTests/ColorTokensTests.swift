@@ -74,6 +74,24 @@ final class ColorTokensTests: XCTestCase {
         }
     }
 
+    /// ADR 0041 item 6: the iOS secondary label color has 4.0:1 on white (agent screenshots, 2026-12-30).
+    func testNoViewUsesTheSystemSecondaryTextColor() throws {
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Rainbrook")
+        for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            where file.pathExtension == "swift" {
+            for line in try String(contentsOf: file, encoding: .utf8).components(separatedBy: .newlines) {
+                let code = line.trimmingCharacters(in: .whitespaces)
+                // `case .secondary` is a text role of the app, not the system style.
+                guard !code.hasPrefix("//"), !code.hasPrefix("case .secondary") else { continue }
+                XCTAssertNil(code.range(of: #"\.secondary\b|\.secondaryLabel\b"#, options: .regularExpression),
+                    "ADR 0041 item 6: secondary text uses .textMuted, not the iOS secondary color. "
+                    + "Change Rainbrook/\(file.lastPathComponent): \(code)")
+            }
+        }
+    }
+
     func testAccentMatchesTokenCopy() throws {
         let tokens = try tokens()
         XCTAssertEqual(ColorTokens.accent.dark, try group(tokens, "color", "dark")["accent"] as? String, message)
@@ -201,8 +219,6 @@ final class ColorTokensTests: XCTestCase {
 
     /// The icon colors of `RoundButtonStyle`: the gray and warning colors of the Library states, and the accent.
     func testRoundButtonIconHasIconContrastInEachStateOnEachPlate() throws {
-        // `secondaryLabel` of iOS. It is translucent, so the fill also changes the color of the icon.
-        let gray = ColorTokens.Pair(dark: "rgba(235, 235, 245, .6)", light: "rgba(60, 60, 67, .6)")
         let look = ColorTokens.TintedButtonLook.glowHeader
         for theme in ["dark", "light"] {
             func parts(_ pair: ColorTokens.Pair) throws -> ColorTokens.Components {
@@ -219,7 +235,7 @@ final class ColorTokensTests: XCTestCase {
                 for pressed in [false, true] {
                     let fill = over(tint, look.tintAlpha(base: tint.alpha, pressed: pressed),
                                     (surface.red, surface.green, surface.blue))
-                    for (name, pair) in [("gray", gray), ("accent", ColorTokens.accent), ("warning", ColorTokens.warning)] {
+                    for (name, pair) in [("gray", ColorTokens.textMuted), ("accent", ColorTokens.accent), ("warning", ColorTokens.warning)] {
                         let icon = try parts(pair)
                         let opacity = icon.alpha * look.labelOpacity(enabled: true, pressed: pressed)
                         let ratio = Self.ratio(over(icon, opacity, fill), fill)

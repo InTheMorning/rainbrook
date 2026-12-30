@@ -13,7 +13,7 @@ struct ExplicitMark: View {
             .overlay {
                 RoundedRectangle(cornerRadius: inset).strokeBorder(lineWidth: 1)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.textMuted)
             .fixedSize()
             .layoutPriority(1)
             .accessibilityLabel("Explicit")

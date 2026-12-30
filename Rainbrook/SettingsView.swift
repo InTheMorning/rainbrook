@@ -23,7 +23,7 @@ private struct SettingsRootRowLabel: View {
                 Text(row.title).layoutPriority(1)
                 Spacer()
                 if let value = row.value {
-                    Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                    Text(value).foregroundStyle(.textMuted).lineLimit(1).truncationMode(.tail)
                 }
             }
         } icon: {
@@ -100,8 +100,8 @@ struct SettingsView<MiniPlayerView: View>: View {
                         }
                     } footer: {
                         // musicindex ADR 0164 R-EXPLICIT-7: the toggle is the last row of its group.
-                        if rows.last?.kind == .explicitContent { Text(liveStatement(language: appLanguage)) }
-                        if rows.first?.kind == groups.last?.first?.kind { Text("Each change applies at once.") }
+                        if rows.last?.kind == .explicitContent { Text(liveStatement(language: appLanguage)).foregroundStyle(.textMuted) }
+                        if rows.first?.kind == groups.last?.first?.kind { Text("Each change applies at once.").foregroundStyle(.textMuted) }
                     }
                 }
                 versionSection
@@ -230,6 +230,7 @@ private struct SavedFilterSettingsView: View {
                 }
             } footer: {
                 Text("Search and Live hide each result that this filter removes. Library shows each saved item. Use a minus sign before each term. Example: -host:wavlake.com hides the releases from wavlake.com. Clear the field to show all results.")
+                    .foregroundStyle(.textMuted)
             }
             if store.showsPublicPlaylistsToggle {
                 Section {

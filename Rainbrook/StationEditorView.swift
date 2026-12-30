@@ -49,7 +49,7 @@ struct StationEditorView: View {
                             .onSubmit { focusedField = .stream }
                             .accessibilityIdentifier("stationName")
                     } header: {
-                        Text("Name")
+                        Text("Name").foregroundStyle(.textMuted)
                     }
 
                     Section {
@@ -58,7 +58,7 @@ struct StationEditorView: View {
                             .onSubmit { focusedField = .alternateStream }
                             .accessibilityIdentifier("stationStream")
                     } header: {
-                        Text("Stream")
+                        Text("Stream").foregroundStyle(.textMuted)
                     }
 
                     Section {
@@ -67,9 +67,9 @@ struct StationEditorView: View {
                             .onSubmit { focusedField = .trackInfo }
                             .accessibilityIdentifier("stationAlternateStream")
                     } header: {
-                        Text("Alternate stream")
+                        Text("Alternate stream").foregroundStyle(.textMuted)
                     } footer: {
-                        Text("The app plays this stream when the stream fails.")
+                        Text("The app plays this stream when the stream fails.").foregroundStyle(.textMuted)
                     }
 
                     Section {
@@ -78,9 +78,9 @@ struct StationEditorView: View {
                             .onSubmit { focusedField = nil }
                             .accessibilityIdentifier("stationTrackInfo")
                     } header: {
-                        Text("Live value address")
+                        Text("Live value address").foregroundStyle(.textMuted)
                     } footer: {
-                        Text("Paste the live value address from the stream producer. Leave it empty to use the stream title only.")
+                        Text("Paste the live value address from the stream producer. Leave it empty to use the stream title only.").foregroundStyle(.textMuted)
                     }
 
                     if let error {
@@ -93,10 +93,12 @@ struct StationEditorView: View {
 
                     if station != nil {
                         Section {
-                            Button("Delete Station", role: .destructive) {
+                            // With the destructive role, the button has the system red and not the token.
+                            Button("Delete Station") {
                                 onDelete()
                                 dismiss()
                             }
+                            .tint(Color.danger)
                             .accessibilityIdentifier("deleteStation")
                         }
                     }

@@ -42,7 +42,7 @@ struct NotificationsSettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Shows with the bell on")
+                    Text("Shows with the bell on").foregroundStyle(.textMuted)
                 } footer: {
                     explanation
                 }
@@ -54,6 +54,7 @@ struct NotificationsSettingsView: View {
 
     private var explanation: some View {
         Text("Rainbrook sends a notification when a show goes live. The node keeps an address of this phone and the shows that you select. When you turn all of them off, the node deletes them.")
+            .foregroundStyle(.textMuted)
     }
 
     private func remove(_ bell: PushBell) {

@@ -65,11 +65,11 @@ private struct EpisodeSongRowView: View {
                     if let title = row.title {
                         Text(title)
                             .fontWeight(isCurrent ? .semibold : .regular)
-                            .foregroundStyle(row.isTitleMuted ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.primary))
+                            .foregroundStyle(row.isTitleMuted ? Color.textMuted : Color.primary)
                             .lineLimit(wrapsText ? nil : 1)
                     }
                     if let artist = row.artist {
-                        Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(wrapsText ? nil : 1)
+                        Text(artist).font(.caption).foregroundStyle(.textMuted).lineLimit(wrapsText ? nil : 1)
                     }
                     if wrapsText { time }
                 }
@@ -85,7 +85,7 @@ private struct EpisodeSongRowView: View {
     }
 
     private var time: some View {
-        Text(row.time).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+        Text(row.time).font(.caption).monospacedDigit().foregroundStyle(.textMuted)
     }
 }
 #endif

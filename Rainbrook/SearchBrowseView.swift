@@ -91,9 +91,9 @@ private struct NewestBrowseList<Row: Identifiable, Label: View>: View where Row.
         List {
             if let filter, let state {
                 Group {
-                    if let line = FilterStateText.line(filter) { Text(line).foregroundStyle(.secondary) }
+                    if let line = FilterStateText.line(filter) { Text(line).foregroundStyle(.textMuted) }
                     if let note {
-                        Text(note).foregroundStyle(.secondary)
+                        Text(note).foregroundStyle(.textMuted)
                     } else if view == .tiles {
                         // TilePair: a grid in one List row loads page after page with no scroll.
                         TileRows(rows: rows, tile: item)
@@ -206,7 +206,7 @@ private struct RecentTrackRowView: View {
         NavigationLink(value: row.target.route) {
             TrackRowLabel(trackGuid: row.trackGuid, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle,
                           cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) },
-                          showsTypeDotInRows: true, subtitleIsMuted: row.subtitleIsFallback,
+                          showsTypeDotInRows: true,
                           addTarget: target, anchorID: row.id, more: more)
         }
         .buttonStyle(.plain)
@@ -242,7 +242,7 @@ private struct BrowseLoadState: View {
 
     private func failure(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(text).foregroundStyle(.secondary)
+            Text(text).foregroundStyle(.textMuted)
             if let retry {
                 Button("Try Again", action: retry)
                     .buttonStyle(.borderless)
@@ -410,7 +410,7 @@ private struct ArtistBrowseListView: View {
                 List {
                     if let listed {
                         if let line = FilterStateText.line(listed.filter) {
-                            Text(line).foregroundStyle(.secondary).accessibilityHidden(!isShown)
+                            Text(line).foregroundStyle(.textMuted).accessibilityHidden(!isShown)
                         }
                         // The row stays while the list has earlier rows, so a load does not move the rows below it.
                         if listed.hasEarlier, !listed.rows.isEmpty {
@@ -517,6 +517,7 @@ private struct ArtistBrowseListView: View {
 
     private func heading(_ letter: String) -> some View {
         Text(letter)
+            .foregroundStyle(.textMuted)
             .accessibilityAddTraits(.isHeader)
             .accessibilityHidden(!isShown)
             .background {

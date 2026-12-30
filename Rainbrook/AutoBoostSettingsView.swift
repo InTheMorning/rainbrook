@@ -38,7 +38,7 @@ struct AutoBoostSettingsView: View {
                             .multilineTextAlignment(.trailing)
                             .accessibilityIdentifier("boostMinimumPlaySecondsField")
                         Text(unitWord(appText("%lld|seconds", count: Int(boostMinimumPlaySecondsText) ?? 0)))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.textMuted)
                     }
                 }
                 if let minimumPlayError {
@@ -47,19 +47,20 @@ struct AutoBoostSettingsView: View {
                 Toggle("Once per song each day", isOn: $oncePerSongEachDay)
                     .accessibilityIdentifier("oncePerSongEachDayToggle")
             } header: {
-                Text("Auto-boost")
+                Text("Auto-boost").foregroundStyle(.textMuted)
             } footer: {
                 Text(appText("Auto-boost pays your boost amount of %@, unless an override applies.",
                              boostCountText(count: Int64(BoostSettings().amountSats), unit: .sat, language: appLanguage)))
+                    .foregroundStyle(.textMuted)
             }
 
             Section {
                 DailyLimitPicker(dailyLimit: $dailyLimit, pickerIdentifier: "autoBoostDailyLimitPicker")
-                LabeledContent("Sats sent today", value: boostCountText(count: Int64(satsSentToday), unit: .sat, language: appLanguage))
+                LabeledContent(appText("Sats sent today"), mutedValue: boostCountText(count: Int64(satsSentToday), unit: .sat, language: appLanguage))
             } header: {
-                Text("Limit")
+                Text("Limit").foregroundStyle(.textMuted)
             } footer: {
-                Text("The daily limit stops auto-boost, not a manual boost.")
+                Text("The daily limit stops auto-boost, not a manual boost.").foregroundStyle(.textMuted)
             }
 
             Section {
@@ -68,7 +69,7 @@ struct AutoBoostSettingsView: View {
                 Toggle("Episodes without songs", isOn: $episodesWithoutSongs)
                     .accessibilityIdentifier("episodesWithoutSongsToggle")
                 Text("Live show blocks")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textMuted)
                 Toggle("Songs", isOn: $liveBlocks.music)
                     .disabled(!stationsAndLiveItems)
                     .accessibilityIdentifier("liveBlocksMusicToggle")
@@ -82,15 +83,15 @@ struct AutoBoostSettingsView: View {
                     .disabled(!stationsAndLiveItems)
                     .accessibilityIdentifier("liveBlocksOtherToggle")
             } header: {
-                Text("Where it applies")
+                Text("Where it applies").foregroundStyle(.textMuted)
             } footer: {
                 if !stationsAndLiveItems {
-                    Text("Turn on Stations and live items to use these.")
+                    Text("Turn on Stations and live items to use these.").foregroundStyle(.textMuted)
                 }
             }
 
             if !overrides.isEmpty {
-                Section("Overrides") {
+                Section(mutedTitle: appText("Overrides")) {
                     ForEach(overrides, id: \.target) { override in
                         Button {
                             selectedOverride = .init(target: override.target, name: override.name)
@@ -99,8 +100,8 @@ struct AutoBoostSettingsView: View {
                                 Text(override.name).foregroundStyle(.primary)
                                 Spacer()
                                 switch override.choice {
-                                case .never: Text("Off").foregroundStyle(.secondary)
-                                case .amount(let sats): Text(boostCountText(count: Int64(sats), unit: .sat, language: appLanguage)).foregroundStyle(.secondary)
+                                case .never: Text("Off").foregroundStyle(.textMuted)
+                                case .amount(let sats): Text(boostCountText(count: Int64(sats), unit: .sat, language: appLanguage)).foregroundStyle(.textMuted)
                                 }
                             }
                             .frame(minHeight: 44)

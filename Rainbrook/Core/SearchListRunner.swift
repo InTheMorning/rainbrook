@@ -641,7 +641,6 @@ public struct FeedPageRowText: Equatable, Sendable {
     public let titleIsMuted: Bool
     /// A public playlist row shows the credit line. A release row shows no credit line.
     public let subtitle: String
-    public let subtitleIsMuted: Bool
     /// The publish date of an episode on its show page. A music track has none.
     public let date: String?
     /// musicindex ADR 0141 R-TRACKROW-4: a release shows the tracks of one release, and a public playlist shows tracks
@@ -654,7 +653,6 @@ public struct FeedPageRowText: Equatable, Sendable {
         titleIsMuted = row.titleIsFallback
         let artist = kind == .publicPlaylist ? row.artist : nil
         subtitle = artist ?? ""
-        subtitleIsMuted = artist != nil && row.artistIsFallback
         date = kind == .release
             ? row.item.flatMap { EpisodeRowText.date(group: $0.group, pubDate: $0.pubDate, locale: locale, timeZone: timeZone) }
             : nil

@@ -42,15 +42,15 @@ struct BoostsSettingsView: View {
         case .autoBoost:
             Section {
                 NavigationLink(value: SettingsRoute.autoBoost) {
-                    LabeledContent("Auto-boost", value: autoBoostOn ? appText("On") : appText("Off"))
+                    LabeledContent(appText("Auto-boost"), mutedValue: autoBoostOn ? appText("On") : appText("Off"))
                 }
             }
         case .eachBoost: EachBoostSettingsSection()
         case .lastBoost:
             if let boostStatus {
-                Section("Last boost") {
+                Section(mutedTitle: appText("Last boost")) {
                     Text(boostStatus)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textMuted)
                         .accessibilityIdentifier("boostStatus")
                 }
             }
@@ -85,7 +85,7 @@ private struct SenderNameSettingsSection: View {
             SenderNameField(name: $senderName).accessibilityIdentifier("boostSenderField")
             if let senderError { Text(senderError).foregroundStyle(Color.danger) }
         } footer: {
-            Text(BoostTextNotice.senderNameFooter).accessibilityIdentifier("senderNameFooter")
+            Text(BoostTextNotice.senderNameFooter).foregroundStyle(.textMuted).accessibilityIdentifier("senderNameFooter")
         }
         .keyboardDismissal(.part)
         .onChange(of: senderName) { _, text in
@@ -113,7 +113,7 @@ struct SenderNameField: View {
         layout {
             Text(BoostTextNotice.senderNameLabel)
                 .font(prompt == nil ? .body : .footnote)
-                .foregroundStyle(prompt == nil ? .primary : .secondary)
+                .foregroundStyle(prompt == nil ? Color.primary : Color.textMuted)
                 .accessibilityHidden(true)
             TextField(BoostTextNotice.senderNameLabel, text: $name, prompt: Text(verbatim: prompt ?? ""))
                 .multilineTextAlignment(stacks ? .leading : .trailing)
@@ -140,7 +140,7 @@ private struct EachBoostSettingsSection: View {
                 TextField(EachBoostField.amount.title, text: $amount)
                     .keyboardType(.numberPad)
                     .accessibilityIdentifier("boostAmountField")
-                Text(unitWord(appText("%lld|sats", count: Int(amount) ?? 0))).foregroundStyle(.secondary)
+                Text(unitWord(appText("%lld|sats", count: Int(amount) ?? 0))).foregroundStyle(.textMuted)
             }
             if let amountError { Text(amountError).foregroundStyle(Color.danger) }
             // A vertical text field gave VoiceOver no label, and it stayed active in the disabled section (ADR 0058
@@ -152,10 +152,10 @@ private struct EachBoostSettingsSection: View {
                 .accessibilityIdentifier("boostMessageField")
             if let messageError { Text(messageError).foregroundStyle(Color.danger) }
         } header: {
-            Text("Each boost")
+            Text("Each boost").foregroundStyle(.textMuted)
         } footer: {
             // musicindex ADR 0145 R-ABOUT-5 item 2 (item P4).
-            Text(BoostTextNotice.eachBoostFooter).accessibilityIdentifier("eachBoostFooter")
+            Text(BoostTextNotice.eachBoostFooter).foregroundStyle(.textMuted).accessibilityIdentifier("eachBoostFooter")
         }
         .keyboardDismissal(.part)
         .onChange(of: amount) { _, text in

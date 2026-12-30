@@ -49,7 +49,7 @@ struct PageHeaderView<Actions: View>: View {
             if let subtitle, kind != .artist {
                 PageSubtitleView(subtitle: subtitle)
             }
-            if let metadata { Text(metadata).foregroundStyle(.secondary) }
+            if let metadata { Text(metadata).foregroundStyle(.textMuted) }
             actions()
                 .environment(\.tintedButtonLook, .glowHeader)
                 .padding(.horizontal, 16)
@@ -77,7 +77,7 @@ private struct PageSubtitleView: View {
     var body: some View {
         let values = HeaderLinkText(subtitle: subtitle)
         let label = Text(values.name).foregroundStyle(Color.accentColor)
-            + Text(values.stateText).foregroundStyle(Color(token: ColorTokens.textMuted))
+            + Text(values.stateText).foregroundStyle(Color.textMuted)
         Group {
             if let route = values.route {
                 Button { openRoute(route) } label: { label }
@@ -358,7 +358,7 @@ private struct PageDescription: View {
                 }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.textMuted)
         .sheet(isPresented: $showingFullText) {
             NavigationStack {
                 ScrollView { Text(text).frame(maxWidth: .infinity, alignment: .leading).padding() }

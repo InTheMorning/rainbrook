@@ -138,7 +138,7 @@ private struct LibraryEmptyState: View {
 
     init(_ message: String) { self.message = message }
 
-    var body: some View { Text(message).foregroundStyle(.secondary) }
+    var body: some View { Text(message).foregroundStyle(.textMuted) }
 }
 
 @MainActor
@@ -232,7 +232,7 @@ private struct LibraryItemsView: View {
             }
             Section {
                 if filterIsEmpty {
-                    Text("No release matches this filter.").foregroundStyle(.secondary)
+                    Text("No release matches this filter.").foregroundStyle(.textMuted)
                     Button("Show All Releases") { showBinding.wrappedValue = .all }
                         .frame(minHeight: 44)
                 } else if (list == .artists && artists.isEmpty) || (list == .releases && releases.isEmpty)
@@ -244,7 +244,7 @@ private struct LibraryItemsView: View {
                         .foregroundStyle(Color(token: ColorTokens.accent))
                         .frame(minHeight: 44)
                 }
-            } footer: { Text(footer) }
+            } footer: { Text(footer).foregroundStyle(.textMuted) }
         }
         .sheet(item: $playlistItem) { item in
             AddToPlaylistSheet(tracks: item.tracks, selected: item.selected) {}
@@ -427,7 +427,7 @@ struct LibraryReleaseRow: View {
             }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(selecting && release.tracks.isEmpty ? .secondary : .primary)
+        .foregroundStyle(selecting && release.tracks.isEmpty ? Color.textMuted : Color.primary)
         .moreSheet(for: LibraryMoreItem(release: release, anchorID: release.id), isPresented: $showingMore, perform: perform)
     }
 
@@ -505,7 +505,7 @@ struct LibraryTrackRow: View {
                                          case .addToLibrary: break
                                          }
                                      }, episodeDate: EpisodeRowText.date(group: track.group, pubDate: track.pubDate),
-                                     mutedPart: track.fallbackCredit, isPrivate: track.isPrivate, trackTile: trackTile)
+                                     isPrivate: track.isPrivate, trackTile: trackTile)
                 }
             }
             .buttonStyle(.plain)

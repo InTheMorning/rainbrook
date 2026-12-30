@@ -45,11 +45,11 @@ struct BoostSheet: View {
                 if let target {
                     Section {
                         Text(target.title).font(.headline)
-                        if !target.artist.isEmpty { Text(target.artist).foregroundStyle(.secondary) }
+                        if !target.artist.isEmpty { Text(target.artist).foregroundStyle(.textMuted) }
                     }
                 }
                 if let note = kept.note {
-                    Text(note).foregroundStyle(.secondary)
+                    Text(note).foregroundStyle(.textMuted)
                 }
                 if kept.episode == .reading {
                     ProgressView()
@@ -149,7 +149,7 @@ private struct BoostSendSection: View {
                 HStack {
                     TextField("Amount", text: $amountText).keyboardType(.numberPad)
                         .accessibilityIdentifier("manualBoostAmountField")
-                    Text(unitWord(appText("%lld|sats", count: Int(amountText) ?? 0))).foregroundStyle(.secondary)
+                    Text(unitWord(appText("%lld|sats", count: Int(amountText) ?? 0))).foregroundStyle(.textMuted)
                 }
                 .frame(minHeight: 44)
                 if boostParseAmount(text: amountText).map(Int.init) == nil {
@@ -170,10 +170,10 @@ private struct BoostSendSection: View {
                     }
                 // musicindex ADR 0145 R-ABOUT-5 item 3 (item P5).
                 Text(BoostTextNotice.sendFooter)
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.textMuted)
                     .accessibilityIdentifier("manualBoostMessageNotice")
                 Text(boostRoutingFeeEstimate(preview: preview, language: appLanguage))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.textMuted)
                     .accessibilityIdentifier("manualBoostRoutingFee")
                 Button(action: send) {
                     HStack {

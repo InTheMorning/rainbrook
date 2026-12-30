@@ -14,13 +14,13 @@ struct AboutView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(row.title).foregroundStyle(.primary)
                                     if let value = row.value {
-                                        Text(value).font(.footnote).foregroundStyle(Color.secondary)
+                                        Text(value).font(.footnote).foregroundStyle(Color.textMuted)
                                     }
                                 }
                                 Spacer()
                                 Image(systemName: row.kind == .contentConcern ? "envelope" : "arrow.up.forward")
                                     .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.textMuted)
                                     .accessibilityHidden(true)
                             }
                             .frame(minHeight: 44)
@@ -34,7 +34,7 @@ struct AboutView: View {
                     }
                 }
             } footer: {
-                Text(AboutScreen.footer).accessibilityIdentifier("aboutFooter")
+                Text(AboutScreen.footer).foregroundStyle(.textMuted).accessibilityIdentifier("aboutFooter")
             }
         }
         .navigationTitle(AboutScreen.title)
@@ -49,7 +49,7 @@ struct LicensesView: View {
             NavigationLink(value: SettingsRoute.license(entry.id)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
-                    Text(entry.license).font(.footnote).foregroundStyle(.secondary)
+                    Text(entry.license).font(.footnote).foregroundStyle(.textMuted)
                 }
                 .frame(minHeight: 44, alignment: .leading)
             }
@@ -72,13 +72,13 @@ struct LicenseView: View {
                     Text(entry.license).font(.headline)
                     if let source = entry.sourceAddress {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Source").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Source").font(.subheadline).foregroundStyle(.textMuted)
                             Text(source).font(.footnote).textSelection(.enabled)
                         }
                     }
                     ForEach(Array(entry.texts.enumerated()), id: \.offset) { _, text in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(text.title).font(.subheadline).foregroundStyle(.secondary)
+                            Text(text.title).font(.subheadline).foregroundStyle(.textMuted)
                             Text(text.body).font(.caption.monospaced()).textSelection(.enabled)
                         }
                     }

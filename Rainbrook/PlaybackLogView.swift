@@ -14,7 +14,7 @@ struct PlaybackLogView: View {
             ScrollView {
                 if lines.isEmpty {
                     Text("No events yet.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
                 } else {

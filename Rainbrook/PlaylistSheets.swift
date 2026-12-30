@@ -80,7 +80,7 @@ struct AddToPlaylistSheet: View {
                     }
                     if let error = playlists.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                     Section {} footer: {
-                        Text("Your playlists stay on this iPhone. A public playlist is a feed. You follow it, and you cannot change it here.")
+                        Text("Your playlists stay on this iPhone. A public playlist is a feed. You follow it, and you cannot change it here.").foregroundStyle(.textMuted)
                     }
                 }
                 .earlyCoverList(EarlyCoverRow.rows(playlists.contents.playlists, id: \.id) {

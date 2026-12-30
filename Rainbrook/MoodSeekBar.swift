@@ -256,7 +256,7 @@ private struct SeekLensPanel: View {
                     .font(.title.weight(.semibold).monospacedDigit())
                 Text(verbatim: lens.changeText(decimalSeparator: separator))
                     .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textMuted)
             }
             .lineLimit(1)
             MoodBarFill(images: images, range: lens.window, duration: lens.duration, split: lens.position)
@@ -300,7 +300,7 @@ private struct SeekLensPanel: View {
                 }
             }
             .font(.caption2.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.textMuted)
     }
 }
 

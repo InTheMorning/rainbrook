@@ -31,7 +31,7 @@ struct StationsSection: View {
         Section {
             if stations.view.rows.isEmpty {
                 Text("Add a station to play.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textMuted)
             }
             ForEach(stations.view.rows, id: \.id) { station in
                 stationRow(station)
@@ -42,7 +42,7 @@ struct StationsSection: View {
             }
         } header: {
             HStack {
-                Text("Stations")
+                Text("Stations").foregroundStyle(.textMuted)
                 Spacer()
                 Button { openEditor(nil) } label: {
                     Label("Add Station", systemImage: "plus")
@@ -59,7 +59,7 @@ struct StationsSection: View {
             }
         } footer: {
             if let relayMessage = RelayStatusText.message(for: trackInfo.relayStatus) {
-                Text(relayMessage)
+                Text(relayMessage).foregroundStyle(.textMuted)
                     .accessibilityIdentifier("trackInfoStatus")
             }
         }
@@ -121,12 +121,12 @@ struct StationsSection: View {
                     if isPlaying { NowPlayingBars().accessibilityHidden(true) }
                     Text(station.name).fontWeight(.medium)
                 }
-                .foregroundStyle(isPlaying ? Color.accentColor : isOffAir ? Color(token: ColorTokens.textMuted) : Color.primary)
+                .foregroundStyle(isPlaying ? Color.accentColor : isOffAir ? Color.textMuted : Color.primary)
                 Group {
                     if isPlaying { Text("Playing") } else { stationState(station) }
                 }
                 .font(.subheadline)
-                .foregroundStyle(Color(token: ColorTokens.textMuted))
+                .foregroundStyle(Color.textMuted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -156,7 +156,7 @@ struct StationsSection: View {
         Label { name } icon: { Image(systemName: "ellipsis") }
             .labelStyle(.iconOnly)
             .font(.system(size: glyphSize))
-            .foregroundStyle(Color.secondary)
+            .foregroundStyle(Color.textMuted)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
     }
@@ -195,7 +195,7 @@ private struct TypedStationArtwork: View {
     var body: some View {
         Image(systemName: "dot.radiowaves.left.and.right")
             .font(.system(size: size * 0.4))
-            .foregroundStyle(Color.secondary)
+            .foregroundStyle(Color.textMuted)
             .frame(width: size, height: size)
             .background(Color.accentColor.opacity(0.15))
             .artCorners()

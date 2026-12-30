@@ -252,7 +252,7 @@ private struct MiniPlayer: View {
                         Text(trackInfo.lines.artist ?? "")
                             .lineLimit(1)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.textMuted)
                     }
                     Spacer(minLength: 0)
                 }
@@ -274,7 +274,7 @@ private struct MiniPlayer: View {
                     .contentShape(Rectangle())
             }
             // ADR 0058 item 2: with no wallet, **Boost** is gray but active.
-            .tint(boostState == .openWallet ? Color.secondary : nil)
+            .tint(boostState == .openWallet ? Color.textMuted : nil)
             .disabled(boostState == .inactive)
             .accessibilityLabel("Boost")
             .accessibilityHint(boostState == .openWallet ? Text("Set up a wallet to boost.") : Text(""))
@@ -322,7 +322,7 @@ private struct MiniPlayer: View {
                     .resizable()
                     .scaledToFit()
                     .padding(10)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textMuted)
             }
         }
         .artCorners()

@@ -271,7 +271,7 @@ private struct BrowserPage: View {
                 }
             }
             if let page, page.isWithheld {
-                if let note = page.explicitNote { Text(note).foregroundStyle(.secondary) }
+                if let note = page.explicitNote { Text(note).foregroundStyle(.textMuted) }
             } else {
                 pageContent
             }
@@ -389,10 +389,10 @@ private struct BrowserPage: View {
 
     @ViewBuilder
     private var pageContent: some View {
-        if let view = artistView, let line = FilterStateText.line(view.filter) { Text(line).foregroundStyle(.secondary) }
+        if let view = artistView, let line = FilterStateText.line(view.filter) { Text(line).foregroundStyle(.textMuted) }
         if let page, case .failed(let text) = page.state {
-            Text(text).foregroundStyle(.secondary)
-        } else if isUnavailable { Text("musicindex is not available").foregroundStyle(.secondary) }
+            Text(text).foregroundStyle(.textMuted)
+        } else if isUnavailable { Text("musicindex is not available").foregroundStyle(.textMuted) }
 
         if let failure { Text(failure).onAppear { AccessibilityNotification.Announcement(failure).post() } }
         if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
@@ -441,7 +441,7 @@ private struct BrowserPage: View {
                 }
             }
         }
-        if let note = page?.explicitNote { Text(note).foregroundStyle(.secondary) }
+        if let note = page?.explicitNote { Text(note).foregroundStyle(.textMuted) }
     }
 
     private func artistLink(_ link: PageLink) -> some View {
@@ -921,7 +921,7 @@ private struct PageWorksSection<Work, ID: Hashable, Row: View>: View {
                     heading
                 }
             } footer: {
-                if let note { Text(note).foregroundStyle(.secondary) }
+                if let note { Text(note).foregroundStyle(.textMuted) }
             }
         }
     }
@@ -929,10 +929,9 @@ private struct PageWorksSection<Work, ID: Hashable, Row: View>: View {
     private var heading: some View {
         HStack {
             Text(title)
-            if let count = section?.count {
-                Text(count, format: .number.locale(appLocale)).foregroundStyle(.secondary)
-            }
+            if let count = section?.count { Text(count, format: .number.locale(appLocale)) }
         }
+        .foregroundStyle(.textMuted)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -949,7 +948,7 @@ private struct PageWorkRow: View {
                                 subtitle: work.rowText,
                                 cover: Cover(work.imageUrl, source: .index),
                                 color: ColorTokens.entity(work.dot),
-                                showsTypeDotInRows: true, marker: rowLinkMarker(state: work.state, hollow: work.hollow), subtitleIsMuted: true,
+                                showsTypeDotInRows: true, marker: rowLinkMarker(state: work.state, hollow: work.hollow),
                                 addTarget: addTarget, anchorID: work.feedGuid)
             }
             .buttonStyle(.plain)
@@ -1013,7 +1012,7 @@ private struct PageTracksSection: View {
                 }
                 if let text = TrackSection.footer(hasGrayTrack: hasGrayTrack) { Text(text) }
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.textMuted)
         }
     }
 }
@@ -1096,7 +1095,7 @@ private struct BrowserTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, isExplicit: row.isExplicit, subtitle: text.subtitle,
                                   cover: Cover(row.imageUrl, source: .index), duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
-                                  layout: text.layout, episodeDate: text.date, pending: showsLoading, titleIsMuted: text.titleIsMuted, subtitleIsMuted: text.subtitleIsMuted,
+                                  layout: text.layout, episodeDate: text.date, pending: showsLoading, titleIsMuted: text.titleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: { showingMore = true }, selecting: selecting)
                 }
             }

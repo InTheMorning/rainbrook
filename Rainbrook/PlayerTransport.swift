@@ -60,7 +60,7 @@ struct TrackSeekRow: View {
     let row: SeekRow?
     /// ADR 0035 §The songs of an episode item 7: the songs that have marks on the bar.
     let songs: EpisodeSongList
-    var timeStyle = AnyShapeStyle(.secondary)
+    var timeStyle = AnyShapeStyle(.textMuted)
     var onUse: () -> Void = {}
     var onDragChanged: (Bool) -> Void = { _ in }
     /// Opens the song list. Nil gives no button (item 12).
@@ -232,7 +232,7 @@ private struct SongMarks: View {
 struct WindowSeekRow: View {
     let player: RadioPlayer
     let row: WindowRow?
-    var timeStyle = AnyShapeStyle(.secondary)
+    var timeStyle = AnyShapeStyle(.textMuted)
     var onUse: () -> Void = {}
     var onDragChanged: (Bool) -> Void = { _ in }
     @State private var seekDraft: Double?

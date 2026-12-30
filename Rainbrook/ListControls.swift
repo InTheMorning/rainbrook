@@ -160,7 +160,7 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
                 VStack(alignment: .leading) {
                     if section.key == sections.first?.key, let heading {
                         HStack {
-                            Text(heading)
+                            Text(heading).foregroundStyle(.textMuted)
                             if let headingActionTitle, let headingAction {
                                 Spacer()
                                 Button(headingActionTitle, action: headingAction)
@@ -170,7 +170,7 @@ struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content:
                         }
                         .textCase(nil)
                     }
-                    if !section.letter.isEmpty { Text(section.letter) }
+                    if !section.letter.isEmpty { Text(section.letter).foregroundStyle(.textMuted) }
                 }
             }
         }
@@ -232,9 +232,6 @@ struct LibraryItemLabel: View {
     var showsTypeWordInRows = false
     /// musicindex ADR 0122 R-CLIENT-3 item 3: a fallback text has the muted color.
     var titleIsMuted = false
-    var subtitleIsMuted = false
-    /// The start of `subtitle` that is a fallback text, when the line also has other text.
-    var mutedPart: String?
     var isPrivate = false
     var entityArtwork: EntityCoverArtwork?
     var trackTile = false
@@ -263,10 +260,10 @@ struct LibraryItemLabel: View {
                 artwork(size: nil)
                 titleText.font(.headline).lineLimit(wrapsText ? nil : 2)
                 if trackTile {
-                    creditText(subtitle).font(.caption).lineLimit(1)
+                    Text(subtitle).foregroundStyle(.textMuted).font(.caption).lineLimit(1)
                     trackTileTypeLine
                 } else {
-                    if isPrivate { Text(privateFeedRowMark(language: appLanguage)).font(.caption).foregroundStyle(.secondary) }
+                    if isPrivate { Text(privateFeedRowMark(language: appLanguage)).font(.caption).foregroundStyle(.textMuted) }
                     if tileShowsTypeWordFirst {
                         tileTypeLine
                         tileSubtitleLine
@@ -274,7 +271,7 @@ struct LibraryItemLabel: View {
                         tileSubtitleLine
                         tileTypeLine
                     }
-                    if let date { Text(date, format: .dateTime.year().month().day().locale(appLocale)).font(.caption).foregroundStyle(.secondary) }
+                    if let date { Text(date, format: .dateTime.year().month().day().locale(appLocale)).font(.caption).foregroundStyle(.textMuted) }
                     durationText
                 }
             }
@@ -287,12 +284,12 @@ struct LibraryItemLabel: View {
                     .overlay { if isPlaying && layout == .manyReleases { ArtworkBars() } }
                 VStack(alignment: .leading, spacing: 4) {
                     titleText.lineLimit(wrapsText ? nil : TrackRowLines.titleLines(layout))
-                    if isPrivate { Text(privateFeedRowMark(language: appLanguage)).font(.caption).foregroundStyle(.secondary) }
+                    if isPrivate { Text(privateFeedRowMark(language: appLanguage)).font(.caption).foregroundStyle(.textMuted) }
                     if let lines {
                         trackLine(lines).font(.caption).lineLimit(wrapsText ? nil : TrackRowLines.secondLineLimit(layout))
                     } else if showsTypeDotInRows || !subtitle.isEmpty || episodeDate != nil || (showsTypeWordInRows && !typeWord.isEmpty) {
                         HStack(alignment: wrapsText ? .firstTextBaseline : .center, spacing: 6) {
-                            if let subtitleSymbol { Image(systemName: subtitleSymbol).foregroundStyle(.secondary).accessibilityHidden(true) }
+                            if let subtitleSymbol { Image(systemName: subtitleSymbol).foregroundStyle(.textMuted).accessibilityHidden(true) }
                             if showsTypeDotInRows && marker != .none {
                                 typeDot.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + dotRise }
                             }
@@ -302,7 +299,7 @@ struct LibraryItemLabel: View {
                     if wrapsText && layout == nil { durationText.lineLimit(1) }
                     // The state icon gives the count to VoiceOver.
                     if wrapsText, let count = state?.countText {
-                        Text(count).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+                        Text(count).font(.caption).foregroundStyle(.textMuted).accessibilityHidden(true)
                     }
                 }
                 Spacer(minLength: 0)
@@ -319,14 +316,14 @@ struct LibraryItemLabel: View {
             if let subtitleSymbol { Image(systemName: subtitleSymbol).accessibilityHidden(true) }
             Text(subtitle)
         }
-        .font(.caption).foregroundStyle(.secondary).lineLimit(wrapsText ? nil : 2)
+        .font(.caption).foregroundStyle(.textMuted).lineLimit(wrapsText ? nil : 2)
     }
 
     private var tileTypeLine: some View {
         HStack {
             if ItemRow.tileShowsTypeDot(typeWord: typeWord, listGivesType: showsTypeDotInRows) { typeDot }
             if !typeWord.isEmpty {
-                Text(typeWord).foregroundStyle(marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.primary))
+                Text(typeWord).foregroundStyle(marker == .hollowWithClaim ? Color.textMuted : Color.primary)
             }
             stateIcons
         }
@@ -341,7 +338,7 @@ struct LibraryItemLabel: View {
         return HStack(spacing: 6) {
             typeDot
             if isPrivate {
-                Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.secondary)
+                Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.textMuted)
                     .accessibilityHidden(true)
             }
             Text(text).monospacedDigit().accessibilityLabel(spoken)
@@ -366,7 +363,7 @@ struct LibraryItemLabel: View {
             if isPlaying && layout == .oneRelease {
                 NowPlayingBars().foregroundStyle(Color(token: ColorTokens.accent))
             } else {
-                Text(number, format: .number.grouping(.never).locale(appLocale)).monospacedDigit().foregroundStyle(.secondary)
+                Text(number, format: .number.grouping(.never).locale(appLocale)).monospacedDigit().foregroundStyle(.textMuted)
             }
         }
     }
@@ -376,8 +373,8 @@ struct LibraryItemLabel: View {
     /// artist has the muted color (musicindex ADR 0122 R-CLIENT-3 item 3).
     private func trackLine(_ lines: TrackRowLines) -> some View {
         let duration = pending ? nil : lines.duration
-        let parts = [lines.artist.map(creditText), lines.date.map { Text($0).foregroundStyle(.secondary) },
-                     duration.map { Text($0).monospacedDigit().foregroundStyle(.secondary) }].compactMap { $0 }
+        let parts = [lines.artist.map { Text($0).foregroundStyle(.textMuted) }, lines.date.map { Text($0).foregroundStyle(.textMuted) },
+                     duration.map { Text($0).monospacedDigit().foregroundStyle(.textMuted) }].compactMap { $0 }
         let text = joined(parts)
         let spoken = [lines.artist, lines.date, pending ? nil : self.duration.map { playTimeSpoken(seconds: Double($0), language: appLanguage) }]
             .compactMap { $0 }.joined(separator: ", ")
@@ -389,7 +386,7 @@ struct LibraryItemLabel: View {
 
     private func joined(_ parts: [Text]) -> Text? {
         parts.dropFirst().reduce(parts.first) { line, part in
-            line.map { $0 + Text(TrackRowLines.separator).foregroundStyle(.secondary) + part }
+            line.map { $0 + Text(TrackRowLines.separator).foregroundStyle(.textMuted) + part }
         }
     }
 
@@ -399,7 +396,7 @@ struct LibraryItemLabel: View {
 
     private var titleLabel: Text {
         if titleIsMuted {
-            Text(title).foregroundStyle(Color(token: ColorTokens.textMuted))
+            Text(title).foregroundStyle(Color.textMuted)
         } else if isPlaying && layout == .oneRelease {
             Text(title).foregroundStyle(Color(token: ColorTokens.accent))
         } else {
@@ -407,22 +404,11 @@ struct LibraryItemLabel: View {
         }
     }
 
-    /// musicindex ADR 0122 R-CLIENT-3 item 3: only the fallback text has the muted color.
-    private func creditText(_ text: String) -> Text {
-        let muted = Color(token: ColorTokens.textMuted)
-        if subtitleIsMuted { return Text(text).foregroundStyle(muted) }
-        guard let mutedPart, text.hasPrefix(mutedPart) else { return Text(text).foregroundStyle(.secondary) }
-        return Text(mutedPart).foregroundStyle(muted)
-            + Text(text.dropFirst(mutedPart.count)).foregroundStyle(.secondary)
-    }
-
     private var subtitleLine: Text {
         let parts = EpisodeRowText.items(typeWord: showsTypeWordInRows ? typeWord : nil, date: episodeDate, credit: subtitle)
             .map { item in
                 switch item {
-                case .typeWord(let text): Text(text).foregroundStyle(typeWordStyle)
-                case .date(let text): Text(text).foregroundStyle(.secondary)
-                case .credit(let text): creditText(text)
+                case .typeWord(let text), .date(let text), .credit(let text): Text(text).foregroundStyle(.textMuted)
                 }
             }
         return joined(parts) ?? Text(verbatim: "")
@@ -439,7 +425,7 @@ struct LibraryItemLabel: View {
             ProgressView().accessibilityLabel("Loading")
         } else if let duration {
             Text(playTimeText(seconds: Double(duration)))
-                .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                .font(.caption).monospacedDigit().foregroundStyle(.textMuted)
                 .accessibilityLabel(playTimeSpoken(seconds: Double(duration), language: appLanguage))
         }
     }
@@ -453,11 +439,6 @@ struct LibraryItemLabel: View {
                 durationText
             }
         }
-    }
-
-    /// ADR 0143 R-LINKSTATE-3: the word of a claim has the muted text color. Each other type word keeps its color.
-    private var typeWordStyle: AnyShapeStyle {
-        marker == .hollowWithClaim ? AnyShapeStyle(Color(token: ColorTokens.textMuted)) : AnyShapeStyle(.secondary)
     }
 
     private var typeDot: some View {
@@ -500,7 +481,6 @@ struct TrackRowLabel: View {
     var marker: LinkMarker = .filled
     var showsTypeWordInRows = false
     var titleIsMuted = false
-    var subtitleIsMuted = false
     var isPrivate = false
     var addTarget: LibraryAddTarget?
     var anchorID: String?
@@ -519,14 +499,14 @@ struct TrackRowLabel: View {
             TrackStateControl(trackGuid: trackGuid, title: title, addTarget: addTarget,
                               anchorID: anchorID, more: more, selecting: selecting) { state, tap in
                 label(subtitle: privateTrack.map { (try? privateTrackRow(track: $0, language: appLanguage).secondLine) ?? "" } ?? subtitle,
-                      mutedPart: privateTrack?.fallbackCredit, state: state, tap: tap)
+                      state: state, tap: tap)
             }
         } else {
             label(subtitle: subtitle)
         }
     }
 
-    private func label(subtitle: String, mutedPart: String? = nil, state: LibraryItemState? = nil,
+    private func label(subtitle: String, state: LibraryItemState? = nil,
                        tap: ((DownloadTap) -> Void)? = nil) -> some View {
         LibraryItemLabel(
             title: title, isExplicit: isExplicit, subtitle: subtitle,
@@ -534,8 +514,8 @@ struct TrackRowLabel: View {
             view: .rows, showsTypeDotInRows: showsTypeDotInRows, marker: marker, duration: duration, pending: pending,
             state: state, stateTap: tap, number: number, layout: layout, episodeDate: episodeDate,
             isPlaying: layout != nil && trackGuid != nil && trackGuid == nowPlayingTrackGuid,
-            showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted, subtitleIsMuted: subtitleIsMuted,
-            mutedPart: mutedPart, isPrivate: isPrivate || privateTrack != nil
+            showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted,
+            isPrivate: isPrivate || privateTrack != nil
         )
     }
 }
@@ -614,7 +594,6 @@ struct ReleaseRowLabel: View {
     var showsTypeDotInRows = false
     var marker: LinkMarker = .filled
     var showsTypeWordInRows = false
-    var subtitleIsMuted = false
     var addTarget: LibraryAddTarget?
     var anchorID: String?
     var more: (() -> Void)?
@@ -630,7 +609,7 @@ struct ReleaseRowLabel: View {
             title: title, isExplicit: isExplicit, subtitle: subtitle, cover: cover, typeWord: typeWord, color: color, date: nil,
             view: view, showsTypeDotInRows: showsTypeDotInRows, marker: marker,
             state: state, stateTap: handler(state),
-            showsTypeWordInRows: showsTypeWordInRows, subtitleIsMuted: subtitleIsMuted
+            showsTypeWordInRows: showsTypeWordInRows
         )
         .rowMoreSheet(for: moreItem, isPresented: $showingMore)
     }
@@ -802,7 +781,7 @@ extension LibraryItemState {
 
     var color: Color {
         switch libraryItemColorRole(state: self) {
-        case .secondary: .secondary
+        case .secondary: .textMuted
         case .accent: Color(token: ColorTokens.accent)
         case .warning: Color(token: ColorTokens.warning)
         }

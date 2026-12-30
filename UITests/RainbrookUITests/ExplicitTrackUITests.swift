@@ -17,9 +17,7 @@ final class ExplicitTrackUITests: XCTestCase {
         XCTAssertEqual(blocked.value as? String, "Not available", "musicindex ADR 0148 R-UICHECK-8")
         XCTAssertNotEqual(row(app, "Clean Track 1").value as? String, "Not available")
         XCTAssertTrue(blocked.isEnabled, "musicindex ADR 0164 R-EXPLICIT-3 item 8: the row does not accept a tap.")
-        // With all types, the audit stops at the 15 s limit of XCTest. "animated-cover-release" does the check of
-        // `dynamicType` on the same page.
-        try auditAccessibility(of: app, screen: "release-explicit-track", types: .all.subtracting(.dynamicType))
+        try auditAccessibility(of: app, screen: "release-explicit-track")
 
         blocked.tap()
         let reason = app.staticTexts["Explicit content is off in Settings."].firstMatch

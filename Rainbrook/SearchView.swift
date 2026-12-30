@@ -81,7 +81,7 @@ struct SearchView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                Image(systemName: "magnifyingglass").foregroundStyle(.textMuted).accessibilityHidden(true)
                 TextField("Search", text: $text)
                     .submitLabel(.search)
                     .textInputAutocapitalization(.never)
@@ -98,7 +98,7 @@ struct SearchView: View {
                     } label: {
                         Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
                     }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textMuted)
                     .accessibilityLabel("Clear")
                 }
             }
@@ -471,16 +471,16 @@ private struct SearchResults: View {
         Group {
             librarySection
             if let state = selected?.filter ?? search?.filter, let line = FilterStateText.line(state) {
-                Text(line).foregroundStyle(.secondary)
+                Text(line).foregroundStyle(.textMuted)
             }
             if let note {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(note.title).font(.headline)
                     // musicindex ADR 0149 R-PODSEARCH-2: the note of a 404 has a title and no text.
-                    if !note.text.isEmpty { Text(note.text).foregroundStyle(.secondary) }
+                    if !note.text.isEmpty { Text(note.text).foregroundStyle(.textMuted) }
                 }
             }
-            if let failure { Text(failure).foregroundStyle(.secondary) }
+            if let failure { Text(failure).foregroundStyle(.textMuted) }
             if typingDelay || states.contains(.loading) {
                 ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Search")
             }
@@ -499,7 +499,7 @@ private struct SearchResults: View {
                 SearchResultSection(title: appText("Podcasts"), key: "podcasts", rows: search?.all.podcasts ?? [])
             }
             if !typingDelay && isCompleted && states.allSatisfy({ $0 == .idle }) && isEmpty && libraryRows.isEmpty && note == nil {
-                Text(appText("No results for %@.", query)).foregroundStyle(.secondary)
+                Text(appText("No results for %@.", query)).foregroundStyle(.textMuted)
                 SearchExamples(examples: examples, submit: submit)
             }
         }
@@ -544,7 +544,7 @@ private struct SearchResults: View {
         }
         // ADR 0046 item 27: with no match, the section does not show, also with an error.
         if scope == nil && !rows.isEmpty {
-            Section("In your Library") {
+            Section(mutedTitle: appText("In your Library")) {
                 if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
                 ForEach(rows) { row in
                     HStack(spacing: 0) {
@@ -581,7 +581,7 @@ private struct SearchResultSection: View {
 
     var body: some View {
         if !rows.isEmpty {
-            Section(title) {
+            Section(mutedTitle: title) {
                 ForEach(rows, id: \.id) { row in
                     BrowserResultRow(row: row).earlyCoverRow(row.id, section: key)
                 }
@@ -606,7 +606,6 @@ struct RecentSearchReleaseRow: View {
         LibraryRouteLink(route: route, view: view) {
             ReleaseRowLabel(route: route, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "",
                             cover: Cover(row.imageUrl, source: .index), typeWord: row.typeWord ?? "",
-                            subtitleIsMuted: row.subtitleIsFallback,
                             addTarget: .releaseFeed(feedGuid: row.feedGuid, group: group == .podcast ? .podcast : .music),
                             view: view)
         }
@@ -692,12 +691,12 @@ private struct BrowserResultRow: View {
             TrackRowLabel(trackGuid: trackGuid, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "",
                           cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) }, episodeDate: episodeDate, color: color,
                           typeWord: row.typeWord ?? "", showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
-                          showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
+                          showsTypeWordInRows: true,
                           addTarget: addTarget, anchorID: row.id, more: more)
         } else {
             ReleaseRowLabel(route: row.target.route, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "", cover: Cover(row.imageUrl, source: .index),
                             color: color, typeWord: row.typeWord ?? "", showsTypeDotInRows: true,
-                            marker: rowLinkMarker(state: row.linkState, hollow: row.hollow), showsTypeWordInRows: true, subtitleIsMuted: row.subtitleIsFallback,
+                            marker: rowLinkMarker(state: row.linkState, hollow: row.hollow), showsTypeWordInRows: true,
                             addTarget: addTarget, anchorID: row.id)
         }
     }

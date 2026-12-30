@@ -57,7 +57,7 @@ struct BoostOverrideSheet: View {
                         HStack {
                             TextField("Boost amount", text: $amountText)
                                 .keyboardType(.numberPad)
-                            Text(unitWord(appText("%lld|sats", count: Int(amountText) ?? 0))).foregroundStyle(.secondary)
+                            Text(unitWord(appText("%lld|sats", count: Int(amountText) ?? 0))).foregroundStyle(.textMuted)
                         }
                         .frame(minHeight: 44)
                         if case .invalid(let error) = amountEdit {

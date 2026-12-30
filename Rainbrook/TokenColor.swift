@@ -22,11 +22,32 @@ extension Color {
     /// The label and icon color of a tinted button (musicindex ADR 0130 R-ACT-13).
     static let accentOnTint = Color(token: ColorTokens.accentOnTint)
 
+    /// The color of secondary text, such as a subtitle, a duration or a footer, and of a gray icon beside it
+    /// (ADR 0041 item 6). The system style `.secondary` does not get the contrast of 4.5:1 in the light theme.
+    static let textMuted = Color(token: ColorTokens.textMuted)
+
     /// The text color of an error.
     static let danger = Color(token: ColorTokens.danger)
 
     /// The text color of a warning.
     static let warning = Color(token: ColorTokens.warning)
+}
+
+extension ShapeStyle where Self == Color {
+    static var textMuted: Color { Color.textMuted }
+}
+
+/// The system draws a section title and a value in its secondary color, so these two give the text `textMuted`.
+extension Section where Parent == Text, Content: View, Footer == EmptyView {
+    init(mutedTitle: String, @ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { Text(mutedTitle).foregroundStyle(.textMuted) })
+    }
+}
+
+extension LabeledContent where Label == Text, Content == Text {
+    init(_ title: String, mutedValue: String) {
+        self.init(content: { Text(mutedValue).foregroundStyle(.textMuted) }, label: { Text(title) })
+    }
 }
 
 extension ColorTokens.TintedButtonLook.Plate {

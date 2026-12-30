@@ -19,16 +19,16 @@ struct NodeSettingsView: View {
             Section {
                 addressField(appText("Node address"), text: $draft.address, placeholder: defaultNode(), id: "node-address")
             } footer: {
-                Text("The node gives the addresses of the index and the image cache.")
+                Text("The node gives the addresses of the index and the image cache.").foregroundStyle(.textMuted)
             }
             Section {
                 addressField(appText("Index"), text: $draft.index, placeholder: model.advertised.index, id: "node-index")
                 addressField(appText("Image cache"), text: $draft.imageCache, placeholder: model.advertised.imageCache ?? appText("None"),
                              id: "node-image-cache")
             } header: {
-                Text("Overrides")
+                Text("Overrides").foregroundStyle(.textMuted)
             } footer: {
-                Text("Leave a field empty to use the address from the node.")
+                Text("Leave a field empty to use the address from the node.").foregroundStyle(.textMuted)
             }
             Section {
                 Button(model.isChecking ? "Checking…" : "Save") {
@@ -46,7 +46,7 @@ struct NodeSettingsView: View {
             } footer: {
                 if let result = model.result {
                     Text(result.text)
-                        .foregroundStyle(result == .saved ? Color.secondary : Color.danger)
+                        .foregroundStyle(result == .saved ? Color.textMuted : Color.danger)
                         .accessibilityIdentifier("node-result")
                 }
             }

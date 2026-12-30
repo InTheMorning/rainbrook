@@ -45,7 +45,7 @@ private struct TrackRowActionsModifier: ViewModifier {
                             isPresented = false
                         }
                     } header: {
-                        Text(title).textCase(nil)
+                        Text(title).foregroundStyle(.textMuted).textCase(nil)
                     }
                     Section {
                         Button("Cancel", role: .cancel) {

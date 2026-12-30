@@ -6,13 +6,15 @@
   `tokens.json` in musicindex-assets.
 - Operator choice, 2026-12-05: Rainbrook uses the highlight colors, the segmented control, the selected
   look and the grain of musicindex.org. Rainbrook keeps its higher contrast for the base surfaces and the
-  text. The orchestrator session relayed this request.
+  primary text. The orchestrator session relayed this request.
 - Uses: musicindex ADR 0051 R-SEG-1 and R-SELECT-1, musicindex ADR 0021 R-ART-5, musicindex ADR 0068
   R-A11Y-1 item 3, musicindex ADR 0032 R-DOT-2.
 - Operator choice, 2026-12-05: "i accept the rainbrook mockups". The orchestrator session relayed the acceptance.
   The mockups show the segmented control, the selected look and the grain of this record.
 - Revised: 2026-12-18. Item 7 has the scope row of Search, which scrolls sideways (musicindex ADR 0149 R-PODSEARCH-1
   item 7).
+- Revised: 2026-12-30. Operator choice, after a comparison of screenshots: all secondary text uses
+  `color.*.text-muted`, in the dark and the light theme (items 6 and 7). The orchestrator session relayed the choice.
 - Related: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) adds the page header,
   [ADR 0042](0042-search-reads-the-shared-query-text.md) the search scopes and
   [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) the Library and Playlists segments
@@ -47,9 +49,12 @@
 
 ### The base surfaces and the text
 
-6. Rainbrook does not use `color.*.background`, `color.*.surface`, `color.*.text` or
-   `color.*.text-muted`. It keeps the iOS system backgrounds, the grouped backgrounds and the label
-   colors. In the dark theme the background is black. This gives a higher contrast than musicindex.org.
+6. The screens keep the iOS system backgrounds, the grouped backgrounds and the primary label color. In the dark
+   theme the background is black. This gives a higher contrast than musicindex.org.
+   - All secondary text uses `color.*.text-muted`, and so does a gray icon beside it. Examples are a subtitle, a
+     duration, a value, a section title and a footer. It does not use the iOS secondary label color. On a white
+     background, that color has a contrast of 4.0:1, and musicindex ADR 0148 examines for 4.5:1.
+   - The title of a page header on the glow uses `color.*.text` (ADR 0058 item 31).
 
 ### The segmented control
 
@@ -60,7 +65,7 @@
    - A segment has the radius `shape.segmented.segment-radius`. Each segment has the same width. The scope row of
      Search is different: see the last part of this item.
    - A segment is 44 points high.
-   - A segment that is not selected has no fill, the secondary label color and the medium weight.
+   - A segment that is not selected has no fill, the color `color.*.text-muted` and the medium weight.
    - A control has a maximum of 5 segments.
    - The scope row of Search follows musicindex ADR 0149 R-PODSEARCH-1 item 7. On a phone, that item replaces
      R-SEG-1 items 4, 5 and 8 for the search scopes. The row scrolls sideways, and each segment has the width of its label with
@@ -100,6 +105,9 @@ Mechanical:
 - `ColorTokensTests` compares items 1 to 3 with the copy of `tokens.json`. Commit `624b80a` adds it.
 - The task of items 7 to 11 extends `ColorTokensTests` for `fill-soft`, the `selected-*` colors,
   `shape.segmented` and the `grain` group.
+- `ColorTokensTests` compares `text-muted` with the copy of `tokens.json`. It also fails when a file in
+  `Rainbrook/` names the iOS secondary label color (items 6 and 7). The accessibility audit of the UI tests examines
+  the contrast on the screens (`docs/runbooks/ui-tests.md`).
 - A Core test gives the grain opacity as zero when Reduce Transparency is on.
 
 Visual, for the operator:
@@ -122,7 +130,7 @@ This was the condition before commit `624b80a`. The operator asked for the color
 
 ### All colors of musicindex.org, also the base surfaces
 
-The operator asked for the higher contrast of the current Rainbrook surfaces and text.
+The operator asked for the higher contrast of the Rainbrook surfaces and primary text.
 
 ### Picker with the segmented style
 

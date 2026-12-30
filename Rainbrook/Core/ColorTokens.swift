@@ -50,10 +50,11 @@ public enum ColorTokens {
     public static let selectedEdge = Pair(dark: "rgba(45, 123, 255, .34)", light: "rgba(10, 91, 214, .4)")
     public static let selectedHighlight = Pair(dark: "rgba(255, 255, 255, .14)", light: "rgba(255, 255, 255, .7)")
 
-    /// ADR 0041 item 7: the segmented control tray fill and dimensions.
-    /// ADR 0058 item 31: the text and the muted text of a page header on the glow.
+    /// ADR 0058 item 31: the text of a page header on the glow.
     public static let text = Pair(dark: "#f5f5f7", light: "#1d1d1f")
+    /// ADR 0041 item 6: the secondary text of each screen, and of a page header on the glow.
     public static let textMuted = Pair(dark: "#a1a1a6", light: "#5c5c62")
+    /// ADR 0041 item 7: the segmented control tray fill and dimensions.
     public static let fillSoft = Pair(dark: "rgba(118, 118, 128, .14)", light: "rgba(120, 120, 128, .08)")
     public static let segmentedTrackRadius: Double = 10
     public static let segmentedTrackSpace: Double = 2

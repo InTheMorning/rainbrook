@@ -28,7 +28,7 @@ func playTrackRow(_ items: [QueueItem], at index: Int, title: String?, page: Que
 
 extension View {
     /// The gray text of a row that cannot play.
-    func grayRow(_ isGray: Bool) -> some View { foregroundStyle(isGray ? .secondary : .primary) }
+    func grayRow(_ isGray: Bool) -> some View { foregroundStyle(isGray ? Color.textMuted : Color.primary) }
 
     /// Tells VoiceOver that the play button of a gray row does not play.
     func blockedValue(_ reason: PlayBlock?) -> some View {

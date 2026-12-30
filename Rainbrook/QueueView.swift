@@ -206,7 +206,7 @@ private struct QueueToolState: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .tint(isAvailable ? nil : .secondary)
+            .tint(isAvailable ? nil : Color.textMuted)
             .accessibilityValue(isAvailable ? Text(verbatim: "") : Text("Not available"))
     }
 }
@@ -275,7 +275,7 @@ private struct QueueList: View {
             Section {
                 if upNext.isEmpty {
                     Text("Play Next and Add to Queue put a track here.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textMuted)
                         .frame(minHeight: 44)
                 } else {
                     trackRows(upNext).onMove(perform: player.moveUpNext)
@@ -287,7 +287,7 @@ private struct QueueList: View {
                 Section {
                     trackRows(context)
                 } header: {
-                    Text(QueueContextTitle.header(player.queueView.contextTitle)).textCase(nil)
+                    Text(QueueContextTitle.header(player.queueView.contextTitle)).foregroundStyle(.textMuted).textCase(nil)
                 }
             }
         }
@@ -314,16 +314,16 @@ private struct QueueList: View {
     @ViewBuilder
     private func queueHeader(_ rows: [QueueRow]) -> some View {
         if rows.isEmpty || selection.isActive {
-            Text("Queue")
+            Text("Queue").foregroundStyle(.textMuted)
         } else {
             ViewThatFits(in: .horizontal) {
                 HStack {
-                    Text("Queue")
+                    Text("Queue").foregroundStyle(.textMuted)
                     Spacer()
                     queueHeaderActions(rows)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Queue")
+                    Text("Queue").foregroundStyle(.textMuted)
                     queueHeaderActions(rows).frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
@@ -382,7 +382,7 @@ private struct QueueItemLabel: View {
 
     var body: some View {
         TrackRowLabel(trackGuid: item.trackGuid, title: item.title, isExplicit: item.isExplicit, subtitle: item.creditLine?.text ?? "",
-                      cover: item.cover, duration: nil, subtitleIsMuted: item.creditLine?.fallback ?? false,
+                      cover: item.cover, duration: nil,
                       isPrivate: item.isPrivate, showsState: false)
     }
 }
@@ -434,7 +434,8 @@ private struct QueueSelectionBar: View {
     }
 
     private var removeButton: some View {
-        Button(role: .destructive) { run(selection.remove.action) } label: {
+        // The destructive role replaces the tint with the system red, which has 3.36:1 on the light bar.
+        Button { run(selection.remove.action) } label: {
             Text(selection.remove.label).frame(minWidth: 44, minHeight: 44)
         }
         .tint(Color(token: ColorTokens.danger))

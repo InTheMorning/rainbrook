@@ -91,7 +91,7 @@ private struct PersonalPlaylistContent: View, Equatable {
                 ForEach(input.errors, id: \.self) { Text($0).foregroundStyle(Color(token: ColorTokens.danger)) }
                 tracksSection(playlist, rows: rows, shownRows: shownRows, showAllTitle: showsAll ? nil : section.showAllTitle)
             } else {
-                Text("This playlist was deleted.").foregroundStyle(.secondary)
+                Text("This playlist was deleted.").foregroundStyle(.textMuted)
             }
         }
         .earlyCoverList(EarlyCoverRow.rows(shownRows, id: \.id, width: 48) { $0.entry.track.cover })
@@ -142,7 +142,7 @@ private struct PersonalPlaylistContent: View, Equatable {
             }
         } footer: {
             if let total = pageTotalText(durations: rows.map { $0.entry.track.durationSeconds }, language: appLanguage) {
-                Text(total).foregroundStyle(.secondary)
+                Text(total).foregroundStyle(.textMuted)
             }
         }
     }
@@ -269,7 +269,6 @@ private struct PersonalTrackRow: View {
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title, isExplicit: row.entry.track.isExplicit,
                                   subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track, language: appLanguage).secondLine) ?? "" : row.entry.track.creditLine?.text ?? "", cover: row.entry.track.cover,
                                   duration: row.entry.track.durationSeconds.map(Int.init), layout: .manyReleases,
-                                  subtitleIsMuted: !row.entry.track.isPrivate && row.entry.track.creditLine?.fallback == true,
                                   isPrivate: row.entry.track.isPrivate,
                                   addTarget: .tracks(tracks: [row.entry.track]), anchorID: row.id,
                                   more: { showingMore = true }, selecting: selecting)

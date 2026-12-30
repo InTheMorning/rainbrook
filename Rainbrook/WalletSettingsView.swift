@@ -38,9 +38,9 @@ struct WalletSettingsView: View {
                 }
             } footer: {
                 if isConnected {
-                    Text("The boost settings are on the Boosts screen.")
+                    Text("The boost settings are on the Boosts screen.").foregroundStyle(.textMuted)
                 } else {
-                    Text("Copy the connection text from your wallet, then tap Paste. Or scan its connection QR code.")
+                    Text("Copy the connection text from your wallet, then tap Paste. Or scan its connection QR code.").foregroundStyle(.textMuted)
                 }
             }
             if isConnected {
@@ -82,10 +82,10 @@ struct WalletSettingsView: View {
 
     @ViewBuilder
     private func connectedRows(summary: WalletSummary, status: String?, warning: String?, isTesting: Bool) -> some View {
-        LabeledContent("Relay", value: summary.relayHost)
-        LabeledContent("Wallet", value: summary.walletKeyPrefix + "…")
+        LabeledContent(appText("Relay"), mutedValue: summary.relayHost)
+        LabeledContent(appText("Wallet"), mutedValue: summary.walletKeyPrefix + "…")
         if let lud16 = summary.lud16 {
-            LabeledContent("Address", value: lud16)
+            LabeledContent(appText("Address"), mutedValue: lud16)
         }
         Button {
             Task { await model.test() }
@@ -107,9 +107,11 @@ struct WalletSettingsView: View {
     }
 
     private var disconnectButton: some View {
-        Button("Disconnect", role: .destructive) {
+        // With the destructive role, the button has the system red and not the token.
+        Button("Disconnect") {
             showingDisconnectConfirmation = true
         }
+        .tint(Color.danger)
         .accessibilityIdentifier("walletDisconnect")
         .confirmationDialog(
             "Disconnect the wallet?",

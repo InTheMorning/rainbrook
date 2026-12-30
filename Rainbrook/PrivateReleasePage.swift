@@ -65,14 +65,14 @@ struct LibraryReleasePage: View {
                 let episodes = tracks
                 ForEach(episodes) { track in trackRow(track, in: episodes).earlyCoverRow(track.id) }
                 Text(appText("%lld episodes", count: episodes.count))
-                    .font(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden)
+                    .font(.footnote).foregroundStyle(.textMuted).listRowSeparator(.hidden)
             } else {
                 let rows = shownTracks
                 LibraryListSections(rows: rows, sort: .aToZ, view: .rows, keepsOrder: true) { track in
                     trackRow(track, in: rows)
                 }
                 if let total = pageTotalText(durations: tracks.map { $0.durationSeconds }, language: appLanguage) {
-                    Text(total).font(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden)
+                    Text(total).font(.footnote).foregroundStyle(.textMuted).listRowSeparator(.hidden)
                 }
             }
         }

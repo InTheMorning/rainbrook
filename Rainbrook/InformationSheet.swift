@@ -41,12 +41,12 @@ struct InformationSheet: View {
     private var loadState: some View {
         switch trackView?.state {
         case .failed(let text):
-            Text(text).foregroundStyle(.secondary)
+            Text(text).foregroundStyle(.textMuted)
             if let label = trackView?.retryText, let retry {
                 Button(label, action: retry)
             }
         case .idle:
-            if let text = trackView?.emptyText { Text(text).foregroundStyle(.secondary) }
+            if let text = trackView?.emptyText { Text(text).foregroundStyle(.textMuted) }
         case .loading, .paused, nil:
             ProgressView().accessibilityLabel("Loading")
         }
@@ -63,7 +63,7 @@ private struct InformationLinksSection: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        Section(links.title) {
+        Section(mutedTitle: links.title) {
             ForEach(Array(links.rows.enumerated()), id: \.offset) { _, row in
                 let layout = dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
@@ -90,13 +90,13 @@ private struct InformationPaymentsSection: View {
     var body: some View {
         let labels = PaymentRecipientLabels(copy: payments.copyLabel, type: payments.typeLabel,
                                             customKey: payments.customKeyLabel, customValue: payments.customValueLabel)
-        Section(payments.title) {
-            if let note = payments.note { Text(note).foregroundStyle(.secondary) }
-            if let fromRelease = payments.fromRelease { Text(fromRelease).foregroundStyle(.secondary) }
+        Section(mutedTitle: payments.title) {
+            if let note = payments.note { Text(note).foregroundStyle(.textMuted) }
+            if let fromRelease = payments.fromRelease { Text(fromRelease).foregroundStyle(.textMuted) }
             ForEach(Array(payments.blocks.enumerated()), id: \.offset) { _, block in
                 Text(block.label).font(.subheadline.bold()).accessibilityAddTraits(.isHeader)
                 if let emptyText = block.emptyText {
-                    Text(emptyText).foregroundStyle(.secondary)
+                    Text(emptyText).foregroundStyle(.textMuted)
                 } else {
                     InformationPaymentRoutes(routes: block.routes, labels: labels)
                 }
@@ -107,7 +107,7 @@ private struct InformationPaymentsSection: View {
             ForEach(Array(payments.timeSplits.enumerated()), id: \.offset) { _, split in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(split.rangeText).font(.subheadline.bold())
-                    if let label = split.blockLabel { Text(label).foregroundStyle(.secondary) }
+                    if let label = split.blockLabel { Text(label).foregroundStyle(.textMuted) }
                 }
                 .accessibilityElement(children: .combine)
                 switch split.recipients {
@@ -119,10 +119,10 @@ private struct InformationPaymentsSection: View {
                             BrowserArtwork(cover: Cover(imageUrl, source: .index), color: ColorTokens.track)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(title).font(.headline)
-                                if let artist { Text(artist).foregroundStyle(.secondary) }
+                                if let artist { Text(artist).foregroundStyle(.textMuted) }
                                 Text(percentage).monospacedDigit()
-                                if let start { Text(start).foregroundStyle(.secondary) }
-                                if let status, status != title { Text(status).foregroundStyle(.secondary) }
+                                if let start { Text(start).foregroundStyle(.textMuted) }
+                                if let status, status != title { Text(status).foregroundStyle(.textMuted) }
                             }
                         }
                     }
@@ -137,7 +137,7 @@ private struct InformationCreditsSection: View {
     let open: (BrowserRoute) -> Void
 
     var body: some View {
-        Section(credits.title) {
+        Section(mutedTitle: credits.title) {
             ForEach(Array(credits.rows.enumerated()), id: \.offset) { _, row in
                 VStack(alignment: .leading, spacing: 4) {
                     InformationRouteRow(target: row.target, open: open) {
@@ -150,7 +150,7 @@ private struct InformationCreditsSection: View {
                                     LinkStateDot(marker: row.marker, color: ColorTokens.person)
                                     Text(row.name).font(.headline)
                                 }
-                                if let role = row.roleText { Text(role).foregroundStyle(.secondary) }
+                                if let role = row.roleText { Text(role).foregroundStyle(.textMuted) }
                             }
                         }
                         .accessibilityElement(children: .combine)
@@ -182,7 +182,7 @@ private struct InformationRouteRow<Label: View>: View {
                 HStack {
                     label()
                     Spacer(minLength: 8)
-                    Image(systemName: "chevron.forward").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Image(systemName: "chevron.forward").foregroundStyle(.textMuted).accessibilityHidden(true)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())

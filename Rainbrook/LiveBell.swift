@@ -17,7 +17,7 @@ struct LiveBellButton: View {
             Button { change(to: !on) } label: {
                 Image(systemName: on ? "bell.fill" : "bell")
                     .font(.system(size: glyphSize))
-                    .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(on ? Color.accentColor : Color.textMuted)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }

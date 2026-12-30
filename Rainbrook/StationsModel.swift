@@ -14,7 +14,11 @@ final class StationsModel {
     private var commands: StationCommands?
     private var revision: UInt64 = 0
     /// It gives the times to send Close to the lib (ADR 0053, energy audit item D1).
-    private var playRequest = StationPlayRequest()
+    private var playRequest = StationPlayRequest() {
+        didSet { waitingStation.send(playRequest.id) }
+    }
+    /// The station that `playSelected` waits for.
+    private let waitingStation = ValueUpdates<String?>(nil)
     private let store = StationStore()
 
     private init() {
@@ -102,10 +106,7 @@ final class StationsModel {
         guard !Task.isCancelled, commands != nil else { return }
         playRequest.start(id: id, revision: revision)
         await send(.play(id: id, nowMs: SearchListRunner.nowMs(), unixSecs: Self.unixSecs()))
-        while playRequest.id == id, !Task.isCancelled {
-            do { try await Task.sleep(for: .milliseconds(25)) }
-            catch { return }
-        }
+        await waitingStation.wait { $0 != id }
     }
 }
 #endif

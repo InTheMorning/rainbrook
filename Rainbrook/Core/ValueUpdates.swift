@@ -29,4 +29,12 @@ public final class ValueUpdates<Value: Equatable & Sendable> {
         }
         return (value, stream)
     }
+
+    /// Waits until the value meets the condition. A change that a later change replaces also counts. A cancelled task
+    /// stops the wait.
+    public func wait(until condition: (Value) -> Bool) async {
+        let (value, changes) = subscription()
+        if condition(value) { return }
+        for await next in changes where condition(next) { return }
+    }
 }

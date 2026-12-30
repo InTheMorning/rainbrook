@@ -204,7 +204,7 @@ func performMoreAction(_ action: MoreAction, item: LibraryMoreItem, player: Radi
 @MainActor
 func addToLibrary(target: LibraryAddTarget, client: MusicIndexClient,
                   library: LibraryModel, downloads: DownloadModel, undoCenter: UndoCenter,
-                  download: Bool = false) async throws {
+                  download: Bool = false, selected: Int? = nil) async throws {
     let items = try await client.libraryItems(for: target)
     try Task.checkCancellation()
     let release: LibraryRelease?
@@ -216,7 +216,7 @@ func addToLibrary(target: LibraryAddTarget, client: MusicIndexClient,
     performLibraryAction(download ? .download : .addToLibrary, release: release, tracks: tracks,
                          titles: release.map { [$0.title] } ?? tracks.map(\.title),
                          unit: release == nil ? .track : .release,
-                         library: library, downloads: downloads, undoCenter: undoCenter)
+                         library: library, downloads: downloads, undoCenter: undoCenter, selected: selected)
     if let error = library.error { throw NSError(domain: error, code: 1) }
 }
 

@@ -247,7 +247,6 @@ enum AccessibilityAuditBaseline {
         // The line about the follows is behind the mini player.
         .init(screen: "live-reminders-stations", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-stations", type: "contrast", element: "48 '' 'Stations'"),
-        .init(screen: "live-reminders-stations", type: "contrast", element: "none"),
         .init(screen: "live-reminders-stations", type: "contrast",
               element: "48 '' 'Follow an artist in Search to see their live items here.'"),
         .init(screen: "live-reminders-stations", type: "textClipped", element: "48 '' 'Test Station'"),

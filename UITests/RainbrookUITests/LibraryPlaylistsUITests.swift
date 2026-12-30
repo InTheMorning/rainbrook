@@ -437,7 +437,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         attach(app, "search-browse-release-page-\(view.lowercased())")
         XCTAssertTrue(opened, "\(view): the tap on the first release did not open one page above Search.")
         guard opened else { return }
-        if audits { try auditAccessibility(of: app, screen: "search-browse-release-\(view.lowercased())") }
+        if audits { try auditAccessibility(of: app, screen: "search-browse-release-\(view.lowercased())", contrastAlone: true) }
         back.tap()
         let returned = viewMenu.waitForExistence(timeout: 10) && first.waitForExistence(timeout: 10)
         attach(app, "search-browse-releases-back-\(view.lowercased())")

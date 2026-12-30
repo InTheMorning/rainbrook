@@ -136,8 +136,8 @@ struct LibraryReleasePage: View {
         guard hasFeedPage else { return }
         let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
         feedRunner = runner
-        let explicitItems = PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
-        await runner.follow(kind: .release, feedGuid: feedGuid, group: .podcast, explicitItems: explicitItems,
+        await runner.follow(kind: .release, feedGuid: feedGuid, group: .podcast,
+                            showExplicit: SavedCatalogFilter.shared.showExplicit, savedItems: library.savedItemsUpdates,
                             client: follows.client, scene: .shared) { feedPage = $0 }
     }
 

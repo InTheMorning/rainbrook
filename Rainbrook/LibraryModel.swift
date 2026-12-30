@@ -6,7 +6,12 @@ import RainbrookCore
 
 @MainActor
 final class LibraryModel: ObservableObject {
-    @Published private(set) var contents: MusicIndexFFI.LibraryView
+    /// Each change of the Library sets the contents after the model has the change.
+    @Published private(set) var contents: MusicIndexFFI.LibraryView {
+        didSet { savedItemsUpdates.send(model.savedItems()) }
+    }
+    /// The open feed pages follow the saved items (musicindex ADR 0164 R-EXPLICIT-3 item 5).
+    let savedItemsUpdates: ValueUpdates<SavedItems>
     @Published private(set) var error: String?
     private var model: MusicIndexFFI.LibraryModel
     private var io: LibraryIO
@@ -37,6 +42,7 @@ final class LibraryModel: ObservableObject {
         self.io = io
         model = io.model
         contents = model.view(language: appLanguage)
+        savedItemsUpdates = ValueUpdates(model.savedItems())
         runner = ListRunner(list: io, http: client.http)
     }
 

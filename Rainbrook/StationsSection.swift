@@ -121,12 +121,12 @@ struct StationsSection: View {
                     if isPlaying { NowPlayingBars().accessibilityHidden(true) }
                     Text(station.name).fontWeight(.medium)
                 }
-                .foregroundStyle(isPlaying ? Color.accentColor : isOffAir ? Color.secondary : Color.primary)
+                .foregroundStyle(isPlaying ? Color.accentColor : isOffAir ? Color(token: ColorTokens.textMuted) : Color.primary)
                 Group {
                     if isPlaying { Text("Playing") } else { stationState(station) }
                 }
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(token: ColorTokens.textMuted))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

@@ -766,11 +766,12 @@ private struct BrowserPage: View {
 
     /// The page hides explicit tracks, so the app reads the release again to save each track (musicindex ADR 0164
     /// R-EXPLICIT-3 item 10).
-    private func addWholeRelease(feedGuid: String, group: MediumGroup) {
+    private func addWholeRelease(feedGuid: String, group: MediumGroup, download: Bool, selected: Int) {
         operation = Task { @MainActor in
             do {
                 try await addToLibrary(target: .releaseFeed(feedGuid: feedGuid, group: group), client: follows.client,
-                                       library: library, downloads: downloads, undoCenter: undoCenter)
+                                       library: library, downloads: downloads, undoCenter: undoCenter,
+                                       download: download, selected: selected)
             } catch {
                 // The page shows the error of the Library itself.
                 if !Task.isCancelled, library.error == nil { failure = appText("musicindex is not available") }
@@ -789,9 +790,10 @@ private struct BrowserPage: View {
         // R-NOTICE-6 item 3). For Add to Library, one release is one item (item 2). The queue takes no blocked track.
         let selected = pageRelease != nil && action == .addToLibrary ? 1
             : action == .playNext || action == .addToQueue ? rows.count { $0.row.playBlock == nil } : rows.count
-        if action == .addToLibrary, anchorID == nil, pageRelease == nil, let page, page.canAddRelease,
+        if anchorID == nil, pageRelease == nil, let page, page.savesHiddenTracks(action),
            let feedGuid = route.libraryFeedGuid {
-            addWholeRelease(feedGuid: feedGuid, group: page.group)
+            addWholeRelease(feedGuid: feedGuid, group: page.group, download: action == .download,
+                            selected: action == .download ? rows.count : 1)
             return
         }
         operation = Task { @MainActor in
@@ -849,7 +851,8 @@ private struct BrowserPage: View {
                 let runner = ListRunner(list: FeedPage(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
                 pageRunner = runner
                 await runner.follow(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid, group: open.group,
-                                    explicitItems: explicitItems, client: follows.client, scene: .shared) { view in
+                                    showExplicit: SavedCatalogFilter.shared.showExplicit, savedItems: library.savedItemsUpdates,
+                                    client: follows.client, scene: .shared) { view in
                     page = view
                     isLoading = view.header == nil && view.state == .loading
                     if case .failed = view.state { isUnavailable = true } else { isUnavailable = false }

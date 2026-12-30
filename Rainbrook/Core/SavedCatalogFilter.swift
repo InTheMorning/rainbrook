@@ -26,14 +26,16 @@ public final class SavedCatalogFilter {
     public private(set) var fields = FilterFields(search: [:], lists: [:])
     private let defaults: UserDefaults
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
-    @ObservationIgnored private var subscribers: [UUID: AsyncStream<ListFilter>.Continuation] = [:]
+    @ObservationIgnored private let updates: ValueUpdates<ListFilter>
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let stored = Self.storedText(in: defaults)
         text = stored
-        filter = Self.listFilter(text: stored, fields: FilterFields(search: [:], lists: [:]),
-                                 showExplicit: defaults.bool(forKey: Self.showExplicitKey))
+        let filter = Self.listFilter(text: stored, fields: FilterFields(search: [:], lists: [:]),
+                                     showExplicit: defaults.bool(forKey: Self.showExplicitKey))
+        self.filter = filter
+        updates = ValueUpdates(filter)
         appliesToPublicPlaylists = defaults.object(forKey: Self.publicPlaylistsKey) == nil
             || defaults.bool(forKey: Self.publicPlaylistsKey)
         observer = NotificationCenter.default.addObserver(
@@ -45,7 +47,6 @@ public final class SavedCatalogFilter {
 
     isolated deinit {
         if let observer { NotificationCenter.default.removeObserver(observer) }
-        for subscriber in subscribers.values { subscriber.finish() }
     }
 
     /// A stored text can have the curved quotes of the iOS keyboard, which the parser does not read.
@@ -104,7 +105,7 @@ public final class SavedCatalogFilter {
         let next = Self.listFilter(text: text, fields: fields, showExplicit: showExplicit)
         guard next != filter else { return }
         filter = next
-        for subscriber in subscribers.values { subscriber.yield(next) }
+        updates.send(next)
     }
 
     /// The reason why a track with this mark does not play, or nil (musicindex ADR 0164 R-EXPLICIT-3 item 7).
@@ -113,13 +114,5 @@ public final class SavedCatalogFilter {
     }
 
     /// Gives the current filter and the stream of its changes.
-    public func subscription() -> (ListFilter, AsyncStream<ListFilter>) {
-        let id = UUID()
-        let (stream, continuation) = AsyncStream.makeStream(of: ListFilter.self)
-        subscribers[id] = continuation
-        continuation.onTermination = { [weak self] _ in
-            Task { @MainActor [weak self] in self?.subscribers[id] = nil }
-        }
-        return (filter, stream)
-    }
+    public func subscription() -> (ListFilter, AsyncStream<ListFilter>) { updates.subscription() }
 }

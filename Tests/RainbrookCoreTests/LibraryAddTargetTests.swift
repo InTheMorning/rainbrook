@@ -129,6 +129,46 @@ final class LibraryAddTargetTests: XCTestCase {
         }
     }
 
+    /// musicindex ADR 0164 R-EXPLICIT-3 item 5: a Library change goes to each open page, and a removal hides the rows again.
+    func testALibraryChangeGoesToEachOpenPage() async throws {
+        let album = #"{"data":{"feed_guid":"r","title":"Release","tracks":[{"track_guid":"t","title":"Track","explicit":false},{"track_guid":"hidden","title":"Hidden","explicit":true}]}}"#
+        let hidden = track.replacingOccurrences(of: "\"t\"", with: "\"hidden\"")
+        let empty = SavedItems(feedGuids: [], tracks: [:])
+        let updates = await ValueUpdates(empty)
+        let pages = [PageRecord(), PageRecord()]
+        let answers = [answer(album), answer(track), answer(hidden, explicit: true)]
+        let tasks = pages.map { record in
+            Task { @MainActor in
+                let http = FakeMusicIndexHTTP(answers)
+                let runner = ListRunner(list: FeedPage(baseUrl: "https://example.org"), http: http)
+                await runner.follow(kind: .release, feedGuid: "r", group: .music, showExplicit: false, savedItems: updates,
+                                    client: nil, scene: SceneActivity(isActive: true)) { record.page = $0 }
+            }
+        }
+        defer { tasks.forEach { $0.cancel() } }
+        for page in pages { try await page.wait(for: ["t"]) }
+        await updates.send(SavedItems(feedGuids: ["r"], tracks: [:]))
+        for page in pages { try await page.wait(for: ["t", "hidden"]) }
+        let block = await pages[0].page?.rows.last?.playBlock
+        XCTAssertNotNil(block)
+        await updates.send(empty)
+        for page in pages { try await page.wait(for: ["t"]) }
+    }
+
+    @MainActor private final class PageRecord {
+        var page: FeedPageView?
+        nonisolated init() {}
+
+        func wait(for tracks: [String]) async throws {
+            for _ in 0..<200 {
+                if page?.rows.compactMap(\.item?.trackGuid) == tracks { return }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTFail("musicindex ADR 0164 R-EXPLICIT-3 item 5: the open page shows \(String(describing: page?.rows.map(\.item?.trackGuid))), "
+                    + "not \(tracks). Send each change of the saved items to the page in ListRunner.follow.")
+        }
+    }
+
     func testReleaseWithOneExplicitTrackGivesANoteAndAnAddSavesEachTrack() async throws {
         let album = #"{"data":{"feed_guid":"r","title":"Release","tracks":[{"track_guid":"t","title":"Track","explicit":false},{"track_guid":"hidden","title":"Hidden","explicit":true}]}}"#
         let http = FakeMusicIndexHTTP([answer(album), answer(track)])
@@ -145,6 +185,7 @@ final class LibraryAddTargetTests: XCTestCase {
         // musicindex ADR 0164 R-EXPLICIT-3 item 10: the page that hides a track gives no release. The app reads the page
         // again and saves each track with its mark.
         XCTAssertTrue(page.canAddRelease)
+        XCTAssertEqual(Set(MoreAction.allCases.filter(page.savesHiddenTracks)), [.addToLibrary, .download])
         let target = LibraryAddTarget.releaseFeed(feedGuid: "r", group: .music)
         XCTAssertThrowsError(try libraryAddItems(target: target, page: page)) {
             XCTAssertEqual($0 as? LibraryAddError, .HiddenTracks)
@@ -156,6 +197,9 @@ final class LibraryAddTargetTests: XCTestCase {
         guard case .release(let release) = added else { return XCTFail("Expected a release") }
         XCTAssertEqual(release.tracks.map(\.trackGuid), ["t", "hidden"])
         XCTAssertEqual(release.tracks.map(\.isExplicit), [false, true])
+        // Download All selected the one track that shows. The Library gets the complete release.
+        let addition = LibraryAddition(release: release, tracks: release.tracks, isDownload: true, selected: page.rows.count)
+        XCTAssertEqual(addition.libraryEvents(number: 1), [.addRelease(release: release)])
     }
 
     func testTrackTargetSendsItsGuidAndReadsOnlyThatTrack() async throws {

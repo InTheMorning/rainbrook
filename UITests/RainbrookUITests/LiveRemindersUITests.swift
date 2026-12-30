@@ -59,7 +59,7 @@ final class LiveRemindersUITests: XCTestCase {
         XCTAssertTrue(nextRow.firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Play, Weekly Livestream"].firstMatch.exists)
         attachShot(of: app, name: "live-reminders-show-next")
-        try auditAccessibility(of: app, screen: "live-reminders-show-next", types: Self.repeatableTypes)
+        try auditAccessibility(of: app, screen: "live-reminders-show-next", types: Self.repeatableTypes, contrastAlone: true)
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["addStation"].firstMatch.waitForExistence(timeout: 10))
         openShow(of: "Quiet Harbor Talk, Off air", in: app)
@@ -69,7 +69,7 @@ final class LiveRemindersUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(
             NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Live now", "Next:")).firstMatch.exists)
         attachShot(of: app, name: "live-reminders-show-quiet")
-        try auditAccessibility(of: app, screen: "live-reminders-show-quiet", types: Self.repeatableTypes)
+        try auditAccessibility(of: app, screen: "live-reminders-show-quiet", types: Self.repeatableTypes, contrastAlone: true)
         app.navigationBars.buttons.firstMatch.tap()
 
         // The Library page of a saved show is a show page too.
@@ -82,7 +82,7 @@ final class LiveRemindersUITests: XCTestCase {
         XCTAssertTrue(live.waitForExistence(timeout: 10))
         XCTAssertTrue(playLive.exists)
         attachShot(of: app, name: "live-reminders-library-show")
-        try auditAccessibility(of: app, screen: "live-reminders-library-show", types: Self.repeatableTypes)
+        try auditAccessibility(of: app, screen: "live-reminders-library-show", types: Self.repeatableTypes, contrastAlone: true)
 
         app.tabBars.buttons["Settings"].firstMatch.tap()
         let notifications = app.buttons["settingsRow-Notifications"].firstMatch

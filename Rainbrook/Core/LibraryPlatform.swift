@@ -214,6 +214,12 @@ extension FeedPageView {
         }
     }
 
+    /// True when the page has hidden tracks and the action saves the complete release. The app then reads the release
+    /// again (musicindex ADR 0164 R-EXPLICIT-3 item 10). Its blocked tracks do not download (item 7).
+    public func savesHiddenTracks(_ action: MoreAction) -> Bool {
+        (action == .addToLibrary || action == .download) && hiddenCount > 0 && canAddRelease
+    }
+
     /// A playlist row that ended without a track does not make the list incomplete. A release page that hides explicit
     /// tracks gives no release, but its actions can use the tracks that show (musicindex ADR 0164 R-EXPLICIT-3 item 4).
     private static func hasAllTracks(page: FeedPageView?, release: LibraryRelease?) -> Bool {

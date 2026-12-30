@@ -534,13 +534,19 @@ extension ListRunner where List == FeedPage {
     }
 
     /// Reads the page until the task ends, and gives each view. No request goes while the app is not active.
+    /// Each change of the saved items goes to the open page (musicindex ADR 0164 R-EXPLICIT-3 item 5).
     public func follow(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup,
-                       explicitItems: PageExplicitItems, client: MusicIndexClient?, scene: SceneActivity,
-                       receive: @MainActor (FeedPageView) -> Void) async {
+                       showExplicit: Bool, savedItems: ValueUpdates<SavedItems>, client: MusicIndexClient?,
+                       scene: SceneActivity, receive: @MainActor (FeedPageView) -> Void) async {
         let updates = views
+        let (saved, savedChanges) = await savedItems.subscription()
         await sendState(of: scene)
-        await openPage(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group, explicitItems: explicitItems,
-                       client: client)
+        await openPage(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group,
+                       explicitItems: PageExplicitItems(show: showExplicit, saved: saved), client: client)
+        let savedTask = Task {
+            for await saved in savedChanges { send(.explicitItems(show: showExplicit, saved: saved)) }
+        }
+        defer { savedTask.cancel() }
         await withCancellationOffActor {
             for await view in updates {
                 guard !Task.isCancelled else { break }

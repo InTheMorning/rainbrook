@@ -63,6 +63,11 @@ R-UICHECK-5). The gate is a ratchet ([UI check task 002](../tasks/ui-check-task-
   line in the same commit.
 - A line `AUDIT-SKIP` is a contrast issue of a disabled control, and it does not fail the test.
 
+In one pass of all types, a contrast issue can have no element. Then the test cannot name the control, and it cannot see
+that the control is disabled. The cause in XCTest is not known. The parameter `contrastAlone` examines contrast in its
+own pass and gives the element. The audits of the pages with a disabled **Play** button use it. On six other screens, a
+baseline line with the element `none` hides the names of such issues.
+
 The audit of the queue screen leaves out the types `dynamicType` and `textClipped`. They stop at the 15 s limit
 of XCTest on an x86sim device. After a change to the queue screen, take a shot of it at the largest text size and
 examine the text.

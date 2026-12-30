@@ -174,6 +174,30 @@ extension LibraryRelease {
     public static func forActions(feedGuid: String, page: FeedPageView?, library: [LibraryRelease]) -> LibraryRelease? {
         page.flatMap { LibraryRelease(feedGuid: feedGuid, page: $0) } ?? library.first { $0.feedGuid == feedGuid }
     }
+
+    /// The stored tracks as the rows of the release page while the index gives no answer (ADR 0044 item 54).
+    public func storedRows(showExplicit: Bool) -> [FeedPageRow] {
+        tracks.enumerated().map { index, track in
+            let artist = track.artist.isEmpty ? nil : track.artist
+            let item = FeedPageItem(isExplicit: track.isExplicit, group: track.group, feedGuid: track.feedGuid,
+                                    trackGuid: track.trackGuid, title: track.title, artist: artist,
+                                    imageUrl: track.artworkUrl, audioUrl: track.audioUrl, candidates: track.candidates,
+                                    versions: track.versions, durationSecs: track.durationSeconds, pubDate: track.pubDate)
+            return FeedPageRow(playBlock: playBlock(isExplicit: track.isExplicit, showExplicit: showExplicit),
+                               isExplicit: track.isExplicit, id: UInt64(index), feedGuid: track.feedGuid,
+                               trackGuid: track.trackGuid, title: track.title, titleIsFallback: false, artist: artist,
+                               artistIsFallback: false, durationSecs: track.durationSeconds, imageUrl: track.artworkUrl,
+                               pending: false, item: item, queueIndex: nil)
+        }
+    }
+}
+/// The actions of a page while the index gives no answer. `rows` are the rows that the page shows: the stored tracks of
+/// a Library release, or no row (ADR 0044 item 54).
+public func pageActionsWithNoAnswer(kind: PageKind, rows: [FeedPageRow], downloads: PageDownloads?,
+                                    library: PageLibrary?) -> PageActions {
+    pageActions(kind: kind, canPlay: rows.queue() != nil, hasFunding: false, hasInformation: false,
+                trackCount: UInt32(clamping: rows.count), downloads: downloads, library: library, privateFeed: false,
+                language: appLanguage)
 }
 extension MusicIndexFFI.LibraryView {
     /// The medium group of a feed in the Library, from its release or from one of its single tracks. Nil when the

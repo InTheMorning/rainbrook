@@ -51,6 +51,9 @@
   with its word cut the name of a label in Search to "Test Recor…".
 - Revised: 2026-12-28. Items 47 to 49: an addition of more than one item shows the addition pill with **Undo**.
   Source: musicindex ADR 0174 R-NOTICE-6.
+- Orchestrator choice, 2026-12-30, the new item 54: a Library release with no answer of the index keeps the actions of
+  its stored tracks. The stored rows are a choice of this session, because Play, **Select** and **Reverse** need them.
+  Open for the operator.
 - Bar: difficult to change. The record adds two stores on the phone, the Library and the personal playlists, and a
   folder of downloaded audio. A later change of their format needs a migration of the data of the listener.
 - Revised: 2026-12-18. Item 17 cites musicindex ADR 0166 R-PAGEHEADER-4 item 1 for a page: the page has no
@@ -341,6 +344,15 @@
 53. A row has one label view, `LibraryItemLabel`. A wrapper adds the tap action, the selection circle, **More** and
     **Follow**. A screen does not draw the artwork, the icons or the duration of a row itself.
 
+### A release page with no answer of the index
+
+54. While the index gives no answer, the page of a public release or a public show in the Library shows its stored
+    tracks as its rows. A tap on a row plays the page from that track.
+    - `pageActions` gets `canPlay` from the stored tracks. Thus Play, Shuffle and ⋯ have the actions that the crate
+      gives for these tracks (musicindex ADR 0166 R-PAGEHEADER-3), and the app adds no rule.
+    - An action on these rows uses the stored tracks and reads no page from the index.
+    - The answer of the index replaces the stored rows and ends a selection.
+
 ## Alternatives Considered
 
 ### The follows stay the Library
@@ -434,6 +446,8 @@ ADR 0080 R-LIST-2 does. Only the queue screen has it at the right side (musicind
 - `LibraryItemStateTests`: each of the seven states of item 15 gives its symbol. The case file
   `api/cases/download/item-state-cases.json` of musicindex-lib gives the color role, the tap and the word of each
   state. An item in the Library with a file gives **Downloaded**. A release follows the sequence of item 15.
+- `TrackSectionTests`: the stored tracks of a release with no answer of the index give rows that play, and ⋯ has
+  **Add to Queue** (item 54).
 - `LibraryAddTargetTests`: an add from a row with track data makes no request. An add from a row with no track
   data reads the feed and gives the Library item.
 - `PlaylistsSegmentTests`: the segments of item 35 in their sequence, the tab opens on **Public**, and **Queue** has

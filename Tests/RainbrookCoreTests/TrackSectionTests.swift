@@ -132,6 +132,44 @@ final class TrackSectionTests: XCTestCase {
         XCTAssertEqual(menu([("blocked", .explicitSetting)]), [])
     }
 
+    /// ADR 0044 item 54: with no answer of the index, the stored tracks of a Library release give the rows and the
+    /// actions of its page.
+    func testStoredTracksGiveTheActionsWithNoAnswerOfTheIndex() throws {
+        func track(_ guid: String, explicit: Bool = false) -> LibraryTrack {
+            var track = LibraryTrack(group: .music, feedGuid: "r", trackGuid: guid, title: "Track \(guid)", artist: "",
+                                     releaseTitle: "Release", typeWord: "EP", durationSeconds: 42,
+                                     audioURL: URL(string: "https://example.org/\(guid).mp3")!)
+            track.isExplicit = explicit
+            return track
+        }
+        func actions(_ rows: [FeedPageRow], state: LibraryItemState = .inLibrary) -> PageActions {
+            let downloads = pageDownloads(tracks: rows.map { ($0.trackGuid, $0.playBlock) }, trackCount: rows.count) { _ in state }
+            return pageActionsWithNoAnswer(kind: .release, rows: rows, downloads: downloads,
+                                           library: PageLibrary(inLibrary: true, canAdd: false))
+        }
+        let release = LibraryRelease(group: .music, feedGuid: "r", title: "Release", artist: "Artist", typeWord: "EP",
+                                     tracks: [track("blocked", explicit: true), track("a"), track("b")])
+        let found = try XCTUnwrap(LibraryRelease.forActions(feedGuid: "r", page: nil, library: [release]))
+        let rows = found.storedRows(showExplicit: false)
+        XCTAssertEqual(rows.map(\.trackGuid), ["blocked", "a", "b"])
+        XCTAssertEqual(rows.map(\.playBlock), [.explicitSetting, nil, nil])
+        let queue = try XCTUnwrap(rows.queue(startingAt: 2))
+        XCTAssertEqual(queue.items.map(\.trackGuid), ["a", "b"])
+        XCTAssertEqual(queue.start, 1)
+
+        let open = actions(rows)
+        XCTAssertEqual(open.play, .available)
+        for item in [PageMenuItem.playNext, .addToQueue, .download, .addToPlaylist, .select, .removeFromLibrary] {
+            XCTAssertTrue(open.menu.contains(item), "\(item)")
+        }
+        XCTAssertFalse(actions(rows, state: .downloaded).menu.contains(.download))
+
+        let blocked = actions(Array(rows.prefix(1)))
+        XCTAssertEqual(blocked.play, .notAvailable)
+        XCTAssertFalse(blocked.menu.contains(.addToQueue))
+        XCTAssertFalse(actions([]).menu.contains(.addToQueue))
+    }
+
     /// musicindex ADR 0054 R-LIST-14 items 1 to 3: the visible word is "Reverse". The name of the sequence is only the
     /// accessible name, and the check mark is the reversed state.
     func testReverseItemShowsTheWordAndNamesTheSequenceForAssistiveTechnology() {

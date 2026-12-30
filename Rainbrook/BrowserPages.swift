@@ -336,6 +336,8 @@ private struct BrowserPage: View {
                              remove: { act(.removeFromLibrary, rows: selectedRows, anchorID: selectedRows.first?.id) })
             }
         }
+        // The IDs of the stored rows and of the rows of the index can name different tracks.
+        .onChange(of: storedRelease == nil) { selection.end() }
         .contentReportSheet(report)
         .sheet(item: $playlistItem) { item in
             AddToPlaylistSheet(tracks: item.tracks, selected: item.selected) {}
@@ -398,7 +400,7 @@ private struct BrowserPage: View {
 
         if let failure { Text(failure).onAppear { AccessibilityNotification.Announcement(failure).post() } }
         if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
-        if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
+        if isLoading, pageRows.isEmpty { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
         if let follow = liveFollow {
             LiveItemsSection(title: appText("Live"), rows: follows.liveRows(for: follow), player: player)
         }
@@ -426,7 +428,7 @@ private struct BrowserPage: View {
                     clear()
                     if selection.isActive { selection.toggle(track.id, selectable: selectable) }
                     else if let reason = track.row.playBlock { undoCenter.notice(reason) }
-                    else if let queue = page.queue(startingAt: track.row.id) {
+                    else if let queue = pageRows.map(\.row).queue(startingAt: track.row.id) {
                         let pageTitle = page.header?.title ?? title
                         player.playContext(queue.items, at: queue.start, title: pageTitle, page: route.queuePage(title: pageTitle))
                     }
@@ -566,17 +568,15 @@ private struct BrowserPage: View {
                                trackCount: UInt32(clamping: trackCount), downloads: states,
                                library: pageLibrary, privateFeed: false, language: appLanguage)
         }
-        // With no answer of the index, a release of the Library keeps its removal and download actions.
+        // With no answer of the index, a release of the Library has the actions of its stored tracks.
         let saved = release.map { release in
             pageDownloads(tracks: release.tracks.map { ($0.trackGuid, playBlock(isExplicit: $0.isExplicit)) },
                           trackCount: release.tracks.count) { downloads.state(trackGuid: $0, library: library) }
         }
-        return pageActions(kind: headerKind, canPlay: false,
-                           hasFunding: !supportLinks.isEmpty, hasInformation: false, trackCount: UInt32(clamping: pageTrackCount),
-                           downloads: saved, library: pageLibrary, privateFeed: false, language: appLanguage)
+        return pageActionsWithNoAnswer(kind: headerKind, rows: pageRows.map(\.row), downloads: saved, library: pageLibrary)
     }
 
-    private var pageTrackCount: Int { page?.header == nil ? release?.tracks.count ?? pageRows.count : pageRows.count }
+    private var pageTrackCount: Int { pageRows.count }
 
     /// Nil for a page that is not a public release page (musicindex ADR 0166 R-PAGEHEADER-1 item 3).
     private var pageLibrary: PageLibrary? {
@@ -695,7 +695,7 @@ private struct BrowserPage: View {
             loadArtistItems { perform($0, pageTitle) }
         } else {
             clear()
-            perform(page?.items ?? [], pageTitle)
+            perform(pageRows.map(\.row).queue()?.items ?? [], pageTitle)
         }
     }
 
@@ -749,7 +749,12 @@ private struct BrowserPage: View {
         return guids
     }
 
-    private var pageRows: [PageTrack] { page?.rows.map { PageTrack(row: $0) } ?? [] }
+    /// The Library release that gives the rows while the index gives no answer (ADR 0044 item 54).
+    private var storedRelease: LibraryRelease? { page?.header == nil ? release : nil }
+    private var pageRows: [PageTrack] {
+        let rows = storedRelease?.storedRows(showExplicit: SavedCatalogFilter.shared.showExplicit) ?? page?.rows ?? []
+        return rows.map { PageTrack(row: $0) }
+    }
     private var selectable: Set<String> { Set(pageRows.filter { $0.row.item != nil }.map(\.id)) }
     private var selectedRows: [PageTrack] { pageRows.filter { selection.selected.contains($0.id) } }
     private var release: LibraryRelease? {
@@ -821,7 +826,7 @@ private struct BrowserPage: View {
                 if let pageRelease { tracks = pageRelease.tracks }
                 else if let page, page.release != nil {
                     tracks = affected.compactMap { LibraryTrack(item: $0.feedPageItem, page: page) }
-                } else if removing || action == .removeDownload {
+                } else if removing || action == .removeDownload || storedRelease != nil {
                     let guids = Set(affected.map(\.trackGuid))
                     tracks = library.contents.allTracks.filter { guids.contains($0.trackGuid) }
                 } else {

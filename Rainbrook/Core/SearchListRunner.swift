@@ -611,11 +611,19 @@ extension QueueItem {
 }
 
 extension FeedPageView {
+    public func queue(startingAt rowID: UInt64? = nil) -> (items: [QueueItem], start: Int)? {
+        rows.queue(startingAt: rowID)
+    }
+
+    public var items: [QueueItem] { queue()?.items ?? [] }
+}
+
+extension [FeedPageRow] {
     /// The queue of the page from the crate, which starts at the row or at the first playable row. A row with an item
     /// that the player refuses goes to the crate with no item, so the start position stays correct. Nil when no row
     /// can play, or when the selected row cannot play.
     public func queue(startingAt rowID: UInt64? = nil) -> (items: [QueueItem], start: Int)? {
-        let playable = rows.map { row in
+        let playable = map { row in
             var row = row
             if let item = row.item, !QueueItem.accepts(item) { row.item = nil }
             return row
@@ -623,8 +631,6 @@ extension FeedPageView {
         guard let queue = pageQueue(rows: playable, rowId: rowID) else { return nil }
         return (queue.items.compactMap(QueueItem.init), Int(queue.start))
     }
-
-    public var items: [QueueItem] { queue()?.items ?? [] }
 }
 
 extension FeedPageRow {

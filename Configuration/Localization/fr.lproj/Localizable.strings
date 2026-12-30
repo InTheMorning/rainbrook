@@ -287,15 +287,13 @@
 	<key>More</key>
 	<string>Plus</string>
 	<key>More from %@</key>
-	<string>Du même artiste
-%@</string>
+	<string>Continuer avec %@</string>
 	<key>More from This Album</key>
-	<string>Du même album</string>
+	<string>Continuer avec cet album</string>
 	<key>More from “%@”</key>
-	<string>Du même album
-« %@ »</string>
+	<string>Continuer avec « %@ »</string>
 	<key>More from…</key>
-	<string>Du même…</string>
+	<string>Continuer avec…</string>
 	<key>Move Down</key>
 	<string>Descendre</string>
 	<key>Move Up</key>

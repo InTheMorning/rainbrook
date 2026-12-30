@@ -51,11 +51,4 @@ final class AppTextTests: XCTestCase {
         XCTAssertEqual(unitWord(appText("%lld|sats", count: 21)), "sats")
         XCTAssertEqual(unitWord("sat"), "sat")
     }
-
-    func testALineBreakStartsTheSecondLineOfAMenuItem() {
-        XCTAssertEqual(menuLines("Du même artiste\nIndochine").title, "Du même artiste")
-        XCTAssertEqual(menuLines("Du même artiste\nIndochine").detail, "Indochine")
-        XCTAssertEqual(menuLines("More from Indochine").title, "More from Indochine")
-        XCTAssertNil(menuLines("More from Indochine").detail)
-    }
 }

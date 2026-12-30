@@ -47,8 +47,9 @@
 - Operator decision, 2026-12-29, relayed by the orchestrator session: the bar with three tools. The operator selected it
   from screenshots of four layouts. Operator words: "I agree with 2. Make the album icon have a cd/vinyl circle inside
   the square". The parts that the section "Open points" names are not a part of this decision.
-- Operator decision, 2026-12-29, relayed by the orchestrator session: the French texts of **More from…**. "Plus de" can
-  mean "no more", and a preposition before a name gives incorrect French for many names (d’Indochine, de Les Doerfels).
+- Operator choice, 2026-12-30, relayed by the orchestrator session: the French texts of **More from…** use "Continuer
+  avec" and the name. "Plus de" can mean "no more", and "avec" needs no "de" or "d’" before a name. musicindex ADR 0171
+  R-QUEUELOOK-3 item 7 owns the texts.
 - Revised: 2026-12-29. A gray tool of the bar accepts a tap and shows its reason. The album item adds only the tracks
   that the queue does not have. musicindex ADR 0171 R-QUEUELOOK-3 items 4 and 11 to 13 own these rules.
 - Operator decision, 2026-12-30, relayed by the orchestrator session: the heading of **Next from** does not show when
@@ -213,9 +214,9 @@ This section applies to Rainbrook and to Rainbrook for Android.
    adds. It does not start the playback.
 7. An episode and an item of a private show have no items. A track of a private feed has the album item only when the
    Library has the release.
-8. In French, the name has its own line and no preposition. The album item is **Du même album**, with **« ALBUM »** as a
-   second, smaller line. With no known title, it has no second line. The artist item is **Du même artiste**, with the
-   artist name as the second line. The tool is **Du même…**. VoiceOver reads the two lines as one label.
+8. In French, the album item is **Continuer avec « ALBUM »**, or **Continuer avec cet album** when the title is not known.
+   The artist item is **Continuer avec ARTIST**. The tool is **Continuer avec…**. Each item is one text with no line break
+   (musicindex ADR 0171 R-QUEUELOOK-3 item 7).
 
 ### The tool bar of the queue screen
 

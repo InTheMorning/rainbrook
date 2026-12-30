@@ -107,6 +107,8 @@ final class RadioPlayer: ObservableObject {
     /// The rows of **Queue**, **Next from** and **History** in the sequence of the queue screen. Each row has an ID that
     /// stays the same while the row is in its section (musicindex ADR 0171 R-QUEUESELECT-3 item 2).
     @Published private(set) var queueRows: [QueueRow] = []
+    /// The rows of **History**, or the reason why the tool **History** has none (musicindex ADR 0171 R-QUEUELOOK-3).
+    @Published private(set) var queueHistory = PlaybackQueue().history()
     @Published private(set) var canShuffleUpNext = false
     @Published private(set) var queueFeedGuids: [String] = []
     private let playCounter = OnDemandPlays()
@@ -144,6 +146,8 @@ final class RadioPlayer: ObservableObject {
         let rows = queue.rows()
         if rows != queueRows {
             queueRows = rows
+            let history = queue.history()
+            if history != queueHistory { queueHistory = history }
             let canShuffle = queue.canShuffleUpNext()
             if canShuffle != canShuffleUpNext { canShuffleUpNext = canShuffle }
         } else if previous.current == queueView.current && previous.context == queueView.context {
@@ -264,9 +268,7 @@ final class RadioPlayer: ObservableObject {
     /// `.track` is each queue item, also an episode. `transport` gives the controls of the item.
     private var lastSource: TransportSource = .icecastStation
     private var queueRevision = 0
-    private let queueStore = PlaybackQueueFileStore(
-        fileURL: PlaybackLogStore.defaultFileURL().deletingLastPathComponent().appendingPathComponent("queue.json")
-    )
+    private let queueStore = PlaybackQueueFileStore(fileURL: PlaybackQueueFileStore.defaultFileURL())
     private var queueSaveTask: Task<Void, Never>?
     private let launchSourceStore = PlaybackLaunchSourceFileStore(
         fileURL: PlaybackLogStore.defaultFileURL().deletingLastPathComponent().appendingPathComponent("last-source.json")
@@ -562,6 +564,11 @@ final class RadioPlayer: ObservableObject {
     /// ADR 0034 §Add more from the album or the artist.
     func queueMore(in library: LibraryModel, albumTitle: String?) -> QueueMore {
         library.queueMore(queue: queue, albumTitle: albumTitle)
+    }
+
+    /// The tracks of `release` that **More from “ALBUM”** adds (musicindex ADR 0171 R-QUEUELOOK-3 item 12).
+    func queueTracksToAdd(of release: LibraryRelease) throws -> [LibraryTrack] {
+        try queueMoreTracks(tracks: release.tracks, queue: queue)
     }
 
     @discardableResult

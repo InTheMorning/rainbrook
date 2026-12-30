@@ -216,6 +216,10 @@ enum AccessibilityAuditBaseline {
         .init(screen: "queue", type: "contrast", element: "48 '' 'Next from: Private Test Release'"),
         .init(screen: "queue", type: "contrast", element: "9 '' 'Select'"),
         .init(screen: "queue", type: "contrast", element: "9 '' 'Done'"),
+        // A gray tool of the bar accepts a tap (musicindex ADR 0171 R-QUEUELOOK-3 item 4), so the audit does not see it as
+        // disabled. It has the shared secondary text color.
+        .init(screen: "queue", type: "contrast", element: "48 '' 'Random Album'"),
+        .init(screen: "queue", type: "contrast", element: "48 '' 'More from…'"),
         // Select mode has the same colors. Remove is the danger color of the tokens on the bar.
         .init(screen: "queue-select", type: "contrast", element: "48 '' 'Private'"),
         .init(screen: "queue-select", type: "contrast", element: "48 '' 'Test Artist'"),

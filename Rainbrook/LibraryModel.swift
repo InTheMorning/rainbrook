@@ -42,7 +42,11 @@ final class LibraryModel: ObservableObject {
 
     private static func makeIO(base: URL, store: JSONFileStore<Data>, follows: FollowFileStore) -> LibraryIO {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: base.absoluteString)
-        _ = try? model.update(event: .load(library: store.readBytes(), follows: follows.readBytes()))
+        var reads = true
+        #if DEBUG
+        reads = UITestQueueState.requested?.loadsLibrary ?? true
+        #endif
+        if reads { _ = try? model.update(event: .load(library: store.readBytes(), follows: follows.readBytes())) }
         return LibraryIO(model: model, save: { effect in
             switch effect {
             case .saveLibrary(let bytes): try store.writeBytes(bytes)
@@ -117,7 +121,7 @@ final class LibraryModel: ObservableObject {
     func contains(_ follow: Follow) -> Bool { model.isFollowed(kind: follow.kind, key: follow.key) }
     func fieldNames(for fields: SearchFields) -> [LibraryNameRow] { fields.libraryNames(in: model) }
     func showEpisodes(feedGuid: String) -> [LibraryTrack] { model.showEpisodes(feedGuid: feedGuid) }
-    func randomAlbum(queueFeedGuids: [String], seed: UInt64) -> LibraryRelease? {
+    func randomAlbum(queueFeedGuids: [String], seed: UInt64) -> RandomAlbum {
         model.randomAlbum(queueFeedGuids: queueFeedGuids, seed: seed)
     }
     func queueMore(queue: PlaybackQueue, albumTitle: String?) -> QueueMore { model.queueMore(queue: queue, albumTitle: albumTitle) }

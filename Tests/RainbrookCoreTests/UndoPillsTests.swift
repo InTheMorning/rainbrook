@@ -82,6 +82,31 @@ final class UndoPillsTests: XCTestCase {
         XCTAssertNil(pills.view.pill)
     }
 
+    /// musicindex ADR 0174 R-NOTICE-8
+    func testNoticeShowsItsTextOneTimeAndKeepsTheUndoOfARemoval() throws {
+        var pills = UndoPills()
+        _ = pills.removed(removal, undo: data, time: .usual, nowMs: 0)
+        let removed = try XCTUnwrap(pills.view.pill)
+        XCTAssertEqual(pills.notice("Play a track first.", time: .usual, nowMs: 1_000),
+                       [.announce("Play a track first."), .schedule(atMs: 4_000)])
+        XCTAssertEqual(pills.view.pill?.text, "Play a track first.")
+        XCTAssertNil(pills.view.pill?.undo)
+        XCTAssertEqual(pills.notice("Play a track first.", time: .usual, nowMs: 2_000), [])
+        XCTAssertEqual(pills.view.pill?.endsAtMs, 4_000)
+        _ = pills.clock(nowMs: 4_000)
+        XCTAssertEqual(pills.view.pill?.text, removed.text)
+        XCTAssertEqual(pills.undo(number: 1, nowMs: 5_000), [.putBack(data)])
+
+        XCTAssertEqual(pills.notice("Play a track first.", time: .usual, nowMs: 6_000).count, 2)
+        XCTAssertEqual(pills.notice("Your history is empty.", time: .usual, nowMs: 6_500).first,
+                       .announce("Your history is empty."))
+        XCTAssertEqual(pills.view.pill?.text, "Your history is empty.")
+        _ = pills.clock(nowMs: 9_500)
+        XCTAssertNil(pills.view.pill)
+        _ = addToQueue(["a"], place: .next, in: &pills, nowMs: 10_000)
+        XCTAssertEqual(pills.view.pill?.text, "Plays next")
+    }
+
     func testVoiceOverPillEndsAtActionAndUndoStays() {
         var pills = UndoPills()
         XCTAssertEqual(pills.removed(removal, undo: data, time: .untilNextAction, nowMs: 0),

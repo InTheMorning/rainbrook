@@ -60,8 +60,9 @@ private struct QueueToolBar: View {
     @EnvironmentObject private var undoCenter: UndoCenter
     @Environment(\.libraryRowActions) private var libraryActions
     @ScaledMetric(relativeTo: .title3) private var iconSide = 24.0
-    @State private var canAddAlbum = false
-    @State private var more: QueueMore?
+    /// The reason why **Random Album** is not available.
+    @State private var albumReason: QueueToolReason?
+    @State private var more = QueueMore.notAvailable(reason: .noCurrentItem)
     @State private var showingHistory = false
 
     var body: some View {
@@ -71,31 +72,57 @@ private struct QueueToolBar: View {
                     LibraryRowFailureLine(anchorID: Self.anchorID)
                     HStack(alignment: .top, spacing: 4) {
                         Button(action: addAlbum) { tool(Text("Random Album"), icon: Image(systemName: "dice")) }
-                            .disabled(!canAddAlbum)
+                            .modifier(QueueToolState(isAvailable: albumReason == nil))
                             .accessibilityLabel("Add a Random Album")
                             .accessibilityIdentifier("addRandomAlbumButton")
-                        Menu { moreItems } label: { tool(Text("More from…"), icon: Image(uiImage: AlbumIcon.image(side: iconSide))) }
-                            // The menu opens above the button, and iOS then puts the first item at the bottom.
-                            .menuOrder(.fixed)
-                            .disabled(more?.album == nil && more?.artistRelease == nil)
-                            .accessibilityIdentifier("queueMoreFromButton")
-                        Button { showingHistory = true } label: {
-                            tool(Text("History"), icon: Image(systemName: "clock.arrow.circlepath"))
-                        }
-                        .disabled(!player.queueRows.contains { $0.section == .history })
-                        .accessibilityIdentifier("queueHistoryButton")
+                        moreTool.accessibilityIdentifier("queueMoreFromButton")
+                        Button(action: openHistory) { tool(Text("History"), icon: Image(systemName: "clock.arrow.circlepath")) }
+                            .modifier(QueueToolState(isAvailable: hasHistory))
+                            .accessibilityIdentifier("queueHistoryButton")
                     }
                 }
                 .padding(.horizontal, 8)
                 .background(.bar)
             }
         }
-        .sheet(isPresented: $showingHistory) { QueueHistory(player: player) }
+        .sheet(isPresented: $showingHistory) { QueueHistorySheet(player: player) }
         .onChange(of: Inputs(queue: player.queueView, albumTitle: albumTitle, feedGuids: player.queueFeedGuids,
                              releases: library.contents.releases), initial: true) { _, inputs in
-            canAddAlbum = library.randomAlbum(queueFeedGuids: inputs.feedGuids, seed: 0) != nil
+            if case .notAvailable(let reason) = library.randomAlbum(queueFeedGuids: inputs.feedGuids, seed: 0) {
+                albumReason = reason
+            } else {
+                albumReason = nil
+            }
             more = player.queueMore(in: library, albumTitle: inputs.albumTitle)
         }
+    }
+
+    private var hasHistory: Bool {
+        if case .available = player.queueHistory { true } else { false }
+    }
+
+    /// The menu with its items, or a gray button that shows the reason.
+    @ViewBuilder
+    private var moreTool: some View {
+        let label = tool(Text("More from…"), icon: Image(uiImage: AlbumIcon.image(side: iconSide)))
+        switch more {
+        case .album(let album, let artistRelease):
+            moreMenu(label) {
+                albumItem(album)
+                if let artistRelease { artistItem(artistRelease) }
+            }
+        case .artist(let release):
+            moreMenu(label) { artistItem(release) }
+        case .notAvailable(let reason):
+            Button { undoCenter.notice(reason.text) } label: { label }
+                .modifier(QueueToolState(isAvailable: false))
+        }
+    }
+
+    private func moreMenu(_ label: some View, @ViewBuilder items: () -> some View) -> some View {
+        // The menu opens above the button, and iOS then puts the first item at the bottom.
+        // A glyph has the text color of the menu (musicindex ADR 0154 R-SLIDEICON-2 item 2).
+        Menu { items().tint(.primary) } label: { label }.menuOrder(.fixed)
     }
 
     private func tool(_ title: Text, icon: Image) -> some View {
@@ -109,18 +136,16 @@ private struct QueueToolBar: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
-    @ViewBuilder
-    private var moreItems: some View {
-        if let album = more?.album {
-            Button { addRest(of: album) } label: {
-                menuItem(album.title.map { appText("More from “%@”", $0) } ?? appText("More from This Album"),
-                         icon: Image(uiImage: AlbumIcon.image(side: 22)))
-            }
+    private func albumItem(_ album: QueueMoreAlbum) -> some View {
+        Button { addRest(of: album) } label: {
+            menuItem(album.title.map { appText("More from “%@”", $0) } ?? appText("More from This Album"),
+                     icon: Image(uiImage: AlbumIcon.image(side: 22)))
         }
-        if let release = more?.artistRelease {
-            Button { add(release.tracks, of: release) } label: {
-                menuItem(appText("More from %@", release.artist), icon: Image(systemName: "music.microphone"))
-            }
+    }
+
+    private func artistItem(_ release: LibraryRelease) -> some View {
+        Button { add(release.tracks, of: release) } label: {
+            menuItem(appText("More from %@", release.artist), icon: Image(systemName: "music.microphone"))
         }
     }
 
@@ -135,22 +160,31 @@ private struct QueueToolBar: View {
 
     private func addAlbum() {
         let seed = UInt64.random(in: .min ... .max)
-        guard let album = library.randomAlbum(queueFeedGuids: player.queueFeedGuids, seed: seed) else { return }
-        add(album.tracks, of: album)
+        switch library.randomAlbum(queueFeedGuids: player.queueFeedGuids, seed: seed) {
+        case .available(let album): add(album.tracks, of: album)
+        case .notAvailable(let reason): undoCenter.notice(reason.text)
+        }
+    }
+
+    private func openHistory() {
+        switch player.queueHistory {
+        case .available: showingHistory = true
+        case .notAvailable(let reason): undoCenter.notice(reason.text)
+        }
     }
 
     private func addRest(of album: QueueMoreAlbum) {
-        func rest(of release: LibraryRelease) -> [LibraryTrack] {
-            (try? queueMoreTracks(tracks: release.tracks, trackGuid: album.trackGuid)) ?? []
-        }
         if let release = album.release {
-            add(rest(of: release), of: release)
+            add((try? player.queueTracksToAdd(of: release)) ?? [], of: release)
         } else {
             libraryActions?.read(.releaseFeed(feedGuid: album.feedGuid, group: .music), anchorID: Self.anchorID,
                                  client: follows.client, library: library) { items in
                 guard case .release(let release) = items else { return nil }
-                let rest = rest(of: release)
-                guard !rest.isEmpty else { return appText("This release has no other tracks.") }
+                let rest: [LibraryTrack]
+                do { rest = try player.queueTracksToAdd(of: release) } catch { return error.localizedDescription }
+                guard !rest.isEmpty else {
+                    return queueMoreEmptyText(tracks: release.tracks, current: player.queueView.current)
+                }
                 add(rest, of: release)
                 return nil
             }
@@ -164,13 +198,29 @@ private struct QueueToolBar: View {
     }
 }
 
+/// A tool that is not available is gray and accepts a tap, which shows the reason (musicindex ADR 0171 R-QUEUELOOK-3
+/// item 4).
+private struct QueueToolState: ViewModifier {
+    let isAvailable: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .tint(isAvailable ? nil : .secondary)
+            .accessibilityValue(isAvailable ? Text(verbatim: "") : Text("Not available"))
+    }
+}
+
 /// The history of the queue. A row plays on a tap, and its menu is that of a row of **Next from**.
-private struct QueueHistory: View {
+private struct QueueHistorySheet: View {
     @ObservedObject var player: RadioPlayer
     @Environment(\.dismiss) private var dismiss
 
+    private var rows: [QueueRow] {
+        if case .available(let rows) = player.queueHistory { rows } else { [] }
+    }
+
     var body: some View {
-        let rows = player.queueRows.filter { $0.section == .history }
+        let rows = rows
         NavigationStack {
             List {
                 ForEach(rows, id: \.id) { row in
@@ -232,12 +282,15 @@ private struct QueueList: View {
             } header: {
                 queueHeader(upNext).textCase(nil)
             }
-            Section {
-                trackRows(context)
-            } header: {
-                Text(QueueContextTitle.header(player.queueView.contextTitle)).textCase(nil)
+            if !context.isEmpty {
+                Section {
+                    trackRows(context)
+                } header: {
+                    Text(QueueContextTitle.header(player.queueView.contextTitle)).textCase(nil)
+                }
             }
         }
+        .accessibilityIdentifier("queueList")
         .listStyle(.plain)
         .earlyCoverList(
             EarlyCoverRow.rows([current].compactMap { $0 }, id: \.id, section: "current", cover: \.cover)

@@ -36,7 +36,9 @@ struct RainbrookApp: App {
                 animatedCover: arguments.contains(UITestLaunchData.animatedCoverArgument),
                 animatedCopy: arguments.contains(UITestLaunchData.animatedCopyArgument),
                 singles: arguments.contains(UITestLaunchData.singlesArgument),
-                liveReminders: arguments.contains(UITestLaunchData.liveRemindersArgument)
+                liveReminders: arguments.contains(UITestLaunchData.liveRemindersArgument),
+                queueState: .requested,
+                queueFile: PlaybackQueueFileStore.defaultFileURL()
             )
             Task { try? await WalletStore(secrets: KeychainSecretStore()).remove() }
         }

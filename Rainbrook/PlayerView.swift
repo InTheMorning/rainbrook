@@ -43,6 +43,15 @@ struct PlayerView: View {
         self.openPage = openPage
     }
 
+    /// A UI test opens the queue screen with no current item.
+    private var showsEmptyQueue: Bool {
+        #if DEBUG
+        UITestQueueState.requested != nil
+        #else
+        false
+        #endif
+    }
+
     private var sourceName: SourceName {
         MusicIndexFFI.sourceName(
             liveItem: player.liveItem,
@@ -100,7 +109,7 @@ struct PlayerView: View {
                     }
                     .accessibilityLabel("Close the player")
                 }
-                if player.queueView.current != nil {
+                if player.queueView.current != nil || showsEmptyQueue {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { showingQueue = true } label: {
                             Label("Queue", systemImage: "list.bullet")

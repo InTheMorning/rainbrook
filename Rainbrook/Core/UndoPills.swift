@@ -18,9 +18,15 @@ public struct UndoPills {
     }
     private var data: [UInt64: PendingUndo] = [:]
     private var announced: UInt64 = 0
+    /// The number and the text of the pill of `notice`.
+    private var noticed: (pill: UInt64, text: String)?
 
     public init() {}
-    public var view: PillView { model.view(language: appLanguage) }
+    public var view: PillView {
+        var view = model.view(language: appLanguage)
+        if let noticed, view.pill?.number == noticed.pill { view.pill?.text = noticed.text }
+        return view
+    }
     public func removal(number: UInt64) -> Removal? { data[number]?.removal }
     public func artwork(number: UInt64) -> EntityCoverArtwork? { data[number]?.artwork }
 
@@ -46,6 +52,15 @@ public struct UndoPills {
         return effects
     }
 
+    /// Shows the reason why a control is not available (musicindex ADR 0174 R-NOTICE-8). The same text does not show a
+    /// second time. The crate has no event for a text, so its short pill of one track gives the time and the return of a
+    /// covered undo pill.
+    public mutating func notice(_ text: String, time: UndoPillTime, nowMs: UInt64) -> [UndoEffect] {
+        if let pill = view.pill, pill.number == noticed?.pill, pill.text == text { return [] }
+        let addition = Addition(to: .upNext(place: .end), selected: 1, added: 1)
+        return send(.added(undo: nextNumber(), addition: addition, time: time, nowMs: nowMs), notice: text)
+    }
+
     public mutating func clock(nowMs: UInt64) -> [UndoEffect] { send(.clock(nowMs: nowMs)) }
     public mutating func action() -> [UndoEffect] { send(.action) }
     public mutating func undo(number: UInt64, nowMs: UInt64) -> [UndoEffect] {
@@ -69,7 +84,7 @@ public struct UndoPills {
 
     public mutating func background() -> [UndoEffect] { send(.background) }
 
-    private mutating func send(_ event: PillEvent) -> [UndoEffect] {
+    private mutating func send(_ event: PillEvent, notice: String? = nil) -> [UndoEffect] {
         let previousPill = view.pill
         var effects: [UndoEffect] = []
         for end in model.update(event: event) {
@@ -81,6 +96,7 @@ public struct UndoPills {
             case .keepAddition(let number): data.removeValue(forKey: number)
             }
         }
+        if let notice, let number = view.pill?.number { noticed = (number, notice) }
         let pill = view.pill
         if let pill {
             if pill.number > announced {

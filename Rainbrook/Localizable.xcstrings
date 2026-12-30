@@ -3449,6 +3449,22 @@
         }
       }
     },
+    "Not available": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non disponible"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non disponible"
+          }
+        }
+      }
+    },
     "Not connected": {
       "localizations": {
         "fr": {
@@ -3845,6 +3861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Écouter Rainbrook"
+          }
+        }
+      }
+    },
+    "Play a track first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancez d’abord une piste."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancez d’abord une piste."
           }
         }
       }
@@ -5563,6 +5595,70 @@
         }
       }
     },
+    "The queue already has all tracks of this release.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La file d’attente a déjà toutes les pistes de cette sortie."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La file d’attente a déjà toutes les pistes de cette sortie."
+          }
+        }
+      }
+    },
+    "The queue already has this album, and your Library has no other release by this artist.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La file d’attente a déjà cet album, et votre bibliothèque n’a pas d’autre sortie de cet artiste."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La file d’attente a déjà cet album, et votre bibliothèque n’a pas d’autre sortie de cet artiste."
+          }
+        }
+      }
+    },
+    "The queue already has tracks from every album and EP in your Library.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La file d’attente a déjà des pistes de chaque album et EP de votre bibliothèque."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La file d’attente a déjà des pistes de chaque album et EP de votre bibliothèque."
+          }
+        }
+      }
+    },
+    "The queue already has tracks from every release by this artist in your Library.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La file d’attente a déjà des pistes de chaque sortie de cet artiste dans votre bibliothèque."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La file d’attente a déjà des pistes de chaque sortie de cet artiste dans votre bibliothèque."
+          }
+        }
+      }
+    },
     "The relay did not accept the request.": {
       "localizations": {
         "fr": {
@@ -5771,6 +5867,22 @@
         }
       }
     },
+    "There are no other tracks to add.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’y a pas d’autres pistes à ajouter."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’y a pas d’autres pistes à ajouter."
+          }
+        }
+      }
+    },
     "This QR code is not a wallet connection.": {
       "localizations": {
         "fr": {
@@ -5879,6 +5991,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce portefeuille ne prend pas en charge keysend. Les paiements en streaming nécessitent keysend."
+          }
+        }
+      }
+    },
+    "This works only with music.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela fonctionne seulement avec la musique."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela fonctionne seulement avec la musique."
           }
         }
       }
@@ -6103,6 +6231,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Où il s’applique"
+          }
+        }
+      }
+    },
+    "Your Library has no albums or EPs.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre bibliothèque n’a ni album ni EP."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre bibliothèque n’a ni album ni EP."
+          }
+        }
+      }
+    },
+    "Your Library is still loading.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre bibliothèque est en cours de chargement."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre bibliothèque est en cours de chargement."
+          }
+        }
+      }
+    },
+    "Your history is empty.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre historique est vide."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre historique est vide."
           }
         }
       }

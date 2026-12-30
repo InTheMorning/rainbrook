@@ -354,6 +354,8 @@
 	<string>Adresse du nœud</string>
 	<key>None</key>
 	<string>Aucun</string>
+	<key>Not available</key>
+	<string>Non disponible</string>
 	<key>Not connected</key>
 	<string>Non connecté</string>
 	<key>Nothing is live or starting soon.</key>
@@ -404,6 +406,8 @@
 	<string>Lire ensuite et Ajouter à la file d’attente placent une piste ici.</string>
 	<key>Play Rainbrook</key>
 	<string>Écouter Rainbrook</string>
+	<key>Play a track first.</key>
+	<string>Lancez d’abord une piste.</string>
 	<key>Play button</key>
 	<string>Bouton de lecture</string>
 	<key>Play the stream saved in Rainbrook.</key>
@@ -616,6 +620,14 @@
 	<string>L’exception n’a pas été enregistrée. Touchez Enregistrer pour réessayer.</string>
 	<key>The playlists could not be saved. Try again.</key>
 	<string>Impossible d’enregistrer les playlists. Réessayez.</string>
+	<key>The queue already has all tracks of this release.</key>
+	<string>La file d’attente a déjà toutes les pistes de cette sortie.</string>
+	<key>The queue already has this album, and your Library has no other release by this artist.</key>
+	<string>La file d’attente a déjà cet album, et votre bibliothèque n’a pas d’autre sortie de cet artiste.</string>
+	<key>The queue already has tracks from every album and EP in your Library.</key>
+	<string>La file d’attente a déjà des pistes de chaque album et EP de votre bibliothèque.</string>
+	<key>The queue already has tracks from every release by this artist in your Library.</key>
+	<string>La file d’attente a déjà des pistes de chaque sortie de cet artiste dans votre bibliothèque.</string>
 	<key>The relay did not accept the request.</key>
 	<string>Le relais n’a pas accepté la demande.</string>
 	<key>The relay does not know this event. Examine the live value address.</key>
@@ -642,6 +654,8 @@
 	<string>Le portefeuille a renvoyé l’erreur %@.</string>
 	<key>The wallet uses an encryption that Rainbrook does not support.</key>
 	<string>Le portefeuille utilise un chiffrement que Rainbrook ne prend pas en charge.</string>
+	<key>There are no other tracks to add.</key>
+	<string>Il n’y a pas d’autres pistes à ajouter.</string>
 	<key>This QR code is not a wallet connection.</key>
 	<string>Ce code QR n’est pas une connexion de portefeuille.</string>
 	<key>This is not a Nostr Wallet Connect link.</key>
@@ -656,6 +670,8 @@
 	<string>Cette sortie n’a pas d’autres pistes.</string>
 	<key>This wallet does not support keysend. Streaming payments need keysend.</key>
 	<string>Ce portefeuille ne prend pas en charge keysend. Les paiements en streaming nécessitent keysend.</string>
+	<key>This works only with music.</key>
+	<string>Cela fonctionne seulement avec la musique.</string>
 	<key>Tiles</key>
 	<string>Grille</string>
 	<key>Track</key>
@@ -684,6 +700,12 @@
 	<string>Ce qui est lu après la dernière piste de la file d’attente.</string>
 	<key>Where it applies</key>
 	<string>Où il s’applique</string>
+	<key>Your Library has no albums or EPs.</key>
+	<string>Votre bibliothèque n’a ni album ni EP.</string>
+	<key>Your Library is still loading.</key>
+	<string>Votre bibliothèque est en cours de chargement.</string>
+	<key>Your history is empty.</key>
+	<string>Votre historique est vide.</string>
 	<key>Your name</key>
 	<string>Votre nom</string>
 	<key>Your playlist · on this iPhone</key>

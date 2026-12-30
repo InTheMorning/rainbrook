@@ -151,6 +151,67 @@ final class QueueUITests: XCTestCase {
         checkCurrent(app, "Private Track 6")
     }
 
+    /// musicindex ADR 0148 R-UICHECK-8: each tool goes through each of its reasons. The names are those of
+    /// UITestQueueState, and the texts are those of musicindex ADR 0171 R-QUEUELOOK-3 item 11.
+    func testTheGrayRandomAlbumShowsEachReason() throws {
+        try checkReasons(tool: "addRandomAlbumButton", [
+            ("The Library has had no Load event", "Your Library is still loading."),
+            ("the Library is empty", "Your Library has no albums or EPs."),
+            ("all albums are in the queue", "The queue already has tracks from every album and EP in your Library."),
+        ])
+    }
+
+    func testTheGrayMoreFromShowsEachReason() throws {
+        try checkReasons(tool: "queueMoreFromButton", [
+            ("A music item is current before Load", "Your Library is still loading."),
+            ("The queue is empty", "Play a track first."),
+            ("The current item is a podcast episode", "This works only with music."),
+            ("The queue has all releases of the artist",
+             "The queue already has tracks from every release by this artist in your Library."),
+            ("The complete album is in the context",
+             "The queue already has this album, and your Library has no other release by this artist."),
+            ("The album has only the current track", "There are no other tracks to add."),
+        ])
+    }
+
+    func testTheGrayHistoryShowsItsReason() throws {
+        try checkReasons(tool: "queueHistoryButton", [("Library and download eligibility", "Your history is empty.")])
+    }
+
+    private func checkReasons(tool identifier: String, _ states: [(name: String, text: String)]) throws {
+        for (name, text) in states {
+            guard let app = try launchApp(extraArguments: ["-RainbrookUITestQueueState", name]) else { return }
+            app.buttons["Open the player"].firstMatch.tap()
+            let queueButton = app.buttons["queueButton"].firstMatch
+            XCTAssertTrue(queueButton.waitForExistence(timeout: 10), name)
+            queueButton.tap()
+            let tool = app.buttons[identifier].firstMatch
+            XCTAssertTrue(tool.waitForExistence(timeout: 10), "\(name): the bar has no \(identifier).")
+            XCTAssertTrue(tool.isEnabled, "musicindex ADR 0171 R-QUEUELOOK-3 item 4: \(identifier) does not accept a tap.")
+            XCTAssertEqual(tool.value as? String, "Not available", "musicindex ADR 0148 R-UICHECK-8: \(name)")
+            let before = rowTexts(app)
+            XCTAssertFalse(before.isEmpty, name)
+            // Only a row of Queue has a handle, so each other row with More is a row of Next from.
+            let list = app.collectionViews["queueList"].firstMatch
+            let hasContext = list.buttons.matching(identifier: "More").count > list.images.matching(identifier: "Reorder").count
+            XCTAssertEqual(list.staticTexts["Next"].exists, hasContext,
+                           "ADR 0034 §The tool bar of the queue screen item 4: \(name): the heading of Next from.")
+            tool.tap()
+            let reason = app.staticTexts[text].firstMatch
+            XCTAssertTrue(reason.waitForExistence(timeout: 3), "musicindex ADR 0171 R-QUEUELOOK-3 item 11: \(name)")
+            XCTAssertLessThanOrEqual(reason.frame.maxY, tool.frame.minY, "\(name): the reason is not above the bar.")
+            attach(app, "queue-reason-\(name)")
+            XCTAssertEqual(rowTexts(app), before, "\(name): the tap changes the queue.")
+            XCTAssertTrue(reason.waitForNonExistence(timeout: 8), "musicindex ADR 0174 R-NOTICE-8 item 3: \(name)")
+            app.terminate()
+        }
+    }
+
+    private func rowTexts(_ app: XCUIApplication) -> [String] {
+        let list = app.collectionViews["queueList"].firstMatch
+        return (list.staticTexts.allElementsBoundByIndex + list.buttons.allElementsBoundByIndex).map(\.label)
+    }
+
     /// The private tracks are in the Library, so another track row shows the state "In Library" and the time.
     private func checkRowParts(_ list: XCUIElement) {
         for part in ["minute", "second", "In Library", "Not in Library", "Downloaded"] {

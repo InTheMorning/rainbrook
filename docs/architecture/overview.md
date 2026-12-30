@@ -124,8 +124,10 @@ See [Apple's setting triggers](https://support.apple.com/guide/shortcuts/setting
 | `MusicIndexAPI` | MusicIndexClient reads the musicindex API (ADR 0057 §The data source). |
 | `OnDemandPlays` | OnDemandPlays tracks on-demand plays and their boost moments (ADR 0036 §Auto-boost of an on-demand item). |
 | `PlaybackQueue` | PlaybackQueue holds the current item, context, **Queue** and history (ADR 0034 §The parts of the queue). |
+| `QueueToolText` | QueueToolText gives the text of each reason why a tool of the queue bar is not available (ADR 0034 §The tool bar of the queue screen). |
 | `QueueSettings` | QueueSettings stores **At end of queue** (ADR 0034 §The end of the queue). |
 | `SeekBarLook` | SeekBarLook is the value of the setting **Seek bar** (ADR 0035 §The seek of an on-demand item). |
+| `UITestQueueState` | UITestQueueState gives the UI tests one queue and one Library for each reason of the queue bar. |
 | `TransportModel` | TransportModel selects the transport for the audio source (ADR 0035 §The sources). |
 | `AutoBoostSettingsView` | AutoBoostSettingsView shows the auto-boost settings and overrides with the lib count text (ADR 0047 §Settings). |
 | `BoostOverrideSheet` | BoostOverrideSheet changes an override (ADR 0036 §Overrides). |

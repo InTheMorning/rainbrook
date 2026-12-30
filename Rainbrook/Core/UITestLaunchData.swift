@@ -227,7 +227,8 @@ public enum UITestLaunchData {
                              coverFolder: URL? = nil, manyReleases: Bool = false, playlistStore: PersonalPlaylistStore? = nil,
                              podcasts: Bool = false, artistDownloadStore: DownloadStore? = nil, newItems: Bool = false,
                              animatedCover: Bool = false, animatedCopy: Bool = false, singles: Bool = false,
-                             liveReminders: Bool = false, fileManager: FileManager = .default) {
+                             liveReminders: Bool = false, queueState: UITestQueueState? = nil, queueFile: URL? = nil,
+                             fileManager: FileManager = .default) {
         defaults.removePersistentDomain(forName: domain)
         for folder in folders {
             let contents = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
@@ -268,7 +269,8 @@ public enum UITestLaunchData {
         if let libraryFile, let coverFolder {
             storeReleases(libraryFile: libraryFile, coverFolder: coverFolder, manyReleases: manyReleases, podcasts: podcasts,
                           artistDownloads: artistDownloadStore != nil, newItems: newItems, animatedCover: animatedCover,
-                          animatedCopy: animatedCopy, liveReminders: liveReminders, defaults: defaults, fileManager: fileManager)
+                          animatedCopy: animatedCopy, liveReminders: liveReminders, queueState: queueState,
+                          defaults: defaults, fileManager: fileManager)
             if singles {
                 var cache = CoverDiskCache(folder: coverFolder)
                 UITestSingles.storeCovers(in: &cache)
@@ -279,6 +281,10 @@ public enum UITestLaunchData {
         }
         if let playlistStore {
             storePlaylist(in: playlistStore)
+        }
+        if let queueState, let queueFile {
+            try? fileManager.createDirectory(at: queueFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? queueState.queue.toJson().write(to: queueFile)
         }
         if let artistDownloadStore, let track = artistReleases.first?.tracks.first {
             let file = fileManager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -304,6 +310,7 @@ public enum UITestLaunchData {
 
     private static func storeReleases(libraryFile: URL, coverFolder: URL, manyReleases: Bool, podcasts: Bool,
                                       artistDownloads: Bool, newItems: Bool, animatedCover: Bool, animatedCopy: Bool, liveReminders: Bool,
+                                      queueState: UITestQueueState?,
                                       defaults: UserDefaults, fileManager: FileManager) {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: indexBase)
         _ = try? model.update(event: .load(library: nil, follows: nil))
@@ -316,7 +323,7 @@ public enum UITestLaunchData {
         let gif: Data? = nil
         #endif
         let coverReleases = gif != nil || animatedCopy ? releases + [animatedRelease] : releases
-        let events = coverReleases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
+        let events = queueState?.releases.map { LibraryEvent.addRelease(release: $0) } ?? coverReleases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
             + (podcasts ? podcastEvents : [])
             + (liveReminders ? [.addRelease(release: LibraryRelease(
                 group: .podcast, feedGuid: UITestIndexHTTP.showGuid, title: UITestIndexHTTP.showTitle, artist: "Test Host",

@@ -70,6 +70,12 @@ public actor PlaybackQueueFileStore {
 
     public init(fileURL: URL) { self.fileURL = fileURL }
 
+    public static func defaultFileURL() -> URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return support.appendingPathComponent("Rainbrook", isDirectory: true).appendingPathComponent("queue.json")
+    }
+
     /// A missing file or a bad file gives an empty queue.
     public func load() async -> PlaybackQueue {
         PlaybackQueue.read(bytes: (try? Data(contentsOf: fileURL)) ?? Data())

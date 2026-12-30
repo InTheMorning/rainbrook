@@ -7,6 +7,8 @@
 - Examined again on 2026-12-26 with the lib pin `f12efea`: the crates and the versions of the table are the same.
 - Examined again on 2026-12-27 with the lib pin `96567f7`: the crates and the versions of the table are the same. The lib
   has one new use of SHA-256 that encrypts nothing.
+- Examined again on 2026-12-29 with the lib pin `3e4b694`: `Cargo.toml` and `Cargo.lock` are the same as with the pin
+  `f342652`.
 - The declaration to ANSSI has the number 36327001. A change of the cryptography is a stop
   (§Stop: A Change Of The Cryptography).
 

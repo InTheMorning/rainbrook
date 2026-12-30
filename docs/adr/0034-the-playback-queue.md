@@ -49,6 +49,8 @@
   the square". The parts that the section "Open points" names are not a part of this decision.
 - Operator decision, 2026-12-29, relayed by the orchestrator session: the French texts of **More from…**. "Plus de" can
   mean "no more", and a preposition before a name gives incorrect French for many names (d’Indochine, de Les Doerfels).
+- Revised: 2026-12-29. A gray tool of the bar accepts a tap and shows its reason. The album item adds only the tracks
+  that the queue does not have. musicindex ADR 0171 R-QUEUELOOK-3 items 4 and 11 to 13 own these rules.
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -185,7 +187,7 @@ This section applies to Rainbrook and to Rainbrook for Android.
    **Undo** removes only the album of the last tap (R-NOTICE-6 item 10).
 4. The control is in the bar of §The tool bar of the queue screen. It keeps its position after a tap, and it stays
    available for the next tap.
-5. When no album can be added, the control is not available.
+5. When no album can be added, the control is not available (§The tool bar of the queue screen item 3).
 
 ### Add more from the album or the artist
 
@@ -194,12 +196,14 @@ This section applies to Rainbrook and to Rainbrook for Android.
 1. The tool **More from…** opens a menu for the current track. The menu has **More from “ALBUM”**, then **More from
    ARTIST**. An item with no track that the app can play does not show. With no item, the tool is not available.
    `queueMore` of the Library model in musicindex-lib gives the items (musicindex ADR 0117 R-CORE-1).
-2. **More from “ALBUM”** adds each other track of the album of the current track at the end of **Queue**, in the sequence
-   of the album. When the title is not known, the item is **More from This Album**.
+2. **More from “ALBUM”** adds the tracks of the album that are not the current track, not in **Queue** and not in the
+   context (musicindex ADR 0171 R-QUEUELOOK-3 item 12). They go to the end of **Queue**, in the sequence of the album. A
+   track of the history can be added again. When the title is not known, the item is **More from This Album**.
 3. The album item does not show when the album itself plays, because **Next from** has its other tracks. An album plays
    when the context has more than one track and each track is of that album.
 4. When the Library does not have the album, the tap reads the album from musicindex. A failure shows its text at the top
-   of the bar. When the album has no other track, the text is "This release has no other tracks."
+   of the bar. When the album has no other track, the text is "This release has no other tracks." When the queue has each
+   other track, the text is "The queue already has all tracks of this release." (R-QUEUELOOK-3 item 13).
 5. **More from ARTIST** adds one release of the artist of the current track. It is the first release in the Library that
    is not in **Queue** and not in the context. The next tap adds the next release. The names compare as in the list
    **Artists** of the Library, so letter case and more spaces make no difference.
@@ -220,7 +224,10 @@ This section applies to Rainbrook and to Rainbrook for Android.
 2. The icon of **Random Album** is a die. The icon of **More from…** and of its album item is a disc in a square. The icon
    of **History** is a clock with an arrow.
 3. The bar keeps its position, and a pill floats above it. A tool that is not available stays in its place and is gray.
+   It accepts a tap, does no action and shows its reason in the pill (musicindex ADR 0171 R-QUEUELOOK-3 items 4 and 11,
+   musicindex ADR 0174 R-NOTICE-8). musicindex-lib gives the reason, and `QueueToolReason.text` gives the text.
 4. The list has the current track, **Queue** and **Next from** as one long list. It has no **History**.
+   When **Next from** has no row, its heading does not show.
 5. **History** opens a sheet with the history, newest first. A tap on a row plays it, and ⋯ has the actions of a row of
    **Next from**. The sheet has no Select mode. With no history, the tool is not available.
 6. In Select mode, the bar of the batch actions replaces this bar. **Select** is not available when **Queue** and
@@ -389,6 +396,9 @@ and 2). No test executes `AVPlayer`, so the visual checks below replace a test f
 - A musicindex-lib test: the random album comes from the Library and goes to the end of **Queue** in its track sequence.
   It is an album or an EP. It is not in **Queue**, and it is not the context. With no such album, the result says that
   the control is not available.
+- `QueueToolTests`: each reason has a text, and each reason has a state for the UI test with the data of a shared case.
+- `QueueUITests`: each of the three tools goes through each of its reasons. The tap shows the text above the bar and does
+  not change the queue. `scripts/check.sh` does not run the UI tests.
 - The cases `queue_more` of musicindex-lib: the rules of §Add more from the album or the artist items 1 to 3, 5 and 7.
 - A musicindex-lib test: the mixed sequence has each track one time. It has no two adjacent tracks with the same artist
   or the same release when the tracks permit it.
@@ -447,8 +457,9 @@ the pill. These points are open for the operator:
 5. **Shuffle** of **Queue** has no undo. Choice of the orchestrator session.
 6. When **Play Next** or **Add to Queue** of the Play button starts the playback, no pill shows, and **Undo** is not
    available. Item 6 of §The Play button of a page asks for the pill in each case. Choice of the orchestrator session.
-7. §Add more from the album or the artist: no album item when the album itself plays, and the item adds all other tracks.
-   Choice of the orchestrator session. A second tap adds the same tracks again.
+7. §Add more from the album or the artist: no album item when the album itself plays, and the item adds only the tracks
+   that the queue does not have. Choice of the orchestrator session.
 8. §Add more from the album or the artist items 4 and 5: the read of an album that the Library does not have, and one
    release of the artist for each tap, only from the Library. Choice of the app session.
 9. **History** has no Select mode, because it is not in the list. Choice of the app session.
+10. The heading of **Next from** does not show when the section has no row. Choice of the orchestrator session.

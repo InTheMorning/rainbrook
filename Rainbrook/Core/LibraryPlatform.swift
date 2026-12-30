@@ -77,7 +77,7 @@ extension LibraryFollowRow: Identifiable {
         }
     }
     public func detail(locale: Locale = appLocale, timeZone: TimeZone = .current) -> String {
-        guard let curator else { return note ?? appText("Following") }
+        guard let curator else { return note ?? (isFollowed ? appText("Following") : "") }
         var parts = [curator.label]
         if let count = curator.countText { parts.append(count) }
         if let seconds = curator.newestPlaylistAt {

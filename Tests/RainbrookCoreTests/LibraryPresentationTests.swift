@@ -30,6 +30,19 @@ final class LibraryPresentationTests: XCTestCase {
         XCTAssertEqual(row.entityColor, ColorTokens.textMuted)
     }
 
+    func testOnlyAFollowedRowWithNoNoteSaysFollowing() {
+        func detail(isFollowed: Bool, note: String?) -> String {
+            LibraryFollowRow(isExplicit: false, id: "playlist:p", follow: Follow(kind: .playlist, key: "p", name: "Mix"),
+                             title: "Mix", sortName: "Mix", sortDate: nil, curator: nil,
+                             note: note, artworkUrl: nil, isFollowed: isFollowed,
+                             route: LibraryFollowRoute(kind: .playlist, key: "p", name: "Mix")).detail()
+        }
+        XCTAssertEqual(detail(isFollowed: false, note: nil), "")
+        XCTAssertEqual(detail(isFollowed: true, note: nil), "Following")
+        XCTAssertEqual(detail(isFollowed: false, note: "Artist"), "Artist")
+        XCTAssertEqual(detail(isFollowed: true, note: "Artist"), "Artist")
+    }
+
     /// musicindex ADR 0122 R-CLIENT-3 item 1.
     func testTheQueueItemOfATrackKeepsTheExplicitFlag() {
         var track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "Track", artist: "",

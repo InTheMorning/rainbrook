@@ -378,7 +378,8 @@ Settings root.
     word. The row scrolls to the side when it is wider than the screen.
 34. After the actions, the page shows the error line or the progress. Then it shows the **Live** section of an
     artist. Then it shows the tracks, or the linked pages: **Albums and EPs**, then **Singles**, on an artist page and
-    on a Backstage page (musicindex ADR 0169 R-SINGLES-5), and **Playlists** on a curator page.
+    on a Backstage page (musicindex ADR 0169 R-SINGLES-5), and **Playlists** on a curator page. The page of a followed
+    artist reads the items of **My Stations** for its **Live** section, also when the Live tab did not show that segment.
 35. The **Tracks** section of a page:
     - The heading row has **Tracks**, **Select** (ADR 0044) and, from 8 tracks, the reverse button of musicindex
       ADR 0054 R-LIST-14.

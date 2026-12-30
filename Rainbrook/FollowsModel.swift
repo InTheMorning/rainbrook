@@ -13,6 +13,10 @@ final class FollowsModel: ObservableObject {
     @Published private(set) var indexBase: URL
     let nodeSettings: NodeSettingsModel
     let live: LiveTabModel
+    /// **My Stations** for the Live section of the artist pages (ADR 0058 item 34). The crate reads only the selected
+    /// segment, and the Live tab can show a different one. So the pages have their own list.
+    private let artistLive: LiveTabModel
+    private var artistLiveRun = 0
     var liveTab: LiveTabView { live.view }
     var liveRunner: ListRunner<LiveTabList> { live.runner }
     let client: MusicIndexClient
@@ -55,6 +59,7 @@ final class FollowsModel: ObservableObject {
         let client = MusicIndexClient(http: http, base: nodeSettings.indexBase)
         self.client = client
         live = LiveTabModel(client: client, http: client.http, base: client.base)
+        artistLive = LiveTabModel(client: client, http: client.http, base: client.base, fixedSegment: .myStations)
         library = LibraryModel(client: client)
         nodeSettings.applyIndexBase = { [weak self] base in
             await self?.changeBase(base)
@@ -72,7 +77,9 @@ final class FollowsModel: ObservableObject {
         await client.setBase(base)
         await library.changeBase(client: client)
         await StationsModel.shared.changeBase(base)
-        await liveRunner.replaceList(LiveTabList(baseUrl: base.absoluteString))
+        for model in [live, artistLive] {
+            await model.runner.replaceList(LiveTabList(baseUrl: base.absoluteString))
+        }
         lastReadFollows = nil
         indexBase = base
         await readFollowedFeeds()
@@ -105,18 +112,33 @@ final class FollowsModel: ObservableObject {
                        stationFeeds: { StationsModel.shared.view.feedGuids }, received: received)
     }
 
+    /// Loads the rows of `liveRows(for:)` until the task of the artist page stops.
+    func runArtistLive() async {
+        artistLiveRun += 1
+        let run = artistLiveRun
+        await readFollowedFeeds()
+        await artistLive.run(feeds: { [weak self] in self?.liveFeeds ?? [] },
+                             stationFeeds: { StationsModel.shared.view.feedGuids }, received: { _ in })
+        // A page that opened later uses the same list.
+        if run == artistLiveRun { await artistLive.runner.send(.closed) }
+    }
+
+    func sendArtistLiveState() async { await artistLive.runner.sendState(of: .shared) }
+
     func refreshLiveStations() async {
         await liveRunner.send(.stations(feedGuids: StationsModel.shared.view.feedGuids))
     }
 
     private func sendLiveFollows() async {
-        await liveRunner.send(.follows(feeds: liveFeeds,
-                                       nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)))
+        for model in [live, artistLive] {
+            await model.runner.send(.follows(feeds: liveFeeds, nowMs: SearchListRunner.nowMs(),
+                                             unixSecs: Int64(Date().timeIntervalSince1970)))
+        }
     }
 
     func contains(_ follow: Follow) -> Bool { library.contains(follow) }
 
-    func liveRows(for follow: Follow) -> [LiveTabRow] { library.liveRows(follow: follow, liveTab: liveTab) }
+    func liveRows(for follow: Follow) -> [LiveTabRow] { library.liveRows(follow: follow, liveTab: artistLive.view) }
 
     func toggle(_ follow: Follow) {
         guard isLoaded else { return }

@@ -9,7 +9,7 @@ final class LibraryRunnerTests: XCTestCase {
         let http = LibraryHTTP(body: body, fails: false)
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: "https://example.org")
         let runner = ListRunner(list: LibraryIO(model: model, save: { _ in }), http: http, clock: { 1000 })
-        let result = try await read(runner)
+        let result = try await Self.read(runner)
         XCTAssertEqual(result.followedFeeds, ["feed-1", "feed-2"])
         XCTAssertEqual(result.followedFeedsByFollow.first?.feedGuids, ["feed-1", "feed-2"])
         XCTAssertEqual(result.followedFeedsByFollow.first?.key, "artist-key")
@@ -18,11 +18,44 @@ final class LibraryRunnerTests: XCTestCase {
         XCTAssertEqual(urls.map(\.path), ["/v1/feeds/by-name", "/v1/feeds/feed-1", "/v1/feeds/feed-2"])
     }
 
+    /// ADR 0058 item 34: the Live section of an artist page needs no earlier open of **My Stations**. The stored segment
+    /// of the Live tab is **Music** here, and that list reads no item of a follow.
+    @MainActor
+    func testAnArtistPageGivesTheLiveRowWithNoEarlierOpenOfMyStations() async throws {
+        let base = URL(string: "https://example.org")!
+        let feeds = #"{"data":[{"feed_guid":"feed-1","feed_url":"https://example.org/rss","title":"First","copy_count":0,"created_at":0,"updated_at":0,"explicit":false}],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#
+        let library = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: base.absoluteString)
+        let runner = ListRunner(list: LibraryIO(model: library, save: { _ in }),
+                                http: LibraryHTTP(body: Data(feeds.utf8), fails: false), clock: { 1000 })
+        let followed = try await Self.read(runner).followedFeeds
+        let follow = Follow(kind: .artistName, key: "artist-key", name: "Artist")
+        let defaults = UserDefaults(suiteName: "artist-live-\(UUID())")!
+        let preferences = ListPreferences(defaults: defaults)
+        preferences.setLiveSegment(.music)
+        for (segment, expected) in [(nil, []), (LiveSegment.myStations, ["live-1"])] as [(LiveSegment?, [String])] {
+            let http = LiveItemHTTP()
+            let filter = SavedCatalogFilter(defaults: defaults)
+            let live = LiveTabModel(client: MusicIndexClient(http: http, base: base, savedFilter: filter), http: http,
+                                    base: base, filter: filter, preferences: preferences,
+                                    scene: SceneActivity(isActive: true), fixedSegment: segment)
+            let run = Task { await live.run(feeds: { followed }, stationFeeds: { [] }, received: { _ in }) }
+            for _ in 0..<1_000 where live.view.readAtMs == nil && live.view.music.readAtMs == nil {
+                try await Task.sleep(for: .milliseconds(2))
+            }
+            XCTAssertEqual(library.liveRows(follow: follow, liveTab: live.view).map(\.id), expected,
+                           "ADR 0058 item 34: the artist page must read My Stations.")
+            run.cancel()
+            await run.value
+            await live.runner.send(.closed)
+        }
+        XCTAssertEqual(preferences.liveSegment, .music)
+    }
+
     func testTransportErrorFeedsNetworkFailedBackToLibraryModel() async throws {
         let http = LibraryHTTP(body: Data(), fails: true)
         let model = MusicIndexFFI.LibraryModel()
         let runner = ListRunner(list: LibraryIO(model: model, save: { _ in }), http: http, clock: { 1000 })
-        let result = try await read(runner)
+        let result = try await Self.read(runner)
         guard case .failed = result.followedFeedsState else { return XCTFail("Expected a failed read.") }
         XCTAssertNil(result.followedFeedsReadAt)
         XCTAssertTrue(result.followedFeeds.isEmpty)
@@ -56,7 +89,7 @@ final class LibraryRunnerTests: XCTestCase {
         XCTAssertTrue(restored.isFollowed(kind: .playlist, key: "p"))
     }
 
-    private func read(_ runner: ListRunner<LibraryIO>) async throws -> LibraryView {
+    private static func read(_ runner: ListRunner<LibraryIO>) async throws -> LibraryView {
         let views = await runner.views
         await runner.send(.follow(follow: Follow(kind: .artistName, key: "artist-key", name: "Artist")))
         await runner.send(.readFollowedFeeds(nowMs: 1000, unixSecs: 10, refresh: false))
@@ -95,5 +128,20 @@ private actor LibraryHTTP: MusicIndexHTTP {
         let guid = url.lastPathComponent
         let feed = #"{"data":{"feed_guid":"\#(guid)","feed_url":"https://example.org/rss","title":"Release","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"tracks":[]},"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#
         return (200, nil, Data(feed.utf8))
+    }
+}
+
+/// One live item of the feed `feed-1`, and an empty answer for each other list.
+private struct LiveItemHTTP: MusicIndexHTTP {
+    func post(_ url: URL, json: String) async throws -> (status: Int, retryAfter: String?, body: Data) {
+        throw URLError(.unsupportedURL)
+    }
+
+    func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
+        if url.path.hasSuffix("capabilities") { return (200, nil, Data(#"{"capabilities":[]}"#.utf8)) }
+        let item = #"{"feed_guid":"feed-1","feed_title":"First","live_item_guid":"live-1","title":"Live","status":"live","confirming_relay":true,"in_now_view":true,"in_upcoming_view":false,"link_scheme_added":false,"enclosure_url":"https://example.org/live.mp3","enclosure_type":"audio/mpeg","alternate_enclosures":[],"live_values":[]}"#
+        let rows = url.query?.contains("view=now") == true ? item : ""
+        let body = #"{"data":[\#(rows)],"pagination":{"cursor":null,"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#
+        return (200, nil, Data(body.utf8))
     }
 }

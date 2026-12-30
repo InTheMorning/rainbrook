@@ -11,9 +11,12 @@ public final class LiveTabModel {
     private let filter: SavedCatalogFilter
     private let preferences: ListPreferences
     private let scene: SceneActivity
+    private let fixedSegment: LiveSegment?
 
+    /// A list with a `fixedSegment` does not use the stored segment of the Live tab.
     public init(client: MusicIndexClient, http: any MusicIndexHTTP, base: URL, filter: SavedCatalogFilter = .shared,
-                preferences: ListPreferences = ListPreferences(), scene: SceneActivity = .shared) {
+                preferences: ListPreferences = ListPreferences(), scene: SceneActivity = .shared,
+                fixedSegment: LiveSegment? = nil) {
         let list = LiveTabList(baseUrl: base.absoluteString)
         view = list.view(language: appLanguage)
         runner = ListRunner(list: list, http: http)
@@ -21,6 +24,7 @@ public final class LiveTabModel {
         self.filter = filter
         self.preferences = preferences
         self.scene = scene
+        self.fixedSegment = fixedSegment
     }
 
     /// Shows each view of the list until the task stops. The views and the stored segment come before the read of the
@@ -28,7 +32,9 @@ public final class LiveTabModel {
     public func run(feeds: @escaping @MainActor () -> [String], stationFeeds: @escaping @MainActor () -> [String],
                     received: @MainActor (LiveTabView) -> Void) async {
         let views = await runner.views
-        if let event = preferences.liveSegmentEvent(nowMs: Self.nowMs, unixSecs: Self.unixSecs) {
+        if let fixedSegment {
+            await runner.send(.segment(segment: fixedSegment, nowMs: Self.nowMs, unixSecs: Self.unixSecs))
+        } else if let event = preferences.liveSegmentEvent(nowMs: Self.nowMs, unixSecs: Self.unixSecs) {
             await runner.send(event)
         }
         guard !Task.isCancelled else { return }

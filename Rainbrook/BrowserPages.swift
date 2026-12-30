@@ -156,6 +156,12 @@ private struct BrowserPage: View {
         let revision: Int
     }
 
+    private struct LiveLoadID: Equatable {
+        let follow: Follow?
+        let base: URL
+        let filter: ListFilter
+    }
+
     private struct PageLink: Identifiable {
         let id: String
         let title: String
@@ -337,6 +343,10 @@ private struct BrowserPage: View {
         // musicindex ADR 0125 R-VIEW-3 item 3: the page sends no request while the app is in the background.
         .onChange(of: scenePhase) {
             if let pageRunner { Task { await pageRunner.sendState(of: .shared) } }
+            if liveFollow != nil { Task { await follows.sendArtistLiveState() } }
+        }
+        .task(id: LiveLoadID(follow: liveFollow, base: follows.indexBase, filter: SavedCatalogFilter.shared.filter)) {
+            if liveFollow != nil { await follows.runArtistLive() }
         }
         .onDisappear {
             operation?.cancel()
@@ -389,7 +399,7 @@ private struct BrowserPage: View {
         if let failure { Text(failure).onAppear { AccessibilityNotification.Announcement(failure).post() } }
         if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
         if isLoading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Loading") }
-        if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
+        if let follow = liveFollow {
             LiveItemsSection(title: appText("Live"), rows: follows.liveRows(for: follow), player: player)
         }
         if let works = page?.works {
@@ -472,7 +482,7 @@ private struct BrowserPage: View {
 
     private var earlyRows: [EarlyCoverRow] {
         guard page?.isWithheld != true else { return [] }
-        let live = if let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher {
+        let live = if let follow = liveFollow {
             LiveItemsSection.earlyRows(follows.liveRows(for: follow), section: "live")
         } else { [EarlyCoverRow]() }
         if let works = page?.works {
@@ -519,6 +529,12 @@ private struct BrowserPage: View {
         case .playlist: .publicPlaylist
         default: .release
         }
+    }
+
+    /// The followed artist of the page. Only this page has a Live section (ADR 0058 item 34).
+    private var liveFollow: Follow? {
+        guard let follow = route.follow, follow.kind == .artistName || follow.kind == .artistPublisher else { return nil }
+        return follows.contains(follow) ? follow : nil
     }
 
     private func openInformationRoute() {

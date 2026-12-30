@@ -33,6 +33,18 @@ final class LinkStateTests: XCTestCase {
         }
     }
 
+    /// Mechanical check 4 of musicindex ADR 0143 (R-LINKSTATE-2 item 5).
+    func testReleaseHeaderNameWithNoArtistFeedOpensTheNamePage() async throws {
+        let body = Data(#"{"data":{"feed_guid":"f","title":"Title","feed_url":"https://feed.example/rss","copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"release_artist":"Écho Nord","release_artist_source":"itunes_author"},"pagination":{"has_more":false,"cursor":null},"meta":{"api_version":"1","node_pubkey":"node"}}"#.utf8)
+        let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
+        let runner = ListRunner(list: FeedPage(baseUrl: "https://example.org"), http: http)
+        let view = try await runner.resolved(kind: .release, feedGuid: "f", group: .music, explicitItems: .showAll)
+        let values = HeaderLinkText(subtitle: try XCTUnwrap(view.header?.subtitle))
+        XCTAssertEqual(values.route, .artistName(key: "écho nord", name: "Écho Nord"))
+        XCTAssertEqual(values.name, "Écho Nord")
+        XCTAssertEqual(values.stateText, "")
+    }
+
     func testSearchTargetHasNoFollow() {
         let route = SearchListRowTarget.search(query: "Band").route
         XCTAssertEqual(route, .search(query: "Band"))

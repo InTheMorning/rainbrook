@@ -81,18 +81,22 @@ struct StationsSection: View {
                     .buttonStyle(.borderless)
             case .feed(let group, let feedGuid):
                 Menu {
-                    // The label for a station of the group music is an open point of musicindex ADR 0140.
-                    if group == .podcast {
-                        Button { openRoute(.feed(feedGuid: feedGuid, title: station.name, group: group)) } label: {
-                            Label("Go to Show", systemImage: "chevron.forward")
+                    Group {
+                        // The label for a station of the group music is an open point of musicindex ADR 0140.
+                        if group == .podcast {
+                            Button { openRoute(.feed(feedGuid: feedGuid, title: station.name, group: group)) } label: {
+                                Label("Go to Show", systemImage: "chevron.forward")
+                            }
+                        }
+                        Button(role: .destructive) { delete(station) } label: {
+                            ActionLabel(appText("Delete Station"), glyph: RemovalAction.deleteStation.glyph)
+                        }
+                        if let subject = ReportSubject.station(station) {
+                            Button { report.open(subject) } label: { ReportMenuLabel() }
                         }
                     }
-                    Button(role: .destructive) { delete(station) } label: {
-                        ActionLabel(appText("Delete Station"), glyph: RemovalAction.deleteStation.glyph)
-                    }
-                    if let subject = ReportSubject.station(station) {
-                        Button { report.open(subject) } label: { ReportMenuLabel() }
-                    }
+                    // musicindex ADR 0154 R-SLIDEICON-2 item 2: a glyph has the text color of the menu.
+                    .tint(.primary)
                 } label: {
                     moreGlyph(Text("More"))
                 }

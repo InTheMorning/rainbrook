@@ -68,6 +68,8 @@ private struct StateMenu: View, Equatable {
                     ActionLabel(item.label, glyph: SlideGlyph.forAction(item.action, isPrivate: isPrivate).glyph)
                 }
             }
+            // musicindex ADR 0154 R-SLIDEICON-2 item 2: a glyph has the text color of the menu.
+            .tint(.primary)
         } label: {
             Color.clear.frame(width: 44, height: 44).contentShape(Rectangle())
         }

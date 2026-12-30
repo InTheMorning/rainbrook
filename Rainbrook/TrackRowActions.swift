@@ -57,7 +57,8 @@ private struct TrackRowActionsModifier: ViewModifier {
                 .foregroundStyle(.primary)
                 .presentationDetents([.medium, .large])
             }
-            .contextMenu { buttons(actions.menu, select: performAction) }
+            // musicindex ADR 0154 R-SLIDEICON-2 item 2: a glyph has the text color of the menu.
+            .contextMenu { buttons(actions.menu, select: performAction).tint(.primary) }
             .contentReportSheet(report)
             .sheet(item: $information, onDismiss: openInformationRoute) { selection in
                 TrackInformationSheet(subject: selection.subject, title: selection.title, client: follows.client,

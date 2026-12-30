@@ -348,6 +348,9 @@
 
 54. While the index gives no answer, the page of a public release or a public show in the Library shows its stored
     tracks as its rows. A tap on a row plays the page from that track.
+    - The header and the footer show the stored values of the release: the cover, the title, the explicit mark, the
+      artist, the type with the year, the date, and the count with the total time. The crate gives the texts. The
+      artist line has no link. A value that the Library does not hold does not show, for example the description.
     - `pageActions` gets `canPlay` from the stored tracks. Thus Play, Shuffle and ⋯ have the actions that the crate
       gives for these tracks (musicindex ADR 0166 R-PAGEHEADER-3), and the app adds no rule.
     - An action on these rows uses the stored tracks and reads no page from the index.
@@ -447,7 +450,7 @@ ADR 0080 R-LIST-2 does. Only the queue screen has it at the right side (musicind
   `api/cases/download/item-state-cases.json` of musicindex-lib gives the color role, the tap and the word of each
   state. An item in the Library with a file gives **Downloaded**. A release follows the sequence of item 15.
 - `TrackSectionTests`: the stored tracks of a release with no answer of the index give rows that play, and ⋯ has
-  **Add to Queue** (item 54).
+  **Add to Queue** (item 54). The stored release gives the artist line, the metadata line and the footer.
 - `LibraryAddTargetTests`: an add from a row with track data makes no request. An add from a row with no track
   data reads the feed and gives the Library item.
 - `PlaylistsSegmentTests`: the segments of item 35 in their sequence, the tab opens on **Public**, and **Queue** has

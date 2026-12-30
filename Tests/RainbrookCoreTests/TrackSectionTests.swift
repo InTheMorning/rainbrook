@@ -170,6 +170,28 @@ final class TrackSectionTests: XCTestCase {
         XCTAssertFalse(actions([]).menu.contains(.addToQueue))
     }
 
+    /// ADR 0044 item 54: with no answer of the index, the header and the footer have the stored values of the release.
+    func testStoredReleaseGivesTheHeaderAndTheFooterWithNoAnswerOfTheIndex() throws {
+        let track = LibraryTrack(group: .music, feedGuid: "r", trackGuid: "a", title: "Track", artist: "",
+                                 releaseTitle: "Release", typeWord: "EP", durationSeconds: 120,
+                                 audioURL: URL(string: "https://example.org/a.mp3")!)
+        var release = LibraryRelease(group: .music, feedGuid: "r", title: "Release", artist: "Artist", typeWord: "EP",
+                                     releaseDate: Date(timeIntervalSince1970: 1_764_892_800), tracks: [track, track])
+        XCTAssertEqual(release.storedSubtitle?.text, "Artist")
+        XCTAssertNil(release.storedSubtitle?.link)
+        let line = try XCTUnwrap(release.storedMetadataLine)
+        XCTAssertEqual(PageHeaderText.metadata(line, locale: Locale(identifier: "en_US"),
+                                               timeZone: TimeZone(identifier: "UTC")!), "EP · 2025")
+        XCTAssertEqual(release.storedFooter, PageFooter(date: 1_764_892_800, total: "2 tracks, 4 min"))
+
+        release.releaseDate = nil
+        XCTAssertNil(release.storedMetadataLine?.date)
+        XCTAssertNil(release.storedFooter?.date)
+
+        release.artistInputs = LibraryArtistInputs(releaseArtist: "Stated", releaseArtistSource: nil, publishers: [])
+        XCTAssertEqual(release.storedSubtitle?.text, "Stated")
+    }
+
     /// musicindex ADR 0054 R-LIST-14 items 1 to 3: the visible word is "Reverse". The name of the sequence is only the
     /// accessible name, and the check mark is the reversed state.
     func testReverseItemShowsTheWordAndNamesTheSequenceForAssistiveTechnology() {

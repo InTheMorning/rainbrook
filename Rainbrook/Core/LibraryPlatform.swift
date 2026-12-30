@@ -175,6 +175,24 @@ extension LibraryRelease {
         page.flatMap { LibraryRelease(feedGuid: feedGuid, page: $0) } ?? library.first { $0.feedGuid == feedGuid }
     }
 
+    /// The artist line of the release page while the index gives no answer (ADR 0044 item 54). It has no link, because
+    /// the crate gives the link only with the page of the index.
+    public var storedSubtitle: PageSubtitle? {
+        let inputs = artistInputs ?? LibraryArtistInputs(releaseArtist: artist.isEmpty ? nil : artist,
+                                                         releaseArtistSource: nil, publishers: [])
+        return releaseCreditLine(medium: group == .podcast ? "podcast" : medium, releaseArtist: inputs.releaseArtist,
+                                 releaseArtistSource: inputs.releaseArtistSource, language: appLanguage)
+            .map { PageSubtitle(text: $0.text, isFallback: $0.fallback, link: nil) }
+    }
+    public var storedMetadataLine: PageMetadataLine? {
+        releaseMetadataLine(typeWord: typeWord.isEmpty ? nil : storedTypeWordText(typeWord: typeWord, language: appLanguage),
+                            releaseDate: releaseDate)
+    }
+    public var storedFooter: PageFooter? {
+        pageTotalText(durations: tracks.map(\.durationSeconds), group: group, language: appLanguage)
+            .map { PageFooter(date: releaseDate, total: $0) }
+    }
+
     /// The stored tracks as the rows of the release page while the index gives no answer (ADR 0044 item 54).
     public func storedRows(showExplicit: Bool) -> [FeedPageRow] {
         tracks.enumerated().map { index, track in

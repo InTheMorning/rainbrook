@@ -82,9 +82,10 @@ private struct PageSubtitleView: View {
             if let route = values.route {
                 Button { openRoute(route) } label: { label }
                     .buttonStyle(.plain)
-                    .frame(minHeight: 44)
             } else { label }
         }
+        // A line with no link has the same height, so the page does not move when the answer of the index adds the link.
+        .frame(minHeight: 44)
         .accessibilityHint(values.helpText)
     }
 }

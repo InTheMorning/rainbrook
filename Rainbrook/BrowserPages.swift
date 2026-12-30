@@ -202,7 +202,7 @@ private struct BrowserPage: View {
     }
 
     private var reportSubject: ReportSubject? {
-        .page(route: route, title: page?.header?.title ?? title)
+        .page(route: route, title: pageTitle)
     }
 
     private var overrideTarget: BoostOverrideSheet.Target? {
@@ -214,7 +214,7 @@ private struct BrowserPage: View {
 
     private var releaseFollow: Follow? {
         guard case .release(let guid, _, _) = route else { return nil }
-        return Follow(kind: .release, key: guid, name: page?.header?.title ?? title)
+        return Follow(kind: .release, key: guid, name: pageTitle)
     }
 
     private var explicitItems: PageExplicitItems {
@@ -239,8 +239,8 @@ private struct BrowserPage: View {
     private var pageList: some View {
         let actions = actions
         return List {
-            PageHeaderView(kind: headerKind, title: page?.header?.title ?? title, isExplicit: page?.header?.isExplicit ?? false,
-                           subtitle: page?.header?.subtitle,
+            PageHeaderView(kind: headerKind, title: pageTitle, isExplicit: page?.header?.isExplicit ?? storedRelease?.isExplicit ?? false,
+                           subtitle: page?.header?.subtitle ?? storedRelease?.storedSubtitle,
                            cover: headerCover,
                            entityArtwork: artistArtwork,
                            covers: pageCovers,
@@ -289,7 +289,7 @@ private struct BrowserPage: View {
         .background(Color(uiColor: .systemBackground))
         .navigationBarTitleDisplayMode(.inline)
         .libraryRowActions(player: player)
-        .navigationTitle(PageHeaderText.barTitle(pageTitle: page?.header?.title ?? title, headerTitleVisible: headerTitleVisible) ?? "")
+        .navigationTitle(PageHeaderText.barTitle(pageTitle: pageTitle, headerTitleVisible: headerTitleVisible) ?? "")
         .toolbarRole(.editor)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -298,7 +298,7 @@ private struct BrowserPage: View {
                 } else {
                     // musicindex ADR 0172 R-PUSH-11 item 11.
                     if let open = pageOpen, open.kind == .release, open.trackGuid == nil, page?.hasLiveItem == true {
-                        LiveBellButton(feedGuid: open.feedGuid, title: page?.header?.title ?? title, group: open.group)
+                        LiveBellButton(feedGuid: open.feedGuid, title: pageTitle, group: open.group)
                     }
                     if actions.information {
                         Button { showingInformation = true } label: {
@@ -422,14 +422,13 @@ private struct BrowserPage: View {
                 rows: shownRows,
                 releasePage: page.release == nil ? nil : page, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
                 group: page.group,
-                hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending }, footer: page.footer,
+                hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending }, footer: storedRelease?.storedFooter ?? page.footer,
                 selection: $selection, selectable: selectable,
                 play: { track in
                     clear()
                     if selection.isActive { selection.toggle(track.id, selectable: selectable) }
                     else if let reason = track.row.playBlock { undoCenter.notice(reason) }
                     else if let queue = pageRows.map(\.row).queue(startingAt: track.row.id) {
-                        let pageTitle = page.header?.title ?? title
                         player.playContext(queue.items, at: queue.start, title: pageTitle, page: route.queuePage(title: pageTitle))
                     }
                 },
@@ -596,7 +595,7 @@ private struct BrowserPage: View {
         if case .artistName = route {
             return PageHeaderText.metadata(artistMetadataLine(releases: artistView?.hasMore == false ? Int64(links.count) : nil, language: appLanguage))
         }
-        return page?.header?.metadataLine.map { PageHeaderText.metadata($0) }
+        return (page?.header?.metadataLine ?? storedRelease?.storedMetadataLine).map { PageHeaderText.metadata($0) }
     }
 
     private var supportLinks: [RelaySupportLink] { page?.header?.fundingLinks ?? [] }
@@ -612,13 +611,10 @@ private struct BrowserPage: View {
         }
     }
 
-    private var headerCover: Cover? {
-        if let cover = pageCovers.first { return cover }
-        if case .release = route, page?.header == nil { return release?.cover }
-        return nil
-    }
+    private var headerCover: Cover? { pageCovers.first }
 
     private var pageCovers: [Cover] {
+        if let storedRelease { return ([storedRelease.cover] + storedRelease.tracks.map(\.cover)).compactMap { $0 } }
         if let page {
             guard !page.isWithheld else { return [] }
             let addresses = [page.header?.imageUrl] + page.rows.map(\.imageUrl)
@@ -690,7 +686,6 @@ private struct BrowserPage: View {
     }
 
     private func withPagePlayItems(_ perform: @escaping ([QueueItem], String) -> Void) {
-        let pageTitle = page?.header?.title ?? title
         if headerKind == .artist {
             loadArtistItems { perform($0, pageTitle) }
         } else {
@@ -749,7 +744,8 @@ private struct BrowserPage: View {
         return guids
     }
 
-    /// The Library release that gives the rows while the index gives no answer (ADR 0044 item 54).
+    private var pageTitle: String { page?.header?.title ?? storedRelease?.title ?? title }
+    /// The Library release that gives the header, the rows and the footer while the index gives no answer (ADR 0044 item 54).
     private var storedRelease: LibraryRelease? { page?.header == nil ? release : nil }
     private var pageRows: [PageTrack] {
         let rows = storedRelease?.storedRows(showExplicit: SavedCatalogFilter.shared.showExplicit) ?? page?.rows ?? []

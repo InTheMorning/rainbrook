@@ -51,6 +51,8 @@
   mean "no more", and a preposition before a name gives incorrect French for many names (d’Indochine, de Les Doerfels).
 - Revised: 2026-12-29. A gray tool of the bar accepts a tap and shows its reason. The album item adds only the tracks
   that the queue does not have. musicindex ADR 0171 R-QUEUELOOK-3 items 4 and 11 to 13 own these rules.
+- Operator decision, 2026-12-30, relayed by the orchestrator session: the heading of **Next from** does not show when
+  the section has no row.
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -462,4 +464,3 @@ the pill. These points are open for the operator:
 8. §Add more from the album or the artist items 4 and 5: the read of an album that the Library does not have, and one
    release of the artist for each tap, only from the Library. Choice of the app session.
 9. **History** has no Select mode, because it is not in the list. Choice of the app session.
-10. The heading of **Next from** does not show when the section has no row. Choice of the orchestrator session.

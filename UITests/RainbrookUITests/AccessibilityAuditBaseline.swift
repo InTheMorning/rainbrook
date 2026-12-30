@@ -174,7 +174,6 @@ enum AccessibilityAuditBaseline {
         // DATE TIME for its start.
         .init(screen: "live-reminders-music", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'Test Station'"),
-        .init(screen: "live-reminders-music", type: "contrast", element: "40 '' 'Notifications for North Window FM'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'North Window FM'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'DATE TIME'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "9 '' 'Add'"),
@@ -192,36 +191,27 @@ enum AccessibilityAuditBaseline {
         .init(screen: "live-reminders-settings", type: "contrast", element: "48 '' 'Each change applies at once.'"),
         .init(screen: "live-reminders-notifications", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-notifications", type: "textClipped", element: "48 '' 'Test Station'"),
-        // Live look task 003, the show pages. The mini player has the issues of the screen "launch". The bell in the
-        // toolbar: GLASS. The count of the track list: COVERED.
+        // Live look task 003, the show pages. The mini player has the issues of the screen "launch". The count of
+        // the track list: COVERED.
         .init(screen: "live-reminders-show", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-show", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "live-reminders-show", type: "contrast", element: "40 '' 'Notifications for Homegrown Test Show'"),
-        .init(screen: "live-reminders-show", type: "textClipped", element: "40 '' 'Notifications for Homegrown Test Show'"),
         .init(screen: "live-reminders-show", type: "contrast", element: "48 '' '1 episode, 10 min'"),
         .init(screen: "live-reminders-show", type: "textClipped", element: "48 '' 'Sep 14, 2023, 10 minutes'"),
-        // The next lines came in each pass of five runs (2026-12-30). The system toolbar probably limits the size of the
-        // bell. The texts of the episode row grow on "podcast-show", which has no live row. Probably the live row pushes
-        // them behind the mini player at a large size.
-        .init(screen: "live-reminders-show", type: "dynamicType", element: "40 '' 'Notifications for Homegrown Test Show'"),
+        // The next lines came in each pass of five runs (2026-12-30): BELOW THE SCREEN. At the largest text size, the header
+        // and the live row fill the screen. The texts of the episode row are then below it, and the audit sees no larger
+        // text. They grow with the text size, as a scroll at that size shows.
         .init(screen: "live-reminders-show", type: "dynamicType", element: "48 '' '1'"),
         .init(screen: "live-reminders-show", type: "dynamicType", element: "48 '' 'Homegrown Test Episode'"),
         .init(screen: "live-reminders-show", type: "dynamicType", element: "48 '' 'Sep 14, 2023, 10 minutes'"),
         // The element with no description shows only on a page with no episode. Probably it is the empty track list.
         .init(screen: "live-reminders-show-next", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-show-next", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "live-reminders-show-next", type: "contrast", element: "40 '' 'Notifications for Short Show'"),
-        .init(screen: "live-reminders-show-next", type: "textClipped", element: "40 '' 'Notifications for Short Show'"),
-        .init(screen: "live-reminders-show-next", type: "dynamicType", element: "40 '' 'Notifications for Short Show'"),
         .init(screen: "live-reminders-show-next", type: "sufficientElementDescription", element: "1 '' ''"),
         .init(screen: "live-reminders-show-quiet", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-show-quiet", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-show-quiet", type: "sufficientElementDescription", element: "1 '' ''"),
         .init(screen: "live-reminders-library-show", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-library-show", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "live-reminders-library-show", type: "contrast", element: "40 '' 'Notifications for Homegrown Test Show'"),
-        .init(screen: "live-reminders-library-show", type: "textClipped", element: "40 '' 'Notifications for Homegrown Test Show'"),
-        .init(screen: "live-reminders-library-show", type: "dynamicType", element: "40 '' 'Notifications for Homegrown Test Show'"),
         .init(screen: "live-reminders-library-show", type: "dynamicType", element: "48 '' '0 episodes'"),
     ]
 }

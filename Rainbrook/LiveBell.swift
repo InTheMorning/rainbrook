@@ -22,9 +22,11 @@ struct LiveBellButton: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .accessibilityRepresentation {
-                Toggle(pushBellLabel(title: title, language: appLanguage), isOn: Binding(get: { on }, set: change))
-            }
+            .accessibilityLabel(pushBellLabel(title: title, language: appLanguage))
+            // The values and the trait of a system switch. The accessibility audit measures the text of a Toggle in
+            // accessibilityRepresentation, which the screen does not show, and not the bell.
+            .accessibilityValue(Text(verbatim: on ? "1" : "0"))
+            .accessibilityAddTraits(.isToggle)
         }
     }
 

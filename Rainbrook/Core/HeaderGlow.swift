@@ -20,6 +20,11 @@ public enum HeaderGlow {
         case tint
     }
 
+    public struct Shown: Equatable, Sendable {
+        public let layer: Layer?
+        public let urls: [URL]
+    }
+
     public enum Style {
         public static let height = 560.0
         public static let insetTop = -200.0
@@ -77,6 +82,20 @@ public enum HeaderGlow {
         }
         let picks = colorful.prefix(ColorTokens.glowImageCount)
         return .art(urls: picks.map { $0.1 }, blocks: picks.flatMap { $0.2.blocks })
+    }
+
+    public static func next(samples: [URL: Sample], candidates: [URL]) -> Shown {
+        let layer = layer(samples: samples, candidates: candidates)
+        let urls: [URL] = switch layer {
+        case .art(let urls, _): urls
+        case .muted, nil: Array(candidates.prefix(1))
+        case .tint: []
+        }
+        return Shown(layer: layer, urls: urls)
+    }
+
+    public static func ready(current: Shown?, next: Shown, loaded: Set<URL>) -> Shown? {
+        next.urls.allSatisfy { loaded.contains($0) } ? next : current
     }
 
     public static func safeOpacity(dark: Bool) -> Double {

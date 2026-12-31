@@ -384,8 +384,14 @@ private struct PageHeaderGlow: View {
     let entity: ColorTokens.Pair
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State private var samples: [URL: HeaderGlow.Sample] = [:]
+    @State private var glow: (shown: HeaderGlow.Shown?, images: [URL: UIImage])
     @State private var grain = GrainImage.image
+
+    init(covers: [Cover], entity: ColorTokens.Pair) {
+        self.covers = covers
+        self.entity = entity
+        glow = (covers.isEmpty ? HeaderGlow.next(samples: [:], candidates: []) : nil, [:])
+    }
 
     private var candidates: [Cover] {
         var seen = Set<URL>()
@@ -393,19 +399,21 @@ private struct PageHeaderGlow: View {
     }
 
     var body: some View {
+        let candidates = candidates
         let dark = colorScheme == .dark
-        let layer = HeaderGlow.layer(samples: samples, candidates: candidates.map(\.url))
-        let opacity = layer.map { HeaderGlow.opacity(layer: $0, entity: entity, dark: dark) }
+        let opacity = glow.shown?.layer.map { HeaderGlow.opacity(layer: $0, entity: entity, dark: dark) }
             ?? HeaderGlow.safeOpacity(dark: dark)
         GeometryReader { geometry in
             ZStack {
-                GlowArt(layer: layer, covers: candidates, entity: entity)
-                    .frame(width: geometry.size.width - 2 * HeaderGlow.Style.insetHorizontal,
-                           height: geometry.size.height - HeaderGlow.Style.insetTop - HeaderGlow.Style.insetBottom)
-                    .blur(radius: ColorTokens.glowBlur)
-                    .saturation(ColorTokens.glowSaturate)
-                    .opacity(opacity)
-                    .offset(y: (HeaderGlow.Style.insetTop - HeaderGlow.Style.insetBottom) / 2)
+                if let shown = glow.shown {
+                    GlowArt(shown: shown, images: glow.images, entity: entity)
+                        .frame(width: geometry.size.width - 2 * HeaderGlow.Style.insetHorizontal,
+                               height: geometry.size.height - HeaderGlow.Style.insetTop - HeaderGlow.Style.insetBottom)
+                        .blur(radius: ColorTokens.glowBlur)
+                        .saturation(ColorTokens.glowSaturate)
+                        .opacity(opacity)
+                        .offset(y: (HeaderGlow.Style.insetTop - HeaderGlow.Style.insetBottom) / 2)
+                }
                 LinearGradient(stops: [
                     .init(color: Color(uiColor: .systemBackground).opacity(
                         dark ? ColorTokens.glowVeilTop.dark / 100 : ColorTokens.glowVeilTop.light / 100), location: 0),
@@ -426,32 +434,57 @@ private struct PageHeaderGlow: View {
         .task(id: reduceTransparency) { if !reduceTransparency { grain = await GrainImage.load() } }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
-        .task(id: candidates) {
-            samples = [:]
+        .task(id: candidates) { await loadGlow(for: candidates) }
+    }
+
+    private func loadGlow(for candidates: [Cover]) async {
+        let samples = await withTaskGroup(of: (URL, HeaderGlow.Sample?).self) { group in
             for cover in candidates {
-                let sample = await ArtworkLoader.shared.sample(for: cover)
-                guard !Task.isCancelled else { return }
-                if let sample { samples[cover.url] = sample }
+                group.addTask { (cover.url, await ArtworkLoader.shared.sample(for: cover)) }
             }
+            var results: [URL: HeaderGlow.Sample] = [:]
+            for await (url, sample) in group {
+                results[url] = sample
+                // A header with no glow shows its first cover and does not wait for the other samples.
+                if glow.shown == nil, sample != nil, url == candidates.first?.url {
+                    await showGlow(samples: [:], candidates: candidates)
+                }
+            }
+            return results
         }
+        await showGlow(samples: samples, candidates: candidates)
+    }
+
+    /// Replaces the glow in one update when each image of the next glow is loaded. If not, the current glow stays.
+    private func showGlow(samples: [URL: HeaderGlow.Sample], candidates: [Cover]) async {
+        guard !Task.isCancelled else { return }
+        let next = HeaderGlow.next(samples: samples, candidates: candidates.map(\.url))
+        var loaded = glow.images
+        for cover in candidates where next.urls.contains(cover.url) && loaded[cover.url] == nil {
+            loaded[cover.url] = await ArtworkLoader.shared.cover(CoverRequest(cover: cover, side: CoverSide.glow))
+            guard !Task.isCancelled else { return }
+        }
+        let shown = HeaderGlow.ready(current: glow.shown, next: next, loaded: Set(loaded.keys))
+        let urls = shown?.urls ?? []
+        glow = (shown, loaded.filter { urls.contains($0.key) })
     }
 }
 
 private struct GlowArt: View {
-    let layer: HeaderGlow.Layer?
-    let covers: [Cover]
-
-    private var fallback: Cover? { covers.first }
+    let shown: HeaderGlow.Shown
+    let images: [URL: UIImage]
     let entity: ColorTokens.Pair
+
+    private var fallback: UIImage? { shown.urls.first.flatMap { images[$0] } }
 
     var body: some View {
         GeometryReader { geometry in
-            switch layer {
-            case .art(let urls, _):
+            switch shown.layer {
+            case .art:
                 HStack(spacing: 0) {
-                    ForEach(urls, id: \.self) { url in
-                        if let cover = covers.first(where: { $0.url == url }) {
-                            GlowImage(cover: cover).frame(width: geometry.size.width / CGFloat(urls.count))
+                    ForEach(shown.urls, id: \.self) { url in
+                        if let image = images[url] {
+                            GlowImage(image: image).frame(width: geometry.size.width / CGFloat(shown.urls.count))
                         }
                     }
                 }
@@ -459,35 +492,25 @@ private struct GlowArt: View {
                 ZStack {
                     Color(token: entity).opacity(ColorTokens.glowMutedEntityPercent / 100)
                     if let fallback {
-                        GlowImage(cover: fallback).opacity(ColorTokens.glowMutedArtOpacity).blendMode(.luminosity)
+                        GlowImage(image: fallback).opacity(ColorTokens.glowMutedArtOpacity).blendMode(.luminosity)
                     }
                 }
             case .tint:
                 Color(token: entity).opacity(ColorTokens.glowTintOpacity)
             case nil:
-                if let fallback { GlowImage(cover: fallback) }
+                if let fallback { GlowImage(image: fallback) }
             }
         }
     }
 }
 
 private struct GlowImage: View {
-    let cover: Cover
-    @State private var image: UIImage?
-    @State private var loadedCover: Cover?
+    let image: UIImage
 
     var body: some View {
         GeometryReader { geometry in
-            if let image, loadedCover == cover {
-                Image(uiImage: image).resizable().scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height).clipped()
-            }
-        }
-        .task(id: cover) {
-            let loaded = await ArtworkLoader.shared.cover(CoverRequest(cover: cover, side: CoverSide.glow))
-            guard !Task.isCancelled else { return }
-            image = loaded
-            loadedCover = cover
+            Image(uiImage: image).resizable().scaledToFill()
+                .frame(width: geometry.size.width, height: geometry.size.height).clipped()
         }
     }
 }

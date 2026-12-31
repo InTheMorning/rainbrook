@@ -43,6 +43,63 @@ final class HeaderGlowTests: XCTestCase {
                        .art(urls: Array(urls.prefix(2)), blocks: red.blocks + red.blocks))
     }
 
+    func testTintStaysWhileTheFirstImageLoads() {
+        let url = URL(string: "https://example.invalid/first")!
+        let tint = HeaderGlow.next(samples: [:], candidates: [])
+        let next = HeaderGlow.next(samples: [:], candidates: [url])
+        XCTAssertEqual(HeaderGlow.ready(current: tint, next: next, loaded: []), tint,
+                       "musicindex ADR 0021 R-ART-5: The tint stays while the first image loads.")
+    }
+
+    func testFirstImageShowsWithoutASample() {
+        let url = URL(string: "https://example.invalid/first")!
+        let next = HeaderGlow.next(samples: [:], candidates: [url])
+        let shown = HeaderGlow.ready(current: nil, next: next, loaded: [url])
+        XCTAssertEqual(shown?.urls, [url], "musicindex ADR 0021 R-ART-5: The first image shows.")
+        XCTAssertNil(shown?.layer, "musicindex ADR 0021 R-ART-5: The glow has no layer before a sample.")
+    }
+
+    func testArtWaitsForBothImages() {
+        let first = URL(string: "https://example.invalid/first")!
+        let second = URL(string: "https://example.invalid/second")!
+        let tint = HeaderGlow.next(samples: [:], candidates: [])
+        let red = HeaderGlow.Sample(score: 30, blocks: [color("#ff0000")])
+        let blue = HeaderGlow.Sample(score: 40, blocks: [color("#0000ff")])
+        let next = HeaderGlow.next(samples: [first: red, second: blue], candidates: [first, second])
+        XCTAssertEqual(next.urls, [second, first], "musicindex ADR 0021 R-ART-5: The art keeps the layer sequence.")
+        XCTAssertEqual(HeaderGlow.ready(current: tint, next: next, loaded: [second]), tint,
+                       "musicindex ADR 0021 R-ART-5: The tint stays while one image loads.")
+        XCTAssertEqual(HeaderGlow.ready(current: tint, next: next, loaded: [first, second]), next,
+                       "musicindex ADR 0021 R-ART-5: The art shows after the two images load.")
+    }
+
+    func testFailedImageKeepsTheOldGlow() {
+        let first = URL(string: "https://example.invalid/first")!
+        let second = URL(string: "https://example.invalid/second")!
+        let gray = HeaderGlow.Sample(score: 0, blocks: [color("#808080")])
+        let old = HeaderGlow.next(samples: [:], candidates: [first])
+        let next = HeaderGlow.next(samples: [second: gray], candidates: [second])
+        XCTAssertEqual(next.urls, [second], "musicindex ADR 0021 R-ART-5: The muted layer needs its first image.")
+        XCTAssertEqual(HeaderGlow.ready(current: old, next: next, loaded: [first]), old,
+                       "musicindex ADR 0021 R-ART-5: The current glow stays after an image load fails.")
+    }
+
+    func testTintNeedsNoImages() {
+        let url = URL(string: "https://example.invalid/first")!
+        let old = HeaderGlow.next(samples: [:], candidates: [url])
+        let next = HeaderGlow.next(samples: [:], candidates: [])
+        let shown = HeaderGlow.ready(current: old, next: next, loaded: [])
+        XCTAssertEqual(shown?.layer, .tint, "musicindex ADR 0021 R-ART-5: The tint shows with no candidates.")
+        XCTAssertEqual(shown?.urls, [], "musicindex ADR 0021 R-ART-5: The tint needs no images.")
+    }
+
+    func testFirstGlowWaitsForAnImage() {
+        let url = URL(string: "https://example.invalid/first")!
+        let next = HeaderGlow.next(samples: [:], candidates: [url])
+        XCTAssertNil(HeaderGlow.ready(current: nil, next: next, loaded: []),
+                     "musicindex ADR 0021 R-ART-5: The first glow waits for an image.")
+    }
+
     private func contrast(_ text: HeaderGlow.Color, _ background: [Double]) -> Double {
         func luminance(_ c: [Double]) -> Double {
             let linear = c.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }

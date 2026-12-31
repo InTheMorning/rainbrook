@@ -132,9 +132,12 @@ final class UndoCenter: ObservableObject {
             switch effect {
             case .putBack(let data):
                 switch data {
-                case .library(let before, let guids):
-                    library?.restore(before)
-                    DownloadModel.shared.keep(guids)
+                case .library(let before, let removedTracks, let guids):
+                    if library?.restore(before, removedTracks: removedTracks) == true {
+                        DownloadModel.shared.keep(guids)
+                    } else if let removal {
+                        removed(removal, undo: data)
+                    }
                 case .download(let guids):
                     DownloadModel.shared.keep(guids)
                 case .playlists(let before, let reopen):

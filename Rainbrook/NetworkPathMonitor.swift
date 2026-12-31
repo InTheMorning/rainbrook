@@ -22,7 +22,8 @@ final class NetworkPathMonitor: Sendable {
                 NetworkPathSummary(
                     isSatisfied: path.status == .satisfied,
                     interfaces: path.availableInterfaces.map(\.name),
-                    isConstrained: path.isConstrained
+                    isConstrained: path.isConstrained,
+                    isExpensive: path.isExpensive
                 )
             )
         }

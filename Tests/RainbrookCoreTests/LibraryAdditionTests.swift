@@ -19,7 +19,11 @@ final class LibraryAdditionTests: XCTestCase {
     @discardableResult
     private func add(_ addition: LibraryAddition, number: UInt64, starts: Bool) throws -> Addition {
         for event in addition.libraryEvents(number: number) { _ = try library.update(event: event) }
-        if let event = addition.downloadEvent(number: number, starts: starts, nowMs: 0) { _ = downloads.update(event: event) }
+        var settings = defaultDownloadSettings()
+        settings.music.autoDownload = starts
+        _ = downloads.update(event: .settings(settings: settings, nowMs: 0))
+        let jobs = addition.jobs(model: downloads, changedLibrary: true, earlierTracks: [])
+        if let event = addition.downloadEvent(number: number, jobs: jobs, nowMs: 0) { _ = downloads.update(event: event) }
         return addition.result(inLibrary: library.batchCount(undo: number), downloads: downloads.batchCount(undo: number))
     }
 
@@ -37,16 +41,47 @@ final class LibraryAdditionTests: XCTestCase {
         _ = downloads.update(event: .enqueue(jobs: downloadJobs([first[0]]), nowMs: 0))
         XCTAssertFalse(downloads.canDownload(trackGuid: "t1"))
         let addition = LibraryAddition(release: nil, tracks: first, isDownload: true)
-        guard case .enqueueBatch(let number, let jobs, _) = addition.downloadEvent(number: 7, starts: true, nowMs: 0) else {
+        guard case .enqueueBatch(let number, let jobs, _) = addition.downloadEvent(number: 7, jobs: addition.jobs(model: downloads, changedLibrary: false, earlierTracks: []), nowMs: 0) else {
             return XCTFail("Two tracks give no batch.")
         }
         XCTAssertEqual(number, 7)
         XCTAssertEqual(jobs.map(\.trackGuid), ["t1", "t2"])
         let one = LibraryAddition(release: nil, tracks: [first[0]], isDownload: true)
-        guard case .enqueue(let job, _) = one.downloadEvent(number: 8, starts: true, nowMs: 0) else {
+        guard case .enqueue(let job, _) = one.downloadEvent(number: 8, jobs: one.jobs(model: downloads, changedLibrary: false, earlierTracks: []), nowMs: 0) else {
             return XCTFail("One track gives a batch.")
         }
         XCTAssertEqual(job.map(\.trackGuid), ["t1"])
+    }
+
+    func testAutoDownloadGivesOnlyTheNewPlayableTracksOfTheAddition() {
+        func episode(_ guid: String, mimeType: String = "audio/mpeg") -> LibraryTrack {
+            var episode = track(guid)
+            episode.group = .podcast
+            episode.candidates = mediaCandidates(
+                item: ItemMedia(enclosure: MediaEnclosureInput(url: "https://example.org/\(guid)", mimeType: mimeType), alternates: []),
+                playableTypes: nil
+            )
+            return episode
+        }
+        func automaticJobs(_ release: LibraryRelease?, _ tracks: [LibraryTrack], earlier: Set<String> = []) -> [String] {
+            LibraryAddition(release: release, tracks: tracks, isDownload: false)
+                .jobs(model: downloads, changedLibrary: true, earlierTracks: earlier).map(\.trackGuid)
+        }
+        let mixed = [episode("old"), episode("new"), episode("ogg", mimeType: "audio/ogg"), track("song")]
+        XCTAssertEqual(automaticJobs(nil, mixed), [])
+        var settings = defaultDownloadSettings()
+        settings.podcasts.autoDownload = true
+        _ = downloads.update(event: .settings(settings: settings, nowMs: 0))
+        // musicindex ADR 0177 R-AUTODL-2 item 7: an episode of the Library does not download again.
+        XCTAssertEqual(automaticJobs(nil, mixed, earlier: ["old"]), ["new"])
+        let show = LibraryRelease(group: .podcast, feedGuid: "feed", title: "Show", artist: "Host", typeWord: "Show",
+                                  tracks: [episode("new")])
+        XCTAssertEqual(automaticJobs(show, show.tracks), [])
+        settings.music.autoDownload = true
+        _ = downloads.update(event: .settings(settings: settings, nowMs: 0))
+        let album = LibraryRelease(group: .music, feedGuid: "album", title: "Album", artist: "Artist", typeWord: "Album",
+                                   tracks: tracks(1...2))
+        XCTAssertEqual(automaticJobs(album, album.tracks), ["t1", "t2"])
     }
 
     func testUndoTakesBackOnlyTheAddedTrack() throws {
@@ -130,7 +165,7 @@ final class LibraryAdditionTests: XCTestCase {
         let addition = LibraryAddition(release: release, tracks: release.tracks, isDownload: false)
         XCTAssertFalse(addition.isBatch)
         XCTAssertEqual(addition.libraryEvents(number: 1), [.addRelease(release: release)])
-        XCTAssertNil(addition.downloadEvent(number: 1, starts: false, nowMs: 0))
+        XCTAssertNil(addition.downloadEvent(number: 1, jobs: [], nowMs: 0))
     }
 
     func testANewDownloadEndsAPendingDeletion() {

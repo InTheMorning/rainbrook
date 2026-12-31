@@ -717,22 +717,30 @@ public struct LibraryIO: CrateList {
     public typealias View = MusicIndexFFI.LibraryView
     public let model: MusicIndexFFI.LibraryModel
     private let save: @Sendable (LibraryEffect) throws -> Void
+    private let download: @Sendable ([LibraryTrack]) -> Void
     private let failed: @Sendable (any Error) -> Void
+    /// The list runner and the main actor use one model. Without the lock, the older file can replace the newer one.
+    private let lock = NSLock()
 
     public init(model: MusicIndexFFI.LibraryModel,
                 save: @escaping @Sendable (LibraryEffect) throws -> Void,
+                download: @escaping @Sendable ([LibraryTrack]) -> Void = { _ in },
                 failed: @escaping @Sendable (any Error) -> Void = { _ in }) {
         self.model = model
         self.save = save
+        self.download = download
         self.failed = failed
     }
 
     public func apply(_ event: Event) throws -> [ListEffect] { try apply([event]) }
 
-    public func apply(_ events: [Event]) throws -> [ListEffect] {
+    public func apply(_ events: [Event]) throws -> [ListEffect] { try lock.withLock { try applyAll(events) } }
+
+    private func applyAll(_ events: [Event]) throws -> [ListEffect] {
         var transport: [ListEffect] = []
         var libraryBytes: Data?
         var followBytes: Data?
+        var downloadBatches: [[LibraryTrack]] = []
         for event in events {
             for effect in try model.update(event: event) {
                 switch effect {
@@ -740,12 +748,13 @@ public struct LibraryIO: CrateList {
                 case .wakeAt(let at): transport.append(.wakeAt(atMs: at))
                 case .saveLibrary(let bytes): libraryBytes = bytes
                 case .saveFollows(let bytes): followBytes = bytes
-                case .download: break // The app does not turn on Auto-download of Podcasts yet.
+                case .download(let tracks): downloadBatches.append(tracks)
                 }
             }
         }
         if let libraryBytes { try save(.saveLibrary(json: libraryBytes)) }
         if let followBytes { try save(.saveFollows(json: followBytes)) }
+        for tracks in downloadBatches { download(tracks) }
         return transport
     }
     public func update(event: Event) -> [ListEffect] {

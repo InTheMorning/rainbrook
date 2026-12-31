@@ -5,7 +5,7 @@ import MusicIndexFFI
 
 final class UndoPillsTests: XCTestCase {
     private var removal: Removal { Removal(item: .track, title: "Night Drive", count: 1) }
-    private var data: ActionMessage.Undo { .library(before: libraryFixture(), downloads: ["t"]) }
+    private var data: ActionMessage.Undo { .library(before: libraryFixture(), removedTracks: ["t"], downloads: ["t"]) }
 
     func testRemovalAnnouncesOnceAndResumesAfterShortPill() throws {
         var pills = UndoPills()
@@ -293,14 +293,49 @@ final class UndoPillsTests: XCTestCase {
                       .addTrack(track: added), .addTrack(track: track("shared", title: "Updated"))] {
             _ = try model.update(event: event)
         }
-        let events = libraryRestorationEvents(before: before, current: model.view(language: "en"))
+        let events = libraryRestorationEvents(before: before, current: model.view(language: "en"), removedTracks: ["removed"])
         XCTAssertEqual(events, [.addRelease(release: release), .addTrack(track: removed)])
         for event in events { _ = try model.update(event: event) }
         XCTAssertEqual(Set(model.view(language: "en").releases.map(\.feedGuid)), ["existing", "removed-release", "later"])
         XCTAssertEqual(model.view(language: "en").releases.first { $0.feedGuid == "existing" }?.title, "Updated")
         XCTAssertEqual(Set(model.view(language: "en").singleTracks.map(\.trackGuid)), ["removed", "added", "shared"])
         XCTAssertEqual(model.view(language: "en").singleTracks.first { $0.trackGuid == "shared" }?.title, "Updated")
-        XCTAssertEqual(libraryRestorationEvents(before: before, current: model.view(language: "en")), [])
+        XCTAssertEqual(libraryRestorationEvents(before: before, current: model.view(language: "en"), removedTracks: ["removed"]), [])
+    }
+
+    func testUndoRestoresOnlyTheEpisodesThatTheActionRemoved() throws {
+        let model = MusicIndexFFI.LibraryModel()
+        let episodes = ["first", "second", "third"].map { id in
+            LibraryTrack(group: .podcast, feedGuid: "show", trackGuid: id, title: id, artist: "Host",
+                         releaseTitle: "Show", typeWord: "Episode",
+                         audioURL: URL(string: "https://example.org/\(id)")!)
+        }
+        let show = LibraryRelease(group: .podcast, feedGuid: "show", title: "Show", artist: "Host",
+                                  typeWord: "Show", tracks: episodes)
+        _ = try model.update(event: .addRelease(release: show))
+        let original = model.view(language: "en")
+
+        func removeAndRestore(_ guid: String, keeping expected: [String]) throws {
+            let before = model.view(language: "en")
+            _ = try model.update(event: .removeTrack(trackGuid: guid))
+            let after = model.view(language: "en")
+            XCTAssertEqual(after.releases.map(\.feedGuid), ["show"])
+            XCTAssertEqual(after.releases.first?.tracks.map(\.trackGuid), expected)
+            XCTAssertEqual(after.lists.podcasts.shows.map(\.feedGuid), ["show"])
+            let record = try XCTUnwrap(before.releases.first)
+            let events = libraryRestorationEvents(before: before, current: after, removedTracks: [guid])
+            XCTAssertEqual(events, [.restoreEpisodes(release: record, trackGuids: [guid])])
+            for event in events { _ = try model.update(event: event) }
+            XCTAssertEqual(model.view(language: "en"), before)
+        }
+
+        try removeAndRestore("second", keeping: ["first", "third"])
+        XCTAssertEqual(model.view(language: "en"), original)
+        _ = try model.update(event: .removeTrack(trackGuid: "first"))
+        try removeAndRestore("third", keeping: ["second"])
+        _ = try model.update(event: .removeTrack(trackGuid: "third"))
+        try removeAndRestore("second", keeping: [])
+        XCTAssertEqual(Set(model.view(language: "en").releases.first?.removedEpisodes ?? []), ["first", "third"])
     }
 
     func testFailedRestorationCanRegisterTheSameRemovalAgain() throws {
@@ -354,8 +389,8 @@ final class UndoPillsTests: XCTestCase {
         let release = LibraryRelease(group: .music, feedGuid: "f", title: "R", artist: "A", typeWord: "Album", tracks: [track])
         let before = libraryFixture(releases: [release], singleTracks: [track])
         let changed = libraryFixture()
-        let data = ActionMessage.Undo.library(before: before, downloads: [])
-        guard case .library(let restored, _) = data else { return XCTFail("Missing Library contents") }
+        let data = ActionMessage.Undo.library(before: before, removedTracks: ["t"], downloads: [])
+        guard case .library(let restored, _, _) = data else { return XCTFail("Missing Library contents") }
         XCTAssertNotEqual(changed, restored)
         XCTAssertEqual(restored, before)
     }

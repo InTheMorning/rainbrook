@@ -428,6 +428,9 @@ private struct BrowserPage: View {
                 PageWorksSection(title: appText("Claims"), works: works.claims, id: \.feedGuid, earlySection: "claims",
                                  note: linkStateView(state: .claim, language: appLanguage).helpText) { PageWorkRow(work: $0) }
             }
+        } else if let page, page.kind == .release, page.group == .podcast, pageOpen?.trackGuid == nil,
+                  page.header != nil, page.state == .idle, pageRows.isEmpty, page.completeTracks, !page.isWithheld, page.hiddenCount == 0 {
+            Text("No episodes.").font(.footnote).foregroundStyle(.textMuted)
         } else if let page {
             PageTracksSection(
                 rows: shownRows,
@@ -598,15 +601,13 @@ private struct BrowserPage: View {
     }
 
     private func releaseButton(library pageLibrary: PageLibrary, feedGuid: String) -> some View {
-        let state: LibraryItemState
-        if let release, pageLibrary.inLibrary {
-            state = downloads.state(release: release, library: library)
-        } else {
-            let guids = pageTrackGuids.union(downloadTracks(feedGuid).map(\.trackGuid))
-            let states = guids.map { downloads.state(trackGuid: $0, library: library) }
-            state = releaseItemState(inLibrary: pageLibrary.inLibrary, tracks: states)
-        }
+        // A saved track that the feed does not have now can also have a download.
+        var guids = Set(downloadTracks(feedGuid).map(\.trackGuid))
+        guids.formUnion(pageLibrary.inLibrary ? Set((release?.tracks ?? []).map(\.trackGuid)) : pageTrackGuids)
+        let states = guids.map { downloads.state(trackGuid: $0, library: library) }
+        let state = releaseItemState(inLibrary: pageLibrary.inLibrary, tracks: states)
         return ReleaseStateIcon(state: state, library: pageLibrary, addReason: page?.addReleaseReason,
+                                waitReason: downloads.releaseWaitReason(trackGuids: guids),
                                 trackCount: releaseTrackCount, perform: menuAction)
     }
 
@@ -1100,6 +1101,7 @@ struct ReleaseStateIcon: View {
     let state: LibraryItemState
     let library: PageLibrary
     var addReason: String? = nil
+    var waitReason: String?
     let trackCount: Int
     let perform: (PageMenuItem) -> Void
 
@@ -1135,7 +1137,7 @@ struct ReleaseStateIcon: View {
                 .opacity(isAvailable ? 1 : 0.5)
         }
         .buttonStyle(.round)
-        .accessibilityLabel(libraryItemWord(state: state, language: appLanguage))
+        .accessibilityLabel(libraryItemWordWithReason(state: state, reason: waitReason, language: appLanguage))
         .accessibilityValue(isAvailable ? Text(verbatim: "") : Text("Not available"))
         .accessibilityHint(Text(verbatim: button.hint ?? ""))
         .accessibilityIdentifier("releaseState")

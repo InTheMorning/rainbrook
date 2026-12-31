@@ -74,16 +74,12 @@ struct RootView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             SceneActivity.shared.isActive = phase == .active
             if phase == .active { PushDriver.shared.model.open() }
-        }
-        .onChange(of: scenePhase) { _, phase in
             if phase == .background {
-                library.send(.appPaused)
+                library.setPaused(true)
                 PushDriver.shared.model.close()
             }
             if phase == .active {
-                library.send(.appResumed)
-                library.send(LibraryIO.clock(nowMs: SearchListRunner.nowMs(),
-                                             unixSecs: Int64(Date().timeIntervalSince1970)))
+                library.setPaused(false)
             }
         }
         .sheet(isPresented: $showingPlayer) {

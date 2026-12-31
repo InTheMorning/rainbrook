@@ -25,7 +25,7 @@ public struct AddedPlaylistEntries: Equatable, Sendable {
 public enum ActionMessage {
     public enum Undo: Equatable, Sendable {
         case playlists(before: PlaylistsSnapshot, reopen: String?)
-        case library(before: MusicIndexFFI.LibraryView, downloads: Set<String>)
+        case library(before: MusicIndexFFI.LibraryView, removedTracks: Set<String>, downloads: Set<String>)
         case download(trackGuids: Set<String>)
         case station(StationDeletion)
         case upNext([IndexedQueueItem])
@@ -38,7 +38,7 @@ public enum ActionMessage {
 
         public var downloadGuids: Set<String> {
             switch self {
-            case .library(_, let guids), .download(let guids): guids
+            case .library(_, _, let guids), .download(let guids): guids
             default: []
             }
         }

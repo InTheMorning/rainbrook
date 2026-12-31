@@ -8,6 +8,7 @@ final class DownloadEffectsTests: XCTestCase {
     private var events: [DownloadEvent] = []
     private var performed: [DownloadEffect] = []
     private var given: [DownloadEffect] = []
+    private var networkConditions: [Bool] = []
 
     private func job(_ guid: String, url: String) -> DownloadJob {
         DownloadJob(isExplicit: false, feedGuid: "feed-\(guid)", trackGuid: guid, audioUrl: url, candidates: [], source: 0, group: nil)
@@ -21,7 +22,10 @@ final class DownloadEffectsTests: XCTestCase {
     }
 
     private func send(_ event: DownloadEvent) {
-        runDownloadEffects(update(event), nowMs: { 0 }, start: { $0.audioUrl.hasPrefix("http") ? "task-" + $0.trackGuid : nil },
+        runDownloadEffects(update(event), nowMs: { 0 }, start: { job, needsUnmetered in
+            networkConditions.append(needsUnmetered)
+            return job.audioUrl.hasPrefix("http") ? "task-" + job.trackGuid : nil
+        },
                            perform: { performed.append($0) }, update: update)
     }
 
@@ -33,6 +37,32 @@ final class DownloadEffectsTests: XCTestCase {
         send(.recovered(tasks: [], nowMs: 0))
         events = []; performed = []; given = []
         send(.enqueue(jobs: jobs, nowMs: 0))
+    }
+
+    func testStartAndRequestsKeepTheNetworkCondition() throws {
+        let url = try XCTUnwrap(URL(string: "https://example.org/audio.mp3"))
+        var settings = defaultDownloadSettings()
+        settings.podcasts.wifiOnly = false
+        send(.settings(settings: settings, nowMs: 0))
+        send(.network(network: .notMetered, nowMs: 0))
+        send(.launch(queue: nil, pendingDeletions: nil, downloaded: [], podcastGuids: []))
+        send(.recovered(tasks: [], nowMs: 0))
+        var episode = job("episode", url: url.absoluteString)
+        episode.group = .podcast
+        send(.enqueue(jobs: [job("song", url: url.absoluteString), episode], nowMs: 0))
+        XCTAssertEqual(networkConditions, [true, false])
+
+        for needsUnmetered in networkConditions {
+            let task = DownloadTaskDescription(trackGuid: "track", id: UUID(), rangeTasks: 1,
+                                               needsUnmetered: needsUnmetered)
+            let restored = try XCTUnwrap(DownloadTaskDescription(task.encoded, sessionID: 1))
+            for range in [nil, 10..<20] as [Range<Int>?] {
+                var policy: Bool?
+                let request = restored.request(url: url, range: range) { _, allowed in policy = allowed }
+                XCTAssertEqual(policy, !needsUnmetered)
+                XCTAssertEqual(request.value(forHTTPHeaderField: "Range"), range == nil ? nil : "bytes=10-19")
+            }
+        }
     }
 
     private func savedQueues(_ effects: [DownloadEffect]) -> [Data] {

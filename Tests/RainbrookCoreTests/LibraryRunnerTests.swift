@@ -89,6 +89,43 @@ final class LibraryRunnerTests: XCTestCase {
         XCTAssertTrue(restored.isFollowed(kind: .playlist, key: "p"))
     }
 
+    func testLibraryIOGivesNewEpisodesAfterBothSaves() async throws {
+        let model = MusicIndexFFI.LibraryModel()
+        let (effects, recorded) = AsyncStream<LibraryEffect>.makeStream()
+        let io = LibraryIO(model: model, save: { recorded.yield($0) },
+                           download: { recorded.yield(.download(tracks: $0)) })
+        var feed = try PrivateFeedVector.parsed(0)
+        feed.medium = "podcast"
+        feed.items = [try XCTUnwrap(feed.items.first)]
+        let source = PrivateFeedSource(url: feed.url, lastFetch: Date(timeIntervalSinceReferenceDate: 100))
+        _ = try io.apply([
+            .autoDownloadPodcasts(on: true, nowMs: 0, unixSecs: 978_307_300),
+            .addPrivateFeed(feed: feed, source: source, releaseId: "show", trackIds: ["old"])
+        ])
+        let show = try XCTUnwrap(model.view(language: "en").releases.first)
+        var episode = try XCTUnwrap(feed.items.first)
+        episode.guid = "new-episode"
+        episode.enclosure.url = "https://example.org/new.mp3"
+        episode.pubDate = nil
+        feed.items.append(episode)
+        _ = try io.apply(.applyPrivateFeed(
+            feedGuid: show.feedGuid, outcome: .init(source: source, feed: feed, error: nil, skipped: false),
+            downloadedTrackKeys: [], trackIds: ["old", "new"]
+        ))
+        recorded.finish()
+
+        let saved = try XCTUnwrap(model.view(language: "en").releases.first)
+        let newest = try XCTUnwrap(saved.tracks.first { $0.itemGuid == "new-episode" })
+        let observed = await effects.reduce(into: [LibraryEffect]()) { $0.append($1) }
+        XCTAssertEqual(observed.count, 5)
+        guard observed.count == 5,
+              case .saveLibrary = observed[2], case .saveFollows = observed[3],
+              case .download(let tracks) = observed[4] else {
+            return XCTFail("Expected the download after both saves.")
+        }
+        XCTAssertEqual(tracks, [newest])
+    }
+
     private static func read(_ runner: ListRunner<LibraryIO>) async throws -> LibraryView {
         let views = await runner.views
         await runner.send(.follow(follow: Follow(kind: .artistName, key: "artist-key", name: "Artist")))

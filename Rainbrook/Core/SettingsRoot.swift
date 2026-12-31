@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0058 item 12: the rows of the Settings root and the Library row. musicindex ADR 0145 R-ABOUT-1 item 1 adds **About**.
 public struct SettingsRootRow: Equatable, Sendable {
@@ -57,12 +58,12 @@ public struct SettingsRootRow: Equatable, Sendable {
 public enum SettingsRoot {
     /// The groups of the list, from top to bottom.
     public static func groups(
-        downloadWhatYouAdd: Bool, streamQuality: StreamQuality, walletConnected: Bool, autoBoostOn: Bool, savedFilterText: String,
+        downloadSettings: DownloadSettings, streamQuality: StreamQuality, walletConnected: Bool, autoBoostOn: Bool, savedFilterText: String,
         nodeHost: String
     ) -> [[SettingsRootRow]] {
         [
             [
-                .init(kind: .library, title: appText("Library"), value: downloadWhatYouAdd ? appText("Auto-download on") : appText("Auto-download off")),
+                .init(kind: .library, title: appText("Library"), value: downloadSettingsView(settings: downloadSettings, language: appLanguage).libraryValue),
                 .init(kind: .playback, title: appText("Playback"), value: streamQuality.label),
                 .init(kind: .savedFilter, title: appText("Saved filter"), value: savedFilterValue(savedFilterText)),
                 .init(kind: .explicitContent, title: appText("Show explicit content"), value: nil)

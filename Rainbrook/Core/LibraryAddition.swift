@@ -20,20 +20,29 @@ public struct LibraryAddition {
     /// Only an action on more than one item has an undo.
     public var isBatch: Bool { selected > 1 }
 
+    public var items: LibraryAddItems { release.map { .release(release: $0) } ?? .tracks(tracks: tracks) }
+
     /// A batch also replaces a release that is in the Library, and **Undo** puts the earlier release back.
     public func libraryEvents(number: UInt64) -> [LibraryEvent] {
         if isBatch {
-            return [.addBatch(undo: number, items: [release.map { .release(release: $0) } ?? .tracks(tracks: tracks)])]
+            return [.addBatch(undo: number, items: [items])]
         }
         return release.map { [.addRelease(release: $0)] } ?? tracks.map { .addTrack(track: $0) }
     }
 
-    /// `starts` is false for an addition to the Library that starts no download. A batch then has no job, because the
-    /// download model must know which downloads came later.
-    public func downloadEvent(number: UInt64, starts: Bool, nowMs: UInt64) -> DownloadEvent? {
-        let jobs = starts ? downloadJobs(tracks) : []
+    public func downloadEvent(number: UInt64, jobs: [DownloadJob], nowMs: UInt64) -> DownloadEvent? {
         if isBatch { return .enqueueBatch(undo: number, jobs: jobs, nowMs: nowMs) }
-        return starts ? .enqueue(jobs: jobs, nowMs: nowMs) : nil
+        return jobs.isEmpty ? nil : .enqueue(jobs: jobs, nowMs: nowMs)
+    }
+
+    /// `earlierTracks` has the audio GUIDs of the Library before the addition. A selected track that was in the Library
+    /// does not download again (musicindex ADR 0177 R-AUTODL-2 item 7).
+    public func jobs(model: MusicIndexFFI.DownloadModel, changedLibrary: Bool, earlierTracks: Set<String>) -> [DownloadJob] {
+        if isDownload { return downloadJobs(tracks) }
+        let added: LibraryAddItems = release.map { .release(release: $0) }
+            ?? .tracks(tracks: tracks.filter { !earlierTracks.contains($0.trackGuid) })
+        guard changedLibrary, let jobs = try? model.autoDownloadJobs(items: added) else { return [] }
+        return jobs.compactMap(playableDownloadJob)
     }
 
     /// The input of the pill. The counts come from `batchCount` of the two models.
@@ -46,10 +55,15 @@ public struct LibraryAddition {
 /// The jobs of all the tracks that have an audio URL. The crate starts no second job for a track with a file or a job,
 /// but **Undo** of an earlier batch needs the request (musicindex ADR 0174 R-NOTICE-6 item 9).
 public func downloadJobs(_ tracks: [LibraryTrack]) -> [DownloadJob] {
-    tracks.compactMap { track in
-        guard var job = try? downloadJob(track: track) else { return nil }
-        // musicindex ADR 0150 R-SOURCEORDER-3 item 5: the queue tries only the sources that the app can play.
-        job.candidates = TrackSources.playable(job.candidates)
-        return job
-    }
+    tracks.compactMap { try? downloadJob(track: $0) }.compactMap(playableDownloadJob)
+}
+
+/// musicindex ADR 0150 R-SOURCEORDER-3 item 5: the queue tries only the sources that the app can play. The crate uses the
+/// audio URL of a job with no candidates, so a job that loses all its candidates must not go to the queue.
+private func playableDownloadJob(_ job: DownloadJob) -> DownloadJob? {
+    let candidates = TrackSources.playable(job.candidates)
+    guard !candidates.isEmpty || job.candidates.isEmpty else { return nil }
+    var job = job
+    job.candidates = candidates
+    return job
 }

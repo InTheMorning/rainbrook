@@ -218,6 +218,7 @@ struct LibraryItemLabel: View {
     var duration: Int?
     var pending = false
     var state: LibraryItemState?
+    var waitReason: String?
     var stateTap: ((DownloadTap) -> Void)?
     /// The track number of a release.
     var number: Int?
@@ -301,12 +302,20 @@ struct LibraryItemLabel: View {
                     if wrapsText, let count = state?.countText {
                         Text(count).font(.caption).foregroundStyle(.textMuted).accessibilityHidden(true)
                     }
+                    if let waitReason {
+                        Text(waitReason)
+                            .font(.caption)
+                            .foregroundStyle(.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityHidden(true)
+                    }
                 }
                 Spacer(minLength: 0)
                 stateIcons
                 if !wrapsText && layout == nil { durationColumn }
             }
             .frame(minHeight: TrackRowLines.minHeight(layout))
+            .padding(.vertical, waitReason == nil ? 0 : 9)
             .contentShape(Rectangle())
         }
     }
@@ -416,7 +425,7 @@ struct LibraryItemLabel: View {
 
     @ViewBuilder
     private var stateIcons: some View {
-        if let state { LibraryStateIcon(state: state, tap: stateTap, hasColumn: view == .rows) }
+        if let state { LibraryStateIcon(state: state, waitReason: waitReason, tap: stateTap, hasColumn: view == .rows) }
     }
 
     @ViewBuilder
@@ -497,9 +506,9 @@ struct TrackRowLabel: View {
     var body: some View {
         if showsState {
             TrackStateControl(trackGuid: trackGuid, title: title, addTarget: addTarget,
-                              anchorID: anchorID, more: more, selecting: selecting) { state, tap in
+                              anchorID: anchorID, more: more, selecting: selecting) { state, reason, tap in
                 label(subtitle: privateTrack.map { (try? privateTrackRow(track: $0, language: appLanguage).secondLine) ?? "" } ?? subtitle,
-                      state: state, tap: tap)
+                      state: state, waitReason: reason, tap: tap)
             }
         } else {
             label(subtitle: subtitle)
@@ -507,12 +516,12 @@ struct TrackRowLabel: View {
     }
 
     private func label(subtitle: String, state: LibraryItemState? = nil,
-                       tap: ((DownloadTap) -> Void)? = nil) -> some View {
+                       waitReason: String? = nil, tap: ((DownloadTap) -> Void)? = nil) -> some View {
         LibraryItemLabel(
             title: title, isExplicit: isExplicit, subtitle: subtitle,
             cover: cover, typeWord: typeWord, color: color, date: nil,
             view: .rows, showsTypeDotInRows: showsTypeDotInRows, marker: marker, duration: duration, pending: pending,
-            state: state, stateTap: tap, number: number, layout: layout, episodeDate: episodeDate,
+            state: state, waitReason: waitReason, stateTap: tap, number: number, layout: layout, episodeDate: episodeDate,
             isPlaying: layout != nil && trackGuid != nil && trackGuid == nowPlayingTrackGuid,
             showsTypeWordInRows: showsTypeWordInRows, titleIsMuted: titleIsMuted,
             isPrivate: isPrivate || privateTrack != nil
@@ -535,14 +544,15 @@ struct TrackStateControl<Content: View>: View {
     var anchorID: String?
     var more: (() -> Void)?
     var selecting = false
-    @ViewBuilder let content: (LibraryItemState?, ((DownloadTap) -> Void)?) -> Content
+    @ViewBuilder let content: (LibraryItemState?, String?, ((DownloadTap) -> Void)?) -> Content
 
     @ViewBuilder var body: some View {
         let state = trackGuid.map { downloads.state(trackGuid: $0, library: library) }
+        let reason = trackGuid.flatMap { downloads.waitReason(trackGuid: $0) }
         if more != nil {
-            content(state, handler(state))
+            content(state, reason, handler(state))
         } else {
-            content(state, handler(state))
+            content(state, reason, handler(state))
                 .rowMoreSheet(for: moreItem, isPresented: $showingMore)
         }
     }
@@ -711,6 +721,7 @@ struct LibraryStateIcon: View {
     @ScaledMetric private var symbolWidth = 20.0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let state: LibraryItemState
+    var waitReason: String?
     var tap: ((DownloadTap) -> Void)?
     /// False in a tile. A tile has no column, so an icon with no tap keeps its own size there.
     let hasColumn: Bool
@@ -725,7 +736,7 @@ struct LibraryStateIcon: View {
         }
         .foregroundStyle(state.color)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(libraryItemWord(state: state, language: appLanguage))
+        .accessibilityLabel(libraryItemWordWithReason(state: state, reason: waitReason, language: appLanguage))
     }
 
     /// The symbol is narrower than its frame, so the negative space puts the count near the ring.

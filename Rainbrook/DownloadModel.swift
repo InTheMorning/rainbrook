@@ -15,6 +15,7 @@ final class DownloadModel: ObservableObject {
 
     private struct Transfer {
         let job: DownloadJob
+        let needsUnmetered: Bool
         var rangeTasks = 0
         var mayWait = true
         var useFullDownload = false
@@ -34,6 +35,7 @@ final class DownloadModel: ObservableObject {
     private var backgroundWaiter: CheckedContinuation<Void, Never>?
     private let delegate: DownloadSessionDelegate
     private var session: URLSession!
+    private var network: DownloadNetwork?
 
     private static var now: UInt64 { UInt64(ProcessInfo.processInfo.systemUptime * 1000) }
 
@@ -43,14 +45,25 @@ final class DownloadModel: ObservableObject {
         self.model = model
         delegate = DownloadSessionDelegate(model: model, cache: cache)
         delegate.owner = self
-        // The setting comes first, so the launch starts no job of a track that it blocks (musicindex ADR 0164
-        // R-EXPLICIT-3 item 7).
+        Task { [weak self] in
+            for await path in NetworkPathMonitor().summaries() {
+                guard let self else { return }
+                let kind = path.downloadNetwork
+                guard network != kind else { continue }
+                network = kind
+                if session != nil { send(.network(network: kind, nowMs: Self.now)) }
+            }
+        }
+    }
+
+    func launch(podcastGuids: [String]) {
+        guard session == nil else { return }
         send(.explicitItems(show: SavedCatalogFilter.shared.showExplicit, nowMs: Self.now))
-        // Block B of the lib pin 2874c51 gives the settings of each type. Until then, each network can download.
-        let anyNetwork = DownloadTypeSettings(autoDownload: false, wifiOnly: false)
-        send(.settings(settings: DownloadSettings(music: anyNetwork, podcasts: anyNetwork), nowMs: Self.now))
+        setSettings(DownloadSettingsStore().settings)
+        if let network { send(.network(network: network, nowMs: Self.now)) }
+        setPaused(true)
         send(.launch(queue: store.readQueueBytes(), pendingDeletions: store.readPendingDeletionsBytes(),
-                     downloaded: Array(store.downloadedTrackGuids()), podcastGuids: []))
+                     downloaded: Array(store.downloadedTrackGuids()), podcastGuids: podcastGuids))
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
         configuration.allowsConstrainedNetworkAccess = false
         configuration.allowsCellularAccess = true
@@ -73,6 +86,14 @@ final class DownloadModel: ObservableObject {
             deliverBackgroundEvents()
         }
         observeExplicitSetting()
+    }
+
+    func setSettings(_ settings: DownloadSettings) {
+        send(.settings(settings: settings, nowMs: Self.now))
+    }
+
+    func setPaused(_ paused: Bool) {
+        send(paused ? .appPaused(nowMs: Self.now) : .appResumed(nowMs: Self.now))
     }
 
     private func observeExplicitSetting() {
@@ -120,6 +141,14 @@ final class DownloadModel: ObservableObject {
         })
     }
 
+    func waitReason(trackGuid: String) -> String? {
+        model.waitReason(trackGuid: trackGuid, language: appLanguage)
+    }
+
+    func releaseWaitReason(trackGuids: some Sequence<String>) -> String? {
+        model.releaseWaitReason(trackGuids: Array(trackGuids), language: appLanguage)
+    }
+
     func stop(_ guids: Set<String>) { send(.stop(trackGuids: Array(guids), nowMs: Self.now)) }
 
     /// The model keeps a new fraction only when the rounded percent changes. The screens draw again only then.
@@ -141,8 +170,9 @@ final class DownloadModel: ObservableObject {
 
     func enqueue(_ tracks: [LibraryTrack]) { send(.enqueue(jobs: downloadJobs(tracks), nowMs: Self.now)) }
 
-    func add(_ addition: LibraryAddition, number: UInt64, starts: Bool) {
-        if let event = addition.downloadEvent(number: number, starts: starts, nowMs: Self.now) { send(event) }
+    func add(_ addition: LibraryAddition, number: UInt64, changedLibrary: Bool, earlierTracks: Set<String>) {
+        let jobs = addition.jobs(model: model, changedLibrary: changedLibrary, earlierTracks: earlierTracks)
+        if let event = addition.downloadEvent(number: number, jobs: jobs, nowMs: Self.now) { send(event) }
     }
     func batchCount(number: UInt64) -> UInt32 { model.batchCount(undo: number) }
     func laterDownloads(number: UInt64) -> [String] { model.laterDownloads(undo: number) }
@@ -178,7 +208,7 @@ final class DownloadModel: ObservableObject {
             completed(guid: description.trackGuid, taskID: info.id, outcome: outcome)
         case .continueDownload(let job, let useFullDownload):
             guard model.mayStore(trackGuid: description.trackGuid, taskId: info.id) else { return }
-            transfers[info.id] = Transfer(job: job, rangeTasks: description.rangeTasks,
+            transfers[info.id] = Transfer(job: job, needsUnmetered: description.needsUnmetered, rangeTasks: description.rangeTasks,
                                          mayWait: false, useFullDownload: useFullDownload)
             if recovered { resume(info.id) }
         }
@@ -195,16 +225,16 @@ final class DownloadModel: ObservableObject {
     }
 
     private func run(_ effects: [DownloadEffect]) {
-        runDownloadEffects(effects, nowMs: { Self.now }, start: { start($0) }, perform: { perform($0) },
+        runDownloadEffects(effects, nowMs: { Self.now }, start: { start($0, needsUnmetered: $1) }, perform: { perform($0) },
                            update: { delegate.update($0) })
     }
 
-    private func start(_ job: DownloadJob) -> String? {
+    private func start(_ job: DownloadJob, needsUnmetered: Bool) -> String? {
         guard let url = URL(string: job.audioUrl), ["http", "https"].contains(url.scheme?.lowercased()) else {
             return nil
         }
         let id = UUID().uuidString
-        transfers[id] = Transfer(job: job)
+        transfers[id] = Transfer(job: job, needsUnmetered: needsUnmetered)
         return id
     }
 
@@ -220,7 +250,7 @@ final class DownloadModel: ObservableObject {
                                    useFullDownload: transfer.useFullDownload) {
         case .full:
             progress(guid: transfer.job.trackGuid, taskID: id, fraction: nil)
-            request(id, job: transfer.job, url: url, range: nil, rangeTasks: 0)
+            request(id, transfer: transfer, url: url, range: nil, rangeTasks: 0)
         case .store(let generation):
             progress(guid: transfer.job.trackGuid, taskID: id, fraction: 1)
             storeCached(id, job: transfer.job, url: url, generation: generation)
@@ -237,19 +267,18 @@ final class DownloadModel: ObservableObject {
             if let snapshot = state?.snapshot {
                 progress(guid: transfer.job.trackGuid, taskID: id, fraction: CachedDownload.progress(snapshot))
             }
-            request(id, job: transfer.job, url: url, range: range, rangeTasks: transfer.rangeTasks + 1)
+            request(id, transfer: transfer, url: url, range: range, rangeTasks: transfer.rangeTasks + 1)
         }
     }
 
-    private func request(_ id: String, job: DownloadJob, url: URL, range: Range<Int>?, rangeTasks: Int) {
+    private func request(_ id: String, transfer: Transfer, url: URL, range: Range<Int>?, rangeTasks: Int) {
         guard let uuid = UUID(uuidString: id) else { return }
-        var request = URLRequest(url: url)
-        if let range {
-            request.setValue("bytes=\(range.lowerBound)-\(range.upperBound - 1)", forHTTPHeaderField: "Range")
-            request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        let description = DownloadTaskDescription(trackGuid: transfer.job.trackGuid, id: uuid, rangeTasks: rangeTasks,
+                                                  needsUnmetered: transfer.needsUnmetered)
+        let request = description.request(url: url, range: range) { request, allowed in
+            request.allowsExpensiveNetworkAccess = allowed
         }
         let task = session.downloadTask(with: request)
-        let description = DownloadTaskDescription(trackGuid: job.trackGuid, id: uuid, rangeTasks: rangeTasks)
         task.taskDescription = description.encoded
         tasks[id] = task
         task.resume()

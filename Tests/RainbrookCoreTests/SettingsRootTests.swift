@@ -1,14 +1,21 @@
 import XCTest
+import MusicIndexFFI
 @testable import RainbrookCore
 
 final class SettingsRootTests: XCTestCase {
     func testRowOrderAndAllSummaryValues() {
-        for download in [false, true] {
+        for (music, podcasts, summary) in [
+            (false, false, "Auto-download off"), (true, false, "Auto-download: Music"),
+            (false, true, "Auto-download: Podcasts"), (true, true, "Auto-download on")
+        ] {
+            var settings = defaultDownloadSettings()
+            settings.music.autoDownload = music
+            settings.podcasts.autoDownload = podcasts
             for quality in StreamQuality.allCases {
                 for connected in [false, true] {
                     for enabled in [false, true] {
                         let groups = SettingsRoot.groups(
-                            downloadWhatYouAdd: download, streamQuality: quality, walletConnected: connected, autoBoostOn: enabled,
+                            downloadSettings: settings, streamQuality: quality, walletConnected: connected, autoBoostOn: enabled,
                             savedFilterText: "-host:wavlake.com", nodeHost: "node.example"
                         )
                         XCTAssertEqual(groups.map { $0.map(\.kind) }, [
@@ -18,7 +25,7 @@ final class SettingsRootTests: XCTestCase {
                         XCTAssertEqual(rows.map(\.title), ["Library", "Playback", "Saved filter", "Show explicit content", "Notifications", "Wallet", "Boosts", "Node", "Diagnostics",
                                                          "About"])
                         XCTAssertEqual(rows.map(\.value), [
-                            download ? "Auto-download on" : "Auto-download off", quality.label, "-host:wavlake.com", nil, nil,
+                            summary, quality.label, "-host:wavlake.com", nil, nil,
                             connected ? "Connected" : "Not connected", enabled ? "Auto-boost on" : "Auto-boost off",
                             "node.example", nil, nil
                         ])
@@ -30,7 +37,7 @@ final class SettingsRootTests: XCTestCase {
 
     /// ADR 0058 item 12: the tile of each row.
     func testTilesHaveAPlainGlyphAndThreeToOneWithWhite() throws {
-        let rows = SettingsRoot.groups(downloadWhatYouAdd: false, streamQuality: .high, walletConnected: false,
+        let rows = SettingsRoot.groups(downloadSettings: defaultDownloadSettings(), streamQuality: .high, walletConnected: false,
                                        autoBoostOn: false, savedFilterText: "", nodeHost: "node.example").flatMap { $0 }
         XCTAssertEqual(rows.map(\.symbol), ["books.vertical", "play", "line.3.horizontal.decrease", "eye", "bell", "creditcard", "bolt",
                                            "globe", "stethoscope", "info"])
@@ -55,7 +62,7 @@ final class SettingsRootTests: XCTestCase {
     func testSavedFilterValueIsOffForBlankTextAndTrimmedTextElse() {
         for text in ["", "  ", "\n\t "] { XCTAssertEqual(SettingsRoot.savedFilterValue(text), "Off") }
         XCTAssertEqual(SettingsRoot.savedFilterValue("  -host:wavlake.com "), "-host:wavlake.com")
-        let row = SettingsRoot.groups(downloadWhatYouAdd: false, streamQuality: .high, walletConnected: false,
+        let row = SettingsRoot.groups(downloadSettings: defaultDownloadSettings(), streamQuality: .high, walletConnected: false,
                                     autoBoostOn: false, savedFilterText: "", nodeHost: "node.example")[0][2]
         XCTAssertEqual(row.value, "Off")
     }

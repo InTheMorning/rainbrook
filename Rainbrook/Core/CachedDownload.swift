@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 public enum CachedDownload {
     public enum Step: Equatable, Sendable {
@@ -38,27 +41,47 @@ public struct DownloadTaskDescription: Equatable, Sendable {
     public let trackGuid: String
     public let taskID: String
     public let rangeTasks: Int
+    public let needsUnmetered: Bool
 
-    public init(trackGuid: String, id: UUID, rangeTasks: Int) {
+    public init(trackGuid: String, id: UUID, rangeTasks: Int, needsUnmetered: Bool = false) {
         self.trackGuid = trackGuid
         taskID = id.uuidString
         self.rangeTasks = rangeTasks
+        self.needsUnmetered = needsUnmetered
     }
 
     public init?(_ description: String?, sessionID: Int) {
         guard let description else { return nil }
         let fields = description.split(separator: "/", maxSplits: 3, omittingEmptySubsequences: false)
-        if fields.count == 4, fields[0] == "rb-download-v1", let id = UUID(uuidString: String(fields[1])),
-           let count = Int(fields[2]), (0...8).contains(count) {
+        let version = fields.first
+        if fields.count == 4, version == "rb-download-v1" || version == "rb-download-unmetered-v1",
+           let id = UUID(uuidString: String(fields[1])), let count = Int(fields[2]), (0...8).contains(count) {
             trackGuid = String(fields[3])
             taskID = id.uuidString
             rangeTasks = count
+            needsUnmetered = version == "rb-download-unmetered-v1"
         } else {
             trackGuid = description
             taskID = String(sessionID)
             rangeTasks = 0
+            needsUnmetered = false
         }
     }
 
-    public var encoded: String { "rb-download-v1/\(taskID)/\(rangeTasks)/\(trackGuid)" }
+    public var encoded: String {
+        let version = needsUnmetered ? "rb-download-unmetered-v1" : "rb-download-v1"
+        return "\(version)/\(taskID)/\(rangeTasks)/\(trackGuid)"
+    }
+
+    public func request(
+        url: URL, range: Range<Int>?, setAllowsExpensiveNetworkAccess: (inout URLRequest, Bool) -> Void
+    ) -> URLRequest {
+        var request = URLRequest(url: url)
+        setAllowsExpensiveNetworkAccess(&request, !needsUnmetered)
+        if let range {
+            request.setValue("bytes=\(range.lowerBound)-\(range.upperBound - 1)", forHTTPHeaderField: "Range")
+            request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        }
+        return request
+    }
 }

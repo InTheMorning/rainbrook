@@ -129,7 +129,7 @@ extension LibraryRelease {
         artworkURL: URL? = nil, tracks: [LibraryTrack],
         releaseKind: String? = nil, trackCount: Int? = nil,
         source: String? = nil, medium: String? = nil, podcastGuid: String? = nil,
-        valueBlocks: String? = nil
+        valueBlocks: String? = nil, removedEpisodes: [String] = []
     ) {
         self.init(isExplicit: false, group: group, feedGuid: feedGuid, title: title, artist: artist,
                   artistInputs: nil, typeWord: typeWord,
@@ -138,7 +138,7 @@ extension LibraryRelease {
                   valueBlocks: valueBlocks,
                   releaseDate: releaseDate.map { Int64($0.timeIntervalSince1970) },
                   artworkUrl: artworkURL?.absoluteString,
-                  tracks: tracks)
+                  tracks: tracks, removedEpisodes: removedEpisodes)
     }
     public var librarySource: LibrarySource? {
         LibraryJSON.read(source)
@@ -172,7 +172,10 @@ extension LibraryRelease {
     /// The release for the actions of a release page. A release in the Library keeps its actions while its page
     /// is not complete.
     public static func forActions(feedGuid: String, page: FeedPageView?, library: [LibraryRelease]) -> LibraryRelease? {
-        page.flatMap { LibraryRelease(feedGuid: feedGuid, page: $0) } ?? library.first { $0.feedGuid == feedGuid }
+        let saved = library.first { $0.feedGuid == feedGuid }
+        guard var release = page.flatMap({ LibraryRelease(feedGuid: feedGuid, page: $0) }) else { return saved }
+        if let saved { release.removedEpisodes = saved.removedEpisodes }
+        return release
     }
 
     /// The artist line of the release page while the index gives no answer (ADR 0044 item 54). It has no link, because

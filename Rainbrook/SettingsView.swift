@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
 /// The route type of `SettingsView`. It is outside the generic view, so that each page can name a route.
@@ -16,14 +17,21 @@ private struct SettingsRootRowLabel: View {
     let row: SettingsRootRow
     @ScaledMetric private var tileSide = 30.0
     @ScaledMetric private var glyphSize = 14.0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Label {
-            HStack {
+            // At a large text size, the value and the title do not fit side by side.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+            layout {
                 Text(row.title).layoutPriority(1)
-                Spacer()
+                if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                 if let value = row.value {
-                    Text(value).foregroundStyle(.textMuted).lineLimit(1).truncationMode(.tail)
+                    Text(value)
+                        .foregroundStyle(.textMuted)
+                        .lineLimit(row.kind == .library ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         } icon: {
@@ -66,7 +74,8 @@ struct SettingsView<MiniPlayerView: View>: View {
         _path = State(initialValue: startPath)
     }
 
-    @State private var downloadWhatYouAdd = DownloadWhatYouAddSetting().isEnabled
+    @State private var downloadSettings = DownloadSettingsStore().settings
+    @EnvironmentObject private var downloads: DownloadModel
     @State private var streamQuality = StreamQualitySetting().quality
     @State private var autoBoostOn = BoostSettings().isEnabled
     @StateObject private var wallet = WalletSettingsModel()
@@ -79,7 +88,7 @@ struct SettingsView<MiniPlayerView: View>: View {
         NavigationStack(path: $path) {
             List {
                 let groups = SettingsRoot.groups(
-                    downloadWhatYouAdd: downloadWhatYouAdd, streamQuality: streamQuality,
+                    downloadSettings: downloadSettings, streamQuality: streamQuality,
                     walletConnected: walletConnected, autoBoostOn: autoBoostOn,
                     savedFilterText: savedFilter.text, nodeHost: follows.nodeSettings.host
                 )
@@ -110,7 +119,13 @@ struct SettingsView<MiniPlayerView: View>: View {
             .navigationDestination(for: Route.self) { route in
                 Group {
                     switch route {
-                    case .root(.library): LibrarySettingsView()
+                    case .root(.library):
+                        LibrarySettingsView(settings: Binding(get: { downloadSettings }, set: { settings in
+                            DownloadSettingsStore().settings = settings
+                            downloadSettings = settings
+                            downloads.setSettings(settings)
+                            follows.library.setAutoDownloadPodcasts(settings.podcasts.autoDownload)
+                        }))
                     case .root(.playback): PlaybackSettingsView()
                     case .root(.notifications): NotificationsSettingsView()
                     case .root(.wallet): WalletSettingsView(model: wallet)
@@ -188,7 +203,7 @@ struct SettingsView<MiniPlayerView: View>: View {
     }
 
     private func reloadValues() {
-        downloadWhatYouAdd = DownloadWhatYouAddSetting().isEnabled
+        downloadSettings = DownloadSettingsStore().settings
         streamQuality = StreamQualitySetting().quality
         autoBoostOn = BoostSettings().isEnabled
     }

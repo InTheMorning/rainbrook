@@ -100,12 +100,6 @@
 	<string>Boost automatique : %@</string>
 	<key>Auto-boost: Off</key>
 	<string>Boost automatique : désactivé</string>
-	<key>Auto-download</key>
-	<string>Téléchargement automatique</string>
-	<key>Auto-download off</key>
-	<string>Désactivé</string>
-	<key>Auto-download on</key>
-	<string>Activé</string>
 	<key>Back 15 seconds</key>
 	<string>Reculer de 15 secondes</string>
 	<key>Boost</key>
@@ -192,8 +186,6 @@
 	<string>Télécharger</string>
 	<key>Downloaded only</key>
 	<string>Téléchargées uniquement</string>
-	<key>Downloads each release and track that you add to the Library.</key>
-	<string>Télécharge chaque sortie et chaque piste que vous ajoutez à la bibliothèque.</string>
 	<key>Each boost</key>
 	<string>Chaque boost</string>
 	<key>Each boost sends this name, automatic or manual. You can change it for one boost before you send it.</key>
@@ -332,6 +324,8 @@
 	<string>Aucun boost. Aucune piste V4V n’est en cours de lecture.</string>
 	<key>No boosts yet.</key>
 	<string>Aucun boost pour le moment.</string>
+	<key>No episodes.</key>
+	<string>Aucun épisode.</string>
 	<key>No events yet.</key>
 	<string>Aucun événement pour le moment.</string>
 	<key>No limit</key>

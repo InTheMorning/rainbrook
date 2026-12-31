@@ -63,10 +63,11 @@ struct LibraryReleasePage: View {
                                   language: appLanguage)
         List {
             if release != nil || show != nil { header(tracks: tracks, actions: actions) }
-            if show != nil {
-                let episodes = tracks
-                ForEach(episodes) { track in trackRow(track, in: episodes).earlyCoverRow(track.id) }
-                Text(appText("%lld episodes", count: episodes.count))
+            if tracks.isEmpty && (show != nil || release?.typeWord == "Show") {
+                Text("No episodes.").font(.footnote).foregroundStyle(.textMuted).listRowSeparator(.hidden)
+            } else if show != nil {
+                ForEach(tracks) { track in trackRow(track, in: tracks).earlyCoverRow(track.id) }
+                Text(appText("%lld episodes", count: tracks.count))
                     .font(.footnote).foregroundStyle(.textMuted).listRowSeparator(.hidden)
             } else {
                 let rows = shownTracks
@@ -198,6 +199,7 @@ struct LibraryReleasePage: View {
                 if let release {
                     ReleaseStateIcon(state: downloads.state(release: release, library: library),
                                      library: PageLibrary(inLibrary: true, canAdd: false),
+                                     waitReason: downloads.releaseWaitReason(trackGuids: release.tracks.map(\.trackGuid)),
                                      trackCount: tracks.count) { menuAction($0, tracks: tracks) }
                 } else {
                     // A show with saved episodes that is not in the Library.
@@ -205,6 +207,7 @@ struct LibraryReleasePage: View {
                     ReleaseStateIcon(state: releaseItemState(inLibrary: false, tracks: states),
                                      library: PageLibrary(inLibrary: false, canAdd: feedPage?.canAddRelease == true),
                                      addReason: feedPage?.addReleaseReason,
+                                     waitReason: downloads.releaseWaitReason(trackGuids: tracks.map(\.trackGuid)),
                                      trackCount: tracks.count) { menuAction($0, tracks: tracks) }
                 }
             }

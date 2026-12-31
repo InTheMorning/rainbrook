@@ -108,8 +108,10 @@ These facts are from Rainbrook at `e2f08a7` and musicindex-lib at `16077c6`:
     (ADR 0044 item 45). It copies the feed URL (musicindex ADR 0124 R-PRIVATE-3 item 3). **Remove from Library**
     of a private release or a show removes the feed and its fetch values. The page of the private release or the
     private show then closes, and the previous screen shows **Undo** (musicindex ADR 0174 R-NOTICE-2 item 5). The page
-    also closes when the listener removes its last track or its last episode. This close is an orchestrator choice of
-    2026-12-30, open for the operator.
+    of a private release also closes when the listener removes its last track. The page of a private show stays open
+    after the removal of its last episode and shows its empty text, because the show stays in the Library (musicindex
+    ADR 0177 R-KEEPSHOW-1 item 6 and open point 5). These two results are orchestrator choices of 2026-12-30 and
+    2026-12-31, open for the operator.
 
 ### The refresh
 

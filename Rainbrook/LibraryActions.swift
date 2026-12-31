@@ -33,8 +33,8 @@ func performLibraryAction(
         let number = undoCenter.nextNumber()
         let changed = library.change(events: addition.libraryEvents(number: number))
         guard library.error == nil else { return }
-        let automatic = action == .addToLibrary && DownloadWhatYouAddSetting().isEnabled
-        downloads.add(addition, number: number, starts: action == .download || (automatic && changed))
+        downloads.add(addition, number: number, changedLibrary: changed,
+                      earlierTracks: Set(before.allTracks.map(\.trackGuid)))
         let result = addition.result(inLibrary: library.batchCount(number: number),
                                      downloads: downloads.batchCount(number: number))
         if addition.isBatch, result.added > 0 {
@@ -61,7 +61,7 @@ func performLibraryAction(
         let guids = downloads.downloadsToRemove(trackGuids: removed)
         let item: RemovedItem = unit == .artist ? .artist : unit == .release ? .release : .track
         undoCenter.removed(Removal(item: item, title: titles.first ?? "", count: UInt32(clamping: titles.count)),
-                           undo: .library(before: before, downloads: guids))
+                           undo: .library(before: before, removedTracks: removed, downloads: guids))
         // The new pill commits the deletions of the pill before it. A mark before that deletes the same file.
         downloads.markForDeletion(guids)
     case .removeDownload:

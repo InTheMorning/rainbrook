@@ -3,6 +3,13 @@ import XCTest
 @testable import RainbrookCore
 
 final class NetworkPathSummaryTests: XCTestCase {
+    func testDownloadNetworkUsesSatisfactionAndCost() {
+        XCTAssertEqual(NetworkPathSummary(isSatisfied: false, interfaces: [], isExpensive: true).downloadNetwork, .none)
+        XCTAssertEqual(NetworkPathSummary(isSatisfied: true, interfaces: [], isExpensive: true).downloadNetwork, .metered)
+        XCTAssertEqual(NetworkPathSummary(isSatisfied: true, interfaces: [], isConstrained: true).downloadNetwork, .notMetered)
+        XCTAssertEqual(NetworkPathSummary(isSatisfied: true, interfaces: []).downloadNetwork, .notMetered)
+    }
+
     func testShouldReconnectGivesFalseFromNilToSatisfied() {
         let new = NetworkPathSummary(isSatisfied: true, interfaces: ["en0"])
         XCTAssertFalse(NetworkPathSummary.shouldReconnect(from: nil, to: new))

@@ -517,6 +517,7 @@ struct LibraryTrackRow: View {
                                      color: ColorTokens.track,
                                      date: track.date, view: view, duration: track.durationSeconds.map(Int.init),
                                      state: state,
+                                     waitReason: downloads.waitReason(trackGuid: track.trackGuid),
                                      stateTap: selecting ? nil : { tap in
                                          switch tap {
                                          case .more: showingMore = true

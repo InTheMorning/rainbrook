@@ -266,11 +266,11 @@ Settings root.
 
     The row **Show explicit content** is a toggle with no page (item 101). Each other row opens its screen in the
     navigation stack and shows a short value at its end:
-    - **Library**: "Auto-download on" or "Auto-download off".
+    - **Library**: the types with **Auto-download** on (musicindex ADR 0177 R-DLSET-1 item 5).
     - **Playback**: the stream quality.
     - **Wallet**: "Connected" or "Not connected".
     - **Boosts**: "Auto-boost on" or "Auto-boost off".
-    - In French, the values of **Library** and **Boosts** are only "Activé" or "Désactivé" (open for the operator).
+    - In French, the value of **Boosts** is only "Activé" or "Désactivé" (open for the operator).
     - **Saved filter**: the saved text, or "Off" (item 66).
     - **Node**: the host of the node address. ADR 0056 gives the page **Node** (musicindex ADR 0157 R-NODE-7).
     - **Notifications**: no value (item 127).
@@ -302,10 +302,11 @@ Settings root.
 
 ### The Library and Playback screens
 
-22. The **Library** screen has one row: **Auto-download** (ADR 0044). The **Playback** screen has these
+22. The **Library** screen has the groups **Music** and **Podcasts**. Each group has **Auto-download** and **Wi-Fi
+    only** (musicindex ADR 0177 R-DLSET-1). The **Playback** screen has these
     rows, in this sequence: **Chime while connecting**, **At end of queue** and **Play button** (ADR 0034),
     **Seek bar** (ADR 0035), **Stream quality** and **HLS buffer** (ADR 0020).
-23. Each row has one short line below its name. The line tells what the row does and, if it is not at once, when a
+23. Each row has one short line below its name, but **Wi-Fi only** has none. The line tells what the row does and, if it is not at once, when a
     change applies. The screen has no footer.
 
 ### The Wallet screen

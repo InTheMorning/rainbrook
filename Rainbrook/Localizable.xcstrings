@@ -1275,54 +1275,6 @@
         }
       }
     },
-    "Auto-download": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargement automatique"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargement automatique"
-          }
-        }
-      }
-    },
-    "Auto-download off": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désactivé"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désactivé"
-          }
-        }
-      }
-    },
-    "Auto-download on": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activé"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activé"
-          }
-        }
-      }
-    },
     "Back 15 seconds": {
       "localizations": {
         "fr": {
@@ -2153,22 +2105,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Téléchargées uniquement"
-          }
-        }
-      }
-    },
-    "Downloads each release and track that you add to the Library.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Télécharge chaque sortie et chaque piste que vous ajoutez à la bibliothèque."
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Télécharge chaque sortie et chaque piste que vous ajoutez à la bibliothèque."
           }
         }
       }
@@ -3285,6 +3221,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun boost pour le moment."
+          }
+        }
+      }
+    },
+    "No episodes.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun épisode."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun épisode."
           }
         }
       }

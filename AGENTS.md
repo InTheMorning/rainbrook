@@ -253,8 +253,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   ([task](docs/tasks/musicindex-adr-0083-task-001-version-line.md)).
 - The Settings root has ten rows in five groups, and each row has an icon tile (ADR 0058 item 12). The visual check
   is open.
-- The Settings root starts with the row **Library**, which holds **Auto-download** (ADR 0058 items 12
-  and 22, [task](docs/tasks/settings-task-001-library-row.md)). The visual check is open.
+- The Settings root starts with the row **Library**, which holds **Auto-download** and **Wi-Fi only** for Music
+  and for Podcasts (ADR 0058 items 12 and 22, musicindex ADR 0177, [task](docs/tasks/settings-task-001-library-row.md)). The visual check is open.
 - The Settings root has the row **Saved filter** below **Playback**. The row opens the page with the field of
   the saved filter of musicindex ADR 0128 and the toggle **Apply to public playlists** (ADR 0058 §The saved filter,
   [task](docs/tasks/saved-filter-task-002-settings-adr.md)). The human visual checks are open.

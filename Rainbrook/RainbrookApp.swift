@@ -48,6 +48,11 @@ struct RainbrookApp: App {
         KeychainSecretStore().deleteAtNewInstallation()
         let follows = FollowsModel()
         self.follows = follows
+        // The app loads the Library before it opens the background URL session.
+        // Each start is paused until the scene is active, because the system can start the app in the background.
+        follows.library.setPaused(true)
+        DownloadModel.shared.launch(podcastGuids: follows.library.podcastTrackGuids())
+        follows.library.setAutoDownloadPodcasts(DownloadSettingsStore().settings.podcasts.autoDownload)
         StationsModel.shared.configure(client: follows.client)
         PushDriver.shared.configure(follows: follows)
         Task { await follows.nodeSettings.refreshAtStart() }
@@ -82,10 +87,14 @@ struct RainbrookApp: App {
         .backgroundTask(.urlSession(DownloadModel.sessionIdentifier)) {
             await DownloadModel.shared.handleBackgroundEvents()
         }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase, initial: true) { _, phase in
             // ADR 0022 §The playback log: write the log when the app goes to the background.
-            if phase == .active { Self.reportUITestState() }
+            if phase == .active {
+                DownloadModel.shared.setPaused(false)
+                Self.reportUITestState()
+            }
             guard phase == .background else { return }
+            DownloadModel.shared.setPaused(true)
             undoCenter.background()
             Task { await PlaybackLogStore.shared.flush() }
         }

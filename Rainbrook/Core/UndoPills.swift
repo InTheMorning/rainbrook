@@ -113,9 +113,16 @@ public struct UndoPills {
 }
 
 /// Restores missing Library items and keeps the current items.
-public func libraryRestorationEvents(before: LibraryView, current: LibraryView) -> [LibraryEvent] {
+public func libraryRestorationEvents(
+    before: LibraryView, current: LibraryView, removedTracks: Set<String>
+) -> [LibraryEvent] {
     let releases = Set(current.releases.map(\.feedGuid))
     let tracks = Set(current.singleTracks.map(\.trackGuid))
-    return before.releases.filter { !releases.contains($0.feedGuid) }.map { .addRelease(release: $0) }
+    let releasesToRestore: [LibraryEvent] = before.releases.compactMap { release in
+        guard releases.contains(release.feedGuid) else { return .addRelease(release: release) }
+        let episodes = release.tracks.map(\.trackGuid).filter { removedTracks.contains($0) }
+        return episodes.isEmpty ? nil : .restoreEpisodes(release: release, trackGuids: episodes)
+    }
+    return releasesToRestore
         + before.singleTracks.filter { !tracks.contains($0.trackGuid) }.map { .addTrack(track: $0) }
 }

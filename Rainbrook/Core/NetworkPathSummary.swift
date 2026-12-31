@@ -1,17 +1,25 @@
 import Foundation
+import MusicIndexFFI
 
 /// A simplified summary of one network path update.
 /// ADR 0008 §Transport: a path change starts a reconnect at once.
 public struct NetworkPathSummary: Equatable, Sendable {
     public let isSatisfied: Bool
     public let isConstrained: Bool?
+    public let isExpensive: Bool
     /// The interface names, in the order that the system gives.
     public let interfaces: [String]
 
-    public init(isSatisfied: Bool, interfaces: [String], isConstrained: Bool? = nil) {
+    public init(isSatisfied: Bool, interfaces: [String], isConstrained: Bool? = nil, isExpensive: Bool = false) {
         self.isSatisfied = isSatisfied
         self.isConstrained = isConstrained
         self.interfaces = interfaces
+        self.isExpensive = isExpensive
+    }
+
+    public var downloadNetwork: DownloadNetwork {
+        guard isSatisfied else { return .none }
+        return isExpensive ? .metered : .notMetered
     }
 
     /// Tells if the client must reconnect, for this path change.

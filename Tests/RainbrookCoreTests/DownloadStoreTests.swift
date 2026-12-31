@@ -89,15 +89,23 @@ final class DownloadStoreTests: XCTestCase {
         }
     }
 
-    func testSettingDefaultsOffAndPersists() throws {
+    func testDownloadSettingsDefaultsAndMigration() throws {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let setting = DownloadWhatYouAddSetting(defaults: defaults)
-        setting.isEnabled = true
-        XCTAssertTrue(DownloadWhatYouAddSetting(defaults: defaults).isEnabled)
-        setting.isEnabled = false
-        XCTAssertFalse(setting.isEnabled)
+        let store = DownloadSettingsStore(defaults: defaults)
+        XCTAssertEqual(store.settings.music, .init(autoDownload: false, wifiOnly: true))
+        XCTAssertEqual(store.settings.podcasts, .init(autoDownload: false, wifiOnly: true))
+
+        defaults.set(true, forKey: downloadWhatYouAddKey())
+        XCTAssertEqual(store.settings.music, .init(autoDownload: true, wifiOnly: true))
+        XCTAssertEqual(store.settings.podcasts, .init(autoDownload: false, wifiOnly: true))
+
+        let settings = DownloadSettings(music: .init(autoDownload: false, wifiOnly: false),
+                                        podcasts: .init(autoDownload: true, wifiOnly: false))
+        store.settings = settings
+        XCTAssertEqual(DownloadSettingsStore(defaults: defaults).settings, settings)
+        XCTAssertFalse(defaults.bool(forKey: downloadWhatYouAddKey()))
     }
 
     func testUndoRestoresAFileAndTheRunningAndFailedJobsOfARelease() throws {

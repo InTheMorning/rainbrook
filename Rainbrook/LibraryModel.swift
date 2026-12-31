@@ -22,9 +22,12 @@ final class LibraryModel: ObservableObject {
     private var refreshingPrivateFeeds = false
     private var loadingArtists = false
     private var loaded = false
+    private var paused = false
     private var pushArtistsOn = false
     private var observation: Task<Void, Never>?
     private var effects: Task<Void, Never>?
+    private var downloadEffects: Task<Void, Never>?
+    private let downloadBatches: AsyncStream<[LibraryTrack]>.Continuation
     private var transport: Task<Void, Never>?
     /// Runs before a node change replaces the model. The new model has no record of a batch or of Mark as Heard.
     var willReplaceModel: (() -> Void)?
@@ -38,15 +41,27 @@ final class LibraryModel: ObservableObject {
         let follows = FollowFileStore(fileURL: folder.appendingPathComponent("Rainbrook", isDirectory: true)
             .appendingPathComponent("follows.json"))
         followStore = follows
-        let io = Self.makeIO(base: client.base, store: store, follows: follows)
+        let (batches, downloadBatches) = AsyncStream<[LibraryTrack]>.makeStream()
+        self.downloadBatches = downloadBatches
+        let io = Self.makeIO(base: client.base, store: store, follows: follows, downloadBatches: downloadBatches)
         self.io = io
         model = io.model
         contents = model.view(language: appLanguage)
         savedItemsUpdates = ValueUpdates(model.savedItems())
         runner = ListRunner(list: io, http: client.http)
+        downloadEffects = Task { [weak self] in
+            for await tracks in batches {
+                // The person can remove an episode before its batch comes here.
+                guard let self else { return }
+                DownloadModel.shared.enqueue(tracks.filter { self.contains(trackGuid: $0.trackGuid) })
+            }
+        }
     }
 
-    private static func makeIO(base: URL, store: JSONFileStore<Data>, follows: FollowFileStore) -> LibraryIO {
+    private static func makeIO(
+        base: URL, store: JSONFileStore<Data>, follows: FollowFileStore,
+        downloadBatches: AsyncStream<[LibraryTrack]>.Continuation
+    ) -> LibraryIO {
         let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: base.absoluteString)
         var reads = true
         #if DEBUG
@@ -59,23 +74,37 @@ final class LibraryModel: ObservableObject {
             case .saveFollows(let bytes): follows.saveBytes(bytes)
             default: break
             }
-        })
+        }, download: { downloadBatches.yield($0) })
     }
 
     func changeBase(client: MusicIndexClient) async {
         await runner.stop()
         observation?.cancel()
         willReplaceModel?()
-        let io = Self.makeIO(base: client.base, store: libraryStore, follows: followStore)
+        let io = Self.makeIO(base: client.base, store: libraryStore, follows: followStore, downloadBatches: downloadBatches)
         self.io = io
         model = io.model
         runner = ListRunner(list: io, http: client.http)
         contents = model.view(language: appLanguage)
+        if paused { send(.appPaused) }
         if loaded {
             send(.filter(filter: SavedCatalogFilter.shared.filter))
             observeRunner()
         }
+        setAutoDownloadPodcasts(DownloadSettingsStore().settings.podcasts.autoDownload)
         if pushArtistsOn { sendPushArtists() }
+    }
+
+    func setPaused(_ paused: Bool) {
+        self.paused = paused
+        if paused { send(.appPaused); return }
+        // A read that waits starts with the resume, and it must have the time of now.
+        send([LibraryIO.clock(nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)), .appResumed])
+    }
+
+    func setAutoDownloadPodcasts(_ on: Bool) {
+        send(.autoDownloadPodcasts(on: on, nowMs: SearchListRunner.nowMs(),
+                                   unixSecs: Int64(Date().timeIntervalSince1970)))
     }
 
     /// Gives the artist switch of the push to the crate, which then reads the feeds of the followed artists (musicindex
@@ -118,7 +147,13 @@ final class LibraryModel: ObservableObject {
         }
     }
 
-    deinit { observation?.cancel(); effects?.cancel() }
+    deinit {
+        observation?.cancel()
+        effects?.cancel()
+        downloadEffects?.cancel()
+    }
+
+    func podcastTrackGuids() -> [String] { model.podcastTrackGuids() }
 
     func savedItems() -> SavedItems { model.savedItems() }
     /// The segment for the first show of the Library. The value is nil before the crate model has the Library.
@@ -175,7 +210,12 @@ final class LibraryModel: ObservableObject {
                                                      trackIds: feed.items.map { _ in UUID().uuidString })])
         if !message { throw CocoaError(.fileWriteUnknown) }
         // The crate makes the key of the release. The new key is the one that was not in the view before.
-        return contents.privateFeeds.first { !earlier.contains($0.feedGuid) }?.feedGuid
+        let guid = contents.privateFeeds.first { !earlier.contains($0.feedGuid) }?.feedGuid
+        if let release = contents.releases.first(where: { $0.feedGuid == guid }) {
+            DownloadModel.shared.add(LibraryAddition(release: release, tracks: release.tracks, isDownload: false),
+                                     number: 0, changedLibrary: true, earlierTracks: [])
+        }
+        return guid
     }
 
     func refreshPrivateFeeds() async {
@@ -236,8 +276,8 @@ final class LibraryModel: ObservableObject {
         return before.releases != contents.releases || before.singleTracks != contents.singleTracks
     }
 
-    func restore(_ before: MusicIndexFFI.LibraryView) {
-        send(libraryRestorationEvents(before: before, current: contents))
+    func restore(_ before: MusicIndexFFI.LibraryView, removedTracks: Set<String>) -> Bool {
+        send(libraryRestorationEvents(before: before, current: contents, removedTracks: removedTracks))
     }
 }
 

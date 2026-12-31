@@ -1,24 +1,30 @@
 #if os(iOS)
 import SwiftUI
+import MusicIndexFFI
 import RainbrookCore
 
-/// ADR 0058 item 22: the Library screen. Each change is stored at once (item 16).
 struct LibrarySettingsView: View {
-    @State private var downloadWhatYouAdd = DownloadWhatYouAddSetting().isEnabled
+    @Binding var settings: DownloadSettings
 
     var body: some View {
+        let view = downloadSettingsView(settings: settings, language: appLanguage)
         Form {
-            Section {
-                Toggle(isOn: $downloadWhatYouAdd) {
-                    Text("Auto-download")
-                    Text("Downloads each release and track that you add to the Library.")
-                }
-                .accessibilityIdentifier("downloadWhatYouAddToggle")
-            }
+            group(view.music, settings: $settings.music)
+            group(view.podcasts, settings: $settings.podcasts)
         }
-        .onChange(of: downloadWhatYouAdd) { _, value in DownloadWhatYouAddSetting().isEnabled = value }
         .navigationTitle("Library")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func group(_ view: DownloadSettingsGroupView, settings: Binding<DownloadTypeSettings>) -> some View {
+        Section(view.heading) {
+            Toggle(isOn: settings.autoDownload) {
+                Text(view.autoDownloadLabel)
+                Text(view.autoDownloadHelp)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Toggle(view.wifiOnlyLabel, isOn: settings.wifiOnly)
+        }
     }
 }
 #endif

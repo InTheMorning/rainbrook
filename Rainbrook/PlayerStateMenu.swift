@@ -24,6 +24,7 @@ struct PlayerStateMenu: View {
 
     var body: some View {
         let state = trackGuid.map { downloads.state(trackGuid: $0, library: library) } ?? .notInLibrary
+        let reason = trackGuid.flatMap { downloads.waitReason(trackGuid: $0) }
         // The menu does not hold the icon, so the progress and its word do not draw an open menu again.
         LibraryStateIcon(state: state, tap: nil, hasColumn: true)
             .frame(width: 44, height: 44)
@@ -39,7 +40,7 @@ struct PlayerStateMenu: View {
                 )
                 .equatable()
                 .disabled(trackGuid == nil || addTarget == nil || actions == nil)
-                .accessibilityLabel(libraryItemWord(state: state, language: appLanguage))
+                .accessibilityLabel(libraryItemWordWithReason(state: state, reason: reason, language: appLanguage))
                 .accessibilityIdentifier("songStateButton")
             }
     }

@@ -4,7 +4,7 @@ import MusicIndexFFI
 /// report after all earlier effects. Thus an older `saveQueue` cannot replace a newer one.
 /// `start` gives the ID of a new task. It gives nil for an invalid URL.
 public func runDownloadEffects(
-    _ effects: [DownloadEffect], nowMs: () -> UInt64, start: (DownloadJob) -> String?,
+    _ effects: [DownloadEffect], nowMs: () -> UInt64, start: (DownloadJob, Bool) -> String?,
     perform: (DownloadEffect) -> Void, update: (DownloadEvent) -> [DownloadEffect]
 ) {
     var effects = effects
@@ -13,8 +13,8 @@ public func runDownloadEffects(
     var failed: [(guid: String, taskID: String)] = []
     while true {
         for effect in effects {
-            guard case .startDownload(let job, _) = effect else { perform(effect); continue }
-            let id = start(job)
+            guard case .startDownload(let job, let needsUnmetered) = effect else { perform(effect); continue }
+            let id = start(job, needsUnmetered)
             let task = (guid: job.trackGuid, taskID: id ?? "unstarted-" + job.trackGuid)
             started.append(task)
             if id == nil { failed.append(task) }

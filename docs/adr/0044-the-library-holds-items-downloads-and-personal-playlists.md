@@ -113,7 +113,8 @@
 2. A Library item is a release or a track that the listener added. An added release includes each of its tracks that
    can play.
 3. When the listener removes one track of a release in the Library, the release leaves the Library. Its other tracks
-   stay as tracks.
+   stay as tracks. This item does not apply to a saved show or to a private show. When the listener removes one
+   episode, the show stays in the Library with its other episodes (musicindex ADR 0177 R-KEEPSHOW-1).
 4. The app keeps the Library in a file in its Application Support folder. The file stays on the phone, as the file
    of the follows (ADR 0057 §Follows item 2). An item keeps the data that the app needs to show it and to play it with
    no network:
@@ -224,14 +225,15 @@
     - Each download gets three tries. An answer of 429 follows
     ADR 0057 §The data source item 4.
 27. The app downloads with a background `URLSession`. A download does not start while Low Data Mode is on
-    (`allowsConstrainedNetworkAccess` is false). It uses a cellular network when no Wi-Fi is available.
+    (`allowsConstrainedNetworkAccess` is false). It uses a cellular network only when **Wi-Fi only** is off for its
+    type (musicindex ADR 0177 R-WIFI-1). The crate decides if a download can start (R-WIFI-2).
 28. The files are in a folder of Application Support. The app excludes the folder from backup.
 29. A track with a file plays from the file. Else it plays from its audio URL.
 30. After the third failed try, the track shows **Download failed**. **Download** tries again.
 31. **Remove Download** deletes the files of the items. The items stay in the Library. **Remove from Library**
     removes the items and deletes their files.
-32. **Auto-download** in Settings › Library is off by default. When it is on, each **Add to Library** also
-    downloads the items.
+32. Settings › Library has **Auto-download** and **Wi-Fi only** for Music and for Podcasts. musicindex ADR 0177
+    R-DLSET-1 owns their values, texts and defaults. R-AUTODL-1 to R-AUTODL-4 give the items that download.
 33. After a **Remove Download** or a **Remove from Library**, the app deletes the files when the undo ends
     (musicindex ADR 0174 R-NOTICE-2 item 7). The end of the pill is not the end of the undo. **Undo** before that
     time keeps the files. If the app stops before that time, it deletes the files at the next start.

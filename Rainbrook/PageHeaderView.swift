@@ -385,6 +385,7 @@ private struct PageHeaderGlow: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var samples: [URL: HeaderGlow.Sample] = [:]
+    @State private var grain = GrainImage.image
 
     private var candidates: [Cover] {
         var seen = Set<URL>()
@@ -413,7 +414,7 @@ private struct PageHeaderGlow: View {
                           location: ColorTokens.glowVeilMidStop / 100),
                     .init(color: Color(uiColor: .systemBackground), location: 1)
                 ], startPoint: .top, endPoint: .bottom)
-                if !reduceTransparency, let tile = GrainImage.image {
+                if !reduceTransparency, let tile = grain {
                     Image(uiImage: tile).resizable(resizingMode: .tile)
                         .blendMode(.overlay)
                         .opacity(ColorTokens.grainOpacity(dark: dark, reduceTransparency: reduceTransparency))
@@ -422,6 +423,7 @@ private struct PageHeaderGlow: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
             .clipped()
         }
+        .task(id: reduceTransparency) { if !reduceTransparency { grain = await GrainImage.load() } }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
         .task(id: candidates) {
@@ -490,8 +492,22 @@ private struct GlowImage: View {
     }
 }
 
+/// The computation of the grain is slow in a Debug build, so it runs away from the main thread. The header shows with no
+/// grain until the image is ready. Each subsequent page has the image from its start.
+@MainActor
 private enum GrainImage {
-    static let image: UIImage? = {
+    private(set) static var image: UIImage?
+    private static var computation: Task<UIImage?, Never>?
+
+    static func load() async -> UIImage? {
+        if let image { return image }
+        let task = computation ?? Task.detached(priority: .utility) { make() }
+        computation = task
+        image = await task.value
+        return image
+    }
+
+    private nonisolated static func make() -> UIImage? {
         guard let pixels = GrainTile.pixels(svg: GrainTile.svg),
               let space = CGColorSpace(name: CGColorSpace.sRGB),
               let provider = CGDataProvider(data: Data(pixels.rgba) as CFData),
@@ -501,7 +517,7 @@ private enum GrainImage {
                                   provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
         else { return nil }
         return UIImage(cgImage: image, scale: 1, orientation: .up)
-    }()
+    }
 }
 
 /// Opens a page in the navigation stack of the tab. `BrowserTabRoot` sets it.

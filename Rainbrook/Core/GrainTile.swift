@@ -95,7 +95,9 @@ public enum GrainTile {
 
     private struct Noise {
         var lattice = [Int](repeating: 0, count: 514)
-        var gradients = Array(repeating: Array(repeating: [0.0, 0.0], count: 514), count: 4)
+        // One flat array for each axis, with 514 values for each channel. Small arrays made a Debug build slow.
+        var gradientsX = [Double](repeating: 0, count: 4 * 514)
+        var gradientsY = [Double](repeating: 0, count: 4 * 514)
 
         init(seed: Int) {
             var state = seed <= 0 ? -(seed % 2_147_483_646) + 1 : min(seed, 2_147_483_646)
@@ -110,7 +112,8 @@ public enum GrainTile {
                     let x = Double(random() % 512 - 256) / 256
                     let y = Double(random() % 512 - 256) / 256
                     let length = sqrt(x * x + y * y)
-                    gradients[channel][i] = [x / length, y / length]
+                    gradientsX[channel * 514 + i] = x / length
+                    gradientsY[channel * 514 + i] = y / length
                 }
             }
             for i in stride(from: 255, through: 1, by: -1) {
@@ -119,23 +122,25 @@ public enum GrainTile {
             }
             for i in 0 ..< 258 {
                 lattice[256 + i] = lattice[i]
-                for channel in 0 ..< 4 { gradients[channel][256 + i] = gradients[channel][i] }
+                for start in stride(from: 0, to: 4 * 514, by: 514) {
+                    gradientsX[start + 256 + i] = gradientsX[start + i]
+                    gradientsY[start + 256 + i] = gradientsY[start + i]
+                }
             }
         }
 
         func value(channel: Int, x: Double, y: Double, width: Int?, height: Int?) -> Double {
             let tx = x + 4096, ty = y + 4096
             let rx = tx - Double(Int(tx)), ry = ty - Double(Int(ty))
-            var bx = [Int(tx), Int(tx) + 1], by = [Int(ty), Int(ty) + 1]
-            for i in 0 ..< 2 {
-                if let width, bx[i] >= 4096 + width { bx[i] -= width }
-                if let height, by[i] >= 4096 + height { by[i] -= height }
-                bx[i] &= 255
-                by[i] &= 255
+            func wrap(_ position: Int, _ size: Int?) -> Int {
+                if let size, position >= 4096 + size { return (position - size) & 255 }
+                return position & 255
             }
+            let left = lattice[wrap(Int(tx), width)], right = lattice[wrap(Int(tx) + 1, width)]
+            let top = wrap(Int(ty), height), bottom = wrap(Int(ty) + 1, height)
             func dot(_ ix: Int, _ iy: Int) -> Double {
-                let gradient = gradients[channel][lattice[lattice[bx[ix]] + by[iy]]]
-                return (rx - Double(ix)) * gradient[0] + (ry - Double(iy)) * gradient[1]
+                let index = channel * 514 + lattice[(ix == 0 ? left : right) + (iy == 0 ? top : bottom)]
+                return (rx - Double(ix)) * gradientsX[index] + (ry - Double(iy)) * gradientsY[index]
             }
             let sx = rx * rx * (3 - 2 * rx), sy = ry * ry * (3 - 2 * ry)
             let a = dot(0, 0) + sx * (dot(1, 0) - dot(0, 0))

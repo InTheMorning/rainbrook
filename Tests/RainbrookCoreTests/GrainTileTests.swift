@@ -26,6 +26,13 @@ final class GrainTileTests: XCTestCase {
         }
     }
 
+    /// A faster computation must give the same image (ADR 0041 item 10). FNV-1a of the bytes of 2026-12-31.
+    func testGrainBytesStayTheSame() throws {
+        let pixels = try XCTUnwrap(GrainTile.pixels(svg: GrainTile.svg))
+        let hash = pixels.rgba.reduce(UInt64(1_469_598_103_934_665_603)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
+        XCTAssertEqual(hash, 11_968_055_859_310_610_155, "ADR 0041 item 10: the bytes of the grain tile changed.")
+    }
+
     func testMissingTurbulenceReturnsNil() {
         XCTAssertNil(GrainTile.pixels(svg: "<svg width='240' height='240'></svg>"))
     }

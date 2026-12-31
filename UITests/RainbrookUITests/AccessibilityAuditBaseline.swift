@@ -228,15 +228,15 @@ enum AccessibilityAuditBaseline {
         .init(screen: "live-reminders-show", type: "dynamicType", element: "48 '' '1'"),
         .init(screen: "live-reminders-show", type: "dynamicType", element: "48 '' 'Homegrown Test Episode'"),
         .init(screen: "live-reminders-show", type: "dynamicType", element: "48 '' 'Sep 14, 2023, 10 minutes'"),
-        // The element with no description shows only on a page with no episode. Probably it is the empty track list.
+        // The text "No episodes." has an issue only on a page with a live row above it, so probably it is also BELOW THE
+        // SCREEN. The page with no live row does not have the issue.
         .init(screen: "live-reminders-show-next", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-show-next", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "live-reminders-show-next", type: "sufficientElementDescription", element: "1 '' ''"),
+        .init(screen: "live-reminders-show-next", type: "dynamicType", element: "48 '' 'No episodes.'"),
         .init(screen: "live-reminders-show-quiet", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-show-quiet", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "live-reminders-show-quiet", type: "sufficientElementDescription", element: "1 '' ''"),
         .init(screen: "live-reminders-library-show", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-library-show", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "live-reminders-library-show", type: "dynamicType", element: "48 '' '0 episodes'"),
+        .init(screen: "live-reminders-library-show", type: "dynamicType", element: "48 '' 'No episodes.'"),
     ]
 }

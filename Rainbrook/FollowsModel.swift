@@ -100,8 +100,8 @@ final class FollowsModel: ObservableObject {
         lastReadFilter = filter
         let nowMs = SearchListRunner.nowMs()
         let unixSecs = Int64(Date().timeIntervalSince1970)
-        library.send(LibraryIO.clock(nowMs: nowMs, unixSecs: unixSecs))
-        library.send(.readFollowedFeeds(nowMs: nowMs, unixSecs: unixSecs, refresh: refresh))
+        library.send([LibraryIO.clock(nowMs: nowMs, unixSecs: unixSecs),
+                      .readFollowedFeeds(nowMs: nowMs, unixSecs: unixSecs, refresh: refresh)])
     }
 
     private var liveFeeds: [String] { library.contents.followedFeeds }

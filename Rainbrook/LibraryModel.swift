@@ -122,7 +122,7 @@ final class LibraryModel: ObservableObject {
     private func observeRunner() {
         let runner = runner
         observation = Task { [weak self] in
-            for await _ in await runner.views {
+            for await _ in await runner.changes {
                 guard !Task.isCancelled, let self, self.runner === runner else { break }
                 self.contents = self.model.view(language: appLanguage)
             }
@@ -175,7 +175,7 @@ final class LibraryModel: ObservableObject {
     func send(_ event: LibraryEvent) -> Bool { send([event]) }
 
     @discardableResult
-    private func send(_ events: [LibraryEvent]) -> Bool {
+    func send(_ events: [LibraryEvent]) -> Bool {
         do {
             let work = try io.apply(events)
             let next = model.view(language: appLanguage)
@@ -183,8 +183,7 @@ final class LibraryModel: ObservableObject {
             // The play time of a track arrives each 5 seconds. It must not draw the screens again with the same content.
             if !onlyPlayTime || next != contents { contents = next }
             if error != nil { error = nil }
-            // The runner sends a view also for empty work, and that view draws the screens again.
-            if onlyPlayTime, work.isEmpty { return true }
+            if work.isEmpty { return true }
             let previous = transport
             let runner = runner
             transport = Task {

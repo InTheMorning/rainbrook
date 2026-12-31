@@ -45,6 +45,17 @@ public actor ListRunner<List: CrateList> {
         return stream
     }
 
+    /// One signal for a group of changes from an answer, a timer or an event. It has no view, because a large view is slow
+    /// to read. The first signal comes immediately. `perform` sends no signal: its caller already has the change.
+    public var changes: AsyncStream<Void> {
+        let (stream, signal) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        self.signal?.finish()
+        self.signal = signal
+        signal.yield()
+        if stopped { signal.finish() }
+        return stream
+    }
+
     /// The view of the list now.
     public var view: List.View { list.view(language: appLanguage) }
 
@@ -60,6 +71,7 @@ public actor ListRunner<List: CrateList> {
     private var filterTask: Task<Void, Never>?
     private var filterSource: SavedCatalogFilter?
     private var continuation: AsyncStream<List.View>.Continuation?
+    private var signal: AsyncStream<Void>.Continuation?
     private var list: List
     private var stopped = false
     private let http: any MusicIndexHTTP
@@ -89,6 +101,7 @@ public actor ListRunner<List: CrateList> {
         pageOptionsTask?.cancel()
         for task in operations.values { task.cancel() }
         continuation?.finish()
+        signal?.finish()
     }
 
     public nonisolated static func nowMs() -> UInt64 {
@@ -128,14 +141,21 @@ public actor ListRunner<List: CrateList> {
         guard !stopped else { return }
         let effects = list.update(event: event)
         if !effects.isEmpty { position = ListPosition() }
-        perform(effects)
+        for effect in effects { run(effect) }
+        publish()
+    }
+
+    /// Makes a view only when a screen reads `views`.
+    private func publish() {
+        continuation?.yield(list.view(language: appLanguage))
+        signal?.yield()
     }
 
     public func send(_ event: List.Event) {
         guard !stopped else { return }
         apply(event)
         continueAtEdges()
-        continuation?.yield(list.view(language: appLanguage))
+        publish()
         if List.isClosed(event) {
             sceneTask?.cancel()
             sceneTask = nil
@@ -204,6 +224,7 @@ public actor ListRunner<List: CrateList> {
         selectionsTask?.cancel()
         recentOptionsTask?.cancel()
         continuation?.finish()
+        signal?.finish()
     }
 
     public func replaceList(_ list: List) {
@@ -212,7 +233,7 @@ public actor ListRunner<List: CrateList> {
         filterSource = nil
         position = ListPosition()
         self.list = list
-        continuation?.yield(list.view(language: appLanguage))
+        publish()
     }
 
     private func cancelOperations() {
@@ -286,7 +307,7 @@ extension ListRunner where List == SearchList {
     public func show(_ scope: SearchListScope?) {
         position.scope = scope
         continueAtEdges()
-        continuation?.yield(list.view(language: appLanguage))
+        publish()
     }
 
     /// The last row of `view` appeared. A failed page loads again only here, because the person scrolled to it.

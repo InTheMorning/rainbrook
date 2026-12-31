@@ -126,6 +126,30 @@ final class LibraryRunnerTests: XCTestCase {
         XCTAssertEqual(tracks, [newest])
     }
 
+    /// One launch made 44 Library views on 2026-12-31. The runner made 15 of them for a reader that discarded each view.
+    func testChangesGiveOneSignalForAGroupAndMakeNoView() async throws {
+        let list = CountedList()
+        let runner = ListRunner(list: list, http: LibraryHTTP(body: Data(), fails: true))
+        let changes = await runner.changes
+        for _ in 0..<5 { await runner.send(0) }
+        await runner.stop()
+        var signals = 0
+        for await _ in changes { signals += 1 }
+        XCTAssertEqual(signals, 1, "docs/tasks/launch-cpu-task-001-library-views.md: keep one waiting signal in `changes`.")
+        XCTAssertEqual(list.views, 0, "docs/tasks/launch-cpu-task-001-library-views.md: `changes` must not make a view.")
+    }
+
+    func testPerformGivesNoChangeSignal() async throws {
+        let runner = ListRunner(list: CountedList(), http: LibraryHTTP(body: Data(), fails: true))
+        var changes = await runner.changes.makeAsyncIterator()
+        let first: Void? = await changes.next()
+        XCTAssertNotNil(first, "The reader must get the changes from before its start.")
+        await runner.perform([])
+        await runner.stop()
+        let next: Void? = await changes.next()
+        XCTAssertNil(next, "docs/tasks/launch-cpu-task-001-library-views.md: the caller of `perform` already has the view.")
+    }
+
     private static func read(_ runner: ListRunner<LibraryIO>) async throws -> LibraryView {
         let views = await runner.views
         await runner.send(.follow(follow: Follow(kind: .artistName, key: "artist-key", name: "Artist")))
@@ -147,6 +171,23 @@ final class LibraryRunnerTests: XCTestCase {
             return try await group.next()!
         }
     }
+}
+
+/// Counts the views that the runner makes.
+private final class CountedList: CrateList, @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    var views: Int { lock.withLock { count } }
+
+    func update(event: Int) -> [ListEffect] { [] }
+    func view(language: String) -> Int { lock.withLock { count += 1; return count } }
+    static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                         unixSecs: Int64) -> Int { 0 }
+    static func networkFailed(request: UInt64) -> Int { 0 }
+    static func clock(nowMs: UInt64, unixSecs: Int64) -> Int { 0 }
+    static func filter(_ filter: ListFilter) -> Int? { nil }
+    static var closed: Int { -1 }
+    static func isClosed(_ event: Int) -> Bool { event == -1 }
 }
 
 private actor LibraryHTTP: MusicIndexHTTP {

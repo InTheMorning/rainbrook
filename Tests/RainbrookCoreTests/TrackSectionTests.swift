@@ -224,7 +224,7 @@ final class TrackSectionTests: XCTestCase {
         XCTAssertEqual(release.storedSubtitle?.text, "Stated")
     }
 
-    /// musicindex ADR 0054 R-LIST-14 items 1 to 3, and ADR 0122 "The Phone Lists" for the visible words. The name of the sequence is only the
+    /// musicindex ADR 0054 R-LIST-14 items 1 to 3, and ADR 0166 R-PAGEHEADER-1 item 3 for the visible words. The name of the sequence is only the
     /// accessible name, and the check mark is the reversed state.
     func testReverseItemShowsTheWordAndNamesTheSequenceForAssistiveTechnology() {
         let release = TrackSection(kind: .release, count: 8).reverseItem(reversed: false)

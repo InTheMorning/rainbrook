@@ -213,9 +213,9 @@ private struct PagePlayLabel: View {
 }
 
 struct PageHeaderMenu: View {
-    /// The page items of the crate, and the two actions that only a private release page has.
+    /// The page items of the crate, and the action that only the page of a private item has.
     private enum Row: Hashable {
-        case page(PageMenuItem), copyURL, removeFromLibrary
+        case page(PageMenuItem), copyURL
     }
 
     let actions: PageActions
@@ -227,7 +227,8 @@ struct PageHeaderMenu: View {
     var canReport = false
     /// ADR 0045 item 18: **Copy RSS URL** of a private item, after **Add to Playlist…**.
     var copyURL: (() -> Void)?
-    var removeFromLibrary: (() -> Void)?
+    /// **Remove from Library** of a private item has only its text (musicindex ADR 0166 R-PAGEHEADER-1 item 3).
+    var isPrivate = false
     let perform: (PageMenuItem) -> Void
 
     private var rows: [Row] {
@@ -246,7 +247,6 @@ struct PageHeaderMenu: View {
             let trackActions: [PageMenuItem] = [.playNext, .addToQueue, .download, .stopDownloads, .removeDownloads, .addToPlaylist]
             rows.insert(.copyURL, at: items.prefix { trackActions.contains($0) }.count)
         }
-        if removeFromLibrary != nil { rows.insert(.removeFromLibrary, at: rows.last == .page(.report) ? rows.count - 1 : rows.count) }
         return rows
     }
 
@@ -259,10 +259,6 @@ struct PageHeaderMenu: View {
                     case .page(let item): button(item)
                     case .copyURL:
                         Button { copyURL?() } label: { ActionLabel(PrivateFeedText.copyURL, glyph: PageMenuGlyph.copyURL) }
-                    case .removeFromLibrary:
-                        Button(role: .destructive) { removeFromLibrary?() } label: {
-                            ActionLabel(appText("Remove from Library"), glyph: PageMenuGlyph.removePrivateFromLibrary)
-                        }
                     }
                 }
                 // musicindex ADR 0154 R-SLIDEICON-2 item 2: a glyph has the text color of the menu.
@@ -281,7 +277,9 @@ struct PageHeaderMenu: View {
         if item == .report {
             Button { perform(item) } label: { ReportMenuLabel() }
         } else if item == .removeFromLibrary {
-            Button(role: .destructive) { perform(item) } label: { ActionLabel(appText("Remove from Library"), glyph: glyph) }
+            Button(role: .destructive) { perform(item) } label: {
+                ActionLabel(appText("Remove from Library"), glyph: isPrivate ? PageMenuGlyph.removePrivateFromLibrary : glyph)
+            }
         } else if item == .reverseOrder, let reverse {
             // The toggle shows the check mark and states its value (ADR 0054 R-LIST-14 item 2).
             Toggle(isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) })) { ActionLabel(reverse.title, glyph: glyph) }

@@ -62,7 +62,8 @@ struct LibraryReleasePage: View {
         }
         let actions = pageActions(kind: .release, group: show == nil ? release?.group ?? .music : .podcast,
                                   canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
-                                  trackCount: UInt32(clamping: tracks.count), completeTracks: true, downloads: states, library: nil,
+                                  trackCount: UInt32(clamping: tracks.count), completeTracks: true, downloads: states,
+                                  library: PageLibrary(inLibrary: release != nil, canAdd: false),
                                   privateFeed: release?.isPrivate == true,
                                   language: appLanguage)
         List {
@@ -152,7 +153,7 @@ struct LibraryReleasePage: View {
                        reverse: show == nil ? trackSection.reverseItem(reversed: reversed) : nil,
                        canReport: reportSubject != nil,
                        copyURL: copyURL.map { url in { undoCenter.action(); UIPasteboard.general.string = url } },
-                       removeFromLibrary: release == nil ? nil : { menuAction(.removeFromLibrary, tracks: tracks) },
+                       isPrivate: release?.isPrivate == true,
                        perform: { menuAction($0, tracks: tracks) })
     }
 

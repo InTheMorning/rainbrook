@@ -51,12 +51,7 @@ public struct TrackSection: Equatable, Sendable {
 
     /// The Reverse toggle, or nil for a page with no Reverse (musicindex ADR 0054 R-LIST-14).
     public func reverseItem(reversed: Bool) -> PageReverseItem? {
-        guard var item = pageReverseItem(kind: kind, trackCount: trackCount, reversed: reversed, language: appLanguage) else {
-            return nil
-        }
-        // musicindex ADR 0122 "The Phone Lists" names the entry of each page. The crate gives the word of the website.
-        item.title = appText("Reverse order")
-        return item
+        pageReverseItem(kind: kind, trackCount: trackCount, reversed: reversed, language: appLanguage)
     }
 
     public static func footer(hasGrayTrack: Bool) -> String? {

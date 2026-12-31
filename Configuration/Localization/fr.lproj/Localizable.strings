@@ -486,8 +486,6 @@
 	<string>Rétablir musicindex.org</string>
 	<key>Retry</key>
 	<string>Renvoyer</string>
-	<key>Reverse order</key>
-	<string>Inverser l’ordre</string>
 	<key>Rows</key>
 	<string>Liste</string>
 	<key>Rust standard library</key>

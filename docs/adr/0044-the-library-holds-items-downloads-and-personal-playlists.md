@@ -279,11 +279,11 @@
 
 45. **More** is on a release page, a playlist page, a personal playlist page and a track row. On a page, it opens the
     system menu of musicindex ADR 0166 R-PAGEHEADER-1 item 3, with one glyph on each row. That item owns the
-    sequence. The page of a private release adds **Copy RSS URL** (ADR 0045 item 18) and **Remove from Library** to
-    that menu. The glyph of **Stop Downloads** is `stop.fill` (musicindex ADR 0166 open point 7). **Add to Library** and
-    **Follow** have the same plus until the operator closes musicindex ADR 0166 open point 8. The two are choices of the
-    Rainbrook session, open for the operator. On a track row, **More** opens a sheet with the name of the item. The
-    state icon of a release row or a track row opens the same sheet at the row (item 15).
+    sequence. The page of a private release adds **Copy RSS URL** (ADR 0045 item 18) to that menu. The glyph of **Stop
+    Downloads** is `stop.fill` (musicindex ADR 0166 open point 7). **Add to Library** and **Follow** have the same plus
+    until the operator closes musicindex ADR 0166 open point 8. The two are choices of the Rainbrook session, open for
+    the operator. On a track row, **More** opens a sheet with the name of the item. The state icon of a release row or a
+    track row opens the same sheet at the row (item 15).
     The sheet has these actions, in this sequence:
     1. **Play Next** and **Add to Queue**. For a list, they take each track that can play, in the list sequence.
     2. **Add to Playlist…**.

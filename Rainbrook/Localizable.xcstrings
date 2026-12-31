@@ -4527,22 +4527,6 @@
         }
       }
     },
-    "Reverse order": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inverser l’ordre"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inverser l’ordre"
-          }
-        }
-      }
-    },
     "Rows": {
       "localizations": {
         "fr": {

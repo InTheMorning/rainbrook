@@ -10,9 +10,14 @@ public protocol MusicIndexHTTP: Sendable {
     func post(_ url: URL, json: String) async throws -> (status: Int, retryAfter: String?, body: Data)
 }
 
+/// Makes a read request for the index. It fails after 15 s with no data (musicindex ADR 0125 R-API-4 item 3).
+public func musicIndexGETRequest(_ url: URL) -> URLRequest {
+    URLRequest(url: url, timeoutInterval: 15)
+}
+
 /// Makes a JSON request for the browser. The relay uses its own request function.
 public func musicIndexPOSTRequest(_ url: URL, json: String) -> URLRequest {
-    var request = URLRequest(url: url)
+    var request = musicIndexGETRequest(url)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.httpBody = Data(json.utf8)

@@ -265,6 +265,15 @@ extension ListRunner where List == RecentFeedsList {
         send(.open(query: SearchBrowse.releasesQuery(for: filter)))
     }
 
+    /// Opens the releases of an artist name. The state of the scene goes first, so a page in the background sends no
+    /// request (musicindex ADR 0125 R-VIEW-3 item 3). The page sends each subsequent change with `sendState(of:)`.
+    public func openArtist(key: String, filter: SavedCatalogFilter, scene: SceneActivity) async {
+        await bindFilter(filter)
+        await sendState(of: scene)
+        guard !Task.isCancelled else { return }
+        send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
+    }
+
     public func loadMoreReleases(of view: RecentFeedsView) {
         guard !Task.isCancelled, list.view(language: appLanguage) == view else { return }
         reachedEnd(of: view)

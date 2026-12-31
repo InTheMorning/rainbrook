@@ -1395,6 +1395,27 @@ extension SearchListRunnerTests {
         await runner.send(.closed)
     }
 
+    /// musicindex ADR 0125 R-VIEW-3 item 3: the page of an artist name follows the scene.
+    @MainActor
+    func testArtistNamePageSendsItsRequestOnlyWhileTheSceneIsActive() async throws {
+        let http = ControlledSearchHTTP()
+        let filter = SavedCatalogFilter(defaults: UserDefaults(suiteName: "scene-\(UUID())")!)
+        let scene = SceneActivity(isActive: false)
+        let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+        await runner.openArtist(key: "the doerfels", filter: filter, scene: scene)
+        try await Task.sleep(for: .milliseconds(50))
+        let paused = await http.urls()
+        XCTAssertTrue(paused.isEmpty)
+        scene.isActive = true
+        await runner.sendState(of: scene)
+        await http.waitForCalls(1)
+        let sent = await http.urls()
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertTrue(sent[0].absoluteString.contains("artist_key=the%20doerfels"), sent[0].absoluteString)
+        await http.failAll()
+        await runner.send(.closed)
+    }
+
     func testNoTaskOfAScreenReadsTheScenePhaseAfterAWait() throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Rainbrook")
         for name in ["SearchView.swift", "SearchFieldPanel.swift", "LiveView.swift"] {

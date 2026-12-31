@@ -104,6 +104,9 @@ final class BatchTrackReadTests: XCTestCase {
                     XCTAssertEqual(pairs["tracks"], [["feed_guid": "f", "track_guid": "t0"], ["feed_guid": "f", "track_guid": "t1"]])
                     let request = musicIndexPOSTRequest(post.url, json: json)
                     XCTAssertEqual(request.httpMethod, "POST")
+                    for limit in [request.timeoutInterval, musicIndexGETRequest(post.url).timeoutInterval] {
+                        XCTAssertEqual(limit, 15, "musicindex ADR 0125 R-API-4 item 3: an index request has a timeout of 15 s.")
+                    }
                     XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
                     XCTAssertEqual(request.httpBody, Data(json.utf8))
                     await http.answer(post, body: try group(0..<2))

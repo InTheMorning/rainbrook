@@ -345,6 +345,7 @@ private struct BrowserPage: View {
         // musicindex ADR 0125 R-VIEW-3 item 3: the page sends no request while the app is in the background.
         .onChange(of: scenePhase) {
             if let pageRunner { Task { await pageRunner.sendState(of: .shared) } }
+            if let artistRunner { Task { await artistRunner.sendState(of: .shared) } }
             if liveFollow != nil { Task { await follows.sendArtistLiveState() } }
         }
         .task(id: LiveLoadID(follow: liveFollow, base: follows.indexBase, filter: SavedCatalogFilter.shared.filter)) {
@@ -886,10 +887,9 @@ private struct BrowserPage: View {
                     guard options.artistNewest else { isUnavailable = true; return }
                     runner = ListRunner(list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
                     artistRunner = runner
-                    await runner.bindFilter(SavedCatalogFilter.shared)
                 }
                 let updates = await runner.views
-                await runner.send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
+                await runner.openArtist(key: key, filter: .shared, scene: .shared)
                 for await view in updates {
                     guard !Task.isCancelled else { return }
                     artistView = view

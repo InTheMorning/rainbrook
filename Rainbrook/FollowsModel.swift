@@ -150,7 +150,7 @@ final class FollowsModel: ObservableObject {
 
 private struct BrowserHTTP: MusicIndexHTTP {
     func get(_ url: URL) async throws -> (status: Int, retryAfter: String?, body: Data) {
-        try await answer(URLRequest(url: url))
+        try await answer(musicIndexGETRequest(url))
     }
 
     func post(_ url: URL, json: String) async throws -> (status: Int, retryAfter: String?, body: Data) {

@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import MusicIndexFFI
 @testable import RainbrookCore
 
 final class DownloadStoreTests: XCTestCase {
@@ -97,6 +98,59 @@ final class DownloadStoreTests: XCTestCase {
         XCTAssertTrue(DownloadWhatYouAddSetting(defaults: defaults).isEnabled)
         setting.isEnabled = false
         XCTAssertFalse(setting.isEnabled)
+    }
+
+    func testUndoRestoresAFileAndTheRunningAndFailedJobsOfARelease() throws {
+        let queue = #"""
+        {"entries":[
+          {"job":{"feedGuid":"release","trackGuid":"running","audioURL":"https://example.org/running.mp3"},
+           "state":{"queued":{}},"tries":1},
+          {"job":{"feedGuid":"release","trackGuid":"failed","audioURL":"https://example.org/failed.mp3"},
+           "state":{"failed":{}},"tries":3}
+        ]}
+        """#
+        let tracks = ["file", "running", "failed", "no-download"].map { guid in
+            LibraryTrack(group: .music, feedGuid: "release", trackGuid: guid, title: guid, artist: "Artist",
+                         releaseTitle: "Release", typeWord: "Album", audioURL: URL(string: "https://example.org/\(guid).mp3")!)
+        }
+        let release = LibraryRelease(group: .music, feedGuid: "release", title: "Release", artist: "Artist",
+                                     typeWord: "Album", tracks: tracks)
+        let downloads = MusicIndexFFI.DownloadModel()
+        _ = downloads.update(event: .launch(queue: Data(queue.utf8), pendingDeletions: nil,
+                                            downloaded: ["file", "outside-release"], podcastGuids: []))
+        _ = downloads.update(event: .network(network: .notMetered, nowMs: 0))
+        _ = downloads.update(event: .recovered(tasks: [], nowMs: 0))
+        XCTAssertEqual(downloads.update(event: .taskStarted(trackGuid: "running", taskId: "task")),
+                       [.resumeTask(taskId: "task")])
+        func states() -> [LibraryItemState] {
+            release.tracks.map { downloads.trackState(trackGuid: $0.trackGuid, inLibrary: true) }
+        }
+        let original: [LibraryItemState] = [.downloaded, .downloading(fraction: 0), .failed, .inLibrary]
+        XCTAssertEqual(states(), original)
+
+        let guids = downloads.downloadsToRemove(trackGuids: release.tracks.map(\.trackGuid))
+        XCTAssertEqual(guids, ["file", "running", "failed"])
+        let effects = downloads.update(event: .markForDeletion(trackGuids: guids.sorted(), nowMs: 1))
+        XCTAssertTrue(effects.contains(.cancelTask(taskId: "task")))
+        XCTAssertEqual(states(), Array(repeating: .inLibrary, count: tracks.count))
+        XCTAssertTrue(downloads.playsFromFile(trackGuid: "file"))
+        XCTAssertTrue(downloads.hasDownload(trackGuid: "outside-release"))
+
+        var pills = UndoPills()
+        _ = pills.removed(Removal(item: .allDownloads, title: release.title, count: UInt32(guids.count)),
+                          undo: .download(trackGuids: guids), time: .usual, nowMs: 1)
+        let number = try XCTUnwrap(pills.view.pill?.undo)
+        let undo = pills.undo(number: number, nowMs: 2)
+        guard case .putBack(.download(let restored)) = undo.first else {
+            return XCTFail("The undo must restore the downloads.")
+        }
+        XCTAssertEqual(restored, guids)
+        let restoreEffects = downloads.update(event: .keep(trackGuids: restored.sorted(), nowMs: 2))
+        XCTAssertTrue(restoreEffects.contains {
+            if case .startDownload(let job, _) = $0 { return job.trackGuid == "running" }
+            return false
+        })
+        XCTAssertEqual(states(), original)
     }
 
     func testWriteThrowsWhenFolderIsAFile() throws {

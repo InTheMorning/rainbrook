@@ -58,31 +58,19 @@ func performLibraryAction(
         let changed = library.change(events: events)
         guard library.error == nil, changed else { return }
         let removed = Set(before.allTracks.map(\.trackGuid)).subtracting(library.contents.allTracks.map(\.trackGuid))
-        let guids = Set(removed.filter { downloads.hasDownload($0) })
-        downloads.markForDeletion(guids)
+        let guids = downloads.downloadsToRemove(trackGuids: removed)
         let item: RemovedItem = unit == .artist ? .artist : unit == .release ? .release : .track
         undoCenter.removed(Removal(item: item, title: titles.first ?? "", count: UInt32(clamping: titles.count)),
                            undo: .library(before: before, downloads: guids))
-    case .removeDownload:
-        var stoppedTracks: [LibraryTrack] = []
-        var stoppedGuids: Set<String> = []
-        var guids: Set<String> = []
-        for track in tracks {
-            let guid = track.trackGuid
-            switch downloads.state(trackGuid: guid, library: library) {
-            case .queued, .downloading:
-                if stoppedGuids.insert(guid).inserted { stoppedTracks.append(track) }
-            default:
-                if downloads.hasDownload(guid) { guids.insert(guid) }
-            }
-        }
-        let count = guids.count + stoppedGuids.count
-        guard count > 0 else { return }
+        // The new pill commits the deletions of the pill before it. A mark before that deletes the same file.
         downloads.markForDeletion(guids)
-        if !stoppedGuids.isEmpty { downloads.stop(stoppedGuids) }
-        let title = tracks.first { guids.contains($0.trackGuid) || stoppedGuids.contains($0.trackGuid) }?.title ?? ""
-        undoCenter.removed(Removal(item: removedItem, title: title, count: UInt32(clamping: count)),
-                           undo: .download(trackGuids: guids, stoppedTracks: stoppedTracks))
+    case .removeDownload:
+        let guids = downloads.downloadsToRemove(trackGuids: tracks.map(\.trackGuid))
+        guard !guids.isEmpty else { return }
+        let title = tracks.first { guids.contains($0.trackGuid) }?.title ?? ""
+        undoCenter.removed(Removal(item: removedItem, title: title, count: UInt32(clamping: guids.count)),
+                           undo: .download(trackGuids: guids))
+        downloads.markForDeletion(guids)
     default: break
     }
 }

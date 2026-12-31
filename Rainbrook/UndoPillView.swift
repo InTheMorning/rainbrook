@@ -6,7 +6,6 @@ import MusicIndexFFI
 
 struct UndoPillView: View {
     let pill: Pill
-    let spoken: String?
     let artwork: EntityCoverArtwork?
     let undo: (UInt64) -> Void
 
@@ -18,7 +17,6 @@ struct UndoPillView: View {
             }
             if !pill.text.isEmpty {
                 Text(pill.text)
-                    .accessibilityLabel(spoken ?? pill.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let number = pill.undo {
@@ -46,7 +44,7 @@ private struct UndoPillHost: ViewModifier {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if center.isFront(id), let pill = center.view.pill {
-                    UndoPillView(pill: pill, spoken: center.spoken, artwork: center.artwork(for: pill), undo: center.undo)
+                    UndoPillView(pill: pill, artwork: center.artwork(for: pill), undo: center.undo)
                 }
             }
             // A sheet resigns the first responder below it, so the front host holds the shake undo.

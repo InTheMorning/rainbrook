@@ -461,7 +461,7 @@ struct LinkStateDot: View {
     }
 }
 
-/// musicindex ADR 0126: the shared track label reads one state.
+/// The shared track label reads one `LibraryItemState` (musicindex ADR 0179).
 @MainActor
 struct TrackRowLabel: View {
     @EnvironmentObject private var library: LibraryModel
@@ -746,12 +746,12 @@ struct LibraryStateIcon: View {
 struct LibraryStatePicture: View {
     @ScaledMetric private var iconSize = 16.0
     let state: LibraryItemState
-    /// False for an icon with no action. The square looks like a stop control.
-    var showsStop = true
+    /// The Library button of a page has its own symbol, and no square, because its tap does not stop a download.
+    var isPageButton = false
 
     var body: some View {
         Group {
-            if let symbol = state.symbol { Image(systemName: symbol).font(.system(size: iconSize)) }
+            if let symbol = isPageButton ? state.pageSymbol : state.symbol { Image(systemName: symbol).font(.system(size: iconSize)) }
             else {
                 ZStack {
                     Circle().stroke(lineWidth: 2).opacity(isDownloading ? 0.25 : 1)
@@ -759,7 +759,7 @@ struct LibraryStatePicture: View {
                         Circle().trim(from: 0, to: min(1, max(0, fraction)))
                             .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
                             .rotationEffect(.degrees(-90))
-                        if showsStop { Rectangle().frame(width: iconSize * 0.3, height: iconSize * 0.3) }
+                        if !isPageButton { Rectangle().frame(width: iconSize * 0.3, height: iconSize * 0.3) }
                     }
                 }
                 .frame(width: iconSize, height: iconSize)

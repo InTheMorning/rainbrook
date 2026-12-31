@@ -106,8 +106,9 @@ struct PageActionRow<Right: View>: View {
             // "Add to Queue" does not fit between the two round buttons at these sizes.
             VStack(spacing: 12) {
                 playButton.buttonBorderShape(.roundedRectangle(radius: 24))
-                HStack {
-                    PageShuffleButton(disabled: disabled, action: shuffle)
+                // The right button can have a count below its circle. The top alignment keeps the two circles in one line.
+                HStack(alignment: .top) {
+                    PageShuffleButton(disabled: disabled, action: shuffle).frame(minHeight: 64)
                     Spacer(minLength: 12)
                     rightButton
                 }

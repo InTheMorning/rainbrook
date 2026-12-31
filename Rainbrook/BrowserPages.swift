@@ -264,12 +264,8 @@ private struct BrowserPage: View {
                                           player: player, undoCenter: undoCenter)
                         }
                     }) {
-                        if actions.right == .library, let guid = route.libraryFeedGuid {
-                            let state = release.map { downloads.state(release: $0, library: library) }
-                                ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: [])
-                            ReleaseStateIcon(state: state) {
-                                undoCenter.notice(libraryItemWord(state: state, language: appLanguage))
-                            }
+                        if actions.right == .library, let pageLibrary, let guid = route.libraryFeedGuid {
+                            releaseButton(library: pageLibrary, feedGuid: guid)
                         } else if actions.right == .follow, let follow = route.follow {
                             BrowserFollowButton(follow: follow, circular: true)
                         } else { Color.clear }
@@ -596,6 +592,34 @@ private struct BrowserPage: View {
 
     private var pageTrackCount: Int { pageRows.count }
 
+    /// The number of tracks that ⋯ reads, so that the button and ⋯ have the same word.
+    private var releaseTrackCount: Int {
+        pageRows.isEmpty ? route.libraryFeedGuid.map { downloadTracks($0).count } ?? 0 : pageTrackCount
+    }
+
+    private func releaseButton(library pageLibrary: PageLibrary, feedGuid: String) -> some View {
+        let state: LibraryItemState
+        if let release, pageLibrary.inLibrary {
+            state = downloads.state(release: release, library: library)
+        } else {
+            let guids = pageTrackGuids.union(downloadTracks(feedGuid).map(\.trackGuid))
+            let states = guids.map { downloads.state(trackGuid: $0, library: library) }
+            state = releaseItemState(inLibrary: pageLibrary.inLibrary, tracks: states)
+        }
+        return ReleaseStateIcon(state: state, library: pageLibrary, addReason: page?.addReleaseReason,
+                                trackCount: releaseTrackCount, perform: menuAction)
+    }
+
+    /// The tracks whose downloads the button removes. A saved track can have a download when the release has no audio
+    /// address for it now. A page of one track has only that track.
+    private func downloadTracks(_ feedGuid: String) -> [LibraryTrack] {
+        let saved = library.contents.allTracks.filter { $0.feedGuid == feedGuid }
+        if let trackGuid = pageOpen?.trackGuid { return saved.filter { $0.trackGuid == trackGuid } }
+        let listed = release?.tracks ?? []
+        let guids = Set(listed.map(\.trackGuid))
+        return listed + saved.filter { !guids.contains($0.trackGuid) }
+    }
+
     /// Nil for a page that is not a public release page (musicindex ADR 0166 R-PAGEHEADER-1 item 3).
     private var pageLibrary: PageLibrary? {
         route.libraryFeedGuid.map {
@@ -677,6 +701,12 @@ private struct BrowserPage: View {
         case .removeDownloads:
             if headerKind == .artist {
                 removeArtistDownloads(item: artistDownloads.trackCount == 1 ? .download : .allDownloads)
+            } else if let feedGuid = route.libraryFeedGuid {
+                clear()
+                selection.end()
+                performLibraryAction(.removeDownload, release: nil, tracks: downloadTracks(feedGuid),
+                                     titles: [], unit: .release, library: library, downloads: downloads,
+                                     undoCenter: undoCenter, removedItem: releaseTrackCount == 1 ? .download : .allDownloads)
             } else {
                 act(.removeDownload, rows: pageRows, anchorID: nil,
                     removedItem: pageRows.count > 1 ? .allDownloads : .download)
@@ -1063,81 +1093,63 @@ private struct PageTracksSection: View {
     }
 }
 
-/// The state icon of a public release page. A tap only shows a text (musicindex ADR 0126 R-LIBRARY-7).
-private struct ReleaseStateIcon: View {
+/// The Library button of a release page or a show page (musicindex ADR 0179 R-LIBRARY-7).
+struct ReleaseStateIcon: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric private var pictureHeight = 20.0
+    @EnvironmentObject private var undoCenter: UndoCenter
     let state: LibraryItemState
-    let tap: () -> Void
+    let library: PageLibrary
+    var addReason: String? = nil
+    let trackCount: Int
+    let perform: (PageMenuItem) -> Void
 
     var body: some View {
-        Button(action: tap) {
-            // Each state has the line of the count, so the row keeps one height. The empty line above puts the icon in
-            // the center, in one line with Play. At an accessibility size, Play has its own line (`PageActionRow`).
-            VStack(spacing: 4) {
-                if !dynamicTypeSize.isAccessibilitySize { countLine }
-                LibraryStatePicture(state: state, showsStop: false).frame(height: pictureHeight)
-                countLine.overlay {
-                    if let count = state.countText {
-                        Text(count).font(.caption).monospacedDigit().lineLimit(1).fixedSize().foregroundStyle(state.color)
-                    }
-                }
+        let button = pageButton(state: .release(state: state, library: library, addReason: addReason,
+                                               trackCount: UInt32(clamping: trackCount)), language: appLanguage)
+        let control = control(for: button)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 0) {
+                control.frame(height: 64)
+                countLine
             }
-            // At the largest standard sizes, the count goes a few points into the space below the row. Thus the row
-            // keeps its height and does not move the tracks down.
-            .frame(width: 64, height: dynamicTypeSize.isAccessibilitySize ? nil : 64)
-            .frame(minHeight: 64)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(libraryItemWord(state: state, language: appLanguage))
-        .accessibilityIdentifier("releaseState")
-    }
-
-    /// The height of the count. It is hidden, so accessibility tools find no empty text.
-    private var countLine: some View { Text(" ").font(.caption).hidden() }
-}
-
-/// The Library button of a private release page.
-struct ReleaseLibraryAction: View {
-    @EnvironmentObject private var downloads: DownloadModel
-    let state: LibraryItemState
-    let release: LibraryRelease
-    let more: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if let count = state.countText {
-                countLabel(count).hidden().accessibilityHidden(true)
-            }
-            button
-            if let count = state.countText {
-                countLabel(count).accessibilityHidden(true)
-            }
+            .frame(width: 64)
+        } else {
+            control.frame(width: 64, height: 64)
+                .overlay(alignment: .bottom) { countLine }
         }
     }
 
-    private func countLabel(_ count: String) -> some View {
-        Text(count).font(.caption).monospacedDigit().lineLimit(1).fixedSize()
-            .foregroundStyle(state.color)
-    }
-
-    private var button: some View {
-        Button {
-            switch libraryItemTap(state: state) {
-            // The page shows only a release that is in the Library.
-            case .addToLibrary: break
-            case .more: more()
-            case .stopDownload: downloads.stop(Set(release.tracks.map(\.trackGuid)))
-            case .retryDownload: downloads.enqueue(release.tracks)
+    private func control(for button: PageButton) -> some View {
+        let isAvailable = button.action != .notAvailable
+        return Button {
+            switch button.action {
+            case .addToLibrary: perform(.addToLibrary)
+            case .removeFromLibrary: perform(.removeFromLibrary)
+            case .removeDownloads: perform(.removeDownloads)
+            case .notAvailable: if let reason = button.reason { undoCenter.notice(reason) }
+            case .follow, .unfollow: break
             }
         } label: {
-            LibraryStatePicture(state: state).accessibilityHidden(true)
+            LibraryStatePicture(state: state, isPageButton: true)
                 .frame(width: 44, height: 44)
+                .opacity(isAvailable ? 1 : 0.5)
         }
         .buttonStyle(.round)
         .accessibilityLabel(libraryItemWord(state: state, language: appLanguage))
-        .accessibilityHint(libraryItemTap(state: state).hint)
+        .accessibilityValue(isAvailable ? Text(verbatim: "") : Text("Not available"))
+        .accessibilityHint(Text(verbatim: button.hint ?? ""))
+        .accessibilityIdentifier("releaseState")
+    }
+
+    private var countLine: some View {
+        Text(" ").font(.caption).hidden()
+            .overlay {
+                if let count = state.countText {
+                    Text(count).font(.caption).monospacedDigit().lineLimit(1).fixedSize().foregroundStyle(state.color)
+                }
+            }
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 }
 

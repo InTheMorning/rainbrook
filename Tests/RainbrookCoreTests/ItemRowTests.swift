@@ -100,6 +100,16 @@ final class ItemRowTests: XCTestCase {
         XCTAssertEqual(FollowControl.symbolName(isFollowing: true), "checkmark")
     }
 
+    /// The first page button of 2026-12-31 had the check mark of a row.
+    func testThePageButtonHasTheLibrarySign() {
+        let rule = "musicindex ADR 0179 R-LIBRARY-2: correct LibraryItemState.pageSymbol. "
+        XCTAssertEqual(LibraryItemState.inLibrary.pageSymbol, "square.stack.fill", rule)
+        XCTAssertEqual(LibraryItemState.inLibrary.symbol, "checkmark", rule + "A row keeps the check mark.")
+        for state in [LibraryItemState.notInLibrary, .queued, .downloading(fraction: 0.5), .downloaded, .failed] {
+            XCTAssertEqual(state.pageSymbol, state.symbol, rule)
+        }
+    }
+
     /// On 2026-12-11, the plus and the check mark of one list were 13 points apart.
     func testStateIconsOfAListHaveOneColumn() throws {
         let rule = "ADR 0044 items 15 and 51: each state icon of a list is at the same horizontal position. "
@@ -230,7 +240,7 @@ final class ItemRowTests: XCTestCase {
             let menu = trackRowActions(input: TrackRowInput(
                 playBlock: nil, place: .player, state: state, selecting: false, playable: true, privateFeed: false, hasGuids: false
             ), language: "en").menu
-            XCTAssertEqual(menu.map(\.action), actions, "musicindex ADR 0126 R-LIBRARY-6: \(state)")
+            XCTAssertEqual(menu.map(\.action), actions, "musicindex ADR 0179 R-LIBRARY-6: \(state)")
             XCTAssertEqual(playerItemTap(state: state), .more)
         }
         let files = try sources()

@@ -189,13 +189,14 @@
 16. The action row of a release page (ADR 0058 item 32) shows the state icon of item 15 for the release. VoiceOver says
     **Not in Library**, **In Library**, **Queued**, **Downloading**, **Partly downloaded**, **Downloaded** or
     **Download failed**.
-    - On a public release page, the icon only shows the state, and ⋯ has the actions (musicindex ADR 0126 R-LIBRARY-7).
-      A tap shows the text of the state in the pill of musicindex ADR 0174 R-NOTICE-8.
-    - That icon has no round button shape (musicindex ADR 0126 open point 5). Orchestrator choice, open for the operator.
-    - In that icon, the ring of **Downloading** has no square, because the square looks like a stop control. The row has
+    - The icon is in a round button that adds or removes the release (musicindex ADR 0179 R-LIBRARY-7). The crate gives
+      the action, the hint and the reason of a button that is not available.
+    - The button of "In the Library" has the symbol `square.stack.fill`. A row keeps the check mark. Operator choice,
+      2026-12-31, relayed by the orchestrator session.
+    - In that button, the ring of **Downloading** has no square, because the square looks like a stop control. The row has
       one height in each state, with the count inside that height. Operator choices, 2026-12-30, relayed by the
       orchestrator session.
-    - On a private release page, the icon is a button, and its tap is the tap of item 15.
+    - The same button is on a private release page and on a show page.
 
 ### Selection
 

@@ -4,7 +4,7 @@ import SwiftUI
 import RainbrookCore
 
 /// The state icon of the player screen (ADR 0058 item 51). In each state, a tap opens a menu. The crate gives the
-/// items (musicindex ADR 0126 R-LIBRARY-6).
+/// items (musicindex ADR 0179 R-LIBRARY-6).
 @MainActor
 struct PlayerStateMenu: View {
     @EnvironmentObject private var library: LibraryModel

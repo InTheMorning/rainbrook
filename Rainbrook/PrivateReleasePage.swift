@@ -20,7 +20,6 @@ struct LibraryReleasePage: View {
     /// The feed page of a show, for the live row and the bell (musicindex ADR 0140 R-LIVEROW-1).
     @State private var feedPage: FeedPageView?
     @State private var feedRunner: ListRunner<FeedPage>?
-    @State private var showingMore = false
     @State private var headerTitleVisible = true
     @State private var playlistTracks: [LibraryTrack]?
     @State private var selection = ListSelection()
@@ -124,13 +123,6 @@ struct LibraryReleasePage: View {
                              remove: { act(.removeFromLibrary, tracks: selected, wholeRelease: false) })
             }
         }
-        .modifier(MoreSheet(title: pageTitle, isPresented: $showingMore,
-                            canPlay: !tracks.isEmpty, canAdd: false, canRemove: release != nil,
-                            canDownload: actions.menu.contains(.download),
-                            canRemoveDownload: actions.menu.contains(.removeDownloads),
-                            downloadWord: actions.downloadWord, removeDownloadsWord: actions.removeDownloadsWord,
-                            canAddToPlaylist: !tracks.isEmpty, copyURL: copyURL,
-                            perform: { act($0, tracks: tracks, wholeRelease: true) }))
         .sheet(isPresented: Binding(get: { playlistTracks != nil }, set: { if !$0 { playlistTracks = nil } })) {
             if let playlistTracks {
                 AddToPlaylistSheet(tracks: playlistTracks, selected: playlistTracks.count) {}
@@ -154,7 +146,7 @@ struct LibraryReleasePage: View {
                        reverse: show == nil ? trackSection.reverseItem(reversed: reversed) : nil,
                        canReport: reportSubject != nil,
                        copyURL: copyURL.map { url in { undoCenter.action(); UIPasteboard.general.string = url } },
-                       removeFromLibrary: release == nil ? nil : { act(.removeFromLibrary, tracks: tracks, wholeRelease: true) },
+                       removeFromLibrary: release == nil ? nil : { menuAction(.removeFromLibrary, tracks: tracks) },
                        perform: { menuAction($0, tracks: tracks) })
     }
 
@@ -169,7 +161,21 @@ struct LibraryReleasePage: View {
         case .select: undoCenter.action(); selection.start()
         case .reverseOrder: undoCenter.action(); reversed.toggle()
         case .report: if let reportSubject { report.open(reportSubject) }
-        case .addToLibrary, .removeFromLibrary, .follow, .autoBoost, .supportLinks, .share: break
+        case .removeFromLibrary: act(.removeFromLibrary, tracks: tracks, wholeRelease: true)
+        case .addToLibrary: addShow()
+        case .follow, .autoBoost, .supportLinks, .share: break
+        }
+    }
+
+    private func addShow() {
+        Task {
+            do {
+                try await addToLibrary(target: .releaseFeed(feedGuid: feedGuid, group: .podcast), client: follows.client,
+                                       library: library, downloads: downloads, undoCenter: undoCenter,
+                                       download: false, selected: 1)
+            } catch {
+                if library.error == nil { undoCenter.notice(appText("musicindex is not available")) }
+            }
         }
     }
 
@@ -190,10 +196,16 @@ struct LibraryReleasePage: View {
                               player: player, undoCenter: undoCenter)
             }) {
                 if let release {
-                    ReleaseLibraryAction(state: downloads.state(release: release, library: library),
-                                         release: release, more: { showingMore = true })
+                    ReleaseStateIcon(state: downloads.state(release: release, library: library),
+                                     library: PageLibrary(inLibrary: true, canAdd: false),
+                                     trackCount: tracks.count) { menuAction($0, tracks: tracks) }
                 } else {
-                    pageMenu(tracks: tracks, actions: actions).frame(width: MoreButton.width, height: 44)
+                    // A show with saved episodes that is not in the Library.
+                    let states = tracks.map { downloads.state(trackGuid: $0.trackGuid, library: library) }
+                    ReleaseStateIcon(state: releaseItemState(inLibrary: false, tracks: states),
+                                     library: PageLibrary(inLibrary: false, canAdd: feedPage?.canAddRelease == true),
+                                     addReason: feedPage?.addReleaseReason,
+                                     trackCount: tracks.count) { menuAction($0, tracks: tracks) }
                 }
             }
             if let live = feedPage?.liveRow, feedPage?.isWithheld != true {

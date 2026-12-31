@@ -134,6 +134,9 @@ final class DownloadModel: ObservableObject {
     }
     func canDownload(_ track: LibraryTrack) -> Bool { canDownload(track.trackGuid, isExplicit: track.isExplicit) }
     func hasDownload(_ guid: String) -> Bool { model.hasDownload(trackGuid: guid) }
+    func downloadsToRemove(trackGuids: some Sequence<String>) -> Set<String> {
+        model.downloadsToRemove(trackGuids: trackGuids)
+    }
     func playsFromFile(_ guid: String) -> Bool { model.playsFromFile(trackGuid: guid) }
 
     func enqueue(_ tracks: [LibraryTrack]) { send(.enqueue(jobs: downloadJobs(tracks), nowMs: Self.now)) }

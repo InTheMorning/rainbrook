@@ -11,12 +11,8 @@ struct MoreSheet: ViewModifier {
     let title: String
     @Binding var isPresented: Bool
     let canPlay: Bool
-    let canAdd: Bool
-    let canRemove: Bool
     var canDownload = false
     var canRemoveDownload = false
-    var downloadWord: String? = nil
-    var removeDownloadsWord: String? = nil
     var canAddToPlaylist = false
     var copyURL: String?
     /// Nil for an item that the index does not hold (musicindex ADR 0164 R-EXPLICIT-6 item 3).
@@ -34,24 +30,17 @@ struct MoreSheet: ViewModifier {
         content.confirmationDialog(title, isPresented: $isPresented, titleVisibility: .visible) {
             Button("Play Next") { performAction(.playNext) }.disabled(!canPlay)
             Button("Add to Queue") { performAction(.addToQueue) }.disabled(!canPlay)
-            if canAdd { Button("Add to Library") { performAction(.addToLibrary) } }
             if canDownload {
-                Button { performAction(.download) } label: {
-                    downloadWord.map(Text.init(verbatim:)) ?? Text("Download")
-                }
+                Button("Download") { performAction(.download) }
             }
             if canRemoveDownload {
-                Button { performAction(.removeDownload) } label: {
-                    removeDownloadsWord.map(Text.init(verbatim:)) ?? Text("Remove Download")
-                }
+                Button("Remove Download") { performAction(.removeDownload) }
             }
             if canAddToPlaylist { Button("Add to Playlist…") { performAction(.addToPlaylist) } }
             if let copyURL {
                 Button(PrivateFeedText.copyURL) { undoCenter.action(); UIPasteboard.general.string = copyURL }
             }
-            if canRemove {
-                Button("Remove from Library", role: .destructive) { performAction(.removeFromLibrary) }
-            }
+            Button("Remove from Library", role: .destructive) { performAction(.removeFromLibrary) }
             if let reportSubject {
                 Button { report.open(reportSubject) } label: { ReportMenuLabel() }
             }
@@ -72,7 +61,6 @@ private struct LibraryItemMoreSheet: ViewModifier {
         let tracks = item?.tracks ?? []
         content.modifier(MoreSheet(
             title: item?.title ?? "", isPresented: $isPresented, canPlay: !tracks.isEmpty,
-            canAdd: false, canRemove: true,
             canDownload: tracks.contains { downloads.canDownload($0) },
             canRemoveDownload: tracks.contains { downloads.hasDownload($0.trackGuid) },
             canAddToPlaylist: !tracks.isEmpty, copyURL: item?.copyURL,

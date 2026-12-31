@@ -35,8 +35,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
     ([mockup task 022](docs/tasks/mockup-task-022-curator-rows.md)). **Public playlists** shows the public playlists
     of the index, also when the listener follows nothing (ADR 0044 item 36).
   - Each release row and track row uses `LibraryItemLabel`, 56 points high (`ItemRow.height`). A track row shows the
-    artwork, the one state icon of musicindex ADR 0126 and the duration on each screen. At an accessibility text
+    artwork, the one state icon of musicindex ADR 0179 and the duration on each screen. At an accessibility text
     size, the text wraps and the row is taller (ADR 0044 items 15 and 50 to 53).
+  - The Library button of a release page or a show page can add or remove the release (musicindex ADR 0179 R-LIBRARY-7).
+    It can also remove the downloads. Each removal has **Undo**.
   - **Artists** of the Library shows one list with no group. Each row has the artist dot, and a release shows
     under each of its artist pages (ADR 0044 items 5 and 13).
   - The visual checks of the plan are open ([device checks](docs/runbooks/iphone-setup.md#device-checks)).

@@ -21,7 +21,7 @@ final class ExplicitTrackUITests: XCTestCase {
 
         let state = app.buttons["releaseState"].firstMatch
         let height = state.frame.height
-        checkStateIcon(app, label: "In Library", text: "In your Library. Use More to download or remove it.")
+        checkLibraryButton(app)
 
         blocked.tap()
         let reason = app.staticTexts["Explicit content is off in Settings."].firstMatch
@@ -61,16 +61,18 @@ final class ExplicitTrackUITests: XCTestCase {
         attach(app, "explicit-track-queue")
     }
 
-    /// musicindex ADR 0126 R-LIBRARY-7 items 1 and 5: a tap shows the text and changes no state.
-    private func checkStateIcon(_ app: XCUIApplication, label: String, text: String) {
-        let icon = app.buttons["releaseState"].firstMatch
-        XCTAssertEqual(icon.label, label)
-        icon.tap()
-        let notice = app.staticTexts[text].firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 3), "musicindex ADR 0126 R-LIBRARY-7 item 3: a tap shows no text.")
-        attach(app, "release-state-text")
-        XCTAssertEqual(icon.label, label, "musicindex ADR 0126 R-LIBRARY-7 item 1: the tap changes the state.")
-        XCTAssertTrue(notice.waitForNonExistence(timeout: 8))
+    /// musicindex ADR 0179 R-LIBRARY-7 items 1 and 3: a tap removes the release, and **Undo** puts it back.
+    private func checkLibraryButton(_ app: XCUIApplication) {
+        let button = app.buttons["releaseState"].firstMatch
+        XCTAssertEqual(button.label, "In Library")
+        button.tap()
+        let undo = app.buttons["Undo"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 3), "musicindex ADR 0179 R-LIBRARY-7 item 3: the tap shows no undo pill.")
+        XCTAssertEqual(button.label, "Not in Library", "musicindex ADR 0179 R-LIBRARY-7 item 1: the tap does not remove.")
+        attach(app, "release-state-removed")
+        undo.tap()
+        expectation(for: NSPredicate(format: "label == %@", "In Library"), evaluatedWith: button)
+        waitForExpectations(timeout: 5)
     }
 
     private let titles = ["Clean Track 1", "Explicit Track 2", "Clean Track 3"]

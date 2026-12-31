@@ -67,11 +67,9 @@ final class UndoCenter: ObservableObject {
     }
 
     /// Shows the reason why a control is not available (musicindex ADR 0174 R-NOTICE-8).
-    func notice(_ text: String, spoken: String? = nil) {
-        apply(pills.notice(text, spoken: spoken, time: undoTime, nowMs: Self.nowMs))
+    func notice(_ text: String) {
+        apply(pills.notice(text, time: undoTime, nowMs: Self.nowMs))
     }
-
-    var spoken: String? { pills.spoken }
 
     func artwork(for pill: Pill) -> EntityCoverArtwork? {
         pill.undo.flatMap { pills.artwork(number: $0) }
@@ -137,9 +135,8 @@ final class UndoCenter: ObservableObject {
                 case .library(let before, let guids):
                     library?.restore(before)
                     DownloadModel.shared.keep(guids)
-                case .download(let guids, let stoppedTracks):
+                case .download(let guids):
                     DownloadModel.shared.keep(guids)
-                    if !stoppedTracks.isEmpty { DownloadModel.shared.enqueue(stoppedTracks) }
                 case .playlists(let before, let reopen):
                     if playlists?.restore(before) == true {
                         reopenPlaylist = reopen

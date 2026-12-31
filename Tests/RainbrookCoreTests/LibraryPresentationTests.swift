@@ -4,6 +4,37 @@ import XCTest
 @testable import RainbrookCore
 
 final class LibraryPresentationTests: XCTestCase {
+    func testOldLibraryKeepsReleaseArtistWhileArtistInputsAreMissing() throws {
+        let source = MusicIndexFFI.LibraryModel()
+        _ = try source.update(event: .load(library: nil, follows: nil))
+        let release = LibraryRelease(group: .music, feedGuid: "old-release", title: "Release", artist: "Artist",
+                                     typeWord: "Album", tracks: [], trackCount: 0)
+        let saved = try source.update(event: .addRelease(release: release)).compactMap { effect -> Data? in
+            guard case .saveLibrary(let json) = effect else { return nil }
+            return json
+        }.first
+        let stored = try XCTUnwrap(saved)
+        let oldFile = try removingArtistInputs(from: stored)
+
+        let model = MusicIndexFFI.LibraryModel()
+        _ = try model.update(event: .load(library: oldFile, follows: nil))
+        let beforeAnswer = model.view(language: "en").lists
+        XCTAssertEqual(beforeAnswer.artists.map(\.title), ["Artist"],
+                       "Rainbrook ADR 0044 item 5: keep the release artist row while artist inputs are missing.")
+        XCTAssertEqual(beforeAnswer.missingFeedGuids, ["old-release"],
+                       "Rainbrook ADR 0044 item 5: report the release feed until its artist inputs arrive.")
+
+        _ = try model.update(event: .setArtistInputs(
+            feedGuid: "old-release",
+            inputs: LibraryArtistInputs(releaseArtist: "Artist", releaseArtistSource: "itunes_author", publishers: [])
+        ))
+        let afterAnswer = model.view(language: "en").lists
+        XCTAssertEqual(afterAnswer.artists.map(\.title), ["Artist"],
+                       "Rainbrook ADR 0044 item 5: keep the release artist row after artist inputs arrive.")
+        XCTAssertTrue(afterAnswer.missingFeedGuids.isEmpty,
+                      "Rainbrook ADR 0044 item 5: clear the release feed after its artist inputs arrive.")
+    }
+
     func testCuratorDetailUsesPlatformDateAndEntityColor() {
         let curator = LibraryCuratorData(roles: ["artist"], feedGuid: "c", title: "Artist",
                                          label: "Artist", role: "artist", count: 2, countText: "2 playlists",
@@ -65,5 +96,17 @@ final class LibraryPresentationTests: XCTestCase {
         track.artist = ""
         track.group = .podcast
         XCTAssertNil(track.creditLine)
+    }
+
+    private func removingArtistInputs(from data: Data) throws -> Data {
+        func removeInputs(_ value: Any) -> Any {
+            if let values = value as? [Any] { return values.map(removeInputs) }
+            guard var object = value as? [String: Any] else { return value }
+            object.removeValue(forKey: "artistInputs")
+            for (key, child) in object { object[key] = removeInputs(child) }
+            return object
+        }
+        let object = try JSONSerialization.jsonObject(with: data)
+        return try JSONSerialization.data(withJSONObject: removeInputs(object), options: [.sortedKeys])
     }
 }

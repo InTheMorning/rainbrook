@@ -121,6 +121,8 @@ final class LibraryModel: ObservableObject {
     deinit { observation?.cancel(); effects?.cancel() }
 
     func savedItems() -> SavedItems { model.savedItems() }
+    /// The segment for the first show of the Library. The value is nil before the crate model has the Library.
+    func firstSegment() -> LibrarySegment? { model.firstSegment() }
 
     func contains(feedGuid: String) -> Bool { model.containsFeed(feedGuid: feedGuid) }
     func contains(trackGuid: String) -> Bool { model.containsTrack(trackGuid: trackGuid) }

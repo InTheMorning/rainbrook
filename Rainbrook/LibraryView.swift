@@ -8,6 +8,9 @@ struct LibraryView: View {
     let player: RadioPlayer
     @EnvironmentObject private var library: LibraryModel
     @State private var selection: LibrarySegment?
+    /// The value is true after the view asked for the first segment. Before that, the view shows no segment. Thus the control
+    /// does not show Artists and then New.
+    @State private var hasAppeared = false
     @State private var showingPrivateFeed = false
     @State private var addedFeedID: String?
 
@@ -15,7 +18,9 @@ struct LibraryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let selected = selection ?? segments.first {
+            // With no value from the crate, the view shows Artists and does not keep it. Thus a Library file that the
+            // crate cannot read does not give an empty screen.
+            if let selected = selection ?? (hasAppeared ? .artists : nil) {
                 SegmentedControl(selection: Binding(get: { selection ?? selected }, set: { selection = $0 }),
                                  segments: segments.map { ($0, title(of: $0)) }, scrollsWhenLabelsDoNotFit: true)
                     .padding(.horizontal)
@@ -31,8 +36,16 @@ struct LibraryView: View {
                 }
                 // musicindex ADR 0124 R-PRIVATE-2 item 3. A segment with more data to read has its own refresh.
                 .refreshable { await library.refreshPrivateFeeds() }
+            } else {
+                Color.clear
             }
         }
+        // musicindex ADR 0155 R-NEW-1, Rainbrook ADR 0046 item 6.
+        .onAppear {
+            takeFirstSegment()
+            hasAppeared = true
+        }
+        .onChange(of: library.contents) { takeFirstSegment() }
         .libraryRowActions(player: player)
         // musicindex ADR 0124 R-PRIVATE-2 item 3: the crate limits each feed to one fetch each hour.
         .task { await library.refreshPrivateFeeds() }
@@ -42,6 +55,13 @@ struct LibraryView: View {
                 addedFeedID = result
             }
         }
+    }
+
+    /// Puts the first segment of the crate in `selection`. A segment that is there stays, so the selection of the person
+    /// wins.
+    private func takeFirstSegment() {
+        guard selection == nil else { return }
+        selection = library.firstSegment()
     }
 
     private func title(of segment: LibrarySegment) -> String {

@@ -10,6 +10,8 @@
   P-1 to P-7, P-9 and P-10 for Rainbrook in words.
 - Revised: 2026-12-20, item 6. The Library has five segments from the crate, and **Podcasts** is the last segment.
   Source: musicindex ADR 0151 ([task](../tasks/library-podcasts-task-001-podcast-segment.md)).
+- Revised: 2026-12-31, item 6. The Library has six segments, and the crate gives the first one. Source: musicindex
+  ADR 0155 R-NEW-1 ([task](../tasks/lib-pin-task-002-first-library-segment.md)).
 - Revised: 2026-12-26, item 23. The sheet and its sections have the words of musicindex ADR 0171 R-QUEUELOOK-2.
 - Bar: crosses modules. The record changes the tab bar, the Settings root, the Library, the playlists, the list
   controls and Search.
@@ -63,10 +65,11 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 ### The Library
 
 6. The title row of the Library tab has the title **Library**, **Select** and one **Sort and View** menu button.
-   It has no other button. Below the title row is a segmented control with the five segments of musicindex ADR 0151
-   R-LIBPOD-1 item 1: **Artists**, **Releases**, **Tracks**, **Playlists** and **Podcasts**. The crate gives the
-   sequence, and the tab opens on the first segment. On a small phone, the row scrolls sideways (R-LIBPOD-1 items 3
-   and 4).
+   It has no other button. Below the title row is a segmented control with the six segments of musicindex ADR 0155
+   R-NEW-1 item 1: **New**, **Artists**, **Releases**, **Tracks**, **Playlists** and **Podcasts**. The crate gives the
+   sequence. On a small phone, the row scrolls sideways (musicindex ADR 0151 R-LIBPOD-1 items 3 and 4).
+   At its first show, the tab opens the segment of `LibraryModel.firstSegment()` (R-NEW-1 items 5 to 8). That is **New**
+   with one or more New rows, and **Artists** without them. The segment that the person selects always wins.
 7. **Playlists** has no **Select**, because a playlist has no Library action.
 8. ADR 0044 items 2 to 9 continue to give the rows and the footers of **Releases**, **Artists** and **Tracks**.
 9. The last row of **Releases** is **Add Private Feed…**, in the accent color, as **Add Station** in the Live tab
@@ -178,8 +181,6 @@ match and a Kotlin match can give different rows. musicindex ADR 0117 R-CORE-1 p
   first (items 24 to 27, design B open item 1).
 - Open for the operator, selected by the orchestrator session, 2026-12-09: the queue is only in the **Queue** sheet (item
   23, design B open item 2).
-- Open for the operator, selected by the orchestrator session, 2026-12-09: the Library opens on **Releases** (item
-  6, design B open item 3).
 - Open for the operator: §Auto-boost items 1 to 6 of design B (open item 4). [ADR 0047](0047-boosts.md) gives P-8.
 - Design B open item 5 is about HitIt, Studio and musicindex.org. It does not apply to Rainbrook.
 - Operator choice, selected by Rainbrook, 2026-12-09: the **Auto-boost settings** row of the boost sheet opens the
@@ -203,8 +204,8 @@ match and a Kotlin match can give different rows. musicindex ADR 0117 R-CORE-1 p
 
 - `BrowserTabsTests`: the tab model gives **Live**, **Library**, **Settings** and **Search**, in that sequence, and
   **Live** is the start tab (item 1).
-- `LibrarySegmentTests`: the Library segment model gives **Releases**, **Artists**, **Tracks** and **Playlists**, in
-  that sequence, and its first value is **Releases** (item 6).
+- `LibrarySegmentTests`: the crate gives the six segments of item 6 in that sequence. The first segment is **New** with a
+  New row and **Artists** without one.
 - `ListMenuTests`: the menu model of **Releases** gives the groups **Sort**, **Show** and **View** with the entries
   of item 11 in that sequence. The menu of **Artists**, **Tracks** and **Playlists** has no **Show** group.
 - `ListMenuTests`: **Downloaded only** and **Private feeds only** give the rows of item 13, and the stored **Show**

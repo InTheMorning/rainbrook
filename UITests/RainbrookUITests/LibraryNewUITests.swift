@@ -47,6 +47,23 @@ final class LibraryNewUITests: XCTestCase {
         XCTAssertTrue(following.isSelected)
     }
 
+    /// musicindex ADR 0155 R-NEW-1: with no New row, the Library opens Artists. The selection of the person stays.
+    func testTheLibraryOpensArtistsWithNoNewRow() throws {
+        guard let app = try launchApp() else { return }
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        let artists = app.buttons["Artists"].firstMatch
+        XCTAssertTrue(artists.waitForExistence(timeout: 10))
+        XCTAssertTrue(artists.isSelected)
+        XCTAssertFalse(app.buttons["New"].firstMatch.isSelected)
+
+        let releases = app.buttons["Releases"].firstMatch
+        releases.tap()
+        app.tabBars.buttons["Live"].firstMatch.tap()
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        XCTAssertTrue(releases.waitForExistence(timeout: 10))
+        XCTAssertTrue(releases.isSelected)
+    }
+
     func testMarkAsHeardRemovesRowWithUndoPill() throws {
         guard let app = try launchApp(extraArguments: ["-RainbrookUITestNewItems"]) else { return }
         app.tabBars.buttons["Library"].firstMatch.tap()

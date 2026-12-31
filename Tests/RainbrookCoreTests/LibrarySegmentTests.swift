@@ -8,6 +8,51 @@ final class LibrarySegmentTests: XCTestCase {
         XCTAssertEqual(model.view(language: "en").lists.segments, [.new, .artists, .releases, .tracks, .playlists, .podcasts])
     }
 
+    func testFirstSegmentIsNilBeforeLoad() {
+        XCTAssertNil(MusicIndexFFI.LibraryModel().firstSegment())
+    }
+
+    func testFirstSegmentIsArtistsWithNoNewRowAndStays() throws {
+        let model = MusicIndexFFI.LibraryModel()
+        XCTAssertNil(model.firstSegment())
+        _ = try model.update(event: .load(library: nil, follows: nil))
+        XCTAssertEqual(model.view(language: "en").lists.new.count, 0)
+        XCTAssertEqual(model.firstSegment(), .artists)
+
+        try loadNewItems(model)
+        XCTAssertGreaterThan(model.view(language: "en").lists.new.count, 0)
+        XCTAssertEqual(model.firstSegment(), .artists)
+    }
+
+    func testFirstSegmentIsNewWithOneNewRowAndStays() throws {
+        let model = MusicIndexFFI.LibraryModel()
+        try loadNewItems(model)
+        try markHeard(model, rows: 1)
+        XCTAssertEqual(model.view(language: "en").lists.new.count, 1)
+        XCTAssertEqual(model.firstSegment(), .new)
+
+        try markHeard(model, rows: 1)
+        XCTAssertEqual(model.view(language: "en").lists.new.count, 0)
+        XCTAssertEqual(model.firstSegment(), .new)
+    }
+
+    /// Loads the Library and the follows of the UI test data with New rows.
+    private func loadNewItems(_ model: MusicIndexFFI.LibraryModel) throws {
+        let source = MusicIndexFFI.LibraryModel()
+        _ = try source.update(event: .load(library: nil, follows: nil))
+        var library: Data?
+        for release in UITestLaunchData.newItemReleases {
+            for case .saveLibrary(let bytes) in try source.update(event: .addRelease(release: release)) { library = bytes }
+        }
+        let follows = try UITestLaunchData.newItemsFollows(now: Int64(Date().timeIntervalSince1970))
+        _ = try model.update(event: .load(library: XCTUnwrap(library), follows: follows))
+    }
+
+    private func markHeard(_ model: MusicIndexFFI.LibraryModel, rows count: Int) throws {
+        let rows = model.view(language: "en").lists.new.sections.flatMap(\.rows)
+        for row in rows.prefix(count) { _ = try model.update(event: .markHeard(rowId: row.id)) }
+    }
+
     func testNewSegmentTitle() {
         XCTAssertEqual(LibraryPresentation.newSegmentTitle(count: 0), "New")
         XCTAssertEqual(LibraryPresentation.newSegmentTitle(count: 4), "New 4")

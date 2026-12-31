@@ -196,7 +196,10 @@ final class LibraryPlaylistsUITests: XCTestCase {
         }
 
         let artists = app.buttons["Artists"].firstMatch
-        XCTAssertTrue(app.buttons["New"].firstMatch.isSelected)
+        // musicindex ADR 0155 R-NEW-1: this test data has no New row, so the Library opens Artists.
+        XCTAssertTrue(artists.waitForExistence(timeout: 10))
+        XCTAssertTrue(artists.isSelected)
+        XCTAssertFalse(app.buttons["New"].firstMatch.isSelected)
         artists.tap()
         XCTAssertTrue(artists.isSelected)
         XCTAssertFalse(row("Test Host").exists)

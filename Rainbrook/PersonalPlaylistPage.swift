@@ -31,9 +31,9 @@ struct PersonalPlaylistPage: View {
         let states = pageDownloads(tracks: tracks, trackCount: tracks.count) {
             downloads.state(trackGuid: $0, library: library)
         }
-        return pageActions(kind: .personalPlaylist, canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
-                           trackCount: UInt32(clamping: tracks.count), downloads: states, library: nil, privateFeed: false,
-                           language: appLanguage)
+        return pageActions(kind: .personalPlaylist, group: .music, canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
+                           trackCount: UInt32(clamping: tracks.count), completeTracks: true, downloads: states, library: nil,
+                           privateFeed: false, language: appLanguage)
     }
 }
 

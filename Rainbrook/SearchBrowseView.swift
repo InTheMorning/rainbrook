@@ -447,13 +447,13 @@ private struct ArtistBrowseListView: View {
                     Cover($0.imageUrl, source: .index)
                 }, isShown: isShown)
                 // Without headings, the first row has the same space above it as in Releases.
-                .contentMargins(.top, listed?.sort == .newest ? 12 : nil, for: .scrollContent)
+                .contentMargins(.top, listed?.sort == .newest || listed?.sort == .oldest ? 12 : nil, for: .scrollContent)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                     positions.list = frame
                     updateVisibleLetter()
                 }
                 if view?.showsLetterRail == true {
-                    LetterRailView(rail: $rail) { letter in
+                    LetterRailView(rail: $rail, reverse: view?.sort == .zToA) { letter in
                         jumpOpen = true
                         send(.jump(letter: letter))
                     }

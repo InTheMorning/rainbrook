@@ -46,8 +46,11 @@ final class DownloadModel: ObservableObject {
         // The setting comes first, so the launch starts no job of a track that it blocks (musicindex ADR 0164
         // R-EXPLICIT-3 item 7).
         send(.explicitItems(show: SavedCatalogFilter.shared.showExplicit, nowMs: Self.now))
+        // Block B of the lib pin 2874c51 gives the settings of each type. Until then, each network can download.
+        let anyNetwork = DownloadTypeSettings(autoDownload: false, wifiOnly: false)
+        send(.settings(settings: DownloadSettings(music: anyNetwork, podcasts: anyNetwork), nowMs: Self.now))
         send(.launch(queue: store.readQueueBytes(), pendingDeletions: store.readPendingDeletionsBytes(),
-                     downloaded: Array(store.downloadedTrackGuids())))
+                     downloaded: Array(store.downloadedTrackGuids()), podcastGuids: []))
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
         configuration.allowsConstrainedNetworkAccess = false
         configuration.allowsCellularAccess = true
@@ -144,8 +147,8 @@ final class DownloadModel: ObservableObject {
         send(.undoEnqueueBatch(undo: number, keep: keep, nowMs: Self.now))
     }
 
-    func markForDeletion(_ guids: Set<String>) { send(.markForDeletion(trackGuids: Array(guids))) }
-    func keep(_ guids: Set<String>) { send(.keep(trackGuids: Array(guids))) }
+    func markForDeletion(_ guids: Set<String>) { send(.markForDeletion(trackGuids: Array(guids), nowMs: Self.now)) }
+    func keep(_ guids: Set<String>) { send(.keep(trackGuids: Array(guids), nowMs: Self.now)) }
     func commit(_ guids: Set<String>) { send(.commit(trackGuids: Array(guids), nowMs: Self.now)) }
     func cancelAndDelete(_ guids: Set<String>) { send(.cancelAndDelete(trackGuids: Array(guids), nowMs: Self.now)) }
 
@@ -385,7 +388,7 @@ private final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegat
         guard let description = info.description, let url = info.url, let response else { return .complete(failure) }
         // This job only stores the file, and the model already let its task start.
         let job = DownloadJob(isExplicit: false, feedGuid: "", trackGuid: description.trackGuid, audioUrl: url.absoluteString,
-                              candidates: TrackSources.candidates(audioURL: url.absoluteString), source: 0)
+                              candidates: TrackSources.candidates(audioURL: url.absoluteString), source: 0, group: nil)
         let status = response.statusCode
         if status == 200 || (description.rangeTasks == 0 && (201...299).contains(status) && status != 206) {
             let outcome = store(location, job: job, id: info.id, url: url)

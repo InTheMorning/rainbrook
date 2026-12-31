@@ -354,7 +354,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 016, visual item 3: Open a release with black and white art. | The glow has the entity color. |
 | Mockup task 016, visual item 4: Examine the title and subtitle in both themes. | They are easy to read on the glow. |
 | Mockup task 016, visual item 5: Turn on Reduce Transparency. | The grain does not show. |
-| Mockup task 016, visual item 6: Open a release with more than 25 tracks. "Show all N" shows. | With 8 tracks or more, the reverse button shows, and VoiceOver reads its name. |
+| Mockup task 016, visual item 6: Open a release with more than 25 tracks. "Show all N" shows. | With 2 tracks or more, the reverse button shows, and VoiceOver reads its name. |
 | Mockup task 016, visual item 7: Open a public playlist with support links. Tap ⋯, then **Support links**. | The sheet title is "Links of TITLE". |
 | Page info task 001, visual item 1: Open a release with support links, payments and credits. Tap the Information button at the left of ⋯. | The sheet shows **Links**, **Payments** and **Credits**. ⋯ has no **Support links**. |
 | Page info task 001, visual item 2: Open an artist with a publisher feed that has payments. Tap the Information button. | The note "These payments go to this feed. Each release has its own payments." is above the payments. |

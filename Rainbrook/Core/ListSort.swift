@@ -9,6 +9,8 @@ extension ListSort: RawRepresentable, CaseIterable {
         case .oldest: "oldest"
         case .aToZ: "aToZ"
         case .zToA: "zToA"
+        case .pageOrder: "pageOrder"
+        case .pageOrderReversed: "pageOrderReversed"
         }
     }
     public init?(rawValue: String) {
@@ -21,6 +23,8 @@ extension ListSort: RawRepresentable, CaseIterable {
         case .oldest: appText("Oldest")
         case .aToZ: appText("A to Z")
         case .zToA: appText("Z to A")
+        // No list of `ListID` has these sorts. The menu of the crate gives their words (musicindex ADR 0122 R-CLIENT-6).
+        case .pageOrder, .pageOrderReversed: rawValue
         }
     }
 }
@@ -79,8 +83,11 @@ extension LibraryRelease: ListSortable {
 public enum ListOrder {
     /// ADR 0044 items 11 and 12: sorts names naturally and puts missing dates last.
     public static func sorted<Row: ListSortable>(_ rows: [Row], by sort: ListSort) -> [Row] {
-        rows.sorted { left, right in
+        if sort == .pageOrder { return rows }
+        if sort == .pageOrderReversed { return rows.reversed() }
+        return rows.sorted { left, right in
             switch sort {
+            case .pageOrder, .pageOrderReversed: return false
             case .aToZ:
                 return left.sortName.localizedStandardCompare(right.sortName) == .orderedAscending
             case .zToA:

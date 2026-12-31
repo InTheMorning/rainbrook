@@ -740,6 +740,7 @@ public struct LibraryIO: CrateList {
                 case .wakeAt(let at): transport.append(.wakeAt(atMs: at))
                 case .saveLibrary(let bytes): libraryBytes = bytes
                 case .saveFollows(let bytes): followBytes = bytes
+                case .download: break // The app does not turn on Auto-download of Podcasts yet.
                 }
             }
         }

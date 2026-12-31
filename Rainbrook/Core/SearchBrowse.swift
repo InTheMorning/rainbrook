@@ -21,7 +21,7 @@ public struct SearchBrowse: Sendable {
 
     public init() {}
 
-    public static func sortMenu(tab: BrowseTab, sorts: [ArtistBrowseSort]) -> [ArtistBrowseSort] {
+    public static func sortMenu(tab: BrowseTab, sorts: [ListSort]) -> [ListSort] {
         (tab == .artists || tab == .backstage) && sorts.count > 1 ? sorts : []
     }
 
@@ -68,11 +68,10 @@ public final class ArtistBrowseRunners {
         if let runner = runners[tab] { return runner }
         let list: ArtistBrowseList
         switch tab {
-        case .artists: list = ArtistBrowseList(baseUrl: baseUrl, artistNewest: options.artistNewest)
+        case .artists: list = ArtistBrowseList(baseUrl: baseUrl, options: options)
         case .backstage:
             // Stophammer ADR 0133: the crate sends the agreed role filter only to a node that lists it.
-            list = ArtistBrowseList.backstage(baseUrl: baseUrl, artistNewest: options.artistNewest,
-                                              browseAgreedRoleOtherThan: options.browseAgreedRoleOtherThan)
+            list = ArtistBrowseList.backstage(baseUrl: baseUrl, options: options)
         default: return nil
         }
         let runner = ListRunner(list: list, http: http)
@@ -81,15 +80,6 @@ public final class ArtistBrowseRunners {
         await runner.sendState(of: scene)
         await runner.send(.open)
         return runner
-    }
-}
-
-extension ArtistBrowseSort {
-    public var title: String {
-        switch self {
-        case .aToZ: ListSort.aToZ.title
-        case .newest: ListSort.newest.title
-        }
     }
 }
 

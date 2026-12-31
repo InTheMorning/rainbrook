@@ -71,7 +71,7 @@ final class FeedPageTests: XCTestCase {
                                durationSecs: nil, imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))
         }
         return FeedPageView(hasLiveItem: false, isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
-                                group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: nil, rows: rows, canPlay: true)
+                                group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: nil, rows: rows, canPlay: true, addReleaseReason: nil)
     }
 
     func testFallbackTextHasTheMutedStyle() {

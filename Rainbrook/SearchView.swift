@@ -200,13 +200,17 @@ struct SearchView: View {
             } else if SearchBrowse.viewList(tab: browse.tab, hasQuery: false) == .releases {
                 ToolbarItem(placement: .topBarTrailing) { ViewMenu(view: $releasesView) }
             } else if let shown = browse.tab == .backstage ? backstage : artists,
-                      !SearchBrowse.sortMenu(tab: browse.tab, sorts: shown.sorts).isEmpty {
+                      !SearchBrowse.sortMenu(tab: browse.tab, sorts: shown.menu?.sorts.map(\.sort) ?? []).isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
                     SearchSortMenu(sort: shown.sort,
-                                   sorts: SearchBrowse.sortMenu(tab: browse.tab, sorts: shown.sorts),
-                                   title: { $0.title }) { event in
-                        if browse.tab == .backstage { sendBackstage(.sort(sort: event)) }
-                        else { sendArtist(.sort(sort: event)) }
+                                   sorts: SearchBrowse.sortMenu(tab: browse.tab, sorts: shown.menu?.sorts.map(\.sort) ?? []),
+                                   title: { $0.title }) { sort in
+                        let selections = readListSelections(json: nil, browseLayout: .rows)
+                        if browse.tab == .backstage {
+                            sendBackstage(.lists(selections: selections.selectSort(list: .browseBackstage, sort: sort)))
+                        } else {
+                            sendArtist(.lists(selections: selections.selectSort(list: .browseArtists, sort: sort)))
+                        }
                     }
                 }
             }

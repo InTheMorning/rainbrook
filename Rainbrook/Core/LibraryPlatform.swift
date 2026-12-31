@@ -212,10 +212,10 @@ extension LibraryRelease {
 /// The actions of a page while the index gives no answer. `rows` are the rows that the page shows: the stored tracks of
 /// a Library release, or no row (ADR 0044 item 54).
 public func pageActionsWithNoAnswer(kind: PageKind, rows: [FeedPageRow], downloads: PageDownloads?,
-                                    library: PageLibrary?) -> PageActions {
-    pageActions(kind: kind, canPlay: rows.queue() != nil, hasFunding: false, hasInformation: false,
-                trackCount: UInt32(clamping: rows.count), downloads: downloads, library: library, privateFeed: false,
-                language: appLanguage)
+                                    library: PageLibrary?, group: MediumGroup) -> PageActions {
+    pageActions(kind: kind, group: group, canPlay: rows.queue() != nil, hasFunding: false, hasInformation: false,
+                trackCount: UInt32(clamping: rows.count), completeTracks: true, downloads: downloads, library: library,
+                privateFeed: false, language: appLanguage)
 }
 extension MusicIndexFFI.LibraryView {
     /// The medium group of a feed in the Library, from its release or from one of its single tracks. Nil when the

@@ -13,7 +13,7 @@ public func runDownloadEffects(
     var failed: [(guid: String, taskID: String)] = []
     while true {
         for effect in effects {
-            guard case .startDownload(let job) = effect else { perform(effect); continue }
+            guard case .startDownload(let job, _) = effect else { perform(effect); continue }
             let id = start(job)
             let task = (guid: job.trackGuid, taskID: id ?? "unstarted-" + job.trackGuid)
             started.append(task)

@@ -62,7 +62,7 @@ final class SearchBrowseTests: XCTestCase {
     }
 
     func testSortMenu() {
-        let sorts: [ArtistBrowseSort] = [.aToZ, .newest]
+        let sorts: [ListSort] = [.aToZ, .newest]
         XCTAssertEqual(SearchBrowse.sortMenu(tab: .artists, sorts: sorts).map(\.title), ["A to Z", "Newest"])
         XCTAssertEqual(SearchBrowse.sortMenu(tab: .backstage, sorts: sorts), sorts)
         XCTAssertEqual(SearchBrowse.sortMenu(tab: .releases, sorts: sorts), [])
@@ -114,7 +114,7 @@ final class SearchBrowseTests: XCTestCase {
         rail.arrived("R")
         rail.show("R")
         XCTAssertEqual(rail.value, "Q")
-        rail.choose(railLetterStep(letter: rail.value, offset: -1))
+        rail.choose(railLetterStep(letter: rail.value, offset: -1, reverse: false))
         XCTAssertEqual(rail.value, "P")
         rail.show("R")
         XCTAssertEqual(rail.value, "P")

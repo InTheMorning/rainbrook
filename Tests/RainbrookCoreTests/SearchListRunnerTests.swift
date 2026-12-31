@@ -703,8 +703,8 @@ extension SearchListRunnerTests {
         })
         await search.send(.open(text: "title"))
         await http.waitForCalls(3)
-        let backstage = ListRunner(list: ArtistBrowseList.backstage(baseUrl: base, artistNewest: true), http: http)
-        let artists = ListRunner(list: ArtistBrowseList(baseUrl: base, artistNewest: true), http: http)
+        let backstage = ListRunner(list: ArtistBrowseList.backstage(baseUrl: base, options: Self.sortOptions), http: http)
+        let artists = ListRunner(list: ArtistBrowseList(baseUrl: base, options: Self.sortOptions), http: http)
         let recent = ListRunner(list: RecentFeedsList(baseUrl: base), http: http)
         let tracks = ListRunner(list: RecentTracksList(baseUrl: base), http: http)
         await backstage.send(.open)
@@ -743,7 +743,7 @@ extension SearchListRunnerTests {
         model.setFields(FilterFields(search: [:], lists: ["artist-names": ["feed": ["not_host"], "publisher": ["not_host"]]]))
         model.save("-host:wavlake.com")
         let http = ControlledSearchHTTP()
-        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, artistNewest: true), http: http)
+        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, options: Self.sortOptions), http: http)
         await runner.bindFilter(model)
         await runner.send(.open)
         await http.waitForCalls(1)
@@ -947,7 +947,7 @@ extension SearchListRunnerTests {
 
     func testArtistsContinueAtTheEndAndStopAtARepeatedPage() async throws {
         let http = ControlledSearchHTTP()
-        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, artistNewest: true), http: http)
+        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, options: Self.sortOptions), http: http)
         await runner.send(.open)
         await http.waitForCalls(1)
         await http.answerAll(body: artistPage(["Ada"], next: "p2"))
@@ -970,9 +970,13 @@ extension SearchListRunnerTests {
         await runner.send(.closed)
     }
 
+    /// The options of a node that can sort the artists.
+    private static let sortOptions = nodeOptions(
+        status: 200, body: Data(#"{"capabilities":["artist_newest","artist_role_filter","artist_row_release_artist","sort"]}"#.utf8))
+
     func testANewSortForgetsTheEndThatThePersonSaw() async throws {
         let http = ControlledSearchHTTP()
-        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, artistNewest: true), http: http)
+        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, options: Self.sortOptions), http: http)
         await runner.send(.open)
         await http.waitForCalls(1)
         await http.answerAll(body: artistPage(["Ada", "Bob"], next: "p2"))
@@ -981,7 +985,8 @@ extension SearchListRunnerTests {
         await http.waitForCalls(2)
         await http.answerAll(body: artistPage(["Cid"], next: "p3"))
         _ = try await Self.listView(runner) { $0.state == .idle && $0.rows.count == 3 }
-        await runner.send(.sort(sort: .newest))
+        await runner.send(.lists(selections: readListSelections(json: nil, browseLayout: .rows)
+            .selectSort(list: .browseArtists, sort: .newest)))
         await http.waitForCalls(3)
         await http.answerAll(body: artistPage(["Cid", "Bob"], next: "n2"))
         let newest = try await Self.listView(runner) { !$0.rows.isEmpty }
@@ -994,7 +999,7 @@ extension SearchListRunnerTests {
 
     func testArtistsContinueAtTheStartAfterAJump() async throws {
         let http = ControlledSearchHTTP()
-        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, artistNewest: true), http: http)
+        let runner = ListRunner(list: ArtistBrowseList(baseUrl: base.absoluteString, options: Self.sortOptions), http: http)
         await runner.send(.open)
         await http.waitForCalls(1)
         await http.answerAll(body: artistPage(["Ada"], next: "p2"))
@@ -1186,7 +1191,7 @@ extension SearchListRunnerTests {
     /// **Try Again** of an artist list sends `open`. The crate then sends the failed request again.
     func testTryAgainSendsTheFailedRequestOfBackstageAgain() async throws {
         let http = ControlledSearchHTTP()
-        let runner = ListRunner(list: ArtistBrowseList.backstage(baseUrl: base.absoluteString, artistNewest: true), http: http)
+        let runner = ListRunner(list: ArtistBrowseList.backstage(baseUrl: base.absoluteString, options: Self.sortOptions), http: http)
         await runner.send(.open)
         await http.waitForCalls(1)
         await http.failAll()
@@ -1246,7 +1251,7 @@ extension SearchListRunnerTests {
     func testAListThatDoesNotShowAsksForNoPage() async throws {
         for released in [false, true] {
             let http = ControlledSearchHTTP()
-            let runner = ListRunner(list: ArtistBrowseList.backstage(baseUrl: base.absoluteString, artistNewest: true), http: http)
+            let runner = ListRunner(list: ArtistBrowseList.backstage(baseUrl: base.absoluteString, options: Self.sortOptions), http: http)
             await runner.send(.open)
             await http.waitForCalls(1)
             await http.answerAll(body: feeds([("Studio One", "studio")], next: "p2"))

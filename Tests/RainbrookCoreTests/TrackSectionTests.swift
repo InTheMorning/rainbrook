@@ -16,21 +16,21 @@ final class TrackSectionTests: XCTestCase {
         XCTAssertEqual(TrackSection(kind: .release, count: 0).indexes(showsAll: false, reversed: true), [])
     }
 
-    func testTheCrateGivesReverseFromEightTracksAndNotForAPersonalPlaylist() {
-        XCTAssertNil(TrackSection(kind: .release, count: 7).reverseItem(reversed: false))
-        XCTAssertNotNil(TrackSection(kind: .release, count: 8).reverseItem(reversed: false))
+    func testTheCrateGivesReverseFromTwoTracks() {
+        XCTAssertNil(TrackSection(kind: .release, count: 1).reverseItem(reversed: false))
+        XCTAssertNotNil(TrackSection(kind: .release, count: 2).reverseItem(reversed: false))
         let personal = TrackSection(kind: .personalPlaylist, count: 30)
-        XCTAssertNil(personal.reverseItem(reversed: true))
-        XCTAssertEqual(personal.indexes(showsAll: false, reversed: true), Array(0..<25))
-        XCTAssertFalse(pageActions(kind: .release, canPlay: true, hasFunding: false, hasInformation: false, trackCount: 7, downloads: nil, library: nil, privateFeed: false, language: "en").menu.contains(.reverseOrder))
-        XCTAssertTrue(pageActions(kind: .release, canPlay: true, hasFunding: false, hasInformation: false, trackCount: 8, downloads: nil, library: nil, privateFeed: false, language: "en").menu.contains(.reverseOrder))
+        XCTAssertNotNil(personal.reverseItem(reversed: true))
+        XCTAssertEqual(personal.indexes(showsAll: false, reversed: true), Array((5..<30).reversed()))
+        XCTAssertFalse(pageActions(kind: .release, group: .music, canPlay: true, hasFunding: false, hasInformation: false, trackCount: 1, completeTracks: true, downloads: nil, library: nil, privateFeed: false, language: "en").menu.contains(.reverseOrder))
+        XCTAssertTrue(pageActions(kind: .release, group: .music, canPlay: true, hasFunding: false, hasInformation: false, trackCount: 2, completeTracks: true, downloads: nil, library: nil, privateFeed: false, language: "en").menu.contains(.reverseOrder))
     }
 
     func testInformationMovesSupportLinksOutOfTheReleaseMenu() {
-        let release = pageActions(kind: .release, canPlay: true, hasFunding: true, hasInformation: true,
-                                  trackCount: 1, downloads: nil, library: nil, privateFeed: false, language: "en")
-        let playlist = pageActions(kind: .publicPlaylist, canPlay: true, hasFunding: true, hasInformation: false,
-                                   trackCount: 1, downloads: nil, library: nil, privateFeed: false, language: "en")
+        let release = pageActions(kind: .release, group: .music, canPlay: true, hasFunding: true, hasInformation: true,
+                                  trackCount: 1, completeTracks: true, downloads: nil, library: nil, privateFeed: false, language: "en")
+        let playlist = pageActions(kind: .publicPlaylist, group: .music, canPlay: true, hasFunding: true, hasInformation: false,
+                                   trackCount: 1, completeTracks: true, downloads: nil, library: nil, privateFeed: false, language: "en")
         XCTAssertTrue(release.information)
         XCTAssertFalse(release.menu.contains(.supportLinks))
         XCTAssertFalse(playlist.information)
@@ -55,7 +55,7 @@ final class TrackSectionTests: XCTestCase {
         let downloads = pageDownloads(tracks: [("first", nil), ("second", nil)], trackCount: 2) {
             $0 == "first" ? .downloaded : .inLibrary
         }
-        let actions = pageActions(kind: .release, canPlay: true, hasFunding: true, hasInformation: false, trackCount: 2, downloads: downloads, library: nil, privateFeed: false, language: "en")
+        let actions = pageActions(kind: .release, group: .music, canPlay: true, hasFunding: true, hasInformation: false, trackCount: 2, completeTracks: true, downloads: downloads, library: nil, privateFeed: false, language: "en")
         XCTAssertEqual(actions.menu.filter { $0 == .download || $0 == .removeDownloads }, [.download, .removeDownloads])
         XCTAssertEqual(actions.downloadWord, "Download All")
         XCTAssertEqual(actions.removeDownloadsWord, "Remove All Downloads")
@@ -63,8 +63,8 @@ final class TrackSectionTests: XCTestCase {
 
     func testDownloadedPublicPlaylistOffersOnlyTheRemoveEntry() {
         let downloads = pageDownloads(tracks: [("first", nil), ("second", nil)], trackCount: 2) { _ in .downloaded }
-        let actions = pageActions(kind: .publicPlaylist, canPlay: true, hasFunding: false, hasInformation: false,
-                                  trackCount: 2, downloads: downloads, library: nil, privateFeed: false, language: "en")
+        let actions = pageActions(kind: .publicPlaylist, group: .music, canPlay: true, hasFunding: false, hasInformation: false,
+                                  trackCount: 2, completeTracks: true, downloads: downloads, library: nil, privateFeed: false, language: "en")
         XCTAssertFalse(actions.menu.contains(.download))
         XCTAssertTrue(actions.menu.contains(.removeDownloads))
         XCTAssertNil(actions.downloadWord)
@@ -73,8 +73,8 @@ final class TrackSectionTests: XCTestCase {
 
     func testIncompletePersonalPlaylistOffersBothDownloadEntries() {
         let downloads = pageDownloads(tracks: [("first", nil)], trackCount: 2) { _ in .downloaded }
-        let actions = pageActions(kind: .personalPlaylist, canPlay: true, hasFunding: false, hasInformation: false,
-                                  trackCount: 2, downloads: downloads, library: nil, privateFeed: false, language: "en")
+        let actions = pageActions(kind: .personalPlaylist, group: .music, canPlay: true, hasFunding: false, hasInformation: false,
+                                  trackCount: 2, completeTracks: true, downloads: downloads, library: nil, privateFeed: false, language: "en")
         XCTAssertEqual(actions.menu.filter { $0 == .download || $0 == .removeDownloads }, [.download, .removeDownloads])
         XCTAssertEqual(actions.downloadWord, "Download All")
         XCTAssertEqual(actions.removeDownloadsWord, "Remove All Downloads")
@@ -111,8 +111,8 @@ final class TrackSectionTests: XCTestCase {
             XCTAssertEqual(result.trackCount, states.count)
             XCTAssertEqual(result.downloads.complete, complete)
             XCTAssertEqual(result.downloads.states.map(\.state), states.map(Optional.some))
-            let actions = pageActions(kind: .artist, canPlay: true, hasFunding: false, hasInformation: false,
-                                      trackCount: UInt32(result.trackCount), downloads: result.downloads, library: nil, privateFeed: false, language: "en")
+            let actions = pageActions(kind: .artist, group: .music, canPlay: true, hasFunding: false, hasInformation: false,
+                                      trackCount: UInt32(result.trackCount), completeTracks: true, downloads: result.downloads, library: nil, privateFeed: false, language: "en")
             XCTAssertEqual(actions.menu.filter { $0 == .download || $0 == .removeDownloads }, menu)
         }
     }
@@ -123,8 +123,8 @@ final class TrackSectionTests: XCTestCase {
             let downloads = pageDownloads(tracks: tracks, trackCount: tracks.count) {
                 $0 == "downloaded" ? .downloaded : .inLibrary
             }
-            return pageActions(kind: .release, canPlay: true, hasFunding: false, hasInformation: false,
-                               trackCount: UInt32(tracks.count), downloads: downloads, library: nil, privateFeed: false, language: "en")
+            return pageActions(kind: .release, group: .music, canPlay: true, hasFunding: false, hasInformation: false,
+                               trackCount: UInt32(tracks.count), completeTracks: true, downloads: downloads, library: nil, privateFeed: false, language: "en")
                 .menu.filter { $0 == .download || $0 == .removeDownloads }
         }
         XCTAssertEqual(menu([("downloaded", nil), ("blocked", .explicitSetting)]), [.removeDownloads])
@@ -145,7 +145,7 @@ final class TrackSectionTests: XCTestCase {
         func actions(_ rows: [FeedPageRow], state: LibraryItemState = .inLibrary) -> PageActions {
             let downloads = pageDownloads(tracks: rows.map { ($0.trackGuid, $0.playBlock) }, trackCount: rows.count) { _ in state }
             return pageActionsWithNoAnswer(kind: .release, rows: rows, downloads: downloads,
-                                           library: PageLibrary(inLibrary: true, canAdd: false))
+                                           library: PageLibrary(inLibrary: true, canAdd: false), group: .music)
         }
         let release = LibraryRelease(group: .music, feedGuid: "r", title: "Release", artist: "Artist", typeWord: "EP",
                                      tracks: [track("blocked", explicit: true), track("a"), track("b")])

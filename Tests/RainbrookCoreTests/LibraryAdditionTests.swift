@@ -134,8 +134,8 @@ final class LibraryAdditionTests: XCTestCase {
     }
 
     func testANewDownloadEndsAPendingDeletion() {
-        _ = downloads.update(event: .launch(queue: Data(), pendingDeletions: Data(), downloaded: ["t1"]))
-        _ = downloads.update(event: .markForDeletion(trackGuids: ["t1"]))
+        _ = downloads.update(event: .launch(queue: Data(), pendingDeletions: Data(), downloaded: ["t1"], podcastGuids: []))
+        _ = downloads.update(event: .markForDeletion(trackGuids: ["t1"], nowMs: 0))
         XCTAssertTrue(downloads.canDownload(trackGuid: "t1"))
         _ = downloads.update(event: .enqueue(jobs: downloadJobs(tracks(1...1)), nowMs: 0))
         XCTAssertEqual(downloads.update(event: .commit(trackGuids: ["t1"], nowMs: 0)), [])

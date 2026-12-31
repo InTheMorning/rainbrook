@@ -6,6 +6,8 @@ import RainbrookCore
 struct LetterRailView: View {
     static let width: CGFloat = 28
     @Binding var rail: LetterRail
+    /// The list shows Z to A, so the rail starts with Z.
+    let reverse: Bool
     let jump: (String) -> Void
     @State private var dragging: String?
     @State private var pending: Task<Void, Never>?
@@ -14,8 +16,8 @@ struct LetterRailView: View {
     var body: some View {
         GeometryReader { geometry in
             let positions = UInt32(max(0, geometry.size.height / 14))
-            let letters = railLetters(positions: positions)
-            let marked = (dragging ?? rail.marked).flatMap { railMarkedLetter(letter: $0, positions: positions) }
+            let letters = railLetters(positions: positions, reverse: reverse)
+            let marked = (dragging ?? rail.marked).flatMap { railMarkedLetter(letter: $0, positions: positions, reverse: reverse) }
             VStack(spacing: 0) {
                 ForEach(letters, id: \.self) { letter in
                     Text(letter)
@@ -34,7 +36,7 @@ struct LetterRailView: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        let letter = railLetterAt(fraction: value.location.y / max(1, geometry.size.height))
+                        let letter = railLetterAt(fraction: value.location.y / max(1, geometry.size.height), reverse: reverse)
                         guard dragging != letter else { return }
                         dragging = letter
                         choose(letter, delayed: true)
@@ -53,7 +55,7 @@ struct LetterRailView: View {
             case .decrement: offset = -1
             @unknown default: return
             }
-            choose(railLetterStep(letter: rail.value, offset: offset), delayed: false)
+            choose(railLetterStep(letter: rail.value, offset: offset, reverse: reverse), delayed: false)
         }
         .sensoryFeedback(.selection, trigger: feedback)
         .onDisappear {

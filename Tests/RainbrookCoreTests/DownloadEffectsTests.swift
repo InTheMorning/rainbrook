@@ -10,7 +10,7 @@ final class DownloadEffectsTests: XCTestCase {
     private var given: [DownloadEffect] = []
 
     private func job(_ guid: String, url: String) -> DownloadJob {
-        DownloadJob(isExplicit: false, feedGuid: "feed-\(guid)", trackGuid: guid, audioUrl: url, candidates: [], source: 0)
+        DownloadJob(isExplicit: false, feedGuid: "feed-\(guid)", trackGuid: guid, audioUrl: url, candidates: [], source: 0, group: nil)
     }
 
     private func update(_ event: DownloadEvent) -> [DownloadEffect] {
@@ -26,7 +26,10 @@ final class DownloadEffectsTests: XCTestCase {
     }
 
     private func enqueue(_ jobs: [DownloadJob]) {
-        send(.launch(queue: nil, pendingDeletions: nil, downloaded: []))
+        // Each network can start a job, so the test needs no network event.
+        let anyNetwork = DownloadTypeSettings(autoDownload: false, wifiOnly: false)
+        send(.settings(settings: DownloadSettings(music: anyNetwork, podcasts: anyNetwork), nowMs: 0))
+        send(.launch(queue: nil, pendingDeletions: nil, downloaded: [], podcastGuids: []))
         send(.recovered(tasks: [], nowMs: 0))
         events = []; performed = []; given = []
         send(.enqueue(jobs: jobs, nowMs: 0))

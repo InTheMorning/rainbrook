@@ -57,8 +57,9 @@ struct LibraryReleasePage: View {
         let states = pageDownloads(tracks: tracks.map { ($0.trackGuid, playBlock(isExplicit: $0.isExplicit)) }, trackCount: tracks.count) {
             downloads.state(trackGuid: $0, library: library)
         }
-        let actions = pageActions(kind: .release, canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
-                                  trackCount: UInt32(clamping: tracks.count), downloads: states, library: nil,
+        let actions = pageActions(kind: .release, group: show == nil ? release?.group ?? .music : .podcast,
+                                  canPlay: !tracks.isEmpty, hasFunding: false, hasInformation: false,
+                                  trackCount: UInt32(clamping: tracks.count), completeTracks: true, downloads: states, library: nil,
                                   privateFeed: release?.isPrivate == true,
                                   language: appLanguage)
         List {

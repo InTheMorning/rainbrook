@@ -19,7 +19,7 @@ final class DownloadStoreTests: XCTestCase {
     func testStoreMovesSafeFileAndDeletesAcrossExtensions() throws {
         try withFolder { folder, store in
             let guid = "../track/音楽?%"
-            let job = DownloadJob(isExplicit: false, feedGuid: "f", trackGuid: guid, audioUrl: "https://example.org/audio.aac", candidates: [], source: 0)
+            let job = DownloadJob(isExplicit: false, feedGuid: "f", trackGuid: guid, audioUrl: "https://example.org/audio.aac", candidates: [], source: 0, group: nil)
             let source = try temporary(folder)
             let file = try store.store(source, job: job)
             XCTAssertFalse(FileManager.default.fileExists(atPath: source.path))
@@ -32,7 +32,7 @@ final class DownloadStoreTests: XCTestCase {
             XCTAssertEqual(try file.deletingLastPathComponent().resourceValues(
                 forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
             #endif
-            let replacement = DownloadJob(isExplicit: false, feedGuid: "f", trackGuid: guid, audioUrl: "https://example.org/audio", candidates: [], source: 0)
+            let replacement = DownloadJob(isExplicit: false, feedGuid: "f", trackGuid: guid, audioUrl: "https://example.org/audio", candidates: [], source: 0, group: nil)
             let replaced = try store.store(temporary(folder), job: replacement)
             XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
             XCTAssertEqual(store.file(trackGuid: guid), replaced)
@@ -48,7 +48,7 @@ final class DownloadStoreTests: XCTestCase {
             let queue = DownloadQueue()
             queue.enqueue(jobs: [DownloadJob(isExplicit: false, feedGuid: "f", trackGuid: "t", audioUrl: "https://example.org/a",
                                              candidates: TrackSources.candidates(audioURL: "https://example.org/a"),
-                                             source: 0)])
+                                             source: 0, group: nil)])
             try store.writeQueue(queue)
             try store.writePendingDeletions(["t", "other"])
             XCTAssertEqual(store.readQueue().write(), queue.write())

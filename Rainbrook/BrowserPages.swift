@@ -268,9 +268,7 @@ private struct BrowserPage: View {
                             let state = release.map { downloads.state(release: $0, library: library) }
                                 ?? releaseItemState(inLibrary: library.contains(feedGuid: guid), tracks: [])
                             ReleaseStateIcon(state: state) {
-                                let notice = releaseStateText(state: state, trackCount: UInt32(clamping: pageTrackCount),
-                                                              menu: actions.menu, sign: .horizontal, language: appLanguage)
-                                undoCenter.notice(notice.text, spoken: notice.spoken)
+                                undoCenter.notice(libraryItemWord(state: state, language: appLanguage))
                             }
                         } else if actions.right == .follow, let follow = route.follow {
                             BrowserFollowButton(follow: follow, circular: true)
@@ -567,9 +565,10 @@ private struct BrowserPage: View {
             let summary = artistDownloads
             // `canPlay` of the page reads its track rows. An artist page plays its releases, so the header gives the
             // answer (musicindex ADR 0166 R-PAGEHEADER-5 item 2).
-            return pageActions(kind: .artist, canPlay: page.map { $0.header?.actions.play == .available } ?? !links.isEmpty,
+            return pageActions(kind: .artist, group: .music,
+                               canPlay: page.map { $0.header?.actions.play == .available } ?? !links.isEmpty,
                                hasFunding: !supportLinks.isEmpty, hasInformation: page?.header?.information != nil,
-                               trackCount: UInt32(clamping: summary.trackCount),
+                               trackCount: UInt32(clamping: summary.trackCount), completeTracks: false,
                                downloads: summary.downloads, library: nil, privateFeed: false, language: appLanguage)
         }
         if let page, let header = page.header {
@@ -579,9 +578,11 @@ private struct BrowserPage: View {
             let states = pageDownloads(tracks: tracks, trackCount: trackCount) {
                 downloads.state(trackGuid: $0, library: library)
             }
-            return pageActions(kind: header.kind, canPlay: page.canPlay, hasFunding: !header.fundingLinks.isEmpty,
+            return pageActions(kind: header.kind, group: pageOpen?.group ?? .music, canPlay: page.canPlay,
+                               hasFunding: !header.fundingLinks.isEmpty,
                                hasInformation: header.information != nil,
-                               trackCount: UInt32(clamping: trackCount), downloads: states,
+                               trackCount: UInt32(clamping: trackCount), completeTracks: page.completeTracks,
+                               downloads: states,
                                library: pageLibrary, privateFeed: false, language: appLanguage)
         }
         // With no answer of the index, a release of the Library has the actions of its stored tracks.
@@ -589,7 +590,8 @@ private struct BrowserPage: View {
             pageDownloads(tracks: release.tracks.map { ($0.trackGuid, playBlock(isExplicit: $0.isExplicit)) },
                           trackCount: release.tracks.count) { downloads.state(trackGuid: $0, library: library) }
         }
-        return pageActionsWithNoAnswer(kind: headerKind, rows: pageRows.map(\.row), downloads: saved, library: pageLibrary)
+        return pageActionsWithNoAnswer(kind: headerKind, rows: pageRows.map(\.row), downloads: saved, library: pageLibrary,
+                                      group: pageOpen?.group ?? .music)
     }
 
     private var pageTrackCount: Int { pageRows.count }

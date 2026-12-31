@@ -50,28 +50,6 @@ struct ListControls: View {
     }
 }
 
-/// ADR 0050 item 9: the view menu of a list with one sort, such as the **Releases** browse tab of Search.
-struct ViewMenu: View {
-    @Binding var view: ListView
-
-    var body: some View {
-        Menu {
-            Section(ListMenu.Group.view.title) {
-                ForEach(ListView.allCases, id: \.self) { value in
-                    let entry = ListMenu.Entry.view(value)
-                    Toggle(isOn: Binding { view == value } set: { if $0 { view = value } }) {
-                        Label(entry.title, systemImage: entry.symbol ?? "")
-                    }
-                }
-            }
-        } label: {
-            Image(systemName: ListMenu.Entry.view(view).symbol ?? "list.bullet").frame(width: 44, height: 44)
-        }
-        .accessibilityLabel(ListMenu.Group.view.title)
-        .accessibilityValue(ListMenu.Entry.view(view).title)
-    }
-}
-
 /// The tiles of a list in two columns of the same width, one `TilePair` for each List row. The default alignment is
 /// the vertical center of the row, so a tile with a one-line title went lower than a tile with a two-line title.
 /// `.top` puts each tile at the top of its row (operator finding of 2026-12-19). The UI test
@@ -94,6 +72,24 @@ struct TileRows<Row: Identifiable, Tile: View>: View {
             .earlyCoverRow(pair.id, section: earlySection)
         }
     }
+}
+
+struct PhoneListRow<Row, ID: Hashable>: Identifiable {
+    let value: Row
+    let id: ID
+}
+
+func phoneListEarlyCovers<Row: Identifiable>(
+    _ rows: [Row], view: ListView, section: String = "", cover: @escaping (Row) -> Cover?
+) -> [EarlyCoverRow] {
+    if view == .tiles {
+        return TilePair.pairs(rows).map { pair in
+            pair.earlyCoverRow(section: section) { row, width, scale in
+                coverRequest(cover(row), width: width, scale: scale).map { [$0] } ?? []
+            }
+        }
+    }
+    return EarlyCoverRow.rows(rows, id: \.id, section: section, cover: cover)
 }
 
 struct LibraryListSections<Row: ListSortable & Identifiable & Sendable, Content: View>: View where Row.ID == String {

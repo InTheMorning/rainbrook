@@ -77,8 +77,11 @@ public final class SavedCatalogFilter {
         self.fields = fields
         if filter.text.isEmpty {
             let explicitChanged = !showExplicit && Self.explicitFields(fields) != Self.explicitFields(filter.fields)
-            let recentFieldsChanged = fields.lists["feeds/recent"] != filter.fields.lists["feeds/recent"]
-            guard explicitChanged || recentFieldsChanged else { return }
+            // The browse tab Releases reads one of these routes. The sort selects the route.
+            let releaseFieldsChanged = ["feeds/recent", "feeds/by-name"].contains {
+                fields.lists[$0] != filter.fields.lists[$0]
+            }
+            guard explicitChanged || releaseFieldsChanged else { return }
         }
         updateFilter(showExplicit: showExplicit)
     }

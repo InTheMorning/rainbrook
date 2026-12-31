@@ -130,6 +130,10 @@ public actor MusicIndexClient {
         await currentReading().views()
     }
 
+    func nodeOptionsSubscription() async -> (NodeOptionsView, AsyncStream<NodeOptionsView>) {
+        await currentReading().subscription()
+    }
+
     /// Opens the options read and waits until the options are known or the read failed. The crate owns the rules of
     /// the read. Nil when the task is canceled or the base address changes. A canceled task does not stop the read.
     public func openNodeOptions() async -> NodeOptionsView? {

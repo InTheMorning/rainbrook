@@ -31,8 +31,6 @@ struct SearchView: View {
     /// A text with a selected placeholder runs no search (musicindex ADR 0118 R-QUERY-11 item 3).
     @State private var placeholderText: String?
     @State private var browse = SearchBrowse()
-    /// ADR 0050 item 9: the **Releases** browse tab shares the stored view of the Library **Releases**.
-    @AppStorage(ListPreferences.viewKey(for: .releases)) private var releasesView = ListID.releases.defaultView
     @State private var artists: ArtistBrowseView?
     @State private var artistLists = ArtistBrowseRunners()
     @State private var artistsOpened = false
@@ -74,6 +72,16 @@ struct SearchView: View {
         guard filter == browse.releaseFilter else { return nil }
         return recent
     }
+    private var browseMenu: (MusicIndexFFI.ListMenu, PhoneList)? {
+        switch shownTab {
+        case .releases: shownReleases?.menu.map { ($0, .browseReleases) }
+        case .podcasts: podcasts?.menu.map { ($0, .browsePodcasts) }
+        case .artists: artists?.menu.map { ($0, .browseArtists) }
+        case .backstage: backstage?.menu.map { ($0, .browseBackstage) }
+        case .tracks, nil: nil
+        }
+    }
+
     private var request: Request { Request(text: query, hasRunner: runner != nil, submission: submission) }
     private var libraryRequest: LibraryRequest { LibraryRequest(query: query, scope: scope, contents: library.contents,
                                                                 hasPlaceholder: hasPlaceholder) }
@@ -132,7 +140,7 @@ struct SearchView: View {
                 }
             }
             ZStack {
-                SearchBrowseView(tab: shownTab, releasesView: releasesView,
+                SearchBrowseView(tab: shownTab,
                                  recent: shownReleases, releaseFilter: browse.releaseFilter, artists: artists, tracks: tracks, podcasts: podcasts,
                                  backstage: backstage,
                                  reachedEnd: { view in
@@ -197,22 +205,8 @@ struct SearchView: View {
                                    sorts: [.relevance, .aToZ, .zToA, .newest, .oldest],
                                    title: searchSortTitle) { send(.sort(sort: $0)) }
                 }
-            } else if SearchBrowse.viewList(tab: browse.tab, hasQuery: false) == .releases {
-                ToolbarItem(placement: .topBarTrailing) { ViewMenu(view: $releasesView) }
-            } else if let shown = browse.tab == .backstage ? backstage : artists,
-                      !SearchBrowse.sortMenu(tab: browse.tab, sorts: shown.menu?.sorts.map(\.sort) ?? []).isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    SearchSortMenu(sort: shown.sort,
-                                   sorts: SearchBrowse.sortMenu(tab: browse.tab, sorts: shown.menu?.sorts.map(\.sort) ?? []),
-                                   title: { $0.title }) { sort in
-                        let selections = readListSelections(json: nil, browseLayout: .rows)
-                        if browse.tab == .backstage {
-                            sendBackstage(.lists(selections: selections.selectSort(list: .browseBackstage, sort: sort)))
-                        } else {
-                            sendArtist(.lists(selections: selections.selectSort(list: .browseArtists, sort: sort)))
-                        }
-                    }
-                }
+            } else if let (menu, list) = browseMenu {
+                ToolbarItem(placement: .topBarTrailing) { CrateListMenu(menu: menu, list: list) }
             }
         }
         .onChange(of: browse.tab) { _, tab in
@@ -226,8 +220,11 @@ struct SearchView: View {
             guard let old, let hidden = artistLists.runner(for: old) else { return }
             Task { await hidden.releaseRows() }
         }
-        .task(id: browse.releaseFilter) {
-            await recentRunner?.openReleases(browse.releaseFilter)
+        .onChange(of: browse.releaseFilter) { _, filter in
+            Task {
+                guard browse.releaseFilter == filter else { return }
+                await recentRunner?.openReleases(filter)
+            }
         }
         .task(id: artistsOpened) {
             guard artistsOpened else { return }
@@ -261,7 +258,11 @@ struct SearchView: View {
                 list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http
             )
             if podcastsRunner == nil {
+                await current.bindNodeOptions(follows.client)
                 await current.bindFilter(SavedCatalogFilter.shared)
+                await current.bindSelections(.shared)
+                guard !Task.isCancelled else { return }
+                // The handler of the scene phase reads this property, so it comes before the first scene state.
                 podcastsRunner = current
                 await current.sendState(of: .shared)
                 await current.send(.open(query: SearchBrowse.podcastsQuery))
@@ -278,12 +279,12 @@ struct SearchView: View {
                 list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http
             )
             if recentRunner == nil {
-                // The list needs the filter fields of the node.
-                _ = await follows.client.openNodeOptions()
+                await current.bindNodeOptions(follows.client)
                 await current.bindFilter(SavedCatalogFilter.shared)
-                await current.sendState(of: .shared)
+                await current.bindSelections(.shared)
                 guard !Task.isCancelled else { return }
                 recentRunner = current
+                await current.sendState(of: .shared)
                 await current.openReleases(browse.releaseFilter)
             }
             guard !Task.isCancelled else { return }
@@ -423,11 +424,11 @@ private func searchSortTitle(_ value: SearchListSort) -> String {
     }
 }
 
-private struct SearchSortMenu<Sort: Hashable>: View {
-    let sort: Sort
-    let sorts: [Sort]
-    let title: (Sort) -> String
-    let select: (Sort) -> Void
+private struct SearchSortMenu: View {
+    let sort: SearchListSort
+    let sorts: [SearchListSort]
+    let title: (SearchListSort) -> String
+    let select: (SearchListSort) -> Void
 
     var body: some View {
         Menu {

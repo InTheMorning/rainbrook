@@ -62,14 +62,18 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   `browse_tabs()` of musicindex-lib (musicindex ADR 0158 R-AGREED-3 item 7). **Tracks** shows only when the node
   states the capability `recent_tracks`. **Backstage** and the search scope **Backstage** hold each publisher feed
   with an agreed role that is not artist. The crate gives the list, the scopes and their words (R-AGREED-3 items 1
-  and 6). **Podcasts** lists the newest shows, and a node with no group `podcast`
+  and 6). **Podcasts** lists the shows, and a node with no group `podcast`
   gives a note (musicindex ADR 0149 R-PODSEARCH-4). A queue item and a Library record keep the medium group of
   their feed, and a podcast record opens its page in the group podcast (musicindex ADR 0149 R-PODSEARCH-5). Each
   Library add target has its group, and the binding gives the page opens of the add (musicindex ADR 0117
   R-CORE-1). The checks of the operator are open
   ([review 1](docs/reviews/2026-12-10-browse-tabs.md), [review 2](docs/reviews/2026-12-11-tracks-tab.md),
   [review 3](docs/reviews/2026-12-11-shared-browse-logic.md)).
-- The browse tab **Releases** has the kind row, and it shows the singles of one artist as one group with its own page.
+- Each phone list with a sort or a view has one menu from musicindex-lib (musicindex ADR 0122 R-CLIENT-6 and R-CLIENT-7,
+  [task](docs/tasks/lib-pin-task-005-sort-and-view.md)): the browse tabs, the sections of an artist page and a Backstage
+  page, a group of singles and a show page. The phone keeps one selection for each kind of list. The Library keeps its
+  own **Sort and View** menu.
+- The browse tab **Releases** has the kind row, and with **Newest** it shows the singles of one artist as one group with its own page.
   Artist pages and Backstage pages have the sections **Albums and EPs** and **Singles** (musicindex ADR 0169 R-SINGLES-4
   to R-SINGLES-6, [task](docs/tasks/singles-task-001-kind-row-groups-and-sections.md)). The crate gives the groups, the
   sections and the texts. The visual checks of the operator are open.

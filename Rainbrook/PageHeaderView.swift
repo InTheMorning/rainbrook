@@ -221,7 +221,7 @@ struct PageHeaderMenu: View {
     let actions: PageActions
     /// nil for a page with no **Auto-boost**.
     var overrideTitle: String?
-    /// nil for a page with no Reverse: a short list and a personal playlist (musicindex ADR 0054 R-LIST-14).
+    /// Nil when the page has no control for the opposite sequence.
     var reverse: PageReverseItem?
     var following: Bool? = nil
     var canReport = false
@@ -307,7 +307,7 @@ struct PageHeaderMenu: View {
         case .autoBoost: overrideTitle
         case .supportLinks: appText("Support links")
         case .select: appText("Select")
-        case .reverseOrder: reverse?.title ?? appText("Reverse")
+        case .reverseOrder: reverse?.title
         case .follow: pageFollowWord(following: following ?? false, language: appLanguage)
         case .share: appText("Share")
         case .removeFromLibrary, .report: nil

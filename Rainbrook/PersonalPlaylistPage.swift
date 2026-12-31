@@ -56,6 +56,7 @@ private struct PersonalPlaylistContent: View, Equatable {
     @State private var selection = ListSelection()
     @State private var addingTracks: [LibraryTrack]?
     @State private var showsAll = false
+    @State private var reversed = false
     @State private var headerTitleVisible = true
 
     nonisolated static func == (left: Self, right: Self) -> Bool { left.input == right.input }
@@ -64,15 +65,16 @@ private struct PersonalPlaylistContent: View, Equatable {
     private var name: String { input.name }
     private var playlist: PersonalPlaylist? { input.playlist }
     private var rows: [PersonalEntryRow] { playlist?.entries.map { PersonalEntryRow(entry: $0) } ?? [] }
+    private var section: TrackSection { TrackSection(kind: .personalPlaylist, count: playlist?.entries.count ?? 0) }
+    private var canMove: Bool { section.canMove(reversed: reversed) }
     private var selectable: Set<String> { Set(rows.map(\.id)) }
     private var selected: [PersonalEntryRow] { rows.filter { selection.selected.contains($0.id) } }
 
     var body: some View {
         let actions = input.actions
         let rows = rows
-        // The listener edits the order of a personal playlist, so the crate gives no Reverse (task 015 §Operator choices).
-        let section = TrackSection(kind: .personalPlaylist, count: rows.count)
-        let shownRows = section.indexes(showsAll: showsAll, reversed: false).map { rows[$0] }
+        let section = section
+        let shownRows = section.indexes(showsAll: showsAll, reversed: reversed).map { rows[$0] }
         List {
             if let playlist {
                 PageHeaderView(kind: .personalPlaylist, title: playlist.name, isExplicit: false, subtitle: nil,
@@ -106,7 +108,7 @@ private struct PersonalPlaylistContent: View, Equatable {
                 if selection.isActive {
                     Button(selection.toggleAllTitle(selectable: selectable)) { selection.toggleAll(selectable: selectable) }
                 } else {
-                    PageHeaderMenu(actions: actions, perform: menuAction)
+                    PageHeaderMenu(actions: actions, reverse: section.reverseItem(reversed: reversed), perform: menuAction)
                 }
             }
         }
@@ -133,9 +135,9 @@ private struct PersonalPlaylistContent: View, Equatable {
                                  play: {
                                      if selection.isActive { selection.toggle(row.id, selectable: selectable) }
                                      else if let index = rows.firstIndex(where: { $0.id == row.id }) { play(at: index) }
-                                 }, perform: { act($0, on: [row]) }, move: move)
+                                 }, perform: { act($0, on: [row]) }, canMove: canMove, move: move)
                     .earlyCoverRow(row.id)
-                    .moveDisabled(playlist.entries.count < 2)
+                    .moveDisabled(!canMove)
             }
             .onMove(perform: move)
             if let showAllTitle {
@@ -157,6 +159,7 @@ private struct PersonalPlaylistContent: View, Equatable {
             act(.removeDownload, on: rows, removedItem: rows.count > 1 ? .allDownloads : .download)
         case .addToPlaylist: act(.addToPlaylist, on: rows)
         case .select: selection.start()
+        case .reverseOrder: reversed.toggle()
         case .follow, .report: break
         default: break
         }
@@ -170,6 +173,7 @@ private struct PersonalPlaylistContent: View, Equatable {
     private var queuePage: QueuePage? { QueueContextPage.personalPlaylist(id: id).queuePage }
 
     private func move(_ source: IndexSet, _ destination: Int) {
+        guard canMove else { return }
         undoCenter.action()
         playlists.change(.move(playlistId: id, from: source.map { UInt32(clamping: $0) }, to: UInt32(clamping: destination)))
     }
@@ -233,6 +237,7 @@ private struct PersonalTrackRow: View {
     let selected: Bool
     let play: () -> Void
     let perform: (MoreAction) -> Void
+    let canMove: Bool
     let move: (IndexSet, Int) -> Void
 
     var body: some View {
@@ -244,7 +249,7 @@ private struct PersonalTrackRow: View {
             playBlock: block, place: .playlist, state: state, selecting: selecting, playable: true, privateFeed: track.isPrivate, hasGuids: subject != nil
         ), language: appLanguage)
         Group {
-            if entries.count >= 2 {
+            if canMove {
                 ReorderRow { label(showsMore: !actions.menu.isEmpty, block: block) }
             } else { label(showsMore: !actions.menu.isEmpty, block: block) }
         }
@@ -279,7 +284,7 @@ private struct PersonalTrackRow: View {
             .blockedValue(block)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityActions {
-                if entries.count >= 2 {
+                if canMove {
                     Button("Move Up") {
                         if let index, index > 0 { move(IndexSet(integer: index), index - 1) }
                     }

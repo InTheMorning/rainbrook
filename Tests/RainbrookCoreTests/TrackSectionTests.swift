@@ -26,6 +26,38 @@ final class TrackSectionTests: XCTestCase {
         XCTAssertTrue(pageActions(kind: .release, group: .music, canPlay: true, hasFunding: false, hasInformation: false, trackCount: 2, completeTracks: true, downloads: nil, library: nil, privateFeed: false, language: "en").menu.contains(.reverseOrder))
     }
 
+    func testPersonalPlaylistReverseChangesDisplayAndDisablesMoves() {
+        let stored = ["first", "second", "third"]
+        let section = TrackSection(kind: .personalPlaylist, count: stored.count)
+        XCTAssertEqual(section.reverseItem(reversed: false)?.title, "Reverse order")
+        XCTAssertTrue(section.canMove(reversed: false))
+        let reversed = section.indexes(showsAll: true, reversed: true).map { stored[$0] }
+        XCTAssertEqual(reversed, ["third", "second", "first"])
+        XCTAssertFalse(section.canMove(reversed: true))
+        XCTAssertEqual(stored.firstIndex(of: reversed[0]), 2)
+        XCTAssertEqual(section.indexes(showsAll: true, reversed: false).map { stored[$0] }, stored)
+    }
+
+    func testLibraryShowSortLeavesTheQueueInSourceOrder() {
+        func episode(_ title: String, date: Int64) -> LibraryTrack {
+            var track = LibraryTrack(group: .podcast, feedGuid: "show", trackGuid: title, title: title, artist: "",
+                                     releaseTitle: "Show", typeWord: "Episode", durationSeconds: 42,
+                                     audioURL: URL(string: "https://example.org/\(title).mp3")!)
+            track.pubDate = date
+            return track
+        }
+        let tracks = [episode("first", date: 1), episode("second", date: 2)]
+        let queue = tracks.map(\.queueItem).map(\.trackGuid)
+        let selections = readListSelections(json: nil, browseLayout: .tiles)
+        let newest = libraryEpisodesList(tracks: tracks, selections: selections, language: "en")
+        let oldest = libraryEpisodesList(tracks: tracks, selections: selections.selectSort(list: .episodes, sort: .oldest),
+                                         language: "en")
+        XCTAssertEqual(newest.orderedRows(in: tracks).map(\.trackGuid), ["second", "first"])
+        XCTAssertEqual(oldest.orderedRows(in: tracks).map(\.trackGuid), ["first", "second"])
+        XCTAssertEqual(tracks.map(\.queueItem).map(\.trackGuid), queue)
+        XCTAssertEqual(queue, ["first", "second"])
+    }
+
     func testInformationMovesSupportLinksOutOfTheReleaseMenu() {
         let release = pageActions(kind: .release, group: .music, canPlay: true, hasFunding: true, hasInformation: true,
                                   trackCount: 1, completeTracks: true, downloads: nil, library: nil, privateFeed: false, language: "en")
@@ -192,11 +224,11 @@ final class TrackSectionTests: XCTestCase {
         XCTAssertEqual(release.storedSubtitle?.text, "Stated")
     }
 
-    /// musicindex ADR 0054 R-LIST-14 items 1 to 3: the visible word is "Reverse". The name of the sequence is only the
+    /// musicindex ADR 0054 R-LIST-14 items 1 to 3, and ADR 0122 "The Phone Lists" for the visible words. The name of the sequence is only the
     /// accessible name, and the check mark is the reversed state.
     func testReverseItemShowsTheWordAndNamesTheSequenceForAssistiveTechnology() {
         let release = TrackSection(kind: .release, count: 8).reverseItem(reversed: false)
-        XCTAssertEqual(release?.title, "Reverse")
+        XCTAssertEqual(release?.title, "Reverse order")
         XCTAssertEqual(release?.accessibleName, "Reverse, now Track Order")
         XCTAssertEqual(release?.isOn, false)
         let playlist = TrackSection(kind: .publicPlaylist, count: 8).reverseItem(reversed: true)

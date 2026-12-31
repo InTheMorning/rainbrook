@@ -342,7 +342,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 011, visual item 5: With VoiceOver on, a row of **Night** has **Move Up** and **Move Down**. | In **Queue**, a swipe up or down still moves a row. |
 | Mockup task 011, visual item 6: Tap **More** on the page, then **Delete Playlist**. | The page closes, and **Personal** shows `Deleted "Night".` Tap **Undo**. The page opens again with its tracks. |
 | Mockup task 011, visual item 7: Tap **Select** on the page. | The red icon of the bar reads **Remove from Playlist**. |
-| Mockup task 013, visual item 1: Open Search. | The browse tabs **Releases**, **Artists** and **Tracks** show, and **Releases** shows the newest releases. No **Live now** shows. Then do the visual checks of [ADR 0050](../adr/0050-the-browse-tabs-of-search.md). |
+| Mockup task 013, visual item 1: Open Search. | The browse tabs **Releases**, **Artists** and **Tracks** show, and **Releases** shows the newest releases, unless you selected a different sort. No **Live now** shows. Then do the visual checks of [ADR 0050](../adr/0050-the-browse-tabs-of-search.md). |
 | Mockup task 013, visual item 2: Tap the field, then type `art`. | The tap shows no rows above the keyboard. The text `art` shows the row `artist:` on one line. Then search for `zzqxjv`. The example queries show below "No results". Tap one. It runs. |
 | Mockup task 013, visual item 3: Type `artist:` and select a name from the list. | Type ` kind:` and select `single`. Tap Search. Compare the scopes, the counts and the rows with musicindex.org for the same text. |
 | ADR 0042 item 11: Type `artist:` and the first letters of an artist in the Library. Then type `release:` and the first letters of a Library release. | The Library names show first, with **Library** after each name on the same line. The names of the node show after a pause, with **Music Index** after each name. A name in the two sources shows two times. |
@@ -355,7 +355,7 @@ Complete these checks before normal use of the automation.
 | Mockup task 016, visual item 3: Open a release with black and white art. | The glow has the entity color. |
 | Mockup task 016, visual item 4: Examine the title and subtitle in both themes. | They are easy to read on the glow. |
 | Mockup task 016, visual item 5: Turn on Reduce Transparency. | The grain does not show. |
-| Mockup task 016, visual item 6: Open a release with more than 25 tracks. "Show all N" shows. | With 2 tracks or more, the reverse button shows, and VoiceOver reads its name. |
+| Mockup task 016, visual item 6: Open a release with more than 25 tracks. "Show all N" shows. | With 2 tracks or more, ⋯ has **Reverse order**, and VoiceOver reads its name. |
 | Mockup task 016, visual item 7: Open a public playlist with support links. Tap ⋯, then **Support links**. | The sheet title is "Links of TITLE". |
 | Page info task 001, visual item 1: Open a release with support links, payments and credits. Tap the Information button at the left of ⋯. | The sheet shows **Links**, **Payments** and **Credits**. ⋯ has no **Support links**. |
 | Page info task 001, visual item 2: Open an artist with a publisher feed that has payments. Tap the Information button. | The note "These payments go to this feed. Each release has its own payments." is above the payments. |

@@ -55,6 +55,8 @@ public actor ListRunner<List: CrateList> {
     private var position = ListPosition()
     /// Changes at each open and each close of a page. An open that waited can then find a later event.
     private var pageOpening: UInt64 = 0
+    private var selectionsTask: Task<Void, Never>?
+    private var recentOptionsTask: Task<Void, Never>?
     private var filterTask: Task<Void, Never>?
     private var filterSource: SavedCatalogFilter?
     private var continuation: AsyncStream<List.View>.Continuation?
@@ -82,6 +84,8 @@ public actor ListRunner<List: CrateList> {
     deinit {
         sceneTask?.cancel()
         filterTask?.cancel()
+        selectionsTask?.cancel()
+        recentOptionsTask?.cancel()
         pageOptionsTask?.cancel()
         for task in operations.values { task.cancel() }
         continuation?.finish()
@@ -105,6 +109,26 @@ public actor ListRunner<List: CrateList> {
                 if let event = List.filter(filter) { await self?.send(event) }
             }
         }
+    }
+
+    func bindSelections(_ source: PhoneListPreferences, event: @escaping @Sendable (ListSelections) -> List.Event) async {
+        guard !stopped, selectionsTask == nil else { return }
+        let (selection, updates) = await source.subscription()
+        guard !stopped, selectionsTask == nil else { return }
+        updateSelections(event(selection))
+        selectionsTask = Task { [weak self] in
+            for await selection in updates {
+                guard !Task.isCancelled else { break }
+                await self?.updateSelections(event(selection))
+            }
+        }
+    }
+
+    private func updateSelections(_ event: List.Event) {
+        guard !stopped else { return }
+        let effects = list.update(event: event)
+        if !effects.isEmpty { position = ListPosition() }
+        perform(effects)
     }
 
     public func send(_ event: List.Event) {
@@ -177,6 +201,8 @@ public actor ListRunner<List: CrateList> {
         sceneTask = nil
         cancelOperations()
         filterTask?.cancel()
+        selectionsTask?.cancel()
+        recentOptionsTask?.cancel()
         continuation?.finish()
     }
 
@@ -271,12 +297,34 @@ extension ListRunner where List == SearchList {
 }
 
 extension ListRunner where List == RecentFeedsList {
+    public func bindSelections(_ source: PhoneListPreferences) async {
+        await bindSelections(source) { .lists(selections: $0) }
+    }
+
+    public func bindNodeOptions(_ client: MusicIndexClient) async {
+        guard recentOptionsTask == nil, !stopped else { return }
+        let opened = await client.openNodeOptions()
+        let (known, changes) = await client.nodeOptionsSubscription()
+        guard recentOptionsTask == nil, !stopped, !Task.isCancelled else { return }
+        let initial = known.options ?? opened?.options
+        if let initial { send(.nodeOptions(options: initial)) }
+        recentOptionsTask = Task { [weak self] in
+            var previous = initial
+            for await view in changes {
+                guard !Task.isCancelled else { break }
+                guard let options = view.options, options != previous else { continue }
+                previous = options
+                await self?.send(.nodeOptions(options: options))
+            }
+        }
+    }
+
     public func singlesPage(groupId: String, allCount: UInt32? = nil, language: String = appLanguage) -> SinglesPage? {
         list.singlesPage(groupId: groupId, allCount: allCount, language: language)
     }
 
+    /// The screen keeps the runner and opens it only once. Thus a canceled task must also send the event.
     public func openReleases(_ filter: ReleaseFilter) {
-        guard !Task.isCancelled else { return }
         send(.open(query: SearchBrowse.releasesQuery(for: filter)))
     }
 
@@ -573,10 +621,12 @@ extension ListRunner where List == FeedPage {
     /// Each change of the saved items goes to the open page (musicindex ADR 0164 R-EXPLICIT-3 item 5).
     public func follow(kind: FeedPageKind, feedGuid: String, trackGuid: String? = nil, group: MediumGroup,
                        showExplicit: Bool, savedItems: ValueUpdates<SavedItems>, client: MusicIndexClient?,
-                       scene: SceneActivity, receive: @MainActor (FeedPageView) -> Void) async {
+                       scene: SceneActivity, preferences: PhoneListPreferences? = nil,
+                       receive: @MainActor (FeedPageView) -> Void) async {
         let updates = views
         let (saved, savedChanges) = await savedItems.subscription()
         await sendState(of: scene)
+        if let preferences { await bindSelections(preferences) { .lists(selections: $0) } }
         await openPage(kind: kind, feedGuid: feedGuid, trackGuid: trackGuid, group: group,
                        explicitItems: PageExplicitItems(show: showExplicit, saved: saved), client: client)
         let savedTask = Task {

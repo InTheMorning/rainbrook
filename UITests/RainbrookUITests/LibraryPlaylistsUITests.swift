@@ -174,9 +174,9 @@ final class LibraryPlaylistsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Play Next"].firstMatch.waitForExistence(timeout: 5))
     }
 
-    func testSearchSharesTheReleasesView() throws {
-        guard let app = try launchApp() else { return }
-        try checkSearchSharesTheReleasesView(app)
+    func testBrowseAndLibraryReleasesKeepTheirOwnViews() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
+        try checkBrowseAndLibraryReleasesKeepTheirOwnViews(app)
     }
 
     func testLibraryPodcastsSegment() throws {
@@ -408,20 +408,26 @@ final class LibraryPlaylistsUITests: XCTestCase {
                                  "The last of 25 tiles must be in the left column, with an empty right half.")
     }
 
-    /// Opens the browse tab Releases with the view "Tiles" or "Rows" and gives the View menu.
+    /// Opens Browse Releases in the selected view and gives its menu. The test index gives one sort, so the label of the
+    /// menu is "View, now Tiles". With more sorts, it is "Sort and View, now Newest, Tiles".
     @discardableResult
     private func openBrowseReleases(_ app: XCUIApplication, view: String) -> XCUIElement {
         app.tabBars.buttons["Search"].firstMatch.tap()
-        let viewMenu = app.buttons["View"].firstMatch
-        XCTAssertTrue(viewMenu.waitForExistence(timeout: 10), "ADR 0050 item 9: the Releases browse tab has no View menu.")
-        if viewMenu.value as? String != view {
+        let viewMenu = browseListMenu(app)
+        XCTAssertTrue(viewMenu.waitForExistence(timeout: 10))
+        if !viewMenu.label.hasSuffix(" " + view) {
             viewMenu.tap()
             let item = app.buttons[view].firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 5))
             item.tap()
         }
-        XCTAssertEqual(viewMenu.value as? String, view)
+        expectation(for: NSPredicate(format: "label ENDSWITH %@", " " + view), evaluatedWith: viewMenu)
+        waitForExpectations(timeout: 5)
         return viewMenu
+    }
+
+    private func browseListMenu(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Sort and View, now ", "View, now ")).firstMatch
     }
 
     /// Taps the first release of the browse tab Releases, then Back. The list must show again with the release at
@@ -471,13 +477,9 @@ final class LibraryPlaylistsUITests: XCTestCase {
         XCTAssertTrue(tab.isSelected)
         let show = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Homegrown Test Show")).firstMatch
         XCTAssertTrue(show.waitForExistence(timeout: 10), "R-PODSEARCH-4 item 2: the browse tab Podcasts has no show.")
-        let viewMenu = app.buttons["View"].firstMatch
-        XCTAssertTrue(viewMenu.exists, "ADR 0050 item 9: the browse tab Podcasts has no View menu.")
-        // The check sets Tiles for the grid of the browse tab.
-        viewMenu.tap()
-        let tiles = app.buttons["Tiles"].firstMatch
-        XCTAssertTrue(tiles.waitForExistence(timeout: 5))
-        tiles.tap()
+        let viewMenu = browseListMenu(app)
+        XCTAssertTrue(viewMenu.waitForExistence(timeout: 5))
+        XCTAssertTrue(viewMenu.label.hasSuffix(" Tiles"))
         checkTilesAlignAtTheTop(app, titles: ["Homegrown Test Show,", "Short Show,"], screen: "Search browse tab Podcasts")
         attach(app, "search-browse-podcasts")
         show.tap()
@@ -591,35 +593,30 @@ final class LibraryPlaylistsUITests: XCTestCase {
         add(attachment)
     }
 
-    /// ADR 0050 item 9, the operator choice of 2026-12-18: the **Releases** browse tab of Search has the view menu, and
-    /// it shares the stored view with the Library **Releases**. A result list has no view menu.
-    private func checkSearchSharesTheReleasesView(_ app: XCUIApplication) throws {
-        // The Library Releases shows tiles (the test data), so the Search Releases shows tiles too.
-        app.tabBars.buttons["Search"].firstMatch.tap()
-        let viewMenu = app.buttons["View"].firstMatch
-        XCTAssertTrue(viewMenu.waitForExistence(timeout: 10), "ADR 0050 item 9: the Releases browse tab has no View menu.")
-        XCTAssertEqual(viewMenu.value as? String, "Tiles", "ADR 0050 item 9: Search does not show the view of Library.")
-        try auditAccessibility(of: app, screen: "search-releases")
-        // A change in Search shows in Library.
+    private func checkBrowseAndLibraryReleasesKeepTheirOwnViews(_ app: XCUIApplication) throws {
+        let viewMenu = openBrowseReleases(app, view: "Tiles")
+        // The list has 20 tiles or more, and the audit did not complete in 15 s.
+        try auditAccessibility(of: app, screen: "search-releases", timeLimit: 60)
         viewMenu.tap()
         let rows = app.buttons["Rows"].firstMatch
         XCTAssertTrue(rows.waitForExistence(timeout: 5))
         rows.tap()
-        XCTAssertEqual(viewMenu.value as? String, "Rows")
+        expectation(for: NSPredicate(format: "label ENDSWITH %@", " Rows"), evaluatedWith: viewMenu)
+        waitForExpectations(timeout: 5)
+
         app.tabBars.buttons["Library"].firstMatch.tap()
         app.buttons["Releases"].firstMatch.tap()
         let wide = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wide Cover,")).firstMatch
         XCTAssertTrue(wide.waitForExistence(timeout: 10))
-        XCTAssertGreaterThan(wide.frame.width, app.windows.firstMatch.frame.width / 2,
-                             "ADR 0050 item 9: the Rows of Search did not change the Library Releases to rows.")
-        // A result list stays rows and has no View menu.
+        XCTAssertLessThanOrEqual(wide.frame.width, app.windows.firstMatch.frame.width / 2)
+
         app.tabBars.buttons["Search"].firstMatch.tap()
         let field = app.textFields["Search"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText("test")
         XCTAssertTrue(app.buttons["Sort"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["View"].exists, "ADR 0050 item 9: a result list has rows only.")
+        XCTAssertFalse(viewMenu.exists)
     }
 
     /// Tile task 001: the test data has a release with a wide cover and one with a tall cover, and **Releases** shows

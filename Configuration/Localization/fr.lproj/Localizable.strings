@@ -382,6 +382,10 @@
 	<string>Autres blocs</string>
 	<key>Overrides</key>
 	<string>Exceptions</string>
+	<key>Page Order</key>
+	<string>Ordre de la page</string>
+	<key>Page Order, Reversed</key>
+	<string>Ordre de la page, inversé</string>
 	<key>Paste the live value address from the stream producer. Leave it empty to use the stream title only.</key>
 	<string>Collez l’adresse de la valeur en direct donnée par le producteur du flux audio. Laissez le champ vide pour utiliser seulement le titre du flux audio.</string>
 	<key>Pause</key>
@@ -482,8 +486,8 @@
 	<string>Rétablir musicindex.org</string>
 	<key>Retry</key>
 	<string>Renvoyer</string>
-	<key>Reverse</key>
-	<string>Inverser</string>
+	<key>Reverse order</key>
+	<string>Inverser l’ordre</string>
 	<key>Rows</key>
 	<string>Liste</string>
 	<key>Rust standard library</key>

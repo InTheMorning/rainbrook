@@ -21,18 +21,6 @@ public struct SearchBrowse: Sendable {
 
     public init() {}
 
-    public static func sortMenu(tab: BrowseTab, sorts: [ListSort]) -> [ListSort] {
-        (tab == .artists || tab == .backstage) && sorts.count > 1 ? sorts : []
-    }
-
-    /// ADR 0050 item 9, the operator choice of 2026-12-18: the Library list whose saved view a browse tab shows and
-    /// changes, or nil when the tab has rows only. **Releases** and **Podcasts** have art on each row, and the Library
-    /// keeps a show as a release, so both share the view of the Library **Releases**. **Artists** has names with no
-    /// feed and no art, and **Tracks** has tracks (musicindex ADR 0053 R-LIST-10). Search results stay rows.
-    public static func viewList(tab: BrowseTab, hasQuery: Bool) -> ListID? {
-        !hasQuery && (tab == .releases || tab == .podcasts) ? .releases : nil
-    }
-
     /// The query of the browse tab **Releases**. **Try Again** sends the same query, so the crate sends the failed
     /// request again and keeps the rows.
     public static func releasesQuery(for filter: ReleaseFilter) -> RecentFeedsQuery {
@@ -63,7 +51,7 @@ public final class ArtistBrowseRunners {
     /// Gives the runner of `tab`, or nil for a tab with no artist list.
     public func open(
         _ tab: BrowseTab, baseUrl: String, options: NodeOptions, http: any MusicIndexHTTP, filter: SavedCatalogFilter,
-        scene: SceneActivity
+        scene: SceneActivity, preferences: PhoneListPreferences = .shared
     ) async -> ListRunner<ArtistBrowseList>? {
         if let runner = runners[tab] { return runner }
         let list: ArtistBrowseList
@@ -78,6 +66,7 @@ public final class ArtistBrowseRunners {
         runners[tab] = runner
         await runner.bindFilter(filter)
         await runner.sendState(of: scene)
+        await runner.bindSelections(preferences) { .lists(selections: $0) }
         await runner.send(.open)
         return runner
     }

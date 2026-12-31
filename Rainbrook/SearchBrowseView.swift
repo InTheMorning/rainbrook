@@ -7,8 +7,6 @@ import RainbrookCore
 struct SearchBrowseView: View {
     /// Nil while a search text shows the results. The lists stay, so each one keeps its scroll position.
     let tab: BrowseTab?
-    /// ADR 0050 item 9: the stored view of the Library **Releases**.
-    let releasesView: ListView
     let recent: RecentFeedsView?
     let releaseFilter: ReleaseFilter
     let artists: ArtistBrowseView?
@@ -32,6 +30,8 @@ struct SearchBrowseView: View {
     let reachedBackstageStart: (ArtistBrowseView) -> Void
 
     var body: some View {
+        let releasesView = recent?.layout.listView ?? .rows
+        let podcastsView = podcasts?.layout.listView ?? .rows
         ZStack {
             NewestBrowseList(filter: recent?.filter, rows: recent.map(ReleaseListItem.items(in:)) ?? [],
                              state: recent?.state, isShown: tab == .releases, view: releasesView,
@@ -57,10 +57,10 @@ struct SearchBrowseView: View {
                 .opacity(tab == .tracks ? 1 : 0)
                 .allowsHitTesting(tab == .tracks)
             NewestBrowseList(filter: podcasts?.filter, rows: podcasts?.rows ?? [], state: podcasts?.state,
-                             note: podcasts?.note, isShown: tab == .podcasts, view: releasesView,
+                             note: podcasts?.note, isShown: tab == .podcasts, view: podcastsView,
                              reachedEnd: { if let podcasts { reachedPodcastsEnd(podcasts) } }, retry: retryPodcasts,
                              artwork: { EntityCoverArtwork(cover: Cover($0.imageUrl, source: .index)) },
-                             label: { RecentSearchReleaseRow(row: $0, view: releasesView, group: .podcast) })
+                             label: { RecentSearchReleaseRow(row: $0, view: podcastsView, group: .podcast) })
                 .opacity(tab == .podcasts ? 1 : 0)
                 .allowsHitTesting(tab == .podcasts)
             ArtistBrowseListView(view: backstage, isShown: tab == .backstage, send: sendBackstage,
@@ -71,7 +71,7 @@ struct SearchBrowseView: View {
     }
 }
 
-/// The list of **Releases**, **Tracks** and **Podcasts**: the newest rows first, with no heading.
+/// The list of **Releases**, **Tracks** and **Podcasts**.
 private struct NewestBrowseList<Row: Identifiable, Label: View>: View where Row.ID == String {
     let filter: FilterState?
     let rows: [Row]
@@ -443,9 +443,7 @@ private struct ArtistBrowseListView: View {
                         BrowseLoadState(state: listed.state, isShown: isShown, retry: { send(.open) }).accessibilityHidden(!isShown)
                     }
                 }
-                .earlyCoverList(EarlyCoverRow.rows(listed?.rows ?? [], id: \.id) {
-                    Cover($0.imageUrl, source: .index)
-                }, isShown: isShown)
+                .earlyCoverList(earlyRows, isShown: isShown)
                 // Without headings, the first row has the same space above it as in Releases.
                 .contentMargins(.top, listed?.sort == .newest || listed?.sort == .oldest ? 12 : nil, for: .scrollContent)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
@@ -457,6 +455,7 @@ private struct ArtistBrowseListView: View {
                         jumpOpen = true
                         send(.jump(letter: letter))
                     }
+                    .id(view?.sort)
                     .accessibilityHidden(!isShown)
                 }
             }
@@ -465,13 +464,17 @@ private struct ArtistBrowseListView: View {
                 listed = new
                 positions.demand.setRows((new?.rows ?? []).map(\.id))
                 positions.headings = Dictionary((new?.rows ?? []).map { ($0.id, $0.heading ?? "#") }) { first, _ in first }
-                if old?.sort != new?.sort || old?.filter != new?.filter {
-                    // The new list has no row of the earlier jump, so the rail must not wait for it.
+                if old?.sort != new?.sort || old?.filter != new?.filter || old?.layout != new?.layout {
+                    // The list cancels the move to the row of the earlier jump, so the rail must not wait for it.
                     rail = LetterRail()
                     jumpOpen = false
                 }
                 if old?.sort != new?.sort || old?.filter != new?.filter || new?.rows.isEmpty != false {
                     positions.cancel()
+                }
+                if old?.layout != new?.layout {
+                    positions.cancel()
+                    positions.frames.removeAll()
                 }
                 if let jump = new?.jump, jump.number != usedJump {
                     usedJump = jump.number
@@ -496,29 +499,59 @@ private struct ArtistBrowseListView: View {
         }
     }
 
-    private func rows(_ rows: ArraySlice<ArtistBrowseRow>, of listed: ArtistBrowseView) -> some View {
-        ForEach(rows, id: \.id) { row in
-            ArtistBrowseRowView(row: row)
-                .earlyCoverRow(row.id)
-                .id(row.id)
-                .background {
-                    GeometryReader { geometry in
-                        let frame = geometry.frame(in: .global)
-                        Color.clear
-                            .onChange(of: frame, initial: true) { _, frame in
-                                positions.frameChanged(row.id, to: frame)
-                                updateVisibleLetter()
-                            }
-                    }
-                }
-                .background { ScrollViewFinder { positions.scrollView = $0 } }
-                .accessibilityHidden(!isShown)
-                .onAppear { appeared(row, of: listed) }
-                .onDisappear {
-                    positions.frames[row.id] = nil
-                    positions.demand.disappeared(row.id)
-                }
+    private var earlyRows: [EarlyCoverRow] {
+        guard let listed else { return [] }
+        let groups = listed.groups.isEmpty ? [listed.rows[...]] : listed.groups.map { listed.rows(of: $0) }
+        return groups.flatMap { rows in
+            phoneListEarlyCovers(rows.map(ArtistBrowseItem.init), view: listed.layout.listView) {
+                Cover($0.row.imageUrl, source: .index)
+            }
         }
+    }
+
+    @ViewBuilder
+    private func rows(_ rows: ArraySlice<ArtistBrowseRow>, of listed: ArtistBrowseView) -> some View {
+        if listed.layout == .tiles {
+            TileRows(rows: rows.map(ArtistBrowseItem.init)) { item in
+                browseRow(item.row, of: listed)
+            }
+        } else {
+            ForEach(rows, id: \.id) { row in
+                browseRow(row, of: listed).earlyCoverRow(row.id)
+            }
+        }
+    }
+
+    private func browseRow(_ row: ArtistBrowseRow, of listed: ArtistBrowseView) -> some View {
+        ArtistBrowseRowView(row: row, view: listed.layout.listView)
+            .background {
+                GeometryReader { geometry in
+                    let frame = geometry.frame(in: .global)
+                    Color.clear
+                        .onChange(of: frame, initial: true) { _, frame in
+                            positions.frameChanged(row.id, to: frame)
+                            updateVisibleLetter()
+                        }
+                }
+            }
+            .background { ScrollViewFinder { positions.scrollView = $0 } }
+            .accessibilityHidden(!isShown)
+            .onAppear { appeared(row, of: listed) }
+            .onDisappear {
+                positions.frames[row.id] = nil
+                positions.demand.disappeared(row.id)
+            }
+    }
+
+    private func scrollID(for id: String) -> String {
+        guard let listed, listed.layout == .tiles else { return id }
+        let groups = listed.groups.isEmpty ? [listed.rows[...]] : listed.groups.map { listed.rows(of: $0) }
+        for rows in groups {
+            if let index = rows.firstIndex(where: { $0.id == id }) {
+                return rows[index - (index - rows.startIndex) % 2].id
+            }
+        }
+        return id
     }
 
     private func heading(_ letter: String) -> some View {
@@ -541,7 +574,7 @@ private struct ArtistBrowseListView: View {
         positions.demand.earlierRows.startSettling()
         Task { @MainActor in
             let settled = await positions.place(number) { id in
-                withoutAnimation { proxy.scrollTo(id, anchor: .top) }
+                withoutAnimation { proxy.scrollTo(scrollID(for: id), anchor: .top) }
             }
             guard settled else { return }
             if positions.demand.earlierRows.settled(), isShown, let listed { reachedStart(listed) }
@@ -576,14 +609,21 @@ private struct ArtistBrowseListView: View {
     }
 }
 
+private struct ArtistBrowseItem: Identifiable {
+    let row: ArtistBrowseRow
+    var id: String { row.id }
+}
+
 private struct ArtistBrowseRowView: View {
     let row: ArtistBrowseRow
+    let view: ListView
 
     var body: some View {
-        NavigationLink(value: row.target.route) {
+        LibraryRouteLink(route: row.target.route, view: view) {
             ReleaseRowLabel(route: row.target.route, title: row.name, isExplicit: row.isExplicit, subtitle: row.subtitle,
                             cover: Cover(row.imageUrl, source: .index), color: ColorTokens.entity(row.dot),
-                            showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow))
+                            showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
+                            view: view)
         }
         .buttonStyle(.plain)
         .accessibilityHint(row.linkState.map { linkStateView(state: $0, language: appLanguage).helpText } ?? "")

@@ -18,11 +18,17 @@ struct SinglesPageView: View {
     @State private var failure = false
 
     private var page: SinglesPage { route.page }
+    private var arrangement: ListArrangement {
+        singlesPageList(page: page, selections: PhoneListPreferences.shared.selections, language: appLanguage)
+    }
     private var explicitItems: PageExplicitItems {
         PageExplicitItems(show: SavedCatalogFilter.shared.showExplicit, saved: library.savedItems())
     }
 
     var body: some View {
+        let arrangement = arrangement
+        let rows = arrangement.orderedRows(in: page.rows)
+        let view = arrangement.layout.listView
         let artwork = EntityArtworkInput.singles(coverURLs: page.rows.map(\.imageUrl))
         List {
             PageHeaderView(kind: .release, title: page.artist, isExplicit: false, subtitle: nil, cover: nil,
@@ -31,10 +37,10 @@ struct SinglesPageView: View {
                            titleVisible: $titleVisible) {
                 VStack(spacing: 8) {
                     HStack {
-                        PageShuffleButton(disabled: operation != nil) { play(shuffled: true) }
+                        PageShuffleButton(disabled: operation != nil) { play(rows, shuffled: true) }
                         Spacer(minLength: 12)
                         PagePlayButton(title: page.playLabel, playState: .available, loading: operation != nil) {
-                            play(shuffled: false)
+                            play(rows, shuffled: false)
                         }
                         Spacer(minLength: 12)
                         Color.clear.frame(width: 64, height: 44).accessibilityHidden(true)
@@ -52,17 +58,26 @@ struct SinglesPageView: View {
                 Text("musicindex is not available")
                     .onAppear { AccessibilityNotification.Announcement(appText("musicindex is not available")).post() }
             }
-            ForEach(page.rows) { row in
-                RecentSearchReleaseRow(row: row).earlyCoverRow(row.id)
+            if view == .tiles {
+                TileRows(rows: rows) { RecentSearchReleaseRow(row: $0, view: view) }
+            } else {
+                ForEach(rows) { row in
+                    RecentSearchReleaseRow(row: row).earlyCoverRow(row.id)
+                }
             }
         }
-        .earlyCoverList(EarlyCoverRow.rows(page.rows, id: \.id) { Cover($0.imageUrl, source: .index) })
+        .earlyCoverList(phoneListEarlyCovers(rows, view: view) { Cover($0.imageUrl, source: .index) })
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Color(uiColor: .systemBackground))
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(PageHeaderText.barTitle(pageTitle: page.artist, headerTitleVisible: titleVisible) ?? "")
         .toolbarRole(.editor)
+        .toolbar {
+            if let menu = arrangement.menu {
+                ToolbarItem(placement: .topBarTrailing) { CrateListMenu(menu: menu, list: .singlesGroup) }
+            }
+        }
         .libraryRowActions(player: player)
         .task {
             guard !readCount else { return }
@@ -80,12 +95,12 @@ struct SinglesPageView: View {
         .onDisappear { operation?.cancel() }
     }
 
-    private func play(shuffled: Bool) {
+    private func play(_ rows: [RecentFeedRow], shuffled: Bool) {
         guard operation == nil else { return }
         failure = false
         operation = Task {
             defer { operation = nil }
-            let releases = await follows.client.loadArtistReleases(page.rows.map(\.feedGuid), explicitItems: explicitItems)
+            let releases = await follows.client.loadArtistReleases(rows.map(\.feedGuid), explicitItems: explicitItems)
             guard !Task.isCancelled else { return }
             let items = releases.flatMap(\.items).compactMap(QueueItem.init)
             if items.isEmpty { failure = true }

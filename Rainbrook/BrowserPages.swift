@@ -305,6 +305,7 @@ private struct BrowserPage: View {
                         .accessibilityLabel("Information")
                         .accessibilityIdentifier("pageInformation")
                     }
+                    if let menu = page?.episodes?.menu { CrateListMenu(menu: menu, list: .episodes) }
                     PageHeaderMenu(actions: actions, overrideTitle: overrideTitle,
                                    reverse: trackSection.reverseItem(reversed: reversed),
                                    following: releaseFollow.map { follows.contains($0) },
@@ -417,16 +418,16 @@ private struct BrowserPage: View {
         }
         if let works = page?.works {
             if headerKind == .curator {
-                PageWorksSection(title: appText("Playlists"), works: works.listed, id: \.feedGuid) { PageWorkRow(work: $0) }
+                PageWorksSection(title: appText("Playlists"), works: works.listed, id: \.feedGuid) { work, view in PageWorkRow(work: work, view: view) }
             } else {
                 ForEach(works.sections, id: \.kind) { section in
                     PageWorksSection(title: section.title, works: section.listedRows(in: works.listed), id: \.feedGuid,
-                                     section: section) { PageWorkRow(work: $0) }
+                                     section: section) { PageWorkRow(work: $0, view: $1) }
                 }
             }
             if !works.claims.isEmpty {
                 PageWorksSection(title: appText("Claims"), works: works.claims, id: \.feedGuid, earlySection: "claims",
-                                 note: linkStateView(state: .claim, language: appLanguage).helpText) { PageWorkRow(work: $0) }
+                                 note: linkStateView(state: .claim, language: appLanguage).helpText) { work, view in PageWorkRow(work: work, view: view) }
             }
         } else if let page, page.kind == .release, page.group == .podcast, pageOpen?.trackGuid == nil,
                   page.header != nil, page.state == .idle, pageRows.isEmpty, page.completeTracks, !page.isWithheld, page.hiddenCount == 0 {
@@ -451,8 +452,8 @@ private struct BrowserPage: View {
         } else if let view = artistView {
             ForEach(view.sections, id: \.kind) { section in
                 PageWorksSection(title: section.title, works: section.listedRows(in: links), id: \.id,
-                                 section: section) { link in
-                    artistLink(link)
+                                 section: section) { link, view in
+                    artistLink(link, view: view)
                         .onAppear { loadMoreArtistReleases(whenShowing: link.id) }
                         .onDisappear { artistDemand.disappeared(link.id) }
                 }
@@ -461,13 +462,13 @@ private struct BrowserPage: View {
         if let note = page?.explicitNote { Text(note).foregroundStyle(.textMuted) }
     }
 
-    private func artistLink(_ link: PageLink) -> some View {
+    private func artistLink(_ link: PageLink, view: ListView) -> some View {
         FollowableRow(follow: link.route.follow, surface: .plainRow) {
-            NavigationLink(value: link.route) {
+            LibraryRouteLink(route: link.route, view: view) {
                 ReleaseRowLabel(route: link.route, title: link.title, isExplicit: link.isExplicit, subtitle: "",
                                 cover: Cover(link.imageAddress, source: .index),
                                 addTarget: link.route.libraryFeedGuid.map { .releaseFeed(feedGuid: $0, group: .music) },
-                                anchorID: link.id)
+                                anchorID: link.id, view: view)
             }
             .buttonStyle(.plain)
         }
@@ -505,8 +506,9 @@ private struct BrowserPage: View {
                 EarlyCoverRow.rows(works.listed, id: \.feedGuid, section: "works") { Cover($0.imageUrl, source: .index) }
             } else {
                 works.sections.flatMap { section in
-                    EarlyCoverRow.rows(section.listedRows(in: works.listed), id: \.feedGuid, section: section.earlyCoverSection) {
-                        Cover($0.imageUrl, source: .index)
+                    let rows = section.listedRows(in: works.listed).map { PhoneListRow(value: $0, id: $0.feedGuid) }
+                    return phoneListEarlyCovers(rows, view: section.layout.listView, section: section.earlyCoverSection) {
+                        Cover($0.value.imageUrl, source: .index)
                     }
                 }
             }
@@ -520,7 +522,7 @@ private struct BrowserPage: View {
             }
         }
         return live + (artistView?.sections ?? []).flatMap { section in
-            EarlyCoverRow.rows(section.listedRows(in: links), id: \.id, section: section.earlyCoverSection) {
+            phoneListEarlyCovers(section.listedRows(in: links), view: section.layout.listView, section: section.earlyCoverSection) {
                 Cover($0.imageAddress, source: .index)
             }
         }
@@ -669,7 +671,9 @@ private struct BrowserPage: View {
     }
     private var trackSection: TrackSection { TrackSection(kind: headerKind, count: pageRows.count) }
     private var shownRows: [PageTrack] {
-        trackSection.indexes(showsAll: showsAll, reversed: reversed).map { pageRows[$0] }
+        let source = pageRows
+        let order = storedRelease == nil ? page?.episodes?.order : nil
+        return trackSection.indexes(showsAll: showsAll, reversed: reversed, order: order).map { source[$0] }
     }
     private var overrideTitle: String {
         switch overrideChoice {
@@ -910,7 +914,7 @@ private struct BrowserPage: View {
                 pageRunner = runner
                 await runner.follow(kind: open.kind, feedGuid: open.feedGuid, trackGuid: open.trackGuid, group: open.group,
                                     showExplicit: SavedCatalogFilter.shared.showExplicit, savedItems: library.savedItemsUpdates,
-                                    client: follows.client, scene: .shared) { view in
+                                    client: follows.client, scene: .shared, preferences: .shared) { view in
                     page = view
                     isLoading = view.header == nil && view.state == .loading
                     if case .failed = view.state { isUnavailable = true } else { isUnavailable = false }
@@ -929,6 +933,9 @@ private struct BrowserPage: View {
                     try Task.checkCancellation()
                     guard hasList else { return }
                     runner = ListRunner(list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
+                    await runner.bindNodeOptions(follows.client)
+                    await runner.bindSelections(.shared)
+                    try Task.checkCancellation()
                     artistRunner = runner
                 }
                 let updates = await runner.views
@@ -974,6 +981,13 @@ private struct BrowserPage: View {
 
 private extension ReleaseSection {
     var earlyCoverSection: String { String(describing: kind) }
+
+    var phoneList: PhoneList {
+        switch kind {
+        case .albumsAndEps: .albumsAndEps
+        case .singles: .singles
+        }
+    }
 }
 
 private struct PageWorksSection<Work, ID: Hashable, Row: View>: View {
@@ -983,22 +997,42 @@ private struct PageWorksSection<Work, ID: Hashable, Row: View>: View {
     var section: ReleaseSection?
     var earlySection = "works"
     var note: String?
-    @ViewBuilder let row: (Work) -> Row
+    @ViewBuilder let row: (Work, ListView) -> Row
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if section == nil || !works.isEmpty {
+            let view = section?.layout.listView ?? .rows
+            let coverSection = section?.earlyCoverSection ?? earlySection
             Section {
-                ForEach(works, id: id) { work in
-                    row(work).earlyCoverRow(work[keyPath: id], section: section?.earlyCoverSection ?? earlySection)
+                if view == .tiles {
+                    TileRows(rows: works.map { PhoneListRow(value: $0, id: $0[keyPath: id]) },
+                             earlySection: coverSection) { row($0.value, view) }
+                } else {
+                    ForEach(works, id: id) { work in
+                        row(work, view).earlyCoverRow(work[keyPath: id], section: coverSection)
+                    }
                 }
             } header: {
                 if let section {
-                    heading.id(section.kind)
+                    sectionHeading(section).id(section.kind)
                 } else {
                     heading
                 }
             } footer: {
                 if let note { Text(note).foregroundStyle(.textMuted) }
+            }
+        }
+    }
+
+    private func sectionHeading(_ section: ReleaseSection) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
+            : AnyLayout(HStackLayout())
+        return layout {
+            heading.frame(maxWidth: .infinity, alignment: .leading)
+            if let menu = section.menu {
+                CrateListMenu(menu: menu, list: section.phoneList)
             }
         }
     }
@@ -1016,17 +1050,18 @@ private struct PageWorksSection<Work, ID: Hashable, Row: View>: View {
 
 private struct PageWorkRow: View {
     let work: PageWork
+    let view: ListView
 
     var body: some View {
         let state = linkStateView(state: work.state, language: appLanguage)
         FollowableRow(follow: work.target.route.follow, surface: .plainRow) {
-            NavigationLink(value: work.target.route) {
+            LibraryRouteLink(route: work.target.route, view: view) {
                 ReleaseRowLabel(route: work.target.route, title: work.title, isExplicit: work.isExplicit,
                                 subtitle: work.rowText,
                                 cover: Cover(work.imageUrl, source: .index),
                                 color: ColorTokens.entity(work.dot),
                                 showsTypeDotInRows: true, marker: rowLinkMarker(state: work.state, hollow: work.hollow),
-                                addTarget: addTarget, anchorID: work.feedGuid)
+                                addTarget: addTarget, anchorID: work.feedGuid, view: view)
             }
             .buttonStyle(.plain)
             .accessibilityHint(state.helpText)

@@ -23,8 +23,8 @@ extension ListSort: RawRepresentable, CaseIterable {
         case .oldest: appText("Oldest")
         case .aToZ: appText("A to Z")
         case .zToA: appText("Z to A")
-        // No list of `ListID` has these sorts. The menu of the crate gives their words (musicindex ADR 0122 R-CLIENT-6).
-        case .pageOrder, .pageOrderReversed: rawValue
+        case .pageOrder: appText("Page Order")
+        case .pageOrderReversed: appText("Page Order, Reversed")
         }
     }
 }

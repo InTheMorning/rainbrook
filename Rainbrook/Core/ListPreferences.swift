@@ -1,8 +1,10 @@
 import Foundation
 import MusicIndexFFI
+import Observation
 
 /// ADR 0046 item 15: keeps the sort, view and release filter on the phone.
 public struct ListPreferences {
+    static let selectionsKey = "rainbrook.lists.selections"
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
@@ -66,12 +68,56 @@ public struct ListPreferences {
         liveSegment.map { .segment(segment: $0, nowMs: nowMs, unixSecs: unixSecs) }
     }
 
-    /// The stored key of the view of `list`. Library and the browse tabs of Search read the same key (ADR 0050 item 9).
+    /// The stored key of the Library view of `list`.
     public static func viewKey(for list: ListID) -> String {
         "rainbrook.list.\(list.rawValue).view"
     }
 
+    func readSelections() -> ListSelections {
+        readListSelections(json: defaults.data(forKey: Self.selectionsKey), browseLayout: .tiles)
+    }
+
+    func writeSelections(_ selections: ListSelections) {
+        defaults.set(selections.write(), forKey: Self.selectionsKey)
+    }
+
     private func key(_ list: ListID, _ setting: String) -> String {
         "rainbrook.list.\(list.rawValue).\(setting)"
+    }
+}
+
+@MainActor @Observable
+public final class PhoneListPreferences {
+    public static let shared = PhoneListPreferences()
+
+    public private(set) var selections: ListSelections
+    private let preferences: ListPreferences
+    private let updates: ValueUpdates<ListSelections>
+
+    public init(defaults: UserDefaults = .standard) {
+        let preferences = ListPreferences(defaults: defaults)
+        let selections = preferences.readSelections()
+        self.preferences = preferences
+        self.selections = selections
+        updates = ValueUpdates(selections)
+    }
+
+    public func selectSort(_ sort: ListSort, for list: PhoneList) {
+        save(selections.selectSort(list: list, sort: sort))
+    }
+
+    public func selectLayout(_ layout: ListLayout, for list: PhoneList) {
+        save(selections.selectLayout(list: list, layout: layout))
+    }
+
+    func subscription() -> (ListSelections, AsyncStream<ListSelections>) {
+        updates.subscription()
+    }
+
+    private func save(_ next: ListSelections) {
+        guard next != selections else { return }
+        preferences.writeSelections(next)
+        selections = next
+        updates.send(next)
     }
 }

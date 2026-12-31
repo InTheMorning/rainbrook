@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -82,11 +83,46 @@ final class ListPreferencesTests: XCTestCase {
         }
     }
 
-    /// ADR 0050 item 9: Search and Library share the stored view through this key.
     func testViewKeyIsTheKeyOfTheStoredView() {
         ListPreferences(defaults: defaults).setView(.tiles, for: .releases)
         XCTAssertEqual(defaults.string(forKey: ListPreferences.viewKey(for: .releases)), ListView.tiles.rawValue)
         defaults.set(ListView.rows.rawValue, forKey: ListPreferences.viewKey(for: .releases))
         XCTAssertEqual(ListPreferences(defaults: defaults).view(for: .releases), .rows)
+    }
+
+    @MainActor
+    func testPhoneSelectionsSurviveRestartAndInvalidBytesGiveDefaults() {
+        let preferences = PhoneListPreferences(defaults: defaults)
+        preferences.selectSort(.oldest, for: .browseReleases)
+        preferences.selectLayout(.rows, for: .browseReleases)
+        XCTAssertEqual(defaults.data(forKey: "rainbrook.lists.selections"), preferences.selections.write())
+        XCTAssertEqual(PhoneListPreferences(defaults: defaults).selections, preferences.selections)
+
+        defaults.set(Data("invalid".utf8), forKey: "rainbrook.lists.selections")
+        let reset = PhoneListPreferences(defaults: defaults).selections
+        XCTAssertEqual(reset.sort(list: .browseReleases), .newest)
+        XCTAssertEqual(reset.layout(list: .browseReleases), .tiles)
+    }
+
+    @MainActor
+    func testPhoneSelectionsAreIndependentOfOtherListsAndLibrary() {
+        let preferences = PhoneListPreferences(defaults: defaults)
+        let library = ListPreferences(defaults: defaults)
+        library.setView(.rows, for: .releases)
+        XCTAssertEqual(preferences.selections.layout(list: .browseReleases), .tiles)
+        XCTAssertEqual(preferences.selections.layout(list: .browsePodcasts), .tiles)
+
+        preferences.selectSort(.zToA, for: .singles)
+        preferences.selectLayout(.tiles, for: .singles)
+        preferences.selectLayout(.rows, for: .browsePodcasts)
+        XCTAssertEqual(preferences.selections.sort(list: .singles), .zToA)
+        XCTAssertEqual(preferences.selections.layout(list: .singles), .tiles)
+        XCTAssertEqual(preferences.selections.sort(list: .albumsAndEps), .newest)
+        XCTAssertEqual(preferences.selections.layout(list: .albumsAndEps), .rows)
+        XCTAssertEqual(preferences.selections.layout(list: .browseReleases), .tiles)
+
+        library.setView(.tiles, for: .releases)
+        preferences.selectLayout(.rows, for: .browseReleases)
+        XCTAssertEqual(library.view(for: .releases), .tiles)
     }
 }

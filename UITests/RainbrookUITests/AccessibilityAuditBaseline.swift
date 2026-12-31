@@ -58,6 +58,11 @@ enum AccessibilityAuditBaseline {
         // of the other screens.
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "search-releases", type: "textClipped", element: "48 '' 'Test Station'"),
+        // The second row of tiles: COVERED. The sort menu has the cause of "library-podcast-show-page".
+        .init(screen: "search-releases", type: "contrast", element: "48 '' 'Browse Release C'"),
+        .init(screen: "search-releases", type: "contrast", element: "48 '' 'Browse Release D'"),
+        .init(screen: "search-releases", type: "contrast", element: "48 '' 'Unknown artist'"),
+        .init(screen: "search-releases", type: "dynamicType", element: "48 '' 'Newest'"),
         // The page of a release of the browse tab Releases, opened from tiles (operator report of
         // 2026-12-20, Back). The mini player title has the issues of the other screens. The application element has
         // no description while the page shows.
@@ -115,6 +120,8 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcast-show-page", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcast-show-page", type: "dynamicType", element: "48 '' '2 episodes'"),
+        // The sort menu of the toolbar (musicindex ADR 0122 R-CLIENT-7). As **Select**, a toolbar limits its text size.
+        .init(screen: "library-podcast-show-page", type: "dynamicType", element: "48 '' 'Newest'"),
         // musicindex ADR 0152: the page of the test playlist after Undo of a remove. The mini player title has the
         // issues of the other screens. The footer and the last row: COVERED.
         .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' 'Test Station'"),

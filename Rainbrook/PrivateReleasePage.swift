@@ -34,7 +34,7 @@ struct LibraryReleasePage: View {
         (show == nil ? QueueContextPage.privateRelease(feedGuid: feedGuid) : .libraryShow(feedGuid: feedGuid)).queuePage
     }
     private var pageTitle: String { release?.title ?? title }
-    /// ADR 0058 item 35: from 8 tracks, the page has Reverse, as a public release page has. The page shows each track.
+    /// The page shows each track in the sequence from the crate.
     private var trackSection: TrackSection { TrackSection(kind: .release, count: release?.tracks.count ?? 0) }
     private var shownTracks: [LibraryTrack] {
         let tracks = release?.tracks ?? []
@@ -53,6 +53,10 @@ struct LibraryReleasePage: View {
 
     var body: some View {
         let tracks = tracks
+        let episodes = show.map { _ in
+            libraryEpisodesList(tracks: tracks, selections: PhoneListPreferences.shared.selections, language: appLanguage)
+        }
+        let shownEpisodes = episodes?.orderedRows(in: tracks) ?? []
         let states = pageDownloads(tracks: tracks.map { ($0.trackGuid, playBlock(isExplicit: $0.isExplicit)) }, trackCount: tracks.count) {
             downloads.state(trackGuid: $0, library: library)
         }
@@ -66,7 +70,7 @@ struct LibraryReleasePage: View {
             if tracks.isEmpty && (show != nil || release?.typeWord == "Show") {
                 Text("No episodes.").font(.footnote).foregroundStyle(.textMuted).listRowSeparator(.hidden)
             } else if show != nil {
-                ForEach(tracks) { track in trackRow(track, in: tracks).earlyCoverRow(track.id) }
+                ForEach(shownEpisodes) { track in trackRow(track, in: tracks).earlyCoverRow(track.id) }
                 Text(appText("%lld episodes", count: tracks.count))
                     .font(.footnote).foregroundStyle(.textMuted).listRowSeparator(.hidden)
             } else {
@@ -79,7 +83,7 @@ struct LibraryReleasePage: View {
                 }
             }
         }
-        .earlyCoverList(show == nil ? [] : EarlyCoverRow.rows(tracks, id: \.id, cover: \.cover))
+        .earlyCoverList(show == nil ? [] : EarlyCoverRow.rows(shownEpisodes, id: \.id, cover: \.cover))
         .listStyle(.plain)
         .libraryRowActions(player: player)
         .durationColumn(for: tracks.map { $0.durationSeconds.map(Int.init) })
@@ -98,6 +102,7 @@ struct LibraryReleasePage: View {
                     if feedPage?.hasLiveItem == true {
                         LiveBellButton(feedGuid: feedGuid, title: pageTitle, group: .podcast)
                     }
+                    if let menu = episodes?.menu { CrateListMenu(menu: menu, list: .episodes) }
                     pageMenu(tracks: tracks, actions: actions)
                 }
             }
@@ -138,7 +143,7 @@ struct LibraryReleasePage: View {
         feedRunner = runner
         await runner.follow(kind: .release, feedGuid: feedGuid, group: .podcast,
                             showExplicit: SavedCatalogFilter.shared.showExplicit, savedItems: library.savedItemsUpdates,
-                            client: follows.client, scene: .shared) { feedPage = $0 }
+                            client: follows.client, scene: .shared, preferences: .shared) { feedPage = $0 }
     }
 
     /// The system menu of the page (ADR 0044 item 45).

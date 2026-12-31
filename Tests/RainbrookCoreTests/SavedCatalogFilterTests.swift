@@ -98,6 +98,20 @@ final class SavedCatalogFilterTests: XCTestCase {
         }
     }
 
+    /// The browse tab Releases reads `feeds/by-name` with a name sort, also with no saved text.
+    @MainActor
+    func testEmptyFilterPublishesTheFieldsOfEachReleaseRoute() {
+        let model = SavedCatalogFilter(defaults: UserDefaults(suiteName: "saved-filter-\(UUID())")!)
+        for route in ["feeds/recent", "feeds/by-name"] {
+            let fields = FilterFields(search: [:], lists: [route: ["feed": ["not_tracks"]]])
+            model.setFields(fields)
+            XCTAssertEqual(model.filter.fields, fields, route)
+        }
+        let none = FilterFields(search: [:], lists: [:])
+        model.setFields(none)
+        XCTAssertEqual(model.filter.fields, none)
+    }
+
     @MainActor
     func testEmptyFilterPublishesOnlyRelevantCapabilityChanges() async {
         let defaults = UserDefaults(suiteName: "saved-filter-\(UUID())")!

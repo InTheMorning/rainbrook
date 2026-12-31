@@ -3689,6 +3689,38 @@
         }
       }
     },
+    "Page Order": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordre de la page"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordre de la page"
+          }
+        }
+      }
+    },
+    "Page Order, Reversed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordre de la page, inversé"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordre de la page, inversé"
+          }
+        }
+      }
+    },
     "Paste the live value address from the stream producer. Leave it empty to use the stream title only.": {
       "localizations": {
         "fr": {
@@ -4495,18 +4527,18 @@
         }
       }
     },
-    "Reverse": {
+    "Reverse order": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inverser"
+            "value": "Inverser l’ordre"
           }
         },
         "fr-CA": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inverser"
+            "value": "Inverser l’ordre"
           }
         }
       }

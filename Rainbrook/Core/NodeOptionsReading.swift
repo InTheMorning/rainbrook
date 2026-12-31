@@ -45,6 +45,8 @@ final class NodeOptionsReading {
 
     func view() -> NodeOptionsView { updates.value }
 
+    func subscription() -> (NodeOptionsView, AsyncStream<NodeOptionsView>) { updates.subscription() }
+
     func views() -> AsyncStream<NodeOptionsView> { updates.values() }
 
     func open() async -> NodeOptionsView? {

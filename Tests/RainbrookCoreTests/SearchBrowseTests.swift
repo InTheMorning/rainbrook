@@ -61,16 +61,6 @@ final class SearchBrowseTests: XCTestCase {
         XCTAssertEqual(model.tab, .podcasts, "The Podcasts tab does not need the capability of Tracks.")
     }
 
-    func testSortMenu() {
-        let sorts: [ListSort] = [.aToZ, .newest]
-        XCTAssertEqual(SearchBrowse.sortMenu(tab: .artists, sorts: sorts).map(\.title), ["A to Z", "Newest"])
-        XCTAssertEqual(SearchBrowse.sortMenu(tab: .backstage, sorts: sorts), sorts)
-        XCTAssertEqual(SearchBrowse.sortMenu(tab: .releases, sorts: sorts), [])
-        XCTAssertEqual(SearchBrowse.sortMenu(tab: .tracks, sorts: sorts), [])
-        XCTAssertEqual(SearchBrowse.sortMenu(tab: .artists, sorts: [.aToZ]), [])
-        XCTAssertEqual(SearchBrowse.sortMenu(tab: .artists, sorts: []), [])
-    }
-
     private func row(_ id: String, heading: String?) -> ArtistBrowseRow {
         ArtistBrowseRow(isExplicit: false, id: id, name: id, imageUrl: nil, dot: .artist, hollow: false, linkState: .name,
                         subtitle: "Artist", heading: heading, target: .artistName(artistKey: id, name: id))
@@ -188,18 +178,5 @@ final class SearchBrowseTests: XCTestCase {
         edge.startSettling()
         XCTAssertFalse(edge.appeared("k0"))
         XCTAssertTrue(edge.settled())
-    }
-
-    /// ADR 0050 item 9, the operator choice of 2026-12-18: the **Releases** and **Podcasts** browse tabs have a view,
-    /// and it is the view of the Library **Releases**. **Artists**, **Tracks** and the search results stay rows.
-    func testReleasesAndPodcastsBrowseTabsHaveTheViewOfLibraryReleases() {
-        XCTAssertEqual(SearchBrowse.viewList(tab: .releases, hasQuery: false), .releases)
-        XCTAssertEqual(SearchBrowse.viewList(tab: .podcasts, hasQuery: false), .releases)
-        XCTAssertNil(SearchBrowse.viewList(tab: .artists, hasQuery: false))
-        XCTAssertNil(SearchBrowse.viewList(tab: .tracks, hasQuery: false))
-        XCTAssertNil(SearchBrowse.viewList(tab: .backstage, hasQuery: false))
-        for tab in browseTabs() {
-            XCTAssertNil(SearchBrowse.viewList(tab: tab, hasQuery: true), "\(tab) with a query")
-        }
     }
 }

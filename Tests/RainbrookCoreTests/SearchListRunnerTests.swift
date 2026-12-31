@@ -42,6 +42,122 @@ final class SearchListRunnerTests: XCTestCase {
     func testPausedOpenWaitsForResume() async throws { try await checkSearch(.paused) }
     func testWakeAtSleepsUntilTimeAndSendsClock() async throws { try await checkSearch(.wake) }
 
+    @MainActor
+    func testBrowseReleasesUseSavedSortForTheFirstRequestAndLayoutUsesTheSameRows() async throws {
+        let defaults = UserDefaults(suiteName: "browse-lists-\(UUID())")!
+        let preferences = PhoneListPreferences(defaults: defaults)
+        preferences.selectSort(.aToZ, for: .browseReleases)
+        let restarted = PhoneListPreferences(defaults: defaults)
+        let http = ControlledSearchHTTP()
+        let filter = SavedCatalogFilter(defaults: defaults)
+        let client = MusicIndexClient(http: http, base: base, savedFilter: filter, scene: SceneActivity(isActive: true))
+        let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+
+        let opening = Task {
+            await runner.bindNodeOptions(client)
+            await runner.bindFilter(filter)
+            await runner.bindSelections(restarted)
+            await runner.openReleases(.all)
+        }
+        await http.waitForCalls(1)
+        await http.answerAll(body: Data(#"{"capabilities":["sort"]}"#.utf8))
+        await opening.value
+        await http.waitForCalls(2)
+        let first = await http.urls()
+        XCTAssertEqual(first.map(\.path), ["/v1/node/capabilities", "/v1/feeds/by-name"])
+        await http.answerAll(body: recentPage(["a", "b"], next: nil))
+        let before = try await Self.listView(runner) { $0.rows.count == 2 && $0.state == .idle }
+        XCTAssertEqual(before.menu?.sorts.first(where: \.checked)?.sort, .aToZ)
+        XCTAssertEqual(before.layout, .tiles)
+
+        restarted.selectLayout(.rows, for: .browseReleases)
+        let after = try await Self.listView(runner) { $0.layout == .rows }
+        XCTAssertEqual(after.rows, before.rows)
+        let afterLayout = await http.urls()
+        XCTAssertEqual(afterLayout, first)
+
+        await client.reloadNodeOptions()
+        await http.waitForCalls(3)
+        await http.answerAll(body: Data(#"{"capabilities":[]}"#.utf8))
+        await http.waitForCalls(4)
+        let changed = await http.urls()
+        XCTAssertEqual(changed.map(\.path), first.map(\.path) + ["/v1/node/capabilities", "/v1/feeds/recent"])
+        await http.answerAll(body: recentPage(["b", "a"], next: nil))
+        let changedView = try await Self.listView(runner) { $0.rows.first?.id == "b" }
+        XCTAssertEqual(changedView.rows.map(\.id), ["b", "a"])
+        XCTAssertEqual(restarted.selections.sort(list: .browseReleases), .aToZ)
+        await runner.stop()
+    }
+
+    @MainActor
+    func testOpenShowPagesShareTheEpisodeSortAndKeepTheSourceQueue() async throws {
+        let preferences = PhoneListPreferences(defaults: UserDefaults(suiteName: "show-lists-\(UUID())")!)
+        preferences.selectSort(.oldest, for: .episodes)
+        let saved = ValueUpdates(SavedItems(feedGuids: [], tracks: [:]))
+        let scene = SceneActivity(isActive: true)
+        let http = ControlledSearchHTTP()
+        let first = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+        let second = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
+        let readFirst = Task {
+            await first.follow(kind: .release, feedGuid: "show", group: .podcast, showExplicit: true,
+                               savedItems: saved, client: nil, scene: scene, preferences: preferences) { _ in }
+        }
+        let readSecond = Task {
+            await second.follow(kind: .release, feedGuid: "show", group: .podcast, showExplicit: true,
+                                savedItems: saved, client: nil, scene: scene, preferences: preferences) { _ in }
+        }
+        defer {
+            readFirst.cancel()
+            readSecond.cancel()
+        }
+        await http.waitForCalls(2)
+        await http.answerAll(body: Data("""
+            {"data":{"feed_guid":"show","title":"Show","feed_url":"https://feed.example/rss",
+            "copy_count":0,"created_at":0,"updated_at":0,"explicit":false,"raw_medium":"podcast",
+            "tracks":[{"track_guid":"new","title":"New","pub_date":2},{"track_guid":"old","title":"Old","pub_date":1}]},
+            "pagination":{"has_more":false},"meta":{"api_version":"1","node_pubkey":"test"}}
+            """.utf8))
+        await http.waitForCalls(4)
+        await http.answerAll(body: Self.showTrack(guid: "new", date: 2))
+        await http.waitForCalls(6)
+        await http.answerAll(body: Self.showTrack(guid: "old", date: 1))
+
+        // The stream has one subscriber. Use the current view while the page tasks run.
+        for _ in 0..<300 {
+            if await first.view.completeTracks, await second.view.completeTracks { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        for runner in [first, second] {
+            let view = await runner.view
+            XCTAssertEqual(view.episodes?.orderedRows(in: view.rows).map(\.trackGuid), ["old", "new"])
+            XCTAssertEqual(view.items.map(\.trackGuid), ["new", "old"])
+            XCTAssertEqual(view.queue(startingAt: 1)?.start, 1)
+        }
+
+        preferences.selectSort(.newest, for: .episodes)
+        for _ in 0..<300 {
+            if await first.view.episodes?.order == [0, 1], await second.view.episodes?.order == [0, 1] { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        for runner in [first, second] {
+            let view = await runner.view
+            XCTAssertEqual(view.episodes?.orderedRows(in: view.rows).map(\.trackGuid), ["new", "old"])
+            XCTAssertEqual(view.items.map(\.trackGuid), ["new", "old"])
+            XCTAssertEqual(view.queue(startingAt: 1)?.start, 1)
+        }
+        let requests = await http.urls()
+        XCTAssertEqual(requests.count, 6)
+    }
+
+    private static func showTrack(guid: String, date: Int) -> Data {
+        Data("""
+            {"data":{"feed_guid":"show","track_guid":"\(guid)","title":"\(guid)","feed_title":"Show",
+            "created_at":0,"updated_at":0,"explicit":false,"duration_secs":600,
+            "enclosure_url":"https://audio.example/\(guid).mp3","pub_date":\(date)},
+            "pagination":{"has_more":false},"meta":{"api_version":"1","node_pubkey":"test"}}
+            """.utf8)
+    }
+
     func testRecentFeedsOpen() async throws { try await checkRecent(.open) }
     func testRecentFeedsClosed() async throws { try await checkRecent(.closed) }
     func testRecentFeedsPaused() async throws { try await checkRecent(.paused) }

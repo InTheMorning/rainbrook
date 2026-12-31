@@ -681,7 +681,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
 extension XCTestCase {
     /// Starts the app with the fixed test data and checks the device state of the audit baseline. The result is nil
     /// when a check failed.
-    func launchApp(extraArguments: [String] = []) throws -> XCUIApplication? {
+    func launchApp(extraArguments: [String] = [], timeZone: String? = nil) throws -> XCUIApplication? {
         let app = XCUIApplication(bundleIdentifier: "org.musicindex.rainbrook")
         // UI check task 003: the app removes its stored data and keeps one test station, and each index read goes to a
         // reserved .invalid host. Thus each device and each run gives the same screens. The values are
@@ -691,6 +691,7 @@ extension XCTestCase {
             // The audit results change with the text size and the appearance, so the test fixes both.
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
         ] + extraArguments
+        if let timeZone { app.launchEnvironment["TZ"] = timeZone }
         XCUIDevice.shared.appearance = .light
         // The audit measures contrast and hit areas from the pixels, so the baseline is valid only at the native 3x
         // scale. An x86sim device with the fidelity "fast" draws at 2x and gives other results (UI check task 003).

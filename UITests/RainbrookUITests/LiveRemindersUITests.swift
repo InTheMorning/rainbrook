@@ -2,22 +2,37 @@ import XCTest
 
 final class LiveRemindersUITests: XCTestCase {
     func testBellAndNotificationsSettings() throws {
-        guard let app = try launchApp(extraArguments: ["-RainbrookUITestLiveReminders"]) else { return }
+        guard let app = try launchApp(
+            extraArguments: ["-RainbrookUITestLiveReminders"], timeZone: Self.zoneWithShortStart()
+        ) else { return }
         app.tabBars.buttons["Live"].firstMatch.tap()
         app.buttons["Music"].firstMatch.tap()
 
         let bell = app.switches["Notifications for Juniper Room Radio"].firstMatch
         XCTAssertTrue(bell.waitForExistence(timeout: 10))
-        let play = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Side Street Stereo")).firstMatch
+        let play = app.buttons["Play, Side Street Stereo"].firstMatch
         XCTAssertTrue(play.exists)
-        let add = app.buttons.matching(NSPredicate(format: "label == %@", "Add")).allElementsBoundByIndex.first {
-            $0.frame.minY <= bell.frame.midY && bell.frame.midY <= $0.frame.maxY
-        }
-        let addButton = try XCTUnwrap(add)
+        let addButton = app.buttons["Add, Juniper Room Radio"].firstMatch
+        XCTAssertTrue(addButton.exists)
+        XCTAssertTrue(app.links["Juniper Room Radio"].firstMatch.exists)
+        let added = app.descendants(matching: .any)["Added, Cedar Signal"].firstMatch
+        XCTAssertTrue(added.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Added"].exists)
         XCTAssertLessThan(play.frame.midX, bell.frame.midX)
         XCTAssertLessThan(bell.frame.midX, addButton.frame.midX)
+        let start = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Today 1:1")).firstMatch
+        XCTAssertTrue(start.exists, "The app does not use the time zone of the test. Then the clock changes the row height.")
+        // elementDetection gives an issue with no element for each visible row **Starting soon**. Each text of these rows has
+        // an element (measured 2026-12-31). These checks replace the type.
+        for title in ["Homegrown Hits", "The Sunday Groove", "Midnight on Vinyl"] {
+            XCTAssertTrue(app.staticTexts[title].firstMatch.exists, title)
+        }
+        for name in ["Homegrown Hits Radio", "Maple Loft Radio", "North Window FM"] {
+            XCTAssertTrue(app.links[name].firstMatch.exists, name)
+        }
+        XCTAssertTrue(app.staticTexts["Tomorrow 6:00\u{202F}PM"].firstMatch.exists)
         attachShot(of: app, name: "live-reminders-music")
-        try auditAccessibility(of: app, screen: "live-reminders-music")
+        try auditAccessibility(of: app, screen: "live-reminders-music", types: .all.subtracting(.elementDetection))
 
         app.buttons["My Stations"].firstMatch.tap()
         // musicindex ADR 0140 R-STATION-5: a station row has its state and the more button, and it has no bell.
@@ -29,8 +44,7 @@ final class LiveRemindersUITests: XCTestCase {
         XCTAssertTrue(app.buttons["addStation"].firstMatch.exists)
         XCTAssertFalse(app.switches["Notifications for Homegrown Test Show"].firstMatch.exists)
         attachShot(of: app, name: "live-reminders-stations")
-        // The start time of the row **Next** comes from the clock. "11:10 AM" makes two lines and "1:21 PM" makes one line.
-        // With one line, the edge of the next section shows behind the mini player and elementDetection gives an issue.
+        // The edge of the next section shows behind the mini player, and elementDetection gives an issue.
         try auditAccessibility(of: app, screen: "live-reminders-stations",
                                types: .all.subtracting(.elementDetection))
 
@@ -90,6 +104,15 @@ final class LiveRemindersUITests: XCTestCase {
         XCTAssertTrue(app.switches["notificationsArtists"].firstMatch.isEnabled)
         attachShot(of: app, name: "live-reminders-notifications")
         try auditAccessibility(of: app, screen: "live-reminders-notifications")
+    }
+
+    /// The time zone where the time is 0:31 now. Thus the first start text always has a short clock time, near "1:11 AM".
+    /// A longer clock time can make two lines, and then other rows are behind the mini player.
+    private static func zoneWithShortStart() -> String {
+        let minute = Int(Date().timeIntervalSince1970) / 60 % 1440
+        var offset = 31 - minute
+        if offset < -720 { offset += 1440 }
+        return String(format: "GMT%@%02d%02d", offset < 0 ? "-" : "+", abs(offset) / 60, abs(offset) % 60)
     }
 
     /// Opens the show page from the more button of a station row. The label of a row **Next** changes each minute, so

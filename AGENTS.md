@@ -73,14 +73,15 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   sections and the texts. The visual checks of the operator are open.
 - ADR 0058 items 75 to 95 (the Live tab has three segments and stations from a feed) apply musicindex ADR 0140.
   The crate `musicindex-api` holds the segments and the station rules. Swift keeps only the storage, the player and
-  the words. The Live tab shows the three segments, **Add** and the stations from a feed. A row of **Podcasts**
-  has icons and a link to the show (musicindex ADR 0140 R-LIVETAB-5,
-  [task](docs/tasks/live-look-task-001-podcast-rows.md)), and **Music** keeps the words. A station row has a cover, a
-  state line and only the more button (R-STATION-5, [task](docs/tasks/live-look-task-002-station-rows.md)). While the
-  list shows, the crate reads the feeds of the stations each 60 s (R-STATION-2). The show page and the release page have
+  the words. The Live tab shows the three segments, **Add** and the stations from a feed. **Music** and **Podcasts**
+  use the same row layout with icons and a link to the feed page (musicindex ADR 0140 R-LIVETAB-5,
+  [task](docs/tasks/live-look-task-004-music-rows.md)).
+  A station row has a cover, a state line and only the more button
+  (R-STATION-5, [task](docs/tasks/live-look-task-002-station-rows.md)). While the list shows, the crate reads the feeds
+  of the stations each 60 s (R-STATION-2). The show page and the release page have
   a bell when the feed has a live item (musicindex ADR 0172 R-PUSH-11 item 11). They show the live item in a live row
   with its own button (musicindex ADR 0140 R-LIVEROW-1, [task](docs/tasks/live-look-task-003-live-row.md)). The visual
-  checks on an iPhone are open. The words **Added** and **Off air** and the orchestrator choices of musicindex ADR 0140
+  checks on an iPhone are open. The word **Off air** and the orchestrator choices of musicindex ADR 0140
   are open for the operator.
 - The player shows the video of a source with a picture, in the cover square and in full screen (ADR 0058 items 97 to
   100 and item 110, musicindex ADR 0165 R-VIDEO-1 to R-VIDEO-4). A turn to landscape or a tap opens the full screen,

@@ -27,9 +27,9 @@ struct LiveView: View {
                     StationsSection(player: player, trackInfo: trackInfo, editorTarget: $stationEditorTarget)
                     followedSections
                 case .music:
-                    LiveCatalogSections(view: follows.liveTab.music, player: player, controls: .words)
+                    LiveCatalogSections(view: follows.liveTab.music, player: player)
                 case .podcasts:
-                    LiveCatalogSections(view: follows.liveTab.podcasts, player: player, controls: .icons)
+                    LiveCatalogSections(view: follows.liveTab.podcasts, player: player)
                 }
             }
             .earlyCoverList(earlyRows)
@@ -87,7 +87,7 @@ struct LiveView: View {
         case .music, .podcasts:
             let catalog = live.segment == .music ? live.music : live.podcasts
             guard catalog.note == nil else { return [] }
-            let width = live.segment == .podcasts ? LiveStationAddRow.iconRowArtwork : 44
+            let width = LiveStationAddRow.iconRowArtwork
             return LiveItemsSection.earlyRows(catalog.liveNow, section: "live", width: width)
                 + LiveItemsSection.earlyRows(catalog.startingSoon, section: "soon", width: width)
         }
@@ -123,7 +123,6 @@ struct LiveView: View {
 private struct LiveCatalogSections: View {
     let view: LiveSegmentView
     let player: RadioPlayer
-    let controls: LiveRowControls
 
     var body: some View {
         if let line = FilterStateText.line(view.filter) {
@@ -136,8 +135,8 @@ private struct LiveCatalogSections: View {
         if let note = view.note {
             Text(note).foregroundStyle(.textMuted)
         } else {
-            LiveItemsSection(title: appText("Live now"), rows: view.liveNow, player: player, controls: controls)
-            LiveItemsSection(title: appText("Starting soon"), rows: view.startingSoon, player: player, controls: controls, earlySection: "soon")
+            LiveItemsSection(title: appText("Live now"), rows: view.liveNow, player: player, controls: .icons)
+            LiveItemsSection(title: appText("Starting soon"), rows: view.startingSoon, player: player, controls: .icons, earlySection: "soon")
             if LiveTabModel.showsEmptyText(view) {
                 Text("Nothing is live or starting soon.").foregroundStyle(.textMuted)
             }
@@ -145,11 +144,11 @@ private struct LiveCatalogSections: View {
     }
 }
 
-/// The controls of a live row. musicindex ADR 0140 R-LIVETAB-5 gives the icons to **Podcasts** only.
+/// The controls of a live row.
 enum LiveRowControls {
-    /// The row plays, and it has no bell and no **Add**.
+    /// A row with playback as its only action.
     case playOnly
-    case words
+    /// The icons of **Music** and **Podcasts** (musicindex ADR 0140 R-LIVETAB-5).
     case icons
 }
 
@@ -173,7 +172,7 @@ struct LiveItemsSection: View {
                         if controls == .playOnly {
                             LiveItemPlaybackRow(row: row, player: player)
                         } else {
-                            LiveStationAddRow(row: row, player: player, showsIcons: controls == .icons)
+                            LiveStationAddRow(row: row, player: player)
                         }
                     }
                     .earlyCoverRow(row.id, section: earlySection)
@@ -190,7 +189,6 @@ private struct LiveStationAddRow: View {
 
     let row: LiveTabRow
     let player: RadioPlayer
-    let showsIcons: Bool
     @State private var error: String?
     @State private var adding = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -199,39 +197,20 @@ private struct LiveStationAddRow: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            if showsIcons { iconRow } else { wordRow }
+            iconRow
             if let error {
                 Text(error).foregroundStyle(Color.danger)
             }
         }
     }
 
-    private var wordRow: some View {
-        // At an accessibility text size, the controls are below the text. Else they break its words.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-        return layout {
-            LiveItemPlaybackRow(row: row, player: player)
-            // The bell target and the padding of Add give the space.
-            HStack(spacing: 0) {
-                bell
-                Button(action: add) {
-                    if row.added { Text("Added") } else { Text("Add") }
-                }
-                .buttonStyle(.borderless)
-                .disabled(row.added || adding)
-                .padding(.leading, 8)
-            }
-        }
-    }
-
-    /// musicindex ADR 0140 R-LIVETAB-5. A tap outside the controls and the show name plays, as in the other rows.
+    /// A tap outside the controls and the feed link plays the live item.
     private var iconRow: some View {
         HStack(alignment: .top, spacing: 12) {
             BrowserArtwork(cover: Cover(row.imageUrl, source: .index), color: ColorTokens.feed, size: Self.iconRowArtwork)
             VStack(alignment: .leading, spacing: 4) {
                 ExplicitTitle(title: Text(row.title).fontWeight(.medium).foregroundStyle(.primary), isExplicit: row.isExplicit)
-                if let feedTitle = row.feedTitle { showLink(feedTitle) }
+                if let feedTitle = row.feedTitle { feedLink(feedTitle) }
                 let layout = dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
                 layout {
@@ -247,7 +226,7 @@ private struct LiveStationAddRow: View {
         }
     }
 
-    private func showLink(_ title: String) -> some View {
+    private func feedLink(_ title: String) -> some View {
         Button { openRoute(.feed(feedGuid: row.feedGuid, title: title, group: row.group)) } label: {
             HStack(spacing: 6) {
                 Text(title).multilineTextAlignment(.leading)
@@ -366,7 +345,10 @@ private struct LiveRowTime: View {
                 Text(startTimeText(start: liveStartTime(start: start, now: context.date), language: appLanguage))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
+                    // Without this, the list can cut the text to one line at an accessibility text size.
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

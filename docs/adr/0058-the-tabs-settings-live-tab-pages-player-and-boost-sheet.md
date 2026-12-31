@@ -696,11 +696,14 @@ These items give the parts of Rainbrook.
     followed sections do (R-LIVETAB-2 items 5 and 6).
 81. A row has **Play** when `canPlay` is true (R-LIVETAB-3 item 1). A row shows the live dot and **Live now** only when
     `showsLiveDot` is true (R-LIVETAB-3 item 4).
-82. A row has **Add** when `added` is false, and **Added** when it is true (R-LIVETAB-3 items 2 and 3). **Add** sends
-    `AddFeed` to the crate station list with the feed GUID, the group, the live item GUID, the feed title and the image
-    of the row. With no feed title, it sends the title of the live item. **Added** is not active. The bell of item 125 is before **Add**.
-    In **Podcasts**, R-LIVETAB-5 gives the look: icons in the third line, and the show name is a link to the show page.
-    **Music** keeps the words.
+82. **Music** and **Podcasts** use the same row layout (R-LIVETAB-5). The third line has icons for **Play**, the bell
+    of item 125, and **Add** or **Added**. **Add** is a plus when `added == false`. **Added** is a check mark in
+    the accent color when `added == true`. A tap on the check mark has no effect (R-LIVETAB-3 items 2 and 3).
+
+    **Add** sends `AddFeed` to the crate station list. It includes the feed GUID, the group, the live item GUID, the
+    feed title and the image of the row. With no feed title, it sends the title of the live item.
+
+    The release name opens the release page. The show name opens the show page.
 83. After each change of the station list, the app sends `Stations` with `StationListView.feedGuids` to `LiveTabList`
     (api task 027, §The Live tab item 8).
 

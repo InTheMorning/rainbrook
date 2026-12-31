@@ -83,8 +83,10 @@ parameter `timeLimit` of `auditAccessibility` gives a screen a longer limit. XCT
 Thus the harness changes the private XCTest class `XCAXAuditConfiguration`, only in the test runner. If a new Xcode
 version does not have this class, the test stops with the error `NoTimeLimitSetting`.
 
-The audit of **My Stations** in `LiveRemindersUITests` leaves out `elementDetection`. The width of the start time of the
-row **Next** changes the row height. Thus the part of the next section that shows behind the mini player also changes.
+`LiveRemindersUITests` starts the app in a time zone where the time is 0:31. A longer clock time, such as "11:10 AM", can
+make two lines, and then other rows are behind the mini player. Its audits of **My Stations** and **Music** leave out
+`elementDetection`. On **Music**, that check gives an issue for each row **Starting soon**, but each text has an element.
+The test examines these elements by their names.
 
 Each screen also gives one `AUDIT-COUNT` line. Find the lines in the test log in the `out` folder of the
 `xctest_run` answer, or in the text attachments.

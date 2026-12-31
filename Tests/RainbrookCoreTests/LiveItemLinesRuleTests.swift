@@ -1,6 +1,6 @@
 import Foundation
 import MusicIndexFFI
-import RainbrookCore
+@testable import RainbrookCore
 import XCTest
 
 /// Parity step 2: checks the session selection for the live item overlay.
@@ -97,5 +97,34 @@ final class LiveItemLinesRuleTests: XCTestCase {
     func testAnEndedValueShowsTheLiveItemLines() {
         let track = TrackLines(title: "Song", artist: "Artist", artwork: nil, album: nil, date: nil)
         XCTAssertEqual(names.select(track: track, identity: nil, valueEnded: true), liveLines)
+    }
+
+    func testLiveCatalogFeedLinksOpenReleaseAndShowPages() throws {
+        let list = LiveTabList(baseUrl: UITestLaunchData.indexBase)
+        let now = Date(timeIntervalSince1970: 1_798_300_000)
+        let seconds = Int64(now.timeIntervalSince1970)
+        _ = list.update(event: .appResumed(nowMs: 100, unixSecs: seconds))
+        let effects = list.update(event: .open(feeds: [], nowMs: 100, unixSecs: seconds))
+        for case .send(let request, let path, nil) in effects {
+            let url = try XCTUnwrap(URL(string: path))
+            guard url.path.hasSuffix("/v1/live-items") else { continue }
+            let answer = try XCTUnwrap(UITestIndexHTTP.answer(url, liveReminders: true, now: now))
+            _ = list.update(event: .response(request: request, status: UInt16(answer.status), retryAfter: nil,
+                                             body: Data(answer.body.utf8), nowMs: 110))
+        }
+
+        let view = list.view(language: "en")
+        for rows in [view.music.liveNow, view.music.startingSoon] {
+            let row = try XCTUnwrap(rows.first)
+            let title = try XCTUnwrap(row.feedTitle)
+            XCTAssertEqual(BrowserRoute.feed(feedGuid: row.feedGuid, title: title, group: row.group),
+                           .release(feedGuid: row.feedGuid, title: title))
+        }
+        for rows in [view.podcasts.liveNow, view.podcasts.startingSoon] {
+            let row = try XCTUnwrap(rows.first)
+            let title = try XCTUnwrap(row.feedTitle)
+            XCTAssertEqual(BrowserRoute.feed(feedGuid: row.feedGuid, title: title, group: row.group),
+                           .podcast(target: .show(feedGuid: row.feedGuid, title: title)))
+        }
     }
 }

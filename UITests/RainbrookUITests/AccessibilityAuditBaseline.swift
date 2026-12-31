@@ -185,14 +185,16 @@ enum AccessibilityAuditBaseline {
         // The heading grows, but at the largest text size it is below the screen.
         .init(screen: "queue-select", type: "dynamicType", element: "48 '' 'Next from: Private Test Release'"),
 
-        // Live push task 002, frames 2 to 9 of the live reminders. In the four screens, the mini player has the issues
-        // of the screen "launch". On **Music**, the row of North Window FM: COVERED. AccessibilityAudit.swift writes
-        // DATE TIME for its start.
+        // In the Live reminders screens, the mini player has the issues of the screen "launch".
         .init(screen: "live-reminders-music", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'Test Station'"),
+        // The last two rows of **Starting soon** on **Music**: COVERED. AccessibilityAudit.swift writes DATE TIME for the
+        // start of the last row.
+        .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'Maple Loft Radio'"),
+        .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'Tomorrow 6:00\u{202F}PM'"),
+        .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'Midnight on Vinyl'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'North Window FM'"),
         .init(screen: "live-reminders-music", type: "contrast", element: "48 '' 'DATE TIME'"),
-        .init(screen: "live-reminders-music", type: "contrast", element: "9 '' 'Add'"),
         // The station rows have the issues of "live-my-stations". The line about the follows: COVERED.
         .init(screen: "live-reminders-stations", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-reminders-stations", type: "contrast",

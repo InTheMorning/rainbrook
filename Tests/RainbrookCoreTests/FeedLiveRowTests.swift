@@ -85,14 +85,16 @@ final class FeedLiveRowTests: XCTestCase {
     func testTheNodeOptionsWaitUntilTheAppIsActive() async throws {
         let http = FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: Data())],
                                       optionsAnswer: .init(status: 200, retryAfter: nil, body: Data("{}".utf8)))
-        let client = MusicIndexClient(http: http)
+        let scene = await SceneActivity(isActive: false)
+        let client = MusicIndexClient(http: http, scene: scene)
         let runner = ListRunner(list: FeedPage(baseUrl: defaultNode()), http: http)
-        await runner.sendState(of: SceneActivity(isActive: false))
+        await runner.sendState(of: scene)
         await runner.openPage(kind: .release, feedGuid: "f", group: .podcast, explicitItems: .showAll, client: client)
         try await Task.sleep(for: .milliseconds(50))
         let paused = await http.requestedURLs()
         XCTAssertEqual(paused, [])
-        await runner.sendState(of: SceneActivity(isActive: true))
+        await MainActor.run { scene.isActive = true }
+        await runner.sendState(of: scene)
         try await Task.sleep(for: .milliseconds(50))
         let resumed = await http.requestedURLs().map(\.absoluteString)
         XCTAssertEqual(resumed.count, 2)

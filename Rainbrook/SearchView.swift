@@ -274,7 +274,8 @@ struct SearchView: View {
                 list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http
             )
             if recentRunner == nil {
-                _ = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+                // The list needs the filter fields of the node.
+                _ = await follows.client.openNodeOptions()
                 await current.bindFilter(SavedCatalogFilter.shared)
                 await current.sendState(of: .shared)
                 guard !Task.isCancelled else { return }
@@ -292,10 +293,10 @@ struct SearchView: View {
             if runner == nil {
                 // The scope row has each scope before the node options arrive.
                 if search == nil { search = .first(baseUrl: follows.client.base.absoluteString) }
-                let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+                let capabilities = await follows.client.openNodeOptions()?.options
+                    ?? MusicIndexClient.defaultNodeOptions
                 guard !Task.isCancelled else { return }
                 options = capabilities.list
-                browse.recentTracks = capabilities.recentTracks
                 let current = SearchListRunner(http: follows.client.http, base: follows.client.base, options: capabilities.list)
                 await current.bindFilter(SavedCatalogFilter.shared)
                 runner = current
@@ -306,6 +307,14 @@ struct SearchView: View {
             for await view in await runner.views {
                 guard !Task.isCancelled else { break }
                 search = view
+            }
+        }
+        .task {
+            // ADR 0050 item 17: the node can get or lose the list of the newest tracks. A failed read gives no
+            // options, so it removes no tab.
+            for await view in await follows.client.nodeOptionsViews() {
+                guard !Task.isCancelled else { break }
+                if let options = view.options { browse.recentTracks = options.recentTracks }
             }
         }
         .task(id: request) {
@@ -347,10 +356,7 @@ struct SearchView: View {
                 if newPhase == .active { await podcastsRunner?.send(.appResumed(nowMs: SearchListRunner.nowMs())) }
                 else if oldPhase == .active { await podcastsRunner?.send(.appPaused) }
                 // ADR 0050 item 17: the node can get or lose the list of the newest tracks while the app runs.
-                if newPhase == .active {
-                    let now = ProcessInfo.processInfo.systemUptime
-                    browse.recentTracks = await follows.client.refreshNodeOptions(now: now).recentTracks
-                }
+                if newPhase == .active { await follows.client.reloadNodeOptions() }
             }
         }
     }
@@ -376,7 +382,7 @@ struct SearchView: View {
     private func showArtistList(of tab: BrowseTab, show: (ArtistBrowseView) -> Void) async {
         var current = artistLists.runner(for: tab)
         if current == nil {
-            let capabilities = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+            let capabilities = await follows.client.openNodeOptions()?.options ?? MusicIndexClient.defaultNodeOptions
             guard !Task.isCancelled else { return }
             current = await artistLists.open(tab, baseUrl: follows.client.base.absoluteString,
                                              options: capabilities, http: follows.client.http,

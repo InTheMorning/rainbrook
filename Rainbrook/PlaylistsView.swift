@@ -93,9 +93,8 @@ struct PlaylistsView: View {
     }
 
     private func readPublicData() async {
-        let options = await follows.client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
-        guard !Task.isCancelled else { return }
-        library.send(.nodeOptions(options: options))
+        guard let view = await follows.client.openNodeOptions(), !Task.isCancelled else { return }
+        library.send(.nodeOptions(options: view.options ?? MusicIndexClient.defaultNodeOptions))
         // This function starts each request of the public playlists, so each new model gets the toggle here.
         library.send(.publicPlaylistsFilter(on: SavedCatalogFilter.shared.appliesToPublicPlaylists))
         library.send(.readPublicData(nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970)))

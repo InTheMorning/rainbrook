@@ -13,7 +13,7 @@ final class MusicIndexAPITests: XCTestCase {
 
     func testPrivateKeysNeverReachHTTP() async throws {
         let http = FakeMusicIndexHTTP(Array(repeating: response(status: 200, body: "{}"), count: 4))
-        let client = MusicIndexClient(http: http)
+        let client = MusicIndexClient(http: http, scene: await SceneActivity(isActive: true))
         do {
             _ = try await client.playFeed(guid: "private:feed", group: .music, now: 0)
             XCTFail("A private key must not reach HTTP")
@@ -41,7 +41,7 @@ final class MusicIndexAPITests: XCTestCase {
             response(status: 429, retryAfter: "12"),
             response(status: 200, body: #"{"data":{"feed_guid":"f","title":"Feed"}}"#)
         ])
-        let client = MusicIndexClient(http: http)
+        let client = MusicIndexClient(http: http, scene: await SceneActivity(isActive: true))
         do {
             _ = try await client.playFeed(guid: "f", group: .music, now: 100)
             XCTFail("Expected 429 stop")
@@ -59,7 +59,7 @@ final class MusicIndexAPITests: XCTestCase {
         XCTAssertEqual(callsAtLimit, 2)
 
         let fallback = FakeMusicIndexHTTP([response(status: 429, retryAfter: nil)])
-        let fallbackClient = MusicIndexClient(http: fallback)
+        let fallbackClient = MusicIndexClient(http: fallback, scene: await SceneActivity(isActive: true))
         do {
             _ = try await fallbackClient.playFeed(guid: "f", group: .music, now: 50)
             XCTFail("Expected fallback stop")
@@ -67,14 +67,14 @@ final class MusicIndexAPITests: XCTestCase {
     }
 
     func testStatusErrorThrowsAndABodyWithNoDataGivesNil() async throws {
-        let statusClient = MusicIndexClient(http: FakeMusicIndexHTTP([response(status: 500)]))
+        let statusClient = MusicIndexClient(http: FakeMusicIndexHTTP([response(status: 500)]), scene: await SceneActivity(isActive: true))
         do {
             _ = try await statusClient.playFeed(guid: "f", group: .music, now: 0)
             XCTFail("Expected status error")
         } catch { XCTAssertEqual(error as? MusicIndexError, .status(500)) }
 
         // The crate reads the body (musicindex ADR 0117 R-CORE-1). A body that is not JSON gives no feed.
-        let decodeClient = MusicIndexClient(http: FakeMusicIndexHTTP([response(status: 200, body: "not json")]))
+        let decodeClient = MusicIndexClient(http: FakeMusicIndexHTTP([response(status: 200, body: "not json")]), scene: await SceneActivity(isActive: true))
         let feed = try await decodeClient.playFeed(guid: "f", group: .music, now: 0)
         XCTAssertNil(feed)
     }
@@ -114,7 +114,7 @@ extension MusicIndexAPITests {
     func testTrackValueReadsTheLibURLAndDecodesTheFixture() async throws {
         let body = try fixture("track-payment-routes")
         let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
-        let client = MusicIndexClient(http: http)
+        let client = MusicIndexClient(http: http, scene: await SceneActivity(isActive: true))
 
         let (value, media) = await client.trackValue(
             feedGuid: "feed", trackGuid: "track", group: .music, playID: "play-1", now: 0
@@ -135,7 +135,7 @@ extension MusicIndexAPITests {
         let client = MusicIndexClient(http: FakeMusicIndexHTTP([
             .init(status: 500, retryAfter: nil, body: Data()),
             .init(status: 429, retryAfter: "12", body: Data())
-        ]))
+        ]), scene: await SceneActivity(isActive: true))
         let failed = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
         XCTAssertNil(failed.value)
         XCTAssertNil(failed.media)
@@ -170,7 +170,7 @@ extension MusicIndexAPITests {
         let http = FakeMusicIndexHTTP([withValue, withoutValue, unreadableValue, unreadableMedia].map {
             .init(status: 200, retryAfter: nil, body: $0)
         })
-        let client = MusicIndexClient(http: http)
+        let client = MusicIndexClient(http: http, scene: await SceneActivity(isActive: true))
         let both = await client.trackValue(feedGuid: "feed", trackGuid: "track", group: .music, playID: "p", now: 0)
         XCTAssertEqual(both.value?.hasValue, true)
         XCTAssertEqual(both.media?.versions.firstSource, url)
@@ -228,7 +228,7 @@ extension MusicIndexAPITests {
         XCTAssertNotNil(value?.payload)
 
         func kept(_ answer: FakeMusicIndexHTTP.Answer) async -> (feed: PlayFeed?, value: BoostPlayValue?) {
-            let client = MusicIndexClient(http: FakeMusicIndexHTTP([answer]))
+            let client = MusicIndexClient(http: FakeMusicIndexHTTP([answer]), scene: await SceneActivity(isActive: true))
             let feed = (try? await client.playFeed(guid: "f", group: .music, now: 0)) ?? nil
             let values = BoostPlayValues()
             XCTAssertTrue(values.start(playId: "p"))
@@ -256,7 +256,7 @@ extension MusicIndexAPITests {
     /// track title (musicindex ADR 0117 R-CORE-1). A 404 gives no feed rows.
     func testTheInfoMenuFeedRowsComeFromA200FeedRead() async throws {
         let feedBody = try fixture("feed")
-        let client = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: feedBody)]))
+        let client = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: feedBody)]), scene: await SceneActivity(isActive: true))
         let feed = try await client.playFeed(guid: "f", group: .music, now: 0)
         let state = infoMenuState(input: .player(song: nil, trackTitle: "Track", feedGuid: "f", feed: feed,
                                                  supportLinks: [], station: nil), language: "en")
@@ -267,7 +267,7 @@ extension MusicIndexAPITests {
         XCTAssertTrue(actions.contains(.openUrl(url: "https://njump.me/npub1...")))
         XCTAssertTrue(group.entries.map(\.label).contains("Website: artist.example.com"))
 
-        let missing = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: feedBody)]))
+        let missing = MusicIndexClient(http: FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: feedBody)]), scene: await SceneActivity(isActive: true))
         let missingFeed = try? await missing.playFeed(guid: "f", group: .music, now: 0)
         let none = infoMenuState(input: .player(song: nil, trackTitle: "Track", feedGuid: "f", feed: missingFeed ?? nil,
                                                 supportLinks: [], station: nil), language: "en")

@@ -133,6 +133,10 @@ private struct BrowserPage: View {
     @State private var artistView: RecentFeedsView?
     @State private var loadRevision = 0
     @State private var isUnavailable = false
+    /// The reason of a failed options read on an artist name page.
+    @State private var optionsFailure: String?
+    /// The node has no list of an artist name, so a new try cannot help.
+    @State private var lacksArtistList = false
     @State private var isLoading = false
     @State private var placedReleaseSection = false
     @State private var artistDemand = ArtistRowDemand()
@@ -388,7 +392,12 @@ private struct BrowserPage: View {
         }
         switch route {
         case .artistName(let key, _, _):
-            guard let artistRunner else { loadRevision += 1; return }
+            guard let artistRunner else {
+                // The load task follows the options read, so it gets the answer.
+                if optionsFailure != nil { _ = await follows.client.openNodeOptions() }
+                else { await follows.client.reloadNodeOptions() }
+                return
+            }
             await artistRunner.send(.closed)
             await artistRunner.send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
         default: await load()
@@ -397,13 +406,14 @@ private struct BrowserPage: View {
 
     /// The reason of a failed index read. The error row shows it with **Try Again**.
     private var loadFailure: String? {
-        page?.state.failureText ?? (isUnavailable ? appText("musicindex is not available") : nil)
+        page?.state.failureText ?? optionsFailure ?? (isUnavailable ? appText("musicindex is not available") : nil)
     }
 
     @ViewBuilder
     private var pageContent: some View {
         if let view = artistView, let line = FilterStateText.line(view.filter) { Text(line).foregroundStyle(.textMuted) }
         if let loadFailure { LoadFailureRow(text: loadFailure) { Task { await refresh() } } }
+        if lacksArtistList { LoadFailureRow(text: appText("musicindex is not available")) }
 
         if let failure { Text(failure).onAppear { AccessibilityNotification.Announcement(failure).post() } }
         if let error = library.error { Text(error).foregroundStyle(Color(token: ColorTokens.danger)) }
@@ -728,6 +738,7 @@ private struct BrowserPage: View {
         guard case .artistName(let key, _, _) = route, artistView?.hasMore == true else { return shown }
         let runner = ListRunner(list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
         await runner.bindFilter(SavedCatalogFilter.shared)
+        await runner.follow(.shared)
         let updates = await runner.views
         await runner.send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
         var guids = shown
@@ -858,7 +869,6 @@ private struct BrowserPage: View {
         showsAll = false
         isLoading = artistView?.rows.isEmpty ?? true
         defer { if !Task.isCancelled { isLoading = false } }
-        let now = ProcessInfo.processInfo.systemUptime
         do {
             if let open = pageOpen {
                 if let pageRunner { await pageRunner.send(.closed) }
@@ -882,9 +892,9 @@ private struct BrowserPage: View {
                 if let artistRunner {
                     runner = artistRunner
                 } else {
-                    let options = await follows.client.readNodeOptions(now: now)
+                    let hasList = await waitsForArtistList()
                     try Task.checkCancellation()
-                    guard options.artistNewest else { isUnavailable = true; return }
+                    guard hasList else { return }
                     runner = ListRunner(list: RecentFeedsList(baseUrl: follows.client.base.absoluteString), http: follows.client.http)
                     artistRunner = runner
                 }
@@ -906,6 +916,26 @@ private struct BrowserPage: View {
         } catch {
             if !Task.isCancelled { isUnavailable = true }
         }
+    }
+
+    /// Follows the options read until the node has the list of an artist name (musicindex ADR 0125 R-API-4).
+    /// A later good answer, for example after the app comes back, then opens the list. False when the task stops.
+    private func waitsForArtistList() async -> Bool {
+        // The views end when the node changes. The page stays open in the Library tab, so it then follows the new node.
+        while !Task.isCancelled {
+            let views = await follows.client.nodeOptionsViews()
+            let opening = Task { _ = await follows.client.openNodeOptions() }
+            defer { opening.cancel() }
+            for await view in views {
+                guard !Task.isCancelled else { return false }
+                lacksArtistList = view.options.map { !$0.artistNewest } ?? false
+                if case .failed(let text, _) = view.state { optionsFailure = text } else { optionsFailure = nil }
+                isUnavailable = false
+                isLoading = view.options == nil && optionsFailure == nil
+                if view.options?.artistNewest == true { return true }
+            }
+        }
+        return false
     }
 }
 

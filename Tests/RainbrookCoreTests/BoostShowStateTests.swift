@@ -326,7 +326,7 @@ final class BoostShowStateTests: XCTestCase {
         XCTAssertEqual(payload(podcastJSON).group, "podcast")
         for (json, path) in [(podcastJSON, "/podcast/v1/feeds/song-feed"), (songPayloadJSON, "/v1/feeds/song-feed")] {
             let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
-            let client = MusicIndexClient(http: http)
+            let client = MusicIndexClient(http: http, scene: await SceneActivity(isActive: true))
             let state = BoostShowState { guid, group in
                 (try? await client.playFeed(guid: guid, group: group, now: 0)) ?? nil
             }
@@ -348,7 +348,7 @@ final class BoostShowStateTests: XCTestCase {
         XCTAssertNil(trackSongSelect(queue: nil, title: "", payload: dead))
         XCTAssertEqual(relayPayloadGroup(payload: dead), .podcast)
         let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
-        let client = MusicIndexClient(http: http)
+        let client = MusicIndexClient(http: http, scene: await SceneActivity(isActive: true))
         let state = BoostShowState { guid, group in
             (try? await client.playFeed(guid: guid, group: group, now: 0)) ?? nil
         }

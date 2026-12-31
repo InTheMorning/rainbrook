@@ -34,6 +34,26 @@ private actor BatchHTTP: MusicIndexHTTP {
     func history() -> [Call] { recorded }
 }
 
+private final class ProbeList: CrateList, @unchecked Sendable {
+    enum Event: Equatable, Sendable { case open, networkFailed, closed, other }
+    private let lock = NSLock()
+    private var received: [Event] = []
+
+    func events() -> [Event] { lock.withLock { received } }
+    func update(event: Event) -> [ListEffect] {
+        lock.withLock { received.append(event) }
+        return event == .open ? [.send(request: 1, url: "https://node.example/probe", body: nil)] : []
+    }
+    func view(language: String) {}
+    static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                         unixSecs: Int64) -> Event { .other }
+    static func networkFailed(request: UInt64) -> Event { .networkFailed }
+    static func clock(nowMs: UInt64, unixSecs: Int64) -> Event { .other }
+    static func filter(_ filter: ListFilter) -> Event? { nil }
+    static var closed: Event { .closed }
+    static func isClosed(_ event: Event) -> Bool { event == .closed }
+}
+
 private final class BatchClock: @unchecked Sendable {
     private let lock = NSLock()
     private var value: UInt64 = 1_000
@@ -167,6 +187,10 @@ final class BatchTrackReadTests: XCTestCase {
             await http.answer(await calls.next()!, body: try group(0..<100))
             let second = await calls.next()!
             await http.fail(second)
+            // musicindex ADR 0125 R-API-4: the crate sends a read again one time after a transport error.
+            let repeated = await calls.next()!
+            XCTAssertEqual(repeated.body, second.body)
+            await http.fail(repeated)
             while let view = await views.next() {
                 guard case .failed = view.state else { continue }
                 XCTAssertEqual(view.items.count, 100)
@@ -202,7 +226,7 @@ final class BatchTrackReadTests: XCTestCase {
     func testPagesOpenWhileOptionsArePendingAndShareSuccessfulRead() async throws {
         let http = BatchHTTP()
         var calls = http.calls.makeAsyncIterator()
-        let client = MusicIndexClient(http: http, base: base)
+        let client = MusicIndexClient(http: http, base: base, scene: await SceneActivity(isActive: true))
         let first = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
         let second = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
         await first.openPage(kind: .release, feedGuid: "a", group: .music, explicitItems: .showAll, client: client)
@@ -213,8 +237,8 @@ final class BatchTrackReadTests: XCTestCase {
         XCTAssertEqual(Set(initial.filter { $0.id != optionsCall.id }.map(\.url.path)), ["/v1/feeds/a", "/v1/feeds/b"])
         await first.send(.closed)
         await http.answer(optionsCall, body: Data(#"{"capabilities":["track_batch"]}"#.utf8))
-        let options = await client.readNodeOptions(now: 0)
-        XCTAssertTrue(options.trackBatch)
+        let options = await client.openNodeOptions()?.options
+        XCTAssertEqual(options?.trackBatch, true)
         let third = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
         await third.openPage(kind: .release, feedGuid: "c", group: .music, explicitItems: .showAll, client: client)
         let thirdCall = await calls.next()!
@@ -223,62 +247,216 @@ final class BatchTrackReadTests: XCTestCase {
         await third.send(.closed)
         for call in initial where call.id != optionsCall.id { await http.answer(call, status: 500) }
         await http.answer(thirdCall, status: 500)
-        _ = await client.readNodeOptions(now: 0)
+        _ = await client.openNodeOptions()
         let history = await http.history()
         XCTAssertEqual(history.filter { $0.url == optionsCall.url }.count, 1)
     }
 
-    func testOptionsFailureCanRetryAnd429KeepsPause() async throws {
-        for failure in [0, 500, 429] {
-            let http = BatchHTTP()
-            var calls = http.calls.makeAsyncIterator()
-            let client = MusicIndexClient(http: http, base: base)
-            let read = Task { await client.readNodeOptions(now: 10) }
-            let call = await calls.next()!
-            if failure == 0 { await http.fail(call) }
-            else { await http.answer(call, status: failure, retryAfter: "5") }
-            let fallback = await read.value
-            XCTAssertFalse(fallback.trackBatch)
-            if failure == 429 {
-                _ = await client.readNodeOptions(now: 12)
-                let history = await http.history()
-                XCTAssertEqual(history.count, 1)
-            }
-            let retry = Task { await client.readNodeOptions(now: 16) }
-            await http.answer(await calls.next()!, body: Data(#"{"capabilities":["track_batch"]}"#.utf8))
-            let options = await retry.value
-            XCTAssertTrue(options.trackBatch)
-            _ = await client.readNodeOptions(now: 20)
-            let history = await http.history()
-            XCTAssertEqual(history.count, 2)
-        }
+    private static let ruleMessage = "musicindex ADR 0125 R-API-4: the crate owns the rules of the options read."
+
+    private func activeClient(_ http: any MusicIndexHTTP, savedFilter: SavedCatalogFilter? = nil) async -> MusicIndexClient {
+        MusicIndexClient(http: http, base: base, savedFilter: savedFilter, scene: await SceneActivity(isActive: true))
+    }
+
+    private func failure(_ view: NodeOptionsView?) -> ReadFailure? {
+        if case .failed(_, let failure) = view?.state { failure } else { nil }
+    }
+
+    /// Lets the tasks run that could send a request. A test of "no request" needs this time.
+    private func settle() async throws { try await Task.sleep(for: .milliseconds(50)) }
+
+    private let batchOptions = Data(#"{"capabilities":["track_batch"]}"#.utf8)
+
+    func testATransportErrorRepeatsTheOptionsReadOneTime() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let client = await activeClient(http)
+        let read = Task { await client.openNodeOptions() }
+        await http.fail(await calls.next()!)
+        await http.fail(await calls.next()!)
+        let view = await read.value
+        XCTAssertEqual(failure(view), .transport, Self.ruleMessage)
+        try await settle()
+        let history = await http.history()
+        XCTAssertEqual(history.count, 2, Self.ruleMessage)
+    }
+
+    func testAnErrorStatusDoesNotRepeatTheOptionsRead() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let client = await activeClient(http)
+        let read = Task { await client.openNodeOptions() }
+        await http.answer(await calls.next()!, status: 500)
+        let view = await read.value
+        XCTAssertEqual(failure(view), .answer, Self.ruleMessage)
+        try await settle()
+        let history = await http.history()
+        XCTAssertEqual(history.count, 1, Self.ruleMessage)
     }
 
     /// ADR 0050 item 17: the node can get or lose a capability while the app runs.
-    func testRefreshReadsOptionsAgainAndKeepsThemAfterAFailure() async throws {
+    func testAReloadReadsOptionsAgainAndKeepsThemAfterAFailure() async throws {
         let with = Data(#"{"capabilities":["recent_tracks"]}"#.utf8)
         let without = Data(#"{"capabilities":[]}"#.utf8)
         let http = BatchHTTP()
         var calls = http.calls.makeAsyncIterator()
-        let client = MusicIndexClient(http: http, base: base)
+        let client = await activeClient(http)
+        var views = await client.nodeOptionsViews().makeAsyncIterator()
+        let open = Task { await client.openNodeOptions() }
+        await http.answer(await calls.next()!, body: without)
+        _ = await open.value
+        while let view = await views.next(), view.state != .known || view.isReading {}
         let unreadable = Data("<html>".utf8)
-        for (body, status, expected) in [(without, 200, false), (with, 200, true), (without, 500, true),
-                                         (unreadable, 200, true), (without, 200, false)] {
-            let read = Task { await client.refreshNodeOptions(now: 0) }
+        for (body, status, expected) in [(with, 200, true), (without, 500, true), (unreadable, 200, true),
+                                         (without, 200, false)] {
+            await client.reloadNodeOptions()
             await http.answer(await calls.next()!, status: status, body: body)
-            let options = await read.value
-            XCTAssertEqual(options.recentTracks, expected)
-            let known = await client.readNodeOptions(now: 0)
-            XCTAssertEqual(known, options)
+            while let view = await views.next(), !view.isReading {}
+            var last: NodeOptionsView?
+            while let view = await views.next() {
+                last = view
+                if !view.isReading { break }
+            }
+            XCTAssertEqual(last?.state, .known, Self.ruleMessage)
+            XCTAssertEqual(last?.options?.recentTracks, expected, Self.ruleMessage)
+            let known = await client.knownNodeOptions()
+            XCTAssertEqual(known, last?.options, Self.ruleMessage)
         }
         let history = await http.history()
         XCTAssertEqual(history.count, 5)
     }
 
+    func testTwoCallersShareOneReadAndACanceledCallerDoesNotStopIt() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let client = await activeClient(http)
+        let canceled = Task { await client.openNodeOptions() }
+        let call = await calls.next()!
+        let second = Task { await client.openNodeOptions() }
+        try await settle()
+        canceled.cancel()
+        let none = await canceled.value
+        XCTAssertNil(none, Self.ruleMessage)
+        await http.answer(call, body: batchOptions)
+        let view = await second.value
+        XCTAssertEqual(view?.options?.trackBatch, true, Self.ruleMessage)
+        let history = await http.history()
+        XCTAssertEqual(history.count, 1, Self.ruleMessage)
+    }
+
+    func testALateAnswerOfTheOldNodeChangesNothing() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let filter = await SavedCatalogFilter(defaults: UserDefaults(suiteName: "node-change-\(UUID())")!)
+        let client = await activeClient(http, savedFilter: filter)
+        let body = Data(#"{"capabilities":["track_batch"],"list_filters":{"feeds/recent":{"feed":["not_host"]}}}"#.utf8)
+        let open = Task { await client.openNodeOptions() }
+        await http.answer(await calls.next()!, body: body)
+        let old = await open.value
+        let defaults = MusicIndexClient.defaultNodeOptions.filterFields
+        var fields = await filter.fields
+        XCTAssertEqual(fields, old?.options?.filterFields)
+        XCTAssertNotEqual(fields, defaults)
+
+        await client.reloadNodeOptions()
+        let late = await calls.next()!
+        await client.setBase(URL(string: "https://other.example")!)
+        fields = await filter.fields
+        XCTAssertEqual(fields, defaults, Self.ruleMessage)
+        await http.answer(late, body: body)
+        try await settle()
+        fields = await filter.fields
+        XCTAssertEqual(fields, defaults, Self.ruleMessage)
+        let known = await client.knownNodeOptions()
+        XCTAssertNil(known, Self.ruleMessage)
+    }
+
+    /// A page that stays open at a node change follows the options of the new node.
+    func testTheViewsEndAtANodeChangeAndTheNextViewsFollowTheNewNode() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let client = await activeClient(http)
+        let views = await client.nodeOptionsViews()
+        let open = Task { await client.openNodeOptions() }
+        await http.answer(await calls.next()!, status: 500)
+        _ = await open.value
+        await client.setBase(URL(string: "https://other.example")!)
+        for await _ in views {}
+
+        var next = await client.nodeOptionsViews().makeAsyncIterator()
+        let again = Task { await client.openNodeOptions() }
+        let call = await calls.next()!
+        XCTAssertEqual(call.url.host, "other.example", Self.ruleMessage)
+        await http.answer(call, body: batchOptions)
+        var last: NodeOptionsView?
+        while let view = await next.next() {
+            last = view
+            if view.state == .known { break }
+        }
+        XCTAssertEqual(last?.options?.trackBatch, true, Self.ruleMessage)
+        _ = await again.value
+    }
+
+    func testAReadThatFailedInTransportGoesOutAgainAtTheResume() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let scene = await SceneActivity(isActive: true)
+        let client = MusicIndexClient(http: http, base: base, scene: scene)
+        var views = await client.nodeOptionsViews().makeAsyncIterator()
+        let open = Task { await client.openNodeOptions() }
+        await http.fail(await calls.next()!)
+        await http.fail(await calls.next()!)
+        let failed = await open.value
+        XCTAssertEqual(failure(failed), .transport)
+        await MainActor.run { scene.isActive = false }
+        await MainActor.run { scene.isActive = true }
+        await http.answer(await calls.next()!, body: batchOptions)
+        var last: NodeOptionsView?
+        while let view = await views.next() {
+            last = view
+            if view.state == .known { break }
+        }
+        XCTAssertEqual(last?.options?.trackBatch, true, Self.ruleMessage)
+    }
+
+    func testNoSecondReadGoesOutWhileTheSceneIsNotActive() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let scene = await SceneActivity(isActive: true)
+        let client = MusicIndexClient(http: http, base: base, scene: scene)
+        let open = Task { await client.openNodeOptions() }
+        let first = await calls.next()!
+        await MainActor.run { scene.isActive = false }
+        try await settle()
+        await http.fail(first)
+        try await settle()
+        var history = await http.history()
+        XCTAssertEqual(history.count, 1, "musicindex ADR 0125 R-API-4 and R-VIEW-3 item 3: no request while paused.")
+        await MainActor.run { scene.isActive = true }
+        await http.answer(await calls.next()!, body: batchOptions)
+        let view = await open.value
+        XCTAssertEqual(view?.options?.trackBatch, true, Self.ruleMessage)
+        history = await http.history()
+        XCTAssertEqual(history.count, 2)
+    }
+
+    func testACanceledReadSendsNoNetworkFailure() async throws {
+        let http = BatchHTTP()
+        var calls = http.calls.makeAsyncIterator()
+        let list = ProbeList()
+        let runner = ListRunner(list: list, http: http)
+        await runner.send(.open)
+        let call = await calls.next()!
+        await runner.send(.closed)
+        await http.fail(call)
+        try await settle()
+        XCTAssertEqual(list.events(), [.open, .closed], Self.ruleMessage)
+    }
+
     func testPageAfterFailedOptionsReadsThemAgain() async throws {
         let http = BatchHTTP()
         var calls = http.calls.makeAsyncIterator()
-        let client = MusicIndexClient(http: http, base: base)
+        let client = MusicIndexClient(http: http, base: base, scene: await SceneActivity(isActive: true))
         for guid in ["a", "b"] {
             let runner = ListRunner(list: FeedPage(baseUrl: base.absoluteString), http: http)
             await runner.openPage(kind: .release, feedGuid: guid, group: .music, explicitItems: .showAll, client: client)
@@ -289,11 +467,11 @@ final class BatchTrackReadTests: XCTestCase {
             await http.answer(read, status: guid == "a" ? 500 : 200,
                               body: Data(#"{"capabilities":["track_batch"]}"#.utf8))
             if guid == "a" {
-                // A direct call could join the first read. Wait until the client ends it.
-                while await client.isReadingNodeOptions { await Task.yield() }
+                // A direct call would start a new read. Wait until the runner gets the failed read.
+                while await runner.isReadingPageOptions { await Task.yield() }
             } else {
-                let options = await client.readNodeOptions(now: 0)
-                XCTAssertTrue(options.trackBatch)
+                let options = await client.openNodeOptions()?.options
+                XCTAssertEqual(options?.trackBatch, true)
             }
             await runner.send(.closed)
             for call in pair where call.id != read.id { await http.answer(call, status: 500) }
@@ -306,10 +484,10 @@ final class BatchTrackReadTests: XCTestCase {
         for known in [true, false] {
             let http = BatchHTTP()
             var calls = http.calls.makeAsyncIterator()
-            let client = MusicIndexClient(http: http, base: base)
+            let client = MusicIndexClient(http: http, base: base, scene: await SceneActivity(isActive: true))
             let capability = Data(#"{"capabilities":["track_batch"]}"#.utf8)
             if known {
-                let read = Task { await client.readNodeOptions(now: 0) }
+                let read = Task { await client.openNodeOptions() }
                 await http.answer(await calls.next()!, body: capability)
                 _ = await read.value
             }
@@ -361,8 +539,8 @@ final class BatchTrackReadTests: XCTestCase {
     func testFailedBatchStopsLibraryAdd() async throws {
         let http = BatchHTTP()
         var calls = http.calls.makeAsyncIterator()
-        let client = MusicIndexClient(http: http, base: base)
-        let read = Task { await client.readNodeOptions(now: 0) }
+        let client = MusicIndexClient(http: http, base: base, scene: await SceneActivity(isActive: true))
+        let read = Task { await client.openNodeOptions() }
         await http.answer(await calls.next()!, body: Data(#"{"capabilities":["track_batch"]}"#.utf8))
         _ = await read.value
         let add = Task { try await client.libraryItems(for: .releaseFeed(feedGuid: "f", group: .music)) }
@@ -433,6 +611,7 @@ final class BatchTrackReadTests: XCTestCase {
         clock.set(8_000)
         await timer.wake()
         await http.fail(await calls.next()!)
+        await http.fail(await calls.next()!)
         let failed = try await next { if case .failed = $0.state { true } else { false } }
         expectNoReleaseAction(failed, stored: stored)
 
@@ -500,6 +679,7 @@ final class BatchTrackReadTests: XCTestCase {
             _ = await waits.next()
             clock.set(8_000)
             await timer.wake()
+            await http.fail(await calls.next()!)
             await http.fail(await calls.next()!)
             let failed = try await next { if case .failed = $0.state { true } else { false } }
             XCTAssertFalse(canSave(failed))

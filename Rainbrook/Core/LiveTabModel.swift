@@ -49,7 +49,7 @@ public final class LiveTabModel {
 
     /// The first request of the list needs the filter fields of the node, so the list opens after the node options.
     private func open(feeds: @MainActor () -> [String], stationFeeds: @MainActor () -> [String]) async {
-        _ = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+        _ = await client.openNodeOptions()
         guard !Task.isCancelled else { return }
         await runner.bindFilter(filter)
         await runner.sendState(of: scene)

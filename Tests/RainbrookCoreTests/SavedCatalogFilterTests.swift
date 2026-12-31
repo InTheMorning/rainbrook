@@ -150,7 +150,7 @@ extension SavedCatalogFilterTests {
     /// ADR 0042 item 12: the panel shows the failure of the current name request, and only that failure.
     func testNamesFailureRequiresTheCurrentFailedRequest() {
         let options = SearchPlanOptions(sendExclusionsOnly: true, searchMedium: true, searchRoleFilter: true)
-        let failed = ListState.failed(text: "A crate text")
+        let failed = ListState.failed(text: "A crate text", failure: .transport)
         let text = "Names from Music Index did not load. The next change of the text tries again."
         let release = SearchFields(text: "release:zz", cursor: 10, options: options)
         XCTAssertEqual(FilterStateText.namesFailureLine(failed, isCurrentRequest: true, fields: release), text)

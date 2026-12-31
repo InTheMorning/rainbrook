@@ -82,7 +82,7 @@ final class StationsModel {
             case .offAir:
                 close(playRequest.finish())
                 RadioPlayer.shared.stationUnavailable(appText("Off air"))
-            case .failed(let text):
+            case .failed(let text, _):
                 close(playRequest.finish())
                 RadioPlayer.shared.stationUnavailable(text)
             default: break

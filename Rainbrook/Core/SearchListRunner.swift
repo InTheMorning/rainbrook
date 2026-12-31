@@ -45,12 +45,13 @@ public actor ListRunner<List: CrateList> {
         return stream
     }
 
+    /// The view of the list now.
+    public var view: List.View { list.view(language: appLanguage) }
+
+    private var sceneTask: Task<Void, Never>?
     private var pageOptionsTask: Task<Void, Never>?
     /// True until the list has the options that an open event waits for. The tests wait for its end.
     var isReadingPageOptions: Bool { pageOptionsTask != nil }
-    /// The app is not active, so an options read waits (musicindex ADR 0125 R-VIEW-3 item 3).
-    private var isPaused = false
-    private var waitingOptionsRead: (client: MusicIndexClient, event: @Sendable (NodeOptions) -> List.Event)?
     private var position = ListPosition()
     /// Changes at each open and each close of a page. An open that waited can then find a later event.
     private var pageOpening: UInt64 = 0
@@ -79,6 +80,7 @@ public actor ListRunner<List: CrateList> {
     }
 
     deinit {
+        sceneTask?.cancel()
         filterTask?.cancel()
         pageOptionsTask?.cancel()
         for task in operations.values { task.cancel() }
@@ -111,8 +113,31 @@ public actor ListRunner<List: CrateList> {
         continueAtEdges()
         continuation?.yield(list.view(language: appLanguage))
         if List.isClosed(event) {
+            sceneTask?.cancel()
+            sceneTask = nil
             cancelOperations()
         }
+    }
+
+    /// Applies the current state of the scene and then each change, until the list closes or stops.
+    func follow(_ scene: SceneActivity, paused: List.Event?,
+                resumed: @escaping @Sendable (_ nowMs: UInt64, _ unixSecs: Int64) -> List.Event) async {
+        guard !stopped, sceneTask == nil else { return }
+        let (isActive, changes) = await scene.subscription()
+        guard !stopped, sceneTask == nil else { return }
+        sceneChanged(isActive: isActive, paused: paused, resumed: resumed)
+        sceneTask = Task { [weak self] in
+            for await isActive in changes {
+                guard !Task.isCancelled else { break }
+                await self?.sceneChanged(isActive: isActive, paused: paused, resumed: resumed)
+            }
+        }
+    }
+
+    private func sceneChanged(isActive: Bool, paused: List.Event?,
+                              resumed: @Sendable (_ nowMs: UInt64, _ unixSecs: Int64) -> List.Event) {
+        if isActive { send(resumed(clock(), unixClock())) }
+        else if let paused { send(paused) }
     }
 
     /// Sends an open event before an options read ends. Known options go first, so the first track request is a group.
@@ -120,37 +145,26 @@ public actor ListRunner<List: CrateList> {
     private func send(_ open: List.Event, after first: [List.Event] = [], optionsOf client: MusicIndexClient?,
                       event: @escaping @Sendable (NodeOptions) -> List.Event) async {
         pageOptionsTask?.cancel()
-        waitingOptionsRead = nil
         pageOpening &+= 1
         let opening = pageOpening
-        let known = await client?.cachedNodeOptions
+        let known = await client?.knownNodeOptions()
         guard !stopped, opening == pageOpening else { return }
         if let known { apply(event(known)) }
         for item in first { apply(item) }
         send(open)
         guard known == nil, let client else { return }
-        if isPaused {
-            waitingOptionsRead = (client, event)
-        } else {
-            readOptions(of: client, event: event)
-        }
+        readOptions(of: client, event: event)
     }
 
+    /// The options read of the node waits while the app is not active. After a failed read, the list gets the
+    /// default options.
     private func readOptions(of client: MusicIndexClient, event: @escaping @Sendable (NodeOptions) -> List.Event) {
         pageOptionsTask = Task {
-            let options = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+            let view = await client.openNodeOptions()
             guard !Task.isCancelled else { return }
             pageOptionsTask = nil
-            send(event(options))
+            if let view { send(event(view.options ?? MusicIndexClient.defaultNodeOptions)) }
         }
-    }
-
-    /// Call it before the pause event or the resume event of the crate list.
-    func setPaused(_ paused: Bool) {
-        isPaused = paused
-        guard !paused, let read = waitingOptionsRead else { return }
-        waitingOptionsRead = nil
-        readOptions(of: read.client, event: read.event)
     }
 
     private func apply(_ event: List.Event) {
@@ -159,6 +173,8 @@ public actor ListRunner<List: CrateList> {
 
     public func stop() {
         stopped = true
+        sceneTask?.cancel()
+        sceneTask = nil
         cancelOperations()
         filterTask?.cancel()
         continuation?.finish()
@@ -177,7 +193,6 @@ public actor ListRunner<List: CrateList> {
         pageOpening &+= 1
         pageOptionsTask?.cancel()
         pageOptionsTask = nil
-        waitingOptionsRead = nil
         for task in operations.values { task.cancel() }
         operations.removeAll()
     }
@@ -335,6 +350,18 @@ extension SearchList: CrateList {
         let end = position.ends[scope]
         return needsMore(scope: scope, lastRow: end?.lastRow, rows: end?.rows ?? 0) ? [.loadMore(scope: scope)] : []
     }
+}
+
+extension NodeOptionsRead: CrateList {
+    public static func response(request: UInt64, status: UInt16, retryAfter: String?, body: Data, nowMs: UInt64,
+                                unixSecs: Int64) -> NodeOptionsEvent {
+        .response(request: request, status: status, retryAfter: retryAfter, body: body, nowMs: nowMs)
+    }
+    public static func networkFailed(request: UInt64) -> NodeOptionsEvent { .networkFailed(request: request) }
+    public static func clock(nowMs: UInt64, unixSecs: Int64) -> NodeOptionsEvent { .clock(nowMs: nowMs) }
+    public static func filter(_ filter: ListFilter) -> NodeOptionsEvent? { nil }
+    public static var closed: NodeOptionsEvent { .closed }
+    public static func isClosed(_ event: NodeOptionsEvent) -> Bool { event == .closed }
 }
 
 extension RecentFeedsList: CrateList {
@@ -585,6 +612,7 @@ extension ListRunner where List == FeedPage {
     /// Reads the page of an open event until each track request ends. A failed page gives `UnplayableRelease`.
     public func resolved(open: FeedPageEvent, explicitItems: PageExplicitItems, client: MusicIndexClient? = nil) async throws -> FeedPageView {
         let updates = views
+        if let client { await follow(await client.sceneActivity()) }
         await openPage(open, explicitItems: explicitItems, client: client)
         defer { send(.closed) }
         for await view in updates {
@@ -646,7 +674,7 @@ extension ListState {
     /// The reason of a failed read, or nil in each other state. The error row of a page shows it with **Try Again**
     /// (ADR 0058 item 129).
     public var failureText: String? {
-        if case .failed(let text) = self { return text }
+        if case .failed(let text, _) = self { return text }
         return nil
     }
 }
@@ -847,8 +875,9 @@ extension MusicIndexClient {
             return page?.works?.sections.first { $0.kind == .singles }?.count
         case .artistName(let key, _):
             // A node without this list ignores the artist key and gives the releases of each artist (ADR 0050 item 19).
-            guard await readNodeOptions(now: ProcessInfo.processInfo.systemUptime).artistNewest else { return nil }
+            guard await openNodeOptions()?.options?.artistNewest == true else { return nil }
             let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
+            await runner.follow(await sceneActivity())
             await runner.send(.filter(filter: filter))
             await runner.send(.open(query: RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)))
             let updates = await runner.views

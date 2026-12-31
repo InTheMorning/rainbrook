@@ -34,7 +34,7 @@ final class NodeSettingsModelTests: XCTestCase {
         try await withDefaults { defaults in
             let http = NodeHTTP([list, .status(200)])
             let model = NodeSettingsModel(http: http, defaults: defaults)
-            let client = MusicIndexClient(http: http, base: model.indexBase)
+            let client = MusicIndexClient(http: http, base: model.indexBase, scene: await SceneActivity(isActive: true))
             model.applyIndexBase = { await client.setBase($0) }
             await model.save(draft)
 

@@ -27,7 +27,7 @@ final class LibraryRequestsTests: XCTestCase {
     func testDistinctFeedsLoadOnceAndTracksKeepPlaylistOrder() async throws {
         let http = FakeMusicIndexHTTP([answer("first"), answer("second")], optionsAnswer: options)
         let items = [item("A", feed: "first"), item("B", feed: "second"), item("C", feed: "first")]
-        let tracks = try await MusicIndexClient(http: http).libraryTracks(for: items)
+        let tracks = try await MusicIndexClient(http: http, scene: await SceneActivity(isActive: true)).libraryTracks(for: items)
         let paths = await pagePaths(http)
         XCTAssertEqual(paths, ["/v1/feeds/first", "/v1/feeds/second"])
         XCTAssertEqual(tracks.map(\.trackGuid), ["A", "B", "C"])
@@ -41,7 +41,7 @@ final class LibraryRequestsTests: XCTestCase {
         let http = FakeMusicIndexHTTP([answer("first"), .init(status: 500, retryAfter: nil, body: Data())],
                                       optionsAnswer: options)
         do {
-            _ = try await MusicIndexClient(http: http).libraryTracks(for: [item("A", feed: "first"), item("B", feed: "second")])
+            _ = try await MusicIndexClient(http: http, scene: await SceneActivity(isActive: true)).libraryTracks(for: [item("A", feed: "first"), item("B", feed: "second")])
             XCTFail("Expected a feed error")
         } catch {
             XCTAssertEqual(error as? LibraryAddError, .UnplayableRelease)
@@ -51,11 +51,11 @@ final class LibraryRequestsTests: XCTestCase {
     }
 
     func testABatchContinuesWithoutAFailedPage() async throws {
-        let kept = try await MusicIndexClient(http: FakeMusicIndexHTTP([answer("kept")], optionsAnswer: options))
+        let kept = try await MusicIndexClient(http: FakeMusicIndexHTTP([answer("kept")], optionsAnswer: options), scene: await SceneActivity(isActive: true))
             .libraryTracks(for: [item("K", feed: "kept")])[0]
         let failed = FakeMusicIndexHTTP.Answer(status: 500, retryAfter: nil, body: Data())
         let http = FakeMusicIndexHTTP([failed, answer("good")], optionsAnswer: options)
-        let batch = try await MusicIndexClient(http: http).libraryBatchTracks(for: [
+        let batch = try await MusicIndexClient(http: http, scene: await SceneActivity(isActive: true)).libraryBatchTracks(for: [
             LibraryBatchItem(item: item("F", feed: "bad").feedPageItem, kept: nil),
             LibraryBatchItem(item: item("K", feed: "kept").feedPageItem, kept: kept),
             LibraryBatchItem(item: item("G", feed: "good").feedPageItem, kept: nil),
@@ -67,7 +67,7 @@ final class LibraryRequestsTests: XCTestCase {
     }
 
     func testACancelStopsABatch() async throws {
-        let client = MusicIndexClient(http: FakeMusicIndexHTTP([answer("good")], optionsAnswer: options))
+        let client = MusicIndexClient(http: FakeMusicIndexHTTP([answer("good")], optionsAnswer: options), scene: await SceneActivity(isActive: true))
         let batch = [LibraryBatchItem(item: item("G", feed: "good").feedPageItem, kept: nil)]
         let task = Task {
             withUnsafeCurrentTask { $0?.cancel() }
@@ -81,7 +81,7 @@ final class LibraryRequestsTests: XCTestCase {
 
     func testEmptyListDoesNotReadAFeed() async throws {
         let http = FakeMusicIndexHTTP([])
-        let tracks = try await MusicIndexClient(http: http).libraryTracks(for: [])
+        let tracks = try await MusicIndexClient(http: http, scene: await SceneActivity(isActive: true)).libraryTracks(for: [])
         XCTAssertTrue(tracks.isEmpty)
         let calls = await http.callCount()
         XCTAssertEqual(calls, 0)

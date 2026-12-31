@@ -35,7 +35,7 @@ final class MediumGroupTests: XCTestCase {
         XCTAssertEqual(open?.browserRoute, .podcast(target: .show(feedGuid: "s1", title: "Episode")))
 
         let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
-        _ = try? await MusicIndexClient(http: http).libraryTracks(for: [episode])
+        _ = try? await MusicIndexClient(http: http, scene: await SceneActivity(isActive: true)).libraryTracks(for: [episode])
         let paths = await pagePaths(http)
         XCTAssertFalse(paths.isEmpty)
         XCTAssertTrue(paths.allSatisfy { $0.hasPrefix("/podcast/v1/") },
@@ -52,7 +52,7 @@ final class MediumGroupTests: XCTestCase {
                        .open(kind: .release, feedGuid: "s1", trackGuid: "e1", group: .podcast))
 
         let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
-        _ = try? await MusicIndexClient(http: http).libraryItems(for: target)
+        _ = try? await MusicIndexClient(http: http, scene: await SceneActivity(isActive: true)).libraryItems(for: target)
         let paths = await pagePaths(http)
         XCTAssertFalse(paths.isEmpty)
         XCTAssertTrue(paths.allSatisfy { $0.hasPrefix("/podcast/v1/") },
@@ -72,7 +72,7 @@ final class MediumGroupTests: XCTestCase {
         let group = model.view(language: "en").group(feedGuid: "s1")
         XCTAssertEqual(group, .podcast, "The artist read of a Library show uses the group of the release.")
         let http = FakeMusicIndexHTTP(Array(repeating: answer(), count: 4))
-        _ = try? await MusicIndexClient(http: http).libraryPage(feedGuid: "s1", group: try XCTUnwrap(group), explicitItems: .showAll)
+        _ = try? await MusicIndexClient(http: http, scene: await SceneActivity(isActive: true)).libraryPage(feedGuid: "s1", group: try XCTUnwrap(group), explicitItems: .showAll)
         let paths = await pagePaths(http)
         XCTAssertEqual(paths.first.map { $0.hasPrefix("/podcast/v1/") }, true, "\(paths)")
     }
@@ -84,7 +84,7 @@ final class MediumGroupTests: XCTestCase {
                               audioURL: URL(string: "https://example.org/t1.mp3")!)
         for (item, prefix) in [(episode, "/podcast/v1/feeds/"), (music, "/v1/feeds/")] {
             let http = FakeMusicIndexHTTP(Array(repeating: .init(status: 404, retryAfter: nil, body: Data()), count: 2))
-            let client = MusicIndexClient(http: http)
+            let client = MusicIndexClient(http: http, scene: await SceneActivity(isActive: true))
             _ = try? await client.playFeed(guid: item.feedGuid, group: item.group, now: 0)
             _ = await client.trackValue(feedGuid: item.feedGuid, trackGuid: item.trackGuid, group: item.group,
                                         playID: "p", now: 0)
@@ -93,7 +93,7 @@ final class MediumGroupTests: XCTestCase {
                            "musicindex ADR 0149 R-PODSEARCH-5: the play value reads use the group of the item.")
         }
         let http = FakeMusicIndexHTTP([.init(status: 404, retryAfter: nil, body: Data())])
-        _ = try? await MusicIndexClient(http: http).playFeed(guid: "s1", group: .podcast, now: 0)
+        _ = try? await MusicIndexClient(http: http, scene: await SceneActivity(isActive: true)).playFeed(guid: "s1", group: .podcast, now: 0)
         let urls = await http.requestedURLs()
         XCTAssertEqual(urls.map(\.absoluteString),
                        ["\(defaultNode())/podcast/v1/feeds/s1?include=tracks%2Cremote_items%2Cpublisher%2Csource_links%2Csource_ids"])

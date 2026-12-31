@@ -113,8 +113,8 @@ struct SearchFieldPanel: View {
             catch { return }
             // Each request examines the options, because a node can lose the capability while the panel shows.
             if runnerList == .hosts {
-                let nodeOptions = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
-                guard runnerList.isAvailable(nodeOptions) else { return }
+                guard let nodeOptions = await client.openNodeOptions()?.options,
+                      runnerList.isAvailable(nodeOptions) else { return }
             }
             guard !Task.isCancelled, current == request else { return }
             namedRequest = current

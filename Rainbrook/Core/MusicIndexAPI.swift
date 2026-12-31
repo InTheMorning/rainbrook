@@ -65,32 +65,33 @@ public actor MusicIndexClient {
     public nonisolated var base: URL { baseAddress.read() }
     private var baseGeneration = 0
     private var stoppedUntil: Double?
-    /// The options of the last answer with status 200. Null before that answer.
-    private(set) var cachedNodeOptions: NodeOptions?
-    private var nodeOptionsTask: Task<NodeOptions, Never>?
-    /// True while a read of the options is open. The tests wait for its end.
-    var isReadingNodeOptions: Bool { nodeOptionsTask != nil }
+    /// The options read of the current node. Null before the first use.
+    private var reading: Task<NodeOptionsReading, Never>?
     private let savedFilter: SavedCatalogFilter?
+    private let scene: SceneActivity?
 
-    public init(http: any MusicIndexHTTP, base: URL = URL(string: defaultNode())!, savedFilter: SavedCatalogFilter? = nil) {
+    /// With no `scene`, the reads follow `SceneActivity.shared`.
+    public init(http: any MusicIndexHTTP, base: URL = URL(string: defaultNode())!, savedFilter: SavedCatalogFilter? = nil,
+                scene: SceneActivity? = nil) {
         self.http = http
         baseAddress = BaseAddress(base)
         self.savedFilter = savedFilter
+        self.scene = scene
     }
 
-    public func setBase(_ base: URL) {
+    public func setBase(_ base: URL) async {
         guard base != self.base else { return }
         baseAddress.write(base)
         baseGeneration += 1
         stoppedUntil = nil
-        cachedNodeOptions = nil
-        nodeOptionsTask?.cancel()
-        nodeOptionsTask = nil
+        guard let old = reading else { return }
+        _ = await makeReading(after: old).value
     }
 
-    private func filterSource() async -> SavedCatalogFilter {
-        if let savedFilter { return savedFilter }
-        return await SavedCatalogFilter.shared
+    /// The scene that the reads of this client follow.
+    func sceneActivity() async -> SceneActivity {
+        if let scene { return scene }
+        return await SceneActivity.shared
     }
 
     /// Reads the value and media of one track through the shared HTTP pause.
@@ -116,47 +117,55 @@ public actor MusicIndexClient {
         return readPlayFeed(body: answer.body)
     }
 
-    /// Reads the node options one time through the shared HTTP pause. After a failed read, the next call reads again.
-    public func readNodeOptions(now: Double) async -> NodeOptions {
-        if let cachedNodeOptions { return cachedNodeOptions }
-        return await refreshNodeOptions(now: now)
+    /// The options of a node that gave no options.
+    public static var defaultNodeOptions: NodeOptions { nodeOptions(status: 0, body: Data()) }
+
+    /// The options of the current node, or nil before an answer that the crate can use. It starts no request.
+    public func knownNodeOptions() async -> NodeOptions? {
+        await currentReading().view().options
     }
 
-    /// Reads the node options again, because the node can change while the app runs. A failed read keeps the known
-    /// options.
-    public func refreshNodeOptions(now: Double) async -> NodeOptions {
-        if let nodeOptionsTask { return await nodeOptionsTask.value }
-        let generation = baseGeneration
-        let task = Task { await self.fetchNodeOptions(now: now, generation: generation) }
-        nodeOptionsTask = task
-        return await task.value
+    /// The current view of the options read and then each change. The stream ends when the base address changes.
+    public func nodeOptionsViews() async -> AsyncStream<NodeOptionsView> {
+        await currentReading().views()
     }
 
-    private func fetchNodeOptions(now: Double, generation: Int) async -> NodeOptions {
-        guard generation == baseGeneration else { return nodeOptions(status: 0, body: Data()) }
-        let options: NodeOptions
-        var successful = false
-        do {
-            let url = URL(string: nodeOptionsUrl(baseUrl: base.absoluteString))!
-            let answer = try await response(url: url, now: now)
-            options = nodeOptions(status: UInt16(clamping: answer.status), body: answer.body)
-            // The crate gives the default options for a body that it cannot read, so the app examines the body.
-            successful = answer.status == 200 && (try? JSONSerialization.jsonObject(with: answer.body)) is [String: Any]
-        } catch {
-            options = nodeOptions(status: 0, body: Data())
+    /// Opens the options read and waits until the options are known or the read failed. The crate owns the rules of
+    /// the read. Nil when the task is canceled or the base address changes. A canceled task does not stop the read.
+    public func openNodeOptions() async -> NodeOptionsView? {
+        await currentReading().open()
+    }
+
+    /// Reads the options again, because the node can change while the app runs. It does not wait for the answer.
+    public func reloadNodeOptions() async {
+        await currentReading().runner.send(.refresh)
+    }
+
+    private func currentReading() async -> NodeOptionsReading {
+        while true {
+            let task = reading ?? makeReading(after: nil)
+            let value = await task.value
+            if task == reading { return value }
         }
-        guard generation == baseGeneration else { return options }
-        if !successful, let cachedNodeOptions {
-            nodeOptionsTask = nil
-            return cachedNodeOptions
+    }
+
+    /// Each node has one read. The read of the old node stops before the read of the new node starts.
+    private func makeReading(after old: Task<NodeOptionsReading, Never>?) -> Task<NodeOptionsReading, Never> {
+        let base = base
+        let task = Task { [http, savedFilter, scene] in
+            await old?.value.stop()
+            let filter: SavedCatalogFilter
+            if let savedFilter { filter = savedFilter }
+            else { filter = await SavedCatalogFilter.shared }
+            let followed: SceneActivity
+            if let scene { followed = scene }
+            else { followed = await SceneActivity.shared }
+            let reading = await NodeOptionsReading(base: base, http: http, filter: filter, scene: followed)
+            await reading.start()
+            return reading
         }
-        let source = await filterSource()
-        guard generation == baseGeneration else { return options }
-        await source.setFields(options.filterFields)
-        guard generation == baseGeneration else { return options }
-        if successful { cachedNodeOptions = options }
-        nodeOptionsTask = nil
-        return options
+        reading = task
+        return task
     }
 
     private func response(url: URL, now: Double) async throws -> (status: Int, retryAfter: String?, body: Data) {

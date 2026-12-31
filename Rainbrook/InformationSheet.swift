@@ -40,7 +40,7 @@ struct InformationSheet: View {
     @ViewBuilder
     private var loadState: some View {
         switch trackView?.state {
-        case .failed(let text):
+        case .failed(let text, _):
             Text(text).foregroundStyle(.textMuted)
             if let label = trackView?.retryText, let retry {
                 Button(label, action: retry)

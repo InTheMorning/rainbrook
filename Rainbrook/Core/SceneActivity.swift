@@ -6,17 +6,31 @@ import MusicIndexFFI
 @MainActor
 public final class SceneActivity {
     public static let shared = SceneActivity(isActive: false)
-    public var isActive: Bool
+    private let activity: ValueUpdates<Bool>
+    public var isActive: Bool {
+        get { activity.value }
+        set { activity.send(newValue) }
+    }
 
     public init(isActive: Bool) {
-        self.isActive = isActive
+        activity = ValueUpdates(isActive)
     }
+
+    /// Gives the current state and the stream of its changes.
+    public func subscription() -> (Bool, AsyncStream<Bool>) { activity.subscription() }
+
+    /// Waits until the scene is not active. A canceled task stops the wait.
+    public func waitUntilInactive() async { await activity.wait { !$0 } }
+}
+
+/// A crate list that gets the event "app resumed".
+public protocol ResumableList: CrateList {
+    static func appResumed(nowMs: UInt64, unixSecs: Int64) -> Event
 }
 
 /// A crate list that sends no request while the app is in the background (musicindex ADR 0125 R-VIEW-3 item 3).
-public protocol PausableList: CrateList {
+public protocol PausableList: ResumableList {
     static var appPaused: Event { get }
-    static func appResumed(nowMs: UInt64, unixSecs: Int64) -> Event
 }
 
 extension ListRunner where List: PausableList {
@@ -27,11 +41,30 @@ extension ListRunner where List: PausableList {
         while true {
             let isActive = await scene.isActive
             guard isActive != sent else { return }
-            setPaused(!isActive)
             send(isActive ? List.appResumed(nowMs: clock(), unixSecs: unixClock()) : List.appPaused)
             sent = isActive
         }
     }
+}
+
+extension ListRunner where List: ResumableList {
+    /// Gives each "app resumed" of the scene to a list that no view sends scene events to. It gives no "app paused".
+    public func followResume(of scene: SceneActivity) async {
+        await follow(scene, paused: nil) { List.appResumed(nowMs: $0, unixSecs: $1) }
+    }
+}
+
+extension ListRunner where List: PausableList {
+    /// Gives each change of the scene to a list that no view sends scene events to. Call it before the first open
+    /// event, so a list in the background sends no request.
+    public func follow(_ scene: SceneActivity) async {
+        await follow(scene, paused: List.appPaused) { List.appResumed(nowMs: $0, unixSecs: $1) }
+    }
+}
+
+extension NodeOptionsRead: PausableList {
+    public static var appPaused: Event { .appPaused }
+    public static func appResumed(nowMs: UInt64, unixSecs: Int64) -> Event { .appResumed(nowMs: nowMs) }
 }
 
 extension SearchList: PausableList {

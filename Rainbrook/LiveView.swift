@@ -109,7 +109,7 @@ struct LiveView: View {
         if LiveTab.needsFollow(follows.list) {
             Text("Follow an artist in Search to see their live items here.")
         } else {
-            if case .failed(let text) = follows.liveTab.state {
+            if case .failed(let text, _) = follows.liveTab.state {
                 Text(text).foregroundStyle(.textMuted)
             }
             LiveItemsSection(title: appText("Live now"), rows: follows.liveTab.liveNow, player: player)
@@ -129,7 +129,7 @@ private struct LiveCatalogSections: View {
         if let line = FilterStateText.line(view.filter) {
             Text(line).foregroundStyle(.textMuted)
         }
-        if case .failed(let text) = view.state {
+        if case .failed(let text, _) = view.state {
             Text(text).foregroundStyle(.textMuted)
         }
         // musicindex ADR 0140 R-LIVETAB-1 item 4: after a 404 of the group podcast, the note replaces the rows.

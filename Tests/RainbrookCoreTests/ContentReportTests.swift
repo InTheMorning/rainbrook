@@ -89,7 +89,7 @@ final class ContentReportTests: XCTestCase {
         XCTAssertEqual(live.feedGuid, "feed")
         XCTAssertEqual(live.trackGuid, "live")
         // A read or a failure keeps the live item of the row.
-        for state in [StationState.loading, .failed(text: "No answer")] {
+        for state in [StationState.loading, .failed(text: "No answer", failure: .transport)] {
             station.state = state
             XCTAssertEqual(ReportSubject.station(station)?.trackGuid, "live")
         }

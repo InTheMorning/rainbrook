@@ -54,7 +54,7 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertEqual(BrowserRoute(pageOpen: track.pageOpen, title: track.title),
                        .release(feedGuid: storedTrack.feedGuid, title: track.title, trackGuid: storedTrack.trackGuid))
         let client = MusicIndexClient(http: UITestIndexHTTP(newItems: true),
-                                      base: try XCTUnwrap(URL(string: UITestLaunchData.indexBase)))
+                                      base: try XCTUnwrap(URL(string: UITestLaunchData.indexBase)), scene: await SceneActivity(isActive: true))
         let page = try await client.libraryPage(open: track.pageOpen, explicitItems: .showAll)
         XCTAssertEqual(page.rows.compactMap { $0.item?.trackGuid }, [storedTrack.trackGuid])
     }
@@ -287,9 +287,9 @@ final class UITestLaunchDataTests: XCTestCase {
         }
 
         let http = UITestIndexHTTP(artistDownloads: true)
-        let client = MusicIndexClient(http: http, base: URL(string: base)!)
-        let options = await client.readNodeOptions(now: 0)
-        XCTAssertTrue(options.artistNewest)
+        let client = MusicIndexClient(http: http, base: URL(string: base)!, scene: await SceneActivity(isActive: true))
+        let options = await client.openNodeOptions()?.options
+        XCTAssertEqual(options?.artistNewest, true)
         let list = RecentFeedsList(baseUrl: base)
         let query = RecentFeedsQuery(artistKey: key, medium: "music", limit: nil)
         for case .send(let request, let url, _) in list.update(event: .open(query: query)) {

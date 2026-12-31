@@ -70,7 +70,7 @@ final class SearchListRunnerTests: XCTestCase {
         XCTAssertNotNil(failure.retryText)
 
         await runner.send(subject.open)
-        await http.waitForCalls(2)
+        await http.waitForCalls(3)
         await http.answerFirst(status: 429, retryAfter: "2", body: Data())
         let paused = try await Self.listView(runner) { $0.state == .paused(untilMs: 2_100) }
         XCTAssertNil(paused.sheet)
@@ -78,10 +78,10 @@ final class SearchListRunnerTests: XCTestCase {
         XCTAssertEqual(duration, .seconds(2))
         clock.set(2_100)
         await timer.wake()
-        await http.waitForCalls(3)
+        await http.waitForCalls(4)
 
         let urls = await http.urls()
-        XCTAssertEqual(urls.count, 3)
+        XCTAssertEqual(urls.count, 4)
         XCTAssertEqual(Set(urls).count, 1)
         XCTAssertEqual(urls.first?.path, "/podcast/v1/feeds/f/tracks/t")
         let query = urls.first.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems }
@@ -338,7 +338,7 @@ final class SearchListRunnerTests: XCTestCase {
         await http.failAll()
         let result = try await view(runner) { $0.scopes.allSatisfy { if case .failed = $0.state { true } else { false } } }
         for scope in result.scopes {
-            guard case .failed(let text) = scope.state else { return XCTFail("Expected failed state") }
+            guard case .failed(let text, _) = scope.state else { return XCTFail("Expected failed state") }
             XCTAssertFalse(text.isEmpty)
         }
         await runner.send(.closed)
@@ -437,10 +437,22 @@ private actor ControlledSearchHTTP: MusicIndexHTTP {
         pending = []
         for (url, continuation) in current { continuation.resume(returning: (200, nil, bodyFor(url))) }
     }
-    func failAll() {
+    /// Fails each pending request and then its repeat. musicindex ADR 0125 R-API-4: the crate sends a read again
+    /// one time after a transport error.
+    func failAll(file: StaticString = #filePath, line: UInt = #line) async {
         let current = pending
         pending = []
         for (_, continuation) in current { continuation.resume(throwing: URLError(.notConnectedToInternet)) }
+        var repeats = current.map(\.0)
+        for _ in 0..<1_500 where !repeats.isEmpty {
+            for index in pending.indices.reversed() {
+                guard let found = repeats.firstIndex(of: pending[index].0) else { continue }
+                repeats.remove(at: found)
+                pending.remove(at: index).1.resume(throwing: URLError(.notConnectedToInternet))
+            }
+            if !repeats.isEmpty { try? await Task.sleep(for: .milliseconds(2)) }
+        }
+        XCTAssertTrue(repeats.isEmpty, "musicindex ADR 0125 R-API-4: no repeat of \(repeats)", file: file, line: line)
     }
 }
 
@@ -471,33 +483,34 @@ extension SearchListRunnerTests {
     func testNodeOptionsReadAndNetworkFailureDefaults() async throws {
         let body = Data(#"{"capabilities":["search_exclusion_only","search_medium","search_role_filter","playlist_links"],"include_params":{"feed_list":["link_facts"]}}"#.utf8)
         let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
-        let client = MusicIndexClient(http: http, base: base)
-        let options = await client.readNodeOptions(now: 0)
+        let client = MusicIndexClient(http: http, base: base, scene: await SceneActivity(isActive: true))
+        let read = await client.openNodeOptions()?.options
+        let options = try XCTUnwrap(read)
         XCTAssertEqual(options, nodeOptions(status: 200, body: body))
         XCTAssertTrue(options.list.playlistLinks)
         XCTAssertTrue(options.linkFacts)
         let urls = await http.requestedURLs()
         XCTAssertEqual(urls.map(\.absoluteString), [nodeOptionsUrl(baseUrl: base.absoluteString)])
-        let failed = MusicIndexClient(http: FailedOptionsHTTP())
-        let defaults = await failed.readNodeOptions(now: 0)
-        XCTAssertEqual(defaults, nodeOptions(status: 0, body: Data()))
+        let failed = MusicIndexClient(http: FailedOptionsHTTP(), scene: await SceneActivity(isActive: true))
+        let view = await failed.openNodeOptions()
+        XCTAssertNotNil(view)
+        XCTAssertNil(view?.options)
     }
 
-    func testNodeOptionsSharesTheClient429Pause() async throws {
+    /// musicindex ADR 0125 R-API-4: the crate owns the wait of the options read. It stops no other read.
+    func testA429AnswerOfTheOptionsStopsNoOtherRead() async throws {
         let http = FakeMusicIndexHTTP([
-            .init(status: 429, retryAfter: "2", body: Data()),
+            .init(status: 429, retryAfter: "30", body: Data()),
             .init(status: 200, retryAfter: nil, body: Data(#"{"data":{"feed_guid":"f","title":"Feed"}}"#.utf8))
         ])
-        let client = MusicIndexClient(http: http)
-        _ = await client.readNodeOptions(now: 10)
-        do {
-            _ = try await client.playFeed(guid: "f", group: .music, now: 11)
-            XCTFail("Expected the HTTP pause")
-        } catch { XCTAssertEqual(error as? MusicIndexError, .stopped(untilSeconds: 12)) }
-        let feed = try await client.playFeed(guid: "f", group: .music, now: 12)
+        let client = MusicIndexClient(http: http, scene: await SceneActivity(isActive: true))
+        let read = Task { await client.openNodeOptions() }
+        while await http.callCount() < 1 { await Task.yield() }
+        try await Task.sleep(for: .milliseconds(50))
+        let feed = try await client.playFeed(guid: "f", group: .music, now: 11)
         XCTAssertEqual(feed?.title, "Feed")
-        let calls = await http.callCount()
-        XCTAssertEqual(calls, 2)
+        read.cancel()
+        _ = await read.value
     }
 }
 
@@ -515,8 +528,9 @@ extension SearchListRunnerTests {
     func testRecentFilterUsesRecordedNodeFieldsAndCanTurnOff() async {
         let body = Data(#"{"capabilities":["search_medium"],"include_params":{"feed_list":[]}}"#.utf8)
         let http = FakeMusicIndexHTTP([.init(status: 200, retryAfter: nil, body: body)])
-        let client = MusicIndexClient(http: http, base: base)
-        let options = await client.readNodeOptions(now: 0)
+        let client = MusicIndexClient(http: http, base: base, scene: await SceneActivity(isActive: true))
+        let read = await client.openNodeOptions()?.options
+        let options = read ?? MusicIndexClient.defaultNodeOptions
         let list = RecentFeedsList(baseUrl: base.absoluteString)
         let runner = ListRunner(list: list, http: http)
         await runner.send(.filter(filter: ListFilter(showExplicit: true, text: "-host:wavlake.com", fields: options.filterFields)))
@@ -635,7 +649,7 @@ extension SearchListRunnerTests {
         await runner.show(.backstage)
         await runner.send(.clock(nowMs: 100))
         let sent = await cursors(http)
-        XCTAssertEqual(sent, ["p2"])
+        XCTAssertEqual(sent, ["p2", "p2"], "The page and its one repeat after the transport error.")
         await runner.send(.closed)
     }
 
@@ -804,12 +818,12 @@ extension SearchListRunnerTests {
         let model = SavedCatalogFilter(defaults: UserDefaults(suiteName: "artist-releases-\(UUID())")!)
         model.save("-host:wavlake.com")
         let http = ControlledSearchHTTP()
-        let client = MusicIndexClient(http: http, base: base, savedFilter: model)
-        let optionsTask = Task { await client.readNodeOptions(now: 0) }
+        let client = MusicIndexClient(http: http, base: base, savedFilter: model, scene: await SceneActivity(isActive: true))
+        let optionsTask = Task { await client.openNodeOptions() }
         await http.waitForCalls(1)
         await http.answerAll(body: Data(#"{"capabilities":["artist_newest","artist_role_filter","artist_row_release_artist"],"list_filters":{"feeds/recent":{"feed":["not_host"]}}}"#.utf8))
-        let options = await optionsTask.value
-        XCTAssertTrue(options.artistNewest)
+        let options = await optionsTask.value?.options
+        XCTAssertEqual(options?.artistNewest, true)
         let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
         await runner.bindFilter(model)
         let query = RecentFeedsQuery(artistKey: "Artist & label", medium: "music", limit: nil)
@@ -875,9 +889,9 @@ extension SearchListRunnerTests {
         XCTAssertTrue(failed.canLoadMore)
         await runner.send(.clock(nowMs: 100))
         let before = await http.urls()
-        XCTAssertEqual(before.count, 2)
+        XCTAssertEqual(before.count, 3)
         await runner.send(.open(query: query))
-        await http.waitForCalls(3)
+        await http.waitForCalls(4)
         await http.answerAll(body: recentPage(["two"], next: nil))
         let final = try await Self.listView(runner) { $0.state == .idle && !$0.hasMore }
         XCTAssertEqual(final.rows.map(\.feedGuid), ["one", "two"])
@@ -1178,9 +1192,9 @@ extension SearchListRunnerTests {
         await http.failAll()
         _ = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
         await runner.send(.open)
-        await http.waitForCalls(2)
+        await http.waitForCalls(3)
         let urls = await http.urls()
-        XCTAssertEqual(urls.count, 2)
+        XCTAssertEqual(urls.count, 3)
         XCTAssertEqual(urls.first, urls.last)
         await http.answerAll(body: feeds([("Studio One", "studio")], next: nil))
         let shown = try await Self.listView(runner) { $0.state == .idle }
@@ -1198,9 +1212,9 @@ extension SearchListRunnerTests {
             await http.failAll()
             _ = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
             await runner.send(.open(query: query))
-            await http.waitForCalls(2)
+            await http.waitForCalls(3)
             let urls = await http.urls()
-            XCTAssertEqual(urls.count, 2)
+            XCTAssertEqual(urls.count, 3)
             XCTAssertEqual(urls.first, urls.last)
             await http.answerAll(body: recentPage(["one"], next: nil))
             let shown = try await Self.listView(runner) { $0.state == .idle }
@@ -1217,9 +1231,9 @@ extension SearchListRunnerTests {
         await http.failAll()
         _ = try await Self.listView(runner) { if case .failed = $0.state { true } else { false } }
         await runner.send(.open)
-        await http.waitForCalls(2)
+        await http.waitForCalls(3)
         let urls = await http.urls()
-        XCTAssertEqual(urls.count, 2)
+        XCTAssertEqual(urls.count, 3)
         XCTAssertEqual(urls.first, urls.last)
         await http.answerAll(body: tracksPage(["one"], next: nil))
         let shown = try await Self.listView(runner) { $0.state == .idle }
@@ -1285,7 +1299,7 @@ extension SearchListRunnerTests {
         let filter = SavedCatalogFilter(defaults: defaults)
         filter.save("-host:wavlake.com")
         let http = ControlledSearchHTTP()
-        let client = MusicIndexClient(http: http, base: base, savedFilter: filter)
+        let client = MusicIndexClient(http: http, base: base, savedFilter: filter, scene: await SceneActivity(isActive: true))
         let model = LiveTabModel(client: client, http: http, base: base, filter: filter, preferences: preferences,
                                  scene: SceneActivity(isActive: true))
         let run = Task { await model.run(feeds: { [] }, stationFeeds: { [] }, received: { _ in }) }
@@ -1324,7 +1338,7 @@ extension SearchListRunnerTests {
             let defaults = UserDefaults(suiteName: "live-empty-\(UUID())")!
             let filter = SavedCatalogFilter(defaults: defaults)
             let http = ControlledSearchHTTP()
-            let client = MusicIndexClient(http: http, base: base, savedFilter: filter)
+            let client = MusicIndexClient(http: http, base: base, savedFilter: filter, scene: await SceneActivity(isActive: true))
             let model = LiveTabModel(client: client, http: http, base: base, filter: filter,
                                      preferences: ListPreferences(defaults: defaults),
                                      scene: SceneActivity(isActive: true))
@@ -1430,11 +1444,11 @@ extension SearchListRunnerTests {
     @MainActor
     private func runnerAfterWait(from start: Bool, to end: Bool) async throws -> (ControlledSearchHTTP, SearchListRunner) {
         let http = ControlledSearchHTTP()
-        let client = MusicIndexClient(http: http, base: base)
+        let client = MusicIndexClient(http: http, base: base, scene: await SceneActivity(isActive: true))
         let runner = runner(http)
         let scene = SceneActivity(isActive: start)
         let task = Task { @MainActor in
-            _ = await client.readNodeOptions(now: 0)
+            _ = await client.openNodeOptions()
             await runner.sendState(of: scene)
         }
         await http.waitForCalls(1)
@@ -1451,8 +1465,8 @@ extension SearchListRunnerTests {
         let base = URL(string: UITestLaunchData.indexBase)!
         let filter = SavedCatalogFilter(defaults: UserDefaults(suiteName: "singles-\(UUID())")!)
         let http = UITestIndexHTTP(singles: true)
-        let client = MusicIndexClient(http: http, base: base, savedFilter: filter)
-        _ = await client.readNodeOptions(now: 0)
+        let client = MusicIndexClient(http: http, base: base, savedFilter: filter, scene: await SceneActivity(isActive: true))
+        _ = await client.openNodeOptions()
         let runner = ListRunner(list: RecentFeedsList(baseUrl: base.absoluteString), http: http)
         await runner.bindFilter(filter)
 

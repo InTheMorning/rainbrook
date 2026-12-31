@@ -216,9 +216,8 @@ final class LibraryModel: ObservableObject {
                 })))
         }
         guard !Task.isCancelled else { return }
-        let options = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
-        guard !Task.isCancelled else { return }
-        send(.nodeOptions(options: options))
+        guard let view = await client.openNodeOptions(), !Task.isCancelled else { return }
+        send(.nodeOptions(options: view.options ?? MusicIndexClient.defaultNodeOptions))
         if contents.lists.needsFacts {
             send(.readArtistFacts(nowMs: SearchListRunner.nowMs(), unixSecs: Int64(Date().timeIntervalSince1970), refresh: refresh))
         }

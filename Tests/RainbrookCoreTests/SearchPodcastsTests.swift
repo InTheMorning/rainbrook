@@ -52,7 +52,7 @@ final class SearchPodcastsTests: XCTestCase {
                        .open(kind: .release, feedGuid: "s1", trackGuid: nil, group: .podcast))
         XCTAssertEqual(rowTargetPageOpen(target: episode),
                        .open(kind: .release, feedGuid: "s1", trackGuid: "e1", group: .podcast))
-        XCTAssertEqual(ListRunner<FeedPage>.refreshEvents(state: .failed(text: "x"), kind: .release, feedGuid: "s1",
+        XCTAssertEqual(ListRunner<FeedPage>.refreshEvents(state: .failed(text: "x", failure: .answer), kind: .release, feedGuid: "s1",
                                                           trackGuid: "e1", group: .podcast),
                        [.open(kind: .release, feedGuid: "s1", trackGuid: "e1", group: .podcast)])
     }

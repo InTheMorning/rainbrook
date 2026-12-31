@@ -1,7 +1,7 @@
 import Foundation
 import MusicIndexFFI
 
-private struct EpisodeSongsIO: CrateList {
+private struct EpisodeSongsIO: ResumableList {
     let model: EpisodeSongs
 
     func update(event: EpisodeSongsEvent) -> [ListEffect] { model.update(event: event) }
@@ -14,6 +14,7 @@ private struct EpisodeSongsIO: CrateList {
 
     static func networkFailed(request: UInt64) -> EpisodeSongsEvent { .networkFailed(request: request) }
     static func clock(nowMs: UInt64, unixSecs: Int64) -> EpisodeSongsEvent { .clock(nowMs: nowMs) }
+    static func appResumed(nowMs: UInt64, unixSecs: Int64) -> EpisodeSongsEvent { .appResumed(nowMs: nowMs) }
     static func filter(_ filter: ListFilter) -> EpisodeSongsEvent? { nil }
     // The episode model has no `.closed` input. The runner stops when the play releases it.
     static var closed: EpisodeSongsEvent { .clock(nowMs: 0) }
@@ -93,7 +94,9 @@ public final class EpisodePlaySongs<VisitContext>: EpisodePlayerSongs {
         guard reads == nil else { return }
         reads = Task { [client, runner] in
             let views = await runner.views
-            let options = await client.readNodeOptions(now: ProcessInfo.processInfo.systemUptime)
+            let scene = await client.sceneActivity()
+            await runner.followResume(of: scene)
+            let options = await Self.options(of: client, scene: scene)
             guard !Task.isCancelled else { return }
             await runner.send(.nodeOptions(options: options))
             await runner.send(.open)
@@ -102,6 +105,23 @@ public final class EpisodePlaySongs<VisitContext>: EpisodePlayerSongs {
                 onUpdate()
             }
         }
+    }
+
+    /// The songs of a play open also in the background, so they do not wait for the options there. They then use the
+    /// known options or the default options.
+    private static func options(of client: MusicIndexClient, scene: SceneActivity) async -> NodeOptions {
+        let opened = await withTaskGroup(of: NodeOptions?.self) { group in
+            group.addTask { await client.openNodeOptions()?.options }
+            group.addTask {
+                await scene.waitUntilInactive()
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        if let opened { return opened }
+        return await client.knownNodeOptions() ?? MusicIndexClient.defaultNodeOptions
     }
 
     public func move(to position: Double) {

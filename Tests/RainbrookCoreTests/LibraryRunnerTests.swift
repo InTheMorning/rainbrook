@@ -35,7 +35,7 @@ final class LibraryRunnerTests: XCTestCase {
         for (segment, expected) in [(nil, []), (LiveSegment.myStations, ["live-1"])] as [(LiveSegment?, [String])] {
             let http = LiveItemHTTP()
             let filter = SavedCatalogFilter(defaults: defaults)
-            let live = LiveTabModel(client: MusicIndexClient(http: http, base: base, savedFilter: filter), http: http,
+            let live = LiveTabModel(client: MusicIndexClient(http: http, base: base, savedFilter: filter, scene: await SceneActivity(isActive: true)), http: http,
                                     base: base, filter: filter, preferences: preferences,
                                     scene: SceneActivity(isActive: true), fixedSegment: segment)
             let run = Task { await live.run(feeds: { followed }, stationFeeds: { [] }, received: { _ in }) }
@@ -60,7 +60,7 @@ final class LibraryRunnerTests: XCTestCase {
         XCTAssertNil(result.followedFeedsReadAt)
         XCTAssertTrue(result.followedFeeds.isEmpty)
         let calls = await http.urls.count
-        XCTAssertEqual(calls, 1)
+        XCTAssertEqual(calls, 2, "musicindex ADR 0125 R-API-4: the crate sends a read again one time after a transport error.")
     }
 
     func testRunnerWritesLibraryAndFollowEffectBytes() async throws {

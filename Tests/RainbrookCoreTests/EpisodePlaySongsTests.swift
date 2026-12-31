@@ -11,7 +11,7 @@ final class EpisodePlaySongsTests: XCTestCase {
      "recipient_name":"Recipient","split":100,"fee":false}
     """
 
-    private func makeSongs(_ http: SongHTTP) throws -> EpisodePlaySongs<String> {
+    private func makeSongs(_ http: SongHTTP, scene: SceneActivity? = nil) throws -> EpisodePlaySongs<String> {
         let value = try XCTUnwrap(boostReadTrackValue(bytes: Data("""
         {"data":{"feed_guid":"show","track_guid":"episode","title":"Episode","feed_title":"Show",
           "payment_routes":[\(route)],"value_time_splits":[
@@ -19,8 +19,19 @@ final class EpisodePlaySongsTests: XCTestCase {
             {"remote_feed_guid":"album","remote_item_guid":"second","start_time":10,"duration":3,"remote_percentage":99}
           ]}}
         """.utf8), playId: "play"))
-        let client = MusicIndexClient(http: http, base: base)
+        let client = MusicIndexClient(http: http, base: base, scene: scene ?? SceneActivity(isActive: true))
         return try XCTUnwrap(EpisodePlaySongs(client: client, value: value, playID: "play"))
+    }
+
+    /// musicindex ADR 0125 R-API-4 and R-VIEW-3 item 3: a play can start in the background.
+    func testSongsOfAPlayDoNotWaitForTheOptionsWhileTheSceneIsNotActive() async throws {
+        let http = SongHTTP()
+        let songs = try makeSongs(http, scene: SceneActivity(isActive: false))
+        songs.start {}
+        try await waitUntil { await !http.calls.isEmpty }
+        let calls = await http.calls
+        XCTAssertFalse(calls.contains { $0.absoluteString == nodeOptionsUrl(baseUrl: base.absoluteString) },
+                       "musicindex ADR 0125 R-API-4: no options request goes out in the background.")
     }
 
     private func batch(unknownSecond: Bool = false) -> Data {

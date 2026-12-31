@@ -5,6 +5,7 @@ import Foundation
 public final class ValueUpdates<Value: Equatable & Sendable> {
     public private(set) var value: Value
     private var subscribers: [UUID: AsyncStream<Value>.Continuation] = [:]
+    private var isFinished = false
 
     public init(_ value: Value) { self.value = value }
 
@@ -23,11 +24,38 @@ public final class ValueUpdates<Value: Equatable & Sendable> {
     public func subscription() -> (Value, AsyncStream<Value>) {
         let id = UUID()
         let (stream, continuation) = AsyncStream.makeStream(of: Value.self)
+        if isFinished {
+            continuation.finish()
+            return (value, stream)
+        }
         subscribers[id] = continuation
         continuation.onTermination = { [weak self] _ in
             Task { @MainActor [weak self] in self?.subscribers[id] = nil }
         }
         return (value, stream)
+    }
+
+    /// Gives the current value and then each change in one stream.
+    public func values() -> AsyncStream<Value> {
+        let (stream, continuation) = AsyncStream.makeStream(of: Value.self)
+        continuation.yield(value)
+        if isFinished {
+            continuation.finish()
+            return stream
+        }
+        let id = UUID()
+        subscribers[id] = continuation
+        continuation.onTermination = { [weak self] _ in
+            Task { @MainActor [weak self] in self?.subscribers[id] = nil }
+        }
+        return stream
+    }
+
+    /// Ends each stream. A later subscription ends at once.
+    public func finish() {
+        isFinished = true
+        for subscriber in subscribers.values { subscriber.finish() }
+        subscribers.removeAll()
     }
 
     /// Waits until the value meets the condition. A change that a later change replaces also counts. A cancelled task

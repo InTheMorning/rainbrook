@@ -273,9 +273,10 @@ private struct PersonalTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title, isExplicit: row.entry.track.isExplicit,
+                    TrackRowLabel(feedGuid: row.entry.track.feedGuid, trackGuid: row.entry.track.trackGuid,
+                                  title: row.entry.track.title, isExplicit: row.entry.track.isExplicit,
                                   lines: row.entry.track.rowLines(in: .playlistPage), cover: row.entry.track.cover,
-                                  layout: .manyReleases,
+                                  layout: row.entry.track.rowLayout(in: .playlistPage),
                                   isPrivate: row.entry.track.isPrivate,
                                   addTarget: .tracks(tracks: [row.entry.track]), anchorID: row.id,
                                   more: { showingMore = true }, selecting: selecting)

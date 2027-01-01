@@ -41,6 +41,22 @@ public enum NumberColumn {
     }
 }
 
+/// musicindex ADR 0141 R-TRACKROW-3: the track that plays now. Two feeds can have a track with the same GUID, so a row
+/// compares the two GUIDs.
+public struct PlayingTrack: Equatable, Sendable {
+    public let feedGuid: String
+    public let trackGuid: String
+
+    public init(_ item: QueueItem) {
+        feedGuid = item.feedGuid
+        trackGuid = item.trackGuid
+    }
+
+    public func isRow(feedGuid: String?, trackGuid: String?) -> Bool {
+        self.feedGuid == feedGuid && self.trackGuid == trackGuid
+    }
+}
+
 /// musicindex ADR 0141 R-TRACKROW-4: the track row of a list.
 public enum TrackRowLayout: Equatable, Sendable {
     /// R-TRACKROW-2: the tracks of one release. The row shows the number, and the duration is the second line.

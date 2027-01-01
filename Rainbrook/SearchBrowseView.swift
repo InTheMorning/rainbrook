@@ -202,7 +202,7 @@ private struct RecentTrackRowView: View {
 
     private func rowLink(target: LibraryAddTarget, more: (() -> Void)? = nil) -> some View {
         NavigationLink(value: row.target.route) {
-            TrackRowLabel(trackGuid: row.trackGuid, title: row.title, isExplicit: row.isExplicit, lines: row.lines,
+            TrackRowLabel(feedGuid: row.feedGuid, trackGuid: row.trackGuid, title: row.title, isExplicit: row.isExplicit, lines: row.lines,
                           cover: Cover(row.imageUrl, source: .index),
                           addTarget: target, anchorID: row.id, more: more)
         }

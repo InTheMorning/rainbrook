@@ -86,7 +86,9 @@ final class RowLineTextTests: XCTestCase {
             XCTAssertNil(track(.music).rowLayout(in: list))
         }
         XCTAssertNil(episode.rowLayout(in: .libraryTracks))
-        XCTAssertNil(episode.rowLayout(in: .playlistPage))
+        for item in [episode, privateEpisode, track(.music)] {
+            XCTAssertEqual(item.rowLayout(in: .playlistPage), .manyReleases)
+        }
         XCTAssertEqual(episode.listeningLook, RowListeningLook(progress: nil, played: false))
     }
 

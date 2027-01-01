@@ -377,7 +377,7 @@ private struct QueueItemLabel: View {
     let item: QueueItem
 
     var body: some View {
-        TrackRowLabel(trackGuid: item.trackGuid, title: item.title, isExplicit: item.isExplicit, lines: item.rowLines(),
+        TrackRowLabel(feedGuid: item.feedGuid, trackGuid: item.trackGuid, title: item.title, isExplicit: item.isExplicit, lines: item.rowLines(),
                       cover: item.cover,
                       isPrivate: item.isPrivate, showsState: false)
     }

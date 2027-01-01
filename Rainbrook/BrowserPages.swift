@@ -1082,6 +1082,7 @@ private struct PageTrack: Identifiable, Sendable {
 }
 
 private struct PageTracksSection: View {
+    @EnvironmentObject private var library: LibraryModel
     let rows: [PageTrack]
     /// The loaded page when it is a release page, or nil.
     let releasePage: FeedPageView?
@@ -1100,9 +1101,12 @@ private struct PageTracksSection: View {
 
     var body: some View {
         let layout = TrackRowLayout.feedPage(kind: kind, group: group)
+        let newTracks = kind == .release || kind == .publicPlaylist ? library.contents.lists.new.newTrackGuids : []
+        let hasNewTrack = rows.contains { $0.row.item.map { newTracks.contains($0.trackGuid) } == true }
         Section {
             ForEach(rows) { track in
-                BrowserTrackRow(row: track.row, group: group, marksNew: kind == .release || kind == .publicPlaylist,
+                BrowserTrackRow(row: track.row, group: group, isNew: track.row.item.map { newTracks.contains($0.trackGuid) } == true,
+                                hasNewColumn: hasNewTrack,
                                 showsLoading: track.row.showsLoading(state: state),
                                 text: FeedPageRowText(row: track.row, kind: kind, group: group),
                                 addTarget: track.row.item.map { item in
@@ -1203,7 +1207,9 @@ private struct BrowserTrackRow: View {
     @State private var showingMore = false
     let row: FeedPageRow
     let group: MediumGroup
-    let marksNew: Bool
+    let isNew: Bool
+    /// A track of the list is new. Each row then keeps the space of the dot, so the state icons are in one column.
+    let hasNewColumn: Bool
     let showsLoading: Bool
     let text: FeedPageRowText
     let addTarget: LibraryAddTarget?
@@ -1213,7 +1219,6 @@ private struct BrowserTrackRow: View {
     let perform: (MoreAction) -> Void
 
     var body: some View {
-        let isNew = marksNew && row.item.map { library.contents.lists.new.newTrackGuids.contains($0.trackGuid) } == true
         let state = row.item.map { downloads.state(trackGuid: $0.trackGuid, library: library) } ?? .notInLibrary
         let track = library.contents.allTracks.first { $0.trackGuid == row.item?.trackGuid }
         let subject = TrackInformationSubject(feedGuid: row.feedGuid, trackGuid: row.trackGuid,
@@ -1226,7 +1231,7 @@ private struct BrowserTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, isExplicit: row.isExplicit, lines: row.visibleLines,
+                    TrackRowLabel(feedGuid: row.item?.feedGuid, trackGuid: row.item?.trackGuid, title: text.title, isExplicit: row.isExplicit, lines: row.visibleLines,
                                   cover: Cover(row.imageUrl, source: .index), number: Int(row.id) + 1,
                                   layout: text.layout, listening: row.listening, pending: showsLoading, titleIsMuted: text.titleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: { showingMore = true }, selecting: selecting)
@@ -1239,7 +1244,7 @@ private struct BrowserTrackRow: View {
             .disabled(row.item == nil)
             .blockedValue(row.playBlock)
             if !actions.menu.isEmpty { MoreButton { showingMore = true } }
-            if isNew { LibraryNewDot() }
+            if hasNewColumn { LibraryNewDot().opacity(isNew ? 1 : 0) }
         }
         .libraryRowFailure(anchorID: String(row.id))
         .grayRow(row.item == nil || row.playBlock != nil)

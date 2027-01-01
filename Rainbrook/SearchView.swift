@@ -513,7 +513,7 @@ private struct SearchResults: View {
                 SearchExamples(examples: examples, submit: submit)
             }
         }
-        .moreColumn(hasLibraryTrack)
+        .moreColumn()
         .earlyCoverList(earlyRows)
     }
 
@@ -531,10 +531,6 @@ private struct SearchResults: View {
         guard let all = search?.all else { return saved }
         return saved + indexRows(all.releases, section: "releases") + indexRows(all.tracks, section: "tracks")
             + indexRows(all.publishers, section: "publishers") + indexRows(all.podcasts ?? [], section: "podcasts")
-    }
-
-    private var hasLibraryTrack: Bool {
-        scope == nil && libraryRows.contains { if case .track = $0 { true } else { false } }
     }
 
     @ViewBuilder
@@ -688,7 +684,7 @@ private struct BrowserResultRow: View {
     private func label(more: (() -> Void)?) -> some View {
         let color = ColorTokens.entity(row.dot)
         if let trackGuid = row.trackGuid ?? TrackInformationSubject(target: addTarget)?.trackGuid {
-            TrackRowLabel(trackGuid: trackGuid, title: row.title, isExplicit: row.isExplicit, lines: row.lines,
+            TrackRowLabel(feedGuid: row.feedGuid, trackGuid: trackGuid, title: row.title, isExplicit: row.isExplicit, lines: row.lines,
                           cover: Cover(row.imageUrl, source: .index), layout: row.target.trackLayout,
                           listening: row.listening, color: color,
                           addTarget: addTarget, anchorID: row.id, more: more)

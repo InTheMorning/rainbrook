@@ -496,7 +496,7 @@ struct LibraryTrackRow: View {
     var contextTitle = QueueContextTitle.tracks.rawValue
     var contextPage = QueueContextPage.library.queuePage
     @State private var showingMore = false
-    @Environment(\.nowPlayingTrackGuid) private var nowPlayingTrackGuid
+    @Environment(\.playingTrack) private var playingTrack
 
     var body: some View {
         let trackTile = view == .tiles
@@ -530,7 +530,8 @@ struct LibraryTrackRow: View {
                                          }
                                      },
                                      layout: layout, listening: layout == .episode ? track.listeningLook : nil,
-                                     isPlaying: layout == .episode && track.trackGuid == nowPlayingTrackGuid,
+                                     isPlaying: layout == .episode
+                                         && playingTrack?.isRow(feedGuid: track.feedGuid, trackGuid: track.trackGuid) == true,
                                      isPrivate: track.isPrivate, trackTile: trackTile)
                 }
             }

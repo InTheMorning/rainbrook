@@ -101,7 +101,7 @@ struct RootView: View {
         .environmentObject(playlists)
         .environmentObject(DownloadModel.shared)
         // musicindex ADR 0141: the rows mark the track that plays now. The value changes only with the track.
-        .environment(\.nowPlayingTrackGuid, player.transport.isOnDemand ? player.queueView.current?.trackGuid : nil)
+        .environment(\.playingTrack, player.transport.isOnDemand ? player.queueView.current.map(PlayingTrack.init) : nil)
     }
 
     /// musicindex ADR 0173 R-PLAYERLINK-5: the page of the title of the top bar of the player.

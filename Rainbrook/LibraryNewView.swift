@@ -45,6 +45,23 @@ private struct LibraryNewRow: View {
         return library.contents.allTracks.first { $0.trackGuid == guid }
     }
 
+    /// The label of the crate replaces the words of the row, also the word of the state icon. The value gives that word.
+    private var stateWord: String {
+        let state: LibraryItemState
+        var reason: String?
+        switch row.libraryAdd {
+        case .track(_, let trackGuid, _)?:
+            state = downloads.state(trackGuid: trackGuid, library: library)
+            reason = downloads.waitReason(trackGuid: trackGuid)
+        case .releaseFeed(let feedGuid, _)?:
+            state = library.contents.releases.first { $0.feedGuid == feedGuid }
+                .map { downloads.state(release: $0, library: library) } ?? .notInLibrary
+        default: return ""
+        }
+        return state.rowIconState(isLibraryList: true)
+            .map { libraryItemWordWithReason(state: $0, reason: reason, language: appLanguage) } ?? ""
+    }
+
     private var color: ColorTokens.Pair {
         switch row.kind {
         case .release: ColorTokens.feed
@@ -61,11 +78,11 @@ private struct LibraryNewRow: View {
         HStack {
             if let route = BrowserRoute(pageOpen: row.pageOpen, title: row.title) {
                 LibraryRouteLink(route: route, view: .rows) {
-                    LibraryItemLabel(title: row.title, isExplicit: row.isExplicit, lines: RowLineText.plain(row.subtitle),
-                                     cover: Cover(row.imageUrl, source: .index), color: color, view: .rows)
+                    label(route: route)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(row.isExplicit ? "\(row.accessibilityLabel), \(appText("Explicit"))" : row.accessibilityLabel)
+                .accessibilityValue(stateWord)
                 .accessibilityIdentifier("new-row-\(row.id)")
             }
             if !actions.menu.isEmpty { MoreButton { showingMore = true } }
@@ -88,6 +105,25 @@ private struct LibraryNewRow: View {
                                             library: library, downloads: downloads, undoCenter: undoCenter)
                 }
             }
+        }
+    }
+
+    /// musicindex ADR 0179 R-LIBRARY-1: a release row and a track row show the state icon.
+    @ViewBuilder
+    private func label(route: BrowserRoute) -> some View {
+        let lines = RowLineText.plain(row.subtitle)
+        let cover = Cover(row.imageUrl, source: .index)
+        switch row.libraryAdd {
+        case .track(let feedGuid, let trackGuid, _)?:
+            TrackRowLabel(feedGuid: feedGuid, trackGuid: trackGuid, title: row.title, isExplicit: row.isExplicit,
+                          lines: lines, cover: cover, color: color, addTarget: row.libraryAdd, anchorID: row.id,
+                          more: { showingMore = true })
+        case .releaseFeed?:
+            ReleaseRowLabel(route: route, title: row.title, isExplicit: row.isExplicit, lines: lines, cover: cover,
+                            color: color, addTarget: row.libraryAdd, anchorID: row.id)
+        default:
+            LibraryItemLabel(title: row.title, isExplicit: row.isExplicit, lines: lines, cover: cover, color: color,
+                             view: .rows)
         }
     }
 

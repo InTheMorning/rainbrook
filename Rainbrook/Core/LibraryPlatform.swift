@@ -34,6 +34,7 @@ extension LibraryTrack: Identifiable {
     }
 
     public func rowLayout(in list: RowList) -> TrackRowLayout? {
+        if list == .playlistPage { return .manyReleases }
         guard isEpisode else { return nil }
         switch list {
         case .libraryEpisodes, .showPage, .searchLibrary: return .episode

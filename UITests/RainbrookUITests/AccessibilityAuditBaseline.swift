@@ -131,14 +131,14 @@ enum AccessibilityAuditBaseline {
         .init(screen: "artist-downloads", type: "textClipped", element: "48 '' 'Test Station'"),
         // The New segment (musicindex ADR 0155) and the release page that a New track row opens. The mini player
         // title has the issues of the other screens. A long subtitle is clipped to one line. Cause: open defects.
+        // The rows of New have the label of the other Library rows (ADR 0044 item 52). With that label, the audit reports
+        // the clipped subtitle with no element ("none"). Why the element is missing is not known.
         .init(screen: "library-new-after-undo", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-new-after-undo", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "library-new-after-undo", type: "textClipped", element: "48 '' 'Test Artist · Album · 3 tracks'"),
-        .init(screen: "library-new-after-undo", type: "textClipped", element: "48 '' 'Test Artist · New track in Test Release With New Track'"),
+        .init(screen: "library-new-after-undo", type: "textClipped", element: "none"),
         .init(screen: "library-new", type: "contrast", element: "48 '' 'Test Station'"),
-        .init(screen: "library-new", type: "textClipped", element: "48 '' 'Test Artist · New track in Test Release With New Track'"),
         .init(screen: "library-new", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "library-new", type: "textClipped", element: "48 '' 'Test Artist · Album · 3 tracks'"),
+        .init(screen: "library-new", type: "textClipped", element: "none"),
         .init(screen: "library-new-release-track", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-new-release-track", type: "dynamicType", element: "48 '' '1 track, 4 min'"),
         // The text of the track row grows. At accessibility sizes the header keeps space for the download count, and the

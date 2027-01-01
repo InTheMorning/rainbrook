@@ -67,6 +67,18 @@ extension SearchListRow {
     }
 }
 
+extension NewRow {
+    /// The Library item of a New row, or nil for a playlist row and a curator row.
+    public var libraryAdd: LibraryAddTarget? {
+        guard case .open(_, let feedGuid, let trackGuid, let group) = pageOpen else { return nil }
+        switch kind {
+        case .release: return .releaseFeed(feedGuid: feedGuid, group: group)
+        case .track: return trackGuid.map { .track(feedGuid: feedGuid, trackGuid: $0, group: group) }
+        case .playlist, .curator: return nil
+        }
+    }
+}
+
 extension BrowserRoute {
     /// The feed GUID that the Library keeps for the page of this route: a release, or a show (musicindex ADR 0149
     /// open point 4). Nil for each other route.

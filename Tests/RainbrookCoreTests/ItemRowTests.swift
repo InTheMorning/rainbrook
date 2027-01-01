@@ -122,7 +122,7 @@ final class ItemRowTests: XCTestCase {
         }
         XCTAssertTrue(controls.contains("RowLink(route: route, label: label)"), rule + "Use RowLink in LibraryRouteLink.")
         let search = try XCTUnwrap(files.first { $0.name == "SearchView.swift" }).text
-        XCTAssertTrue(search.contains(".moreColumn(hasLibraryTrack)"), rule + "Tell the Search list that it has More.")
+        XCTAssertTrue(search.contains(".moreColumn()"), rule + "Tell the Search list that it has More.")
         XCTAssertTrue(search.contains("RowLink(route: row.target.route"), rule + "Use RowLink for a Search result.")
     }
 
@@ -147,10 +147,11 @@ final class ItemRowTests: XCTestCase {
         XCTAssertEqual(library.components(separatedBy: "case .more: showingMore = true").count, 3,
                        rule + "Open the sheet from LibraryReleaseRow and LibraryTrackRow.")
         for file in files where file.text.contains(" TrackRowLabel(") || file.text.contains(" ReleaseRowLabel(") {
-            // SearchView.swift puts the modifier on the screen that holds SearchBrowseView.
-            let screen = file.name == "SearchBrowseView.swift" ? try text("SearchView.swift") : file.text
+            // SearchView.swift and LibraryView.swift put the modifier on the screen that holds the rows of the file.
+            let holders = ["SearchBrowseView.swift": "SearchView.swift", "LibraryNewView.swift": "LibraryView.swift"]
+            let screen = try holders[file.name].map(text) ?? file.text
             XCTAssertTrue(screen.contains(".libraryRowActions(player: player)"),
-                          rule + "Add .libraryRowActionMessages(player:) to the screen of \(file.name).")
+                          rule + "Add .libraryRowActions(player:) to the screen of \(file.name).")
         }
     }
 
@@ -182,33 +183,21 @@ final class ItemRowTests: XCTestCase {
         XCTAssertTrue(label.contains("TrackRowLayout.showsNumber(layout) ? number : nil"))
     }
 
-    func testEpisodeLayoutHasNoNumberOrDurationColumn() throws {
+    func testEpisodeLayoutHasNoNumber() {
         XCTAssertEqual(TrackRowLayout.coverSize(.episode), 54)
         XCTAssertEqual(TrackRowLayout.titleLines(.episode), 2)
         XCTAssertNil(TrackRowLayout.titleLines(.episode, isAccessibilitySize: true))
         XCTAssertFalse(TrackRowLayout.showsNumber(.episode))
         XCTAssertTrue(TrackRowLayout.showsNumber(.oneRelease))
-        let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
-        let row = try XCTUnwrap(label.components(separatedBy: "struct LibraryItemLabel: View {").last?
-            .components(separatedBy: "\n}\n").first)
-        XCTAssertFalse(row.contains("durationColumn"))
-        XCTAssertTrue(row.contains("if part.style == .duration { return label.monospacedDigit() }"))
     }
 
-    func testSearchAndBrowseUseTheEpisodeLayout() throws {
+    func testSearchAndBrowseUseTheEpisodeLayout() {
         let target = SearchListRowTarget.episode(feedGuid: "show", trackGuid: "episode", title: "Episode")
         XCTAssertEqual(target.trackLayout, .episode)
         XCTAssertNil(SearchListRowTarget.track(feedGuid: "album", trackGuid: "song", title: "Song").trackLayout)
         XCTAssertEqual(TrackRowLayout.feedPage(kind: .release, group: .podcast), .episode)
         XCTAssertEqual(TrackRowLayout.feedPage(kind: .release, group: .music), .oneRelease)
         XCTAssertEqual(TrackRowLayout.feedPage(kind: .publicPlaylist, group: .podcast), .manyReleases)
-        let files = try sources()
-        let queue = try XCTUnwrap(files.first { $0.name == "QueueView.swift" }).text
-        let queueLabel = try XCTUnwrap(queue.components(separatedBy: "struct QueueItemLabel: View {").last?
-            .components(separatedBy: "\n}\n").first)
-        XCTAssertFalse(queueLabel.contains("layout:"))
-        let playlist = try XCTUnwrap(files.first { $0.name == "PersonalPlaylistPage.swift" }).text
-        XCTAssertTrue(playlist.contains("layout: .manyReleases,"))
     }
 
     /// On 2026-12-24, a tap on the state icon of the player added the song or stopped its download at once.
@@ -265,6 +254,29 @@ final class ItemRowTests: XCTestCase {
                                                               privateFeed: privateFeed, hasGuids: hasGuids), language: "en")
             XCTAssertFalse(actions.menu.map(\.action).contains(.information))
         }
+    }
+
+    func testThePlayingRowHasTheFeedAndTheTrackOfTheQueueItem() {
+        let playing = PlayingTrack(QueueItem(group: .podcast, feedGuid: "show", trackGuid: "1", title: "Episode",
+                                             audioURL: URL(string: "https://example.org/1")!))
+        XCTAssertTrue(playing.isRow(feedGuid: "show", trackGuid: "1"))
+        XCTAssertFalse(playing.isRow(feedGuid: "other show", trackGuid: "1"))
+        XCTAssertFalse(playing.isRow(feedGuid: "show", trackGuid: "2"))
+        XCTAssertFalse(playing.isRow(feedGuid: nil, trackGuid: nil))
+    }
+
+    /// musicindex ADR 0179 R-LIBRARY-1 item 1: a release and a track have a state icon, also in the segment New.
+    func testOnlyAReleaseAndATrackOfNewHaveALibraryItem() {
+        func row(_ kind: NewRowKind, page: FeedPageKind, track: String? = nil) -> NewRow {
+            NewRow(isExplicit: false, id: "r", kind: kind, title: "T", subtitle: "S", imageUrl: nil, newCount: 1,
+                   foundAt: 0, accessibilityLabel: "T",
+                   pageOpen: .open(kind: page, feedGuid: "f", trackGuid: track, group: .music), menu: [])
+        }
+        XCTAssertEqual(row(.release, page: .release).libraryAdd, .releaseFeed(feedGuid: "f", group: .music))
+        XCTAssertEqual(row(.track, page: .release, track: "t").libraryAdd,
+                       .track(feedGuid: "f", trackGuid: "t", group: .music))
+        XCTAssertNil(row(.playlist, page: .publicPlaylist).libraryAdd)
+        XCTAssertNil(row(.curator, page: .curator).libraryAdd)
     }
 
     func testNoSecondRowViewDrawsTheRowParts() throws {

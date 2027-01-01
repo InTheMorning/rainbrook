@@ -434,6 +434,7 @@ struct LinkStateDot: View {
 @MainActor
 struct TrackRowLabel: View {
     @EnvironmentObject private var library: LibraryModel
+    let feedGuid: String?
     let trackGuid: String?
     let title: String
     let isExplicit: Bool
@@ -452,7 +453,7 @@ struct TrackRowLabel: View {
     var selecting = false
     /// musicindex ADR 0171 R-QUEUELOOK-1: a row of the queue screen has no state icon, and the artist is its second line.
     var showsState = true
-    @Environment(\.nowPlayingTrackGuid) private var nowPlayingTrackGuid
+    @Environment(\.playingTrack) private var playingTrack
 
     private var privateTrack: LibraryTrack? {
         library.contents.allTracks.first { $0.trackGuid == trackGuid && $0.isPrivate }
@@ -475,7 +476,7 @@ struct TrackRowLabel: View {
             title: title, isExplicit: isExplicit, lines: lines, cover: cover, color: color, view: .rows,
             pending: pending, state: state, waitReason: waitReason, stateTap: tap, number: number, layout: layout,
             listening: listening,
-            isPlaying: layout != nil && trackGuid != nil && trackGuid == nowPlayingTrackGuid,
+            isPlaying: layout != nil && playingTrack?.isRow(feedGuid: feedGuid, trackGuid: trackGuid) == true,
             titleIsMuted: titleIsMuted, isPrivate: isPrivate || (showsState && privateTrack != nil)
         )
     }
@@ -596,8 +597,8 @@ struct ReleaseRowLabel: View {
 extension EnvironmentValues {
     @Entry var isLibraryList = false
     @Entry var listNumberText: String? = nil
-    /// musicindex ADR 0141: the track GUID of the track that plays now, or nil when no track plays.
-    @Entry var nowPlayingTrackGuid: String? = nil
+    /// musicindex ADR 0141: the track that plays now, or nil when no track plays.
+    @Entry var playingTrack: PlayingTrack? = nil
     @Entry var listHasMore = false
 }
 
@@ -610,7 +611,7 @@ extension View {
 
     /// Use it on a list that has rows with **More** and link rows. The arrow of a `RowLink` then gets the width of
     /// **More** (ADR 0044 item 15).
-    func moreColumn(_ hasMore: Bool) -> some View { environment(\.listHasMore, hasMore) }
+    func moreColumn() -> some View { environment(\.listHasMore, true) }
 }
 
 /// musicindex ADR 0141 R-TRACKROW-3: on the row that plays now, the bars icon is on the artwork.

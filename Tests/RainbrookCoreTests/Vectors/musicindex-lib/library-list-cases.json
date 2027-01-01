@@ -444,8 +444,6 @@
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -465,11 +463,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -492,8 +518,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -516,8 +540,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -540,8 +562,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -567,6 +587,12 @@
           "letter": "#",
           "ids": [
            "name:10 songs"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -948,8 +974,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -969,11 +993,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -996,8 +1048,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1020,8 +1070,6 @@
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1044,8 +1092,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1071,6 +1117,7 @@
           "letter": "",
           "ids": [
            "name:zulu",
+           "name:artist",
            "name:écho",
            "name:echo",
            "name:10 songs",
@@ -1437,8 +1484,6 @@
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1461,8 +1506,6 @@
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1485,8 +1528,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1509,8 +1550,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1530,11 +1569,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1563,6 +1630,7 @@
            "name:écho",
            "name:echo",
            "name:zulu",
+           "name:artist",
            "name:undated"
           ]
          }
@@ -1926,8 +1994,6 @@
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1947,11 +2013,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1974,8 +2068,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -1998,8 +2090,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -2022,8 +2112,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -2049,6 +2137,12 @@
           "letter": "#",
           "ids": [
            "name:10 songs"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -2430,8 +2524,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -2454,8 +2546,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -2478,8 +2568,6 @@
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -2502,8 +2590,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -2523,11 +2609,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -2566,6 +2680,12 @@
           "ids": [
            "name:écho",
            "name:echo"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -2934,8 +3054,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -2958,8 +3076,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -2982,8 +3098,6 @@
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -3006,8 +3120,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -3027,11 +3139,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -3070,6 +3210,12 @@
           "ids": [
            "name:écho",
            "name:echo"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -3438,8 +3584,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -3462,8 +3606,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -3486,8 +3628,6 @@
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -3510,8 +3650,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -3531,11 +3669,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -3574,6 +3740,12 @@
           "ids": [
            "name:écho",
            "name:echo"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -3942,8 +4114,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -3966,8 +4136,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -3990,8 +4158,6 @@
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -4014,8 +4180,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -4035,11 +4199,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -4078,6 +4270,12 @@
           "ids": [
            "name:écho",
            "name:echo"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -4461,8 +4659,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -4485,8 +4681,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -4509,8 +4703,6 @@
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -4533,8 +4725,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -4554,11 +4744,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -4597,6 +4815,12 @@
           "ids": [
            "name:écho",
            "name:echo"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -4980,8 +5204,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -5004,8 +5226,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -5028,8 +5248,6 @@
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -5052,8 +5270,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -5073,11 +5289,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -5116,6 +5360,12 @@
           "ids": [
            "name:écho",
            "name:echo"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -5499,8 +5749,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -5523,8 +5771,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -5547,8 +5793,6 @@
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -5571,8 +5815,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -5592,11 +5834,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -5635,6 +5905,12 @@
           "ids": [
            "name:écho",
            "name:echo"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -6018,8 +6294,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -6042,8 +6316,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -6066,8 +6338,6 @@
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -6090,8 +6360,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -6111,11 +6379,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -6154,6 +6450,12 @@
           "ids": [
            "name:écho",
            "name:echo"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -6552,8 +6854,6 @@
          "id": "name:zulu",
          "title": "Zulu",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -6576,8 +6876,6 @@
          "id": "name:undated",
          "title": "Undated",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -6600,8 +6898,6 @@
          "id": "name:écho",
          "title": "Écho",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -6624,8 +6920,6 @@
          "id": "name:echo",
          "title": "echo",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -6645,11 +6939,39 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "feed-z",
+          "feed-n",
+          "feed-e",
+          "feed-a",
+          "feed-u"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "z",
+          "n",
+          "e",
+          "a",
+          "u"
+         ]
+        },
+        {
          "id": "name:10 songs",
          "title": "10 Songs",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -6688,6 +7010,12 @@
           "ids": [
            "name:écho",
            "name:echo"
+          ]
+         },
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
           ]
          },
          {
@@ -6963,9 +7291,41 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "old",
+          "new"
+         ],
+         "release_ids": [
+          "old",
+          "new"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -7144,9 +7504,41 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": 200,
+         "feed_guids": [
+          "old",
+          "new"
+         ],
+         "release_ids": [
+          "old",
+          "new"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -7244,8 +7636,6 @@
          "id": "name:a",
          "title": "Alpha",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -7264,8 +7654,6 @@
          "id": "publisher:b",
          "title": "Bravo",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -7369,8 +7757,6 @@
          "id": "publisher:b",
          "title": "Bravo",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -7389,8 +7775,6 @@
          "id": "name:a",
          "title": "Alpha",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -7489,8 +7873,6 @@
          "id": "publisher:b",
          "title": "Bravo",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -7509,8 +7891,6 @@
          "id": "name:a",
          "title": "Alpha",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -7710,8 +8090,6 @@
          "id": "name:alone",
          "title": "Alone",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -7730,8 +8108,6 @@
          "id": "name:band",
          "title": "Band",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -7750,7 +8126,20 @@
          ],
          "is_explicit": false,
          "single_track_ids": [],
-         "artwork_url": null
+         "artwork_url": null,
+         "lines": [
+          {
+           "dot": null,
+           "parts": [
+            {
+             "type": "count",
+             "kind": "release",
+             "value": 2,
+             "text": "2 releases"
+            }
+           ]
+          }
+         ]
         }
        ],
        "sections": [
@@ -7801,7 +8190,8 @@
           "kind": "curator",
           "key": "ignore",
           "name": "Ignore"
-         }
+         },
+         "lines": []
         }
        ]
       }
@@ -7966,8 +8356,6 @@
          "id": "publisher:Missing",
          "title": "Missing",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -7984,14 +8372,47 @@
          ],
          "is_explicit": false,
          "single_track_ids": [],
-         "artwork_url": null
+         "artwork_url": null,
+         "lines": [
+          {
+           "dot": null,
+           "parts": [
+            {
+             "type": "count",
+             "kind": "release",
+             "value": 1,
+             "text": "1 release"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "is_explicit": false,
+         "id": "name:track artist",
+         "title": "Track artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "track artist",
+           "name": "Track artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "unread"
+         ],
+         "release_ids": [
+          "unread"
+         ],
+         "single_track_ids": []
         },
         {
          "id": "noArtist",
          "title": "Unknown artist",
          "kind": "NoArtist",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": null,
          "sort_date": null,
@@ -8003,7 +8424,20 @@
          ],
          "is_explicit": false,
          "single_track_ids": [],
-         "artwork_url": null
+         "artwork_url": null,
+         "lines": [
+          {
+           "dot": null,
+           "parts": [
+            {
+             "type": "count",
+             "kind": "release",
+             "value": 1,
+             "text": "1 release"
+            }
+           ]
+          }
+         ]
         }
        ],
        "sections": [
@@ -8012,6 +8446,12 @@
           "letter": "M",
           "ids": [
            "publisher:Missing"
+          ]
+         },
+         {
+          "letter": "T",
+          "ids": [
+           "name:track artist"
           ]
          },
          {
@@ -8147,11 +8587,31 @@
        "tracks": [],
        "artists": [
         {
+         "is_explicit": false,
+         "id": "name:track artist",
+         "title": "Track artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "track artist",
+           "name": "Track artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "unread"
+         ],
+         "release_ids": [
+          "unread"
+         ],
+         "single_track_ids": []
+        },
+        {
          "id": "publisher:Missing",
          "title": "Missing",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -8174,8 +8634,6 @@
          "id": "noArtist",
          "title": "Unknown artist",
          "kind": "NoArtist",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": null,
          "sort_date": null,
@@ -8196,6 +8654,12 @@
           "letter": "U",
           "ids": [
            "noArtist"
+          ]
+         },
+         {
+          "letter": "T",
+          "ids": [
+           "name:track artist"
           ]
          },
          {
@@ -8334,8 +8798,6 @@
          "id": "publisher:Missing",
          "title": "Missing",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -8355,11 +8817,31 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:track artist",
+         "title": "Track artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "track artist",
+           "name": "Track artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "unread"
+         ],
+         "release_ids": [
+          "unread"
+         ],
+         "single_track_ids": []
+        },
+        {
          "id": "noArtist",
          "title": "Unknown artist",
          "kind": "NoArtist",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": null,
          "sort_date": null,
@@ -8380,6 +8862,7 @@
           "letter": "",
           "ids": [
            "publisher:Missing",
+           "name:track artist",
            "noArtist"
           ]
          }
@@ -8513,8 +8996,6 @@
          "id": "publisher:Missing",
          "title": "Missing",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -8534,11 +9015,31 @@
          "artwork_url": null
         },
         {
+         "is_explicit": false,
+         "id": "name:track artist",
+         "title": "Track artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "track artist",
+           "name": "Track artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "unread"
+         ],
+         "release_ids": [
+          "unread"
+         ],
+         "single_track_ids": []
+        },
+        {
          "id": "noArtist",
          "title": "Unknown artist",
          "kind": "NoArtist",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": null,
          "sort_date": null,
@@ -8559,6 +9060,7 @@
           "letter": "",
           "ids": [
            "publisher:Missing",
+           "name:track artist",
            "noArtist"
           ]
          }
@@ -8752,8 +9254,6 @@
          "id": "name:alone",
          "title": "Alone",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -8772,8 +9272,6 @@
          "id": "name:new",
          "title": "New",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -8796,8 +9294,6 @@
          "id": "name:old",
          "title": "Old",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -8971,8 +9467,6 @@
          "id": "name:new",
          "title": "New",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -8995,8 +9489,6 @@
          "id": "name:old",
          "title": "Old",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -9021,8 +9513,6 @@
          "id": "name:alone",
          "title": "Alone",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -9180,8 +9670,6 @@
          "id": "name:old",
          "title": "Old",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -9206,8 +9694,6 @@
          "id": "name:new",
          "title": "New",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -9230,8 +9716,6 @@
          "id": "name:alone",
          "title": "Alone",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -9487,8 +9971,6 @@
          "id": "name:band",
          "title": "Band",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -9515,8 +9997,6 @@
          "id": "name:other",
          "title": "Other",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -9722,8 +10202,6 @@
          "id": "name:band",
          "title": "Band",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -9905,8 +10383,6 @@
          "id": "publisher:follow",
          "title": "Follow title",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -9925,8 +10401,6 @@
          "id": "publisher:Linked",
          "title": "Linked",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -10080,8 +10554,6 @@
          "id": "publisher:guid",
          "title": "guid",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -10225,9 +10697,41 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.org/t"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:track artist",
+         "title": "Track artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "track artist",
+           "name": "Track artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "t"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "T",
+          "ids": [
+           "name:track artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -10395,8 +10899,6 @@
          "id": "name:band",
          "title": "Band",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -10555,8 +11057,6 @@
          "id": "name:band",
          "title": "Band",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -10737,8 +11237,6 @@
          "id": "publisher:Inferred",
          "title": "Inferred",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -10761,8 +11259,6 @@
          "id": "publisher:Stated",
          "title": "Stated",
          "kind": "Other",
-         "type_word": null,
-         "hollow": false,
          "link_state": null,
          "route": {
           "Publisher": {
@@ -10923,9 +11419,39 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -11032,9 +11558,39 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -11292,9 +11848,39 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -11483,9 +12069,39 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -11716,9 +12332,46 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "z",
+          "a",
+          "feed-z",
+          "feed-a"
+         ],
+         "release_ids": [
+          "z",
+          "a"
+         ],
+         "single_track_ids": [
+          "z",
+          "a"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -11863,9 +12516,46 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "z",
+          "a",
+          "feed-z",
+          "feed-a"
+         ],
+         "release_ids": [
+          "z",
+          "a"
+         ],
+         "single_track_ids": [
+          "z",
+          "a"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -12153,9 +12843,52 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "feed-single"
+         ],
+         "release_ids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         "single_track_ids": [
+          "single"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -12332,9 +13065,52 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "feed-single"
+         ],
+         "release_ids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         "single_track_ids": [
+          "single"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -12633,9 +13409,50 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "feed-single",
+          "feed-last"
+         ],
+         "release_ids": [
+          "0",
+          "1",
+          "2",
+          "3"
+         ],
+         "single_track_ids": [
+          "single",
+          "last"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -12812,9 +13629,50 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "feed-single",
+          "feed-last"
+         ],
+         "release_ids": [
+          "0",
+          "1",
+          "2",
+          "3"
+         ],
+         "single_track_ids": [
+          "single",
+          "last"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -13063,9 +13921,42 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:rain",
+         "title": "Rain",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "rain",
+           "name": "Rain"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-single"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "single"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "R",
+          "ids": [
+           "name:rain"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -13205,9 +14096,42 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:rain",
+         "title": "Rain",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "rain",
+           "name": "Rain"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-single"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "single"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "R",
+          "ids": [
+           "name:rain"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -13410,9 +14334,42 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:sun",
+         "title": "Sun",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "sun",
+           "name": "Sun"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-single"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "single"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "S",
+          "ids": [
+           "name:sun"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -13552,9 +14509,42 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:sun",
+         "title": "Sun",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "sun",
+           "name": "Sun"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-single"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "single"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "S",
+          "ids": [
+           "name:sun"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -13796,9 +14786,44 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-single",
+          "feed-other"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "single",
+          "other"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -13970,9 +14995,44 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-single",
+          "feed-other"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "single",
+          "other"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -14182,9 +15242,44 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-single",
+          "feed-other"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "single",
+          "other"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -14452,9 +15547,42 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-single"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "single"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -14635,9 +15763,42 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-single"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "single"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -14756,9 +15917,39 @@
         }
        ],
        "tracks": [],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:béa",
+         "title": "Béa",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "béa",
+           "name": "Béa"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "B",
+          "ids": [
+           "name:béa"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -14814,9 +16005,39 @@
         }
        ],
        "tracks": [],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:béa",
+         "title": "Béa",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "béa",
+           "name": "Béa"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "B",
+          "ids": [
+           "name:béa"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -14885,9 +16106,39 @@
         }
        ],
        "tracks": [],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:béa",
+         "title": "Béa",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "béa",
+           "name": "Béa"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "B",
+          "ids": [
+           "name:béa"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -14943,9 +16194,39 @@
         }
        ],
        "tracks": [],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:béa",
+         "title": "Béa",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "béa",
+           "name": "Béa"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "B",
+          "ids": [
+           "name:béa"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -15020,9 +16301,39 @@
         }
        ],
        "tracks": [],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -15078,9 +16389,39 @@
         }
        ],
        "tracks": [],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -15211,9 +16552,42 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-t"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "t"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -15310,9 +16684,42 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-t"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "t"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -15409,9 +16816,42 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-t"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "t"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -15508,9 +16948,42 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r",
+          "feed-t"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": [
+          "t"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -15884,9 +17357,49 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "feed-0",
+          "feed-1",
+          "feed-2",
+          "feed-3",
+          "feed-4",
+          "feed-5"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [],
         [
          {
@@ -16119,9 +17632,49 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "feed-0",
+          "feed-1",
+          "feed-2",
+          "feed-3",
+          "feed-4",
+          "feed-5"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [],
         [
          {
@@ -16425,9 +17978,49 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "feed-0",
+          "feed-1",
+          "feed-2",
+          "feed-3",
+          "feed-4",
+          "feed-5"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [],
         [
          {
@@ -16760,9 +18353,47 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "feed-0",
+          "feed-1",
+          "feed-2",
+          "feed-3",
+          "feed-5"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "5"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [],
         [
          {
@@ -17020,9 +18651,47 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "feed-0",
+          "feed-1",
+          "feed-2",
+          "feed-3",
+          "feed-5"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "5"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [],
         [
          {
@@ -17280,9 +18949,47 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "feed-0",
+          "feed-1",
+          "feed-2",
+          "feed-3",
+          "feed-5"
+         ],
+         "release_ids": [],
+         "single_track_ids": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "5"
+         ]
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [],
         [
          {
@@ -17825,8 +19532,6 @@
          "id": "name:alone",
          "title": "Alone",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -17845,8 +19550,6 @@
          "id": "name:band",
          "title": "Band",
          "kind": "Names",
-         "type_word": "Artist name",
-         "hollow": false,
          "link_state": "name",
          "route": {
           "Name": {
@@ -18028,9 +19731,39 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -18137,9 +19870,39 @@
          "candidates": [{"kind": "enclosure", "mimeType": null, "sources": ["https://example.com/audio.mp3"]}]
         }
        ],
-       "artists": [],
+       "artists": [
+        {
+         "is_explicit": false,
+         "id": "name:artist",
+         "title": "Artist",
+         "artwork_url": null,
+         "kind": "Names",
+         "link_state": "name",
+         "route": {
+          "Name": {
+           "key": "artist",
+           "name": "Artist"
+          }
+         },
+         "sort_date": null,
+         "feed_guids": [
+          "r"
+         ],
+         "release_ids": [
+          "r"
+         ],
+         "single_track_ids": []
+        }
+       ],
        "sections": [
-        [],
+        [
+         {
+          "letter": "A",
+          "ids": [
+           "name:artist"
+          ]
+         }
+        ],
         [
          {
           "letter": "",
@@ -18260,6 +20023,33 @@
      {"feedGuid": "private-show", "trackGuid": "show-r1", "title": "r1", "artist": "Artist", "releaseTitle": "private", "typeWord": "Track", "audioURL": "https://example.com/track.mp3"},
      {"feedGuid": "private-show", "trackGuid": "show-r2", "title": "r2", "artist": "Artist", "releaseTitle": "private", "typeWord": "Track", "audioURL": "https://example.com/track.mp3"}
     ]
+   },
+   {
+     "feedGuid": "mixed",
+     "title": "album",
+     "artist": "Artist",
+     "typeWord": "Album",
+     "tracks": [
+       {
+         "feedGuid": "mixed",
+         "trackGuid": "a2",
+         "title": "a2",
+         "artist": "Artist",
+         "releaseTitle": "album",
+         "typeWord": "Track",
+         "audioURL": "https://example.com/track.mp3",
+         "isExplicit": true
+       },
+       {
+         "feedGuid": "mixed",
+         "trackGuid": "a1",
+         "title": "a1",
+         "artist": "Artist",
+         "releaseTitle": "album",
+         "typeWord": "Track",
+         "audioURL": "https://example.com/track.mp3"
+       }
+     ]
    }
   ],
   "cases": [
@@ -18295,6 +20085,7 @@
    },
    {
     "name": "the Library has an explicit album",
+        "show_explicit": true,
     "saved": ["explicit"],
     "queued": [],
     "eligible": ["explicit"],
@@ -18363,8 +20154,40 @@
     "eligible": [],
     "expected": null,
     "reason": "library_not_read"
+   },
+   {
+     "name": "An explicit album is unavailable with the setting off",
+     "owner": "musicindex ADR 0164 R-EXPLICIT-3",
+     "source": "Explicit Task 006",
+     "saved": ["explicit"],
+     "queued": [],
+     "eligible": [],
+     "expected": null,
+     "reason": "nothing_to_add"
+   },
+   {
+     "name": "Random Album uses the playable tracks with the setting off",
+     "owner": "musicindex ADR 0164 R-EXPLICIT-3",
+     "source": "Explicit Task 006",
+     "saved": ["mixed"],
+     "queued": [],
+     "eligible": ["mixed"],
+     "expected": "mixed",
+     "show_explicit": false,
+     "expected_tracks": ["a1"]
+   },
+   {
+     "name": "Random Album uses the playable tracks with the setting on",
+     "owner": "musicindex ADR 0164 R-EXPLICIT-3",
+     "source": "Explicit Task 006",
+     "saved": ["mixed"],
+     "queued": [],
+     "eligible": ["mixed"],
+     "expected": "mixed",
+     "show_explicit": true,
+     "expected_tracks": ["a2", "a1"]
    }
-  ]
+    ]
  },
  "queue_more": {
   "releases": [
@@ -18430,7 +20253,72 @@
    ]},
    {"feedGuid": "read-one","title": "Title read-one","artist": "Artist","typeWord": "Album", "tracks": [
     {"feedGuid": "read-one","trackGuid": "read-one1","title": "read-one1","artist": "Artist","releaseTitle": "Title read-one","typeWord": "Track","audioURL": "https://example.com/track.mp3"}
-   ]}
+   ]},
+   {
+     "feedGuid": "blocked",
+     "title": "Title b",
+     "artist": "Artist",
+     "typeWord": "Single",
+     "tracks": [
+       {
+         "feedGuid": "blocked",
+         "trackGuid": "b1",
+         "title": "b1",
+         "artist": "Artist",
+         "releaseTitle": "Title b",
+         "typeWord": "Track",
+         "audioURL": "",
+         "candidates": [{"kind": "enclosure", "mimeType": "audio/mpeg", "sources": ["https://example.com/track.mp3"]}],
+         "isExplicit": true
+       },
+       {
+         "feedGuid": "blocked",
+         "trackGuid": "b2",
+         "title": "b2",
+         "artist": "Artist",
+         "releaseTitle": "Title b",
+         "typeWord": "Track",
+         "audioURL": "https://example.com/track.mp3",
+         "isExplicit": true
+       }
+     ]
+   },
+   {
+     "feedGuid": "more-mixed",
+     "title": "Title read",
+     "artist": "Artist",
+     "typeWord": "Album",
+     "tracks": [
+       {
+         "feedGuid": "more-mixed",
+         "trackGuid": "read1",
+         "title": "read1",
+         "artist": "Artist",
+         "releaseTitle": "Title read",
+         "typeWord": "Track",
+         "audioURL": "https://example.com/track.mp3",
+         "isExplicit": true
+       },
+       {
+         "feedGuid": "more-mixed",
+         "trackGuid": "read2",
+         "title": "read2",
+         "artist": "Artist",
+         "releaseTitle": "Title read",
+         "typeWord": "Track",
+         "audioURL": "https://example.com/track.mp3"
+       },
+       {
+         "feedGuid": "more-mixed",
+         "trackGuid": "read3",
+         "title": "read3",
+         "artist": "Artist",
+         "releaseTitle": "Title read",
+         "typeWord": "Track",
+         "audioURL": "https://example.com/track.mp3"
+       }
+     ]
+   }
   ],
   "cases": [
    {
@@ -18442,7 +20330,7 @@
     ],
     "up_next": [],
     "album_title": "Player title",
-    "expected": {"album": {"feed_guid": "a","title": "Title a","in_library": true},"other_tracks": ["a1","a3"],"artist_release": null}
+    "expected": {"album": {"feed_guid": "a","title": "Title a","in_library": true},"other_tracks": ["a1"],"artist_release": null}
    },
    {
     "name": "The complete album is in the context",
@@ -18546,6 +20434,18 @@
     "reason": "no_current_item"
    },
    {
+    "name": "The context has only an explicit track with the setting off",
+    "saved": ["a"],
+    "show_explicit": false,
+    "context": [
+     {"id": "context-0","feedGuid": "a","trackGuid": "a1","title": "a1","artist": "Artist","audioURL": "https://example.com/track.mp3","isExplicit": true}
+    ],
+    "up_next": [],
+    "album_title": null,
+    "expected": {"album": null,"other_tracks": [],"artist_release": null},
+    "reason": "no_current_item"
+   },
+   {
     "name": "The current item came from Up Next for a different album",
     "saved": ["a"],
     "context": [
@@ -18557,7 +20457,7 @@
     ],
     "play_up_next": true,
     "album_title": null,
-    "expected": {"album": {"feed_guid": "a","title": "Title a","in_library": true},"other_tracks": ["a1","a3"],"artist_release": null}
+    "expected": {"album": {"feed_guid": "a","title": "Title a","in_library": true},"other_tracks": ["a1"],"artist_release": null}
    },
    {
     "name": "The current item came from Up Next and its album is in the context",
@@ -18955,6 +20855,85 @@
     ],
     "album_title": null,
     "expected": {"album": {"feed_guid": "read","title": "Title read","in_library": true},"other_tracks": ["read1","read3"],"artist_release": "d"}
+   },
+   {
+     "name": "More from a blocked album gives NothingToAdd",
+     "owner": "musicindex ADR 0164 R-EXPLICIT-3",
+     "source": "Explicit Task 006",
+     "saved": ["blocked"],
+     "context": [
+       {
+         "id": "current",
+         "feedGuid": "blocked",
+         "trackGuid": "b1",
+         "title": "b1",
+         "artist": "Artist",
+         "audioURL": "https://example.com/track.mp3"
+       }
+     ],
+     "up_next": [],
+     "expected": {"album": null, "other_tracks": [], "artist_release": null},
+     "reason": "nothing_to_add"
+   },
+   {
+     "name": "More from an artist with only a blocked release gives NothingToAdd",
+     "owner": "musicindex ADR 0164 R-EXPLICIT-3",
+     "source": "Explicit Task 006",
+     "saved": ["one", "blocked"],
+     "context": [
+       {
+         "id": "current",
+         "feedGuid": "one",
+         "trackGuid": "one1",
+         "title": "one1",
+         "artist": "Artist",
+         "audioURL": "https://example.com/track.mp3"
+       }
+     ],
+     "up_next": [],
+     "expected": {"album": null, "other_tracks": [], "artist_release": null},
+     "reason": "nothing_to_add"
+   },
+   {
+     "name": "More from an artist skips a blocked release and filters a mixed release",
+     "owner": "musicindex ADR 0164 R-EXPLICIT-3",
+     "source": "Explicit Task 006",
+     "saved": ["one", "blocked", "more-mixed"],
+     "context": [
+       {
+         "id": "current",
+         "feedGuid": "one",
+         "trackGuid": "one1",
+         "title": "one1",
+         "artist": "Artist",
+         "audioURL": "https://example.com/track.mp3"
+       }
+     ],
+     "up_next": [],
+     "expected": {"album": null, "other_tracks": [], "artist_release": "more-mixed", "artist_tracks": ["read2", "read3"]}
+   },
+   {
+     "name": "More from a mixed album gives only playable tracks",
+     "owner": "musicindex ADR 0164 R-EXPLICIT-3",
+     "source": "Explicit Task 006",
+     "saved": ["more-mixed"],
+     "context": [
+       {
+         "id": "current",
+         "feedGuid": "more-mixed",
+         "trackGuid": "read2",
+         "title": "read2",
+         "artist": "Artist",
+         "audioURL": "https://example.com/track.mp3"
+       }
+     ],
+     "up_next": [],
+     "expected": {
+       "album": {"feed_guid": "more-mixed", "title": "Title read", "in_library": true},
+       "other_tracks": ["read3"],
+       "artist_release": null,
+       "album_tracks": ["read2", "read3"]
+     }
    }
   ]
  }

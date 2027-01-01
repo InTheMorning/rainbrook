@@ -29,8 +29,7 @@ final class LibraryAddTargetTests: XCTestCase {
         let item = FeedPageItem(isExplicit: false, group: .music, feedGuid: "r", trackGuid: "t", title: "Track", artist: nil,
                                 imageUrl: nil, audioUrl: "relative.mp3", candidates: [], versions: [], durationSecs: nil)
         let row = FeedPageRow(playBlock: nil, isExplicit: false, id: 0, feedGuid: "r", trackGuid: "t", title: "Track", titleIsFallback: false, artist: nil,
-                             artistIsFallback: false, durationSecs: nil, imageUrl: nil,
-                             pending: false, item: item, queueIndex: 0)
+                             imageUrl: nil, pending: false, item: item, queueIndex: 0)
         let page = FeedPageView(hasLiveItem: false, isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
                                 group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: release, rows: [row], canPlay: true, addReleaseReason: nil)
         XCTAssertThrowsError(try libraryAddItems(target: .releaseFeed(feedGuid: "r", group: .music), page: page)) {
@@ -51,8 +50,7 @@ final class LibraryAddTargetTests: XCTestCase {
         current.audioUrl = "https://example.org/t.mp3"
         current.candidates = [MediaCandidate(kind: .enclosure, mimeType: nil, sources: ["https://example.org/t.mp3"])]
         let row = FeedPageRow(playBlock: nil, isExplicit: false, id: 0, feedGuid: "r", trackGuid: "t", title: "Track", titleIsFallback: false, artist: nil,
-                              artistIsFallback: false, durationSecs: nil, imageUrl: nil,
-                              pending: false, item: current, queueIndex: 0)
+                              imageUrl: nil, pending: false, item: current, queueIndex: 0)
         let page = FeedPageView(hasLiveItem: false, isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
                                 group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: release,
                                 rows: [row], canPlay: true, addReleaseReason: nil)
@@ -269,9 +267,8 @@ final class LibraryAddTargetTests: XCTestCase {
     }
 
     private func searchRow(_ entity: SearchRowEntity, id: String, target: SearchListRowTarget) -> SearchListRow {
-        SearchListRow(isExplicit: false, id: id, entity: entity, entityId: id, feedGuid: "r", feedTitle: nil, title: "Title", typeWord: nil,
-                      dot: .track, hollow: false, linkState: nil, subtitle: nil, subtitleIsFallback: false, imageUrl: nil,
-                      pubDate: nil, durationSecs: nil, target: target)
+        SearchListRow(isExplicit: false, id: id, entity: entity, entityId: id, feedGuid: "r", title: "Title",
+                      dot: .track, linkState: nil, imageUrl: nil, target: target)
     }
 
     /// Defect of 2026-12-19: "Add to Library" on a row of the scope "Podcasts" failed. A show and an episode read their

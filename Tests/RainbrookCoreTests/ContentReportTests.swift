@@ -51,7 +51,7 @@ final class ContentReportTests: XCTestCase {
     /// musicindex ADR 0164 R-EXPLICIT-6 item 1: a curator row of New is a playlist.
     func testCuratorRowOfNewReportsItsPlaylist() throws {
         let row = NewRow(
-            isExplicit: false, id: "curator-row", kind: .curator, title: "Playlist", subtitle: "", imageUrl: nil,
+            isExplicit: false, id: "curator-row", kind: .curator, title: "Playlist", imageUrl: nil,
             newCount: 1, foundAt: 0, accessibilityLabel: "Playlist",
             pageOpen: .open(kind: .publicPlaylist, feedGuid: "playlist", trackGuid: nil, group: .music), menu: []
         )

@@ -62,8 +62,8 @@ final class SearchBrowseTests: XCTestCase {
     }
 
     private func row(_ id: String, heading: String?) -> ArtistBrowseRow {
-        ArtistBrowseRow(isExplicit: false, id: id, name: id, imageUrl: nil, dot: .artist, hollow: false, linkState: .name,
-                        subtitle: "Artist", heading: heading, target: .artistName(artistKey: id, name: id))
+        ArtistBrowseRow(isExplicit: false, id: id, name: id, imageUrl: nil, dot: .artist, linkState: .name,
+                        heading: heading, target: .artistName(artistKey: id, name: id))
     }
 
     func testRailSpeaksTheFirstLetterAsWords() {

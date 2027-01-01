@@ -67,8 +67,8 @@ final class FeedPageTests: XCTestCase {
                              imageUrl: nil, audioUrl: $0, candidates: TrackSources.candidates(audioURL: $0),
                              versions: [], durationSecs: nil)
             }
-            return FeedPageRow(playBlock: nil, isExplicit: false, id: UInt64(index), feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", titleIsFallback: false, artist: nil, artistIsFallback: false,
-                               durationSecs: nil, imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))
+            return FeedPageRow(playBlock: nil, isExplicit: false, id: UInt64(index), feedGuid: "f", trackGuid: "t\(index)", title: "T\(index)", titleIsFallback: false, artist: nil,
+                               imageUrl: nil, pending: false, item: item, queueIndex: UInt64(index))
         }
         return FeedPageView(hasLiveItem: false, isWithheld: false, explicitNote: nil, hiddenCount: 0, explicitUnknown: false,
                                 group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: nil, rows: rows, canPlay: true, addReleaseReason: nil)
@@ -76,8 +76,8 @@ final class FeedPageTests: XCTestCase {
 
     func testFallbackTitleUsesTheMutedColor() {
         var row = FeedPageRow(playBlock: nil, isExplicit: false, id: 0, feedGuid: nil, trackGuid: nil,
-                              title: "Track not indexed", titleIsFallback: true, artist: nil, artistIsFallback: false,
-                              durationSecs: nil, imageUrl: nil, pending: false, item: nil, queueIndex: nil)
+                              title: "Track not indexed", titleIsFallback: true, artist: nil,
+                              imageUrl: nil, pending: false, item: nil, queueIndex: nil)
         let notIndexed = FeedPageRowText(row: row, kind: .publicPlaylist, group: .music)
         XCTAssertEqual(notIndexed.title, "Track not indexed")
         XCTAssertTrue(notIndexed.titleIsMuted)
@@ -95,8 +95,8 @@ final class FeedPageTests: XCTestCase {
         let duration = RowPart.duration(secs: 60)
         let line = RowLine(dot: nil, parts: [credit, duration])
         var row = FeedPageRow(playBlock: nil, isExplicit: false, id: 0, feedGuid: nil, trackGuid: nil,
-                              title: "Track", titleIsFallback: false, artist: "Artist", artistIsFallback: false,
-                              durationSecs: 60, imageUrl: nil, pending: true, item: nil, queueIndex: nil, lines: [line])
+                              title: "Track", titleIsFallback: false, artist: "Artist",
+                              imageUrl: nil, pending: true, item: nil, queueIndex: nil, lines: [line])
         XCTAssertEqual(row.visibleLines, [RowLine(dot: nil, parts: [credit])])
         row.lines = [RowLine(dot: nil, parts: [duration])]
         XCTAssertTrue(row.visibleLines.isEmpty)

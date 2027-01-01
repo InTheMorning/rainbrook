@@ -268,7 +268,7 @@ final class ItemRowTests: XCTestCase {
     /// musicindex ADR 0179 R-LIBRARY-1 item 1: a release and a track have a state icon, also in the segment New.
     func testOnlyAReleaseAndATrackOfNewHaveALibraryItem() {
         func row(_ kind: NewRowKind, page: FeedPageKind, track: String? = nil) -> NewRow {
-            NewRow(isExplicit: false, id: "r", kind: kind, title: "T", subtitle: "S", imageUrl: nil, newCount: 1,
+            NewRow(isExplicit: false, id: "r", kind: kind, title: "T", imageUrl: nil, newCount: 1,
                    foundAt: 0, accessibilityLabel: "T",
                    pageOpen: .open(kind: page, feedGuid: "f", trackGuid: track, group: .music), menu: [])
         }

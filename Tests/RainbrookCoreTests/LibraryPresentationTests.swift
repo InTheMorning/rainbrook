@@ -45,8 +45,7 @@ final class LibraryPresentationTests: XCTestCase {
     /// musicindex ADR 0158 R-AGREED-2 item 3: a curator with only other roles has the muted text color.
     func testACuratorWithOnlyOtherRolesHasTheMutedTextColor() {
         let curator = LibraryCuratorData(roles: ["studio"], feedGuid: "c", title: "Studio One",
-                                         label: "Studio", role: "neutral", count: 1, countText: "1 playlist",
-                                         newestPlaylistAt: 0)
+                                         role: "neutral")
         let row = LibraryFollowRow(isExplicit: false, id: "curator:c", follow: Follow(kind: .curator, key: "c", name: "Studio One"),
                                    title: "Studio One", sortName: "Studio One", sortDate: nil, curator: curator,
                                    note: nil, artworkUrl: nil, isFollowed: true,

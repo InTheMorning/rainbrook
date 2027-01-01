@@ -246,8 +246,7 @@ extension LibraryRelease {
             return FeedPageRow(playBlock: playBlock(isExplicit: track.isExplicit, showExplicit: showExplicit),
                                isExplicit: track.isExplicit, id: UInt64(index), feedGuid: track.feedGuid,
                                trackGuid: track.trackGuid, title: track.title, titleIsFallback: false, artist: artist,
-                               artistIsFallback: false, durationSecs: track.durationSeconds, imageUrl: track.artworkUrl,
-                               pending: false, item: item, queueIndex: nil,
+                               imageUrl: track.artworkUrl, pending: false, item: item, queueIndex: nil,
                                lines: MusicIndexFFI.rowLines(list: list, item: facts, language: language),
                                listening: rowListeningLook(item: facts))
         }

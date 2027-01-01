@@ -909,7 +909,7 @@ extension SearchListRunnerTests {
         await http.waitForCalls(1)
         await http.answerAll(body: tracksPage(["one"], next: "next"))
         let first = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
-        XCTAssertEqual(first.rows.first?.subtitle, "Track · Ada")
+        XCTAssertEqual(first.rows.first?.lines.map { RowLineText($0).visible }, ["Ada · 1:30"])
         XCTAssertEqual(first.rows.first?.target.route, .release(feedGuid: "f-one", title: "Release"))
         await runner.send(.loadMore)
         await http.waitForCalls(2)
@@ -1254,7 +1254,7 @@ extension SearchListRunnerTests {
         await http.waitForCalls(1)
         await http.answerAll(body: feeds([("House", "record label")], next: nil))
         let shown = try await Self.listView(runner) { $0.state == .idle && !$0.rows.isEmpty }
-        XCTAssertEqual(shown.rows.map(\.subtitle), ["Record label · 1 release"])
+        XCTAssertEqual(shown.rows.map { $0.lines.map { RowLineText($0).visible } }, [["Record label · 1 release"]])
         XCTAssertEqual(shown.rows.map(\.dot), [.neutral])
         await runner.send(.closed)
     }

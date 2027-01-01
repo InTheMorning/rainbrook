@@ -111,18 +111,17 @@ private struct LibraryNewRow: View {
     /// musicindex ADR 0179 R-LIBRARY-1: a release row and a track row show the state icon.
     @ViewBuilder
     private func label(route: BrowserRoute) -> some View {
-        let lines = RowLineText.plain(row.subtitle)
         let cover = Cover(row.imageUrl, source: .index)
         switch row.libraryAdd {
         case .track(let feedGuid, let trackGuid, _)?:
             TrackRowLabel(feedGuid: feedGuid, trackGuid: trackGuid, title: row.title, isExplicit: row.isExplicit,
-                          lines: lines, cover: cover, color: color, addTarget: row.libraryAdd, anchorID: row.id,
+                          lines: row.lines, cover: cover, color: color, addTarget: row.libraryAdd, anchorID: row.id,
                           more: { showingMore = true })
         case .releaseFeed?:
-            ReleaseRowLabel(route: route, title: row.title, isExplicit: row.isExplicit, lines: lines, cover: cover,
+            ReleaseRowLabel(route: route, title: row.title, isExplicit: row.isExplicit, lines: row.lines, cover: cover,
                             color: color, addTarget: row.libraryAdd, anchorID: row.id)
         default:
-            LibraryItemLabel(title: row.title, isExplicit: row.isExplicit, lines: lines, cover: cover, color: color,
+            LibraryItemLabel(title: row.title, isExplicit: row.isExplicit, lines: row.lines, cover: cover, color: color,
                              view: .rows)
         }
     }

@@ -43,7 +43,7 @@ public struct RowLineText: Equatable, Sendable {
             switch part {
             case .type(let word), .state(let word):
                 Part(word)
-            case .feedName(let text), .itemTitle(let text), .count(_, _, let text):
+            case .feedName(let text), .itemTitle(let text), .count(_, _, let text), .newItem(let text):
                 Part(text)
             case .timeLeft(let text):
                 Part(text, style: .timeLeft)
@@ -66,9 +66,5 @@ public struct RowLineText: Equatable, Sendable {
                 Part(nil, style: .startTime(seconds))
             }
         }
-    }
-
-    public static func plain(_ text: String) -> [RowLine] {
-        text.isEmpty ? [] : [RowLine(dot: nil, parts: [.itemTitle(text: text)])]
     }
 }

@@ -28,6 +28,7 @@ final class RowLineTextTests: XCTestCase {
             (.dateRange(oldest: date, newest: date + 86_400),
              PageHeaderText.singlesSpan(oldest: date, newest: date + 86_400, locale: us, timeZone: utc, language: "en")),
             (.liveNow(word: "Live now"), "Live now"),
+            (.newItem(text: "New track in Low Tide"), "New track in Low Tide"),
             (.startTime(unixSecs: date), nil)
         ]
         for (part, visible) in cases {
@@ -53,13 +54,6 @@ final class RowLineTextTests: XCTestCase {
         XCTAssertEqual(text.parts.map(\.style), [.plain, .fallbackCredit])
         XCTAssertEqual(text.visible, "Track · Unknown artist")
         XCTAssertEqual(text.spoken, "Track, Unknown artist")
-    }
-
-    func testPlainLineKeepsItsText() throws {
-        let line = try XCTUnwrap(RowLineText.plain("Title · detail").first)
-        XCTAssertEqual(line.parts.count, 1)
-        XCTAssertEqual(format(line).spoken, "Title · detail")
-        XCTAssertTrue(RowLineText.plain("").isEmpty)
     }
 
     func testLibraryTrackLinesUseTheListContext() {

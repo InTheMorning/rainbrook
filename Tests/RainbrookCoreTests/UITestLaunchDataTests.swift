@@ -48,8 +48,10 @@ final class UITestLaunchDataTests: XCTestCase {
         XCTAssertEqual(view.lists.new.count, 2)
         XCTAssertEqual(view.lists.new.badgeLabel, "2 new items")
         let release = try XCTUnwrap(rows.first { $0.kind == .release })
-        XCTAssertEqual(release.subtitle, "Test Artist · Album · 3 tracks")
+        XCTAssertEqual(release.lines.map { RowLineText($0).visible }, ["Test Artist · Album · 3 tracks"])
         let track = try XCTUnwrap(rows.first { $0.kind == .track })
+        XCTAssertEqual(track.lines.map { RowLineText($0).visible },
+                       ["Test Artist · New track in Test Release With New Track"])
         let storedTrack = try XCTUnwrap(UITestLaunchData.newItemReleases.last?.tracks.first)
         XCTAssertEqual(BrowserRoute(pageOpen: track.pageOpen, title: track.title),
                        .release(feedGuid: storedTrack.feedGuid, title: track.title, trackGuid: storedTrack.trackGuid))
@@ -57,6 +59,35 @@ final class UITestLaunchDataTests: XCTestCase {
                                       base: try XCTUnwrap(URL(string: UITestLaunchData.indexBase)), scene: await SceneActivity(isActive: true))
         let page = try await client.libraryPage(open: track.pageOpen, explicitItems: .showAll)
         XCTAssertEqual(page.rows.compactMap { $0.item?.trackGuid }, [storedTrack.trackGuid])
+    }
+
+    /// musicindex ADR 0180 R-CLIENT-3: a track of New shows its own artist, and a release with no artist shows the
+    /// fallback.
+    func testRowsOfNewShowTheTrackArtistAndTheUnknownArtist() throws {
+        var releases = UITestLaunchData.newItemReleases
+        releases[1].tracks[0].artist = "Guest Artist"
+        let model = MusicIndexFFI.LibraryModel()
+        _ = try model.update(event: .load(library: nil, follows: nil))
+        var library: Data?
+        for release in releases {
+            for case .saveLibrary(let saved) in try model.update(event: .addRelease(release: release)) { library = saved }
+        }
+        var follows = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: UITestLaunchData.newItemsFollows(now: 1_800_000_000)) as? [String: Any])
+        var newItems = try XCTUnwrap(follows["newItems"] as? [String: Any])
+        var facts = try XCTUnwrap(newItems["releases"] as? [[String: Any]])
+        facts[0]["artist"] = ""
+        newItems["releases"] = facts
+        follows["newItems"] = newItems
+        _ = try model.update(event: .load(library: library, follows: JSONSerialization.data(withJSONObject: follows)))
+
+        let rows = model.view(language: "en").lists.new.sections.flatMap(\.rows)
+        let release = try XCTUnwrap(rows.first { $0.kind == .release }?.lines.first.map { RowLineText($0) })
+        XCTAssertEqual(release.visible, "Unknown artist · Album · 3 tracks")
+        XCTAssertEqual(release.parts.map(\.style), [.fallbackCredit, .plain, .plain])
+        let track = try XCTUnwrap(rows.first { $0.kind == .track }?.lines.first.map { RowLineText($0) })
+        XCTAssertEqual(track.visible, "Guest Artist · New track in Test Release With New Track")
+        XCTAssertEqual(track.parts.map(\.style), [.plain, .plain])
     }
 
     func testArgumentIsRequiredForTheTestData() {

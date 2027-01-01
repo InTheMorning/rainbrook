@@ -40,18 +40,25 @@ These rules apply:
 2. On a release page with new tracks and other tracks, the state icons are in one column.
 3. In Search with no track of the Library in the results, the state icons of release rows and track rows are in one column.
 
-## Found during the checks, and not corrected here
+## The menu of a right tile
 
-- In the tiles of Library **Releases** and Library **Tracks**, a long press on the right tile opens the menu of the left tile.
-  In the simulator, a long press on "Private Track 2" and then **Remove from Library** removed "Private Track 1".
-  The app shows **Undo** after the removal.
-- Inference from the code and the pictures: `TileRows` puts two tiles in one list row, and the system gives that row one
-  context menu.
-- The release tile has its menu from commit `1598728`. The track tile has its menu from an earlier change,
-  `track-tile-task-001`.
-- The UI test `testTheLibraryTrackTilesOpenTheMenuOnALongPress` passes, because it examines only the left tile.
+`TileRows` puts two tiles in one list row, and the system gives a context menu and slide actions to the full row.
+Thus the tiles of Library **Releases** and Library **Tracks** had these defects:
 
-## Audit baseline
+- A long press on the right tile opened the menu of the left tile. A long press on "Private Track 2" and then
+  **Remove from Library** removed "Private Track 1".
+- A slide on a track tile showed the slide actions of the two tracks, and the buttons did not name the track.
 
-The audit reports the clipped second line of a New row with no element. Two lines with the element "none" replace the
-four lines with the text of the rows. Why the element is missing is not known.
+The correction is `TileButtonStyle` in `Rainbrook/ListControls.swift`. Each tile has its own long press, and a tile has no slide
+action. The menu has the same actions. The UI test `testTheMenuOfARightTileIsTheMenuOfThatTile` examines the two lists.
+
+## Open
+
+- The tiles of the personal playlists have the same slide defect. A slide shows two **Delete Playlist** buttons, and they do
+  not name the playlist. **Delete Playlist** is also in the menu of the playlist page (ADR 0044 item 45). A correction
+  can remove the slide from the tiles.
+- The audit reports the clipped second line of a New row with no element. Two lines with the element "none" replace the
+  four lines with the text of the rows. The cause is not known. The accessibility value of the row
+  has no effect, because the result is the same without it.
+- In the full run of the UI tests, the audit of `live-reminders-notifications` in `testBellAndNotificationsSettings` can
+  give four Dynamic Type issues. The same test passes when it runs alone. The cause is not known.

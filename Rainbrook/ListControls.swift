@@ -74,6 +74,37 @@ struct TileRows<Row: Identifiable, Tile: View>: View {
     }
 }
 
+/// ADR 0044 items 13 and 52: a long press on a tile opens **More** of that tile. `TileRows` puts two tiles in one List row,
+/// and a List gives a context menu and slide actions to the full row. Thus the right tile opened the menu of the left tile,
+/// and **Remove from Library** removed the incorrect item. Do not use `contextMenu` or `swipeActions` in a tile.
+/// A long press gesture on a `Button` stops the scroll of the list, so this style has the tap and the long press.
+/// With no `longPress`, the button has the plain style.
+struct TileButtonStyle: PrimitiveButtonStyle {
+    let longPress: (() -> Void)?
+
+    func makeBody(configuration: Configuration) -> some View {
+        if let longPress {
+            TileButton(configuration: configuration, longPress: longPress)
+        } else {
+            Button(configuration).buttonStyle(.plain)
+        }
+    }
+
+    private struct TileButton: View {
+        let configuration: Configuration
+        let longPress: () -> Void
+        @State private var isPressed = false
+
+        var body: some View {
+            configuration.label
+                .contentShape(Rectangle())
+                .opacity(isPressed ? 0.6 : 1)
+                .onTapGesture { configuration.trigger() }
+                .onLongPressGesture(perform: longPress) { isPressed = $0 }
+        }
+    }
+}
+
 struct PhoneListRow<Row, ID: Hashable>: Identifiable {
     let value: Row
     let id: ID
@@ -798,6 +829,8 @@ extension DownloadTap {
 struct LibraryRouteLink<Label: View>: View {
     let route: BrowserRoute
     let view: ListView
+    /// The long press of a tile.
+    var longPress: (() -> Void)?
     @ViewBuilder let label: () -> Label
     @Environment(\.openBrowserRoute) private var openRoute
 
@@ -805,7 +838,7 @@ struct LibraryRouteLink<Label: View>: View {
         HStack(spacing: 0) {
             if view == .tiles {
                 Button { openRoute(route) } label: { label() }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TileButtonStyle(longPress: longPress))
             } else {
                 RowLink(route: route, label: label)
             }

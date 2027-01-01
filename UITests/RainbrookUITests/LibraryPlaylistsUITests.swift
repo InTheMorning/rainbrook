@@ -191,6 +191,45 @@ final class LibraryPlaylistsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Play Next"].firstMatch.waitForExistence(timeout: 5))
     }
 
+    /// Lib-110 task 005: a long press on the right tile opened the menu of the left tile, and **Remove from Library** removed
+    /// the left item.
+    func testTheMenuOfARightTileIsTheMenuOfThatTile() throws {
+        guard let app = try launchApp() else { return }
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        app.buttons["Releases"].firstMatch.tap()
+        checkRemoveOfTheRightTile(app, left: "Wide Cover", right: "Tall Cover")
+
+        app.buttons["Tracks"].firstMatch.tap()
+        app.buttons["Sort and View"].firstMatch.tap()
+        let tiles = app.buttons["Tiles"].firstMatch
+        XCTAssertTrue(tiles.waitForExistence(timeout: 5))
+        tiles.tap()
+        checkRemoveOfTheRightTile(app, left: "Private Track 1", right: "Private Track 2")
+    }
+
+    private func checkRemoveOfTheRightTile(_ app: XCUIApplication, left: String, right: String) {
+        func tile(_ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title + ",")).firstMatch
+        }
+        let message = "ADR 0044 items 13 and 52: the long press on the right tile must open the menu of \(right). "
+            + "Use TileButtonStyle, not contextMenu or swipeActions (Rainbrook/ListControls.swift)."
+        XCTAssertTrue(tile(left).waitForExistence(timeout: 10))
+        XCTAssertTrue(tile(right).waitForExistence(timeout: 10))
+        XCTAssertEqual(tile(left).frame.minY, tile(right).frame.minY, accuracy: 1, "The two tiles must be in one row.")
+        XCTAssertGreaterThan(tile(right).frame.minX, tile(left).frame.midX, "\(right) must be the right tile.")
+
+        // A slide on a tile shows no action.
+        tile(right).swipeLeft()
+        XCTAssertFalse(app.buttons["Remove from Library"].firstMatch.exists, message)
+
+        tile(right).press(forDuration: 1.0)
+        let remove = app.buttons["Remove from Library"].firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), message)
+        remove.tap()
+        XCTAssertTrue(tile(right).waitForNonExistence(timeout: 5), message)
+        XCTAssertTrue(tile(left).exists, message)
+    }
+
     func testBrowseAndLibraryReleasesKeepTheirOwnViews() throws {
         guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
         try checkBrowseAndLibraryReleasesKeepTheirOwnViews(app)

@@ -18,7 +18,7 @@ private struct TrackRowActionsModifier: ViewModifier {
     let reportSubject: ReportSubject?
     let informationSubject: TrackInformationSubject?
     let isPrivate: Bool
-    let accessibleMenu: Bool
+    let isTile: Bool
     let isEnabled: (TrackRowAction) -> Bool
     let perform: (TrackRowAction) -> Void
 
@@ -32,10 +32,10 @@ private struct TrackRowActionsModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .swipeActions(edge: .leading, allowsFullSwipe: actions.leadingFull != nil) {
-                buttons(actions.leading, slide: true, select: performAction)
+                buttons(isTile ? [] : actions.leading, slide: true, select: performAction)
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: actions.trailingFull != nil) {
-                buttons(actions.trailing, slide: true, select: performAction)
+                buttons(isTile ? [] : actions.trailing, slide: true, select: performAction)
             }
             .sheet(isPresented: $isPresented, onDismiss: performPendingAction) {
                 List {
@@ -58,14 +58,14 @@ private struct TrackRowActionsModifier: ViewModifier {
                 .presentationDetents([.medium, .large])
             }
             // musicindex ADR 0154 R-SLIDEICON-2 item 2: a glyph has the text color of the menu.
-            .contextMenu { buttons(actions.menu, select: performAction).tint(.primary) }
+            .contextMenu { buttons(isTile ? [] : actions.menu, select: performAction).tint(.primary) }
             .contentReportSheet(report)
             .sheet(item: $information, onDismiss: openInformationRoute) { selection in
                 TrackInformationSheet(subject: selection.subject, title: selection.title, client: follows.client,
                                       open: { informationRoute = $0 })
             }
             .accessibilityActions {
-                if accessibleMenu { buttons(actions.menu, select: performAction) }
+                if isTile { buttons(actions.menu, select: performAction) }
             }
     }
 
@@ -178,12 +178,12 @@ struct SearchTrackActions<Label: View>: View {
 extension View {
     @MainActor func trackRowActions(_ actions: TrackRowActions, title: String, isPresented: Binding<Bool>,
                          reportSubject: ReportSubject?, informationSubject: TrackInformationSubject?,
-                         isPrivate: Bool, accessibleMenu: Bool = false,
+                         isPrivate: Bool, isTile: Bool = false,
                          isEnabled: @escaping (TrackRowAction) -> Bool = { _ in true },
                          perform: @escaping (TrackRowAction) -> Void) -> some View {
         modifier(TrackRowActionsModifier(actions: actions, title: title, isPresented: isPresented,
                                          reportSubject: reportSubject, informationSubject: informationSubject,
-                                         isPrivate: isPrivate, accessibleMenu: accessibleMenu,
+                                         isPrivate: isPrivate, isTile: isTile,
                                          isEnabled: isEnabled, perform: perform))
     }
 }

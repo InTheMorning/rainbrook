@@ -448,10 +448,7 @@ struct LibraryReleaseRow: View {
                     .navigationLinkIndicatorVisibility(.hidden)
                 MoreButton { showingMore = true }
             } else if isLibraryList {
-                LibraryRouteLink(route: release.route, view: view) { label }
-                    .contextMenu {
-                        Button("More", systemImage: "ellipsis") { showingMore = true }
-                    }
+                LibraryRouteLink(route: release.route, view: view, longPress: { showingMore = true }) { label }
                     .accessibilityAction(named: Text("More")) { showingMore = true }
             } else {
                 LibraryRouteLink(route: release.route, view: view) { label }
@@ -535,7 +532,7 @@ struct LibraryTrackRow: View {
                                      isPrivate: track.isPrivate, trackTile: trackTile)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TileButtonStyle(longPress: trackTile && !actions.menu.isEmpty ? { showingMore = true } : nil))
             .blockedValue(block)
             .accessibilityAddTraits(selected ? .isSelected : [])
             if !trackTile && !actions.menu.isEmpty { MoreButton { showingMore = true } }
@@ -544,7 +541,7 @@ struct LibraryTrackRow: View {
         .libraryRowFailure(anchorID: track.id)
         .trackRowActions(actions, title: track.title, isPresented: $showingMore,
                          reportSubject: track.reportSubject, informationSubject: subject, isPrivate: track.isPrivate,
-                         accessibleMenu: trackTile) { action in
+                         isTile: trackTile) { action in
             performLibraryTrackRowAction(action, track: track, anchorID: track.id, actions: libraryActions,
                                          client: follows.client, library: library, downloads: downloads,
                                          undoCenter: undoCenter, perform: perform)

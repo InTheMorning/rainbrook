@@ -4,6 +4,57 @@ import XCTest
 @testable import RainbrookCore
 
 final class LibraryRunnerTests: XCTestCase {
+    func testViewReaderReturnsTheFirstViewAndSkipsAnUnchangedView() {
+        let model = MusicIndexFFI.LibraryModel()
+        var reader = LibraryViewReader()
+
+        XCTAssertNotNil(reader.read(model: model, language: "en"))
+        XCTAssertNil(reader.read(model: model, language: "en"))
+    }
+
+    func testViewReaderSkipsPlayTimeForATrackOutsideNew() throws {
+        let model = MusicIndexFFI.LibraryModel()
+        let track = LibraryTrack(group: .music, feedGuid: "f", trackGuid: "t", title: "Track", artist: "Artist",
+                                 releaseTitle: "Release", typeWord: "Album", audioURL: URL(string: "https://example.org/t")!)
+        _ = try model.update(event: .addTrack(track: track))
+        var reader = LibraryViewReader()
+        let first = try XCTUnwrap(reader.read(model: model, language: "en"))
+        XCTAssertEqual(first.singleTracks, [track])
+        XCTAssertEqual(first.lists.new.count, 0)
+
+        _ = try model.update(event: .played(trackGuid: track.trackGuid, playedMs: 5_000, durationMs: 180_000))
+
+        XCTAssertNil(reader.read(model: model, language: "en"))
+    }
+
+    func testViewReaderReturnsAViewAfterAReleaseOrLanguageChange() throws {
+        let model = MusicIndexFFI.LibraryModel()
+        var reader = LibraryViewReader()
+        XCTAssertNotNil(reader.read(model: model, language: "en"))
+        let release = LibraryRelease(group: .music, feedGuid: "f", title: "Release", artist: "Artist",
+                                     typeWord: "Album", tracks: [], trackCount: 0)
+
+        _ = try model.update(event: .addRelease(release: release))
+
+        let updated = try XCTUnwrap(reader.read(model: model, language: "en"))
+        XCTAssertEqual(updated.releases.map(\.feedGuid), [release.feedGuid])
+        XCTAssertNil(reader.read(model: model, language: "en"))
+        XCTAssertNotNil(reader.read(model: model, language: "fr"))
+        XCTAssertNil(reader.read(model: model, language: "fr"))
+    }
+
+    func testNewViewReaderReturnsAViewOfAReplacementModelWithTheSameRevision() {
+        let model = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: "https://first.example.org")
+        var reader = LibraryViewReader()
+        XCTAssertNotNil(reader.read(model: model, language: "en"))
+
+        let replacement = MusicIndexFFI.LibraryModel.withBaseUrl(baseUrl: "https://second.example.org")
+        XCTAssertEqual(replacement.viewRevision(), model.viewRevision())
+        reader = LibraryViewReader()
+
+        XCTAssertNotNil(reader.read(model: replacement, language: "en"))
+    }
+
     func testSendFeedsResponseBackToLibraryModel() async throws {
         let body = Data(#"{"data":[{"feed_guid":"feed-1","feed_url":"https://example.org/rss","title":"First","copy_count":0,"created_at":0,"updated_at":0,"explicit":false},{"feed_guid":"feed-2","feed_url":"https://example.org/rss2","title":"Second","copy_count":0,"created_at":0,"updated_at":0,"explicit":false}],"pagination":{"has_more":false},"meta":{"api_version":"v1","node_pubkey":"test"}}"#.utf8)
         let http = LibraryHTTP(body: body, fails: false)

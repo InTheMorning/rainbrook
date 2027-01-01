@@ -1,6 +1,23 @@
 import Foundation
 @_exported import MusicIndexFFI
 
+/// Reads the Library view only when the revision of the model or the language changed (musicindex ADR 0117 R-CORE-1).
+/// A new model needs a new reader, because its revision can be equal to the last one.
+public struct LibraryViewReader {
+    private var last: (revision: UInt64, language: String)?
+
+    public init() {}
+
+    public mutating func read(model: MusicIndexFFI.LibraryModel, language: String) -> LibraryView? {
+        // Read the revision first. If the runner changes the model during the read, the next call detects the change.
+        let revision = model.viewRevision()
+        guard revision != last?.revision || language != last?.language else { return nil }
+        let view = model.view(language: language)
+        last = (revision, language)
+        return view
+    }
+}
+
 extension LibraryTrack: Identifiable {
     public var id: String { trackGuid }
     public var audioURL: URL { URL(string: audioUrl)! }

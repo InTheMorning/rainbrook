@@ -14,6 +14,7 @@ final class LibraryModel: ObservableObject {
     let savedItemsUpdates: ValueUpdates<SavedItems>
     @Published private(set) var error: String?
     private var model: MusicIndexFFI.LibraryModel
+    private var viewReader: LibraryViewReader
     private var io: LibraryIO
     private var runner: ListRunner<LibraryIO>
     private let libraryStore: JSONFileStore<Data>
@@ -46,7 +47,9 @@ final class LibraryModel: ObservableObject {
         let io = Self.makeIO(base: client.base, store: store, follows: follows, downloadBatches: downloadBatches)
         self.io = io
         model = io.model
-        contents = model.view(language: appLanguage)
+        var viewReader = LibraryViewReader()
+        contents = viewReader.read(model: model, language: appLanguage)!
+        self.viewReader = viewReader
         savedItemsUpdates = ValueUpdates(model.savedItems())
         runner = ListRunner(list: io, http: client.http)
         downloadEffects = Task { [weak self] in
@@ -85,7 +88,8 @@ final class LibraryModel: ObservableObject {
         self.io = io
         model = io.model
         runner = ListRunner(list: io, http: client.http)
-        contents = model.view(language: appLanguage)
+        viewReader = LibraryViewReader()
+        refreshContents()
         if paused { send(.appPaused) }
         if loaded {
             send(.filter(filter: SavedCatalogFilter.shared.filter))
@@ -124,8 +128,14 @@ final class LibraryModel: ObservableObject {
         observation = Task { [weak self] in
             for await _ in await runner.changes {
                 guard !Task.isCancelled, let self, self.runner === runner else { break }
-                self.contents = self.model.view(language: appLanguage)
+                self.refreshContents()
             }
+        }
+    }
+
+    private func refreshContents() {
+        if let view = viewReader.read(model: model, language: appLanguage) {
+            contents = view
         }
     }
 
@@ -178,10 +188,7 @@ final class LibraryModel: ObservableObject {
     func send(_ events: [LibraryEvent]) -> Bool {
         do {
             let work = try io.apply(events)
-            let next = model.view(language: appLanguage)
-            let onlyPlayTime = events.allSatisfy(\.isPlayTime)
-            // The play time of a track arrives each 5 seconds. It must not draw the screens again with the same content.
-            if !onlyPlayTime || next != contents { contents = next }
+            refreshContents()
             if error != nil { error = nil }
             if work.isEmpty { return true }
             let previous = transport
@@ -193,7 +200,7 @@ final class LibraryModel: ObservableObject {
             return true
         } catch {
             _ = try? model.update(event: .load(library: libraryStore.readBytes(), follows: followStore.readBytes()))
-            contents = model.view(language: appLanguage)
+            refreshContents()
             self.error = appText("The Library could not be saved. Try again.")
             return false
         }
@@ -278,9 +285,5 @@ final class LibraryModel: ObservableObject {
     func restore(_ before: MusicIndexFFI.LibraryView, removedTracks: Set<String>) -> Bool {
         send(libraryRestorationEvents(before: before, current: contents, removedTracks: removedTracks))
     }
-}
-
-private extension LibraryEvent {
-    var isPlayTime: Bool { if case .played = self { true } else { false } }
 }
 #endif

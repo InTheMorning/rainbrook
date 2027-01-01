@@ -47,7 +47,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - ADR 0046 (design B) is accepted. It gives the tabs **Live**, **Library**, **Settings** and **Search**, the
   six Library segments of musicindex ADR 0151 and ADR 0155 (**New**, **Artists**, **Releases**, **Tracks**,
   **Playlists**, **Podcasts**, [task](docs/tasks/library-podcasts-task-001-podcast-segment.md),
-  [New task](docs/tasks/new-segment-task-001-library-new.md)), one **Sort and View** menu, the row
+  [New task](docs/tasks/new-segment-task-001-library-new.md)), one list menu, the row
   **Add Private Feed…** and the Library matches first in Search. Its code comes in packets. Packet 1 gives the four tabs, the
   Library segments, the three sections of **Playlists** and the personal playlist marks
   ([task](docs/tasks/design-b-task-001-tabs-and-library-segments.md)). Packet 2 gives the menu, the **Show**
@@ -69,10 +69,10 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   R-CORE-1). The checks of the operator are open
   ([review 1](docs/reviews/2026-12-10-browse-tabs.md), [review 2](docs/reviews/2026-12-11-tracks-tab.md),
   [review 3](docs/reviews/2026-12-11-shared-browse-logic.md)).
-- Each phone list with a sort or a view has one menu from musicindex-lib (musicindex ADR 0180 R-CLIENT-6 and R-CLIENT-7,
-  [task](docs/tasks/lib-pin-task-005-sort-and-view.md)): the browse tabs, the sections of an artist page and a Backstage
-  page, a group of singles and a show page. The phone keeps one selection for each kind of list. The Library keeps its
-  own **Sort and View** menu.
+- Each list has one list menu from musicindex-lib, and `CrateListMenu` draws it (musicindex ADR 0181,
+  [task](docs/tasks/list-menu-task-001-one-list-menu.md)): the Library, Search, the sections of an artist page and a
+  Backstage page, a group of singles, a show page and **Queue**. A dot shows an active filter. The phone keeps one
+  selection for each kind of list. The visual checks of the operator are open.
 - The browse tab **Releases** has the kind row, and with **Newest** it shows the singles of one artist as one group with its own page.
   Artist pages and Backstage pages have the sections **Albums and EPs** and **Singles** (musicindex ADR 0169 R-SINGLES-4
   to R-SINGLES-6, [task](docs/tasks/singles-task-001-kind-row-groups-and-sections.md)). The crate gives the groups, the
@@ -186,16 +186,16 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   **At end of queue** (ADR 0034 §The end of the queue). **Live** shows the live items of the follows, and a tap
   plays a live item on the station path. A `musicindex` live value gives the URLs of its document (ADR 0032 items 13
   to 15). **Live** also has the **Stations** section (ADR 0058 items 5 to 10). **Library** has the segments **Artists**, **Releases** and **Tracks**, with the sort
-  and the view of each list (ADR 0044). A Library list and the **Tracks** of a page have **Select** and the selection bar.
-  A release page, a playlist page and each track row have **More**. A removal, and an addition of more than one
-  item, show one pill with **Undo**. **Play Next** and **Add to Queue** for one track show a short pill (ADR 0058 items 59
-  to 65, musicindex ADR 0174). The visual checks of musicindex ADR 0174 are open. **Download** keeps the audio files on the phone, and a track with a file plays from it
+  and the view of each list (ADR 0044). The list menu of a Library list and ⋯ of a page have **Select**, which shows the
+  selection bar. A release page, a playlist page and each track row have **More**. A removal, and an addition of more
+  than one item, show one pill with **Undo**. **Play Next** and **Add to Queue** for one track show a short pill (ADR
+  0058 items 59 to 65, musicindex ADR 0174). The visual checks of musicindex ADR 0174 are open. **Download** keeps the
+  audio files on the phone, and a track with a file plays from it
   ([mockup task 009](docs/tasks/mockup-task-009-download-views.md) §Operator choices). **Playlists** shows the followed
-  curators and playlists. A track row
-  has **Play Next** and **Add to Queue**, Search has the type **Live**, and the page of a followed artist shows its
-  live items (app task 008). The visual checks of app task 003, app task 004, app task 005 and app task 008 are open. While a station is selected, a live item plays or
-  the queue has a current item, a mini player shows above the tab bar and opens the player in a sheet. The visual
-  checks of app task 001 are open.
+  curators and playlists. A track row has **Play Next** and **Add to Queue**, Search has the type **Live**, and the
+  page of a followed artist shows its live items (app task 008). The visual checks of app task 003, app task 004, app
+  task 005 and app task 008 are open. While a station is selected, a live item plays or the queue has a current item,
+  a mini player shows above the tab bar and opens the player in a sheet. The visual checks of app task 001 are open.
 - `RadioPlayer` plays a queue of on-demand tracks with one `AVQueuePlayer` and keeps the queue in `queue.json`. Near the
   end of a track, it preloads the next track (ADR 0034 §The preload of the next item). The check of the preload on a
   phone is open. A track
@@ -214,8 +214,9 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   Album**, **More from…** and **History**, which opens a sheet. A gray tool accepts a tap and shows its reason (ADR 0034
   §The tool bar of the queue screen). The human visual checks of these sections are open.
 - A tap on a row of the queue screen plays that row, and a row of **Next from: TITLE** and **History** has the actions
-  of a track row (musicindex ADR 0170). A row shows no state icon and no duration, and **Select** starts a Select mode
-  with batch actions (musicindex ADR 0171). The human visual checks of the two records are open.
+  of a track row (musicindex ADR 0170). A row shows no state icon and no duration, and **Select** in the list menu of
+  **Queue** starts a Select mode with batch actions (musicindex ADR 0171). The human visual checks of the two records
+  are open.
 - The title of the top bar and each text line of the player open their pages, and an episode has a third line with the
   title of its show (musicindex ADR 0173 and ADR 0019). `QueueContextPage` names a page of a queue context that only the
   app can open. The human visual checks are open.

@@ -13,8 +13,7 @@ final class CoverDisplayUITests: XCTestCase {
         guard let app = try launchApp(extraArguments: [argument]) else { return }
         app.tabBars.buttons["Library"].firstMatch.tap()
         app.buttons["Releases"].firstMatch.tap()
-        app.buttons["Sort and View"].firstMatch.tap()
-        app.buttons["Rows"].firstMatch.tap()
+        tapListMenuEntry("Rows", in: app)
 
         let release = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Animated Cover")).firstMatch
         XCTAssertTrue(release.waitForExistence(timeout: 10))

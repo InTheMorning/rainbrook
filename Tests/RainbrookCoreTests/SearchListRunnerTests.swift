@@ -67,7 +67,8 @@ final class SearchListRunnerTests: XCTestCase {
         XCTAssertEqual(first.map(\.path), ["/v1/node/capabilities", "/v1/feeds/by-name"])
         await http.answerAll(body: recentPage(["a", "b"], next: nil))
         let before = try await Self.listView(runner) { $0.rows.count == 2 && $0.state == .idle }
-        XCTAssertEqual(before.menu?.sorts.first(where: \.checked)?.sort, .aToZ)
+        let sortEntries = before.menu?.groups.first?.entries
+        XCTAssertEqual(sortEntries?.first(where: \.checked)?.choice, .sort(sort: .aToZ))
         XCTAssertEqual(before.layout, .tiles)
 
         restarted.selectLayout(.rows, for: .browseReleases)

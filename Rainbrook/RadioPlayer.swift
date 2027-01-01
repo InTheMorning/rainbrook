@@ -109,7 +109,6 @@ final class RadioPlayer: ObservableObject {
     @Published private(set) var queueRows: [QueueRow] = []
     /// The rows of **History**, or the reason why the tool **History** has none (musicindex ADR 0171 R-QUEUELOOK-3).
     @Published private(set) var queueHistory = PlaybackQueue().history()
-    @Published private(set) var canShuffleUpNext = false
     @Published private(set) var queueFeedGuids: [String] = []
     private let playCounter = OnDemandPlays()
     private(set) var plays: OnDemandView {
@@ -148,8 +147,6 @@ final class RadioPlayer: ObservableObject {
             queueRows = rows
             let history = queue.history()
             if history != queueHistory { queueHistory = history }
-            let canShuffle = queue.canShuffleUpNext()
-            if canShuffle != canShuffleUpNext { canShuffleUpNext = canShuffle }
         } else if previous.current == queueView.current && previous.context == queueView.context {
             return
         }
@@ -622,6 +619,11 @@ final class RadioPlayer: ObservableObject {
 
     func moveUpNext(from source: IndexSet, to destination: Int) {
         updateQueue(.moveUpNext(from: source.map { UInt32($0) }, to: UInt32(clamping: destination)))
+    }
+
+    /// The list menu of **Queue** (musicindex ADR 0181 R-PHONEMENU-4). `queueRows` tells the screen to read it again.
+    func queueListMenu(selecting: Bool) -> ListMenu? {
+        queue.listMenu(selecting: selecting, language: appLanguage)
     }
 
     /// The selected rows that are still in their section, the count text and the batch actions (musicindex ADR 0171

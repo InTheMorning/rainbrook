@@ -2,54 +2,6 @@
 import SwiftUI
 import RainbrookCore
 
-struct ListControls: View {
-    let list: ListID
-    @Binding var sort: ListSort
-    @Binding var view: ListView
-    var show: Binding<ReleaseShow>? = nil
-
-    var body: some View {
-        Menu {
-            ForEach(ListMenu(list: list).groups) { group in
-                if group.group != .show || show != nil {
-                    // A titled section shows the group heading, and a toggle shows the check mark (ADR 0046 item 11).
-                    Section(group.title) {
-                        ForEach(group.entries, id: \.self) { entry in
-                            Toggle(isOn: isSelected(entry, in: group.group)) {
-                                if let symbol = entry.symbol {
-                                    Label(entry.title, systemImage: symbol)
-                                } else {
-                                    Text(entry.title)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } label: {
-            Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44)
-        }
-        .accessibilityLabel("Sort and View")
-    }
-
-    private func isSelected(_ entry: ListMenu.Entry, in group: ListMenu.Group) -> Binding<Bool> {
-        Binding {
-            switch group {
-            case .sort: entry == .sort(sort)
-            case .show: entry == .show(show?.wrappedValue ?? .all)
-            case .view: entry == .view(view)
-            }
-        } set: { isOn in
-            guard isOn else { return }
-            switch entry {
-            case .sort(let value): sort = value
-            case .show(let value): show?.wrappedValue = value
-            case .view(let value): view = value
-            }
-        }
-    }
-}
-
 /// The tiles of a list in two columns of the same width, one `TilePair` for each List row. The default alignment is
 /// the vertical center of the row, so a tile with a one-line title went lower than a tile with a two-line title.
 /// `.top` puts each tile at the top of its row (operator finding of 2026-12-19). The UI test

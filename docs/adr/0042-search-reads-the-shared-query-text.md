@@ -28,6 +28,8 @@
   Library names after `artist:` and `release:` (musicindex ADR 0118 R-QUERY-7 item 2).
 - Revised: 2026-12-23. Items 12, 13 and 15 apply the operator choice of 2026-12-22 in musicindex ADR 0118 R-QUERY-7
   items 4 and 7. An empty field shows no list, and each row is one line.
+- Revised: 2027-01-01, item 10. musicindex ADR 0181 gives each list one list menu
+  ([task](../tasks/list-menu-task-001-one-list-menu.md)).
 - Uses:
   - musicindex ADR 0049 R-QUERY-1 to R-QUERY-6.
   - musicindex ADR 0118 R-QUERY-7 to R-QUERY-9 and R-QUERY-21.
@@ -83,9 +85,11 @@
    row moves the selected segment into view. An edge with a segment out of view shows the fade of R-PODSEARCH-1
    item 8.
 9. A curator row shows only under **All** (musicindex ADR 0118 R-QUERY-23 and ADR 0085 R-SCOPE-1 item 4).
-10. With a query, the title row has a sort menu with **Relevance**, **A to Z**, **Z to A**, **Newest** and
-    **Oldest** (musicindex ADR 0054 R-LIST-13 item 2). **Relevance** is the default. A result has rows only, with no
-    view icons (musicindex ADR 0053 R-LIST-10). ADR 0050 items 9 to 12 give the sorts before a query.
+10. With a query, the title row has the list menu of musicindex ADR 0181. It has only the group **Sort**, with
+    **Relevance**, **A to Z**, **Z to A**, **Newest** and **Oldest** (musicindex ADR 0054 R-LIST-13 item 2).
+    **Relevance** is the default. musicindex-lib gives the menu, and it gives none for a list with fewer than two rows.
+    A result has rows only, with no view (musicindex ADR 0053 R-LIST-10). ADR 0050 items 9 to 12 give the sorts before a
+    query.
 
 ### The field list
 

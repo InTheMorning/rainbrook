@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
@@ -66,7 +67,14 @@ final class ListSortTests: XCTestCase {
         XCTAssertEqual(sections.first?.rows.map(\.sortName), ["ä", "a"])
     }
 
-    func testEmptyListsAndSortTitles() {
+    func testRelevanceKeepsInputOrder() {
+        let rows = [Row(sortName: "Zulu"), Row(sortName: "Alpha")]
+        XCTAssertEqual(ListOrder.sorted(rows, by: .relevance), rows)
+        XCTAssertEqual(ListSort.relevance.rawValue, "relevance")
+        XCTAssertFalse(ListSort.allCases.contains(.relevance))
+    }
+
+    func testEmptyLists() {
         let rows: [Row] = []
         for sort in ListSort.allCases {
             XCTAssertTrue(ListOrder.sorted(rows, by: sort).isEmpty)
@@ -74,6 +82,5 @@ final class ListSortTests: XCTestCase {
         XCTAssertTrue(ListOrder.letterSections(rows, by: .aToZ).isEmpty)
         XCTAssertTrue(ListOrder.letterSections(rows, by: .zToA).isEmpty)
         XCTAssertEqual(ListOrder.letterSections(rows, by: .newest).map(\.letter), [""])
-        XCTAssertEqual(ListSort.allCases.map(\.title), ["Newest", "Oldest", "A to Z", "Z to A"])
     }
 }

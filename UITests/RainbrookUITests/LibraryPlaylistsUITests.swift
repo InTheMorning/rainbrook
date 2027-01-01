@@ -94,7 +94,8 @@ final class LibraryPlaylistsUITests: XCTestCase {
     func testThePageOfAPlaylistDeletesItAndUndoOpensThePageAgain() throws {
         guard let app = try launchApp(extraArguments: ["-RainbrookUITestPlaylist"]) else { return }
         app.tabBars.buttons["Library"].firstMatch.tap()
-        app.buttons["Playlists"].firstMatch.tap()
+        let playlists = app.buttons["Playlists"].firstMatch
+        playlists.tap()
         // The second playlist has no tracks, and its page also has the menu item.
         for (name, content) in [("Test Playlist", "Private Track 1"), ("Second Playlist", nil)] as [(String, String?)] {
             let message = "ADR 0044 items 45 to 49: **Delete Playlist** of the page of \(name) (PersonalPlaylistPage.swift)."
@@ -110,7 +111,8 @@ final class LibraryPlaylistsUITests: XCTestCase {
             delete.tap()
 
             XCTAssertTrue(page.waitForNonExistence(timeout: 5), message)
-            XCTAssertTrue(app.buttons["Sort and View"].firstMatch.waitForExistence(timeout: 5), message)
+            XCTAssertTrue(playlists.waitForExistence(timeout: 5), message)
+            XCTAssertTrue(playlists.isSelected, message)
             XCTAssertTrue(row.waitForNonExistence(timeout: 5), message)
             let undo = app.buttons["Undo"].firstMatch
             XCTAssertTrue(undo.waitForExistence(timeout: 5), message)
@@ -181,15 +183,34 @@ final class LibraryPlaylistsUITests: XCTestCase {
         guard let app = try launchApp() else { return }
         app.tabBars.buttons["Library"].firstMatch.tap()
         try checkReleaseTiles(app)
+        checkLibrarySelectMode(app)
         try checkPrivateReleaseReverse(app)
+    }
+
+    private func checkLibrarySelectMode(_ app: XCUIApplication) {
+        let bar = app.navigationBars.firstMatch
+        let select = bar.buttons["Select"].firstMatch
+        XCTAssertTrue(bar.exists)
+        XCTAssertFalse(select.exists)
+
+        tapListMenuEntry("Select", in: app)
+        let selectAll = bar.buttons["Select all"].firstMatch
+        let done = app.buttons["Done"].firstMatch
+        XCTAssertTrue(selectAll.waitForExistence(timeout: 5))
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
+
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(selectAll.exists)
+        XCTAssertFalse(select.exists)
+        XCTAssertTrue(listMenu(in: app).exists)
     }
 
     func testSavedReleaseRowHasMoreWithoutAStateIcon() throws {
         guard let app = try launchApp() else { return }
         app.tabBars.buttons["Library"].firstMatch.tap()
         app.buttons["Releases"].firstMatch.tap()
-        app.buttons["Sort and View"].firstMatch.tap()
-        app.buttons["Rows"].firstMatch.tap()
+        tapListMenuEntry("Rows", in: app)
 
         let release = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wide Cover,")).firstMatch
         XCTAssertTrue(release.waitForExistence(timeout: 10))
@@ -212,10 +233,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         let columnWidth = release.frame.width
 
         app.buttons["Tracks"].firstMatch.tap()
-        app.buttons["Sort and View"].firstMatch.tap()
-        let tiles = app.buttons["Tiles"].firstMatch
-        XCTAssertTrue(tiles.waitForExistence(timeout: 5))
-        tiles.tap()
+        tapListMenuEntry("Tiles", in: app)
 
         let track = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Private Track 1,")).firstMatch
         guard track.waitForExistence(timeout: 10) else {
@@ -241,10 +259,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
             ("Playlists", "Test Playlist", "Second Playlist", "Delete Playlist"),
         ] {
             app.buttons[segment].firstMatch.tap()
-            app.buttons["Sort and View"].firstMatch.tap()
-            let tiles = app.buttons["Tiles"].firstMatch
-            XCTAssertTrue(tiles.waitForExistence(timeout: 5))
-            tiles.tap()
+            tapListMenuEntry("Tiles", in: app)
             checkRemoveOfTheRightTile(app, left: left, right: right, action: action)
         }
     }
@@ -432,7 +447,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         let thirdPage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Browse Release 41,")).firstMatch
         XCTAssertFalse(thirdPage.waitForExistence(timeout: 8),
                        "The tiles loaded the third page with no scroll. Put each pair of tiles in its own List row "
-                       + "(TilePair in Rainbrook/ListControls.swift), not a grid in one List row.")
+                       + "(TilePair in Rainbrook/Core/EarlyCoverList.swift).")
         attach(app, "search-browse-releases-no-scroll")
     }
 
@@ -510,26 +525,18 @@ final class LibraryPlaylistsUITests: XCTestCase {
                                  "The last of 25 tiles must be in the left column, with an empty right half.")
     }
 
-    /// Opens Browse Releases in the selected view and gives its menu. The test index gives one sort, so the label of the
-    /// menu is "View, now Tiles". With more sorts, it is "Sort and View, now Newest, Tiles".
+    /// Opens Browse Releases in the specified view and returns its list menu.
     @discardableResult
     private func openBrowseReleases(_ app: XCUIApplication, view: String) -> XCUIElement {
         app.tabBars.buttons["Search"].firstMatch.tap()
-        let viewMenu = browseListMenu(app)
+        let viewMenu = listMenu(in: app)
         XCTAssertTrue(viewMenu.waitForExistence(timeout: 10))
         if !viewMenu.label.hasSuffix(" " + view) {
-            viewMenu.tap()
-            let item = app.buttons[view].firstMatch
-            XCTAssertTrue(item.waitForExistence(timeout: 5))
-            item.tap()
+            tapListMenuEntry(view, in: app)
         }
         expectation(for: NSPredicate(format: "label ENDSWITH %@", " " + view), evaluatedWith: viewMenu)
         waitForExpectations(timeout: 5)
         return viewMenu
-    }
-
-    private func browseListMenu(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Sort and View, now ", "View, now ")).firstMatch
     }
 
     /// Taps the first release of the browse tab Releases, then Back. The list must show again with the release at
@@ -579,7 +586,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         XCTAssertTrue(tab.isSelected)
         let show = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Homegrown Test Show")).firstMatch
         XCTAssertTrue(show.waitForExistence(timeout: 10), "R-PODSEARCH-4 item 2: the browse tab Podcasts has no show.")
-        let viewMenu = browseListMenu(app)
+        let viewMenu = listMenu(in: app)
         XCTAssertTrue(viewMenu.waitForExistence(timeout: 5))
         XCTAssertTrue(viewMenu.label.hasSuffix(" Tiles"))
         checkTilesAlignAtTheTop(app, titles: ["Homegrown Test Show,", "Short Show,"], screen: "Search browse tab Podcasts")
@@ -704,10 +711,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         let viewMenu = openBrowseReleases(app, view: "Tiles")
         // The list has 20 tiles or more, and the audit did not complete in 15 s.
         try auditAccessibility(of: app, screen: "search-releases", timeLimit: 60)
-        viewMenu.tap()
-        let rows = app.buttons["Rows"].firstMatch
-        XCTAssertTrue(rows.waitForExistence(timeout: 5))
-        rows.tap()
+        tapListMenuEntry("Rows", in: app)
         expectation(for: NSPredicate(format: "label ENDSWITH %@", " Rows"), evaluatedWith: viewMenu)
         waitForExpectations(timeout: 5)
 
@@ -720,10 +724,13 @@ final class LibraryPlaylistsUITests: XCTestCase {
         app.tabBars.buttons["Search"].firstMatch.tap()
         let field = app.textFields["Search"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let browseMenuLabel = viewMenu.label
         field.tap()
-        field.typeText("test")
-        XCTAssertTrue(app.buttons["Sort"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(viewMenu.exists)
+        field.typeText("homegrown\n")
+        tapListMenuEntry("Oldest", in: app)
+        expectation(for: NSPredicate(format: "label == %@", "List Options, now Oldest"), evaluatedWith: listMenu(in: app))
+        waitForExpectations(timeout: 5)
+        XCTAssertFalse(app.buttons[browseMenuLabel].firstMatch.exists)
     }
 
     /// Tile task 001: the test data has a release with a wide cover and one with a tall cover, and **Releases** shows
@@ -783,6 +790,23 @@ final class LibraryPlaylistsUITests: XCTestCase {
 }
 
 extension XCTestCase {
+    func listMenu(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "List Options")).firstMatch
+    }
+
+    func tapListMenuEntry(_ title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let menu = listMenu(in: app)
+        guard menu.waitForExistence(timeout: 10) else {
+            return XCTFail("The list menu is missing.", file: file, line: line)
+        }
+        menu.tap()
+        let entry = app.buttons[title].firstMatch
+        guard entry.waitForExistence(timeout: 5) else {
+            return XCTFail("The list menu has no entry for \(title).", file: file, line: line)
+        }
+        entry.tap()
+    }
+
     /// Scrolls until the center of the element is above the mini player. `isHittable` is also true for an element that the
     /// mini player covers, and then a tap opens the player.
     func scrollAboveMiniPlayer(_ element: XCUIElement, in app: XCUIApplication) {

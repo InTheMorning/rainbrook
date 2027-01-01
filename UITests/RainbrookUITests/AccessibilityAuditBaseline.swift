@@ -40,10 +40,6 @@ enum AccessibilityAuditBaseline {
         // show. The other issues and their causes are those of "live-my-stations".
         .init(screen: "live-my-stations-new-items", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "live-my-stations-new-items", type: "textClipped", element: "48 '' 'Test Station'"),
-        // Tile task 001, Releases with tiles. The Select button of the toolbar: GLASS. It does not change its text size
-        // with Dynamic Type.
-        .init(screen: "library-releases", type: "contrast", element: "9 '' 'Select'"),
-        .init(screen: "library-releases", type: "dynamicType", element: "9 '' 'Select'"),
         // ADR 0058 item 35, the private test release with 8 tracks. The row "Add Private Feed…" and the footer of the
         // list: COVERED. The audit reports the title of the tile as clipped. The cause is not known.
         .init(screen: "library-releases", type: "contrast", element: "9 '' 'Add Private Feed…'"),
@@ -56,11 +52,10 @@ enum AccessibilityAuditBaseline {
         // of the other screens.
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "search-releases", type: "textClipped", element: "48 '' 'Test Station'"),
-        // The second row of tiles: COVERED. The sort menu has the cause of "library-podcast-show-page".
+        // The second row of tiles: COVERED.
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'Browse Release C'"),
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'Browse Release D'"),
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'Album, Unknown artist'"),
-        .init(screen: "search-releases", type: "dynamicType", element: "48 '' 'Newest'"),
         // The page of a release of the browse tab Releases, opened from tiles (operator report of
         // 2026-12-20, Back). The mini player title has the issues of the other screens. The application element has
         // no description while the page shows.
@@ -114,19 +109,15 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcast-show-page", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcast-show-page", type: "dynamicType", element: "48 '' '2 episodes'"),
-        // The sort menu of the toolbar (musicindex ADR 0180 R-CLIENT-7). As **Select**, a toolbar limits its text size.
-        .init(screen: "library-podcast-show-page", type: "dynamicType", element: "48 '' 'Newest'"),
         // musicindex ADR 0152: the page of the test playlist after Undo of a remove. The mini player title has the
         // issues of the other screens. The footer: COVERED.
         .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "playlist-row-slide-undo", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' '3 tracks, 3 min'"),
         // musicindex ADR 0153 R-GROUPDL-1 item 7: the Artists segment of the Library and the page of the test artist.
-        // The mini player title and Select have the issues of the other screens.
+        // The mini player title has the issues of the other screens.
         .init(screen: "library-artists-downloads", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-artists-downloads", type: "textClipped", element: "48 '' 'Test Station'"),
-        .init(screen: "library-artists-downloads", type: "contrast", element: "9 '' 'Select'"),
-        .init(screen: "library-artists-downloads", type: "dynamicType", element: "9 '' 'Select'"),
         .init(screen: "artist-downloads", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "artist-downloads", type: "textClipped", element: "48 '' 'Test Station'"),
         // The New segment (musicindex ADR 0155) and the release page that a New track row opens. The mini player
@@ -161,10 +152,9 @@ enum AccessibilityAuditBaseline {
         .init(screen: "release-explicit-track", type: "contrast", element: "48 '' '3 minutes 45 seconds'"),
         .init(screen: "release-explicit-track", type: "textClipped", element: "48 '' 'Test Station'"),
 
-        // musicindex ADR 0170 and ADR 0171, the queue screen. Select and Done: GLASS. The artist of the last row is
-        // partly behind the bar of the tools: COVERED.
+        // musicindex ADR 0170 and ADR 0171, the queue screen. Done: GLASS. The artist of the last row is partly behind the
+        // bar of the tools: COVERED.
         .init(screen: "queue", type: "contrast", element: "48 '' 'Test Artist'"),
-        .init(screen: "queue", type: "contrast", element: "9 '' 'Select'"),
         .init(screen: "queue", type: "contrast", element: "9 '' 'Done'"),
         // A gray tool of the bar: GLASS. It accepts a tap (musicindex ADR 0171 R-QUEUELOOK-3 item 4), so the audit does
         // not see it as disabled.
@@ -174,7 +164,6 @@ enum AccessibilityAuditBaseline {
         .init(screen: "queue-select", type: "contrast", element: "9 '' 'Done'"),
         // The system limits the text size of the buttons at the top. The app limits the text of the three tools to
         // `accessibility2` (`tool` in QueueView.swift).
-        .init(screen: "queue", type: "dynamicType", element: "9 '' 'Select'"),
         .init(screen: "queue", type: "dynamicType", element: "9 '' 'Done'"),
         .init(screen: "queue", type: "dynamicType", element: "48 '' 'Random Album'"),
         .init(screen: "queue", type: "dynamicType", element: "48 '' 'More from…'"),

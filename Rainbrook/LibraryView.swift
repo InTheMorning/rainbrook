@@ -176,7 +176,7 @@ private struct LibraryItemsView: View {
     @State private var sort: ListSort
     /// ADR 0050 item 9: the browse tabs of Search show and change the same stored view.
     @AppStorage private var view: ListView
-    @State private var show: ReleaseShow
+    @State private var show: ListShow
     @State private var selection = ListSelection()
     private let preferences = ListPreferences()
 
@@ -195,7 +195,7 @@ private struct LibraryItemsView: View {
             downloads.state(release: $0, library: library)
         }
     }
-    private var filterIsEmpty: Bool { list == .releases && show != .all && releases.isEmpty }
+    private var filterIsEmpty: Bool { list == .releases && show != .allReleases && releases.isEmpty }
     private var tracks: [LibraryTrack] { library.contents.lists.tracks }
     private var artists: [LibraryArtistRow] { library.contents.lists.artists }
     private var sections: [LibrarySection] {
@@ -253,7 +253,7 @@ private struct LibraryItemsView: View {
             Section {
                 if filterIsEmpty {
                     Text("No release matches this filter.").foregroundStyle(.textMuted)
-                    Button("Show All Releases") { showBinding.wrappedValue = .all }
+                    Button("Show All Releases") { selectListOption(.show(show: .allReleases)) }
                         .frame(minHeight: 44)
                 } else if (list == .artists && artists.isEmpty) || (list == .releases && releases.isEmpty)
                     || (list == .tracks && tracks.isEmpty) {
@@ -284,14 +284,15 @@ private struct LibraryItemsView: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 0) {
-                    Button(selection.isActive ? selection.toggleAllTitle(selectable: selectable) : appText("Select")) {
-                        if selection.isActive { selection.toggleAll(selectable: selectable) }
-                        else { selection.start() }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if selection.isActive {
+                    Button(selection.toggleAllTitle(selectable: selectable)) {
+                        selection.toggleAll(selectable: selectable)
                     }
                     .frame(minWidth: 44, minHeight: 44)
-                    ListControls(list: list, sort: $sort, view: $view, show: list == .releases ? showBinding : nil)
+                }
+                if let menu = listMenu {
+                    CrateListMenu(menu: menu, select: selectListOption)
                 }
             }
         }
@@ -319,12 +320,30 @@ private struct LibraryItemsView: View {
         self.addedFeedID = nil
     }
 
-    private var showBinding: Binding<ReleaseShow> {
-        Binding {
-            show
-        } set: { value in
+    private var listMenu: ListMenu? {
+        let rowCount = switch list {
+        case .artists: artists.count
+        case .releases: releases.count
+        case .tracks: tracks.count
+        case .playlists: 0
+        }
+        let state = LibraryMenuState(sort: sort, show: show, layout: view.listLayout,
+                                     rowCount: UInt32(clamping: rowCount),
+                                     selectableCount: UInt32(clamping: selectable.count),
+                                     selecting: selection.isActive)
+        return libraryListMenu(list: list.libraryList, state: state, language: appLanguage)
+    }
+
+    private func selectListOption(_ choice: ListMenuChoice) {
+        switch choice {
+        case .sort(let value): sort = value
+        case .view(let layout): view = layout.listView
+        case .show(let value):
+            guard value != show else { return }
             selection.end()
             show = value
+        case .select: selection.start()
+        default: break
         }
     }
 

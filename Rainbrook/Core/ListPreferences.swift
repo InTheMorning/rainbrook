@@ -33,13 +33,13 @@ public struct ListPreferences {
         defaults.set(view.rawValue, forKey: key(list, "view"))
     }
 
-    public func show(for list: ListID) -> ReleaseShow {
+    public func show(for list: ListID) -> ListShow {
         guard list == .releases, let value = defaults.string(forKey: key(list, "show")),
-              let show = ReleaseShow(rawValue: value) else { return .all }
+              let show = ListShow(rawValue: value) else { return .allReleases }
         return show
     }
 
-    public func setShow(_ show: ReleaseShow, for list: ListID) {
+    public func setShow(_ show: ListShow, for list: ListID) {
         guard list == .releases else { return }
         defaults.set(show.rawValue, forKey: key(list, "show"))
     }

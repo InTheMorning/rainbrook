@@ -1000,7 +1000,6 @@ private struct PageWorksSection<Work, ID: Hashable, Row: View>: View {
     var earlySection = "works"
     var note: String?
     @ViewBuilder let row: (Work, ListView) -> Row
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if section == nil || !works.isEmpty {
@@ -1028,13 +1027,11 @@ private struct PageWorksSection<Work, ID: Hashable, Row: View>: View {
     }
 
     private func sectionHeading(_ section: ReleaseSection) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
-            : AnyLayout(HStackLayout())
-        return layout {
+        HStack {
             heading.frame(maxWidth: .infinity, alignment: .leading)
             if let menu = section.menu {
                 CrateListMenu(menu: menu, list: section.phoneList)
+                    .buttonStyle(.borderless)
             }
         }
     }

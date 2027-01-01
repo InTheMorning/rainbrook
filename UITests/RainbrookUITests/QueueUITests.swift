@@ -66,12 +66,18 @@ final class QueueUITests: XCTestCase {
         checkUpNext(app, ["Private Track 2", "Private Track 3"])
         checkRowParts(list)
 
-        app.buttons["Select"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Cancel"].firstMatch.waitForExistence(timeout: 5))
-        for name in ["More", "Clear"] {
-            XCTAssertEqual(list.buttons.matching(identifier: name).count, 0,
-                           "musicindex ADR 0171 R-QUEUESELECT-1 item 5: Select mode shows \(name).")
-        }
+        let bar = app.navigationBars["Queue"]
+        let cancel = bar.buttons["Cancel"].firstMatch
+        let select = bar.buttons["Select"].firstMatch
+        XCTAssertTrue(bar.exists)
+        XCTAssertFalse(select.exists)
+        XCTAssertFalse(cancel.exists)
+
+        tapListMenuEntry("Select", in: app)
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        XCTAssertFalse(listMenu(in: app).exists)
+        XCTAssertFalse(list.buttons["More"].firstMatch.exists,
+                       "musicindex ADR 0171 R-QUEUESELECT-1 item 5: Select mode shows More.")
         XCTAssertEqual(list.images.matching(identifier: "Reorder").count, 0,
                        "musicindex ADR 0171 R-QUEUESELECT-1 item 5: Select mode shows the handle.")
         XCTAssertFalse(app.buttons["queueHistoryButton"].exists,
@@ -103,12 +109,12 @@ final class QueueUITests: XCTestCase {
         undo.tap()
         checkUpNext(app, ["Private Track 2", "Private Track 3"])
 
-        app.buttons["Select"].firstMatch.tap()
+        tapListMenuEntry("Select", in: app)
         for title in ["Private Track 8,", "Private Track 7,", "Private Track 3,"] {
             list.buttons.matching(rowPredicate(title)).firstMatch.tap()
         }
         remove.tap()
-        XCTAssertTrue(app.buttons["Select"].firstMatch.waitForExistence(timeout: 5),
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5),
                       "musicindex ADR 0171 R-QUEUESELECT-2 item 9: Remove does not end Select mode.")
         checkUpNext(app, ["Private Track 2"])
         for title in ["Private Track 8,", "Private Track 7,"] {
@@ -118,7 +124,7 @@ final class QueueUITests: XCTestCase {
         attach(app, "queue-select-removed")
 
         // Add to Queue adds the copies in the sequence of the screen.
-        app.buttons["Select"].firstMatch.tap()
+        tapListMenuEntry("Select", in: app)
         for title in ["Private Track 8,", "Private Track 7,"] { list.buttons.matching(rowPredicate(title)).firstMatch.tap() }
         actions.tap()
         let items = ["Play Next", "Add to Queue", "Add to Playlist…", "Add to Library", "Download"].map { app.buttons[$0].firstMatch }
@@ -132,7 +138,7 @@ final class QueueUITests: XCTestCase {
         undo.tap()
         checkUpNext(app, ["Private Track 2"])
 
-        app.buttons["Select"].firstMatch.tap()
+        tapListMenuEntry("Select", in: app)
         for title in ["Private Track 8,", "Private Track 7,"] { list.buttons.matching(rowPredicate(title)).firstMatch.tap() }
         actions.tap()
         XCTAssertTrue(items[1].waitForExistence(timeout: 5))
@@ -140,9 +146,13 @@ final class QueueUITests: XCTestCase {
         checkUpNext(app, ["Private Track 2", "Private Track 7", "Private Track 8"])
 
         // Cancel changes nothing.
-        app.buttons["Select"].firstMatch.tap()
+        tapListMenuEntry("Select", in: app)
         list.buttons.matching(rowPredicate("Private Track 2,")).firstMatch.tap()
-        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["1 selected"].waitForExistence(timeout: 5))
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(listMenu(in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(select.exists)
         checkUpNext(app, ["Private Track 2", "Private Track 7", "Private Track 8"])
         checkCurrent(app, "Private Track 6")
     }

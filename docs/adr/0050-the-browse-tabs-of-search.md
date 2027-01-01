@@ -11,6 +11,8 @@
   browsers."
 - Revised: 2026-12-31, items 5 and 9 to 12, the mechanical criteria and the open points. musicindex ADR 0180 R-CLIENT-6,
   R-CLIENT-7 and "The Phone Lists" now own the sorts and the views of the browse tabs, for the two apps.
+- Revised: 2027-01-01, items 4, 10 and 12. musicindex ADR 0181 gives each list one list menu
+  ([task](../tasks/list-menu-task-001-one-list-menu.md)).
 - Changed by: musicindex ADR 0149 R-PODSEARCH-4, at musicindex `ac5c6f5`. It adds the browse tab **Podcasts**
   (items 1, 8, 9, 17 and 31 to 33).
 - Changed by: musicindex ADR 0158 R-AGREED-3 item 7, at musicindex-lib `d2dcb81`. It adds the browse tab
@@ -61,7 +63,7 @@ gives the start page of Search.
 2. The iPhone uses the segmented control of ADR 0041 items 7 to 9. Android uses the tab row that its Search has for
    the results.
 3. **Releases** is the default. The app opens on it after a cold start.
-4. With a search text, the result scopes and the sort menu of ADR 0042 show. When the person clears the text, the
+4. With a search text, the result scopes and the list menu of ADR 0042 show. When the person clears the text, the
    last browse tab comes back.
 5. Each browse tab keeps its scroll position while the app runs. This applies also after a page opens and closes, and
    after a search. The phone keeps the sort and the view of each tab, also after a cold start (musicindex ADR 0180
@@ -75,11 +77,11 @@ gives the start page of Search.
 
 9. musicindex ADR 0180 "The Phone Lists" gives the sorts, the default and the views of each browse tab. The crate gives
    the entries of the menu, and it leaves out an entry that the node cannot give.
-10. The menu is in the title row, at the place of the sort menu of ADR 0042 item 10. musicindex ADR 0180 R-CLIENT-7 gives
-    its groups and its trigger. A tab with no entry to select has no menu.
+10. The menu is in the title row, at the place of the list menu of ADR 0042 item 10. musicindex ADR 0181 gives its
+    groups and its control. A tab with no entry to select has no menu.
 11. A browse tab does not share its view with the Library. **Releases** and **Podcasts** show tiles until the person
     selects a view, as the Library **Releases** does.
-12. A list of search results has rows only (musicindex ADR 0053 R-LIST-10). It keeps the sort menu of ADR 0042.
+12. A list of search results has rows only (musicindex ADR 0053 R-LIST-10). It keeps the list menu of ADR 0042 item 10.
 
 ### The rows
 

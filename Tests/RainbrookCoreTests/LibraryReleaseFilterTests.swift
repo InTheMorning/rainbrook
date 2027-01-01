@@ -1,30 +1,9 @@
 import Foundation
+import MusicIndexFFI
 import XCTest
 @testable import RainbrookCore
 
-final class ListMenuTests: XCTestCase {
-    func testReleaseMenuGroupsEntriesAndSymbols() {
-        let menu = ListMenu(list: .releases)
-        XCTAssertEqual(menu.groups.map(\.title), ["Sort", "Show", "View"])
-        XCTAssertEqual(menu.groups.map { $0.entries.map(\.title) }, [
-            ["Newest", "Oldest", "A to Z", "Z to A"],
-            ["All releases", "Downloaded only", "Private feeds only"],
-            ["Rows", "Tiles"]
-        ])
-        XCTAssertEqual(menu.groups[1].entries, ReleaseShow.allCases.map(ListMenu.Entry.show))
-        XCTAssertEqual(menu.groups[2].entries.map(\.symbol), ["list.bullet", "square.grid.2x2"])
-    }
-
-    func testOtherListsHaveOnlySortAndView() {
-        for list in [ListID.artists, .tracks, .playlists] {
-            let menu = ListMenu(list: list)
-            XCTAssertEqual(menu.groups.map(\.title), ["Sort", "View"])
-            XCTAssertEqual(menu.groups[0].entries, list.sorts.map(ListMenu.Entry.sort))
-            XCTAssertEqual(menu.groups[1].entries, [.view(.rows), .view(.tiles)])
-        }
-        XCTAssertEqual(ListMenu(list: .artists).groups[0].entries.first, .sort(.aToZ))
-    }
-
+final class LibraryReleaseFilterTests: XCTestCase {
     func testReleaseFiltersKeepSortedOrder() {
         let downloaded = release("downloaded", date: 100)
         let partly = release("partly", date: 300)
@@ -39,10 +18,10 @@ final class ListMenuTests: XCTestCase {
         }
         for sort in ListSort.allCases {
             let sorted = ListOrder.sorted(releases, by: sort)
-            XCTAssertEqual(LibraryPresentation.releases(sorted, show: .all, state: state), sorted)
+            XCTAssertEqual(LibraryPresentation.releases(sorted, show: .allReleases, state: state), sorted)
             XCTAssertEqual(LibraryPresentation.releases(sorted, show: .downloadedOnly, state: state),
                            sorted.filter { $0.id != privateRelease.id })
-            XCTAssertEqual(LibraryPresentation.releases(sorted, show: .privateOnly, state: state), [privateRelease])
+            XCTAssertEqual(LibraryPresentation.releases(sorted, show: .privateFeedsOnly, state: state), [privateRelease])
         }
     }
 
@@ -51,13 +30,13 @@ final class ListMenuTests: XCTestCase {
         for state in [LibraryItemState.notInLibrary, .inLibrary, .queued, .downloading(fraction: 0.5), .failed] {
             XCTAssertTrue(LibraryPresentation.releases([row], show: .downloadedOnly, state: { _ in state }).isEmpty)
         }
-        XCTAssertTrue(LibraryPresentation.releases([row], show: .privateOnly, state: { _ in .downloaded }).isEmpty)
-        XCTAssertTrue(LibraryPresentation.releases([], show: .all, state: { _ in .inLibrary }).isEmpty)
+        XCTAssertTrue(LibraryPresentation.releases([row], show: .privateFeedsOnly, state: { _ in .downloaded }).isEmpty)
+        XCTAssertTrue(LibraryPresentation.releases([], show: .allReleases, state: { _ in .inLibrary }).isEmpty)
     }
 
     func testAddedReleaseHiddenByFilterResetsToAll() {
-        XCTAssertEqual(LibraryPresentation.show(.downloadedOnly, keeping: "new", shownIDs: ["old"]), .all)
-        XCTAssertEqual(LibraryPresentation.show(.privateOnly, keeping: "new", shownIDs: ["new"]), .privateOnly)
+        XCTAssertEqual(LibraryPresentation.show(.downloadedOnly, keeping: "new", shownIDs: ["old"]), .allReleases)
+        XCTAssertEqual(LibraryPresentation.show(.privateFeedsOnly, keeping: "new", shownIDs: ["new"]), .privateFeedsOnly)
         XCTAssertEqual(LibraryPresentation.show(.downloadedOnly, keeping: nil, shownIDs: []), .downloadedOnly)
     }
 

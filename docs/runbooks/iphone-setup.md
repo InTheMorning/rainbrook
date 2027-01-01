@@ -268,8 +268,8 @@ This method does not guarantee playback from a locked phone.
 ## Use the Library
 
 1. Tap **Library** and select **Artists**, **Releases** or **Tracks**.
-2. Use the sort menu and view icons to change the list.
-3. Tap **Select**, then select rows to use the selection bar.
+2. Tap the list menu at the top right to change the sort, the filter or the view.
+3. Tap **Select** in the list menu, then select rows to use the selection bar.
 4. Tap **More** on a page or track to see its available actions.
 5. Tap **Undo** in an action message to reverse the action.
 
@@ -277,7 +277,7 @@ This method does not guarantee playback from a locked phone.
 
 1. Open a release page or a track in the Library.
 2. Tap **More**, then **Download**.
-3. Or tap **Select**, select tracks, then tap **Download**.
+3. Or tap **Select** in the list menu or in ⋯, select tracks, then tap **Download**.
 4. Wait for **Downloaded** before you play without network access.
 5. Use **Remove Download** to remove files and keep the Library items.
 6. Tap **Undo** in the message to keep the files.
@@ -321,13 +321,13 @@ Complete these checks before normal use of the automation.
 | Mockup task 005, visual item 6: Swipe **Remove from Library** on a track of a release. | The release leaves **Releases**. Its other tracks stay in **Tracks**. |
 | Mockup task 005, visual item 7: In **Playlists**, select **Public**. | The tab shows the followed curators, then **Other playlists**. |
 | Mockup task 005, visual item 8: Turn on VoiceOver and open **Library**. | Each segment, each view icon and the state **In Library** read their names. |
-| Mockup task 007, visual item 1: In **Tracks**, tap **Select**, select two tracks and tap **Remove from Library**. | The first row shows `Removed 2 tracks from the Library.` with **Undo**. The second row leaves. Tap **Undo**. The two tracks come back. |
+| Mockup task 007, visual item 1: In **Tracks**, tap **Select** in the list menu, select two tracks and tap **Remove from Library**. | The first row shows `Removed 2 tracks from the Library.` with **Undo**. The second row leaves. Tap **Undo**. The two tracks come back. |
 | Mockup task 007, visual item 2: Change the selection. | The selection bar keeps its size. The download controls reflect the selected tracks (mockup task 009). |
 | Mockup task 007, visual item 3: On a release page, tap **More**, then **Add to Library**. | The state icon changes to the check mark. No message shows (musicindex ADR 0174 R-NOTICE-6 item 2). |
 | Mockup task 007, visual item 4: On a playlist page, tap **More** on a track, then **Add to Library**. | The row shows the message. The track is in **Tracks** of the Library with the date of its release. |
 | Mockup task 007, visual item 5: Tap **More** on a track, then **Play Next**. | The row shows `"TITLE" plays next.` Tap **Undo**. The track leaves **Queue**. |
 | Mockup task 007, visual item 6: On a release in the Library, tap **In Library**. | The **More** sheet opens. |
-| Mockup task 007, visual item 7: Turn on VoiceOver, do an action and tap **Select**. | VoiceOver reads each message. Each icon of the bar reads its name. |
+| Mockup task 007, visual item 7: Turn on VoiceOver, do an action and tap **Select** in the list menu. | VoiceOver reads each message. Each icon of the bar reads its name. |
 | Mockup task 009, visual item 1: On a release page, tap **Select**, then **Select all**, then **Download**. | Each row shows **Downloading**, then **Downloaded**. The page shows **Downloaded**. In flight mode, a downloaded track plays. |
 | Mockup task 009, visual item 2: Tap **More** on the page, then **Remove Download**. | The line shows `Removed the download of "TITLE". It stays in the Library.` Tap **Undo**. The tracks stay **Downloaded**. |
 | Mockup task 009, visual item 3: Do step 2 again, and tap another control. | The rows show no download state. The files are gone. |
@@ -348,7 +348,7 @@ Complete these checks before normal use of the automation.
 | ADR 0042 item 11: Type `artist:` and the first letters of an artist in the Library. Then type `release:` and the first letters of a Library release. | The Library names show first, with **Library** after each name on the same line. The names of the node show after a pause, with **Music Index** after each name. A name in the two sources shows two times. |
 | Mockup task 013, visual item 4: Type `is:downloaded`. | The note of musicindex ADR 0049 R-QUERY-2 shows. |
 | Mockup task 013, visual item 5: Turn on VoiceOver and run a search. | A scope reads its count, for example "Releases, 20 or more results". |
-| Mockup task 013, visual item 6: Select **A to Z** in the sort menu. | The rows of the scope sort by name. |
+| Mockup task 013, visual item 6: Select **A to Z** in the list menu. | The rows of the scope sort by name. |
 | ADR 0042, the role filter: Type `role:curator` in Search and tap Search. | Four curators show. On 2026-12-05 the live node gives four publisher feeds with the role `curator`. |
 | Mockup task 016, visual item 1: Open a release with colorful art. | The header shows the glow of the art with grain, the art, **Album** with its dot, the title and the artist link. Compare it with the same release on musicindex.org. |
 | Mockup task 016, visual item 2: The page shows **Play**, the state icon, **Auto-boost** and **More**. | An artist page has no **Auto-boost**. |

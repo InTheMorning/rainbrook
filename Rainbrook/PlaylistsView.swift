@@ -25,6 +25,11 @@ struct PlaylistsView: View {
                                                 create: { creating = true })
         let curators = followedSections(model.curators, section: .curators, key: "curators")
         let publicLists = followedSections(model.publicRows, section: .publicList, key: "public")
+        let rowCount = model.personal.count + model.curators.count + model.publicRows.count
+        let state = LibraryMenuState(sort: sort, show: .allReleases, layout: view.listLayout,
+                                     rowCount: UInt32(clamping: rowCount),
+                                     selectableCount: 0, selecting: false)
+        let menu = libraryListMenu(list: .playlists, state: state, language: appLanguage)
         return List {
             ForEach(model.sections, id: \.self) { section in
                 switch section {
@@ -62,8 +67,16 @@ struct PlaylistsView: View {
             NewPlaylistSheet(tracks: [], selected: 0) {}
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                ListControls(list: .playlists, sort: $sort, view: $view)
+            if let menu {
+                ToolbarItem(placement: .topBarTrailing) {
+                    CrateListMenu(menu: menu) { choice in
+                        switch choice {
+                        case .sort(let value): sort = value
+                        case .view(let layout): view = layout.listView
+                        default: break
+                        }
+                    }
+                }
             }
         }
         .navigationBarTitleDisplayMode(.inline)

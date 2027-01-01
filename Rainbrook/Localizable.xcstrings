@@ -635,22 +635,6 @@
         }
       }
     },
-    "A to Z": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De A à Z"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De A à Z"
-          }
-        }
-      }
-    },
     "About": {
       "localizations": {
         "fr": {
@@ -935,22 +919,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tout"
-          }
-        }
-      }
-    },
-    "All releases": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toutes les sorties"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toutes les sorties"
           }
         }
       }
@@ -1451,24 +1419,18 @@
         }
       }
     },
-    "Clear#selection": {
+    "Clear Selection": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear"
-          }
-        },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout désélectionner"
+            "value": "Effacer la sélection"
           }
         },
         "fr-CA": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout désélectionner"
+            "value": "Effacer la sélection"
           }
         }
       }
@@ -2041,22 +2003,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Télécharger"
-          }
-        }
-      }
-    },
-    "Downloaded only": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargées uniquement"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargées uniquement"
           }
         }
       }
@@ -3075,22 +3021,6 @@
         }
       }
     },
-    "Newest": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus récents"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus récents"
-          }
-        }
-      }
-    },
     "Next": {
       "localizations": {
         "fr": {
@@ -3497,22 +3427,6 @@
         }
       }
     },
-    "Oldest": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus anciens"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus anciens"
-          }
-        }
-      }
-    },
     "On": {
       "localizations": {
         "fr": {
@@ -3637,38 +3551,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exceptions"
-          }
-        }
-      }
-    },
-    "Page Order": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ordre de la page"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ordre de la page"
-          }
-        }
-      }
-    },
-    "Page Order, Reversed": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ordre de la page, inversé"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ordre de la page, inversé"
           }
         }
       }
@@ -4031,22 +3913,6 @@
         }
       }
     },
-    "Private feeds only": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flux privés uniquement"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flux privés uniquement"
-          }
-        }
-      }
-    },
     "Publication date, %@": {
       "localizations": {
         "fr": {
@@ -4303,22 +4169,6 @@
         }
       }
     },
-    "Relevance": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pertinence"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pertinence"
-          }
-        }
-      }
-    },
     "Remove": {
       "localizations": {
         "fr": {
@@ -4459,22 +4309,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Renvoyer"
-          }
-        }
-      }
-    },
-    "Rows": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liste"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liste"
           }
         }
       }
@@ -4767,22 +4601,6 @@
         }
       }
     },
-    "Show": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher"
-          }
-        }
-      }
-    },
     "Show All Releases": {
       "localizations": {
         "fr": {
@@ -4913,38 +4731,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Morceaux"
-          }
-        }
-      }
-    },
-    "Sort": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tri"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tri"
-          }
-        }
-      }
-    },
-    "Sort and View": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tri et affichage"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tri et affichage"
           }
         }
       }
@@ -5915,22 +5701,6 @@
         }
       }
     },
-    "Tiles": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grille"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grille"
-          }
-        }
-      }
-    },
     "Tracks": {
       "localizations": {
         "fr": {
@@ -6039,22 +5809,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utiliser la valeur par défaut"
-          }
-        }
-      }
-    },
-    "View": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affichage"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affichage"
           }
         }
       }
@@ -6215,22 +5969,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos listes de lecture restent sur cet iPhone. Une liste de lecture publique est un flux. Vous la suivez, et vous ne pouvez pas la modifier ici."
-          }
-        }
-      }
-    },
-    "Z to A": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De Z à A"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De Z à A"
           }
         }
       }

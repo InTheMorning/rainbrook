@@ -20,8 +20,6 @@
 	<string>Une mémoire tampon plus grande résiste à une coupure réseau plus longue, mais vous entendez le flux audio plus tard. S’applique à la prochaine lecture.</string>
 	<key>A link asks to connect this wallet. Relay: %1$@. Wallet: %2$@…</key>
 	<string>Un lien demande de connecter ce portefeuille. Relais : %1$@. Portefeuille : %2$@…</string>
-	<key>A to Z</key>
-	<string>De A à Z</string>
 	<key>About</key>
 	<string>À propos</string>
 	<key>Actions</key>
@@ -58,8 +56,6 @@
 	<string>Ajoute à la bibliothèque</string>
 	<key>All</key>
 	<string>Tout</string>
-	<key>All releases</key>
-	<string>Toutes les sorties</string>
 	<key>Allow camera access in Settings to scan a QR code.</key>
 	<string>Autorisez l’accès à l’appareil photo dans Réglages pour scanner un code QR.</string>
 	<key>Alternate stream</key>
@@ -122,8 +118,8 @@
 	<string>Revendications</string>
 	<key>Clear</key>
 	<string>Effacer</string>
-	<key>Clear#selection</key>
-	<string>Tout désélectionner</string>
+	<key>Clear Selection</key>
+	<string>Effacer la sélection</string>
 	<key>Close</key>
 	<string>Fermer</string>
 	<key>Close the player</key>
@@ -178,8 +174,6 @@
 	<string>Terminé</string>
 	<key>Download</key>
 	<string>Télécharger</string>
-	<key>Downloaded only</key>
-	<string>Téléchargées uniquement</string>
 	<key>Each boost</key>
 	<string>Chaque boost</string>
 	<key>Each boost sends this name, automatic or manual. You can change it for one boost before you send it.</key>
@@ -306,8 +300,6 @@
 	<string>Nouvelle playlist</string>
 	<key>New#item</key>
 	<string>Nouvelle</string>
-	<key>Newest</key>
-	<string>Plus récents</string>
 	<key>Next</key>
 	<string>Suivant</string>
 	<key>Next from: %@</key>
@@ -358,8 +350,6 @@
 	<string>Désactivé</string>
 	<key>Off air</key>
 	<string>Hors antenne</string>
-	<key>Oldest</key>
-	<string>Plus anciens</string>
 	<key>On</key>
 	<string>Activé</string>
 	<key>Once per song each day</key>
@@ -376,10 +366,6 @@
 	<string>Autres blocs</string>
 	<key>Overrides</key>
 	<string>Exceptions</string>
-	<key>Page Order</key>
-	<string>Ordre de la page</string>
-	<key>Page Order, Reversed</key>
-	<string>Ordre de la page, inversé</string>
 	<key>Paste the live value address from the stream producer. Leave it empty to use the stream title only.</key>
 	<string>Collez l’adresse de la valeur en direct donnée par le producteur du flux audio. Laissez le champ vide pour utiliser seulement le titre du flux audio.</string>
 	<key>Pause</key>
@@ -424,8 +410,6 @@
 	<string>Précédent</string>
 	<key>Privacy Policy</key>
 	<string>Politique de confidentialité</string>
-	<key>Private feeds only</key>
-	<string>Flux privés uniquement</string>
 	<key>Publication date, %@</key>
 	<string>Date de publication, %@</string>
 	<key>Queue</key>
@@ -458,8 +442,6 @@
 	<string>Relâcher : position inchangée</string>
 	<key>Releases</key>
 	<string>Sorties</string>
-	<key>Relevance</key>
-	<string>Pertinence</string>
 	<key>Remove</key>
 	<string>Retirer</string>
 	<key>Remove Download</key>
@@ -478,8 +460,6 @@
 	<string>Rétablir musicindex.org</string>
 	<key>Retry</key>
 	<string>Renvoyer</string>
-	<key>Rows</key>
-	<string>Liste</string>
 	<key>Rust standard library</key>
 	<string>Bibliothèque standard Rust</string>
 	<key>Sats each day</key>
@@ -516,8 +496,6 @@
 	<string>Réglages</string>
 	<key>Share</key>
 	<string>Partager</string>
-	<key>Show</key>
-	<string>Afficher</string>
 	<key>Show All Releases</key>
 	<string>Afficher toutes les sorties</string>
 	<key>Show all %@</key>
@@ -534,10 +512,6 @@
 	<string>Aléatoire</string>
 	<key>Songs</key>
 	<string>Morceaux</string>
-	<key>Sort</key>
-	<string>Tri</string>
-	<key>Sort and View</key>
-	<string>Tri et affichage</string>
 	<key>Source</key>
 	<string>Source</string>
 	<key>Source Code</key>
@@ -658,8 +632,6 @@
 	<string>Ce portefeuille ne prend pas en charge keysend. Les paiements en streaming nécessitent keysend.</string>
 	<key>This works only with music.</key>
 	<string>Cela fonctionne seulement avec la musique.</string>
-	<key>Tiles</key>
-	<string>Grille</string>
 	<key>Tracks</key>
 	<string>Pistes</string>
 	<key>Try Again</key>
@@ -674,8 +646,6 @@
 	<string>Inconnue</string>
 	<key>Use the default</key>
 	<string>Utiliser la valeur par défaut</string>
-	<key>View</key>
-	<string>Affichage</string>
 	<key>Wallet</key>
 	<string>Portefeuille</string>
 	<key>Wallet connected</key>
@@ -696,8 +666,6 @@
 	<string>Votre playlist · sur cet iPhone</string>
 	<key>Your playlists stay on this iPhone. A public playlist is a feed. You follow it, and you cannot change it here.</key>
 	<string>Vos playlists restent sur cet iPhone. Une playlist publique est un flux. Vous la suivez, et vous ne pouvez pas la modifier ici.</string>
-	<key>Z to A</key>
-	<string>De Z à A</string>
 	<key>musicindex is not available</key>
 	<string>musicindex n’est pas disponible</string>
 	<key>push.code.body</key>

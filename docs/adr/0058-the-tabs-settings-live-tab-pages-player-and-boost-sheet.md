@@ -386,8 +386,8 @@ Settings root.
     on a Backstage page (musicindex ADR 0169 R-SINGLES-5), and **Playlists** on a curator page. The page of a followed
     artist reads the items of **My Stations** for its **Live** section, also when the Live tab did not show that segment.
 35. The **Tracks** section of a page:
-    - The heading row has **Tracks** and **Select** (ADR 0044). From 2 tracks, ⋯ has **Reverse order** (musicindex
-      ADR 0180 R-CLIENT-6 item 3).
+    - The heading row has **Tracks**. ⋯ has **Select** (ADR 0044 item 17). From 2 tracks, ⋯ has
+      **Reverse order** (musicindex ADR 0180 R-CLIENT-6 item 3).
     - A row shows the artwork, the number, the title, the lines of musicindex ADR 0180 R-ROWTEXT-4, the Library state of
       ADR 0044 and **More**. An episode row of a show page has no number (musicindex ADR 0178 R-EPISODEROW-2 item 8).
     - The section shows the first 25 rows, then "Show all N" (musicindex ADR 0110 R-ROWS-1).

@@ -60,26 +60,27 @@ final class ListPreferencesTests: XCTestCase {
         XCTAssertEqual(preferences.view(for: .releases), .rows)
     }
 
-    func testReleaseShowDefaultsAndPersistsAcrossInstances() {
+    func testListShowDefaultsAndPersistsAcrossInstances() {
         let preferences = ListPreferences(defaults: defaults)
-        XCTAssertEqual(preferences.show(for: .releases), .all)
-        for show in ReleaseShow.allCases {
+        XCTAssertEqual(preferences.show(for: .releases), .allReleases)
+        XCTAssertEqual(ListShow.allCases.map(\.rawValue), ["all", "downloadedOnly", "privateOnly"])
+        for show in ListShow.allCases {
             preferences.setShow(show, for: .releases)
             XCTAssertEqual(defaults.string(forKey: "rainbrook.list.releases.show"), show.rawValue)
             XCTAssertEqual(ListPreferences(defaults: defaults).show(for: .releases), show)
         }
         defaults.set("unsupported", forKey: "rainbrook.list.releases.show")
-        XCTAssertEqual(preferences.show(for: .releases), .all)
+        XCTAssertEqual(preferences.show(for: .releases), .allReleases)
     }
 
     func testOtherListsAlwaysShowAll() {
         let preferences = ListPreferences(defaults: defaults)
         for list in [ListID.artists, .tracks, .playlists] {
-            XCTAssertEqual(preferences.show(for: list), .all)
+            XCTAssertEqual(preferences.show(for: list), .allReleases)
             preferences.setShow(.downloadedOnly, for: list)
             XCTAssertNil(defaults.string(forKey: "rainbrook.list.\(list.rawValue).show"))
-            defaults.set(ReleaseShow.privateOnly.rawValue, forKey: "rainbrook.list.\(list.rawValue).show")
-            XCTAssertEqual(ListPreferences(defaults: defaults).show(for: list), .all)
+            defaults.set(ListShow.privateFeedsOnly.rawValue, forKey: "rainbrook.list.\(list.rawValue).show")
+            XCTAssertEqual(ListPreferences(defaults: defaults).show(for: list), .allReleases)
         }
     }
 

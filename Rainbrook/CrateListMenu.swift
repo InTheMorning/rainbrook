@@ -3,39 +3,61 @@ import MusicIndexFFI
 import RainbrookCore
 import SwiftUI
 
+/// The one list menu control of each list (musicindex ADR 0181). musicindex-lib gives the menu.
 struct CrateListMenu: View {
-    let menu: MusicIndexFFI.ListMenu
-    let list: PhoneList
-    private let preferences = PhoneListPreferences.shared
+    let menu: ListMenu
+    let select: (ListMenuChoice) -> Void
+
+    init(menu: ListMenu, select: @escaping (ListMenuChoice) -> Void) {
+        self.menu = menu
+        self.select = select
+    }
+
+    init(menu: ListMenu, list: PhoneList) {
+        self.init(menu: menu) { choice in
+            let preferences = PhoneListPreferences.shared
+            switch choice {
+            case .sort(let sort): preferences.selectSort(sort, for: list)
+            case .view(let layout): preferences.selectLayout(layout, for: list)
+            default: break
+            }
+        }
+    }
 
     var body: some View {
         Menu {
-            if !menu.sorts.isEmpty {
-                Section(menu.sortTitle) {
-                    ForEach(menu.sorts, id: \.sort) { entry in
-                        // A toggle draws the check mark and gives its state to VoiceOver.
-                        Toggle(entry.label, isOn: Binding { entry.checked } set: { _ in
-                            preferences.selectSort(entry.sort, for: list)
-                        })
+            ForEach(menu.groups, id: \.entries.first?.choice) { group in
+                if let title = group.title {
+                    Section(title) {
+                        ForEach(group.entries, id: \.choice) { entry in
+                            Toggle(entry.label, isOn: Binding { entry.checked } set: { _ in
+                                select(entry.choice)
+                            })
+                        }
                     }
-                }
-            }
-            if !menu.layouts.isEmpty {
-                Section(menu.viewTitle) {
-                    ForEach(menu.layouts, id: \.layout) { entry in
-                        Toggle(entry.label, isOn: Binding { entry.checked } set: { _ in
-                            preferences.selectLayout(entry.layout, for: list)
-                        })
+                } else {
+                    Section {
+                        ForEach(group.entries, id: \.choice) { entry in
+                            Button(entry.label) { select(entry.choice) }
+                        }
                     }
                 }
             }
         } label: {
-            HStack(spacing: 6) {
-                Text(menu.sortName).fixedSize(horizontal: false, vertical: true)
-                Image(systemName: RainbrookCore.ListMenu.Entry.view(menu.layout.listView).symbol ?? "list.bullet")
-            }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
+            Image(systemName: "line.3.horizontal.decrease")
+                .overlay(alignment: .topTrailing) {
+                    if menu.filterActive {
+                        Circle()
+                            .fill(Color(token: ColorTokens.accent))
+                            .frame(width: 8, height: 8)
+                            // The dot is outside the corner of the symbol and does not cover it.
+                            .offset(x: 8, y: -8)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .padding(8)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .menuOrder(.fixed)
         .accessibilityLabel(menu.accessibleName)
@@ -44,5 +66,9 @@ struct CrateListMenu: View {
 
 extension ListLayout {
     var listView: ListView { self == .tiles ? .tiles : .rows }
+}
+
+extension ListView {
+    var listLayout: ListLayout { self == .tiles ? .tiles : .rows }
 }
 #endif

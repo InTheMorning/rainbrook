@@ -69,10 +69,12 @@
   selection bar (musicindex ADR 0171 R-QUEUELOOK-1, R-QUEUESELECT-1 and R-QUEUESELECT-2).
 - Revised: 2027-01-01, items 5 to 7, 13 and 51 to 53. musicindex-lib gives the lines of a row, and no list has a duration
   column (musicindex ADR 0180, [task](../tasks/lib-110-task-002-row-lines.md)).
+- Revised: 2027-01-01, items 17 and 18. musicindex ADR 0181 gives each list one list menu
+  ([task](../tasks/list-menu-task-001-one-list-menu.md)).
 - Changed by: [ADR 0045](0045-a-private-feed-in-the-library.md). A Library item has a source, and a private feed
   is an item with its own key, page and actions.
 - Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). **Playlists** is the fourth Library segment, the
-  queue is only in the queue sheet, and the Library has one **Sort and View** menu (items 1, 10, 13, 14, 35 to 37, 40
+  queue is only in the queue sheet, and the Library has one list menu (items 1, 10, 13, 14, 35 to 37, 40
   and 42).
 - Changes: [ADR 0034](0034-the-playback-queue.md) §Start, add and remove items 1 and 2. A personal playlist is a
   context. **Play Next** and **Add to Queue** also take a list of tracks.
@@ -205,11 +207,12 @@
 
 ### Selection
 
-17. **Select** is in the title row of a Library list. On a page, **Select** is an item of ⋯ (musicindex ADR 0166
-    R-PAGEHEADER-4 item 1). It starts the selection. A row then shows a check circle, and a tap on a row selects it
-    or clears it. A gray track cannot be selected. Items 17 to 20 do not apply to the queue screen
-    (musicindex ADR 0171 R-QUEUESELECT-1 and R-QUEUESELECT-2).
-18. In the selection, the place of **Select** shows **Select all**, or **Clear** when each row is selected.
+17. **Select** is an entry of the list menu of a Library list (musicindex ADR 0181 R-PHONEMENU-2). On a page,
+    **Select** is an item of ⋯ (musicindex ADR 0166 R-PAGEHEADER-4 item 1). It starts the selection. A row then shows a
+    check circle, and a tap on a row selects it or clears it. A gray track cannot be selected. Items 17 to 20 do not
+    apply to the queue screen (musicindex ADR 0171 R-QUEUESELECT-1 and R-QUEUESELECT-2).
+18. In the selection, the title row shows **Select all**, or **Clear Selection** when each row is selected. In a Library
+    list, it is immediately before the list menu (musicindex ADR 0181 R-PHONEMENU-5).
 19. The selection bar shows **Done**, the count ("2 tracks", "1 release") and four icon buttons, in this sequence:
     **Add to Library**, **Download**, **Remove Download** and **Remove from Library**. The last icon is red.
 20. Each icon always shows. An icon that does not apply to the selected items is not active, so the bar does not
@@ -470,7 +473,7 @@ ADR 0080 R-LIST-2 does. Only the queue screen has it at the right side (musicind
 
 A person must examine these items on an iPhone. Report each item as open until a person completes that check.
 
-- Library shows **Artists**, **Releases** and **Tracks**, with the sort menu and the view icons in the title row.
+- Library shows **Artists**, **Releases** and **Tracks**, with the list menu in the title row.
 - **Artists** shows no group heading. Each artist row and tile shows the artist dot, and an inferred artist shows a
   hollow dot.
 - On a release page, **Select**, then **Select all**, then **Download**: each row shows **Queued** or **Downloading**, then

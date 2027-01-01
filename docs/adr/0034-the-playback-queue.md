@@ -54,6 +54,9 @@
   that the queue does not have. musicindex ADR 0171 R-QUEUELOOK-3 items 4 and 11 to 13 own these rules.
 - Operator decision, 2026-12-30, relayed by the orchestrator session: the heading of **Next from** does not show when
   the section has no row.
+- Revised: 2027-01-01. §Shuffle on the queue screen item 1 and §The tool bar of the queue screen item 6: **Shuffle**,
+  **Clear** and **Select** are entries of the list menu of **Queue** (musicindex ADR 0181 R-PHONEMENU-4,
+  [task](../tasks/list-menu-task-001-one-list-menu.md)).
 - Bar: crosses modules. The queue decides what `RadioPlayer` plays, what the lock screen commands do
   ([ADR 0035](0035-transport-seek-and-the-hls-window.md)) and when an auto-boost occurs
   ([ADR 0047](0047-boosts.md)).
@@ -171,8 +174,8 @@ This section applies to Rainbrook and to Rainbrook for Android.
 
 1. The queue screen has a **Shuffle** action for **Queue**. It mixes the items of **Queue** one time, with the order
    rule of §Shuffle on a page item 5. It is an action, not a mode.
-   It is a text button in the header of **Queue**, at the left of **Clear**. **Next from** and the top bar have no
-   **Shuffle**.
+   It is an entry of the list menu in the header of **Queue**, immediately before **Clear** (musicindex ADR 0181
+   R-PHONEMENU-4). **Next from** and the top bar have no **Shuffle**.
 2. The current item, **Next from** and **History** do not change.
 3. musicindex-lib holds the event. The app holds no rule for it.
 
@@ -233,8 +236,8 @@ This section applies to Rainbrook and to Rainbrook for Android.
    When **Next from** has no row, its heading does not show.
 5. **History** opens a sheet with the history, newest first. A tap on a row plays it, and ⋯ has the actions of a row of
    **Next from**. The sheet has no Select mode. With no history, the tool is not available.
-6. In Select mode, the bar of the batch actions replaces this bar. **Select** is not available when **Queue** and
-   **Next from** have no row.
+6. In Select mode, the bar of the batch actions replaces this bar. The list menu of
+   **Queue** has **Select** (musicindex ADR 0181 R-PHONEMENU-4).
 
 ### The end of the queue
 
@@ -425,7 +428,7 @@ A person must examine these items on an iPhone. Report each item as open until a
   undo pill.
 - With nothing that plays and the tap set to **Add to Queue**, a tap on the Play button starts the playback.
 - **Shuffle** on the queue screen mixes **Queue**, and the current track continues with no interruption.
-- **Shuffle** in the header of **Queue** is readable and not cut on a small phone and with large text.
+- The header of **Queue** shows its title and the list menu, and the two are not cut with the largest text size.
 - With two items in **Queue**, a tap on "Play N Singles" plays the singles and shows the undo pill.
 - **More from…** of a track in a playlist adds the other tracks of its album. Do this check also with an album that the
   Library does not have.

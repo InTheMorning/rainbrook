@@ -14,6 +14,8 @@
   ADR 0155 R-NEW-1 ([task](../tasks/lib-pin-task-002-first-library-segment.md)).
 - Revised: 2027-01-01, item 17. A row of **Your playlists** has no "on this iPhone" (musicindex ADR 0180 R-ROWTEXT-4).
 - Revised: 2026-12-26, item 23. The sheet and its sections have the words of musicindex ADR 0171 R-QUEUELOOK-2.
+- Revised: 2027-01-01, items 6, 10, 11, 15 and 16. musicindex ADR 0181 gives each list one list menu
+  ([task](../tasks/list-menu-task-001-one-list-menu.md)).
 - Bar: crosses modules. The record changes the tab bar, the Settings root, the Library, the playlists, the list
   controls and Search.
 - Changes: [ADR 0040](../archive/adr/0040-the-tabs-settings-pages-player-and-boost-sheet.md) items 1, 3, 12, 13 and 14 and the
@@ -22,7 +24,7 @@
   Library items that match.
 - Changes: [ADR 0044](0044-the-library-holds-items-downloads-and-personal-playlists.md) items 1, 10, 13, 14, 35 to 37,
   40 and 42, and the criteria of the Playlists tab. **Playlists** is the fourth Library segment, the queue is only in
-  the queue sheet, and the Library has one **Sort and View** menu.
+  the queue sheet, and the Library has one list menu.
 - Changes: [ADR 0045](0045-a-private-feed-in-the-library.md) item 11. **Add Private Feed…** is the last row of
   **Releases**, not a `plus` button in the title row.
 - Uses: musicindex ADR 0053 R-LIST-8, R-LIST-10 and R-LIST-12, ADR 0054 R-LIST-13 and R-LIST-14 (the sort and the
@@ -65,27 +67,29 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 
 ### The Library
 
-6. The title row of the Library tab has the title **Library**, **Select** and one **Sort and View** menu button.
-   It has no other button. Below the title row is a segmented control with the six segments of musicindex ADR 0155
-   R-NEW-1 item 1: **New**, **Artists**, **Releases**, **Tracks**, **Playlists** and **Podcasts**. The crate gives the
-   sequence. On a small phone, the row scrolls sideways (musicindex ADR 0151 R-LIBPOD-1 items 3 and 4).
-   At its first show, the tab opens the segment of `LibraryModel.firstSegment()` (R-NEW-1 items 5 to 8). That is **New**
-   with one or more New rows, and **Artists** without them. The segment that the person selects always wins.
+6. The title row of the Library tab has the title **Library** and the list menu of musicindex ADR 0181. It has no other
+   button, except **Select all** or **Clear Selection** in Select mode (R-PHONEMENU-5). Below the title row is a
+   segmented control with the six segments of musicindex ADR 0155 R-NEW-1 item 1: **New**, **Artists**, **Releases**,
+   **Tracks**, **Playlists** and **Podcasts**. The crate gives the sequence. On a small phone, the row scrolls sideways
+   (musicindex ADR 0151 R-LIBPOD-1 items 3 and 4). At its first show, the tab opens the segment of
+   `LibraryModel.firstSegment()` (R-NEW-1 items 5 to 8). That is **New** with one or more New rows, and **Artists**
+   without them. The segment that the person selects always wins.
 7. **Playlists** has no **Select**, because a playlist has no Library action.
 8. ADR 0044 items 2 to 9 continue to give the rows and the footers of **Releases**, **Artists** and **Tracks**.
 9. The last row of **Releases** is **Add Private Feed…**, in the accent color, as **Add Station** in the Live tab
    (ADR 0058 item 7). It opens the sheet of ADR 0045 items 12 to 14. It has a touch target of 44 points. It does
    not show during a selection.
 
-### The Sort and View menu
+### The list menu of the Library
 
-10. The **Sort and View** button shows the sort symbol `arrow.up.arrow.down`. Its VoiceOver name is "Sort and View".
-    It has a touch target of 44 points.
-11. The menu has groups, in this sequence. Each group has a heading, and a check mark shows the current entry of
-    each group:
+10. musicindex ADR 0181 R-PHONEMENU-1 and R-PHONEMENU-3 give the symbol `line.3.horizontal.decrease`, the dot of an
+    active filter and the VoiceOver name. `CrateListMenu` is the one view of the control.
+11. musicindex-lib gives the groups and their sequence (musicindex ADR 0181 R-PHONEMENU-2 and R-PHONEMENU-6). The
+    lists of item 12 have these groups, and **New** and **Podcasts** have no list menu:
     1. **Sort**: the sorts of item 12 for the segment.
     2. **Show**, only on **Releases**: **All releases**, **Downloaded only** and **Private feeds only**.
-    3. **View**: **Rows** and **Tiles**, each with its symbol.
+    3. **View**: **Rows** and **Tiles**.
+    4. The entry **Select**, except on **Playlists** (item 7).
 12. The sorts and the default views of the lists:
 
     | List | Sorts, the first is the default | Default view |
@@ -101,8 +105,8 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
     Releases**, which sets **All releases**.
 14. ADR 0044 items 11 and 12 continue to give the sort names, the sequence and the letter row. ADR 0044 item 13
     continues to give the tile.
-15. The app keeps the sort, the view and the **Show** entry of each list on the phone.
-16. A list of a page and the Search sort menu do not change. ADR 0042 item 10 continues to give the Search sort.
+15. The app keeps the sort, the view and the **Show** entry of each list on the phone. The app also filters the rows.
+16. ADR 0042 item 10 gives the sorts of the search results.
 
 ### The Playlists segment
 
@@ -193,7 +197,7 @@ match and a Kotlin match can give different rows. musicindex ADR 0117 R-CORE-1 p
   rows of item 26. The boards do not show them.
 - Operator decision, 2026-12-29: each page with a Play button has **Shuffle**, also the personal playlist page
   (ADR 0034 §Shuffle on a page).
-- The new shown words need a glossary row before they ship (musicindex ADR 0087 R-WORD-13): **Sort and View**,
+- The new shown words need a glossary row before they ship (musicindex ADR 0087 R-WORD-13): **List Options**,
   **Show**, **All releases**, **Downloaded only**, **Private feeds only**, **Rows**, **Tiles**, **Show All
   Releases**, **Add Private Feed…**, **Your playlists**, **+ New**, **Curators you follow**, **Public playlists**,
   "Your playlist · on this iPhone", **In your Library**, **Now playing** and **History**. The
@@ -207,10 +211,10 @@ match and a Kotlin match can give different rows. musicindex ADR 0117 R-CORE-1 p
   **Live** is the start tab (item 1).
 - `LibrarySegmentTests`: the crate gives the six segments of item 6 in that sequence. The first segment is **New** with a
   New row and **Artists** without one.
-- `ListMenuTests`: the menu model of **Releases** gives the groups **Sort**, **Show** and **View** with the entries
-  of item 11 in that sequence. The menu of **Artists**, **Tracks** and **Playlists** has no **Show** group.
-- `ListMenuTests`: **Downloaded only** and **Private feeds only** give the rows of item 13, and the stored **Show**
-  entry stays after a new start.
+- The case files of musicindex-lib prove the groups of item 11 (musicindex ADR 0181, checks 1 to 6).
+- `LibraryPlaylistsUITests` and `QueueUITests`: checks 7 and 8 of musicindex ADR 0181.
+- `LibraryReleaseFilterTests`: **Downloaded only** and **Private feeds only** give the rows of item 13.
+  `ListPreferencesTests`: the stored **Show** entry stays after a new start.
 - `PlaylistsSectionsTests`: the Playlists segment model gives the three sections of item 17 in that sequence, and
   hides an empty section except **Your playlists**.
 - A test of item 24: in **All**, the search view model puts **In your Library** first. It comes with the code of
@@ -223,8 +227,7 @@ A person must examine these items on an iPhone, in dark and in light. Report eac
 completes that check. Each screen agrees with its board of design B, with no change label.
 
 - The tab bar shows **Live**, **Library**, **Settings** and **Search** (boards B1 to B4). No tab root has a gear.
-- The Library title row shows only **Select** and the **Sort and View** button (board B2).
-- The **Sort and View** menu shows the three groups and opens fully on the smallest supported phone (board B3).
+- The Library title row shows only the list menu. The visual checks of musicindex ADR 0181 apply.
 - **Releases** ends with **Add Private Feed…** in the accent color (board B2).
 - **Playlists** shows **Your playlists**, **Curators you follow** and **Public playlists** (board P1).
 - A personal playlist page shows the lock and "Your playlist · on this iPhone", and drag handles (board P3).

@@ -40,7 +40,7 @@ final class ListSelectionTests: XCTestCase {
         selection.toggle("A", selectable: selectable)
         selection.toggleAll(selectable: selectable)
         XCTAssertEqual(selection.selected, selectable)
-        XCTAssertEqual(selection.toggleAllTitle(selectable: selectable), "Clear")
+        XCTAssertEqual(selection.toggleAllTitle(selectable: selectable), "Clear Selection")
         selection.toggleAll(selectable: selectable)
         XCTAssertTrue(selection.selected.isEmpty)
         XCTAssertEqual(selection.toggleAllTitle(selectable: selectable), "Select all")

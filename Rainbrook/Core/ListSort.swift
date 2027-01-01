@@ -5,6 +5,7 @@ extension ListSort: RawRepresentable, CaseIterable {
     public static var allCases: [Self] { [.newest, .oldest, .aToZ, .zToA] }
     public var rawValue: String {
         switch self {
+        case .relevance: "relevance"
         case .newest: "newest"
         case .oldest: "oldest"
         case .aToZ: "aToZ"
@@ -16,16 +17,6 @@ extension ListSort: RawRepresentable, CaseIterable {
     public init?(rawValue: String) {
         guard let value = Self.allCases.first(where: { $0.rawValue == rawValue }) else { return nil }
         self = value
-    }
-    public var title: String {
-        switch self {
-        case .newest: appText("Newest")
-        case .oldest: appText("Oldest")
-        case .aToZ: appText("A to Z")
-        case .zToA: appText("Z to A")
-        case .pageOrder: appText("Page Order")
-        case .pageOrderReversed: appText("Page Order, Reversed")
-        }
     }
 }
 
@@ -83,11 +74,11 @@ extension LibraryRelease: ListSortable {
 public enum ListOrder {
     /// ADR 0044 items 11 and 12: sorts names naturally and puts missing dates last.
     public static func sorted<Row: ListSortable>(_ rows: [Row], by sort: ListSort) -> [Row] {
-        if sort == .pageOrder { return rows }
+        if sort == .pageOrder || sort == .relevance { return rows }
         if sort == .pageOrderReversed { return rows.reversed() }
         return rows.sorted { left, right in
             switch sort {
-            case .pageOrder, .pageOrderReversed: return false
+            case .relevance, .pageOrder, .pageOrderReversed: return false
             case .aToZ:
                 return left.sortName.localizedStandardCompare(right.sortName) == .orderedAscending
             case .zToA:

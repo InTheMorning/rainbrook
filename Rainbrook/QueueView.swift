@@ -24,11 +24,11 @@ struct QueueView: View {
                 .navigationTitle("Queue")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(selection.isActive ? "Cancel" : "Select") {
-                            if selection.isActive { selection.end() } else { selection.start() }
+                    if selection.isActive {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button("Cancel") { selection.end() }
+                                .frame(minWidth: 44, minHeight: 44)
                         }
-                        .disabled(!selection.isActive && !player.queueRows.contains { $0.section != .history })
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }
@@ -252,7 +252,6 @@ private struct QueueList: View {
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
     @EnvironmentObject private var undoCenter: UndoCenter
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject var player: RadioPlayer
     @Binding var selection: ListSelection
 
@@ -312,32 +311,23 @@ private struct QueueList: View {
         }
     }
 
-    @ViewBuilder
     private func queueHeader(_ rows: [QueueRow]) -> some View {
-        if rows.isEmpty || selection.isActive {
-            Text("Queue").foregroundStyle(.textMuted)
-        } else {
-            let layout = dynamicTypeSize.stacksQueueControls
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout())
-            layout {
-                Text("Queue").foregroundStyle(.textMuted)
-                queueHeaderActions(rows).frame(maxWidth: .infinity, alignment: .trailing)
+        HStack {
+            Text("Queue")
+                .foregroundStyle(.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let menu = player.queueListMenu(selecting: selection.isActive) {
+                CrateListMenu(menu: menu) { choice in
+                    switch choice {
+                    case .shuffle: player.shuffleUpNext()
+                    case .clear: remove(rows)
+                    case .select: selection.start()
+                    default: break
+                    }
+                }
+                .buttonStyle(.borderless)
             }
         }
-    }
-
-    private func queueHeaderActions(_ rows: [QueueRow]) -> some View {
-        HStack(spacing: 16) {
-            Button { player.shuffleUpNext() } label: {
-                Text("Shuffle").frame(minWidth: 44, minHeight: 44)
-            }
-            .disabled(!player.canShuffleUpNext)
-            .accessibilityIdentifier("queueShuffleButton")
-            Button { remove(rows) } label: {
-                Text("Clear").frame(minWidth: 44, minHeight: 44)
-            }
-        }
-        .buttonStyle(.borderless)
     }
 
     private func trackRows(_ rows: [QueueRow]) -> some DynamicViewContent {

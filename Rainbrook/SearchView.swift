@@ -72,6 +72,11 @@ struct SearchView: View {
         guard filter == browse.releaseFilter else { return nil }
         return recent
     }
+    private var resultsMenu: ListMenu? {
+        if let scope { return search?.scopes.first(where: { $0.scope == scope })?.menu }
+        return search?.all.menu
+    }
+
     private var browseMenu: (MusicIndexFFI.ListMenu, PhoneList)? {
         switch shownTab {
         case .releases: shownReleases?.menu.map { ($0, .browseReleases) }
@@ -200,10 +205,12 @@ struct SearchView: View {
         .keyboardDismissal(.screen)
         .toolbar {
             if !query.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    SearchSortMenu(sort: search?.sort ?? .relevance,
-                                   sorts: [.relevance, .aToZ, .zToA, .newest, .oldest],
-                                   title: searchSortTitle) { send(.sort(sort: $0)) }
+                if let menu = resultsMenu {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        CrateListMenu(menu: menu) { choice in
+                            if case .sort(let sort) = choice { send(.sort(sort: sort)) }
+                        }
+                    }
                 }
             } else if let (menu, list) = browseMenu {
                 ToolbarItem(placement: .topBarTrailing) { CrateListMenu(menu: menu, list: list) }
@@ -411,38 +418,6 @@ struct SearchView: View {
         submission += 1
         immediateRequest = request
         fieldFocused = false
-    }
-}
-
-private func searchSortTitle(_ value: SearchListSort) -> String {
-    switch value {
-    case .relevance: appText("Relevance")
-    case .aToZ: ListSort.aToZ.title
-    case .zToA: ListSort.zToA.title
-    case .newest: ListSort.newest.title
-    case .oldest: ListSort.oldest.title
-    }
-}
-
-private struct SearchSortMenu: View {
-    let sort: SearchListSort
-    let sorts: [SearchListSort]
-    let title: (SearchListSort) -> String
-    let select: (SearchListSort) -> Void
-
-    var body: some View {
-        Menu {
-            ForEach(sorts, id: \.self) { value in
-                Button { select(value) } label: {
-                    if sort == value { Label(title(value), systemImage: "checkmark") }
-                    else { Text(title(value)) }
-                }
-            }
-        } label: {
-            Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44)
-        }
-        .accessibilityLabel("Sort")
-        .accessibilityValue(title(sort))
     }
 }
 

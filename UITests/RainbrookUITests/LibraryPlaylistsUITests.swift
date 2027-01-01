@@ -90,6 +90,43 @@ final class LibraryPlaylistsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add to Queue"].firstMatch.isHittable)
     }
 
+    /// ADR 0044 items 45 to 49 and musicindex ADR 0166 R-PAGEHEADER-1 item 3.
+    func testThePageOfAPlaylistDeletesItAndUndoOpensThePageAgain() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestPlaylist"]) else { return }
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        app.buttons["Playlists"].firstMatch.tap()
+        // The second playlist has no tracks, and its page also has the menu item.
+        for (name, content) in [("Test Playlist", "Private Track 1"), ("Second Playlist", nil)] as [(String, String?)] {
+            let message = "ADR 0044 items 45 to 49: **Delete Playlist** of the page of \(name) (PersonalPlaylistPage.swift)."
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), message)
+            row.tap()
+            let page = app.staticTexts["Your playlist · on this iPhone"].firstMatch
+            XCTAssertTrue(page.waitForExistence(timeout: 10), message)
+            app.navigationBars.buttons["More"].firstMatch.tap()
+            let delete = app.buttons["Delete Playlist"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: 5), message)
+            attach(app, "playlist-page-menu-\(name)")
+            delete.tap()
+
+            XCTAssertTrue(page.waitForNonExistence(timeout: 5), message)
+            XCTAssertTrue(app.buttons["Sort and View"].firstMatch.waitForExistence(timeout: 5), message)
+            XCTAssertTrue(row.waitForNonExistence(timeout: 5), message)
+            let undo = app.buttons["Undo"].firstMatch
+            XCTAssertTrue(undo.waitForExistence(timeout: 5), message)
+            undo.tap()
+
+            XCTAssertTrue(page.waitForExistence(timeout: 10), message)
+            if let content {
+                let track = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", content)).firstMatch
+                XCTAssertTrue(track.waitForExistence(timeout: 5), message)
+            }
+            attach(app, "playlist-page-after-undo-\(name)")
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(row.waitForExistence(timeout: 10), message)
+        }
+    }
+
     func testAPlaylistRowMovesToTheTop() throws {
         guard let app = try launchApp(extraArguments: ["-RainbrookUITestPlaylist"]) else { return }
         let task = "docs/tasks/reorder-task-001-list-onmove.md (ReorderRow)"

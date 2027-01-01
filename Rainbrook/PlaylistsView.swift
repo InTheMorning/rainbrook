@@ -5,10 +5,8 @@ import RainbrookCore
 
 @MainActor
 struct PlaylistsView: View {
-    @EnvironmentObject private var undoCenter: UndoCenter
     @EnvironmentObject private var playlists: PersonalPlaylistsModel
     @EnvironmentObject private var follows: FollowsModel
-    @Environment(\.openBrowserRoute) private var openRoute
     @State private var creating = false
     @EnvironmentObject private var library: LibraryModel
     @State private var sort = ListPreferences().sort(for: .playlists)
@@ -58,11 +56,6 @@ struct PlaylistsView: View {
         .refreshable {
             await library.refreshPrivateFeeds()
             await readPublicData()
-        }
-        .onChange(of: undoCenter.reopenPlaylist, initial: true) { _, id in
-            guard let id, let playlist = playlists.contents.playlist(id: id) else { return }
-            undoCenter.reopenPlaylist = nil
-            openRoute(.personalPlaylist(id: id, name: playlist.name))
         }
         .onAppear { library.send(.sort(list: .playlists, sort: sort)) }
         .sheet(isPresented: $creating) {

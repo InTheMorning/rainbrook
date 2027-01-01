@@ -163,6 +163,16 @@ final class RowLineTextTests: XCTestCase {
                        .credit(text: "Unknown artist", fallback: true))
     }
 
+    /// musicindex ADR 0180 R-ROWTEXT-4: a show in **In your Library** of Search gives the matched episode.
+    func testLibraryShowGivesTheMatchedEpisodeItsOwnLine() {
+        var show = release(.podcast, tracks: [])
+        show.typeWord = "Show"
+        let plain = show.rowLines(in: .searchLibrary, language: "en").map { format($0).visible }
+        XCTAssertFalse(plain.isEmpty)
+        XCTAssertEqual(show.rowLines(in: .searchLibrary, matchedTrack: "Match", language: "en").map { format($0).visible },
+                       plain + ["Match"])
+    }
+
     func testLibraryShowUsesTheAuthor() {
         var show = LibraryShowRow(isExplicit: false, feedGuid: "f", title: "Show", artist: "Author", artworkUrl: nil,
                                   isSavedShow: true, episodeCount: 2)

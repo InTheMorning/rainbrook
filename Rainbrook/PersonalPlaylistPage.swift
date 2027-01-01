@@ -47,6 +47,7 @@ private struct PersonalPlaylistContent: View, Equatable {
     }
 
     @EnvironmentObject private var undoCenter: UndoCenter
+    @Environment(\.dismiss) private var dismiss
     let input: Input
     let player: RadioPlayer
     // This view does not observe the models. `input` has each value that it shows.
@@ -161,9 +162,17 @@ private struct PersonalPlaylistContent: View, Equatable {
         case .addToPlaylist: act(.addToPlaylist, on: rows)
         case .select: selection.start()
         case .reverseOrder: reversed.toggle()
-        case .follow, .report: break
+        case .deletePlaylist: deletePlaylist()
         default: break
         }
+    }
+
+    /// ADR 0044 item 49: the page closes, and **Undo** opens it again.
+    private func deletePlaylist() {
+        guard let playlist, let before = playlists.change(.delete(playlistId: id)) else { return }
+        undoCenter.removed(Removal(item: .playlist, title: playlist.name, count: 1),
+                           undo: .playlists(before: before, reopen: id))
+        dismiss()
     }
 
     private func play(at index: Int) {

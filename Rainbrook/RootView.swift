@@ -92,6 +92,13 @@ struct RootView: View {
             PushDriver.shared.model.finishShow()
             openRoute(show.route)
         }
+        // ADR 0044 item 49: **Undo** of **Delete Playlist** opens the page again in the tab on the screen. The player can open
+        // the page in each tab, so the list of the playlists cannot do this.
+        .onChange(of: undoCenter.reopenPlaylist) { _, id in
+            guard let id, let playlist = playlists.contents.playlist(id: id) else { return }
+            undoCenter.reopenPlaylist = nil
+            openRoute(.personalPlaylist(id: id, name: playlist.name))
+        }
         .onReceive(WalletLinkPresenter.shared.connected) {
             Task { await trackInfo.boost.refreshWalletConnection() }
         }

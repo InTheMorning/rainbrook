@@ -56,8 +56,6 @@ action (ADR 0044 item 13). The menu has the same actions. The menu of a playlist
 
 ## Open
 
-- ADR 0044 item 45 gives **Delete Playlist** to the page of a personal playlist. The page does not have it, because
-  `PageMenuItem` of the crate has no such item. The list of the playlists has the action.
 - The audit reports the clipped second line of a New row with no element. Two lines with the element "none" replace the
   four lines with the text of the rows. The cause is not known. The accessibility value of the row
   has no effect, because the result is the same without it.

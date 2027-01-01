@@ -170,7 +170,7 @@ struct LibraryReleasePage: View {
         case .report: if let reportSubject { report.open(reportSubject) }
         case .removeFromLibrary: act(.removeFromLibrary, tracks: tracks, wholeRelease: true)
         case .addToLibrary: addShow()
-        case .follow, .autoBoost, .supportLinks, .share: break
+        case .follow, .autoBoost, .supportLinks, .share, .deletePlaylist: break
         }
     }
 

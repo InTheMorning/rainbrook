@@ -24,6 +24,7 @@ public enum PageMenuGlyph {
         case .select: .symbol("checkmark.circle")
         case .reverseOrder: .symbol("arrow.up.arrow.down")
         case .share: .symbol("square.and.arrow.up")
+        case .deletePlaylist: RemovalAction.deletePlaylist.glyph
         }
     }
 

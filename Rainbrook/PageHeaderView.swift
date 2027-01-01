@@ -280,6 +280,8 @@ struct PageHeaderMenu: View {
             Button(role: .destructive) { perform(item) } label: {
                 ActionLabel(appText("Remove from Library"), glyph: isPrivate ? PageMenuGlyph.removePrivateFromLibrary : glyph)
             }
+        } else if item == .deletePlaylist {
+            Button(role: .destructive) { perform(item) } label: { ActionLabel(appText("Delete Playlist"), glyph: glyph) }
         } else if item == .reverseOrder, let reverse {
             // The toggle shows the check mark and states its value (ADR 0054 R-LIST-14 item 2).
             Toggle(isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) })) { ActionLabel(reverse.title, glyph: glyph) }
@@ -304,7 +306,7 @@ struct PageHeaderMenu: View {
         case .reverseOrder: reverse?.title
         case .follow: pageFollowWord(following: following ?? false, language: appLanguage)
         case .share: appText("Share")
-        case .removeFromLibrary, .report: nil
+        case .removeFromLibrary, .report, .deletePlaylist: nil
         }
     }
 }

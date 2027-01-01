@@ -726,7 +726,7 @@ private struct BrowserPage: View {
         case .reverseOrder: reversed.toggle()
         case .follow: if let releaseFollow { follows.toggle(releaseFollow) }
         case .report: if let reportSubject { report.open(reportSubject) }
-        case .share: break
+        case .share, .deletePlaylist: break
         }
     }
 

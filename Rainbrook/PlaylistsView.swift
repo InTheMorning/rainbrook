@@ -105,7 +105,6 @@ struct PlaylistsView: View {
 
 @MainActor
 private struct PersonalPlaylistsContent: View {
-    @EnvironmentObject private var undoCenter: UndoCenter
     let rows: [PersonalPlaylist]
     let sort: ListSort
     let view: ListView
@@ -124,20 +123,43 @@ private struct PersonalPlaylistsContent: View {
                             heading: playlistsSectionTitle(section: .yours, language: appLanguage), headingActionTitle: appText("+ New"),
                             headingAction: create, emptyText: appText("Make a playlist with + New."), rowsAreSorted: true,
                             earlySection: "personal", artwork: { EntityArtworkInput.personalPlaylist($0.playlist).resolve() }) { row in
-            LibraryRouteLink(route: BrowserRoute.personalPlaylist(id: row.playlist.id, name: row.playlist.name), view: view) {
-                LibraryItemLabel(title: row.playlist.name, isExplicit: false,
-                                 lines: row.playlist.rowLines(), cover: nil, color: ColorTokens.playlist,
-                                 view: view, subtitleSymbol: "lock.fill",
-                                 entityArtwork: EntityArtworkInput.personalPlaylist(row.playlist).resolve())
-            }
-            .buttonStyle(.plain)
-            .swipeActions {
-                Button("Delete Playlist", role: .destructive) {
-                    if let before = playlists.change(.delete(playlistId: row.playlist.id)) {
-                        undoCenter.removed(Removal(item: .playlist, title: row.playlist.name, count: 1),
-                                           undo: .playlists(before: before, reopen: nil))
-                    }
-                }
+            PersonalPlaylistRow(playlist: row.playlist, view: view)
+        }
+    }
+}
+
+@MainActor
+private struct PersonalPlaylistRow: View {
+    @EnvironmentObject private var undoCenter: UndoCenter
+    @EnvironmentObject private var playlists: PersonalPlaylistsModel
+    let playlist: PersonalPlaylist
+    let view: ListView
+    @State private var showingMore = false
+
+    var body: some View {
+        let isTile = view == .tiles
+        LibraryRouteLink(route: BrowserRoute.personalPlaylist(id: playlist.id, name: playlist.name), view: view,
+                         longPress: { showingMore = true }) {
+            LibraryItemLabel(title: playlist.name, isExplicit: false,
+                             lines: playlist.rowLines(), cover: nil, color: ColorTokens.playlist,
+                             view: view, subtitleSymbol: "lock.fill",
+                             entityArtwork: EntityArtworkInput.personalPlaylist(playlist).resolve())
+        }
+        .buttonStyle(.plain)
+        // ADR 0044 item 13: a tile has no slide action, and its menu has the same action.
+        .swipeActions { if !isTile { deleteButton } }
+        .confirmationDialog(playlist.name, isPresented: $showingMore, titleVisibility: .visible) {
+            deleteButton
+            Button("Cancel", role: .cancel) { undoCenter.action() }
+        }
+        .accessibilityActions { if isTile { deleteButton } }
+    }
+
+    private var deleteButton: some View {
+        Button("Delete Playlist", role: .destructive) {
+            if let before = playlists.change(.delete(playlistId: playlist.id)) {
+                undoCenter.removed(Removal(item: .playlist, title: playlist.name, count: 1),
+                                   undo: .playlists(before: before, reopen: nil))
             }
         }
     }

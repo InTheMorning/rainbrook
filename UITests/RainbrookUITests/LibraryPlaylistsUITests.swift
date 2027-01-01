@@ -194,22 +194,28 @@ final class LibraryPlaylistsUITests: XCTestCase {
     /// Lib-110 task 005: a long press on the right tile opened the menu of the left tile, and **Remove from Library** removed
     /// the left item.
     func testTheMenuOfARightTileIsTheMenuOfThatTile() throws {
-        guard let app = try launchApp() else { return }
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestPlaylist"]) else { return }
         app.tabBars.buttons["Library"].firstMatch.tap()
         app.buttons["Releases"].firstMatch.tap()
         checkRemoveOfTheRightTile(app, left: "Wide Cover", right: "Tall Cover")
 
-        app.buttons["Tracks"].firstMatch.tap()
-        app.buttons["Sort and View"].firstMatch.tap()
-        let tiles = app.buttons["Tiles"].firstMatch
-        XCTAssertTrue(tiles.waitForExistence(timeout: 5))
-        tiles.tap()
-        checkRemoveOfTheRightTile(app, left: "Private Track 1", right: "Private Track 2")
+        for (segment, left, right, action) in [
+            ("Tracks", "Private Track 1", "Private Track 2", "Remove from Library"),
+            ("Playlists", "Test Playlist", "Second Playlist", "Delete Playlist"),
+        ] {
+            app.buttons[segment].firstMatch.tap()
+            app.buttons["Sort and View"].firstMatch.tap()
+            let tiles = app.buttons["Tiles"].firstMatch
+            XCTAssertTrue(tiles.waitForExistence(timeout: 5))
+            tiles.tap()
+            checkRemoveOfTheRightTile(app, left: left, right: right, action: action)
+        }
     }
 
-    private func checkRemoveOfTheRightTile(_ app: XCUIApplication, left: String, right: String) {
+    private func checkRemoveOfTheRightTile(_ app: XCUIApplication, left: String, right: String,
+                                           action: String = "Remove from Library") {
         func tile(_ title: String) -> XCUIElement {
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title + ",")).firstMatch
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         }
         let message = "ADR 0044 items 13 and 52: the long press on the right tile must open the menu of \(right). "
             + "Use TileButtonStyle, not contextMenu or swipeActions (Rainbrook/ListControls.swift)."
@@ -220,10 +226,10 @@ final class LibraryPlaylistsUITests: XCTestCase {
 
         // A slide on a tile shows no action.
         tile(right).swipeLeft()
-        XCTAssertFalse(app.buttons["Remove from Library"].firstMatch.exists, message)
+        XCTAssertFalse(app.buttons[action].firstMatch.exists, message)
 
         tile(right).press(forDuration: 1.0)
-        let remove = app.buttons["Remove from Library"].firstMatch
+        let remove = app.buttons[action].firstMatch
         XCTAssertTrue(remove.waitForExistence(timeout: 5), message)
         remove.tap()
         XCTAssertTrue(tile(right).waitForNonExistence(timeout: 5), message)

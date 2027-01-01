@@ -320,10 +320,15 @@ public enum UITestLaunchData {
         let entries = privateRelease.tracks.prefix(3).map {
             PersonalPlaylistEntry(id: $0.trackGuid, track: $0)
         }
-        let event = PlaylistsEvent.create(id: "a1a1a1a1-0000-4000-8000-000000000501", name: "Test Playlist",
-                                          entries: entries, nowMs: 1_800_000_000_000)
-        for case .savePlaylists(let bytes) in (try? model.update(event: event)) ?? [] {
-            try? store.writeBytes(bytes)
+        // The second playlist is older, so it is the right tile.
+        let events: [PlaylistsEvent] = [
+            .create(id: "a1a1a1a1-0000-4000-8000-000000000502", name: "Second Playlist", entries: [], nowMs: 1_700_000_000_000),
+            .create(id: "a1a1a1a1-0000-4000-8000-000000000501", name: "Test Playlist", entries: entries, nowMs: 1_800_000_000_000),
+        ]
+        for event in events {
+            for case .savePlaylists(let bytes) in (try? model.update(event: event)) ?? [] {
+                try? store.writeBytes(bytes)
+            }
         }
     }
 

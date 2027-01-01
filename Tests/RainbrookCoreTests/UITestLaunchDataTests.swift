@@ -232,8 +232,8 @@ final class UITestLaunchDataTests: XCTestCase {
         let model = MusicIndexFFI.PlaylistsModel()
         _ = try model.update(event: .load(json: try XCTUnwrap(store.readBytes())))
         let playlists = model.view().playlists
-        XCTAssertEqual(playlists.map(\.name), ["Test Playlist"])
-        XCTAssertEqual(playlists.first?.entries.map(\.track.title), ["Private Track 1", "Private Track 2", "Private Track 3"])
+        XCTAssertEqual(playlists.map(\.name), ["Second Playlist", "Test Playlist"])
+        XCTAssertEqual(playlists.last?.entries.map(\.track.title), ["Private Track 1", "Private Track 2", "Private Track 3"])
     }
 
     func testResetStoresTheTestPodcasts() throws {

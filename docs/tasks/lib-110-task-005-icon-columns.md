@@ -43,20 +43,21 @@ These rules apply:
 ## The menu of a right tile
 
 `TileRows` puts two tiles in one list row, and the system gives a context menu and slide actions to the full row.
-Thus the tiles of Library **Releases** and Library **Tracks** had these defects:
+Thus the tiles of Library **Releases**, **Tracks** and **Playlists** had these defects:
 
 - A long press on the right tile opened the menu of the left tile. A long press on "Private Track 2" and then
   **Remove from Library** removed "Private Track 1".
 - A slide on a track tile showed the slide actions of the two tracks, and the buttons did not name the track.
+- A slide on a tile of a personal playlist showed two **Delete Playlist** buttons, and they did not name the playlist.
 
 The correction is `TileButtonStyle` in `Rainbrook/ListControls.swift`. Each tile has its own long press, and a tile has no slide
-action. The menu has the same actions. The UI test `testTheMenuOfARightTileIsTheMenuOfThatTile` examines the two lists.
+action (ADR 0044 item 13). The menu has the same actions. The menu of a playlist tile has **Delete Playlist**. The UI test
+`testTheMenuOfARightTileIsTheMenuOfThatTile` examines the three lists.
 
 ## Open
 
-- The tiles of the personal playlists have the same slide defect. A slide shows two **Delete Playlist** buttons, and they do
-  not name the playlist. **Delete Playlist** is also in the menu of the playlist page (ADR 0044 item 45). A correction
-  can remove the slide from the tiles.
+- ADR 0044 item 45 gives **Delete Playlist** to the page of a personal playlist. The page does not have it, because
+  `PageMenuItem` of the crate has no such item. The list of the playlists has the action.
 - The audit reports the clipped second line of a New row with no element. Two lines with the element "none" replace the
   four lines with the text of the rows. The cause is not known. The accessibility value of the row
   has no effect, because the result is the same without it.

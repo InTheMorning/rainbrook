@@ -166,6 +166,7 @@
     R-ROWTEXT-1 item 5). The state icon is at the end of the first line. A track tile has no ⋯ button and no state
     icon, and its artwork fills the column. It shows the title on a maximum of 2 lines, and a lock for a private track. A
     long press on a track tile opens the menu of ⋯, and VoiceOver gives the same items as custom actions.
+    - A tile has no slide action, and its menu has the same actions.
 14. The app keeps the sort and the view of each list on the phone.
 
 ### The Library state

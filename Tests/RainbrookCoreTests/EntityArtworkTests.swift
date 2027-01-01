@@ -94,7 +94,7 @@ final class EntityArtworkTests: XCTestCase {
 
     private func work(_ url: String, state: LinkState) -> PageWork {
         PageWork(isExplicit: false, feedGuid: url, title: "Release", titleIsFallback: false, imageUrl: url, newestItemAt: nil,
-                 state: state, rowText: "", dot: .feed, hollow: false, target: .release(feedGuid: url, title: "Release"))
+                 state: state, line: nil, target: .release(feedGuid: url, title: "Release"))
     }
 
     private func release(_ id: String, url: String) -> LibraryRelease {

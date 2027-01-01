@@ -1057,16 +1057,27 @@ private struct PageWorkRow: View {
         FollowableRow(follow: work.target.route.follow, surface: .plainRow) {
             LibraryRouteLink(route: work.target.route, view: view) {
                 ReleaseRowLabel(route: work.target.route, title: work.title, isExplicit: work.isExplicit,
-                                subtitle: work.rowText,
+                                subtitle: lineText,
                                 cover: Cover(work.imageUrl, source: .index),
-                                color: ColorTokens.entity(work.dot),
-                                showsTypeDotInRows: true, marker: rowLinkMarker(state: work.state, hollow: work.hollow),
+                                color: ColorTokens.entity(work.line?.dot?.color ?? .feed),
+                                showsTypeDotInRows: true, marker: work.line?.dot == nil ? .none : rowLinkMarker(state: work.state, hollow: false),
                                 addTarget: addTarget, anchorID: work.feedGuid, view: view)
             }
             .buttonStyle(.plain)
             .accessibilityHint(state.helpText)
         }
         .libraryRowFailure(anchorID: work.feedGuid)
+    }
+
+    private var lineText: String {
+        (work.line?.parts ?? []).compactMap { part in
+            switch part {
+            case .type(let word), .state(let word): word
+            case .date(let unixSecs, _):
+                Date(timeIntervalSince1970: TimeInterval(unixSecs)).formatted(.dateTime.year().locale(appLocale))
+            default: nil
+            }
+        }.joined(separator: " · ")
     }
 
     private var addTarget: LibraryAddTarget? {

@@ -322,6 +322,9 @@
       R-ROWTEXT-4). The duration is a part of a line. No list has a duration column.
     - A line with a duration or a date wraps, so that its last part stays in view. Each other line has one text line.
       musicindex ADR 0141 gives the title and the number of a track row.
+    - An episode row of the Library, of a show page and of Search has the layout of musicindex ADR 0178 R-EPISODEROW-2:
+      the cover of 54 points, no number, and the title on a maximum of two lines. The crate gives its listening state.
+      No store of plays exists, so each episode is Not started (R-LISTEN-4 item 7).
 
     At a default text size, the **Follow** control of a row is its symbol only, a plus or a check mark, in a circle of
     44 points at the right of the row. The accessibility label of

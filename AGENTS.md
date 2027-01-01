@@ -219,8 +219,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
 - The title of the top bar and each text line of the player open their pages, and an episode has a third line with the
   title of its show (musicindex ADR 0173 and ADR 0019). `QueueContextPage` names a page of a queue context that only the
   app can open. The human visual checks are open.
-- Each episode row of a show page, of **Library** and of Search shows its publish date (musicindex ADR 0175). The human
-  visual check is open.
+- Each episode row of a show page, of **Library** and of Search has the three lines of musicindex ADR 0178
+  R-EPISODEROW-2. The store of plays does not exist, so no row shows a listening state. The human visual check is open.
 - The AppIcon `icon.png` is a copy of `brand/rainbrook-icon-square-1024.png` of musicindex-assets. `scripts/check.sh`
   runs `check.py compare` on `Rainbrook/` and on the tokens copy (musicindex ADR 0147 R-ASSETS-4). A new icon meaning
   in the app goes into `icons/map.json` of musicindex-assets in the same change (R-ASSETS-3 item 6). Send the meaning

@@ -84,7 +84,7 @@ struct LibraryReleasePage: View {
                 }
             }
         }
-        .earlyCoverList(show == nil ? [] : EarlyCoverRow.rows(shownEpisodes, id: \.id, cover: \.cover))
+        .earlyCoverList(show == nil ? [] : EarlyCoverRow.rows(shownEpisodes, id: \.id, width: TrackRowLayout.coverSize(.episode), cover: \.cover))
         .listStyle(.plain)
         .libraryRowActions(player: player)
         .navigationTitle(PageHeaderText.barTitle(pageTitle: pageTitle, headerTitleVisible: headerTitleVisible) ?? "")

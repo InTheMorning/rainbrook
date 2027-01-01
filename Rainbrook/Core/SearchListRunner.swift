@@ -517,6 +517,11 @@ extension LiveTabList: CrateList {
 }
 
 extension SearchListRowTarget {
+    public var trackLayout: TrackRowLayout? {
+        if case .episode = self { return .episode }
+        return nil
+    }
+
     public var route: BrowserRoute {
         switch self {
         case .release(let guid, let title): .release(feedGuid: guid, title: title)
@@ -776,9 +781,9 @@ public struct FeedPageRowText: Equatable, Sendable {
     public let titleIsMuted: Bool
     public let layout: TrackRowLayout
 
-    public init(row: FeedPageRow, kind: FeedPageKind) {
+    public init(row: FeedPageRow, kind: FeedPageKind, group: MediumGroup) {
         title = row.title
-        layout = kind == .release ? .oneRelease : .manyReleases
+        layout = .feedPage(kind: kind, group: group)
         titleIsMuted = row.titleIsFallback
     }
 }

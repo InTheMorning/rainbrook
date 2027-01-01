@@ -1,4 +1,5 @@
 import Foundation
+import MusicIndexFFI
 
 /// ADR 0044 items 50 to 53: one row for each release and each track in the app.
 public enum ItemRow {
@@ -46,6 +47,7 @@ public enum TrackRowLayout: Equatable, Sendable {
     case oneRelease
     /// R-TRACKROW-3: tracks from many releases. The second line is "artist · duration", and the row has no number.
     case manyReleases
+    case episode
 
     /// The minimum height of the row in points. A title on two lines makes a row of one release taller.
     public static func minHeight(_ layout: TrackRowLayout?) -> Double {
@@ -53,5 +55,24 @@ public enum TrackRowLayout: Equatable, Sendable {
     }
 
     /// R-TRACKROW-2 and R-TRACKROW-3: the title of a track row shows on one or two lines.
-    public static func titleLines(_ layout: TrackRowLayout?) -> Int { layout == nil ? 1 : 2 }
+    public static func titleLines(_ layout: TrackRowLayout?, isAccessibilitySize: Bool = false) -> Int? {
+        isAccessibilitySize ? nil : (layout == nil ? 1 : 2)
+    }
+
+    public static func coverSize(_ layout: TrackRowLayout?) -> Double {
+        switch layout {
+        case .episode: 54
+        case .manyReleases: 48
+        default: 44
+        }
+    }
+
+    public static func showsNumber(_ layout: TrackRowLayout?) -> Bool {
+        layout != .episode && layout != .manyReleases
+    }
+
+    public static func feedPage(kind: FeedPageKind, group: MediumGroup) -> TrackRowLayout {
+        guard kind == .release else { return .manyReleases }
+        return group == .podcast ? .episode : .oneRelease
+    }
 }

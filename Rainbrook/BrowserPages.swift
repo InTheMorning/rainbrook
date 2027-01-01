@@ -437,7 +437,7 @@ private struct BrowserPage: View {
             PageTracksSection(
                 rows: shownRows,
                 releasePage: page.release == nil ? nil : page, state: page.state, section: trackSection, showsAll: $showsAll, reversed: $reversed, kind: page.kind ?? .release,
-                group: page.group,
+                group: storedRelease?.group ?? page.group,
                 hasGrayTrack: pageRows.contains { $0.row.item == nil && !$0.row.pending }, footer: storedRelease?.storedFooter ?? page.footer,
                 selection: $selection, selectable: selectable,
                 play: { track in
@@ -518,7 +518,8 @@ private struct BrowserPage: View {
             }
         }
         if let page {
-            return live + EarlyCoverRow.rows(shownRows, id: \.id, section: "tracks", width: page.kind == nil || page.kind == .release ? 44 : 48) {
+            let layout = TrackRowLayout.feedPage(kind: page.kind ?? .release, group: storedRelease?.group ?? page.group)
+            return live + EarlyCoverRow.rows(shownRows, id: \.id, section: "tracks", width: TrackRowLayout.coverSize(layout)) {
                 Cover($0.row.imageUrl, source: .index)
             }
         }
@@ -1098,9 +1099,12 @@ private struct PageTracksSection: View {
     let perform: (MoreAction, PageTrack) -> Void
 
     var body: some View {
+        let layout = TrackRowLayout.feedPage(kind: kind, group: group)
         Section {
             ForEach(rows) { track in
-                BrowserTrackRow(row: track.row, group: group, marksNew: kind == .release || kind == .publicPlaylist, showsLoading: track.row.showsLoading(state: state), text: FeedPageRowText(row: track.row, kind: kind),
+                BrowserTrackRow(row: track.row, group: group, marksNew: kind == .release || kind == .publicPlaylist,
+                                showsLoading: track.row.showsLoading(state: state),
+                                text: FeedPageRowText(row: track.row, kind: kind, group: group),
                                 addTarget: track.row.item.map { item in
                                     if let releasePage, let track = LibraryTrack(item: item, page: releasePage) {
                                         return .tracks(tracks: [track])
@@ -1112,7 +1116,7 @@ private struct PageTracksSection: View {
                                 perform: { perform($0, track) })
                     .earlyCoverRow(track.id, section: "tracks")
             }
-            .numberColumn(for: kind == .release ? rows.map { Int($0.row.id) + 1 } : [])
+            .numberColumn(for: TrackRowLayout.showsNumber(layout) ? rows.map { Int($0.row.id) + 1 } : [])
             if !showsAll, let title = section.showAllTitle {
                 Button(title) { showsAll = true }.frame(minHeight: 44)
             }
@@ -1224,7 +1228,7 @@ private struct BrowserTrackRow: View {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, isExplicit: row.isExplicit, lines: row.visibleLines,
                                   cover: Cover(row.imageUrl, source: .index), number: Int(row.id) + 1,
-                                  layout: text.layout, pending: showsLoading, titleIsMuted: text.titleIsMuted,
+                                  layout: text.layout, listening: row.listening, pending: showsLoading, titleIsMuted: text.titleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: { showingMore = true }, selecting: selecting)
                 }
             }

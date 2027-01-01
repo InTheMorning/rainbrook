@@ -75,6 +75,47 @@ final class RowLineTextTests: XCTestCase {
                        ["Sep 14, 2023 · 3:05"])
     }
 
+    func testLibraryEpisodeLayoutUsesTheListAndItemGroup() {
+        let episode = track(.podcast)
+        var privateEpisode = track(.music)
+        privateEpisode.source = #"{"privateFeed":{"url":"https://example.org/feed"}}"#
+        privateEpisode.typeWord = "Episode"
+        for list in [RowList.libraryEpisodes, .showPage, .searchLibrary] {
+            XCTAssertEqual(episode.rowLayout(in: list), .episode)
+            XCTAssertEqual(privateEpisode.rowLayout(in: list), .episode)
+            XCTAssertNil(track(.music).rowLayout(in: list))
+        }
+        XCTAssertNil(episode.rowLayout(in: .libraryTracks))
+        XCTAssertNil(episode.rowLayout(in: .playlistPage))
+        XCTAssertEqual(episode.listeningLook, RowListeningLook(progress: nil, played: false))
+    }
+
+    func testEpisodeListeningStatesSupplyTheDetailsLine() throws {
+        let cases: [(RowListening, Int64?, Double?, Bool, RowLineText.Part.Style, String?, String?)] = [
+            (.notStarted, 3_600, nil, false, .duration, "1:00:00", nil),
+            (.started(positionSecs: 960), 3_600, 960.0 / 3_600, false, .timeLeft, "44 min left", nil),
+            (.played, 3_600, nil, true, .played, "Played", "checkmark"),
+            (.started(positionSecs: 960), nil, nil, false, .date, "Sep 14, 2023", nil)
+        ]
+        for (state, duration, progress, played, style, visible, symbol) in cases {
+            let item = RowItem(kind: .episode, feedTitle: "Show", date: date, durationSecs: duration, listening: state)
+            XCTAssertEqual(rowListeningLook(item: item), RowListeningLook(progress: progress, played: played))
+            let lines = rowLines(list: .libraryEpisodes, item: item, language: "en").map(format)
+            XCTAssertEqual(lines.count, 2)
+            XCTAssertEqual(lines.first?.lineLimit(isAccessibilitySize: false, isTile: false), 1)
+            XCTAssertNil(lines.first?.lineLimit(isAccessibilitySize: true, isTile: false))
+            let details = try XCTUnwrap(lines.last)
+            XCTAssertNil(details.lineLimit(isAccessibilitySize: false, isTile: false))
+            let part = try XCTUnwrap(details.parts.last)
+            XCTAssertEqual(part.style, style)
+            XCTAssertEqual(part.visible, visible)
+            XCTAssertEqual(part.usesAccent, style == .timeLeft || style == .played)
+            XCTAssertEqual(part.symbol, symbol)
+            if played { XCTAssertEqual(details.spoken, "Sep 14, 2023, Played") }
+            if duration == nil { XCTAssertEqual(details.parts.map(\.style), [.date]) }
+        }
+    }
+
     func testOnlyAnEpisodeOnAShowPageHasADate() {
         var episode = track(.podcast)
         XCTAssertEqual(episode.rowLines(in: .showPage, language: "en").map { format($0).visible }, ["3:05"])

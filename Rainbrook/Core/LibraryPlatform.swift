@@ -33,6 +33,16 @@ extension LibraryTrack: Identifiable {
         MusicIndexFFI.rowLines(list: list, item: rowItem, language: language)
     }
 
+    public func rowLayout(in list: RowList) -> TrackRowLayout? {
+        guard isEpisode else { return nil }
+        switch list {
+        case .libraryEpisodes, .showPage, .searchLibrary: return .episode
+        default: return nil
+        }
+    }
+
+    public var listeningLook: RowListeningLook { rowListeningLook(item: rowItem) }
+
     public var queueItem: QueueItem {
         QueueItem(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title,
                   artist: artist.isEmpty ? nil : artist, imageAddress: artworkUrl, audioURL: audioURL, candidates: candidates,

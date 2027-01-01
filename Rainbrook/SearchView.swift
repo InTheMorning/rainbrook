@@ -689,7 +689,8 @@ private struct BrowserResultRow: View {
         let color = ColorTokens.entity(row.dot)
         if let trackGuid = row.trackGuid ?? TrackInformationSubject(target: addTarget)?.trackGuid {
             TrackRowLabel(trackGuid: trackGuid, title: row.title, isExplicit: row.isExplicit, lines: row.lines,
-                          cover: Cover(row.imageUrl, source: .index), color: color,
+                          cover: Cover(row.imageUrl, source: .index), layout: row.target.trackLayout,
+                          listening: row.listening, color: color,
                           addTarget: addTarget, anchorID: row.id, more: more)
         } else {
             ReleaseRowLabel(route: row.target.route, title: row.title, isExplicit: row.isExplicit, lines: row.lines,

@@ -127,7 +127,7 @@ private struct LibraryPodcastsList: View {
             }
             .earlyCoverList(podcasts.view == .shows
                 ? EarlyCoverRow.rows(podcasts.shows, id: \.feedGuid, section: "shows", cover: \.cover)
-                : EarlyCoverRow.rows(podcasts.episodes, id: \.id, section: "episodes", cover: \.cover))
+                : EarlyCoverRow.rows(podcasts.episodes, id: \.id, section: "episodes", width: TrackRowLayout.coverSize(.episode), cover: \.cover))
         }
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $playlistItem) { item in
@@ -484,9 +484,11 @@ struct LibraryTrackRow: View {
     var contextTitle = QueueContextTitle.tracks.rawValue
     var contextPage = QueueContextPage.library.queuePage
     @State private var showingMore = false
+    @Environment(\.nowPlayingTrackGuid) private var nowPlayingTrackGuid
 
     var body: some View {
         let trackTile = view == .tiles
+        let layout = track.rowLayout(in: rowList)
         let state = downloads.state(trackGuid: track.trackGuid, library: library)
         let subject = track.informationSubject
         let block = playBlock(isExplicit: track.isExplicit)
@@ -515,6 +517,8 @@ struct LibraryTrackRow: View {
                                          case .addToLibrary: break
                                          }
                                      },
+                                     layout: layout, listening: layout == .episode ? track.listeningLook : nil,
+                                     isPlaying: layout == .episode && track.trackGuid == nowPlayingTrackGuid,
                                      isPrivate: track.isPrivate, trackTile: trackTile)
                 }
             }

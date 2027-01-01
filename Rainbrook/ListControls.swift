@@ -213,6 +213,7 @@ struct LibraryItemLabel: View {
     var stateTap: ((DownloadTap) -> Void)?
     var number: Int?
     var layout: TrackRowLayout?
+    var listening: RowListeningLook?
     var isPlaying = false
     var titleIsMuted = false
     var isPrivate = false
@@ -247,10 +248,11 @@ struct LibraryItemLabel: View {
         } else {
             HStack {
                 if let number = shownNumber { numberColumn(number) }
-                artwork(size: layout == .manyReleases ? 48 : 44)
-                    .overlay { if isPlaying && layout == .manyReleases { ArtworkBars() } }
+                rowArtwork
                 VStack(alignment: .leading, spacing: 4) {
-                    titleText.lineLimit(wrapsText ? nil : TrackRowLayout.titleLines(layout))
+                    titleText
+                        .lineLimit(TrackRowLayout.titleLines(layout, isAccessibilitySize: wrapsText))
+                        .fixedSize(horizontal: false, vertical: layout == .episode)
                     privateMark
                     rowLines
                     if pending { ProgressView().controlSize(.mini).accessibilityLabel("Loading") }
@@ -273,6 +275,26 @@ struct LibraryItemLabel: View {
             .padding(.vertical, waitReason == nil ? 0 : 9)
             .contentShape(Rectangle())
         }
+    }
+
+    private var rowArtwork: some View {
+        let size = TrackRowLayout.coverSize(layout)
+        return artwork(size: size)
+            .overlay {
+                if isPlaying && (layout == .manyReleases || layout == .episode) { ArtworkBars() }
+            }
+            .overlay {
+                if layout == .episode, let progress = listening?.progress {
+                    Color.black.opacity(0.75)
+                        .overlay(alignment: .leading) {
+                            Color(token: ColorTokens.accent).frame(width: size * progress)
+                        }
+                        .frame(height: 4)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .clipShape(RoundedRectangle(cornerRadius: ColorTokens.artRadius(edge: size)))
+                        .accessibilityHidden(true)
+                }
+            }
     }
 
     @ViewBuilder
@@ -316,7 +338,13 @@ struct LibraryItemLabel: View {
         let rise = dotRise
         let parts = line?.parts.compactMap { part -> Text? in
             guard let text = part.visible else { return nil }
-            return part.style == .duration ? Text(text).monospacedDigit() : Text(text)
+            let label = Text(text)
+            if part.style == .duration { return label.monospacedDigit() }
+            if part.usesAccent {
+                let marked = part.symbol.map { Text("\(Image(systemName: $0)) \(label)") } ?? label
+                return marked.foregroundStyle(Color(token: ColorTokens.accent))
+            }
+            return label
         } ?? []
         let text = parts.dropFirst().reduce(parts.first) { joined, part in
             joined.map { $0 + Text(RowLineText.separator) + part }
@@ -336,7 +364,7 @@ struct LibraryItemLabel: View {
             }
             if let text, let line {
                 text.accessibilityLabel(line.spoken)
-                    .lineLimit(wrapsText || line.hasDateOrDuration ? nil : view == .tiles ? 2 : 1)
+                    .lineLimit(line.lineLimit(isAccessibilitySize: wrapsText, isTile: view == .tiles))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -344,7 +372,7 @@ struct LibraryItemLabel: View {
         .foregroundStyle(.textMuted)
     }
 
-    private var shownNumber: Int? { layout == .manyReleases ? nil : number }
+    private var shownNumber: Int? { TrackRowLayout.showsNumber(layout) ? number : nil }
 
     /// musicindex ADR 0141 R-TRACKROW-1: the hidden text gives the column of the list its width in the same text
     /// style. The number or the bars icon is at the center of the column.
@@ -364,7 +392,9 @@ struct LibraryItemLabel: View {
     }
 
     private var titleLabel: Text {
-        if titleIsMuted {
+        if isPlaying && layout == .episode {
+            Text(title).foregroundStyle(Color(token: ColorTokens.accent))
+        } else if titleIsMuted || (layout == .episode && listening?.played == true) {
             Text(title).foregroundStyle(Color.textMuted)
         } else if isPlaying && layout == .oneRelease {
             Text(title).foregroundStyle(Color(token: ColorTokens.accent))
@@ -406,6 +436,7 @@ struct TrackRowLabel: View {
     let cover: Cover?
     var number: Int?
     var layout: TrackRowLayout?
+    var listening: RowListeningLook?
     var pending = false
     var color = ColorTokens.track
     var titleIsMuted = false
@@ -438,6 +469,7 @@ struct TrackRowLabel: View {
         LibraryItemLabel(
             title: title, isExplicit: isExplicit, lines: lines, cover: cover, color: color, view: .rows,
             pending: pending, state: state, waitReason: waitReason, stateTap: tap, number: number, layout: layout,
+            listening: listening,
             isPlaying: layout != nil && trackGuid != nil && trackGuid == nowPlayingTrackGuid,
             titleIsMuted: titleIsMuted, isPrivate: isPrivate || (showsState && privateTrack != nil)
         )
@@ -665,7 +697,14 @@ struct LibraryStatePicture: View {
 
     var body: some View {
         Group {
-            if let symbol = isPageButton ? state.pageSymbol : state.symbol { Image(systemName: symbol).font(.system(size: iconSize)) }
+            if state == .queued {
+                let stroke = iconSize / 10
+                Circle()
+                    .strokeBorder(style: StrokeStyle(lineWidth: stroke, lineCap: .round, dash: [stroke, 2 * stroke]))
+                    .frame(width: iconSize, height: iconSize)
+            } else if let symbol = isPageButton ? state.pageSymbol : state.symbol {
+                Image(systemName: symbol).font(.system(size: iconSize))
+            }
             else {
                 ZStack {
                     Circle().stroke(lineWidth: 2).opacity(isDownloading ? 0.25 : 1)
@@ -685,6 +724,24 @@ struct LibraryStatePicture: View {
     private var isDownloading: Bool {
         if case .downloading = state { return true }
         return false
+    }
+}
+
+#Preview("Episodes") {
+    let states: [RowListening] = [.notStarted, .started(positionSecs: 1_800), .played]
+    List {
+        ForEach(states.indices, id: \.self) { index in
+            let item = RowItem(kind: .episode, feedTitle: "A Show About Radio", // Log text
+                               date: 1_798_675_200, durationSecs: 4_440, listening: states[index])
+            HStack {
+                LibraryItemLabel(title: "The First Broadcast", isExplicit: index == 0, // Log text
+                                 lines: rowLines(list: .libraryEpisodes, item: item, language: appLanguage),
+                                 cover: nil, color: ColorTokens.track, view: .rows,
+                                 state: index == 0 ? .queued : .downloaded, layout: .episode,
+                                 listening: rowListeningLook(item: item))
+                MoreButton {}
+            }
+        }
     }
 }
 

@@ -45,9 +45,9 @@ final class ItemRowTests: XCTestCase {
     func testRowTextWrapsAtTheAccessibilityTextSizes() throws {
         let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
         XCTAssertTrue(label.contains("var wrapsText: Bool { dynamicTypeSize.isAccessibilitySize }"), wrapRule)
-        XCTAssertTrue(label.contains("titleText.lineLimit(wrapsText ? nil : TrackRowLayout.titleLines(layout))"),
+        XCTAssertTrue(label.contains(".lineLimit(TrackRowLayout.titleLines(layout, isAccessibilitySize: wrapsText))"),
                       wrapRule + "Correct titleText.")
-        XCTAssertTrue(label.contains(".lineLimit(wrapsText || line.hasDateOrDuration ? nil : view == .tiles ? 2 : 1)"),
+        XCTAssertTrue(label.contains(".lineLimit(line.lineLimit(isAccessibilitySize: wrapsText, isTile: view == .tiles))"),
                       wrapRule)
         for use in ["if wrapsText, let count = state?.countText", "!(hasColumn && dynamicTypeSize.isAccessibilitySize)"] {
             XCTAssertEqual(label.components(separatedBy: use).count, 2, wrapRule + "Show the count one time.")
@@ -189,7 +189,36 @@ final class ItemRowTests: XCTestCase {
         XCTAssertEqual(TrackRowLayout.titleLines(nil), 1)
         let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
         XCTAssertTrue(label.contains("if let number = shownNumber { numberColumn(number) }"))
-        XCTAssertTrue(label.contains("layout == .manyReleases ? nil : number"))
+        XCTAssertTrue(label.contains("TrackRowLayout.showsNumber(layout) ? number : nil"))
+    }
+
+    func testEpisodeLayoutHasNoNumberOrDurationColumn() throws {
+        XCTAssertEqual(TrackRowLayout.coverSize(.episode), 54)
+        XCTAssertEqual(TrackRowLayout.titleLines(.episode), 2)
+        XCTAssertNil(TrackRowLayout.titleLines(.episode, isAccessibilitySize: true))
+        XCTAssertFalse(TrackRowLayout.showsNumber(.episode))
+        XCTAssertTrue(TrackRowLayout.showsNumber(.oneRelease))
+        let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
+        let row = try XCTUnwrap(label.components(separatedBy: "struct LibraryItemLabel: View {").last?
+            .components(separatedBy: "\n}\n").first)
+        XCTAssertFalse(row.contains("durationColumn"))
+        XCTAssertTrue(row.contains("if part.style == .duration { return label.monospacedDigit() }"))
+    }
+
+    func testSearchAndBrowseUseTheEpisodeLayout() throws {
+        let target = SearchListRowTarget.episode(feedGuid: "show", trackGuid: "episode", title: "Episode")
+        XCTAssertEqual(target.trackLayout, .episode)
+        XCTAssertNil(SearchListRowTarget.track(feedGuid: "album", trackGuid: "song", title: "Song").trackLayout)
+        XCTAssertEqual(TrackRowLayout.feedPage(kind: .release, group: .podcast), .episode)
+        XCTAssertEqual(TrackRowLayout.feedPage(kind: .release, group: .music), .oneRelease)
+        XCTAssertEqual(TrackRowLayout.feedPage(kind: .publicPlaylist, group: .podcast), .manyReleases)
+        let files = try sources()
+        let queue = try XCTUnwrap(files.first { $0.name == "QueueView.swift" }).text
+        let queueLabel = try XCTUnwrap(queue.components(separatedBy: "struct QueueItemLabel: View {").last?
+            .components(separatedBy: "\n}\n").first)
+        XCTAssertFalse(queueLabel.contains("layout:"))
+        let playlist = try XCTUnwrap(files.first { $0.name == "PersonalPlaylistPage.swift" }).text
+        XCTAssertTrue(playlist.contains("layout: .manyReleases,"))
     }
 
     /// On 2026-12-24, a tap on the state icon of the player added the song or stopped its download at once.

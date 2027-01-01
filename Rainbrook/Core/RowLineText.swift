@@ -5,13 +5,15 @@ import MusicIndexFFI
 public struct RowLineText: Equatable, Sendable {
     public struct Part: Equatable, Sendable {
         public enum Style: Equatable, Sendable {
-            case plain, fallbackCredit, date, duration, liveNow
+            case plain, fallbackCredit, date, duration, liveNow, timeLeft, played
             case startTime(Int64)
         }
 
         public let visible: String?
         public let spoken: String?
         public let style: Style
+        public var usesAccent: Bool { style == .timeLeft || style == .played }
+        public var symbol: String? { style == .played ? "checkmark" : nil }
 
         fileprivate init(_ text: String?, spoken: String? = nil, style: Style = .plain) {
             visible = text
@@ -28,17 +30,25 @@ public struct RowLineText: Equatable, Sendable {
 
     public var visible: String { parts.compactMap(\.visible).joined(separator: Self.separator) }
     public var spoken: String { parts.compactMap(\.spoken).joined(separator: Self.spokenSeparator) }
-    public var hasDateOrDuration: Bool { parts.contains { $0.style == .date || $0.style == .duration } }
+
+    public func lineLimit(isAccessibilitySize: Bool, isTile: Bool) -> Int? {
+        let wraps = parts.contains { $0.style == .date || $0.style == .duration || $0.usesAccent }
+        return isAccessibilitySize || wraps ? nil : (isTile ? 2 : 1)
+    }
 
     public init(_ line: RowLine, locale: Locale = appLocale, timeZone: TimeZone = .current,
                 language: String = appLanguage) {
         dot = line.dot
         parts = line.parts.map { part in
             switch part {
-            case .type(let word), .state(let word), .played(let word):
+            case .type(let word), .state(let word):
                 Part(word)
-            case .feedName(let text), .itemTitle(let text), .count(_, _, let text), .timeLeft(let text):
+            case .feedName(let text), .itemTitle(let text), .count(_, _, let text):
                 Part(text)
+            case .timeLeft(let text):
+                Part(text, style: .timeLeft)
+            case .played(let word):
+                Part(word, style: .played)
             case .credit(let text, let fallback):
                 Part(text, style: fallback ? .fallbackCredit : .plain)
             case .date(let seconds, let part):

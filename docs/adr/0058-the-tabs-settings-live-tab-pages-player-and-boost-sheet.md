@@ -389,7 +389,7 @@ Settings root.
     - The heading row has **Tracks** and **Select** (ADR 0044). From 2 tracks, ⋯ has **Reverse order** (musicindex
       ADR 0180 R-CLIENT-6 item 3).
     - A row shows the artwork, the number, the title, the lines of musicindex ADR 0180 R-ROWTEXT-4, the Library state of
-      ADR 0044 and **More**.
+      ADR 0044 and **More**. An episode row of a show page has no number (musicindex ADR 0178 R-EPISODEROW-2 item 8).
     - The section shows the first 25 rows, then "Show all N" (musicindex ADR 0110 R-ROWS-1).
     - A gray track cannot play. With a gray track, the footer is "A gray track cannot play."
 36. The page reads its funding links with `include=source_links` in its read of `GET /v1/feeds/{guid}`. It keeps the

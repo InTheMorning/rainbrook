@@ -78,14 +78,14 @@ final class FeedPageTests: XCTestCase {
         var row = FeedPageRow(playBlock: nil, isExplicit: false, id: 0, feedGuid: nil, trackGuid: nil,
                               title: "Track not indexed", titleIsFallback: true, artist: nil, artistIsFallback: false,
                               durationSecs: nil, imageUrl: nil, pending: false, item: nil, queueIndex: nil)
-        let notIndexed = FeedPageRowText(row: row, kind: .publicPlaylist)
+        let notIndexed = FeedPageRowText(row: row, kind: .publicPlaylist, group: .music)
         XCTAssertEqual(notIndexed.title, "Track not indexed")
         XCTAssertTrue(notIndexed.titleIsMuted)
         XCTAssertEqual(notIndexed.layout, .manyReleases)
 
         row.title = "Song"
         row.titleIsFallback = false
-        let indexed = FeedPageRowText(row: row, kind: .release)
+        let indexed = FeedPageRowText(row: row, kind: .release, group: .music)
         XCTAssertFalse(indexed.titleIsMuted)
         XCTAssertEqual(indexed.layout, .oneRelease)
     }

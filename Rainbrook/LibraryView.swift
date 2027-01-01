@@ -34,6 +34,7 @@ struct LibraryView: View {
                     case .tracks: items(.tracks)
                     }
                 }
+                .environment(\.isLibraryList, true)
                 // musicindex ADR 0124 R-PRIVATE-2 item 3. A segment with more data to read has its own refresh.
                 .refreshable { await library.refreshPrivateFeeds() }
             } else {
@@ -420,6 +421,7 @@ private struct LibraryArtistRowView: View {
 struct LibraryReleaseRow: View {
     @EnvironmentObject private var library: LibraryModel
     @EnvironmentObject private var downloads: DownloadModel
+    @Environment(\.isLibraryList) private var isLibraryList
     let release: LibraryRelease
     let view: ListView
     let selecting: Bool
@@ -441,6 +443,16 @@ struct LibraryReleaseRow: View {
                 }
                 .disabled(release.tracks.isEmpty)
                 .accessibilityAddTraits(selected ? .isSelected : [])
+            } else if isLibraryList && view == .rows {
+                NavigationLink(value: release.route) { label }
+                    .navigationLinkIndicatorVisibility(.hidden)
+                MoreButton { showingMore = true }
+            } else if isLibraryList {
+                LibraryRouteLink(route: release.route, view: view) { label }
+                    .contextMenu {
+                        Button("More", systemImage: "ellipsis") { showingMore = true }
+                    }
+                    .accessibilityAction(named: Text("More")) { showingMore = true }
             } else {
                 LibraryRouteLink(route: release.route, view: view) { label }
             }

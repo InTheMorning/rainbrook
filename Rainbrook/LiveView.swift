@@ -307,16 +307,27 @@ struct LiveItemPlaybackRow: View {
     let player: RadioPlayer
 
     var body: some View {
-        if row.canPlay {
-            Button { player.playLiveItem(row) } label: {
-                LiveItemLabel(row: row)
+        if row.canPlay && row.section == .liveNow {
+            HStack(spacing: 12) {
+                rowButton
+                    .accessibilityRepresentation {
+                        LiveItemLabel(row: row).accessibilityElement(children: .combine)
+                    }
+                RoundLiveButton(control: .play, title: row.title, action: play)
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Play")
+        } else if row.canPlay {
+            rowButton.accessibilityHint("Play")
         } else {
             LiveItemLabel(row: row)
         }
     }
+
+    private var rowButton: some View {
+        Button(action: play) { LiveItemLabel(row: row) }
+            .buttonStyle(.plain)
+    }
+
+    private func play() { player.playLiveItem(row) }
 }
 
 struct LiveItemLabel: View {
@@ -334,9 +345,6 @@ struct LiveItemLabel: View {
                 LiveRowTime(part: lines.time)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if row.canPlay {
-                LivePlayGlyph()
-            }
         }
         .frame(minHeight: ItemRow.height)
         .contentShape(Rectangle())
@@ -405,14 +413,6 @@ private struct LiveRowTime: View {
                 EmptyView()
             }
         }
-    }
-}
-
-struct LivePlayGlyph: View {
-    var body: some View {
-        Image(systemName: "play.fill")
-            .foregroundStyle(.textMuted)
-            .accessibilityHidden(true)
     }
 }
 #endif

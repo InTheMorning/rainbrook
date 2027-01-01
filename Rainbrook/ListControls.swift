@@ -221,6 +221,7 @@ struct LibraryItemLabel: View {
     var trackTile = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.listNumberText) private var listNumberText
+    @Environment(\.isLibraryList) private var isLibraryList
     /// Half of the height of a capital letter of the caption text. It puts the dot at the middle of the first line.
     @ScaledMetric(relativeTo: .caption) private var dotRise = 4.0
 
@@ -310,7 +311,7 @@ struct LibraryItemLabel: View {
 
     @ViewBuilder
     private var rowLines: some View {
-        if view == .tiles && !trackTile && state != nil {
+        if view == .tiles && !trackTile && iconState != nil {
             // ADR 0044 item 13: the icon is at the end of the first line. Its target is higher than the line.
             HStack(alignment: .top) {
                 firstLine
@@ -405,8 +406,12 @@ struct LibraryItemLabel: View {
 
     @ViewBuilder
     private var stateIcons: some View {
-        if let state { LibraryStateIcon(state: state, waitReason: waitReason, tap: stateTap, hasColumn: view == .rows) }
+        if state != nil {
+            LibraryStateIcon(state: iconState, waitReason: waitReason, tap: stateTap, hasColumn: view == .rows)
+        }
     }
+
+    private var iconState: LibraryItemState? { state?.rowIconState(isLibraryList: isLibraryList) }
 
 }
 
@@ -589,6 +594,7 @@ struct ReleaseRowLabel: View {
 }
 
 extension EnvironmentValues {
+    @Entry var isLibraryList = false
     @Entry var listNumberText: String? = nil
     /// musicindex ADR 0141: the track GUID of the track that plays now, or nil when no track plays.
     @Entry var nowPlayingTrackGuid: String? = nil
@@ -655,14 +661,27 @@ struct RowLink<Label: View>: View {
 struct LibraryStateIcon: View {
     @ScaledMetric private var symbolWidth = 20.0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let state: LibraryItemState
+    let state: LibraryItemState?
     var waitReason: String?
     var tap: ((DownloadTap) -> Void)?
     /// False in a tile. A tile has no column, so an icon with no tap keeps its own size there.
     let hasColumn: Bool
 
     var body: some View {
-        Group {
+        if let state {
+            icon(state)
+        } else if hasColumn {
+            Color.clear.frame(width: columnWidth, height: 44)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var columnWidth: CGFloat { max(44, symbolWidth) }
+
+    private func icon(_ state: LibraryItemState) -> some View {
+        let content = content(state)
+        return Group {
             if let tap {
                 Button { tap(libraryItemTap(state: state)) } label: { content.contentShape(Rectangle()) }
                     .buttonStyle(.borderless)
@@ -675,7 +694,7 @@ struct LibraryStateIcon: View {
     }
 
     /// The symbol is narrower than its frame, so the negative space puts the count near the ring.
-    private var content: some View {
+    private func content(_ state: LibraryItemState) -> some View {
         let hasFrame = hasColumn || tap != nil
         return HStack(spacing: hasFrame ? -10 : 4) {
             // A row shows the count below its text at an accessibility text size.
@@ -683,7 +702,7 @@ struct LibraryStateIcon: View {
                 Text(count).font(.caption).monospacedDigit().lineLimit(1).fixedSize()
             }
             LibraryStatePicture(state: state)
-                .frame(width: hasFrame ? max(44, symbolWidth) : nil)
+                .frame(width: hasFrame ? columnWidth : nil)
                 .frame(minHeight: hasFrame ? 44 : nil)
         }
     }
@@ -692,8 +711,8 @@ struct LibraryStateIcon: View {
 struct LibraryStatePicture: View {
     @ScaledMetric private var iconSize = 16.0
     let state: LibraryItemState
-    /// The Library button of a page has its own symbol, and no square, because its tap does not stop a download.
-    var isPageButton = false
+    /// The Library button of a page omits the stop square.
+    var showsStop = true
 
     var body: some View {
         Group {
@@ -702,7 +721,7 @@ struct LibraryStatePicture: View {
                 Circle()
                     .strokeBorder(style: StrokeStyle(lineWidth: stroke, lineCap: .round, dash: [stroke, 2 * stroke]))
                     .frame(width: iconSize, height: iconSize)
-            } else if let symbol = isPageButton ? state.pageSymbol : state.symbol {
+            } else if let symbol = state.symbol {
                 Image(systemName: symbol).font(.system(size: iconSize))
             }
             else {
@@ -712,7 +731,7 @@ struct LibraryStatePicture: View {
                         Circle().trim(from: 0, to: min(1, max(0, fraction)))
                             .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
                             .rotationEffect(.degrees(-90))
-                        if !isPageButton { Rectangle().frame(width: iconSize * 0.3, height: iconSize * 0.3) }
+                        if showsStop { Rectangle().frame(width: iconSize * 0.3, height: iconSize * 0.3) }
                     }
                 }
                 .frame(width: iconSize, height: iconSize)

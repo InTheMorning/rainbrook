@@ -540,7 +540,7 @@ Items 112, 113, 115 and 116 are choices of this session, open for the operator (
 51. The Library state icon of the button row shows the song that plays. The song identity is the feed GUID and
     the item GUID of the live song (the payload that pairs with the relay track, or the Socket.IO payload), or of
     the queue track. The icon has the image and the states of a track row (`LibraryItemState`, musicindex
-    ADR 0126). In each state, a tap opens a menu, and the tap alone changes nothing (musicindex ADR 0126
+    ADR 0179). In each state, a tap opens a menu, and the tap alone changes nothing (musicindex ADR 0179
     R-LIBRARY-6). The crate gives the items of the menu. For a song that the phone does not keep, **Add to
     Playlist…** reads the song from the node first. A failure shows below the text of the player. With no song
     identity, for example with an ICY text only, the icon is not active.
@@ -713,6 +713,8 @@ These items give the parts of Rainbrook.
 84. **My Stations** shows the station list first. Under it, it shows **Live now**, **Starting soon** and **Recently
     live** of the followed feeds (R-STATION-1 items 1 and 3, musicindex ADR 0155 R-NEW-9). ADR 0057 §The Live tab
     gives the rows of these sections. A section with no row does not show, except the station list.
+    A row that is live now and has a stream shows the round **Play** button of musicindex ADR 0140 R-LIVETAB-5 item 10.
+    A live row of an artist page shows the same button.
 85. The station list shows the rows of `StationListView` in its order, with the two kinds in one list (R-STATION-1
     item 1). A row has the look of R-STATION-5. The cover is 56 points wide, and a typed station has the symbol
     `dot.radiowaves.left.and.right` as its placeholder. The player gives the state **Playing**. The crate

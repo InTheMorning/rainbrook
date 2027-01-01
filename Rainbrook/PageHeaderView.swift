@@ -273,7 +273,7 @@ struct PageHeaderMenu: View {
 
     @ViewBuilder
     private func button(_ item: PageMenuItem) -> some View {
-        let glyph = PageMenuGlyph.glyph(item)
+        let glyph = PageMenuGlyph.glyph(item, isFollowing: following == true)
         if item == .report {
             Button { perform(item) } label: { ReportMenuLabel() }
         } else if item == .removeFromLibrary {
@@ -284,10 +284,6 @@ struct PageHeaderMenu: View {
             // The toggle shows the check mark and states its value (ADR 0054 R-LIST-14 item 2).
             Toggle(isOn: Binding(get: { reverse.isOn }, set: { _ in perform(item) })) { ActionLabel(reverse.title, glyph: glyph) }
                 .accessibilityLabel(reverse.accessibleName)
-        } else if item == .follow, let following {
-            Toggle(isOn: Binding(get: { following }, set: { _ in perform(item) })) {
-                ActionLabel(pageFollowWord(following: following, language: appLanguage), glyph: glyph)
-            }
         } else if let title = title(item) {
             Button { perform(item) } label: { ActionLabel(title, glyph: glyph) }
         }

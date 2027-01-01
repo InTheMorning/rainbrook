@@ -147,6 +147,23 @@ final class LibraryPlaylistsUITests: XCTestCase {
         try checkPrivateReleaseReverse(app)
     }
 
+    func testSavedReleaseRowHasMoreWithoutAStateIcon() throws {
+        guard let app = try launchApp() else { return }
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        app.buttons["Releases"].firstMatch.tap()
+        app.buttons["Sort and View"].firstMatch.tap()
+        app.buttons["Rows"].firstMatch.tap()
+
+        let release = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wide Cover,")).firstMatch
+        XCTAssertTrue(release.waitForExistence(timeout: 10))
+        XCTAssertFalse(release.label.contains("In Library"))
+        let more = try XCTUnwrap(app.buttons.matching(identifier: "More").allElementsBoundByIndex.first {
+            $0.frame.minY <= release.frame.midY && $0.frame.maxY >= release.frame.midY
+        })
+        more.tap()
+        XCTAssertTrue(app.buttons["Remove from Library"].firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testTheLibraryTrackTilesOpenTheMenuOnALongPress() throws {
         guard let app = try launchApp() else { return }
         app.tabBars.buttons["Library"].firstMatch.tap()
@@ -577,6 +594,9 @@ final class LibraryPlaylistsUITests: XCTestCase {
         }
         XCTAssertTrue(tracks.firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(topTrack().contains("Private Track 1,"), "The private release page must start in track order.")
+        XCTAssertFalse(topTrack().contains("In Library"), "musicindex ADR 0179 R-LIBRARY-1 item 4")
+        let savedRows = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "In Library", "releaseState"))
+        XCTAssertFalse(savedRows.firstMatch.exists, "musicindex ADR 0179 R-LIBRARY-1 item 4")
         XCTAssertFalse(app.navigationBars.buttons["Select"].firstMatch.exists)
         app.navigationBars.buttons["More"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Select"].firstMatch.waitForExistence(timeout: 5))
@@ -681,6 +701,14 @@ final class LibraryPlaylistsUITests: XCTestCase {
 }
 
 extension XCTestCase {
+    /// Scrolls until the center of the element is above the mini player. `isHittable` is also true for an element that the
+    /// mini player covers, and then a tap opens the player.
+    func scrollAboveMiniPlayer(_ element: XCUIElement, in app: XCUIApplication) {
+        let miniPlayer = app.buttons["Open the player"].firstMatch
+        for _ in 0..<4 where element.frame.midY > miniPlayer.frame.minY { app.swipeUp(velocity: .slow) }
+        XCTAssertLessThan(element.frame.midY, miniPlayer.frame.minY, "The mini player covers \(element.label).")
+    }
+
     /// Starts the app with the fixed test data and checks the device state of the audit baseline. The result is nil
     /// when a check failed.
     func launchApp(extraArguments: [String] = [], timeZone: String? = nil) throws -> XCUIApplication? {

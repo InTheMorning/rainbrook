@@ -87,18 +87,8 @@ final class ItemRowTests: XCTestCase {
                        rule + "the accessibility label stays Follow. Correct FollowControl.label.")
         XCTAssertEqual(FollowControl.label(isFollowing: true), "Following",
                        rule + "the accessibility label stays Following. Correct FollowControl.label.")
-        XCTAssertEqual(FollowControl.symbolName(isFollowing: false), "plus")
-        XCTAssertEqual(FollowControl.symbolName(isFollowing: true), "checkmark")
-    }
-
-    /// The first page button of 2026-12-31 had the check mark of a row.
-    func testThePageButtonHasTheLibrarySign() {
-        let rule = "musicindex ADR 0179 R-LIBRARY-2: correct LibraryItemState.pageSymbol. "
-        XCTAssertEqual(LibraryItemState.inLibrary.pageSymbol, "square.stack.fill", rule)
-        XCTAssertEqual(LibraryItemState.inLibrary.symbol, "checkmark", rule + "A row keeps the check mark.")
-        for state in [LibraryItemState.notInLibrary, .queued, .downloading(fraction: 0.5), .downloaded, .failed] {
-            XCTAssertEqual(state.pageSymbol, state.symbol, rule)
-        }
+        XCTAssertEqual(FollowControl.symbolName(isFollowing: false), "person.badge.plus")
+        XCTAssertEqual(FollowControl.symbolName(isFollowing: true), "person.fill")
     }
 
     /// On 2026-12-11, the plus and the check mark of one list were 13 points apart.
@@ -108,8 +98,8 @@ final class ItemRowTests: XCTestCase {
         let text = try XCTUnwrap(files.first { $0.name == "ListControls.swift" }).text
         let icon = try XCTUnwrap(text.components(separatedBy: "struct LibraryStateIcon: View {").last?
             .components(separatedBy: "\n}\n").first)
-        XCTAssertEqual(icon.components(separatedBy: ".frame(width: hasFrame ? max(44, symbolWidth) : nil)").count, 2,
-                       rule + "Draw the picture one time, in the frame that does not change.")
+        XCTAssertTrue(icon.contains(".frame(width: hasFrame ? columnWidth : nil)"), rule)
+        XCTAssertTrue(icon.contains("Color.clear.frame(width: columnWidth, height: 44)"), rule)
         for part in ["label: { content.contentShape(Rectangle()) }", "} else { content }", "let hasFrame = hasColumn || tap != nil"] {
             XCTAssertTrue(icon.contains(part), rule + "Use the same content with a tap and with no tap.")
         }

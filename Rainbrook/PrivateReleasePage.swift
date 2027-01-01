@@ -84,6 +84,7 @@ struct LibraryReleasePage: View {
                 }
             }
         }
+        .environment(\.isLibraryList, true)
         .earlyCoverList(show == nil ? [] : EarlyCoverRow.rows(shownEpisodes, id: \.id, width: TrackRowLayout.coverSize(.episode), cover: \.cover))
         .listStyle(.plain)
         .libraryRowActions(player: player)

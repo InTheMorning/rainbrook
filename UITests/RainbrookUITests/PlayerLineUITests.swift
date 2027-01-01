@@ -9,6 +9,7 @@ final class PlayerLineUITests: XCTestCase {
         app.buttons["Releases"].firstMatch.tap()
         let release = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Animated Cover")).firstMatch
         XCTAssertTrue(release.waitForExistence(timeout: 10))
+        scrollAboveMiniPlayer(release, in: app)
         release.tap()
         let play = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Play", "miniPlaybackButton"))
             .firstMatch

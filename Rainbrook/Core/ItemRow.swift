@@ -27,7 +27,7 @@ public enum FollowControl: Equatable, Sendable {
     public static func label(isFollowing: Bool) -> String { isFollowing ? appText("Following") : appText("Follow") }
 
     /// The SF Symbol of the control.
-    public static func symbolName(isFollowing: Bool) -> String { isFollowing ? "checkmark" : "plus" }
+    public static func symbolName(isFollowing: Bool) -> String { isFollowing ? "person.fill" : "person.badge.plus" }
 }
 
 /// musicindex ADR 0141 R-TRACKROW-1: the number column of a list has the width of two digits. A list with a number of

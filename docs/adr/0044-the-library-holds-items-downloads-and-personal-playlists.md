@@ -89,7 +89,7 @@
   - musicindex ADR 0110 R-ROWS-1: "Show all N".
   - musicindex ADR 0119 R-CURATOR-7 to R-CURATOR-9: the curator rows.
   - HitIt ADR 0116 Decision 14: the download queue.
-  - musicindex ADR 0126 R-LIBRARY-1 to R-LIBRARY-5: the state icon of a row and of the release page (items 15
+  - musicindex ADR 0179 R-LIBRARY-1 to R-LIBRARY-5: the state icon of a row and of the release page (items 15
     and 16).
 - Class: situational. Supersede this record when the Library or the personal playlists move to an account or to a
   shared store. Also supersede it when the app stops to download audio.
@@ -170,10 +170,12 @@
 
 ### The Library state
 
-15. A release row and a track row of items 51 and 52 show one state icon in one column (musicindex ADR 0126
+15. A release row and a track row of items 51 and 52 show one state icon in one column (musicindex ADR 0179
     R-LIBRARY-1). The icon has the SF Symbol, the color, the tap and the VoiceOver word of the seven states of
-    musicindex ADR 0126 R-LIBRARY-2 and R-LIBRARY-3. An item in the Library with a downloaded file shows
+    musicindex ADR 0179 R-LIBRARY-2 and R-LIBRARY-3. An item in the Library with a downloaded file shows
     **Downloaded**.
+    - In a list of the tab **Library**, a row with the state **In Library** has an empty slot with no tap and no word.
+      The slot keeps its width. **More** opens the sheet (musicindex ADR 0179 R-LIBRARY-1 item 4).
     - A track gives **Queued** for a waiting download, **Downloading** for a running download, and
       **Download failed** after the last try. With no download, it gives **Downloaded**, **In Library** or
       **Not in Library**.
@@ -193,8 +195,8 @@
     **Download failed**.
     - The icon is in a round button that adds or removes the release (musicindex ADR 0179 R-LIBRARY-7). The crate gives
       the action, the hint and the reason of a button that is not available.
-    - The button of "In the Library" has the symbol `square.stack.fill`. A row keeps the check mark. Operator choice,
-      2026-12-31, relayed by the orchestrator session.
+    - The button of "In the Library" has the symbol `square.stack.fill`, as in a row (musicindex ADR 0179
+      R-LIBRARY-2).
     - In that button, the ring of **Downloading** has no square, because the square looks like a stop control. The row has
       one height in each state, with the count inside that height. Operator choices, 2026-12-30, relayed by the
       orchestrator session.
@@ -326,8 +328,8 @@
       the cover of 54 points, no number, and the title on a maximum of two lines. The crate gives its listening state.
       No store of plays exists, so each episode is Not started (R-LISTEN-4 item 7).
 
-    At a default text size, the **Follow** control of a row is its symbol only, a plus or a check mark, in a circle of
-    44 points at the right of the row. The accessibility label of
+    At a default text size, the **Follow** control of a row is its symbol only, in a circle of 44 points at the right
+    of the row. musicindex ADR 0179 R-FOLLOW-1 gives the symbols: a person with a plus, or a filled person. The accessibility label of
     the control is **Follow** or **Following**, and its value is the name.
 
     At an accessibility text size (`DynamicTypeSize.isAccessibilitySize`), these rules replace the line limits:
@@ -345,6 +347,8 @@
 52. A release row has the content of item 51 with no number. It shows the state icon of its
     release. This applies in the Library, in Search, on an artist page, on a curator page and
     in the Library segment **New** (musicindex ADR 0155 R-NEW-4).
+    - In the Library, a release in rows has ⋯ at the end and no arrow. ⋯ opens **More**, because the empty slot of
+      item 15 has no tap. A release in tiles has no ⋯. A long press on the tile gives **More**.
 53. A row has one label view, `LibraryItemLabel`. A wrapper adds the tap action, the selection circle, **More** and
     **Follow**. A screen does not draw the artwork, the icons or the lines of a row itself.
 
@@ -483,8 +487,9 @@ A person must examine these items on an iPhone. Report each item as open until a
   **Following** each show on one line.
 - At the default text size, the **Follow** control of a Search row is the symbol in a circle, and the name of the row
   shows in full when it fits next to the control.
-- A list with an item in each state of item 15 shows the icons, the colors and the taps of musicindex ADR 0126
-  R-LIBRARY-2. A tap on the plus of a Search row adds the item, and the row then shows **In Library**.
+- A list with an item in each state of item 15 shows the icons, the colors and the taps of musicindex ADR 0179
+  R-LIBRARY-2. A tap on the plus of a Search row adds the item, and the row then shows the sign of **In Library**. A saved
+  row with no download in the tab **Library** shows no icon.
 - A tap on a **Downloading** icon stops the download. A tap on a **Download failed** icon starts it again. The ring
   of **Downloading** fills with the progress and does not turn.
 - Playlists › **Queue** shows the current item and the section **Queue**, with no sort menu and no view icons. A drag in

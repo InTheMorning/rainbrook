@@ -7,7 +7,7 @@ public enum PageMenuGlyph {
     /// The row of a private release page.
     public static let removePrivateFromLibrary = RemovalAction.fromLibrary(isPrivate: true).glyph
 
-    public static func glyph(_ item: PageMenuItem) -> ActionGlyph {
+    public static func glyph(_ item: PageMenuItem, isFollowing: Bool = false) -> ActionGlyph {
         switch item {
         case .playNext: trackGlyph(.playNext)
         case .addToQueue: trackGlyph(.addToQueue)
@@ -18,8 +18,7 @@ public enum PageMenuGlyph {
         case .removeDownloads: RemovalAction.download.glyph
         case .addToPlaylist: trackGlyph(.addToPlaylist)
         case .report: trackGlyph(.report)
-        // The menu shows a check mark for a followed artist, so the glyph does not change.
-        case .follow: .symbol(FollowControl.symbolName(isFollowing: false))
+        case .follow: .symbol(FollowControl.symbolName(isFollowing: isFollowing))
         case .autoBoost: .symbol("bolt.heart")
         case .supportLinks: .symbol("link")
         case .select: .symbol("checkmark.circle")

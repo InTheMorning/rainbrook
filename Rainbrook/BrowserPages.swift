@@ -1171,7 +1171,7 @@ struct ReleaseStateIcon: View {
             case .follow, .unfollow: break
             }
         } label: {
-            LibraryStatePicture(state: state, isPageButton: true)
+            LibraryStatePicture(state: state, showsStop: false)
                 .frame(width: 44, height: 44)
                 .opacity(isAvailable ? 1 : 0.5)
         }

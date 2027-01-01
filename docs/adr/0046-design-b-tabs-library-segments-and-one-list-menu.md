@@ -26,7 +26,7 @@
 - Changes: [ADR 0045](0045-a-private-feed-in-the-library.md) item 11. **Add Private Feed…** is the last row of
   **Releases**, not a `plus` button in the title row.
 - Uses: musicindex ADR 0053 R-LIST-8, R-LIST-10 and R-LIST-12, ADR 0054 R-LIST-13 and R-LIST-14 (the sort and the
-  view of a list). musicindex ADR 0068 R-TARGET-1 (the touch target). musicindex ADR 0126 R-LIBRARY-2 (the state
+  view of a list). musicindex ADR 0068 R-TARGET-1 (the touch target). musicindex ADR 0179 R-LIBRARY-2 (the state
   icon of a row).
 - Class: situational. Supersede this record when the app gets a different tab set, a different Library layout or a
   different list menu.

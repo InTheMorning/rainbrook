@@ -44,7 +44,9 @@ final class LibraryNewUITests: XCTestCase {
         more.tap()
         let following = app.buttons["Following"].firstMatch
         XCTAssertTrue(following.waitForExistence(timeout: 5))
-        XCTAssertTrue(following.isSelected)
+        following.tap()
+        more.tap()
+        XCTAssertTrue(follow.waitForExistence(timeout: 5))
     }
 
     /// musicindex ADR 0155 R-NEW-1: with no New row, the Library opens Artists. The selection of the person stays.

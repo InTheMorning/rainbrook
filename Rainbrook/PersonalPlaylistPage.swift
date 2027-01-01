@@ -97,6 +97,7 @@ private struct PersonalPlaylistContent: View, Equatable {
                 Text("This playlist was deleted.").foregroundStyle(.textMuted)
             }
         }
+        .environment(\.isLibraryList, true)
         .earlyCoverList(EarlyCoverRow.rows(shownRows, id: \.id, width: 48) { $0.entry.track.cover })
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

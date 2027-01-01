@@ -9,7 +9,7 @@ final class ExplicitTrackUITests: XCTestCase {
         app.buttons["Releases"].firstMatch.tap()
         let release = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "One Explicit Track")).firstMatch
         XCTAssertTrue(release.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !release.isHittable { app.swipeUp(velocity: .slow) }
+        scrollAboveMiniPlayer(release, in: app)
         release.tap()
 
         let blocked = row(app, "Explicit Track 2")

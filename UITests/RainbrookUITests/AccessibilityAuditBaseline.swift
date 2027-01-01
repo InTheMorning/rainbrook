@@ -44,14 +44,12 @@ enum AccessibilityAuditBaseline {
         // with Dynamic Type.
         .init(screen: "library-releases", type: "contrast", element: "9 '' 'Select'"),
         .init(screen: "library-releases", type: "dynamicType", element: "9 '' 'Select'"),
-        // ADR 0058 item 35, the private test release with 8 tracks. Its tile pushes the footer of the list below the
-        // screen, so the audit does not examine the footer now. The row "Add Private Feed…", the type word
-        // and the artist of the last row of tiles: COVERED. The audit reports the title of the tile as clipped. The cause
-        // is not known.
+        // ADR 0058 item 35, the private test release with 8 tracks. The row "Add Private Feed…" and the footer of the
+        // list: COVERED. The audit reports the title of the tile as clipped. The cause is not known.
         .init(screen: "library-releases", type: "contrast", element: "9 '' 'Add Private Feed…'"),
-        .init(screen: "library-releases", type: "contrast", element: "48 '' 'Album'"),
         .init(screen: "library-releases", type: "textClipped", element: "48 '' 'Private Test Release'"),
-        .init(screen: "library-releases", type: "contrast", element: "48 '' 'Test Artist'"),
+        .init(screen: "library-releases", type: "contrast",
+              element: "48 '' 'The releases that you added. A release streams. The icon shows a release that you downloaded for offline play.'"),
         // The application element has no description while the tiles show.
         .init(screen: "library-releases", type: "sufficientElementDescription", element: "1 '' ''"),
         // ADR 0050 item 9, the Releases browse tab of Search with the View menu. The mini player title has the issues
@@ -61,7 +59,7 @@ enum AccessibilityAuditBaseline {
         // The second row of tiles: COVERED. The sort menu has the cause of "library-podcast-show-page".
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'Browse Release C'"),
         .init(screen: "search-releases", type: "contrast", element: "48 '' 'Browse Release D'"),
-        .init(screen: "search-releases", type: "contrast", element: "48 '' 'Unknown artist'"),
+        .init(screen: "search-releases", type: "contrast", element: "48 '' 'Album, Unknown artist'"),
         .init(screen: "search-releases", type: "dynamicType", element: "48 '' 'Newest'"),
         // The page of a release of the browse tab Releases, opened from tiles (operator report of
         // 2026-12-20, Back). The mini player title has the issues of the other screens. The application element has
@@ -79,17 +77,13 @@ enum AccessibilityAuditBaseline {
         .init(screen: "podcast-show", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "podcast-episode", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "podcast-episode", type: "textClipped", element: "48 '' 'Test Station'"),
-        // The audit reports the episode title, the show title and one element with no label as clipped, but the
-        // screenshots show the complete text. The cause is not known. The show row has Add since df4a84b, and the
-        // first UI run after that commit gave the report for the show title. The line of the episode is cut, and the
-        // screenshots show it: the publish date comes before the author, and the row is too narrow (musicindex ADR
-        // 0175 R-EPISODEDATE-3).
-        .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Episode · Sep 14, 2023 · Test Host'"),
-        .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Episode'"),
+        // The line "Episode · Homegrown Test Show" is cut, and the screenshots show it: it has one line (musicindex ADR
+        // 0178 R-EPISODEROW-2). The audit also reports the show title and one element with no label as clipped, but the
+        // screenshots show the complete text. The cause is not known.
+        .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Episode, Homegrown Test Show'"),
         .init(screen: "search-all-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Show'"),
         .init(screen: "search-all-podcasts", type: "textClipped", element: "49 '' ''"),
-        .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Episode · Sep 14, 2023 · Test Host'"),
-        .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Episode'"),
+        .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Episode, Homegrown Test Show'"),
         .init(screen: "search-podcasts", type: "textClipped", element: "48 '' 'Homegrown Test Show'"),
         .init(screen: "search-podcasts", type: "textClipped", element: "49 '' ''"),
         // On the show page and the episode page, the footer does not use each Dynamic Type size. The audit reports the
@@ -123,12 +117,10 @@ enum AccessibilityAuditBaseline {
         // The sort menu of the toolbar (musicindex ADR 0180 R-CLIENT-7). As **Select**, a toolbar limits its text size.
         .init(screen: "library-podcast-show-page", type: "dynamicType", element: "48 '' 'Newest'"),
         // musicindex ADR 0152: the page of the test playlist after Undo of a remove. The mini player title has the
-        // issues of the other screens. The footer and the last row: COVERED.
+        // issues of the other screens. The footer: COVERED.
         .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' 'Test Station'"),
-        .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' 'Test Artist · Private Test Release, 1 minute'"),
         .init(screen: "playlist-row-slide-undo", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "playlist-row-slide-undo", type: "contrast", element: "48 '' '3 tracks, 3 min'"),
-        .init(screen: "playlist-row-slide-undo", type: "textClipped", element: "none"),
         // musicindex ADR 0153 R-GROUPDL-1 item 7: the Artists segment of the Library and the page of the test artist.
         // The mini player title and Select have the issues of the other screens.
         .init(screen: "library-artists-downloads", type: "contrast", element: "48 '' 'Test Station'"),
@@ -225,7 +217,6 @@ enum AccessibilityAuditBaseline {
         // The next lines came in each pass of five runs (2026-12-30): BELOW THE SCREEN. At the largest text size, the header
         // and the live row fill the screen. The texts of the episode row are then below it, and the audit sees no larger
         // text. They grow with the text size, as a scroll at that size shows.
-        .init(screen: "live-reminders-show", type: "dynamicType", element: "48 '' '1'"),
         .init(screen: "live-reminders-show", type: "dynamicType", element: "48 '' 'Homegrown Test Episode'"),
         .init(screen: "live-reminders-show", type: "dynamicType", element: "48 '' 'Sep 14, 2023, 10 minutes'"),
         // The text "No episodes." has an issue only on a page with a live row above it, so probably it is also BELOW THE

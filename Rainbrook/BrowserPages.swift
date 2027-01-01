@@ -172,6 +172,7 @@ private struct BrowserPage: View {
         let route: BrowserRoute
         let imageAddress: String?
         let isExplicit: Bool
+        let lines: [RowLine]
     }
 
     private var title: String {
@@ -465,7 +466,7 @@ private struct BrowserPage: View {
     private func artistLink(_ link: PageLink, view: ListView) -> some View {
         FollowableRow(follow: link.route.follow, surface: .plainRow) {
             LibraryRouteLink(route: link.route, view: view) {
-                ReleaseRowLabel(route: link.route, title: link.title, isExplicit: link.isExplicit, subtitle: "",
+                ReleaseRowLabel(route: link.route, title: link.title, isExplicit: link.isExplicit, lines: link.lines,
                                 cover: Cover(link.imageAddress, source: .index),
                                 addTarget: link.route.libraryFeedGuid.map { .releaseFeed(feedGuid: $0, group: .music) },
                                 anchorID: link.id, view: view)
@@ -945,7 +946,7 @@ private struct BrowserPage: View {
                     artistView = view
                     links = view.rows.map {
                         PageLink(id: $0.id, title: $0.title, route: .release(feedGuid: $0.feedGuid, title: $0.title),
-                                 imageAddress: $0.imageUrl, isExplicit: $0.isExplicit)
+                                 imageAddress: $0.imageUrl, isExplicit: $0.isExplicit, lines: $0.lines)
                     }
                     isLoading = view.rows.isEmpty && view.state == .loading
                     if case .failed = view.state { isUnavailable = true } else { isUnavailable = false }
@@ -1057,27 +1058,15 @@ private struct PageWorkRow: View {
         FollowableRow(follow: work.target.route.follow, surface: .plainRow) {
             LibraryRouteLink(route: work.target.route, view: view) {
                 ReleaseRowLabel(route: work.target.route, title: work.title, isExplicit: work.isExplicit,
-                                subtitle: lineText,
+                                lines: work.line.map { [$0] } ?? [],
                                 cover: Cover(work.imageUrl, source: .index),
                                 color: ColorTokens.entity(work.line?.dot?.color ?? .feed),
-                                showsTypeDotInRows: true, marker: work.line?.dot == nil ? .none : rowLinkMarker(state: work.state, hollow: false),
                                 addTarget: addTarget, anchorID: work.feedGuid, view: view)
             }
             .buttonStyle(.plain)
             .accessibilityHint(state.helpText)
         }
         .libraryRowFailure(anchorID: work.feedGuid)
-    }
-
-    private var lineText: String {
-        (work.line?.parts ?? []).compactMap { part in
-            switch part {
-            case .type(let word), .state(let word): word
-            case .date(let unixSecs, _):
-                Date(timeIntervalSince1970: TimeInterval(unixSecs)).formatted(.dateTime.year().locale(appLocale))
-            default: nil
-            }
-        }.joined(separator: " · ")
     }
 
     private var addTarget: LibraryAddTarget? {
@@ -1233,16 +1222,15 @@ private struct BrowserTrackRow: View {
             Button(action: play) {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, isExplicit: row.isExplicit, subtitle: text.subtitle,
-                                  cover: Cover(row.imageUrl, source: .index), duration: row.pending ? nil : row.durationSecs.map(Int.init), number: Int(row.id) + 1,
-                                  layout: text.layout, episodeDate: text.date, pending: showsLoading, titleIsMuted: text.titleIsMuted,
+                    TrackRowLabel(trackGuid: row.item?.trackGuid, title: text.title, isExplicit: row.isExplicit, lines: row.visibleLines,
+                                  cover: Cover(row.imageUrl, source: .index), number: Int(row.id) + 1,
+                                  layout: text.layout, pending: showsLoading, titleIsMuted: text.titleIsMuted,
                                   addTarget: addTarget, anchorID: String(row.id), more: { showingMore = true }, selecting: selecting)
                 }
             }
             .buttonStyle(.plain)
             .newTrackAccessibilityLabel(isNew: isNew, isExplicit: row.isExplicit, title: text.title,
-                                        subtitle: [text.subtitle, text.date ?? ""].filter { !$0.isEmpty }.joined(separator: ", "),
-                                        duration: row.durationSecs)
+                                        lines: row.visibleLines)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .disabled(row.item == nil)
             .blockedValue(row.playBlock)

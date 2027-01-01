@@ -87,7 +87,6 @@ struct LibraryReleasePage: View {
         .earlyCoverList(show == nil ? [] : EarlyCoverRow.rows(shownEpisodes, id: \.id, cover: \.cover))
         .listStyle(.plain)
         .libraryRowActions(player: player)
-        .durationColumn(for: tracks.map { $0.durationSeconds.map(Int.init) })
         .navigationTitle(PageHeaderText.barTitle(pageTitle: pageTitle, headerTitleVisible: headerTitleVisible) ?? "")
         .toolbarRole(.editor)
         .navigationBarTitleDisplayMode(.inline)
@@ -228,6 +227,7 @@ struct LibraryReleasePage: View {
                         selecting: selection.isActive, selected: selection.selected.contains(track.id),
                         toggle: { selection.toggle(track.id, selectable: selectable) },
                         perform: { act($0, tracks: [track], wholeRelease: false) },
+                        rowList: show != nil || release?.isShow == true ? .showPage : .releasePage,
                         contextTitle: pageTitle, contextPage: queuePage)
     }
 

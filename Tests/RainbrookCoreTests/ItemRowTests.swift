@@ -10,7 +10,7 @@ final class ItemRowTests: XCTestCase {
         + "Rainbrook/ListControls.swift, through TrackRowLabel or ReleaseRowLabel. "
 
     private let wrapRule = "ADR 0044 item 51: at an accessibility text size, the title and the second line of "
-        + "LibraryItemLabel have no line limit, and the duration is below them on one line. "
+        + "LibraryItemLabel have no line limit. A date or a duration can always wrap. "
 
     private func sources() throws -> [(name: String, text: String)] {
         let folder = URL(fileURLWithPath: #filePath)
@@ -25,41 +25,32 @@ final class ItemRowTests: XCTestCase {
     func testRowHeightIsOneConstant() throws {
         XCTAssertEqual(ItemRow.height, 56)
         // musicindex ADR 0141 R-TRACKROW-2 item 2: a track row of one release has a minimum height of 64 points.
-        XCTAssertEqual(TrackRowLines.minHeight(nil), ItemRow.height)
-        XCTAssertEqual(TrackRowLines.minHeight(.manyReleases), ItemRow.height)
-        XCTAssertEqual(TrackRowLines.minHeight(.oneRelease), 64)
+        XCTAssertEqual(TrackRowLayout.minHeight(nil), ItemRow.height)
+        XCTAssertEqual(TrackRowLayout.minHeight(.manyReleases), ItemRow.height)
+        XCTAssertEqual(TrackRowLayout.minHeight(.oneRelease), 64)
         let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
-        XCTAssertTrue(label.contains(".frame(minHeight: TrackRowLines.minHeight(layout))"),
-                      owner + "Keep the row height in TrackRowLines.minHeight.")
+        XCTAssertTrue(label.contains(".frame(minHeight: TrackRowLayout.minHeight(layout))"),
+                      owner + "Keep the row height in TrackRowLayout.minHeight.")
     }
 
-    /// On 2026-12-25, a release tile with no known track count showed a dot with no type word.
-    func testTileWithNoTypeWordHasNoDot() throws {
-        let rule = "musicindex ADR 0032 R-DOT-1 item 5: a dot is not the only sign of a type. "
-        XCTAssertFalse(ItemRow.tileShowsTypeDot(typeWord: "", listGivesType: false), rule)
-        XCTAssertTrue(ItemRow.tileShowsTypeDot(typeWord: "Album", listGivesType: false), rule)
-        XCTAssertTrue(ItemRow.tileShowsTypeDot(typeWord: "", listGivesType: true),
-                      "ADR 0044 item 13: an artist tile of the Library keeps its dot.")
+    func testRowsAndTilesUseTheDotOfTheCrateLine() throws {
         let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
-        XCTAssertTrue(label.contains("if ItemRow.tileShowsTypeDot(typeWord: typeWord, listGivesType: showsTypeDotInRows) { typeDot }"),
-                      rule + "Use ItemRow.tileShowsTypeDot in the tile of LibraryItemLabel.")
+        XCTAssertTrue(label.contains("if let dot = line?.dot"))
+        XCTAssertTrue(label.contains("LinkStateDot(marker: dot.hollow ? .hollow : .filled, color: ColorTokens.entity(dot.color))"))
+        XCTAssertEqual(label.components(separatedBy: "\n                rowLines\n").count
+                       + label.components(separatedBy: "\n                    rowLines\n").count, 4)
     }
 
     /// On 2026-12-11, the largest text size cut the title to "Bo…" and the second line to "Tra…".
     func testRowTextWrapsAtTheAccessibilityTextSizes() throws {
         let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
         XCTAssertTrue(label.contains("var wrapsText: Bool { dynamicTypeSize.isAccessibilitySize }"), wrapRule)
-        XCTAssertTrue(label.contains("titleText.lineLimit(wrapsText ? nil : TrackRowLines.titleLines(layout))"),
+        XCTAssertTrue(label.contains("titleText.lineLimit(wrapsText ? nil : TrackRowLayout.titleLines(layout))"),
                       wrapRule + "Correct titleText.")
-        XCTAssertTrue(label.contains("subtitleLine.font(.caption).lineLimit(wrapsText ? nil : 1)"),
-                      wrapRule + "Correct subtitleLine.")
-        XCTAssertTrue(label.contains("trackLine(lines).font(.caption).lineLimit(wrapsText ? nil : TrackRowLines.secondLineLimit(layout))"),
-                      wrapRule + "Correct trackLine.")
-        for use in ["if wrapsText && layout == nil { durationText.lineLimit(1) }",
-                    "if !wrapsText && layout == nil { durationColumn }",
-                    "if wrapsText, let count = state?.countText", "!(hasColumn && dynamicTypeSize.isAccessibilitySize)"] {
-            XCTAssertEqual(label.components(separatedBy: use).count, 2,
-                           wrapRule + "Show the duration and the count one time: \(use).")
+        XCTAssertTrue(label.contains(".lineLimit(wrapsText || line.hasDateOrDuration ? nil : view == .tiles ? 2 : 1)"),
+                      wrapRule)
+        for use in ["if wrapsText, let count = state?.countText", "!(hasColumn && dynamicTypeSize.isAccessibilitySize)"] {
+            XCTAssertEqual(label.components(separatedBy: use).count, 2, wrapRule + "Show the count one time.")
         }
     }
 
@@ -125,12 +116,8 @@ final class ItemRowTests: XCTestCase {
         let count = try XCTUnwrap(icon.range(of: "Text(count)")?.lowerBound)
         let picture = try XCTUnwrap(icon.range(of: "LibraryStatePicture(")?.lowerBound)
         XCTAssertLessThan(count, picture, rule + "Keep the count at the left of the ring.")
-        // musicindex ADR 0141: the rows of BrowserPages and PersonalPlaylistPage show the duration on the second line.
-        // musicindex ADR 0171 R-QUEUELOOK-1: the rows of QueueView show no duration.
-        for name in ["LibraryView", "PrivateReleasePage", "SearchBrowseView", "SearchView"] {
-            let file = try XCTUnwrap(files.first { $0.name == name + ".swift" }).text
-            XCTAssertTrue(file.contains(".durationColumn(for:"), rule + "Give the list of \(name) its duration column.")
-        }
+        XCTAssertTrue(text.contains("hasColumn: view == .rows"), rule)
+        XCTAssertTrue(text.contains("Spacer(minLength: 0)\n                stateIcons"), rule)
     }
 
     /// On 2026-12-11, **In your Library** of Search had a track row with **More** and release rows with the arrow of a
@@ -196,35 +183,13 @@ final class ItemRowTests: XCTestCase {
         XCTAssertNil(NumberColumn.widestText([Int]()), rule)
     }
 
-    /// musicindex ADR 0141 §How This Decision Is Checked, mechanical check 2 (R-TRACKROW-3).
-    func testPlaylistRowGivesArtistAndDurationAndNoNumber() {
-        let rule = "musicindex ADR 0141 R-TRACKROW-3: a playlist row has the second line \"artist · duration\" and no "
-            + "number. Correct TrackRowLines in Rainbrook/Core/ItemRow.swift."
-        let row = TrackRowLines(layout: .manyReleases, number: 4, artist: "Artist", durationSeconds: 185)
-        XCTAssertEqual(row.secondLine, "Artist · 3:05", rule)
-        XCTAssertNil(row.number, rule)
-        // musicindex ADR 0122 R-CLIENT-3 item 2: a row with no artist shows no "Unknown artist".
-        XCTAssertEqual(TrackRowLines(layout: .manyReleases, number: nil, artist: "", durationSeconds: 185).secondLine,
-                       "3:05", rule)
-        // R-TRACKROW-2: a release row keeps its number, and the duration is its second line.
-        let release = TrackRowLines(layout: .oneRelease, number: 10, artist: "Artist", durationSeconds: 185)
-        XCTAssertEqual(release.number, 10)
-        XCTAssertEqual(release.secondLine, "3:05")
-        XCTAssertEqual(TrackRowLines.titleLines(.oneRelease), 2)
-        // R-TRACKROW-3 item 1.2: a playlist row wraps a long title and a long second line, so the duration stays in view.
-        XCTAssertEqual(TrackRowLines.titleLines(.manyReleases), 2, rule)
-        XCTAssertNil(TrackRowLines.secondLineLimit(.manyReleases), rule)
-        XCTAssertEqual(TrackRowLines.secondLineLimit(.oneRelease), 1)
-        XCTAssertEqual(TrackRowLines.titleLines(nil), 1)
-    }
-
-    func testDurationColumnHasTheWidthOfTheLongestDuration() {
-        XCTAssertNil(DurationColumn.widestText([Int?]()))
-        XCTAssertNil(DurationColumn.widestText([nil, nil]))
-        XCTAssertEqual(DurationColumn.widestText([185, nil]), "00:00")
-        XCTAssertEqual(DurationColumn.widestText([185, 760]), "00:00")
-        XCTAssertEqual(DurationColumn.widestText([185, 3723]), "0:00:00")
-        XCTAssertEqual(DurationColumn.widestText([36_000]), "00:00:00")
+    func testTrackRowTitleAndNumberFollowTheLayout() throws {
+        XCTAssertEqual(TrackRowLayout.titleLines(.oneRelease), 2)
+        XCTAssertEqual(TrackRowLayout.titleLines(.manyReleases), 2)
+        XCTAssertEqual(TrackRowLayout.titleLines(nil), 1)
+        let label = try XCTUnwrap(sources().first { $0.name == "ListControls.swift" }).text
+        XCTAssertTrue(label.contains("if let number = shownNumber { numberColumn(number) }"))
+        XCTAssertTrue(label.contains("layout == .manyReleases ? nil : number"))
     }
 
     /// On 2026-12-24, a tap on the state icon of the player added the song or stopped its download at once.

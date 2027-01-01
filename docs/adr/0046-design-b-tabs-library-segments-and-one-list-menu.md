@@ -12,6 +12,7 @@
   Source: musicindex ADR 0151 ([task](../tasks/library-podcasts-task-001-podcast-segment.md)).
 - Revised: 2026-12-31, item 6. The Library has six segments, and the crate gives the first one. Source: musicindex
   ADR 0155 R-NEW-1 ([task](../tasks/lib-pin-task-002-first-library-segment.md)).
+- Revised: 2027-01-01, item 17. A row of **Your playlists** has no "on this iPhone" (musicindex ADR 0180 R-ROWTEXT-4).
 - Revised: 2026-12-26, item 23. The sheet and its sections have the words of musicindex ADR 0171 R-QUEUELOOK-2.
 - Bar: crosses modules. The record changes the tab bar, the Settings root, the Library, the playlists, the list
   controls and Search.
@@ -107,7 +108,7 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
 
 17. **Playlists** has three sections, in this sequence:
     1. **Your playlists**, with the button **+ New** at the end of the heading. **+ New** opens the sheet of
-       ADR 0044 item 39. A row shows the artwork, the name and a lock icon with "N tracks · on this iPhone".
+       ADR 0044 item 39. A row shows the artwork, the name and a lock icon with "N tracks".
     2. **Curators you follow**: the followed curators, with the rows of ADR 0044 item 36 (musicindex ADR 0119
        R-CURATOR-7 to R-CURATOR-9).
     3. **Public playlists**: each followed playlist with no confirmed curator, then each public playlist of the
@@ -195,7 +196,7 @@ match and a Kotlin match can give different rows. musicindex ADR 0117 R-CORE-1 p
 - The new shown words need a glossary row before they ship (musicindex ADR 0087 R-WORD-13): **Sort and View**,
   **Show**, **All releases**, **Downloaded only**, **Private feeds only**, **Rows**, **Tiles**, **Show All
   Releases**, **Add Private Feed…**, **Your playlists**, **+ New**, **Curators you follow**, **Public playlists**,
-  "Your playlist · on this iPhone", "on this iPhone", **In your Library**, **Now playing** and **History**. The
+  "Your playlist · on this iPhone", **In your Library**, **Now playing** and **History**. The
   orchestrator session asks the website session.
 
 ## Acceptance Criteria

@@ -33,7 +33,7 @@ final class LibraryRequestsTests: XCTestCase {
         XCTAssertEqual(tracks.map(\.trackGuid), ["A", "B", "C"])
         XCTAssertEqual(tracks.map(\.releaseTitle), ["Release first", "Release second", "Release first"])
         XCTAssertEqual(tracks.map(\.artist), ["", "", ""],
-                       "musicindex ADR 0122 R-CLIENT-3 item 1: the release artist is no fallback.")
+                       "musicindex ADR 0180 R-CLIENT-3 item 1: the release artist is no fallback.")
         XCTAssertTrue(tracks.allSatisfy { $0.typeWord == "Album" && $0.releaseDate == 123 })
     }
 

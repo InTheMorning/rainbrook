@@ -9,7 +9,7 @@
   relayed the approval.
 - Operator choice, 2026-12-18, relayed by the orchestrator session: "Search results stay rows. Search tabs are
   browsers."
-- Revised: 2026-12-31, items 5 and 9 to 12, the mechanical criteria and the open points. musicindex ADR 0122 R-CLIENT-6,
+- Revised: 2026-12-31, items 5 and 9 to 12, the mechanical criteria and the open points. musicindex ADR 0180 R-CLIENT-6,
   R-CLIENT-7 and "The Phone Lists" now own the sorts and the views of the browse tabs, for the two apps.
 - Changed by: musicindex ADR 0149 R-PODSEARCH-4, at musicindex `ac5c6f5`. It adds the browse tab **Podcasts**
   (items 1, 8, 9, 17 and 31 to 33).
@@ -23,9 +23,9 @@
   query". The start page of Search has tabs, and a browse tab has a menu with no query.
 - Uses:
   - musicindex ADR 0138 R-ARTIST-3 (the **Artists** tab is one list).
-  - musicindex ADR 0122 R-CLIENT-6, R-CLIENT-7 and "The Phone Lists" (the sorts, the views and their menu).
+  - musicindex ADR 0180 R-CLIENT-6, R-CLIENT-7 and "The Phone Lists" (the sorts, the views and their menu).
   - musicindex ADR 0068 R-TARGET-1 (the touch target).
-  - musicindex ADR 0117 R-CORE-1 and musicindex ADR 0122 R-CLIENT-2 and R-CLIENT-3 (the crates own the lists and the
+  - musicindex ADR 0117 R-CORE-1 and musicindex ADR 0180 R-CLIENT-2 and R-CLIENT-3 (the crates own the lists and the
     text of a row).
   - musicindex ADR 0128 R-QUERY-25 (the saved filter).
 - Related: [ADR 0041](0041-the-highlight-colors-segments-and-grain-of-musicindex.md) gives the segmented control.
@@ -64,7 +64,7 @@ gives the start page of Search.
 4. With a search text, the result scopes and the sort menu of ADR 0042 show. When the person clears the text, the
    last browse tab comes back.
 5. Each browse tab keeps its scroll position while the app runs. This applies also after a page opens and closes, and
-   after a search. The phone keeps the sort and the view of each tab, also after a cold start (musicindex ADR 0122
+   after a search. The phone keeps the sort and the view of each tab, also after a cold start (musicindex ADR 0180
    R-CLIENT-6 item 4).
 6. Search shows no live item, in a browse tab or in a result. ADR 0042 item 7 keeps this rule.
 7. The field list and the example queries of ADR 0042 items 11 to 15 do not change.
@@ -73,9 +73,9 @@ gives the start page of Search.
 
 ### The sorts and the views
 
-9. musicindex ADR 0122 "The Phone Lists" gives the sorts, the default and the views of each browse tab. The crate gives
+9. musicindex ADR 0180 "The Phone Lists" gives the sorts, the default and the views of each browse tab. The crate gives
    the entries of the menu, and it leaves out an entry that the node cannot give.
-10. The menu is in the title row, at the place of the sort menu of ADR 0042 item 10. musicindex ADR 0122 R-CLIENT-7 gives
+10. The menu is in the title row, at the place of the sort menu of ADR 0042 item 10. musicindex ADR 0180 R-CLIENT-7 gives
     its groups and its trigger. A tab with no entry to select has no menu.
 11. A browse tab does not share its view with the Library. **Releases** and **Podcasts** show tiles until the person
     selects a view, as the Library **Releases** does.
@@ -86,10 +86,10 @@ gives the start page of Search.
 13. **Releases** has no section heading. musicindex ADR 0169 R-SINGLES-4 owns its kind row ("All", "Albums and EPs" and
     "Singles") and its groups of singles. R-SINGLES-6 owns the page of a group.
 14. **Artists** follows musicindex ADR 0138 R-ARTIST-3 for the sequence, the dot, the type word and the art.
-15. The second line of an artist is the type word and the number of releases, for example "Artist · 3 releases". One
-    release gives "Artist · 1 release". With no known number, the line has only the type word.
+15. The second line of an artist is the dot of the link state, the number of releases and the state word (musicindex
+    ADR 0180 R-ROWTEXT-4). For example: "3 releases".
 16. **Tracks** shows the newest tracks first, with a maximum of two tracks for each release in the full list. The
-    second line is "Track · " and the credit line. The duration is at the right.
+    second line is the credit line and the duration (musicindex ADR 0180 R-ROWTEXT-4).
 17. The **Tracks** tab shows only when the node states the capability for the list of the newest tracks. Without it,
     Search has four browse tabs. When the last browse tab was **Tracks** and the capability goes away, **Releases**
     shows.

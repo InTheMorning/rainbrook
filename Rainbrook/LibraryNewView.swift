@@ -61,9 +61,8 @@ private struct LibraryNewRow: View {
         HStack {
             if let route = BrowserRoute(pageOpen: row.pageOpen, title: row.title) {
                 LibraryRouteLink(route: route, view: .rows) {
-                    LibraryItemLabel(title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle,
-                                     cover: Cover(row.imageUrl, source: .index),
-                                     typeWord: "", color: color, date: nil, view: .rows)
+                    LibraryItemLabel(title: row.title, isExplicit: row.isExplicit, lines: RowLineText.plain(row.subtitle),
+                                     cover: Cover(row.imageUrl, source: .index), color: color, view: .rows)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(row.isExplicit ? "\(row.accessibilityLabel), \(appText("Explicit"))" : row.accessibilityLabel)
@@ -114,7 +113,7 @@ struct LibraryNewDot: View {
 
 extension View {
     @ViewBuilder
-    func newTrackAccessibilityLabel(isNew: Bool, isExplicit: Bool, title: String, subtitle: String, duration: Int64?) -> some View {
+    func newTrackAccessibilityLabel(isNew: Bool, isExplicit: Bool, title: String, lines: [RowLine]) -> some View {
         if !isNew {
             self
         } else if #available(iOS 18, *) {
@@ -123,9 +122,9 @@ extension View {
                 Text(appText("New", context: "item"))
             }
         } else {
-            let time = duration.map { playTimeSpoken(seconds: Double($0), language: appLanguage) } ?? ""
-            accessibilityLabel([title, isExplicit ? appText("Explicit") : nil, subtitle, time, appText("New", context: "item")]
-                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
+            let parts = [title, isExplicit ? appText("Explicit") : ""]
+                + lines.map { RowLineText($0).spoken } + [appText("New", context: "item")]
+            accessibilityLabel(parts.filter { !$0.isEmpty }.joined(separator: RowLineText.spokenSeparator))
         }
     }
 }

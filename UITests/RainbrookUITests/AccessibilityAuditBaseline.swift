@@ -120,7 +120,7 @@ enum AccessibilityAuditBaseline {
         .init(screen: "library-podcast-show-page", type: "contrast", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcast-show-page", type: "textClipped", element: "48 '' 'Test Station'"),
         .init(screen: "library-podcast-show-page", type: "dynamicType", element: "48 '' '2 episodes'"),
-        // The sort menu of the toolbar (musicindex ADR 0122 R-CLIENT-7). As **Select**, a toolbar limits its text size.
+        // The sort menu of the toolbar (musicindex ADR 0180 R-CLIENT-7). As **Select**, a toolbar limits its text size.
         .init(screen: "library-podcast-show-page", type: "dynamicType", element: "48 '' 'Newest'"),
         // musicindex ADR 0152: the page of the test playlist after Undo of a remove. The mini player title has the
         // issues of the other screens. The footer and the last row: COVERED.

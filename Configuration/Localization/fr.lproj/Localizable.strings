@@ -4,8 +4,6 @@
 <dict>
 	<key>%1$@ of %2$@</key>
 	<string>%1$@ sur %2$@</string>
-	<key>%1$@ · track "%2$@"</key>
-	<string>%1$@ · piste « %2$@ »</string>
 	<key>%1$@. %2$@</key>
 	<string>%1$@. %2$@</string>
 	<key>%@ behind live</key>
@@ -72,8 +70,6 @@
 	<string>Illustration animée</string>
 	<key>Apply to public playlists</key>
 	<string>Appliquer aux playlists publiques</string>
-	<key>Artist</key>
-	<string>Artiste</string>
 	<key>Artists</key>
 	<string>Artistes</string>
 	<key>Artists I follow</key>
@@ -160,8 +156,6 @@
 	<string>Copiez le texte de connexion de votre portefeuille, puis touchez Coller. Vous pouvez aussi scanner son code QR de connexion.</string>
 	<key>Create</key>
 	<string>Créer</string>
-	<key>Curator</key>
-	<string>Curateur</string>
 	<key>Custom</key>
 	<string>Personnalisée</string>
 	<key>Custom key</key>
@@ -418,8 +412,6 @@
 	<string>En lecture</string>
 	<key>Playing#animation</key>
 	<string>En mouvement</string>
-	<key>Playlist</key>
-	<string>Playlist</string>
 	<key>Playlists</key>
 	<string>Playlists</string>
 	<key>Plays a sound until the stream starts.</key>
@@ -668,8 +660,6 @@
 	<string>Cela fonctionne seulement avec la musique.</string>
 	<key>Tiles</key>
 	<string>Grille</string>
-	<key>Track</key>
-	<string>Piste</string>
 	<key>Tracks</key>
 	<string>Pistes</string>
 	<key>Try Again</key>
@@ -710,8 +700,6 @@
 	<string>De Z à A</string>
 	<key>musicindex is not available</key>
 	<string>musicindex n’est pas disponible</string>
-	<key>on this iPhone</key>
-	<string>sur cet iPhone</string>
 	<key>push.code.body</key>
 	<string>Ouvrez Rainbrook pour terminer la configuration des notifications.</string>
 	<key>push.live.body</key>

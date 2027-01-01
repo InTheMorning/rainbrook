@@ -751,6 +751,18 @@ extension ListState {
 }
 
 extension FeedPageRow {
+    /// The playlist entry can supply a play time before the app reads the track.
+    public var visibleLines: [RowLine] {
+        guard pending else { return lines }
+        return lines.compactMap { line in
+            let parts = line.parts.filter {
+                if case .duration = $0 { return false }
+                return true
+            }
+            return parts.isEmpty && line.dot == nil ? nil : RowLine(dot: line.dot, parts: parts)
+        }
+    }
+
     /// A failed page has no open request, so its pending rows show no loading sign.
     public func showsLoading(state: ListState) -> Bool {
         if case .failed = state { return false }
@@ -758,27 +770,16 @@ extension FeedPageRow {
     }
 }
 
-/// The text of a page track row. musicindex ADR 0122 R-CLIENT-3 item 3: a fallback text has the muted color.
+/// The title and layout of a page track row.
 public struct FeedPageRowText: Equatable, Sendable {
     public let title: String
     public let titleIsMuted: Bool
-    /// A public playlist row shows the credit line. A release row shows no credit line.
-    public let subtitle: String
-    /// The publish date of an episode on its show page. A music track has none.
-    public let date: String?
-    /// musicindex ADR 0141 R-TRACKROW-4: a release shows the tracks of one release, and a public playlist shows tracks
-    /// from many releases.
     public let layout: TrackRowLayout
 
-    public init(row: FeedPageRow, kind: FeedPageKind, locale: Locale = appLocale, timeZone: TimeZone = .current) {
+    public init(row: FeedPageRow, kind: FeedPageKind) {
         title = row.title
         layout = kind == .release ? .oneRelease : .manyReleases
         titleIsMuted = row.titleIsFallback
-        let artist = kind == .publicPlaylist ? row.artist : nil
-        subtitle = artist ?? ""
-        date = kind == .release
-            ? row.item.flatMap { EpisodeRowText.date(group: $0.group, pubDate: $0.pubDate, locale: locale, timeZone: timeZone) }
-            : nil
     }
 }
 

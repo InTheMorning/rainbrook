@@ -3,7 +3,7 @@ import MusicIndexFFI
 import SwiftUI
 import RainbrookCore
 
-/// musicindex ADR 0021 R-ART-2 and ADR 0122 R-CLIENT-5: missing art shows the logo shape in the entity color of the
+/// musicindex ADR 0021 R-ART-2 and ADR 0180 R-CLIENT-5: missing art shows the logo shape in the entity color of the
 /// item, at each dimension. The shape has no icon and no letters.
 struct BrowserArtwork: View {
     let cover: Cover?

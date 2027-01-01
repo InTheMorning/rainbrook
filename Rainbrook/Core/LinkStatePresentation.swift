@@ -1,9 +1,5 @@
 import MusicIndexFFI
 
-public func rowLinkMarker(state: LinkState?, hollow: Bool) -> LinkMarker {
-    state.map { linkStateView(state: $0, language: appLanguage).marker } ?? (hollow ? .hollow : .filled)
-}
-
 public struct HeaderLinkText: Equatable, Sendable {
     public let name: String
     public let stateText: String

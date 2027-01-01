@@ -25,3 +25,16 @@ public struct PlayingStream: Equatable, Sendable {
         return row.candidates.contains { $0.sources.contains(stationSource) }
     }
 }
+
+extension FeedLiveRow {
+    public func rowLines(language: String = appLanguage) -> [RowLine] {
+        let live: RowLive?
+        switch state {
+        case .liveNow: live = .now
+        case .next(let start): live = .starts(unixSecs: start)
+        default: live = nil
+        }
+        let item = RowItem(kind: .live, itemTitle: title, live: live)
+        return MusicIndexFFI.rowLines(list: .livePageRow, item: item, language: language)
+    }
+}

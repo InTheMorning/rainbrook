@@ -7,9 +7,11 @@ public func shuffledQueueItems(_ items: [QueueItem], seed: UInt64 = UInt64.rando
 }
 
 extension QueueItem {
-    /// The credit line of a queue row (musicindex ADR 0122 R-CLIENT-3 items 1 and 3).
-    public var creditLine: RowCreditLine? {
-        trackCreditLine(medium: group == .podcast ? "podcast" : "music", trackArtist: artist, language: appLanguage)
+    public func rowLines(language: String = appLanguage) -> [RowLine] {
+        let item = RowItem(kind: group == .podcast ? .episode : .track,
+                           credit: artist.flatMap { $0.isEmpty ? nil : $0 },
+                           durationSecs: durationSeconds.flatMap { Int64(exactly: $0.rounded(.towardZero)) })
+        return MusicIndexFFI.rowLines(list: .queue, item: item, language: language)
     }
 }
 

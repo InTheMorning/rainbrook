@@ -141,7 +141,7 @@ track. A private item with no known medium is an episode.
     it.
 13. The list has one row for each song, with the cover, the title, the artist and the start time. The current song has
     the bars icon on its cover (musicindex ADR 0141 R-TRACKROW-3) and a semibold title.
-    A song with no image has the logo shape of musicindex ADR 0122 R-CLIENT-5 there, not the cover of item 9.
+    A song with no image has the logo shape of musicindex ADR 0180 R-CLIENT-5 there, not the cover of item 9.
 14. The sheet opens at the current song. It stays open after a tap on a row, and it closes when the episode ends.
 
 ### The seek of an on-demand item

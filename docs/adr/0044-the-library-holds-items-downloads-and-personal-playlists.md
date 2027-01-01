@@ -67,6 +67,8 @@
   [track tile task 001](../tasks/track-tile-task-001-no-visible-controls.md).
 - Revised: 2026-12-26. Items 17 to 20 and 51 do not apply to the queue screen. It has its own row and its own
   selection bar (musicindex ADR 0171 R-QUEUELOOK-1, R-QUEUESELECT-1 and R-QUEUESELECT-2).
+- Revised: 2027-01-01, items 5 to 7, 13 and 51 to 53. musicindex-lib gives the lines of a row, and no list has a duration
+  column (musicindex ADR 0180, [task](../tasks/lib-110-task-002-row-lines.md)).
 - Changed by: [ADR 0045](0045-a-private-feed-in-the-library.md). A Library item has a source, and a private feed
   is an item with its own key, page and actions.
 - Changed by: [ADR 0046](0046-design-b-tabs-library-segments-and-one-list-menu.md). **Playlists** is the fourth Library segment, the
@@ -121,18 +123,18 @@
    - The feed GUID and the track GUID.
    - The titles, the artist name and the type word.
    - The stated kind and the track count of the release feed. When the app loads the Library, it computes each type
-     word again with `releaseTypeWord` of musicindex ADR 0122 R-CLIENT-2. It saves a changed word. An item from
+     word again with `releaseTypeWord` of musicindex ADR 0180 R-CLIENT-2. It saves a changed word. An item from
      before 2026-12-07 has no kind and no count. Its "Album", "EP" or "Single" stays. Its "Release" gets the count of
      its stored tracks, and a single track gets no type word.
    - The release date and the duration.
    - The artwork URL and the audio URL.
 5. **Artists** shows the artists of the Library items and each followed artist in one list, with no group heading.
-   The list follows the sort of item 10, and "Unknown artist" is last. A row shows the dot of item 13, the name and
-   "N releases", or **Following** for a followed artist with no Library item. A tap opens the artist page.
-6. **Releases** shows the releases of the Library. A row shows the artwork, the title, "TYPE · ARTIST" and the
-   Library state. A tap opens the release page.
-7. **Tracks** shows the tracks of the Library. A row shows the artwork, the title, "ARTIST · RELEASE", the Library
-   state and the duration. A tap plays the track. The context is the **Tracks** list in its shown sequence.
+   The list follows the sort of item 10, and "Unknown artist" is last. A row shows the dot of the link state, the name and
+   the line of musicindex ADR 0180 R-ROWTEXT-4. A tap opens the artist page.
+6. **Releases** shows the releases of the Library. A row shows the artwork, the title, the dot, the
+   type, the artist and the Library state. A tap opens the release page.
+7. **Tracks** shows the tracks of the Library. A row shows the artwork, the title, the artist, the duration and the
+   Library state. A tap plays the track. The context is the **Tracks** list in its shown sequence.
 8. The footer of each segment tells what it holds:
    - **Artists**: "The artists of the items in your Library and the artists that you follow."
    - **Releases**: "The releases that you added. A release streams. The icon shows a release that you downloaded for
@@ -160,10 +162,9 @@
 12. **A to Z** reads a number in a name as a number (musicindex ADR 0053 R-LIST-12 item 1). In **A to Z** and **Z to
     A**, a letter row starts the list at a letter (musicindex ADR 0080 R-LIST-1 item 2). The sequence is "#", then A
     to Z. **Z to A** gives Z to A, then "#" (musicindex ADR 0054 R-LIST-13 item 6).
-13. A tile list has two columns. A tile shows the artwork, the name, the dot line of the type color and the type and
-    date line. In **Artists**, a row and a tile show the dot, and a hollow dot shows an inferred artist. A track tile
-    has no ⋯ button and no state icons, and its artwork fills the column. It shows the title on a maximum of 2 lines,
-    "artist · release" on 1 line and the type line: the dot, a lock for a private track, then "Track · duration". A
+13. A tile list has two columns. A tile shows the artwork, the name and the lines of its row (musicindex ADR 0180
+    R-ROWTEXT-1 item 5). The state icon is at the end of the first line. A track tile has no ⋯ button and no state
+    icon, and its artwork fills the column. It shows the title on a maximum of 2 lines, and a lock for a private track. A
     long press on a track tile opens the menu of ⋯, and VoiceOver gives the same items as custom actions.
 14. The app keeps the sort and the view of each list on the phone.
 
@@ -313,25 +314,22 @@
 50. The content of a release row and a track row is 56 points high, as one constant (`ItemRow.height`). The list
     adds its system margins. A larger text size makes a row taller. Each row is taller than a row of HitIt, because
     a phone row gets a tap. musicindex ADR 0045 R-SYSTEM-1 lets each app keep its own dimensions.
-51. A track row shows, in this sequence: the track number or the playlist position where the screen has one, the
-    artwork, the title, the second line, the state icon of item 15, and the duration. Each track row has this
-    content: in the Library, on a release page, on a public or personal playlist page and in Search. A row of the
-    queue sheet shows no state icon and no duration (musicindex ADR 0171 R-QUEUELOOK-1). The title and the second
-    line have one line each. The duration has one column in a list, aligned at the right. Its width is the width of
-    the longest duration of that list, and not less than the width of "00:00". A row with no duration keeps the
-    column.
-
-    musicindex ADR 0141 replaces this item for the track rows of a release page and of a public or personal
-    playlist page. Those rows show the duration on the second line and have no duration column. Only the release
-    rows show a number.
+51. A track row shows, in this sequence: the number where the list has one, the artwork, the title, the lines below
+    the title, and the state icon of item 15. Each track row has this content: in the Library, on a release page, on a
+    public or personal playlist page and in Search. A row of the queue sheet shows no state icon (musicindex ADR 0171
+    R-QUEUELOOK-1).
+    - musicindex-lib gives the lines and their parts, and the app draws them (musicindex ADR 0180 R-ROWTEXT-1 to
+      R-ROWTEXT-4). The duration is a part of a line. No list has a duration column.
+    - A line with a duration or a date wraps, so that its last part stays in view. Each other line has one text line.
+      musicindex ADR 0141 gives the title and the number of a track row.
 
     At a default text size, the **Follow** control of a row is its symbol only, a plus or a check mark, in a circle of
-    44 points at the right of the row. The title and the second line keep one line each. The accessibility label of
+    44 points at the right of the row. The accessibility label of
     the control is **Follow** or **Following**, and its value is the name.
 
-    At an accessibility text size (`DynamicTypeSize.isAccessibilitySize`), these rules replace the one-line rule:
-    - The title and the second line use as many lines as they need. The second line keeps its dot.
-    - The duration is below the second line, on one line. The count of a partly downloaded release is also there.
+    At an accessibility text size (`DynamicTypeSize.isAccessibilitySize`), these rules replace the line limits:
+    - The title and the lines below it use as much space as they need. A line keeps its dot.
+    - The count of a partly downloaded release is below the lines.
     - The artwork stays at the left. The state icon and the controls after it stay at the right.
     - The row is as tall as its text needs.
     - The button **Follow** of a row is below the row content, on its own line, with its text on one line. It starts
@@ -341,11 +339,11 @@
     This exception applies to each row of `LibraryItemLabel`, also a release row and an artist row. It also binds
     Rainbrook for Android, at the text sizes that Android uses for the same purpose. Android cites this item and
     keeps its own dimensions (musicindex ADR 0045 R-SYSTEM-1).
-52. A release row has the content of item 51 with no number and no duration. It shows the state icon of its
+52. A release row has the content of item 51 with no number. It shows the state icon of its
     release. This applies in the Library, in Search, on an artist page, on a curator page and
     in the Library segment **New** (musicindex ADR 0155 R-NEW-4).
 53. A row has one label view, `LibraryItemLabel`. A wrapper adds the tap action, the selection circle, **More** and
-    **Follow**. A screen does not draw the artwork, the icons or the duration of a row itself.
+    **Follow**. A screen does not draw the artwork, the icons or the lines of a row itself.
 
 ### A release page with no answer of the index
 
@@ -438,14 +436,13 @@ ADR 0080 R-LIST-2 does. Only the queue screen has it at the right side (musicind
 - `LibraryListsTests`: with no follows, the model of **Public** gives the public playlists. The follows come before
   the public playlists (item 36).
 - `ItemRowTests`: the row height is one constant of 56 points, and only `LibraryItemLabel` draws the artwork, the
-  state icon and the duration of a row (items 50 and 53). The title and the second line have no line limit at an
+  state icon and the lines of a row (items 50 and 53). The title and the lines have no line limit at an
   accessibility text size (item 51). The two rows with the button **Follow** use one layout, `FollowableRow`
   (item 51).
 - `ItemRowTests`: the state icon has one frame with a tap and with no tap, and the count is at the left of the ring
-  (item 15). The arrow of a link row uses the width of **More**. `DurationColumn` gives the widest text of a list, and
-  each list with a duration uses it (item 51). `NumberColumn` gives the track numbers of a list the width of two digits
-  or more, and `TrackRowLines` gives the second line "artist · duration" of a playlist row with no number
-  (musicindex ADR 0141 mechanical checks 1 and 2). The gate runs on Linux with no SwiftUI, so no test measures the layout.
+  (item 15). The arrow of a link row uses the width of **More**. `NumberColumn` gives the track numbers of a list the width of two digits
+  or more (musicindex ADR 0141 mechanical check 1). `RowLineTextTests`: each part of a line gives its visible text and
+  its spoken text (item 51). The gate runs on Linux with no SwiftUI, so no test measures the layout.
   An agent measures the icon positions in simulator screenshots ([report](../reviews/2026-12-11-icon-column.md)).
 - `ItemRowTests`: a row with no **More** sheet of its screen opens its own sheet from the state icon (items 15 and
   45). **Undo** of a removed download keeps its files until the undo ends (items 33 and 49).
@@ -475,10 +472,10 @@ A person must examine these items on an iPhone. Report each item as open until a
   handle moves a track.
 - The selection bar keeps its size when the selection changes.
 - With no follows, Playlists › **Public** shows public playlists and no text that sends the listener to Search.
-- On each screen of item 51, a track row shows the artwork, the icons and the duration in the same position. A
+- On each screen of item 51, a track row shows the artwork and the icons in the same position. A
   release row shows the artwork and the state icon in the same position. A row shows one state icon.
 - At the first and at the largest accessibility text size, in Light and in Dark, each row of item 51 shows its
-  complete title, second line and duration. At a usual text size, the rows have one line for each text.
+  complete title and lines. At a usual text size, no row cuts a duration or a date.
 - At the same two sizes, the button **Follow** of a Search row and of a curator row is below the text. **Follow** and
   **Following** each show on one line.
 - At the default text size, the **Follow** control of a Search row is the symbol in a circle, and the name of the row

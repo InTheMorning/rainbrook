@@ -74,25 +74,34 @@ final class FeedPageTests: XCTestCase {
                                 group: .music, kind: .release, state: .idle, header: nil, footer: nil, release: nil, rows: rows, canPlay: true, addReleaseReason: nil)
     }
 
-    func testFallbackTextHasTheMutedStyle() {
-        func row(title: String, titleIsFallback: Bool, artist: String?, artistIsFallback: Bool) -> FeedPageRow {
-            FeedPageRow(playBlock: nil, isExplicit: false, id: 0, feedGuid: nil, trackGuid: nil, title: title, titleIsFallback: titleIsFallback, artist: artist,
-                        artistIsFallback: artistIsFallback, durationSecs: nil, imageUrl: nil, pending: false,
-                        item: nil, queueIndex: nil)
-        }
-        let notIndexed = FeedPageRowText(
-            row: row(title: "Track not indexed", titleIsFallback: true, artist: "Unknown artist", artistIsFallback: true),
-            kind: .publicPlaylist)
+    func testFallbackTitleUsesTheMutedColor() {
+        var row = FeedPageRow(playBlock: nil, isExplicit: false, id: 0, feedGuid: nil, trackGuid: nil,
+                              title: "Track not indexed", titleIsFallback: true, artist: nil, artistIsFallback: false,
+                              durationSecs: nil, imageUrl: nil, pending: false, item: nil, queueIndex: nil)
+        let notIndexed = FeedPageRowText(row: row, kind: .publicPlaylist)
         XCTAssertEqual(notIndexed.title, "Track not indexed")
         XCTAssertTrue(notIndexed.titleIsMuted)
-        XCTAssertEqual(notIndexed.subtitle, "Unknown artist")
+        XCTAssertEqual(notIndexed.layout, .manyReleases)
 
-        let indexed = FeedPageRowText(
-            row: row(title: "Song", titleIsFallback: false, artist: "Band", artistIsFallback: false), kind: .publicPlaylist)
+        row.title = "Song"
+        row.titleIsFallback = false
+        let indexed = FeedPageRowText(row: row, kind: .release)
         XCTAssertFalse(indexed.titleIsMuted)
+        XCTAssertEqual(indexed.layout, .oneRelease)
+    }
 
-        let release = FeedPageRowText(
-            row: row(title: "Song", titleIsFallback: false, artist: "Unknown artist", artistIsFallback: true), kind: .release)
-        XCTAssertEqual(release.subtitle, "")
+    func testPendingRowsHideTheDuration() {
+        let credit = RowPart.credit(text: "Artist", fallback: false)
+        let duration = RowPart.duration(secs: 60)
+        let line = RowLine(dot: nil, parts: [credit, duration])
+        var row = FeedPageRow(playBlock: nil, isExplicit: false, id: 0, feedGuid: nil, trackGuid: nil,
+                              title: "Track", titleIsFallback: false, artist: "Artist", artistIsFallback: false,
+                              durationSecs: 60, imageUrl: nil, pending: true, item: nil, queueIndex: nil, lines: [line])
+        XCTAssertEqual(row.visibleLines, [RowLine(dot: nil, parts: [credit])])
+        row.lines = [RowLine(dot: nil, parts: [duration])]
+        XCTAssertTrue(row.visibleLines.isEmpty)
+        row.lines = [line]
+        row.pending = false
+        XCTAssertEqual(row.visibleLines, [line])
     }
 }

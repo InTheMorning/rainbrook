@@ -6,6 +6,7 @@ import RainbrookCore
 /// ADR 0035 §The player screen items 5 and 6: the live dot with the words Live now.
 /// The color is never the only sign, and the dot does not pulse.
 struct LiveDot: View {
+    var text: String?
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -15,7 +16,7 @@ struct LiveDot: View {
                 .frame(width: LiveDotStyle.sizePoints, height: LiveDotStyle.sizePoints)
                 .accessibilityHidden(true)
 
-            Text(stationLiveNowText(language: appLanguage))
+            Text(text ?? stationLiveNowText(language: appLanguage))
                 .foregroundStyle(.primary)
         }
         .accessibilityElement(children: .combine)

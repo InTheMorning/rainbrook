@@ -4,20 +4,6 @@ import XCTest
 @testable import RainbrookCore
 
 final class LinkStateTests: XCTestCase {
-    func testRowMarkerUsesEachLibStateAndFallbackRing() {
-        let cases: [(LinkState, LinkMarker)] = [
-            (.confirmed, .filled), (.roleFromRelease, .hollow),
-            (.claim, .hollowWithClaim), (.name, .none)
-        ]
-        for (state, marker) in cases {
-            for hollow in [false, true] {
-                XCTAssertEqual(rowLinkMarker(state: state, hollow: hollow), marker)
-            }
-        }
-        XCTAssertEqual(rowLinkMarker(state: nil, hollow: true), .hollow)
-        XCTAssertEqual(rowLinkMarker(state: nil, hollow: false), .filled)
-    }
-
     func testHeaderLineUsesLibWordsAndSearchRoute() {
         for state: LinkState? in [.confirmed, .roleFromRelease, .claim, .name, nil] {
             let subtitle = PageSubtitle(text: "Band", isFallback: false, state: state, link: .search(query: "Band"))

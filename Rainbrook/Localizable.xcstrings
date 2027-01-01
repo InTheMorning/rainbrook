@@ -17,22 +17,6 @@
         }
       }
     },
-    "%1$@ · track \"%2$@\"": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · piste « %2$@ »"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · piste « %2$@ »"
-          }
-        }
-      }
-    },
     "%1$@. %2$@": {
       "localizations": {
         "fr": {
@@ -1051,22 +1035,6 @@
         }
       }
     },
-    "Artist": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artiste"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artiste"
-          }
-        }
-      }
-    },
     "Artists": {
       "localizations": {
         "fr": {
@@ -1897,22 +1865,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Créer"
-          }
-        }
-      }
-    },
-    "Curator": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Curateur"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Curateur"
           }
         }
       }
@@ -3983,22 +3935,6 @@
         }
       }
     },
-    "Playlist": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Playlist"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liste de lecture"
-          }
-        }
-      }
-    },
     "Playlists": {
       "localizations": {
         "fr": {
@@ -5995,22 +5931,6 @@
         }
       }
     },
-    "Track": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Piste"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Piste"
-          }
-        }
-      }
-    },
     "Tracks": {
       "localizations": {
         "fr": {
@@ -6327,22 +6247,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "musicindex n’est pas disponible"
-          }
-        }
-      }
-    },
-    "on this iPhone": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sur cet iPhone"
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sur cet iPhone"
           }
         }
       }

@@ -106,8 +106,8 @@ private struct LibraryPodcastsList: View {
                 case .shows:
                     ForEach(podcasts.shows, id: \.feedGuid) { show in
                         LibraryRouteLink(route: .libraryShow(show), view: .rows) {
-                            LibraryItemLabel(title: show.title, isExplicit: show.isExplicit, subtitle: show.artist, cover: show.cover,
-                                             typeWord: appText("Show", context: "podcast"), color: ColorTokens.feed, date: nil, view: .rows)
+                            LibraryItemLabel(title: show.title, isExplicit: show.isExplicit, lines: show.rowLines(), cover: show.cover,
+                                             color: ColorTokens.feed, view: .rows)
                         }
                         .buttonStyle(.plain)
                         .earlyCoverRow(show.feedGuid, section: "shows")
@@ -118,10 +118,10 @@ private struct LibraryPodcastsList: View {
                     ForEach(episodes) { episode in
                         LibraryTrackRow(track: episode, tracks: episodes, player: player, view: .rows,
                                         selecting: false, selected: false, toggle: {},
-                                        perform: { act($0, episode: episode) }, contextTitle: QueueContextTitle.episodes.rawValue)
+                                        perform: { act($0, episode: episode) }, rowList: .libraryEpisodes,
+                                        contextTitle: QueueContextTitle.episodes.rawValue)
                             .earlyCoverRow(episode.id, section: "episodes")
                     }
-                    .durationColumn(for: episodes.map { $0.durationSeconds.map(Int.init) })
                     if podcasts.episodesEmpty { LibraryEmptyState(appText("Add an episode with More.")) }
                 }
             }
@@ -248,7 +248,6 @@ private struct LibraryItemsView: View {
                                     toggle: { selection.toggle(track.id, selectable: selectable) },
                                     perform: { act($0, item: LibraryMoreItem(track: track, anchorID: track.id)) })
                 }
-                .durationColumn(for: tracks.map { $0.durationSeconds.map(Int.init) })
             }
             Section {
                 if filterIsEmpty {
@@ -406,15 +405,14 @@ private struct LibraryArtistRowView: View {
         .buttonStyle(.plain)
         .frame(minHeight: 44)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([row.title, row.isExplicit ? appText("Explicit") : nil, row.typeWord, row.detail].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel(([row.title, row.isExplicit ? appText("Explicit") : ""]
+            + row.lines.map { RowLineText($0).spoken }).filter { !$0.isEmpty }.joined(separator: RowLineText.spokenSeparator))
         .accessibilityHint(row.linkState.map { linkStateView(state: $0, language: appLanguage).helpText } ?? "")
     }
 
     private var label: some View {
-        LibraryItemLabel(title: row.title, isExplicit: row.isExplicit, subtitle: row.detail, cover: nil,
-                         typeWord: row.typeWord ?? "", color: ColorTokens.artist, date: row.date, view: view,
-                         showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
-                         showsTypeWordInRows: true, entityArtwork: EntityArtworkInput.libraryArtist(row, releasesByID: releasesByID).resolve())
+        LibraryItemLabel(title: row.title, isExplicit: row.isExplicit, lines: row.lines, cover: nil,
+                         color: ColorTokens.artist, view: view, entityArtwork: EntityArtworkInput.libraryArtist(row, releasesByID: releasesByID).resolve())
     }
 }
 
@@ -428,7 +426,8 @@ struct LibraryReleaseRow: View {
     let selected: Bool
     let toggle: () -> Void
     let perform: (MoreAction) -> Void
-    var matchedTrack: String? = nil
+    var rowList: RowList = .libraryReleases
+    var matchedTrack: String?
     @State private var showingMore = false
 
     var body: some View {
@@ -452,9 +451,8 @@ struct LibraryReleaseRow: View {
     }
 
     private var label: some View {
-        LibraryItemLabel(title: release.title, isExplicit: release.isExplicit, subtitle: secondLine,
-                         cover: release.cover, typeWord: storedTypeWordText(typeWord: release.typeWord, language: appLanguage), color: ColorTokens.feed,
-                         date: release.date, view: view,
+        LibraryItemLabel(title: release.title, isExplicit: release.isExplicit, lines: release.rowLines(in: rowList, matchedTrack: matchedTrack),
+                         cover: release.cover, color: ColorTokens.feed, view: view,
                          state: downloads.state(release: release, library: library),
                          stateTap: selecting ? nil : { tap in
                              switch tap {
@@ -464,12 +462,6 @@ struct LibraryReleaseRow: View {
                              case .addToLibrary: break
                              }
                          }, isPrivate: release.isPrivate)
-    }
-
-    private var secondLine: String {
-        let text = (try? privateReleaseRow(release: release, language: appLanguage).secondLine) ?? ""
-        guard let matchedTrack else { return text }
-        return appText("%1$@ · track \"%2$@\"", text, matchedTrack)
     }
 }
 
@@ -488,6 +480,7 @@ struct LibraryTrackRow: View {
     let selected: Bool
     let toggle: () -> Void
     let perform: (MoreAction) -> Void
+    var rowList: RowList = .libraryTracks
     var contextTitle = QueueContextTitle.tracks.rawValue
     var contextPage = QueueContextPage.library.queuePage
     @State private var showingMore = false
@@ -510,12 +503,8 @@ struct LibraryTrackRow: View {
             } label: {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
-                    LibraryItemLabel(title: track.title, isExplicit: track.isExplicit, subtitle: (try? privateTrackRow(track: track, language: appLanguage).secondLine) ?? "",
-                                     cover: track.cover,
-                                     typeWord: track.isPrivate && !trackTile
-                                        ? storedTypeWordText(typeWord: track.typeWord, language: appLanguage) : appText("Track"),
-                                     color: ColorTokens.track,
-                                     date: track.date, view: view, duration: track.durationSeconds.map(Int.init),
+                    LibraryItemLabel(title: track.title, isExplicit: track.isExplicit, lines: track.rowLines(in: rowList),
+                                     cover: track.cover, color: ColorTokens.track, view: view,
                                      state: state,
                                      waitReason: downloads.waitReason(trackGuid: track.trackGuid),
                                      stateTap: selecting ? nil : { tap in
@@ -525,7 +514,7 @@ struct LibraryTrackRow: View {
                                          case .retryDownload: downloads.enqueue([track])
                                          case .addToLibrary: break
                                          }
-                                     }, episodeDate: EpisodeRowText.date(group: track.group, pubDate: track.pubDate),
+                                     },
                                      isPrivate: track.isPrivate, trackTile: trackTile)
                 }
             }

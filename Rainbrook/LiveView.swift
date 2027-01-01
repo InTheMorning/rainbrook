@@ -209,12 +209,17 @@ private struct LiveStationAddRow: View {
         HStack(alignment: .top, spacing: 12) {
             BrowserArtwork(cover: Cover(row.imageUrl, source: .index), color: ColorTokens.feed, size: Self.iconRowArtwork)
             VStack(alignment: .leading, spacing: 4) {
-                ExplicitTitle(title: Text(row.title).fontWeight(.medium).foregroundStyle(.primary), isExplicit: row.isExplicit)
-                if let feedTitle = row.feedTitle { feedLink(feedTitle) }
+                let lines = LiveRowLines(row.lines)
+                // The row does not repeat its title (musicindex ADR 0180 R-ROWTEXT-2 item 5), so the title is the link.
+                let titleIsLink = lines.name == nil && row.feedTitle != nil
+                ExplicitTitle(title: Text(row.title).fontWeight(.medium).foregroundStyle(titleIsLink ? Color.accentColor : .primary),
+                              isExplicit: row.isExplicit)
+                    .modifier(LiveTitleLink(open: titleIsLink ? { openFeed(title: row.title) } : nil))
+                if let name = lines.name { feedLink(name) }
                 let layout = dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
                 layout {
-                    LiveRowTime(row: row).layoutPriority(1)
+                    LiveRowTime(part: lines.time).layoutPriority(1)
                     icons.frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
@@ -226,8 +231,12 @@ private struct LiveStationAddRow: View {
         }
     }
 
+    private func openFeed(title: String) {
+        openRoute(.feed(feedGuid: row.feedGuid, title: title, group: row.group))
+    }
+
     private func feedLink(_ title: String) -> some View {
-        Button { openRoute(.feed(feedGuid: row.feedGuid, title: title, group: row.group)) } label: {
+        Button { openFeed(title: title) } label: {
             HStack(spacing: 6) {
                 Text(title).multilineTextAlignment(.leading)
                 Image(systemName: "chevron.forward").imageScale(.small).accessibilityHidden(true)
@@ -318,10 +327,11 @@ struct LiveItemLabel: View {
             BrowserArtwork(cover: Cover(row.imageUrl, source: .index), color: ColorTokens.feed)
             VStack(alignment: .leading, spacing: 4) {
                 ExplicitTitle(title: Text(row.title).foregroundStyle(.primary), isExplicit: row.isExplicit)
-                if let feedTitle = row.feedTitle {
-                    Text(feedTitle).font(.subheadline).foregroundStyle(.textMuted)
+                let lines = LiveRowLines(row.lines)
+                if let name = lines.name {
+                    Text(name).font(.subheadline).foregroundStyle(.textMuted)
                 }
-                LiveRowTime(row: row)
+                LiveRowTime(part: lines.time)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if row.canPlay {
@@ -333,22 +343,67 @@ struct LiveItemLabel: View {
     }
 }
 
+/// The title of a live item that has the name of its feed opens the feed page.
+private struct LiveTitleLink: ViewModifier {
+    let open: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let open {
+            Button(action: open) {
+                HStack(spacing: 6) {
+                    content.multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.forward").font(.subheadline).imageScale(.small)
+                        .foregroundStyle(Color.accentColor).accessibilityHidden(true)
+                }
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .padding(.vertical, -12)
+            .accessibilityRemoveTraits(.isButton)
+            .accessibilityAddTraits(.isLink)
+        } else {
+            content
+        }
+    }
+}
+
+private struct LiveRowLines {
+    let name: String?
+    let time: RowLineText.Part?
+
+    init(_ lines: [RowLine]) {
+        let parts = lines.flatMap { RowLineText($0).parts }
+        name = parts.first { $0.style == .plain }?.visible
+        time = parts.first {
+            switch $0.style {
+            case .liveNow, .startTime: true
+            default: false
+            }
+        }
+    }
+}
+
 /// **Live now** with the live dot, or the start time of an upcoming row.
 private struct LiveRowTime: View {
-    let row: LiveTabRow
+    let part: RowLineText.Part?
 
     var body: some View {
-        if row.showsLiveDot {
-            LiveDot().font(.caption)
-        } else if row.section == .startingSoon, let start = row.scheduledStart {
-            TimelineView(.everyMinute) { context in
-                Text(startTimeText(start: liveStartTime(start: start, now: context.date), language: appLanguage))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    // Without this, the list can cut the text to one line at an accessibility text size.
-                    .fixedSize(horizontal: false, vertical: true)
+        if let part {
+            switch part.style {
+            case .liveNow:
+                LiveDot(text: part.visible).font(.caption)
+            case .startTime(let start):
+                TimelineView(.everyMinute) { context in
+                    Text(startTimeText(start: liveStartTime(start: start, now: context.date), language: appLanguage))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            default:
+                EmptyView()
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

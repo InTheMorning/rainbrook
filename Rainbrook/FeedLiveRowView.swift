@@ -13,17 +13,18 @@ struct FeedLiveRowView: View {
 
     var body: some View {
         let playing = playing.flatMap { $0.plays(live, feedGuid: feedGuid) ? $0 : nil }
+        let title = live.rowLines().first.map { RowLineText($0).visible } ?? ""
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 label(isPlaying: playing != nil).font(.subheadline)
-                Text(live.title).fontWeight(.medium).multilineTextAlignment(.leading)
+                Text(title).fontWeight(.medium).multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             if let playing {
-                RoundLiveButton(control: playing.control, title: live.title) { player.pause() }
+                RoundLiveButton(control: playing.control, title: title) { player.pause() }
             } else if let item = live.playItem {
-                RoundLiveButton(control: .play, title: live.title) { player.playLiveItem(item) }
+                RoundLiveButton(control: .play, title: title) { player.playLiveItem(item) }
             }
         }
         .padding(.horizontal, 16)

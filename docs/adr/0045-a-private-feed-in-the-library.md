@@ -17,7 +17,7 @@
   phone. A later change of that format needs a migration of the data of the listener.
 - Uses: musicindex ADR 0124 R-PRIVATE-1 to R-PRIVATE-5. This record applies those rules to the Library of
   Rainbrook. It closes musicindex ADR 0124 Open item 5 for this app. It does not change a rule of ADR 0124.
-- Uses: musicindex ADR 0087 R-WORD-11 item 3 for the words of a feed that is not music. musicindex ADR 0122
+- Uses: musicindex ADR 0087 R-WORD-11 item 3 for the words of a feed that is not music. musicindex ADR 0180
   R-CLIENT-2 for the row text functions, with the medium.
 - Source: the brief `research_notes/client-apps/private-feed-rainbrook-brief.md` of `../musicindex-research`, at
   commit `f8134fe`, §Step 1.

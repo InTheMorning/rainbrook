@@ -64,7 +64,7 @@ final class SearchPodcastsTests: XCTestCase {
         XCTAssertEqual(view.scopes.map(\.scope.title), ["Releases", "Tracks", "Artists", "Backstage", "Podcasts"])
         let shown = try? XCTUnwrap(view.scopes.first { $0.scope == .podcasts })
         XCTAssertEqual(shown?.countLabel, "Podcasts, 2 results")
-        XCTAssertEqual(view.all.podcasts?.map(\.typeWord), ["Show", "Episode"])
+        XCTAssertEqual(view.all.podcasts?.compactMap { typeWord(in: $0.lines) }, ["Show", "Episode"])
         XCTAssertFalse(view.allIsEmpty, "A row in the section Podcasts is a result of All.")
         XCTAssertEqual(view.allStates, Array(repeating: .idle, count: 5))
     }
@@ -117,7 +117,7 @@ final class UITestIndexHTTPTests: XCTestCase {
         let list = SearchList(baseUrl: base.absoluteString, options: nodeOptions(status: 0, body: Data()).list)
         let view = try await run(list, UITestIndexHTTP.podcastQuery)
         XCTAssertEqual(view.all.podcasts?.map(\.title), [UITestIndexHTTP.showTitle, UITestIndexHTTP.episodeTitle])
-        XCTAssertEqual(view.all.podcasts?.map(\.typeWord), ["Show", "Episode"])
+        XCTAssertEqual(view.all.podcasts?.compactMap { typeWord(in: $0.lines) }, ["Show", "Episode"])
         XCTAssertEqual(view.allStates, Array(repeating: .idle, count: 5))
         let removed = try await run(list, UITestIndexHTTP.noPodcastQuery)
         XCTAssertEqual(removed.scopes.first { $0.scope == .podcasts }?.note?.title, "This index has no podcasts.")
@@ -165,17 +165,20 @@ final class UITestIndexHTTPTests: XCTestCase {
         }
     }
 
-    /// musicindex ADR 0122 R-CLIENT-2, ADR 0124 R-PRIVATE-4 item 3: the crate gives the type word of each recent
-    /// row, and a tile and a row show it after the dot (RecentSearchReleaseRow). With no word, the dot shows alone.
-    func testTheBrowseRowsHaveTheTypeWordOfTheCrate() async throws {
+    /// musicindex ADR 0180 R-ROWTEXT-4 gives the lines for Browse.
+    func testBrowseReleasesHaveATypeAndBrowseShowsDoNot() async throws {
         let releases = try await recentShows(UITestIndexHTTP(browseReleases: true), group: .music)
         XCTAssertFalse(releases.rows.isEmpty)
         for row in releases.rows {
-            XCTAssertFalse((row.typeWord ?? "").isEmpty, "The release \(row.title) has no type word.")
+            XCTAssertNotNil(typeWord(in: row.lines), "The release \(row.title) has no type word.")
+            XCTAssertNotNil(row.lines.first?.dot)
         }
         let shows = try await recentShows(UITestIndexHTTP())
         XCTAssertFalse(shows.rows.isEmpty)
-        XCTAssertEqual(Set(shows.rows.map(\.typeWord)), ["Show"])
+        for row in shows.rows {
+            XCTAssertNil(typeWord(in: row.lines))
+            XCTAssertNil(row.lines.first?.dot)
+        }
     }
 
     /// musicindex ADR 0140 R-LIVETAB-1 items 3 and 4: the Live tab has three segments before an answer, and the
@@ -273,4 +276,11 @@ final class UITestIndexHTTPTests: XCTestCase {
             } catch {}
         }
     }
+}
+
+private func typeWord(in lines: [RowLine]) -> String? {
+    for part in lines.flatMap(\.parts) {
+        if case .type(let word) = part { return word }
+    }
+    return nil
 }

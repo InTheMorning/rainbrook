@@ -142,14 +142,16 @@ final class PlaybackQueueTests: XCTestCase {
         }
     }
 
-    /// musicindex ADR 0122 R-CLIENT-3: a track with no artist shows "Unknown artist". An episode shows no line.
+    /// musicindex ADR 0180 R-CLIENT-3: a track with no artist shows "Unknown artist". An episode shows no line.
     func testQueueRowCreditLine() throws {
         let url = try XCTUnwrap(URL(string: "https://example.org/a.mp3"))
-        func line(_ group: MediumGroup, artist: String?) -> RowCreditLine? {
-            QueueItem(group: group, feedGuid: "feed", trackGuid: "item", title: "Item", artist: artist, audioURL: url).creditLine
+        func parts(_ group: MediumGroup, artist: String?) -> [RowPart] {
+            let item = QueueItem(group: group, feedGuid: "feed", trackGuid: "item", title: "Item", artist: artist,
+                                 audioURL: url, durationSeconds: 185)
+            return item.rowLines(language: "en").flatMap(\.parts)
         }
-        XCTAssertEqual(line(.music, artist: "Artist"), RowCreditLine(text: "Artist", fallback: false))
-        XCTAssertEqual(line(.music, artist: nil), RowCreditLine(text: "Unknown artist", fallback: true))
-        XCTAssertNil(line(.podcast, artist: nil))
+        XCTAssertEqual(parts(.music, artist: "Artist"), [.credit(text: "Artist", fallback: false)])
+        XCTAssertEqual(parts(.music, artist: nil), [.credit(text: "Unknown artist", fallback: true)])
+        XCTAssertTrue(parts(.podcast, artist: nil).isEmpty)
     }
 }

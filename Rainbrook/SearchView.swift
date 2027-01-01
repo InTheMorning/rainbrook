@@ -513,7 +513,6 @@ private struct SearchResults: View {
                 SearchExamples(examples: examples, submit: submit)
             }
         }
-        .durationColumn(for: durations)
         .moreColumn(hasLibraryTrack)
         .earlyCoverList(earlyRows)
     }
@@ -538,14 +537,6 @@ private struct SearchResults: View {
         scope == nil && libraryRows.contains { if case .track = $0 { true } else { false } }
     }
 
-    private var durations: [Int?] {
-        let found = (selected?.rows ?? search?.all.tracks ?? []).map { $0.durationSecs.map { Int(clamping: $0) } }
-        guard scope == nil else { return found }
-        return found + libraryRows.map { row in
-            if case .track(_, let track) = row { track.durationSeconds.map(Int.init) } else { nil }
-        }
-    }
-
     @ViewBuilder
     private var librarySection: some View {
         let rows = libraryRows
@@ -562,11 +553,12 @@ private struct SearchResults: View {
                         case .release(_, let release, let matchedTrack):
                             LibraryReleaseRow(release: release, view: .rows, selecting: false, selected: false,
                                               toggle: {}, perform: { act($0, item: LibraryMoreItem(release: release, anchorID: row.id)) },
-                                              matchedTrack: matchedTrack)
+                                              rowList: .searchLibrary, matchedTrack: matchedTrack)
                         case .track(_, let track):
                             LibraryTrackRow(track: track, tracks: tracks, player: player, view: .rows,
                                             selecting: false, selected: false, toggle: {},
-                                            perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) }, contextTitle: QueueContextTitle.library.rawValue)
+                                            perform: { act($0, item: LibraryMoreItem(track: track, anchorID: row.id)) },
+                                            rowList: .searchLibrary, contextTitle: QueueContextTitle.library.rawValue)
                         }
                     }
                     .earlyCoverRow(row.id, section: "library")
@@ -614,8 +606,8 @@ struct RecentSearchReleaseRow: View {
         // A tile is a Button (LibraryRouteLink). With a NavigationLink, a tap on the left tile of a grid row opened the
         // right tile. The UI test of the browse tab Podcasts found this on 2026-12-19.
         LibraryRouteLink(route: route, view: view) {
-            ReleaseRowLabel(route: route, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "",
-                            cover: Cover(row.imageUrl, source: .index), typeWord: row.typeWord ?? "",
+            ReleaseRowLabel(route: route, title: row.title, isExplicit: row.isExplicit, lines: row.lines,
+                            cover: Cover(row.imageUrl, source: .index),
                             addTarget: .releaseFeed(feedGuid: row.feedGuid, group: group == .podcast ? .podcast : .music),
                             view: view)
         }
@@ -692,29 +684,19 @@ private struct BrowserResultRow: View {
         .accessibilityHint(row.linkState.map { linkStateView(state: $0, language: appLanguage).helpText } ?? "")
     }
 
-    /// ADR 0044 items 51 and 52: a track row and a release row use the shared label. musicindex ADR 0122 R-CLIENT-4
-    /// item 4: the dot has the entity color, and a ring for a role that nothing confirms.
     @ViewBuilder
     private func label(more: (() -> Void)?) -> some View {
         let color = ColorTokens.entity(row.dot)
         if let trackGuid = row.trackGuid ?? TrackInformationSubject(target: addTarget)?.trackGuid {
-            TrackRowLabel(trackGuid: trackGuid, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "",
-                          cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) }, episodeDate: episodeDate, color: color,
-                          typeWord: row.typeWord ?? "", showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
-                          showsTypeWordInRows: true,
+            TrackRowLabel(trackGuid: trackGuid, title: row.title, isExplicit: row.isExplicit, lines: row.lines,
+                          cover: Cover(row.imageUrl, source: .index), color: color,
                           addTarget: addTarget, anchorID: row.id, more: more)
         } else {
-            ReleaseRowLabel(route: row.target.route, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle ?? "", cover: Cover(row.imageUrl, source: .index),
-                            color: color, typeWord: row.typeWord ?? "", showsTypeDotInRows: true,
-                            marker: rowLinkMarker(state: row.linkState, hollow: row.hollow), showsTypeWordInRows: true,
+            ReleaseRowLabel(route: row.target.route, title: row.title, isExplicit: row.isExplicit, lines: row.lines,
+                            cover: Cover(row.imageUrl, source: .index), color: color,
                             addTarget: addTarget, anchorID: row.id)
         }
     }
     private var addTarget: LibraryAddTarget? { row.libraryAdd }
-
-    private var episodeDate: String? {
-        guard case .episode = row.target else { return nil }
-        return EpisodeRowText.date(group: .podcast, pubDate: row.pubDate)
-    }
 }
 #endif

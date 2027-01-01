@@ -35,8 +35,8 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
     ([mockup task 022](docs/tasks/mockup-task-022-curator-rows.md)). **Public playlists** shows the public playlists
     of the index, also when the listener follows nothing (ADR 0044 item 36).
   - Each release row and track row uses `LibraryItemLabel`, 56 points high (`ItemRow.height`). A track row shows the
-    artwork, the one state icon of musicindex ADR 0179 and the duration on each screen. At an accessibility text
-    size, the text wraps and the row is taller (ADR 0044 items 15 and 50 to 53).
+    artwork, the one state icon of musicindex ADR 0179 and the lines of musicindex-lib (musicindex ADR 0180) on each
+    screen. At an accessibility text size, the text wraps and the row is taller (ADR 0044 items 15 and 50 to 53).
   - The Library button of a release page or a show page can add or remove the release (musicindex ADR 0179 R-LIBRARY-7).
     It can also remove the downloads. Each removal has **Undo**.
   - **Artists** of the Library shows one list with no group. Each row has the artist dot, and a release shows
@@ -69,7 +69,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   R-CORE-1). The checks of the operator are open
   ([review 1](docs/reviews/2026-12-10-browse-tabs.md), [review 2](docs/reviews/2026-12-11-tracks-tab.md),
   [review 3](docs/reviews/2026-12-11-shared-browse-logic.md)).
-- Each phone list with a sort or a view has one menu from musicindex-lib (musicindex ADR 0122 R-CLIENT-6 and R-CLIENT-7,
+- Each phone list with a sort or a view has one menu from musicindex-lib (musicindex ADR 0180 R-CLIENT-6 and R-CLIENT-7,
   [task](docs/tasks/lib-pin-task-005-sort-and-view.md)): the browse tabs, the sections of an artist page and a Backstage
   page, a group of singles and a show page. The phone keeps one selection for each kind of list. The Library keeps its
   own **Sort and View** menu.
@@ -303,7 +303,7 @@ The app name is Rainbrook, with the bundle ID `org.musicindex.rainbrook` (ADR 00
   session has not moved yet.
 - musicindex-lib parses the NWC URI, and it makes and reads each NWC event (musicindex ADR 0123).
   `NWCClient` keeps the relay connection and the time limits (ADR 0007 §Module boundaries).
-- The data rules and the text rules of a row of the three apps apply here (musicindex ADR 0122 R-CLIENT-1).
+- The data rules and the text rules of a row of the three apps apply here (musicindex ADR 0180 R-CLIENT-1).
 - The search list, the Live tab, the recent feeds, the names of the field list and the node options come from the crate
   `musicindex-api` (musicindex ADR 0125). The crate gives the rows, the sort, the pages, the timers and the load
   state. One generic `ListRunner` runs the effects of each list, and the screens show its view. The other lists of

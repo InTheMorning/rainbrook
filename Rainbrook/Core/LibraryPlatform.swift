@@ -23,11 +23,16 @@ extension LibraryTrack: Identifiable {
     public var audioURL: URL { URL(string: audioUrl)! }
     public var cover: Cover? { Cover(artworkUrl, source: isPrivate ? .privateFeed : .index) }
     public var date: Date? { releaseDate.map { Date(timeIntervalSince1970: Double($0)) } }
-    /// The credit line of a track row (musicindex ADR 0122 R-CLIENT-3 items 1 and 3).
-    public var creditLine: RowCreditLine? {
-        trackCreditLine(medium: group == .podcast ? "podcast" : medium, trackArtist: artist.isEmpty ? nil : artist, language: appLanguage)
+    fileprivate var rowItem: RowItem {
+        let isEpisode = isEpisode
+        return RowItem(kind: isEpisode ? .episode : .track, credit: artist.isEmpty ? nil : artist,
+                       feedTitle: releaseTitle, date: isEpisode ? pubDate : nil, durationSecs: durationSeconds)
     }
-    /// The text of the credit line when it is a fallback. The app shows it in its muted color.
+
+    public func rowLines(in list: RowList, language: String = appLanguage) -> [RowLine] {
+        MusicIndexFFI.rowLines(list: list, item: rowItem, language: language)
+    }
+
     public var queueItem: QueueItem {
         QueueItem(group: group, feedGuid: feedGuid, trackGuid: trackGuid, title: title,
                   artist: artist.isEmpty ? nil : artist, imageAddress: artworkUrl, audioURL: audioURL, candidates: candidates,
@@ -38,18 +43,35 @@ extension LibraryRelease: Identifiable {
     public var id: String { feedGuid }
     public var cover: Cover? { Cover(artworkUrl, source: isPrivate ? .privateFeed : .index) }
     public var date: Date? { releaseDate.map { Date(timeIntervalSince1970: Double($0)) } }
+
+    public func rowLines(in list: RowList, matchedTrack: String? = nil, language: String = appLanguage) -> [RowLine] {
+        let artist = artistInputs?.releaseArtistSource == "placeholder" || artist.isEmpty ? nil : artist
+        let item = RowItem(kind: isShow ? .show : .release,
+                           typeWord: storedTypeWordText(typeWord: typeWord, language: language),
+                           credit: artist, itemTitle: matchedTrack)
+        return MusicIndexFFI.rowLines(list: list, item: item, language: language)
+    }
 }
 extension LibraryShowRow {
     public var cover: Cover? { Cover(artworkUrl, source: isPrivateKey(key: feedGuid) ? .privateFeed : .index) }
+
+    public func rowLines(language: String = appLanguage) -> [RowLine] {
+        let item = RowItem(kind: .show, credit: artist.isEmpty ? nil : artist)
+        return MusicIndexFFI.rowLines(list: .libraryShows, item: item, language: language)
+    }
+}
+
+extension PersonalPlaylist {
+    public func rowLines(language: String = appLanguage) -> [RowLine] {
+        let item = RowItem(kind: .playlist, count: UInt64(entries.count))
+        return MusicIndexFFI.rowLines(list: .personalPlaylists, item: item, language: language)
+    }
 }
 extension LibraryArtistRow: Identifiable {
     public var sortName: String { title }
     public var date: Date? { sortDate.map { Date(timeIntervalSince1970: Double($0)) } }
     public var cover: Cover? { Cover(artworkUrl, source: .index) }
     public var canSelect: Bool { !feedGuids.isEmpty }
-    public var detail: String {
-        feedGuids.isEmpty ? appText("Following") : ActionMessageText.count(feedGuids.count, unit: .release)
-    }
     public var browserRoute: BrowserRoute? { route?.browserRoute }
 }
 extension LibraryArtistRoute {
@@ -91,19 +113,6 @@ extension LibraryFollowRow: Identifiable {
         case "neutral": return ColorTokens.textMuted
         default: return ColorTokens.feed
         }
-    }
-    public func detail(locale: Locale = appLocale, timeZone: TimeZone = .current) -> String {
-        guard let curator else { return note ?? (isFollowed ? appText("Following") : "") }
-        var parts = [curator.label]
-        if let count = curator.countText { parts.append(count) }
-        if let seconds = curator.newestPlaylistAt {
-            let formatter = DateFormatter()
-            formatter.locale = locale
-            formatter.timeZone = timeZone
-            formatter.setLocalizedDateFormatFromTemplate("dMMMyyyy")
-            parts.append(formatter.string(from: Date(timeIntervalSince1970: Double(seconds))))
-        }
-        return parts.joined(separator: " · ")
     }
 }
 extension LibrarySearchRow: Identifiable {
@@ -214,8 +223,10 @@ extension LibraryRelease {
     }
 
     /// The stored tracks as the rows of the release page while the index gives no answer (ADR 0044 item 54).
-    public func storedRows(showExplicit: Bool) -> [FeedPageRow] {
-        tracks.enumerated().map { index, track in
+    public func storedRows(showExplicit: Bool, language: String = appLanguage) -> [FeedPageRow] {
+        let list: RowList = isShow ? .showPage : .releasePage
+        return tracks.enumerated().map { index, track in
+            let facts = track.rowItem
             let artist = track.artist.isEmpty ? nil : track.artist
             let item = FeedPageItem(isExplicit: track.isExplicit, group: track.group, feedGuid: track.feedGuid,
                                     trackGuid: track.trackGuid, title: track.title, artist: artist,
@@ -225,7 +236,9 @@ extension LibraryRelease {
                                isExplicit: track.isExplicit, id: UInt64(index), feedGuid: track.feedGuid,
                                trackGuid: track.trackGuid, title: track.title, titleIsFallback: false, artist: artist,
                                artistIsFallback: false, durationSecs: track.durationSeconds, imageUrl: track.artworkUrl,
-                               pending: false, item: item, queueIndex: nil)
+                               pending: false, item: item, queueIndex: nil,
+                               lines: MusicIndexFFI.rowLines(list: list, item: facts, language: language),
+                               listening: rowListeningLook(item: facts))
         }
     }
 }

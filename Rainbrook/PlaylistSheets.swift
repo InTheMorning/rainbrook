@@ -70,9 +70,8 @@ struct AddToPlaylistSheet: View {
                     ForEach(playlists.contents.playlists) { playlist in
                         Button { add(to: playlist) } label: {
                             LibraryItemLabel(title: playlist.name, isExplicit: false,
-                                             subtitle: ActionMessageText.count(playlist.entries.count, unit: .track),
-                                             cover: playlist.entries.first?.track.cover,
-                                             typeWord: "", color: ColorTokens.playlist, date: nil, view: .rows)
+                                             lines: playlist.rowLines(), cover: playlist.entries.first?.track.cover,
+                                             color: ColorTokens.playlist, view: .rows)
                         }
                         // Board P4: the title has the primary color, not the tint of the button.
                         .foregroundStyle(.primary)

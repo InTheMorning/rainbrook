@@ -80,7 +80,7 @@ private struct PersonalPlaylistContent: View, Equatable {
                 PageHeaderView(kind: .personalPlaylist, title: playlist.name, isExplicit: false, subtitle: nil,
                                cover: nil, entityArtwork: EntityArtworkInput.personalPlaylist(playlist).resolve(),
                                covers: rows.compactMap { $0.entry.track.cover },
-                               metadata: PageHeaderText.metadata(playlistMetadataLine(updated: nil, language: appLanguage)),
+                               metadata: appText("Your playlist · on this iPhone"),
                                titleVisible: $headerTitleVisible) {
                     PageActionRow(playState: actions.play, play: { action in
                         performPagePlay(action, items: rows.map { $0.entry.track.queueItem }, title: playlist.name, page: queuePage,
@@ -273,8 +273,8 @@ private struct PersonalTrackRow: View {
                 HStack {
                     if selecting { SelectionCircle(selected: selected) }
                     TrackRowLabel(trackGuid: row.entry.track.trackGuid, title: row.entry.track.title, isExplicit: row.entry.track.isExplicit,
-                                  subtitle: row.entry.track.isPrivate ? (try? privateTrackRow(track: row.entry.track, language: appLanguage).secondLine) ?? "" : row.entry.track.creditLine?.text ?? "", cover: row.entry.track.cover,
-                                  duration: row.entry.track.durationSeconds.map(Int.init), layout: .manyReleases,
+                                  lines: row.entry.track.rowLines(in: .playlistPage), cover: row.entry.track.cover,
+                                  layout: .manyReleases,
                                   isPrivate: row.entry.track.isPrivate,
                                   addTarget: .tracks(tracks: [row.entry.track]), anchorID: row.id,
                                   more: { showingMore = true }, selecting: selecting)

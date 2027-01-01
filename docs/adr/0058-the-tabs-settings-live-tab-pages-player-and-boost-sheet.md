@@ -387,9 +387,9 @@ Settings root.
     artist reads the items of **My Stations** for its **Live** section, also when the Live tab did not show that segment.
 35. The **Tracks** section of a page:
     - The heading row has **Tracks** and **Select** (ADR 0044). From 2 tracks, ⋯ has **Reverse order** (musicindex
-      ADR 0122 R-CLIENT-6 item 3).
-    - A row shows the artwork, the number, the title, the artist on a playlist page, the Library state of ADR 0044, the duration
-      and **More**.
+      ADR 0180 R-CLIENT-6 item 3).
+    - A row shows the artwork, the number, the title, the lines of musicindex ADR 0180 R-ROWTEXT-4, the Library state of
+      ADR 0044 and **More**.
     - The section shows the first 25 rows, then "Show all N" (musicindex ADR 0110 R-ROWS-1).
     - A gray track cannot play. With a gray track, the footer is "A gray track cannot play."
 36. The page reads its funding links with `include=source_links` in its read of `GET /v1/feeds/{guid}`. It keeps the

@@ -221,7 +221,10 @@ final class LibraryPlaylistsUITests: XCTestCase {
 
         app.buttons["Episodes"].firstMatch.tap()
         checkOrder(["Alpha Episode New", "Beta Episode Middle", "Alpha Episode Old"].map(row), position: \.midY)
-        XCTAssertTrue(row("Alpha Episode New").label.contains("Jun 1, 2026 · Test Host · Alpha Test Show"), "ADR 0175: no date.")
+        let episodeLabel = row("Alpha Episode New").label
+        XCTAssertTrue(episodeLabel.contains("Alpha Test Show"))
+        XCTAssertTrue(episodeLabel.contains("Jun 1, 2026"))
+        XCTAssertFalse(episodeLabel.contains("Test Host"))
         attach(app, "library-podcasts-episodes")
         try auditAccessibility(of: app, screen: "library-podcasts-episodes")
 
@@ -505,7 +508,9 @@ final class LibraryPlaylistsUITests: XCTestCase {
         let episode = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Homegrown Test Episode")).firstMatch
         XCTAssertTrue(show.waitForExistence(timeout: 10))
         XCTAssertTrue(episode.exists)
-        XCTAssertTrue(episode.label.contains("Episode · Sep 14, 2023 · Test Host"), "ADR 0175: no date.")
+        XCTAssertTrue(episode.label.contains("Episode, Homegrown Test Show"))
+        XCTAssertTrue(episode.label.contains("Sep 14, 2023"))
+        XCTAssertFalse(episode.label.contains("Test Host"))
         // The audit gave other issues while the keyboard went away, so it waits until no keyboard shows.
         expectation(for: NSPredicate(format: "count == 0"), evaluatedWith: app.keyboards)
         waitForExpectations(timeout: 10)

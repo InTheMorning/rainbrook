@@ -53,7 +53,6 @@ struct SearchBrowseView: View {
                              isShown: tab == .tracks, view: .rows,
                              reachedEnd: { if let tracks { reachedTracksEnd(tracks) } }, retry: retryTracks,
                              artwork: { EntityCoverArtwork(cover: Cover($0.imageUrl, source: .index)) }, label: RecentTrackRowView.init)
-                .durationColumn(for: (tracks?.rows ?? []).map { $0.durationSecs.map { Int(clamping: $0) } })
                 .opacity(tab == .tracks ? 1 : 0)
                 .allowsHitTesting(tab == .tracks)
             NewestBrowseList(filter: podcasts?.filter, rows: podcasts?.rows ?? [], state: podcasts?.state,
@@ -163,14 +162,11 @@ private struct SinglesGroupRow: View {
     let open: (String) -> Void
 
     var body: some View {
-        let dates = PageHeaderText.singlesSpan(oldest: group.oldestDate, newest: group.newestDate)
         Button { open(group.id) } label: {
             HStack {
-                LibraryItemLabel(title: group.artist, isExplicit: false, subtitle: dates, cover: nil,
-                                 typeWord: group.countText, color: ColorTokens.feed, date: nil, view: view,
-                                 marker: .none, showsTypeWordInRows: true,
-                                 entityArtwork: ReleaseListItem.singles(group).artwork,
-                                 tileShowsTypeWordFirst: true)
+                LibraryItemLabel(title: group.artist, isExplicit: false, lines: group.lines, cover: nil,
+                                 color: ColorTokens.feed, view: view,
+                                 entityArtwork: ReleaseListItem.singles(group).artwork)
                 if view != .tiles {
                     Image(systemName: "chevron.forward").font(.body.weight(.semibold)).imageScale(.small)
                         .foregroundStyle(.tertiary)
@@ -180,11 +176,13 @@ private struct SinglesGroupRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(singlesGroupLabel(group: group, dates: dates, language: appLanguage))
+        // The spoken count tells that an open count is a minimum, for example "13 or more singles".
+        .accessibilityLabel(singlesGroupLabel(
+            group: group, dates: PageHeaderText.singlesSpan(oldest: group.oldestDate, newest: group.newestDate),
+            language: appLanguage))
     }
 }
 
-/// The crate gives the complete second line, so the label adds no type word.
 private struct RecentTrackRowView: View {
     let row: RecentTrackRow
 
@@ -204,9 +202,8 @@ private struct RecentTrackRowView: View {
 
     private func rowLink(target: LibraryAddTarget, more: (() -> Void)? = nil) -> some View {
         NavigationLink(value: row.target.route) {
-            TrackRowLabel(trackGuid: row.trackGuid, title: row.title, isExplicit: row.isExplicit, subtitle: row.subtitle,
-                          cover: Cover(row.imageUrl, source: .index), duration: row.durationSecs.map { Int(clamping: $0) },
-                          showsTypeDotInRows: true,
+            TrackRowLabel(trackGuid: row.trackGuid, title: row.title, isExplicit: row.isExplicit, lines: row.lines,
+                          cover: Cover(row.imageUrl, source: .index),
                           addTarget: target, anchorID: row.id, more: more)
         }
         .buttonStyle(.plain)
@@ -620,9 +617,8 @@ private struct ArtistBrowseRowView: View {
 
     var body: some View {
         LibraryRouteLink(route: row.target.route, view: view) {
-            ReleaseRowLabel(route: row.target.route, title: row.name, isExplicit: row.isExplicit, subtitle: row.subtitle,
+            ReleaseRowLabel(route: row.target.route, title: row.name, isExplicit: row.isExplicit, lines: row.lines,
                             cover: Cover(row.imageUrl, source: .index), color: ColorTokens.entity(row.dot),
-                            showsTypeDotInRows: true, marker: rowLinkMarker(state: row.linkState, hollow: row.hollow),
                             view: view)
         }
         .buttonStyle(.plain)

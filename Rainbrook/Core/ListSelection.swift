@@ -23,8 +23,9 @@ public struct ListSelection: Equatable, Sendable {
         }
     }
 
-    /// musicindex ADR 0171 R-QUEUESELECT-1 item 6: a row that is no longer in its section leaves the selection.
-    public mutating func keep(_ ids: [String]) {
+    /// A row that is not in `ids` leaves the selection: a row that the list removes or that becomes gray, and a
+    /// queue row that is no longer in its section (musicindex ADR 0171 R-QUEUESELECT-1 item 6).
+    public mutating func keep(_ ids: some Sequence<String>) {
         selected.formIntersection(ids)
     }
 

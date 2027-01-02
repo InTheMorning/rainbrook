@@ -99,6 +99,9 @@ public enum UITestLaunchData {
                               artworkURL: wideCover, tracks: tracks, releaseKind: "album", trackCount: tracks.count)
     }
 
+    /// With `argument`, a refresh replaces each track of `privateRelease` (`UITestPrivateFeedHTTP`).
+    public static let privateFeedUpdateArgument = "-RainbrookUITestPrivateFeedUpdate"
+
     public static let newItemsArgument = "-RainbrookUITestNewItems"
     static let newArtist = "Test Artist"
     static let newArtistKey = "test artist"

@@ -206,7 +206,7 @@ private struct LibraryItemsView: View {
     private var actionUnit: CountUnit { list == .artists ? .artist : list == .releases ? .release : .track }
     private var selectable: Set<String> {
         if list == .artists { return Set(artists.filter(\.canSelect).map(\.id)) }
-        return list == .releases ? Set(releases.filter { !$0.tracks.isEmpty }.map(\.id)) : Set(tracks.map(\.id))
+        return list == .releases ? Set(releases.filter { !$0.tracks.isEmpty }.map(\.id)) : selectableIDs(tracks)
     }
 
     private var footer: String {
@@ -271,6 +271,7 @@ private struct LibraryItemsView: View {
         }
         .onAppear { library.send(.sort(list: list.libraryList, sort: sort)); showAddedFeed() }
         .onChange(of: addedFeedID) { _, _ in showAddedFeed() }
+        .keepsSelection($selection, in: selectable)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.isActive {
                 SelectionBar(count: selection.selected.count, unit: actionUnit,

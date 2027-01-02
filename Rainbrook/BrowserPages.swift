@@ -808,7 +808,10 @@ private struct BrowserPage: View {
         let rows = storedRelease?.storedRows(showExplicit: SavedCatalogFilter.shared.showExplicit) ?? page?.rows ?? []
         return rows.map { PageTrack(row: $0) }
     }
-    private var selectable: Set<String> { Set(pageRows.filter { $0.row.item != nil }.map(\.id)) }
+    /// ADR 0044 item 17: a gray track cannot be selected.
+    private var selectable: Set<String> {
+        Set(pageRows.filter { $0.row.item != nil && $0.row.playBlock == nil }.map(\.id))
+    }
     private var selectedRows: [PageTrack] { pageRows.filter { selection.selected.contains($0.id) } }
     private var release: LibraryRelease? {
         guard page?.isWithheld != true, let guid = route.libraryFeedGuid else { return nil }

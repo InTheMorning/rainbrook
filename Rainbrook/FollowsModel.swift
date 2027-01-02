@@ -47,9 +47,12 @@ final class FollowsModel: ObservableObject {
                               explicitTrack: arguments.contains(UITestLaunchData.explicitTrackArgument),
                               liveReminders: liveReminders)
             : BrowserHTTP()
+        let privateFeedHTTP: any PrivateFeedHTTP = arguments.contains(UITestLaunchData.privateFeedUpdateArgument)
+            ? UITestPrivateFeedHTTP() : URLSessionPrivateFeedHTTP()
         #else
         let debugBase: URL? = nil
         let http: any MusicIndexHTTP = BrowserHTTP()
+        let privateFeedHTTP: any PrivateFeedHTTP = URLSessionPrivateFeedHTTP()
         #endif
         let nodeSettings = NodeSettingsModel(http: http, debugIndexBase: debugBase)
         self.nodeSettings = nodeSettings
@@ -60,7 +63,7 @@ final class FollowsModel: ObservableObject {
         self.client = client
         live = LiveTabModel(client: client, http: client.http, base: client.base)
         artistLive = LiveTabModel(client: client, http: client.http, base: client.base, fixedSegment: .myStations)
-        library = LibraryModel(client: client)
+        library = LibraryModel(client: client, privateFeedHTTP: privateFeedHTTP)
         nodeSettings.applyIndexBase = { [weak self] base in
             await self?.changeBase(base)
         }

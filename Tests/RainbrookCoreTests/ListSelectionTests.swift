@@ -22,7 +22,7 @@ final class ListSelectionTests: XCTestCase {
         XCTAssertTrue(selection.selected.isEmpty)
     }
 
-    /// musicindex ADR 0171 R-QUEUESELECT-1 item 6.
+    /// ADR 0044 item 17 and musicindex ADR 0171 R-QUEUESELECT-1 item 6.
     func testARowThatLeavesTheListLeavesTheSelection() {
         var selection = ListSelection()
         selection.start()

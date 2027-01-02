@@ -14,6 +14,12 @@ extension UndoCenter {
 @MainActor
 func playBlock(isExplicit: Bool) -> PlayBlock? { SavedCatalogFilter.shared.playBlock(isExplicit: isExplicit) }
 
+/// ADR 0044 item 17: a gray track cannot be selected.
+@MainActor
+func selectableIDs(_ tracks: [LibraryTrack]) -> Set<String> {
+    Set(tracks.filter { playBlock(isExplicit: $0.isExplicit) == nil }.map(\.id))
+}
+
 /// Plays the tapped row of a list. A blocked row plays nothing and shows its reason.
 @MainActor
 func playTrackRow(_ items: [QueueItem], at index: Int, title: String?, page: QueuePage?, player: RadioPlayer,
@@ -27,6 +33,11 @@ func playTrackRow(_ items: [QueueItem], at index: Int, title: String?, page: Que
 }
 
 extension View {
+    /// ADR 0044 item 17: a row that leaves the list or becomes gray leaves the selection.
+    func keepsSelection(_ selection: Binding<ListSelection>, in selectable: Set<String>) -> some View {
+        onChange(of: selectable) { _, ids in selection.wrappedValue.keep(ids) }
+    }
+
     /// The gray text of a row that cannot play.
     func grayRow(_ isGray: Bool) -> some View { foregroundStyle(isGray ? Color.textMuted : Color.primary) }
 

@@ -209,8 +209,9 @@
 
 17. **Select** is an entry of the list menu of a Library list (musicindex ADR 0181 R-PHONEMENU-2). On a page,
     **Select** is an item of ⋯ (musicindex ADR 0166 R-PAGEHEADER-4 item 1). It starts the selection. A row then shows a
-    check circle, and a tap on a row selects it or clears it. A gray track cannot be selected. Items 17 to 20 do not
-    apply to the queue screen (musicindex ADR 0171 R-QUEUESELECT-1 and R-QUEUESELECT-2).
+    check circle, and a tap on a row selects it or clears it. A gray track cannot be selected. A row
+    that leaves the list or becomes gray leaves the selection. Items 17 to 20 do not apply to the queue screen
+    (musicindex ADR 0171 R-QUEUESELECT-1 and R-QUEUESELECT-2).
 18. In the selection, the title row shows **Select all**, or **Clear Selection** when each row is selected. In a Library
     list, it is immediately before the list menu (musicindex ADR 0181 R-PHONEMENU-5).
 19. The selection bar shows **Done**, the count ("2 tracks", "1 release") and four icon buttons, in this sequence:

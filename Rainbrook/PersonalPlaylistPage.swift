@@ -68,7 +68,9 @@ private struct PersonalPlaylistContent: View, Equatable {
     private var rows: [PersonalEntryRow] { playlist?.entries.map { PersonalEntryRow(entry: $0) } ?? [] }
     private var section: TrackSection { TrackSection(kind: .personalPlaylist, count: playlist?.entries.count ?? 0) }
     private var canMove: Bool { section.canMove(reversed: reversed) }
-    private var selectable: Set<String> { Set(rows.map(\.id)) }
+    private var selectable: Set<String> {
+        Set(rows.filter { playBlock(isExplicit: $0.entry.track.isExplicit) == nil }.map(\.id))
+    }
     private var selected: [PersonalEntryRow] { rows.filter { selection.selected.contains($0.id) } }
 
     var body: some View {
@@ -115,6 +117,7 @@ private struct PersonalPlaylistContent: View, Equatable {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .keepsSelection($selection, in: selectable)
         .libraryRowActions(player: player)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if playlist != nil, selection.isActive {

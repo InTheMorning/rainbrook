@@ -41,7 +41,7 @@ struct LibraryReleasePage: View {
         return trackSection.indexes(showsAll: true, reversed: reversed).map { tracks[$0] }
     }
     private var selected: [LibraryTrack] { tracks.filter { selection.selected.contains($0.id) } }
-    private var selectable: Set<String> { Set(tracks.map(\.id)) }
+    private var selectable: Set<String> { selectableIDs(tracks) }
     /// Nil for an item that the index does not hold (musicindex ADR 0164 R-EXPLICIT-6 item 3).
     private var reportSubject: ReportSubject? { show.flatMap { .page(route: .libraryShow($0), title: pageTitle) } }
     /// The index holds no feed page of a private feed.
@@ -108,6 +108,7 @@ struct LibraryReleasePage: View {
                 }
             }
         }
+        .keepsSelection($selection, in: selectable)
         // ADR 0045 item 18: the page of a removed private release or private show has no content, so it closes.
         .onChange(of: release == nil) { _, removed in
             if removed, show == nil || isPrivateKey(key: feedGuid) { dismiss() }

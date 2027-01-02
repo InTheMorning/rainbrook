@@ -80,8 +80,8 @@ public enum UITestLaunchData {
         }
     }
 
-    /// With `argument`, this launch argument adds `explicitRelease` to the Library. The setting **Show explicit content** is
-    /// off, because the test data has no settings.
+    /// With `argument`, this launch argument adds `explicitRelease` to the Library. With `podcastsArgument`, it also
+    /// adds an explicit episode. The setting **Show explicit content** is off, because the test data has no settings.
     public static let explicitTrackArgument = "-RainbrookUITestExplicitTrack"
     /// A release with an explicit track between two other tracks (musicindex ADR 0164 R-EXPLICIT-3 item 8).
     static var explicitRelease: LibraryRelease {
@@ -147,7 +147,8 @@ public enum UITestLaunchData {
         ])
     }
 
-    private static var podcastEvents: [LibraryEvent] {
+    /// With `explicitEpisode`, the show in the Library has an explicit episode between its two other episodes.
+    private static func podcastEvents(explicitEpisode: Bool) -> [LibraryEvent] {
         let alpha = "a1a1a1a1-0000-4000-8000-000000000601"
         let beta = "a1a1a1a1-0000-4000-8000-000000000602"
         let alphaTitle = "Alpha Test Show"
@@ -170,9 +171,13 @@ public enum UITestLaunchData {
                           guid: "a1a1a1a1-0000-4000-8000-000000000612", date: "2026-06-01")
         let middle = episode("Beta Episode Middle", show: "Beta Test Show", feed: beta,
                              guid: "a1a1a1a1-0000-4000-8000-000000000613", date: "2026-03-01")
+        var explicit = episode("Explicit Episode", show: alphaTitle, feed: alpha,
+                               guid: "a1a1a1a1-0000-4000-8000-000000000614", date: "2026-04-01")
+        explicit.isExplicit = true
         return [
-            .addRelease(release: LibraryRelease(group: .podcast, feedGuid: alpha, title: alphaTitle,
-                                                artist: host, typeWord: "Show", tracks: [old, new])),
+            .addRelease(release: LibraryRelease(group: .podcast, feedGuid: alpha, title: alphaTitle, artist: host,
+                                                typeWord: "Show",
+                                                tracks: explicitEpisode ? [old, explicit, new] : [old, new])),
             .addTrack(track: middle),
         ]
     }
@@ -352,7 +357,7 @@ public enum UITestLaunchData {
         #endif
         let coverReleases = gif != nil || animatedCopy ? releases + [animatedRelease] : releases
         let events = queueState?.releases.map { LibraryEvent.addRelease(release: $0) } ?? coverReleases.map { LibraryEvent.addRelease(release: $0) } + [.addTrack(track: track)]
-            + (podcasts ? podcastEvents : [])
+            + (podcasts ? podcastEvents(explicitEpisode: explicitTrack) : [])
             + (explicitTrack ? [.addRelease(release: explicitRelease)] : [])
             + (liveReminders ? [.addRelease(release: LibraryRelease(
                 group: .podcast, feedGuid: UITestIndexHTTP.showGuid, title: UITestIndexHTTP.showTitle, artist: "Test Host",

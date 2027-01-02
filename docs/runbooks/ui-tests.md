@@ -70,13 +70,25 @@ The harness runs `contrast` and `dynamicType` in two passes of their own, and th
 - With other types in the same pass, `dynamicType` gave 0 or 5 issues at random on an artist page that did not change
   (2026-12-30).
 
-Alone, `dynamicType` can also give an issue for each text of a screen that has no defect. Thus the harness does this pass
-again when it finds a new issue, with a maximum of three passes. A new issue fails the test only when each pass gives it.
-A line `AUDIT-RANDOM` is an issue that did not come again, and it does not fail the test.
+The passes `dynamicType` and `textClipped` set 12 text sizes, one after the other. XCTest does not wait until the app
+shows a size. With many open pages, the app missed one or two sizes. Measured on 2027-01-01, **Notifications**:
 
-The cause in XCTest is not known. Each issue line gives the frame of the element, and each audit stores a picture of the
-screen. Use the two to measure the pixels of a contrast issue. The audit does not calculate the contrast of text on glass
-correctly, and it also examines a row that is behind the mini player. The comments of the baseline name these two causes.
+| `dynamicType` passes | Result |
+| --- | --- |
+| 25 passes, and the app drew each size from XXXL | No issue |
+| 4 passes, and the app missed a size from XXXL | An issue for each text of the screen |
+
+On **Settings**, the pass `textClipped` did not find a known issue in 1 of 4 passes. Thus the app draws each size at
+once when it has the UI test data (`drawEachTextSizeAtOnce` in `RainbrookApp.swift`). With this correction, 20 passes on
+the two screens gave the same result each time.
+
+The harness also does the `dynamicType` pass again when it finds a new issue, with a maximum of three passes. A new
+issue fails the test only when each pass gives it. A line `AUDIT-RANDOM` is an issue that did not come again, and it does
+not fail the test. Such a line can show that the app missed a size again.
+
+Each issue line gives the frame of the element, and each audit stores a picture of the screen. Use the two to measure
+the pixels of a contrast issue. The audit does not calculate the contrast of text on glass correctly, and it also
+examines a row that is behind the mini player. The comments of the baseline name these two causes.
 
 XCTest stops each pass after 15 s, and the `dynamicType` pass of the queue screen needs more on an x86sim device. The
 parameter `timeLimit` of `auditAccessibility` gives a screen a longer limit. XCTest has no public setting for this limit.

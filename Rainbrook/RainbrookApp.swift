@@ -42,6 +42,7 @@ struct RainbrookApp: App {
                 queueFile: PlaybackQueueFileStore.defaultFileURL()
             )
             Task { try? await WalletStore(secrets: KeychainSecretStore()).remove() }
+            Self.drawEachTextSizeAtOnce()
         }
         #endif
         // ADR 0007 §Storage: this must run before each model reads or writes its stored data.
@@ -64,6 +65,27 @@ struct RainbrookApp: App {
         // ADR 0022 §The playback log: the store reads the file off the main actor.
         Task { await PlaybackLogStore.shared.load() }
     }
+
+    #if DEBUG
+    /// The accessibility audit of the UI tests sets 12 text sizes, one after the other, and measures each text. It does
+    /// not wait until the app shows the size. With many open pages, SwiftUI missed a size, and the audit then gave
+    /// incorrect issues (docs/runbooks/ui-tests.md §The Accessibility Audit). Thus the app draws each size at once.
+    private static func drawEachTextSizeAtOnce() {
+        NotificationCenter.default.addObserver(
+            forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: nil
+        ) { _ in
+            MainActor.assumeIsolated {
+                for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                    for window in scene.windows {
+                        window.updateTraitsIfNeeded()
+                        window.layoutIfNeeded()
+                    }
+                }
+                CATransaction.flush()
+            }
+        }
+    }
+    #endif
 
     var body: some Scene {
         WindowGroup {

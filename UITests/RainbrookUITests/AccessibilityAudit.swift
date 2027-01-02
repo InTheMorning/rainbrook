@@ -12,8 +12,9 @@ extension XCTestCase {
     /// In one pass of all types, the issue of a disabled control can have no element (2026-12-29, the button Play of a
     /// release page). Then this check cannot see that it is disabled. Thus contrast has its own pass.
     /// `dynamicType` also has its own pass, because the other types in the same pass make its result random. Alone, it
-    /// can also give an issue for each text of a screen that has no defect (2026-12-30). Thus a new issue of this type
-    /// fails the test only when `dynamicTypePasses` passes in sequence give it.
+    /// gives an issue for each text when the app does not draw one of the text sizes in time. With the test data, the
+    /// app prevents this (`drawEachTextSizeAtOnce`). As a second protection, a new issue of this type fails the test only
+    /// when `dynamicTypePasses` passes in sequence give it.
     /// `timeLimit` is for a screen that needs more than the 15 s that XCTest gives to one pass.
     func auditAccessibility(
         of app: XCUIApplication, screen: String, types: XCUIAccessibilityAuditType = .all, timeLimit: TimeInterval? = nil

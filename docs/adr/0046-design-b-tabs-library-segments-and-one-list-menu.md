@@ -86,7 +86,8 @@ ADR 0036 had three "Changed by" lines, so the fourth change needed a consolidate
     active filter and the VoiceOver name. `CrateListMenu` is the one view of the control.
 11. musicindex-lib gives the groups and their sequence (musicindex ADR 0181 R-PHONEMENU-2 and R-PHONEMENU-6). The
     lists of item 12 have these groups, and **New** and **Podcasts** have no list menu:
-    1. **Sort**: the sorts of item 12 for the segment.
+    1. **Sort**: one submenu row with the current sort (R-PHONEMENU-2 item 9). The submenu has the sorts of item 12 for
+       the segment.
     2. **Show**, only on **Releases**: **All releases**, **Downloaded only** and **Private feeds only**.
     3. **View**: **Rows** and **Tiles**.
     4. The entry **Select**, except on **Playlists** (item 7).

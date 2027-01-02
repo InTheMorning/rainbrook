@@ -91,12 +91,16 @@ These are the visual checks 1 to 4 of musicindex ADR 0181. They are for the oper
 
 ## Results of the agent checks, 2027-01-01
 
-- `scripts/check.sh` has exit code 0. The UI tests gave 33 passed, 1 skipped (`testAPlaylistRowMovesToTheTop`) and 0 failed.
-  The dot moved after that run, and no UI test examines the dot.
+- `scripts/check.sh` has exit code 0. The UI tests gave 33 passed, 1 skipped (`testAPlaylistRowMovesToTheTop`) and 1 failed
+  (`testBellAndNotificationsSettings`). That test then passed in two of three runs on the same build, and its two failures
+  gave different audit issues. It examines the live reminders and Settings, and no list menu. Its correction is open.
+- `testTheListMenuOfReleasesShowsSelectWithNoScroll` is check 9 of ADR 0181. It fails on a build with the flat menu.
 - Visual check 2: the dot is clear of the symbol on the simulator, in dark and light.
-- Visual check 3 does not pass on the simulator. iOS limits the height of an open menu to approximately 520 points. The
-  menu of **Releases** needs approximately 580 points, so **Select** is below the end and needs a scroll. This occurs on
-  the iPhone 17 Pro and the iPhone SE. ADR 0181 gives the sequence, the headings and the text entries, so a correction
-  needs a change of that record.
+- Operator choice, 2027-01-01, relayed by the orchestrator session: on the iPhone, **Sort** is one submenu row with the current
+  sort (musicindex ADR 0181 R-PHONEMENU-2 item 9). The flat menu of **Releases** was higher than the limit of iOS, and
+  **Select** showed only after a scroll.
+- Visual check 3: with the default text size, the open menu of **Releases** shows **Select** with no scroll on the simulators
+  of the iPhone 17 Pro and the iPhone SE. With the largest text size on the iPhone SE, the menu needs a scroll.
+- The menu of the search results has only the row **Sort**. It keeps the same form as the other menus.
 - Visual check 4: the heading of an artist section is not cut with the largest text size. The header of **Queue** was not
   examined with that size.

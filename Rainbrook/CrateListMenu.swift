@@ -27,14 +27,17 @@ struct CrateListMenu: View {
     var body: some View {
         Menu {
             ForEach(menu.groups, id: \.entries.first?.choice) { group in
-                if let title = group.title {
-                    Section(title) {
-                        ForEach(group.entries, id: \.choice) { entry in
-                            Toggle(entry.label, isOn: Binding { entry.checked } set: { _ in
-                                select(entry.choice)
-                            })
-                        }
+                if let title = group.title, group.hasSorts {
+                    // The sorts are in a submenu, because iOS limits the height of an open menu (ADR 0046 item 11).
+                    // iOS shows the second text as the subtitle of the row.
+                    Menu {
+                        checkedEntries(group)
+                    } label: {
+                        Text(title)
+                        if let current = group.entries.first(where: \.checked) { Text(current.label) }
                     }
+                } else if let title = group.title {
+                    Section(title) { checkedEntries(group) }
                 } else {
                     Section {
                         ForEach(group.entries, id: \.choice) { entry in
@@ -61,6 +64,18 @@ struct CrateListMenu: View {
         }
         .menuOrder(.fixed)
         .accessibilityLabel(menu.accessibleName)
+    }
+
+    private func checkedEntries(_ group: ListMenuGroup) -> some View {
+        ForEach(group.entries, id: \.choice) { entry in
+            Toggle(entry.label, isOn: Binding { entry.checked } set: { _ in select(entry.choice) })
+        }
+    }
+}
+
+private extension ListMenuGroup {
+    var hasSorts: Bool {
+        if case .sort = entries.first?.choice { true } else { false }
     }
 }
 

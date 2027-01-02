@@ -27,8 +27,9 @@ struct CrateListMenu: View {
     var body: some View {
         Menu {
             ForEach(menu.groups, id: \.entries.first?.choice) { group in
-                if let title = group.title, group.hasSorts {
+                if let title = group.title, group.hasSorts, menu.groups.count > 1 {
                     // The sorts are in a submenu, because iOS limits the height of an open menu (ADR 0046 item 11).
+                    // A menu with no other group shows them with no submenu (ADR 0042 item 10).
                     // iOS shows the second text as the subtitle of the row.
                     Menu {
                         checkedEntries(group)

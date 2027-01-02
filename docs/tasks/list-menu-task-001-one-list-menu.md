@@ -101,6 +101,8 @@ These are the visual checks 1 to 4 of musicindex ADR 0181. They are for the oper
   **Select** showed only after a scroll.
 - Visual check 3: with the default text size, the open menu of **Releases** shows **Select** with no scroll on the simulators
   of the iPhone 17 Pro and the iPhone SE. With the largest text size on the iPhone SE, the menu needs a scroll.
-- The menu of the search results has only the row **Sort**. It keeps the same form as the other menus.
+- Orchestrator choice, 2027-01-01, open for the operator: a menu with only the group **Sort** shows its entries with no
+  submenu (R-PHONEMENU-2 item 9). The menu of the search results is an example.
+  `testTheListMenuOfSearchResultsShowsTheSortsWithNoSubmenu` is check 10 of ADR 0181.
 - Visual check 4: the heading of an artist section is not cut with the largest text size. The header of **Queue** was not
   examined with that size.

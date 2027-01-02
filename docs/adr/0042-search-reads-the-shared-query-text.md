@@ -85,9 +85,9 @@
    row moves the selected segment into view. An edge with a segment out of view shows the fade of R-PODSEARCH-1
    item 8.
 9. A curator row shows only under **All** (musicindex ADR 0118 R-QUERY-23 and ADR 0085 R-SCOPE-1 item 4).
-10. With a query, the title row has the list menu of musicindex ADR 0181. It has only the row **Sort**, which
-    opens a submenu (R-PHONEMENU-2 item 9) with **Relevance**, **A to Z**, **Z to A**, **Newest** and **Oldest**
-    (musicindex ADR 0054 R-LIST-13 item 2).
+10. With a query, the title row has the list menu of musicindex ADR 0181. It has only the group **Sort**, so it
+    shows the entries with no submenu (R-PHONEMENU-2 item 9): **Relevance**, **A to Z**, **Z to A**, **Newest** and
+    **Oldest** (musicindex ADR 0054 R-LIST-13 item 2).
     **Relevance** is the default. musicindex-lib gives the menu, and it gives none for a list with fewer than two rows.
     A result has rows only, with no view (musicindex ADR 0053 R-LIST-10). ADR 0050 items 9 to 12 give the sorts before a
     query.

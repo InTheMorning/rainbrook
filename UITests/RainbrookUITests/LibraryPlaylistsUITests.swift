@@ -230,6 +230,27 @@ final class LibraryPlaylistsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Newest"].firstMatch.isSelected, message)
     }
 
+    func testTheListMenuOfSearchResultsShowsTheSortsWithNoSubmenu() throws {
+        guard let app = try launchApp(extraArguments: ["-RainbrookUITestBrowseReleases"]) else { return }
+        app.tabBars.buttons["Search"].firstMatch.tap()
+        let field = app.textFields["Search"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("homegrown\n")
+        let menu = listMenu(in: app)
+        expectation(for: NSPredicate(format: "label == %@", "List Options, now Relevance"), evaluatedWith: menu)
+        waitForExpectations(timeout: 10)
+        menu.tap()
+
+        let message = "musicindex ADR 0181 R-PHONEMENU-2 item 9: a menu with only the group Sort shows its entries in the first "
+            + "menu, with no submenu row (Rainbrook/CrateListMenu.swift)."
+        for title in ["Relevance", "A to Z", "Z to A", "Newest", "Oldest"] {
+            XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 5), "\(title). \(message)")
+        }
+        XCTAssertTrue(app.buttons["Relevance"].firstMatch.isSelected, message)
+        XCTAssertFalse(app.buttons["Sort, Relevance"].firstMatch.exists, message)
+    }
+
     func testSavedReleaseRowHasMoreWithoutAStateIcon() throws {
         guard let app = try launchApp() else { return }
         app.tabBars.buttons["Library"].firstMatch.tap()
@@ -751,7 +772,7 @@ final class LibraryPlaylistsUITests: XCTestCase {
         let browseMenuLabel = viewMenu.label
         field.tap()
         field.typeText("homegrown\n")
-        tapListMenuEntry("Oldest", inSubmenu: "Sort", in: app)
+        tapListMenuEntry("Oldest", in: app)
         expectation(for: NSPredicate(format: "label == %@", "List Options, now Oldest"), evaluatedWith: listMenu(in: app))
         waitForExpectations(timeout: 5)
         XCTAssertFalse(app.buttons[browseMenuLabel].firstMatch.exists)
@@ -818,20 +839,12 @@ extension XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "List Options")).firstMatch
     }
 
-    func tapListMenuEntry(_ title: String, inSubmenu submenu: String? = nil, in app: XCUIApplication,
-                          file: StaticString = #filePath, line: UInt = #line) {
+    func tapListMenuEntry(_ title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let menu = listMenu(in: app)
         guard menu.waitForExistence(timeout: 10) else {
             return XCTFail("The list menu is missing.", file: file, line: line)
         }
         menu.tap()
-        if let submenu {
-            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", submenu)).firstMatch
-            guard row.waitForExistence(timeout: 5) else {
-                return XCTFail("The list menu has no submenu \(submenu).", file: file, line: line)
-            }
-            row.tap()
-        }
         let entry = app.buttons[title].firstMatch
         guard entry.waitForExistence(timeout: 5) else {
             return XCTFail("The list menu has no entry for \(title).", file: file, line: line)
